@@ -85,9 +85,13 @@ Stage 1 is mostly done in the `fix/pkgdown-dev-deploy` branch (the start page); 
 
   SEO is low because a dev build carries `noindex` (expected; re-measure on the release site) and article pages have
   no `<meta name="description">`.
-* **Follow-up (not in this PR):** pkgdown shows each Quarto article's `description:` on the articles index and the page,
-  but does not emit it as a meta tag, so search engines still take the first paragraph. Fix it with a template or a
-  post-build step plus a guard. Home-page CLS 0.236 is over the 0.1 target; look at the logo and badge sizes.
+* **Meta descriptions (fixed in this PR):** pkgdown 2.2.1's Quarto path (`data_quarto_article()`) passes no
+  description to `head.html`, so a template change cannot help. `scripts/add-article-meta.R` runs after the build and
+  copies each article's `description:` into the page as `<meta name="description">` and `og:description`; on the local
+  build it added both tags to 45 articles (the 9 pages left without them are redirect stubs from the sem rename). Guards:
+  the script's fixture test (escaping, idempotence, a page without `<title>` is an error) and a workflow check in
+  `test-ci-workflows.R` that the step runs after the build and before any deploy (three planted mutations).
+* **Follow-up (not in this PR):** home-page CLS 0.236 is over the 0.1 target; look at the logo and badge sizes.
 * **Not done:** the 5-reader "find the page for X" check needs people; run it after the release.
 
 ## 6. Out of scope

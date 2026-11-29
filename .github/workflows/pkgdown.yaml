@@ -67,12 +67,19 @@ jobs:
       - name: Test 404 repair
         run: Rscript scripts/test-fix-pkgdown-404.R
 
+      - name: Test article meta descriptions
+        run: Rscript scripts/test-add-article-meta.R
+
       - name: Build site
         run: pkgdown::build_site_github_pages(new_process = FALSE, install = FALSE)
         shell: Rscript {0}
 
       - name: Repair inline scripts on the 404 page
         run: Rscript scripts/fix-pkgdown-404.R docs
+
+      # pkgdown 2.2.1 does not pass a Quarto article's description: to the page head
+      - name: Add article meta descriptions
+        run: Rscript scripts/add-article-meta.R docs
 
       # A .9000 version builds into docs/dev only (development: mode: auto).
       # Deploying docs/ with clean: true then wiped the released site at the

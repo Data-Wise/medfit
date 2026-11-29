@@ -180,6 +180,44 @@ test_that("planted defects: the site-links checks catch a dropped crawl and a dr
   expect_match(site_links_problems(disabled), "issue step is disabled")
 })
 
+# site redesign follow-up: article meta descriptions are added after the build and before any deploy step
+article_meta_problems <- function(lines) {
+  lines <- lines[!grepl("^\\s*#", lines)]
+  build <- grep("name: Build site", lines)
+  meta <- grep("run: Rscript scripts/add-article-meta\\.R docs", lines)
+  test <- grep("run: Rscript scripts/test-add-article-meta\\.R", lines)
+  deploy <- grep("uses: JamesIves/github-pages-deploy-action", lines)
+  bad <- character()
+  if (!length(test) || !length(build) || test[[1L]] > build[[1L]]) bad <- c(bad, "the fixture test does not run first")
+  if (!length(meta)) return(c(bad, "the meta step is not run"))
+  if (!length(build) || meta[[1L]] < build[[1L]]) bad <- c(bad, "the meta step runs before the build")
+  if (length(deploy) && meta[[1L]] > min(deploy)) bad <- c(bad, "the meta step runs after a deploy")
+  bad
+}
+
+test_that("the pkgdown workflow adds article meta descriptions between the build and the deploy", {
+  f <- wf_path("workflows", "pkgdown.yaml")
+  skip_if_not(file.exists(f), "no .github directory (installed package)")
+  lines <- readLines(f)
+  expect_identical(article_meta_problems(lines), character())
+  # planted defects
+  expect_match(article_meta_problems(grep("add-article-meta\\.R docs", lines, invert = TRUE, value = TRUE)), "not run")
+  expect_match(article_meta_problems(grep("test-add-article-meta", lines, invert = TRUE, value = TRUE)), "fixture")
+  step <- "        run: Rscript scripts/add-article-meta.R docs"
+  moved <- c(grep("add-article-meta\\.R docs", lines, invert = TRUE, value = TRUE), step)
+  expect_match(article_meta_problems(moved), "after a deploy")
+})
+
+test_that("the article meta script passes its fixture test", {
+  root <- testthat::test_path("..", "..")
+  skip_if_not(file.exists(file.path(root, "scripts", "test-add-article-meta.R")), "no scripts directory")
+  skip_if_not_installed("yaml")
+  old <- setwd(root)
+  on.exit(setwd(old), add = TRUE)
+  out <- system2(file.path(R.home("bin"), "Rscript"), "scripts/test-add-article-meta.R", stdout = TRUE, stderr = TRUE)
+  expect_true(any(grepl("article meta: PASS", out)), info = paste(out, collapse = "\n"))
+})
+
 test_that("the site-links crawler fails on each planted defect in its fixture", {
   sh <- testthat::test_path("..", "..", "scripts", "test-check-site-links.sh")
   skip_if_not(file.exists(sh), "no scripts directory (installed package)")
