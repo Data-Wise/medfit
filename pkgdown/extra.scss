@@ -36,4 +36,6 @@ img.logo { aspect-ratio: 1 / 1; height: auto; }
   --bs-font-monospace: "Fira Code", "Fira Code Fallback", monospace;
 }
 h1, .h1, h2, .h2, h3, .h3, h4, .h4, h5, .h5, h6, .h6 { font-family: Montserrat, "Montserrat Fallback", sans-serif; }
+/* Home-page code wraps on phones instead of scrolling sideways (home-page audit H5, 2026-11-29). */
+@media (max-width: 767.98px) { .template-home main pre { white-space: pre-wrap; overflow-wrap: anywhere; hyphens: none; } }
 .next-action { border-left: 4px solid #0054AD; padding: 0.4rem 0.8rem; margin: 1.5rem 0; background: #f4f7fb; }

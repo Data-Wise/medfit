@@ -146,6 +146,17 @@ marginaleffects has 4 H2s and sends readers to its book and docs. Both keep gove
 | B | "Pick your model" as a 4-to-6 card grid right after the 60-second example; H7: plain text in the callout | guard: the grid appears within the first 60 README lines | M |
 | C | Optional hero band (tagline, install line, "Where to start" button) | none yet | M |
 
+**Batch A result (2026-11-29, local build, built-in browser at 375 x 812).** `bootswatch: litera` removed; README H1 is
+`# medfit` (the `<title>` keeps the long name); the six governance sections are gone from the README, with Contributing
+and the Code of Conduct moved to `.github/CONTRIBUTING.md` and linked from the sidebar (`community`); home code wraps
+(`pre-wrap`, `overflow-wrap: anywhere`, `hyphens: none`); task-led description in `<meta>` and `og:description`.
+Measured: `main p` and `li` compute to Inter (Georgia gone), H2 to Montserrat; CLS 0; no horizontal scroll; the
+install block no longer overflows. Height 5,444 to 4,354px, 6.7 to **5.36 phone screens: the under-4 gate is not met**.
+What remains is content: "Pick your model" alone is 933px and starts at about 2.1 screens. That gate moves to batch B,
+whose card grid replaces that section. Guards in `test-docs-release.R`: `governance_problems()` (no governance H2,
+`community` in the sidebar, the CONTRIBUTING file exists) and `theme_problems()` (no Bootswatch theme), each with
+planted defects.
+
 ## 6. Out of scope
 
 Theme changes beyond contrast, new content, and the private book. CRAN-facing text is unchanged.

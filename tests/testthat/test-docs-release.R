@@ -87,6 +87,22 @@ readme_layout_problems <- function(readme, pick_by = 60L, start_by = 25L) {
   }
   bad
 }
+# Home-page audit H4: governance sections live in the sidebar and .github/CONTRIBUTING.md, not as README H2s
+governance_h2 <- c("Development status", "Contributing", "Code of Conduct", "License", "Citation", "Contact")
+governance_problems <- function(readme, sidebar, contributing_exists) {
+  h2 <- sub("^## +", "", grep("^## ", readme, value = TRUE))
+  hit <- intersect(trimws(h2), governance_h2)
+  as.character(c(
+    if (length(hit)) sprintf("README repeats the sidebar: ## %s", hit),
+    if (!"community" %in% sidebar) "home sidebar structure lacks 'community' (the CONTRIBUTING link)",
+    if (!contributing_exists) ".github/CONTRIBUTING.md is missing"
+  ))
+}
+# Home-page audit H1: a Bootswatch theme (litera) set paragraphs in Georgia over base_font, two body fonts
+theme_problems <- function(template) {
+  if (!is.null(template$bootswatch)) sprintf("template sets bootswatch: %s (overrides base_font)", template$bootswatch)
+  else character()
+}
 caveat_problems <- function(readme, fiml) {
   as.character(c(
     if (!any(grepl(caveat, readme, fixed = TRUE))) "README lacks the FIML caveat",
@@ -430,6 +446,29 @@ test_that("planted defects: the README layout gate catches a buried picker and a
   expect_match(readme_layout_problems(c(ok[1:2], rep("", 70), ok[3])), "Pick your model")
   expect_match(readme_layout_problems(ok[-2]), "start-here")
   expect_match(readme_layout_problems(c(ok[1], rep("", 30), ok[2:3])), "start-here")
+})
+
+test_that("README carries no governance sections and the site sets no Bootswatch theme", {
+  skip_if_not(have_tree() && file.exists(root_path("_pkgdown.yml")), "source tree not available")
+  skip_if_not_installed("yaml")
+  yml <- yaml::read_yaml(root_path("_pkgdown.yml"))
+  expect_identical(
+    governance_problems(read_lines("README.md"), yml$home$sidebar$structure,
+                        file.exists(root_path(".github", "CONTRIBUTING.md"))),
+    character()
+  )
+  expect_identical(theme_problems(yml$template), character())
+})
+
+test_that("planted defects: the governance and theme gates catch each regression", {
+  ok <- c("# medfit", "## Install", "## Pick your model")
+  side <- c("links", "license", "community", "citation")
+  expect_identical(governance_problems(ok, side, TRUE), character())
+  for (h in governance_h2) expect_match(governance_problems(c(ok, paste("##", h)), side, TRUE), h, fixed = TRUE)
+  expect_match(governance_problems(ok, setdiff(side, "community"), TRUE), "community")
+  expect_match(governance_problems(ok, side, FALSE), "CONTRIBUTING")
+  expect_identical(theme_problems(list(bootstrap = 5)), character())
+  expect_match(theme_problems(list(bootstrap = 5, bootswatch = "litera")), "litera")
 })
 
 test_that("planted defects: the home gate catches a stale What's new and a hard-coded CITATION version", {

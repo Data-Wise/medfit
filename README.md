@@ -1,4 +1,4 @@
-# medfit: Infrastructure for Mediation Analysis in R
+# medfit
 
 [![CRAN status](https://www.r-pkg.org/badges/version/medfit)](https://CRAN.R-project.org/package=medfit)
 [![Lifecycle: stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](https://lifecycle.r-lib.org/articles/stages.html#stable)
@@ -318,54 +318,3 @@ See [Ecosystem Coordination](https://github.com/Data-Wise/mediation-planning/blo
 Also: [Package documentation](https://data-wise.github.io/medfit/), [Development Guide](https://github.com/data-wise/medfit/blob/main/CLAUDE.md), [NEWS](https://data-wise.github.io/medfit/news/index.html).
 
 </details>
-
----
-
-## Development status
-
-CRAN has an older release (0.3.2), and this site documents the GitHub build (see
-the callout under Install). Current development adds mediation structures and
-inference on the `dev` branch; see `NEWS.md` for what each release contains.
-
-### Code quality
-
-- **Defensive Programming**: checkmate for input validation, S7 validators for class integrity
-- **Testing**: 2,600+ `test_that()` blocks (>90% coverage, enforced via codecov)
-- **CI/CD**: R CMD check, lintr, coverage reporting via GitHub Actions
-
-See the [NEWS](https://data-wise.github.io/medfit/news/index.html) for what changed in each release.
-
-## Contributing
-
-This package is in active development. Contributions are welcome! Please:
-
-1. Fork the repository
-2. Create a feature branch from `dev`
-3. Make your changes with tests
-4. Submit a pull request to `dev`
-
-## Code of Conduct
-
-Please note that the medfit project is released with a [Contributor Code of Conduct](https://contributor-covenant.org/version/2/1/CODE_OF_CONDUCT.html). By contributing to this project, you agree to abide by its terms.
-
-## License
-
-GPL (>= 3)
-
-## Citation
-
-If you use medfit in your research, please cite:
-
-```
-Tofighi, D. (2026). medfit: Infrastructure for Mediation Model Fitting and Extraction.
-R package version x.y.z. https://data-wise.github.io/medfit/
-```
-
-Replace `x.y.z` with your installed version, or run `citation("medfit")` for the exact entry.
-
-## Contact
-
-- **Author**: Davood Tofighi
-- **Email**: dtofighi@gmail.com
-- **ORCID**: [0000-0001-8523-7776](https://orcid.org/0000-0001-8523-7776)
-- **Issues**: [GitHub Issues](https://github.com/data-wise/medfit/issues)
