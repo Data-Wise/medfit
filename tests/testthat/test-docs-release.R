@@ -182,6 +182,41 @@ breadcrumb_problems <- function(pages, models_menu) {
   }
   bad
 }
+# a page over `min_lines` opens with an "On this page" map (G5): a .page-map callout in its first 80 lines, 5 to 7
+# links, each to a section heading of the page
+map_exempt <- c(cookbook = "its 'Find your recipe' table, right after the At a glance callout, is the map")
+page_map_problems <- function(pages, min_lines = 600L, exempt = names(map_exempt)) {
+  bad <- character()
+  for (p in setdiff(names(pages), exempt)) {
+    x <- pages[[p]]
+    if (length(x) <= min_lines) next
+    s <- grep("^::: *\\{[^}]*\\.page-map", x)
+    if (!length(s) || s[[1L]] > 80L) {
+      bad <- c(bad, sprintf("%s has %d lines and no 'On this page' map in its first 80", p, length(x)))
+      next
+    }
+    e <- s[[1L]] + which(x[-seq_len(s[[1L]])] == ":::")[1L]
+    ids <- anchor_ids(x[s[[1L]]:e])
+    if (length(ids) < 5L || length(ids) > 7L) bad <- c(bad, sprintf("%s map has %d links, want 5 to 7", p, length(ids)))
+    heads <- x[outside_code(x) & grepl("^## +\\S", x)]
+    dead <- setdiff(ids, vapply(sub("^## +", "", heads), docs_heading_anchor, ""))
+    if (length(dead)) bad <- c(bad, paste0(p, " map links to no section: ", paste(dead, collapse = ", ")))
+  }
+  bad
+}
+# the sem path on sem-quickstart lists the tutorial, then every model-sem page (G9)
+sem_path_problems <- function(quick, sem_pages) {
+  s <- grep("^::: *\\{[^}]*\\.sem-path", quick)
+  if (!length(s)) return("sem-quickstart has no sem path callout")
+  e <- s[[1L]] + which(quick[-seq_len(s[[1L]])] == ":::")[1L]
+  hrefs <- sub("\\.html$", "", unlist(regmatches(quick[s:e], gregexpr("[a-z0-9-]+\\.html", quick[s:e]))))
+  bad <- character()
+  miss <- setdiff(sem_pages, hrefs)
+  if (length(miss)) bad <- c(bad, paste("sem path omits", paste(miss, collapse = ", ")))
+  tut <- match("sem-tutorial", hrefs)
+  if (is.na(tut) || any(match(intersect(sem_pages, hrefs), hrefs) < tut)) bad <- c(bad, "sem path lists a model page before the tutorial")
+  bad
+}
 # every article has a front-matter description (the search-result snippet, G6), 40 to 200 characters
 description_problems <- function(pages) {
   bad <- character()
@@ -400,6 +435,10 @@ test_that("model pages follow the template, the navbar is short and its colors a
   all_fs <- list.files(dir, "\\.qmd$", full.names = TRUE)
   all_pages <- stats::setNames(lapply(all_fs, readLines, warn = FALSE), sub("\\.qmd$", "", basename(all_fs)))
   expect_identical(description_problems(all_pages), character())
+  expect_true(all(names(map_exempt) %in% names(all_pages)))
+  expect_identical(page_map_problems(all_pages), character())
+  sem_pages <- grep("^model-sem", names(all_pages), value = TRUE)
+  expect_identical(sem_path_problems(all_pages[["sem-quickstart"]], sem_pages), character())
   skip_if_not(file.exists(root_path("pkgdown", "extra.scss")), "extra.scss not available")
   expect_identical(contrast_problems(readLines(root_path("pkgdown", "extra.scss"), warn = FALSE)), character())
 })
@@ -437,6 +476,20 @@ test_that("planted defects: layout gates catch a missing Next block, shown setup
   expect_match(description_problems(list(a = ok[-3])), "a has no description")
   expect_match(description_problems(list(a = c(ok[-3], "description: late"))), "a has no description")
   expect_match(description_problems(list(a = replace(ok, 3, 'description: "short"'))), "5 characters")
+  body <- c(rep("text", 600), paste("##", c("A one", "B two", "C three", "D four", "E five")))
+  mp <- function(ids) c("::: {.callout-tip .page-map title=\"On this page\"}", sprintf("1. [x](#%s)", ids), ":::")
+  good_ids <- c("a-one", "b-two", "c-three", "d-four", "e-five")
+  expect_identical(page_map_problems(list(p = c(mp(good_ids), body))), character())
+  expect_match(page_map_problems(list(p = body)), "no 'On this page' map")
+  expect_match(page_map_problems(list(p = c(rep("x", 90), mp(good_ids), body))), "no 'On this page' map")
+  expect_match(page_map_problems(list(p = c(mp(good_ids[1:4]), body))), "4 links")
+  expect_match(page_map_problems(list(p = c(mp(c(good_ids[1:4], "gone")), body))), "no section: gone")
+  expect_identical(page_map_problems(list(p = body[1:50])), character())  # short pages need no map
+  sp <- function(h) c("::: {.callout-tip .sem-path}", paste0("[x](", h, ".html)"), ":::")
+  expect_identical(sem_path_problems(sp(c("sem-tutorial", "model-sem", "model-sem-latent")), c("model-sem", "model-sem-latent")), character())
+  expect_match(sem_path_problems(sp(c("sem-tutorial", "model-sem")), c("model-sem", "model-sem-latent")), "omits model-sem-latent")
+  expect_match(sem_path_problems(sp(c("model-sem", "sem-tutorial")), "model-sem"), "before the tutorial")
+  expect_match(sem_path_problems("no path", "model-sem"), "no sem path callout")
   expect_match(contrast_problems("a { color: #909294; }"), "below 4.5:1")
   expect_identical(contrast_problems("a { color: #3f4244; }"), character())
 })

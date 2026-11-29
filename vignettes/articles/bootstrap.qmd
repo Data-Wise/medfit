@@ -18,6 +18,16 @@ execute:
 **Reading time:** 6 min
 :::
 
+::: {.callout-tip .page-map title="On this page"}
+1. [Quick start](#quick-start-bootstrap-with-med)
+2. [Parametric](#parametric-bootstrap)
+3. [Nonparametric](#nonparametric-bootstrap)
+4. [Cluster bootstrap](#cluster-bootstrap)
+5. [Interpreting results](#interpreting-results)
+6. [How many samples?](#how-many-bootstrap-samples)
+7. [What the bootstrap covers](#what-the-bootstrap-covers)
+:::
+
 ## Overview
 
 Bootstrap inference provides confidence intervals for indirect effects without assuming normality. medfit implements three bootstrap methods:
