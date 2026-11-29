@@ -1,0 +1,74 @@
+---
+title: "Where to start"
+description: "Use this page when you have just arrived and do not know which page to open."
+format:
+  html:
+    code-tools: false
+    code-copy: false
+    highlight-style: none
+execute:
+  eval: false
+---
+
+This site has more than forty pages. You need three of them to begin. Find the
+row that describes you, read its first page, and stop there until it works.
+
+::: {.callout-note title="At a glance"}
+**Use this when:** you have just arrived and do not know which page to open.\
+**You get:** one first page and one next page for your situation.\
+**Reading time:** 2 min
+:::
+
+## Before anything else: install the GitHub version
+
+CRAN has medfit 0.3.2. It does not run the examples on this site: it lacks
+`mediation_demo`, `fit_sem()` and most model classes. Install the current
+version from r-universe or GitHub (see [Install](../index.html#install)), then
+check it:
+
+```r
+packageVersion("medfit")  # should be 0.21 or later
+```
+
+If you must stay on 0.3.2, read
+[Upgrading: what changed since CRAN 0.3.2](guide-changes.html) first.
+
+## Pick your row
+
+| You are | Read first | Then |
+|---|---|---|
+| **New to medfit** (any mediation background) | [Getting Started](getting-started.html): one model, end to end, 3 min | [Which model?](models.html) |
+| **Already have `lm()` or `glm()` fits** | [Simple mediation](model-simple.html) | [Binary and non-normal variables](model-glm-families.html) |
+| **A lavaan user** | [lavaan fits](model-lavaan.html): pass your fit to `extract_mediation()` | [lavaan and the sem engine](lavaan-comparison.html) |
+| **Working with several mediators** | [Which model?](models.html): the several-mediator rows | [Serial](model-serial.html) or [parallel](model-parallel.html) |
+| **Working with clusters** (schools, clinics) | [Cluster-randomized trial](model-cluster.html) | [Two-level mediation](model-twolevel.html) (experimental) |
+| **Writing model syntax** (latent mediators, constraints) | [The sem engine in five minutes](sem-quickstart.html) | [The sem engine, step by step](sem-tutorial.html) |
+| **Facing missing data** | [Missing data: bounded FIML](model-fiml.html) | [Which interval should I use?](guide-intervals.html) |
+| **Looking for a code snippet** | [Cookbook](cookbook.html): 25 recipes, find yours in its table | [Reference Card](refcard.html) |
+| **Stuck on an error** | [When something fails](guide-troubleshooting.html) | [Glossary and symbols](guide-glossary.html) |
+| **Building a package on medfit** | [How medfit is organized](guide-architecture.html) | [Reference](../reference/index.html) |
+| **Checking the math** | [Methods and formulas](methods.html) | [Computation algorithms](computation-algorithms.html) |
+
+Not sure between two rows? Take the first one that fits. Every page ends with
+a **Next** link, so you can follow the chain from there.
+
+## Three rules that save time
+
+1. **Run the example as written first.** Each page's example
+   runs without changes, on the bundled `mediation_demo` data or on data the
+   page simulates itself. Swap in your own
+   data only after the example works.
+2. **Read one page at a time.** The menus list everything; you do not need
+   everything. Ignore the How it works and Project menus until a page sends you there.
+3. **Use the tables.** [Which model?](models.html),
+   [Which engine?](guide-engines.html) and the Cookbook's recipe table answer
+   most "which one do I use" questions in one row.
+
+::: {.next-action}
+**Next:** Fit your first model: [Getting Started](getting-started.html)
+:::
+
+## Related
+
+[Getting Started](getting-started.html) | [Which model?](models.html) |
+[Cookbook](cookbook.html) | [When something fails](guide-troubleshooting.html)

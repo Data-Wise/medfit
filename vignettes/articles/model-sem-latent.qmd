@@ -1,5 +1,6 @@
 ---
 title: "The sem engine: a latent mediator"
+description: "A latent mediator measured by several indicators, fitted with the sem engine without averaging the indicators."
 format:
   html:
     code-tools: false
@@ -11,6 +12,8 @@ execute:
   eval: true
   echo: true
 ---
+
+<p class="breadcrumb-line"><a href="models.html">Models</a> &rsaquo; SEM and lavaan &rsaquo; The sem engine: a latent mediator</p>
 
 The mediator is a construct measured by several indicators, and you want its
 indirect effect without first averaging the indicators into a score. Part of the

@@ -1,5 +1,6 @@
 ---
 title: "What changed since CRAN 0.3.2"
+description: "Use this page when you used CRAN's 0.3.2 and want to know what changes before you upgrade."
 format:
   html:
     code-tools: false

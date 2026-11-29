@@ -1,5 +1,6 @@
 ---
 title: "How medfit is organized"
+description: "Use this page when you want a map of how classes, engines and generics connect before you read or extend the source."
 format:
   html:
     code-tools: false

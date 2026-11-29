@@ -142,3 +142,87 @@ test_that("the hosted smoke subset in tests/testthat.R matches enough test files
   expect_lt(n, 80L)
   expect_match(src, "hosted", fixed = TRUE)
 })
+
+# site redesign G1: the weekly crawl of the published site runs its fixture test first, crawls both trees, and
+# opens an issue on failure; the fixture test itself must fail on each planted defect
+site_links_problems <- function(lines) {
+  bad <- character()
+  lines <- lines[!grepl("^\\s*#", lines)] # a commented-out step does not run
+  issue <- grep("name: Open or update the broken-links issue", lines)
+  if (length(issue) && any(grepl("^\\s*if:.*\\bfalse\\b", lines[issue + 1L]))) {
+    bad <- c(bad, "the issue step is disabled")
+  }
+  if (!any(grepl("^\\s*-\\s*cron:", lines))) bad <- c(bad, "no schedule")
+  if (!any(grepl("sh scripts/test-check-site-links\\.sh", lines))) bad <- c(bad, "the crawler fixture test is not run")
+  if (!any(grepl("check-site-links\\.py \"\\$SITE\" --exclude dev/", lines))) bad <- c(bad, "the root is not crawled")
+  if (!any(grepl("check-site-links\\.py \"\\$\\{SITE\\}dev/\"", lines))) bad <- c(bad, "dev/ is not crawled")
+  if (!any(grepl("gh issue create", lines))) bad <- c(bad, "no issue on failure")
+  if (any(grepl("^\\s*push:", lines))) bad <- c(bad, "a push trigger was left in")
+  bad
+}
+
+test_that("the site-links workflow crawls both trees and opens an issue", {
+  f <- wf_path("workflows", "site-links.yaml")
+  skip_if_not(file.exists(f), "no .github directory (installed package)")
+  expect_identical(site_links_problems(readLines(f)), character())
+})
+
+test_that("planted defects: the site-links checks catch a dropped crawl and a dropped fixture test", {
+  f <- wf_path("workflows", "site-links.yaml")
+  skip_if_not(file.exists(f), "no .github directory (installed package)")
+  lines <- readLines(f)
+  expect_match(site_links_problems(grep("SITE\\}dev/", lines, invert = TRUE, value = TRUE)), "dev/ is not crawled")
+  expect_match(site_links_problems(grep("test-check-site-links", lines, invert = TRUE, value = TRUE)), "fixture")
+  expect_match(site_links_problems(c(lines, "  push:")), "push trigger")
+  expect_match(site_links_problems(sub("^(\\s*)(.*gh issue create)", "\\1# \\2", lines)), "no issue")
+  expect_match(site_links_problems(sub("^(\\s*)(run: sh scripts/test-check-site)", "\\1# \\2", lines)), "fixture")
+  disabled <- sub("if: failure\\(\\).*$", "if: false", lines)
+  expect_match(site_links_problems(disabled), "issue step is disabled")
+})
+
+# site redesign follow-up: article meta descriptions are added after the build and before any deploy step
+article_meta_problems <- function(lines) {
+  lines <- lines[!grepl("^\\s*#", lines)]
+  build <- grep("name: Build site", lines)
+  meta <- grep("run: Rscript scripts/add-article-meta\\.R docs", lines)
+  test <- grep("run: Rscript scripts/test-add-article-meta\\.R", lines)
+  deploy <- grep("uses: JamesIves/github-pages-deploy-action", lines)
+  bad <- character()
+  if (!length(test) || !length(build) || test[[1L]] > build[[1L]]) bad <- c(bad, "the fixture test does not run first")
+  if (!length(meta)) return(c(bad, "the meta step is not run"))
+  if (!length(build) || meta[[1L]] < build[[1L]]) bad <- c(bad, "the meta step runs before the build")
+  if (length(deploy) && meta[[1L]] > min(deploy)) bad <- c(bad, "the meta step runs after a deploy")
+  bad
+}
+
+test_that("the pkgdown workflow adds article meta descriptions between the build and the deploy", {
+  f <- wf_path("workflows", "pkgdown.yaml")
+  skip_if_not(file.exists(f), "no .github directory (installed package)")
+  lines <- readLines(f)
+  expect_identical(article_meta_problems(lines), character())
+  # planted defects
+  expect_match(article_meta_problems(grep("add-article-meta\\.R docs", lines, invert = TRUE, value = TRUE)), "not run")
+  expect_match(article_meta_problems(grep("test-add-article-meta", lines, invert = TRUE, value = TRUE)), "fixture")
+  step <- "        run: Rscript scripts/add-article-meta.R docs"
+  moved <- c(grep("add-article-meta\\.R docs", lines, invert = TRUE, value = TRUE), step)
+  expect_match(article_meta_problems(moved), "after a deploy")
+})
+
+test_that("the article meta script passes its fixture test", {
+  root <- testthat::test_path("..", "..")
+  skip_if_not(file.exists(file.path(root, "scripts", "test-add-article-meta.R")), "no scripts directory")
+  skip_if_not_installed("yaml")
+  old <- setwd(root)
+  on.exit(setwd(old), add = TRUE)
+  out <- system2(file.path(R.home("bin"), "Rscript"), "scripts/test-add-article-meta.R", stdout = TRUE, stderr = TRUE)
+  expect_true(any(grepl("article meta: PASS", out)), info = paste(out, collapse = "\n"))
+})
+
+test_that("the site-links crawler fails on each planted defect in its fixture", {
+  sh <- testthat::test_path("..", "..", "scripts", "test-check-site-links.sh")
+  skip_if_not(file.exists(sh), "no scripts directory (installed package)")
+  skip_if(!nzchar(Sys.which("python3")), "python3 not available")
+  out <- system2("sh", sh, stdout = TRUE, stderr = TRUE)
+  expect_null(attr(out, "status"))
+  expect_true(any(grepl("site link crawler: PASS", out)), info = paste(out, collapse = "\n"))
+})

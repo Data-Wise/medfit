@@ -1,5 +1,6 @@
 ---
 title: "What changed in medfit 0.11.0 and 0.11.1"
+description: "Use this page when you are upgrading across 0.11.0 and 0.11.1 and want the practical consequences."
 format: html
 execute:
   collapse: true

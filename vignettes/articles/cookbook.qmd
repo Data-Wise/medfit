@@ -1,5 +1,6 @@
 ---
 title: "medfit Cookbook"
+description: "Use this page when you know the task and want a short recipe you can run."
 format:
   html:
     code-tools: false

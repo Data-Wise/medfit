@@ -1,5 +1,6 @@
 ---
 title: "Model Extraction"
+description: "Use this page when you already have fitted lm, glm, lmer, lavaan or fit_sem() models and want the mediation object."
 format:
   html:
     code-tools: false
@@ -15,6 +16,15 @@ execute:
 **Use this when:** you already have fitted `lm`, `glm`, `lmer`, `lavaan` or `fit_sem()` models and want the mediation object.\
 **You get:** the S7 class that matches the structure, ready for `nie()`, `tidy()` and `bootstrap_mediation()`.\
 **Reading time:** 15 min
+:::
+
+::: {.callout-tip .page-map title="On this page"}
+1. [From lm/glm](#extracting-from-lmglm-models)
+2. [From lmer (cluster-level treatment)](#extracting-from-lmer-models-cluster-level-treatment)
+3. [From lavaan](#extracting-from-lavaan-models)
+4. [Four-way decomposition](#treatment-mediator-interaction-four-way-decomposition)
+5. [From a sem engine fit](#extracting-from-a-native-sem-fit)
+6. [Error handling](#error-handling)
 :::
 
 ## Overview

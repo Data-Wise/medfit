@@ -1,5 +1,6 @@
 ---
 title: "Methods and Formulas"
+description: "Use this page when you need the formula, the assumption or the standard-error derivation behind an estimate."
 format:
   html:
     code-tools: false
@@ -25,6 +26,16 @@ section says which assumptions the estimand needs.
 **Use this when:** you need the formula, the assumption or the standard-error derivation behind an estimate.\
 **You get:** the notation, the estimand and the formula for every effect and interval, with references.\
 **Reading time:** 52 min
+:::
+
+::: {.callout-tip .page-map title="On this page"}
+1. [Which object you get](#which-object-you-get)
+2. [Simple mediation](#simple-mediation)
+3. [Serial mediation](#serial-mediation-chain)
+4. [Two-level mediation](#two-level-mediation-1-1-1)
+5. [Delta-method standard errors](#delta-method-standard-errors)
+6. [Bootstrap](#bootstrap)
+7. [The sem engine](#native-sem-engine)
 :::
 
 ## Notation and conventions

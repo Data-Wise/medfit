@@ -1,5 +1,6 @@
 ---
 title: "Introduction to medfit"
+description: "Use this page when you want the package's design in one read: the entry points and the S7 classes."
 format:
   html:
     code-tools: false

@@ -1,5 +1,6 @@
 ---
 title: "Weights and robust standard errors"
+description: "Mediation with inverse-probability or case weights and robust (sandwich) standard errors."
 format:
   html:
     code-tools: false

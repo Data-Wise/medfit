@@ -1,5 +1,6 @@
 ---
 title: "Two-level mediation: a step-by-step workflow"
+description: "Use this page when you have a two-level lavaan fit and want one analysis walked through to a reported result."
 format:
   html:
     code-tools: false

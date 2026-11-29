@@ -1,5 +1,6 @@
 ---
 title: "Parallel mediation"
+description: "Two or more mediators that the treatment drives independently: the specific and total indirect effects."
 format:
   html:
     code-tools: false

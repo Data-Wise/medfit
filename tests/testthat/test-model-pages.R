@@ -17,6 +17,13 @@ read_text <- function(p) paste(readLines(p, warn = FALSE), collapse = "\n")
 # anchor that way); otherwise the auto id (see helper-docs-headings.R).
 heading_id <- function(h) docs_heading_anchor(h)
 
+test_that("heading ids drop everything before the first letter, as pandoc does", {
+  expect_identical(heading_id("2 Examples"), "examples")
+  expect_identical(heading_id("1. `fit_sem()` basics"), "fit_sem-basics")
+  expect_identical(heading_id("2-1-1 cluster mediation"), "cluster-mediation")
+  expect_identical(heading_id("New text {#old-id}"), "old-id")
+})
+
 cookbook_ids <- function() {
   testthat::skip_if_not(dir.exists(root_path("vignettes", "articles")),
                         "vignettes are not available (installed or built package)")

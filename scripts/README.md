@@ -8,6 +8,19 @@ configuration on the 404 page; other script URLs are preserved.
 Run `Rscript scripts/test-fix-pkgdown-404.R` to check the repair independently.
 The repair is idempotent and does nothing when pkgdown produces a correct page.
 
+`Rscript scripts/add-article-meta.R docs` copies each article's front-matter
+`description:` into its built page as `<meta name="description">` and
+`og:description` (pkgdown 2.2.1 omits them for Quarto articles). The Pages
+workflow runs it after the build; it covers `docs/articles` and `docs/dev/articles`
+and is idempotent. `Rscript scripts/test-add-article-meta.R` checks it on a fixture.
+
+`python3 scripts/check-site-links.py <url-or-dir> [--exclude dev/]` crawls a
+built or published site and lists every internal link or `#anchor` that does
+not resolve (exit 1), or exits 2 when the site cannot be read. External links
+are not checked. The weekly `site-links` workflow runs it on the release site
+and on `dev/` and opens an issue on a failure. Run
+`sh scripts/test-check-site-links.sh` to check that each planted defect fails.
+
 ## Local verification
 
 | Command | Purpose |

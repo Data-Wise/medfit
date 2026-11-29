@@ -45,7 +45,7 @@ logo:
 
 navbar:
   structure:
-    left:  [home, start, models, cookbook, guides, reference, learn, news]
+    left:  [home, start, models, cookbook, guides, reference, learn, project]
     right: [search, github]
   components:
     home:
@@ -55,6 +55,8 @@ navbar:
     start:
       text: Start
       menu:
+      - text: "Where to start"
+        href: articles/start-here.html
       - text: "Getting Started"
         href: articles/getting-started.html
       - text: "The 60-second example"
@@ -89,11 +91,13 @@ navbar:
       - text: "Joint, with products"
         href: articles/model-joint.html
       - text: "─────────────"
-      - text: "Clusters and latent variables"
+      - text: "Clusters"
       - text: "Cluster-randomized trial"
         href: articles/model-cluster.html
       - text: "Two-level mediation (1-1-1)"
         href: articles/model-twolevel.html
+      - text: "─────────────"
+      - text: "SEM and lavaan"
       - text: "lavaan fits"
         href: articles/model-lavaan.html
       - text: "The sem engine: paths and defined parameters"
@@ -123,7 +127,7 @@ navbar:
         href: articles/cookbook.html#cluster-randomized-trial
       - text: "The sem engine: latent, constraints, checks, four-way (11, 12, 14-21)"
         href: articles/cookbook.html#a-latent-mediator-native-engine
-      - text: "Inference and missing data (13, 22)"
+      - text: "Inference, missing data and MLR (13, 22, 25)"
         href: articles/cookbook.html#joint-significance-for-a-binary-or-count-outcome
     guides:
       text: Guides
@@ -170,7 +174,7 @@ navbar:
       - text: "Reference Card"
         href: articles/refcard.html
     learn:
-      text: Learn more
+      text: How it works
       menu:
       - text: "All articles"
         href: articles/index.html
@@ -188,16 +192,22 @@ navbar:
         href: articles/computation-algorithms.html
       - text: "How medfit is organized"
         href: articles/guide-architecture.html
-      - text: "Quality control of the optimizer"
-        href: articles/quality-control.html
-      - text: "─────────────"
+    project:
+      text: Project
+      menu:
       - text: "Release history"
+      - text: "Changelog (NEWS)"
+        href: news/index.html
       - text: "What's new in 0.11"
         href: articles/whats-new-0-11.html
       - text: "What's new in 0.15: native defaults"
         href: articles/sem-defaults-0-15.html
       - text: "─────────────"
-      - text: "Project"
+      - text: "Quality"
+      - text: "Quality control of the optimizer"
+        href: articles/quality-control.html
+      - text: "─────────────"
+      - text: "Ecosystem"
       - text: "Ecosystem"
         href: https://data-wise.github.io/mediationverse/articles/ecosystem.html
       - text: "Package Status Dashboard"
@@ -206,9 +216,6 @@ navbar:
         href: https://data-wise.github.io/mediationverse/articles/roadmap.html
       - text: "Contributing Guide"
         href: https://data-wise.github.io/mediationverse/articles/contributing.html
-    news:
-      text: News
-      href: news/index.html
     github:
       icon: fab fa-github fa-lg
       href: https://github.com/data-wise/medfit
@@ -275,6 +282,7 @@ reference:
 articles:
   - title: "Start here"
     contents:
+      - '`articles/start-here`'
       - '`articles/getting-started`'
       - '`articles/refcard`'
       - '`articles/cookbook`'

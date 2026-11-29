@@ -1,5 +1,6 @@
 ---
 title: "medfit Reference Card"
+description: "Use this page when you already know medfit and want the call, the class or the warning in one lookup."
 format:
   html:
     code-tools: false

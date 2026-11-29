@@ -1,5 +1,6 @@
 ---
 title: "The sem engine guide"
+description: "Use this page when you want the whole sem engine workflow in one place: syntax, fitting, inference, constraints, comparison and diagnostics."
 format:
   html:
     code-tools: false

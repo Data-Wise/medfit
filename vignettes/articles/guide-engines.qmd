@@ -1,5 +1,6 @@
 ---
 title: "Which engine should I use?"
+description: "Use this page when you are choosing between the glm, regmedint, lmer and sem engines, or want to know what an estimator and an optimizer are."
 format:
   html:
     code-tools: false

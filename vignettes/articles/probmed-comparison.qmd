@@ -1,5 +1,6 @@
 ---
 title: "probmed and medfit"
+description: "Use this page when you are deciding whether you need P_med from probmed on top of a medfit fit."
 format:
   html:
     code-tools: false

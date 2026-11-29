@@ -75,6 +75,18 @@ status_problems <- function(claude, status, v) {
 
 # RD-8: the FIML caveat is on the home page and on the FIML page, one sentence each (a marker, not a count of pages)
 caveat <- "not statistically admitted"
+# README layout (site redesign G7): the model picker sits near the top and a new reader is sent to Where to start
+readme_layout_problems <- function(readme, pick_by = 60L, start_by = 25L) {
+  bad <- character()
+  pick <- grep("^## Pick your model", readme)
+  if (!length(pick) || pick[1L] > pick_by) {
+    bad <- c(bad, sprintf("README: '## Pick your model' is not in the first %d lines", pick_by))
+  }
+  if (!any(grepl("articles/start-here\\.html", utils::head(readme, start_by)))) {
+    bad <- c(bad, sprintf("README: no link to start-here.html in the first %d lines", start_by))
+  }
+  bad
+}
 caveat_problems <- function(readme, fiml) {
   as.character(c(
     if (!any(grepl(caveat, readme, fixed = TRUE))) "README lacks the FIML caveat",
@@ -125,6 +137,118 @@ menu_problems <- function(components, left, articles, shared = "models") {
   if (length(miss)) bad <- c(bad, paste("in no menu:", paste(miss, collapse = ", ")))
   bad
 }
+# a menu group (the links between two divider rows) holds at most `max_links` links (ADHD proposal P5)
+group_problems <- function(components, max_links = 7L) {
+  bad <- character()
+  for (m in names(components)) {
+    items <- components[[m]]$menu
+    if (is.null(items)) next
+    grp <- cumsum(vapply(items, function(i) grepl("^─+$", i$text %||% ""), logical(1)))
+    n <- tapply(vapply(items, function(i) !is.null(i$href), logical(1)), grp, sum)
+    for (g in names(n)[n > max_links]) {
+      bad <- c(bad, sprintf("menu %s group %s has %d links, limit %d", m, g, n[[g]], max_links))
+    }
+  }
+  bad
+}
+# the Cookbook menu's "(1-4)", "(9, 10, 23, 24)" labels name every recipe 1..n exactly once
+recipe_menu_problems <- function(texts, n) {
+  lab <- regmatches(texts, regexpr("\\(([0-9, -]+)\\)$", texts))
+  parts <- trimws(unlist(strsplit(gsub("[()]", "", lab), ",")))
+  nums <- unlist(lapply(parts, function(p) {
+    r <- as.integer(strsplit(p, "-")[[1L]])
+    seq(r[1L], r[length(r)])
+  }))
+  bad <- character()
+  miss <- setdiff(seq_len(n), nums)
+  dup <- unique(nums[duplicated(nums)])
+  if (length(miss)) bad <- c(bad, paste("recipes in no Cookbook menu entry:", paste(miss, collapse = ", ")))
+  if (length(dup)) bad <- c(bad, paste("recipes in two Cookbook menu entries:", paste(dup, collapse = ", ")))
+  extra <- setdiff(nums, seq_len(n))
+  if (length(extra)) bad <- c(bad, paste("Cookbook menu names missing recipes:", paste(extra, collapse = ", ")))
+  bad
+}
+# every model page opens with a breadcrumb whose group is the Models-menu group that links the page (G4)
+breadcrumb_problems <- function(pages, models_menu) {
+  grp <- ""
+  where <- character()
+  for (i in models_menu) {
+    if (is.null(i$href)) {
+      if (!grepl("^─+$", i$text %||% "")) grp <- i$text
+    } else {
+      where[sub("^articles/(.*)\\.html.*$", "\\1", i$href)] <- grp
+    }
+  }
+  bad <- character()
+  for (p in names(pages)) {
+    bc <- grep('<p class="breadcrumb-line">', pages[[p]], value = TRUE, fixed = TRUE)
+    if (!length(bc)) {
+      bad <- c(bad, paste(p, "has no breadcrumb"))
+      next
+    }
+    seg <- trimws(strsplit(sub("</p>.*$", "", sub("^.*</a>", "", bc[[1L]])), "&rsaquo;", fixed = TRUE)[[1L]])
+    seg <- seg[nzchar(seg)]
+    want <- unname(where[p])
+    if (is.na(want)) bad <- c(bad, paste(p, "is not in the Models menu"))
+    else if (length(seg) < 2L || seg[[1L]] != want) {
+      bad <- c(bad, sprintf("%s breadcrumb group '%s', menu group '%s'", p, seg[1L], want))
+    }
+  }
+  bad
+}
+# a page over `min_lines` opens with an "On this page" map (G5): a .page-map callout in its first 80 lines, 5 to 7
+# links, each to a section heading of the page
+map_exempt <- c(cookbook = "its 'Find your recipe' table, right after the At a glance callout, is the map")
+page_map_problems <- function(pages, min_lines = 600L, exempt = names(map_exempt)) {
+  bad <- character()
+  for (p in setdiff(names(pages), exempt)) {
+    x <- pages[[p]]
+    if (length(x) <= min_lines) next
+    s <- grep("^::: *\\{[^}]*\\.page-map", x)
+    if (!length(s) || s[[1L]] > 80L) {
+      bad <- c(bad, sprintf("%s has %d lines and no 'On this page' map in its first 80", p, length(x)))
+      next
+    }
+    e <- s[[1L]] + which(x[-seq_len(s[[1L]])] == ":::")[1L]
+    ids <- anchor_ids(x[s[[1L]]:e])
+    if (length(ids) < 5L || length(ids) > 7L) bad <- c(bad, sprintf("%s map has %d links, want 5 to 7", p, length(ids)))
+    heads <- x[outside_code(x) & grepl("^## +\\S", x)]
+    anchors <- vapply(sub("^## +", "", heads), docs_heading_anchor, "") # nolint: object_usage_linter. (helper)
+    dead <- setdiff(ids, anchors)
+    if (length(dead)) bad <- c(bad, paste0(p, " map links to no section: ", paste(dead, collapse = ", ")))
+  }
+  bad
+}
+# the sem path on sem-quickstart lists the tutorial, then every model-sem page (G9)
+sem_path_problems <- function(quick, sem_pages) {
+  s <- grep("^::: *\\{[^}]*\\.sem-path", quick)
+  if (!length(s)) return("sem-quickstart has no sem path callout")
+  e <- s[[1L]] + which(quick[-seq_len(s[[1L]])] == ":::")[1L]
+  hrefs <- sub("\\.html$", "", unlist(regmatches(quick[s:e], gregexpr("[a-z0-9-]+\\.html", quick[s:e]))))
+  bad <- character()
+  miss <- setdiff(sem_pages, hrefs)
+  if (length(miss)) bad <- c(bad, paste("sem path omits", paste(miss, collapse = ", ")))
+  tut <- match("sem-tutorial", hrefs)
+  if (is.na(tut) || any(match(intersect(sem_pages, hrefs), hrefs) < tut)) {
+    bad <- c(bad, "sem path lists a model page before the tutorial")
+  }
+  bad
+}
+# every article has a front-matter description (the search-result snippet, G6), 40 to 200 characters
+description_problems <- function(pages) {
+  bad <- character()
+  for (p in names(pages)) {
+    x <- pages[[p]]
+    end <- which(x == "---")[2L]
+    d <- if (is.na(end)) character() else grep("^description: ", x[seq_len(end)], value = TRUE)
+    d <- gsub('^description: *"?|"? *$', "", d)
+    if (!length(d) || !nzchar(d[[1L]])) bad <- c(bad, paste(p, "has no description"))
+    else if (nchar(d[[1L]]) < 40L || nchar(d[[1L]]) > 200L) {
+      bad <- c(bad, sprintf("%s description is %d characters, want 40 to 200", p, nchar(d[[1L]])))
+    }
+  }
+  bad
+}
 lum <- function(hex) {
   rgb <- strtoi(substring(sub("#", "", hex), c(1, 3, 5), c(2, 4, 6)), 16L) / 255
   sum(c(0.2126, 0.7152, 0.0722) * ifelse(rgb <= 0.03928, rgb / 12.92, ((rgb + 0.055) / 1.055)^2.4))
@@ -140,6 +264,25 @@ contrast_problems <- function(scss, bg = "#d9dadb", min = 4.5) {
   if (!length(cols)) return("extra.scss sets no colors")
   low <- cols[vapply(cols, contrast, numeric(1), b = bg) < min]
   if (length(low)) paste("colors below 4.5:1 on", bg, ":", paste(low, collapse = " ")) else character()
+}
+# Layout shift: pkgdown gives img.logo a width but no height, and badges carry no size, so the home page moved as they
+# loaded (Lighthouse CLS 0.236, target 0.1); at phone width the badge row also wrapped from one line to two once the
+# badges had widths. The rules that reserve their space must stay in extra.scss (with them: 0.065 and 0.082). On
+# article pages the "Source:" line wrapped to two lines once Fira Code loaded (model-simple 0.123; with the rule 0.06).
+# bslib's font stacks have no fallback, so code rendered in Times until Fira Code loaded and tables rewrapped; a
+# metric-matched local fallback face removes the rest (model-simple 0.06 to 0).
+cls_problems <- function(scss) {
+  scss <- gsub("/\\*.*?\\*/", "", paste(scss, collapse = "\n"))
+  need <- c(
+    logo = "img\\.logo\\s*\\{[^}]*aspect-ratio:\\s*1\\s*/\\s*1",
+    badges = "img\\[src\\*=\"badge\"\\]\\s*\\{[^}]*height:\\s*20px",
+    badge_row = "p:has\\(\\s*>\\s*a\\s*>\\s*img\\[src\\*=\"badge\"\\]\\s*\\)\\s*\\{[^}]*min-height:\\s*3\\.2rem",
+    source_line = "small\\.dont-index\\s*\\{[^}]*display:\\s*block[^}]*min-height:\\s*2\\.8rem",
+    mono_face = "@font-face\\s*\\{[^}]*font-family:\\s*\"Fira Code Fallback\"[^}]*size-adjust:",
+    mono_stack = "--bs-font-monospace:\\s*\"Fira Code\",\\s*\"Fira Code Fallback\""
+  )
+  miss <- names(need)[!vapply(need, grepl, logical(1), x = scss, perl = TRUE)]
+  if (length(miss)) paste("extra.scss reserves no space for:", paste(miss, collapse = ", ")) else character()
 }
 
 # RD-10: every non-model article opens with a "Use this when" line before its first section and closes with a Next
@@ -276,6 +419,19 @@ test_that("README has the What's new block and CITATION takes the DESCRIPTION ve
   expect_identical(home_problems(read_lines("README.md"), read_lines("inst", "CITATION"), desc_version()), character())
 })
 
+test_that("README keeps the model picker near the top and links Where to start", {
+  skip_if_not(have_tree(), "source tree not available")
+  expect_identical(readme_layout_problems(read_lines("README.md")), character())
+})
+
+test_that("planted defects: the README layout gate catches a buried picker and a missing start link", {
+  ok <- c("# medfit", "[Where to start](https://x/articles/start-here.html)", "## Pick your model")
+  expect_identical(readme_layout_problems(ok), character())
+  expect_match(readme_layout_problems(c(ok[1:2], rep("", 70), ok[3])), "Pick your model")
+  expect_match(readme_layout_problems(ok[-2]), "start-here")
+  expect_match(readme_layout_problems(c(ok[1], rep("", 30), ok[2:3])), "start-here")
+})
+
 test_that("planted defects: the home gate catches a stale What's new and a hard-coded CITATION version", {
   cit <- "note = sprintf(\"R package version %s\", meta$Version)"
   expect_identical(home_problems("What's new in 1.2.0", cit, "1.2.0"), character())
@@ -320,8 +476,21 @@ test_that("model pages follow the template, the navbar is short and its colors a
   left <- cfg$structure$left
   arts <- sub("\\.qmd$", "", list.files(dir, "\\.qmd$"))
   expect_identical(menu_problems(cfg$components, setdiff(left, "home"), arts), character())
+  expect_identical(group_problems(cfg$components), character())
+  n_recipes <- sum(grepl("^## [0-9]+\\. ", readLines(file.path(dir, "cookbook.qmd"), warn = FALSE)))
+  cook <- vapply(cfg$components$cookbook$menu, function(i) i$text, character(1))
+  expect_identical(recipe_menu_problems(cook, n_recipes), character())
+  expect_identical(breadcrumb_problems(pages, cfg$components$models$menu), character())
+  all_fs <- list.files(dir, "\\.qmd$", full.names = TRUE)
+  all_pages <- stats::setNames(lapply(all_fs, readLines, warn = FALSE), sub("\\.qmd$", "", basename(all_fs)))
+  expect_identical(description_problems(all_pages), character())
+  expect_true(all(names(map_exempt) %in% names(all_pages)))
+  expect_identical(page_map_problems(all_pages), character())
+  sem_pages <- grep("^model-sem", names(all_pages), value = TRUE)
+  expect_identical(sem_path_problems(all_pages[["sem-quickstart"]], sem_pages), character())
   skip_if_not(file.exists(root_path("pkgdown", "extra.scss")), "extra.scss not available")
   expect_identical(contrast_problems(readLines(root_path("pkgdown", "extra.scss"), warn = FALSE)), character())
+  expect_identical(cls_problems(readLines(root_path("pkgdown", "extra.scss"), warn = FALSE)), character())
 })
 
 test_that("planted defects: layout gates catch a missing Next block, shown setup, a long navbar and a pale color", {
@@ -338,8 +507,61 @@ test_that("planted defects: layout gates catch a missing Next block, shown setup
   expect_identical(menu_problems(comp, c("a", "b"), c("x", "y"), shared = "y"), character())
   expect_match(menu_problems(comp, c("a", "b"), c("x", "y", "z"), shared = "y"), "in no menu: z")
   expect_match(menu_problems(comp, "a", "x"), "missing article: y")
+  link <- list(text = "p", href = "articles/p.html")
+  div <- list(text = "───")
+  expect_identical(group_problems(list(a = list(menu = c(rep(list(link), 7L), list(div), list(link))))), character())
+  expect_match(group_problems(list(a = list(menu = c(list(div), rep(list(link), 8L))))), "8 links, limit 7")
+  expect_identical(recipe_menu_problems(c("All", "Basics (1-2)", "More (3, 5-6)", "Last (4)"), 6L), character())
+  expect_match(recipe_menu_problems(c("Basics (1-2)", "More (3, 5)"), 5L), "no Cookbook menu entry: 4")
+  expect_match(recipe_menu_problems(c("Basics (1-3)", "More (3-4)"), 4L), "two Cookbook menu entries: 3")
+  menu <- list(list(text = "Group A"), list(text = "x", href = "articles/model-x.html"), list(text = "──"),
+               list(text = "Group B"), list(text = "y", href = "articles/model-y.html"))
+  bc <- function(g) sprintf('<p class="breadcrumb-line"><a href="models.html">Models</a> &rsaquo; %s &rsaquo; X</p>', g)
+  expect_identical(breadcrumb_problems(list(`model-x` = bc("Group A"), `model-y` = bc("Group B")), menu), character())
+  expect_match(breadcrumb_problems(list(`model-x` = "no crumb"), menu), "model-x has no breadcrumb")
+  expect_match(breadcrumb_problems(list(`model-y` = bc("Group A")), menu), "group 'Group A', menu group 'Group B'")
+  expect_match(breadcrumb_problems(list(`model-z` = bc("Group A")), menu), "not in the Models menu")
+  ok <- c("---", "title: x", 'description: "Use this page when you need a clear forty-character sentence."', "---")
+  expect_identical(description_problems(list(a = ok)), character())
+  expect_match(description_problems(list(a = ok[-3])), "a has no description")
+  expect_match(description_problems(list(a = c(ok[-3], "description: late"))), "a has no description")
+  expect_match(description_problems(list(a = replace(ok, 3, 'description: "short"'))), "5 characters")
+  body <- c(rep("text", 600), paste("##", c("A one", "B two", "C three", "D four", "E five")))
+  mp <- function(ids) c("::: {.callout-tip .page-map title=\"On this page\"}", sprintf("1. [x](#%s)", ids), ":::")
+  good_ids <- c("a-one", "b-two", "c-three", "d-four", "e-five")
+  expect_identical(page_map_problems(list(p = c(mp(good_ids), body))), character())
+  expect_match(page_map_problems(list(p = body)), "no 'On this page' map")
+  expect_match(page_map_problems(list(p = c(rep("x", 90), mp(good_ids), body))), "no 'On this page' map")
+  expect_match(page_map_problems(list(p = c(mp(good_ids[1:4]), body))), "4 links")
+  expect_match(page_map_problems(list(p = c(mp(c(good_ids[1:4], "gone")), body))), "no section: gone")
+  expect_identical(page_map_problems(list(p = body[1:50])), character())  # short pages need no map
+  sp <- function(h) c("::: {.callout-tip .sem-path}", paste0("[x](", h, ".html)"), ":::")
+  pages <- c("model-sem", "model-sem-latent")
+  expect_identical(sem_path_problems(sp(c("sem-tutorial", pages)), pages), character())
+  expect_match(sem_path_problems(sp(c("sem-tutorial", "model-sem")), pages), "omits model-sem-latent")
+  expect_match(sem_path_problems(sp(c("model-sem", "sem-tutorial")), "model-sem"), "before the tutorial")
+  expect_match(sem_path_problems("no path", "model-sem"), "no sem path callout")
   expect_match(contrast_problems("a { color: #909294; }"), "below 4.5:1")
   expect_identical(contrast_problems("a { color: #3f4244; }"), character())
+  css <- c("img.logo { aspect-ratio: 1 / 1; height: auto; }", ".x main img[src*=\"badge\"] { height: 20px; }",
+           ".x main p:has(> a > img[src*=\"badge\"]) { min-height: 3.2rem; }",
+           "@media (max-width: 767.98px) { .page-header small.dont-index { display: block; min-height: 2.8rem; } }")
+  face <- "@font-face { font-family: \"Fira Code Fallback\"; src: local(\"Menlo\"); size-adjust: 99.7%; }"
+  stack <- ":root { --bs-font-monospace: \"Fira Code\", \"Fira Code Fallback\", monospace; }"
+  css <- c(css, face, stack)
+  expect_identical(cls_problems(css), character())
+  expect_match(cls_problems(css[-1]), "for: logo$")
+  expect_match(cls_problems(c(css[1], "/* img[src*=\"badge\"] { height: 20px; } */", css[3:6])), "for: badges$")
+  expect_match(cls_problems(css[-3]), "for: badge_row$")
+  expect_match(cls_problems(c(css[-3], ".x main p:has(> a > img[src*=\"badge\"]) { margin: 0; }")),
+               "for: badge_row$")
+  expect_match(cls_problems(css[-4]), "for: source_line$")
+  expect_match(cls_problems(c(css[-4], ".page-header small.dont-index { min-height: 2.8rem; }")), "for: source_line$")
+  expect_match(cls_problems(css[-5]), "for: mono_face$")
+  expect_match(cls_problems(c(css[-5], "@font-face { font-family: \"Fira Code Fallback\"; src: local(\"Menlo\"); }")),
+               "for: mono_face$")
+  expect_match(cls_problems(css[-6]), "for: mono_stack$")
+  expect_match(cls_problems(c(css[-6], ":root { --bs-font-monospace: \"Fira Code\"; }")), "for: mono_stack$")
 })
 
 test_that("non-model articles open with 'Use this when' and end with a Next block; Troubleshooting leads well", {

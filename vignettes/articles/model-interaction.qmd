@@ -1,5 +1,6 @@
 ---
 title: "Treatment-by-mediator interaction"
+description: "Mediation when the mediator's effect depends on the treatment: the treatment-by-mediator term and the four-way decomposition."
 format:
   html:
     code-tools: false

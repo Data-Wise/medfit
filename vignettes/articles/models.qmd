@@ -1,5 +1,6 @@
 ---
 title: "Models"
+description: "Every mediation model medfit can fit, in one table, with a link to each model's page."
 format:
   html:
     code-tools: false
