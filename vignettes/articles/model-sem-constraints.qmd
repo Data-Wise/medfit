@@ -160,4 +160,4 @@ anova(tied, free)
 
 [Cookbook recipe 11](cookbook.html#a-latent-mediator-native-engine) |
 [Cookbook recipe 12](cookbook.html#a-nonlinear-constraint-or-a-longer-chain-native-engine) |
-[Methods and Formulas](methods.html) | `?"medfit-syntax"`
+[Methods and Formulas: the sem engine](methods-sem.html) | `?"medfit-syntax"`

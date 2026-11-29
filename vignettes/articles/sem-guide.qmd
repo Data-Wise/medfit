@@ -224,7 +224,7 @@ mediator works through the same call.
 
 [Quickstart](sem-quickstart.html) | [Models: sem engine](model-sem.html) |
 [Constraints and the MBCO test](model-sem-constraints.html) |
-[Cookbook](cookbook.html) | [Methods and Formulas](methods.html) | `?"medfit-syntax"`
+[Cookbook](cookbook.html) | [Methods and Formulas: the sem engine](methods-sem.html) | `?"medfit-syntax"`
 
 
 ## Bounded FIML (0.16.0) {#bounded-fiml}
@@ -322,7 +322,7 @@ an explicit reason. The discrepancy `f` and model-test `df` are `NA`; the separa
 free-parameter count is eight or nine (three variables; 13 or 14 and 19 or 20 with
 one and two covariates; 12 or 13 and 13 or 14 for parallel mediators with independent
 residuals and with a free residual covariance; without or with the direct path). There is no saturated missing-data fit.
-See [Methods and Formulas](methods.html#bounded-fiml) for the likelihood.
+See [Methods and Formulas: the sem engine](methods-sem.html#bounded-fiml) for the likelihood.
 
 ### Covariates {#bounded-fiml-covariates}
 
@@ -483,7 +483,7 @@ point estimate and type-7 quantiles; any required failed or interrupted replicat
 withholds all intervals and distribution SD while preserving the full requested
 ledger. Statistical admission and coverage calibration remain deferred. These
 methods were added after 0.16.0; see [`bootstrap_mediation()`](../reference/bootstrap_mediation.html)
-and [Methods and Formulas](methods.html#fiml-source-intervals) for assumptions,
+and [Methods and Formulas: the sem engine](methods-sem.html#fiml-source-intervals) for assumptions,
 conditional retention target and covariance handling.
 
 Extracted-object `glance()`, `quick()`, `pm()`, extracted-object boot intervals, profiles,

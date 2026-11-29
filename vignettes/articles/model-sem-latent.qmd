@@ -109,4 +109,4 @@ One simulated dataset shows the direction, not the size of the difference.
 
 [Cookbook recipe 11](cookbook.html#a-latent-mediator-native-engine) |
 [Constraints and the MBCO test](model-sem-constraints.html) |
-[Methods and Formulas](methods.html)
+[Methods and Formulas: the sem engine](methods-sem.html)
