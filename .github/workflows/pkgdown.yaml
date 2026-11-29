@@ -74,16 +74,33 @@ jobs:
       - name: Repair inline scripts on the 404 page
         run: Rscript scripts/fix-pkgdown-404.R docs
 
-      - name: Add root redirect for dev versions
+      # A .9000 version builds into docs/dev only (development: mode: auto).
+      # Deploying docs/ with clean: true then wiped the released site at the
+      # root (2026-11-29: every root link 404'd). A dev build now replaces
+      # dev/ alone; a release build replaces the root and keeps dev/.
+      - name: Detect a development build
+        id: kind
         run: |
-          if [ -d "docs/dev" ] && [ ! -f "docs/index.html" ]; then
-            cp pkgdown/extra/index.html docs/index.html
+          if [ -f docs/dev/index.html ] && [ ! -f docs/index.html ]; then
+            echo "dev=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "dev=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Deploy to GitHub pages 🚀
-        if: github.event_name != 'pull_request'
+      - name: Deploy dev docs to gh-pages/dev 🚀
+        if: github.event_name != 'pull_request' && steps.kind.outputs.dev == 'true'
         uses: JamesIves/github-pages-deploy-action@v4.9.0
         with:
           clean: true
+          branch: gh-pages
+          folder: docs/dev
+          target-folder: dev
+
+      - name: Deploy release docs to gh-pages 🚀
+        if: github.event_name != 'pull_request' && steps.kind.outputs.dev == 'false'
+        uses: JamesIves/github-pages-deploy-action@v4.9.0
+        with:
+          clean: true
+          clean-exclude: dev/
           branch: gh-pages
           folder: docs
