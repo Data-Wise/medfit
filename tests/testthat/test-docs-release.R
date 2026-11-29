@@ -75,6 +75,16 @@ status_problems <- function(claude, status, v) {
 
 # RD-8: the FIML caveat is on the home page and on the FIML page, one sentence each (a marker, not a count of pages)
 caveat <- "not statistically admitted"
+# README layout (site redesign G7): the model picker sits near the top and a new reader is sent to Where to start
+readme_layout_problems <- function(readme, pick_by = 60L, start_by = 25L) {
+  bad <- character()
+  pick <- grep("^## Pick your model", readme)
+  if (!length(pick) || pick[1L] > pick_by) bad <- c(bad, sprintf("README: '## Pick your model' is not in the first %d lines", pick_by))
+  if (!any(grepl("articles/start-here\\.html", utils::head(readme, start_by)))) {
+    bad <- c(bad, sprintf("README: no link to start-here.html in the first %d lines", start_by))
+  }
+  bad
+}
 caveat_problems <- function(readme, fiml) {
   as.character(c(
     if (!any(grepl(caveat, readme, fixed = TRUE))) "README lacks the FIML caveat",
@@ -381,6 +391,19 @@ test_that("planted defects: the prose gate catches a stale version claim and sta
 test_that("README has the What's new block and CITATION takes the DESCRIPTION version", {
   skip_if_not(have_tree(), "source tree not available")
   expect_identical(home_problems(read_lines("README.md"), read_lines("inst", "CITATION"), desc_version()), character())
+})
+
+test_that("README keeps the model picker near the top and links Where to start", {
+  skip_if_not(have_tree(), "source tree not available")
+  expect_identical(readme_layout_problems(read_lines("README.md")), character())
+})
+
+test_that("planted defects: the README layout gate catches a buried picker and a missing start link", {
+  ok <- c("# medfit", "[Where to start](https://x/articles/start-here.html)", "## Pick your model")
+  expect_identical(readme_layout_problems(ok), character())
+  expect_match(readme_layout_problems(c(ok[1:2], rep("", 70), ok[3])), "Pick your model")
+  expect_match(readme_layout_problems(ok[-2]), "start-here")
+  expect_match(readme_layout_problems(c(ok[1], rep("", 30), ok[2:3])), "start-here")
 })
 
 test_that("planted defects: the home gate catches a stale What's new and a hard-coded CITATION version", {

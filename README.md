@@ -18,7 +18,7 @@ model, from one mediator to a latent variable.
 > **In one line:** `med()` runs a mediation analysis, `quick()` prints it, and
 > `nie()`, `nde()`, `te()`, `pm()` and `tidy()` read it.
 
-**Next:** [install](#install), then [run the example](#start-here-in-60-seconds).
+**Next:** [install](#install), then [run the example](#start-here-in-60-seconds). New here and not sure which page to read? [Where to start](https://data-wise.github.io/medfit/articles/start-here.html).
 
 ## Install
 
@@ -52,8 +52,23 @@ quick(result)
 
 **You should see** one line. NIE is the indirect effect through the mediator, NDE the direct effect, PM the share mediated. If you get an error instead, see [When something fails](#when-something-fails).
 
+## Pick your model
+
+Find your data, open its page.
+
+| I have | Start here |
+|---|---|
+| One mediator, a continuous outcome | [Simple mediation](https://data-wise.github.io/medfit/articles/model-simple.html) |
+| A binary or count variable | [Binary and non-normal variables](https://data-wise.github.io/medfit/articles/model-glm-families.html) |
+| Several mediators | [Parallel](https://data-wise.github.io/medfit/articles/model-parallel.html), [serial](https://data-wise.github.io/medfit/articles/model-serial.html) or [joint](https://data-wise.github.io/medfit/articles/model-joint.html) mediation |
+| Clusters (schools, clinics) or two-level data | [Cluster-randomized trials](https://data-wise.github.io/medfit/articles/model-cluster.html), [two-level mediation](https://data-wise.github.io/medfit/articles/model-twolevel.html) (experimental) |
+| A lavaan fit, or a latent mediator | [lavaan fits](https://data-wise.github.io/medfit/articles/model-lavaan.html), [the sem engine: a latent mediator](https://data-wise.github.io/medfit/articles/model-sem-latent.html) |
+| Missing data | [Bounded FIML](https://data-wise.github.io/medfit/articles/model-fiml.html): numerically verified against lavaan, not statistically admitted (no interval coverage is established) |
+
+Other cases (interaction, weights, constraints and MBCO, serial or parallel models written as syntax) are on the [full Models table](https://data-wise.github.io/medfit/articles/models.html). Not sure which engine? See [Which engine should I use?](https://data-wise.github.io/medfit/articles/guide-engines.html)
+
 <details>
-<summary><b>Then: read the pieces, get a table, add an interval</b></summary>
+<summary><b>After the first run: read the pieces, get a table, add an interval</b></summary>
 
 ```r
 nie(result)   # indirect effect (a * b)
@@ -92,21 +107,6 @@ quick(result_boot)
 ```
 
 </details>
-
-## Pick your model
-
-Find your data, open its page.
-
-| I have | Start here |
-|---|---|
-| One mediator, a continuous outcome | [Simple mediation](https://data-wise.github.io/medfit/articles/model-simple.html) |
-| A binary or count variable | [Binary and non-normal variables](https://data-wise.github.io/medfit/articles/model-glm-families.html) |
-| Several mediators | [Parallel](https://data-wise.github.io/medfit/articles/model-parallel.html), [serial](https://data-wise.github.io/medfit/articles/model-serial.html) or [joint](https://data-wise.github.io/medfit/articles/model-joint.html) mediation |
-| Clusters (schools, clinics) or two-level data | [Cluster-randomized trials](https://data-wise.github.io/medfit/articles/model-cluster.html), [two-level mediation](https://data-wise.github.io/medfit/articles/model-twolevel.html) (experimental) |
-| A lavaan fit, or a latent mediator | [lavaan fits](https://data-wise.github.io/medfit/articles/model-lavaan.html), [the sem engine: a latent mediator](https://data-wise.github.io/medfit/articles/model-sem-latent.html) |
-| Missing data | [Bounded FIML](https://data-wise.github.io/medfit/articles/model-fiml.html): numerically verified against lavaan, not statistically admitted (no interval coverage is established) |
-
-Other cases (interaction, weights, constraints and MBCO, serial or parallel models written as syntax) are on the [full Models table](https://data-wise.github.io/medfit/articles/models.html). Not sure which engine? See [Which engine should I use?](https://data-wise.github.io/medfit/articles/guide-engines.html)
 
 ## When something fails
 

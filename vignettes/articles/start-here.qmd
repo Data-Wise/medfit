@@ -58,7 +58,7 @@ a **Next** link, so you can follow the chain from there.
    `mediation_demo` data, so its code runs without changes. Swap in your own
    data only after the example works.
 2. **Read one page at a time.** The menus list everything; you do not need
-   everything. Ignore the Learn more menu until a page sends you there.
+   everything. Ignore the How it works and Project menus until a page sends you there.
 3. **Use the tables.** [Which model?](models.html),
    [Which engine?](guide-engines.html) and the Cookbook's recipe table answer
    most "which one do I use" questions in one row.
