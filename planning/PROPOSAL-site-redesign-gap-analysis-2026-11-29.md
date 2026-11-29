@@ -157,6 +157,18 @@ whose card grid replaces that section. Guards in `test-docs-release.R`: `governa
 `community` in the sidebar, the CONTRIBUTING file exists) and `theme_problems()` (no Bootswatch theme), each with
 planted defects.
 
+**Batch B result (2026-11-29, local build, built-in browser at 375 x 812).** "Pick your model" is a six-card grid (one
+mediator, binary or count, several mediators, clusters, lavaan or latent, missing data) at README line 50: a plain list
+inside `<div class="model-grid">`, so GitHub shows a list and the site shows two columns on a phone and three from 768px
+(`pkgdown/extra.scss`). H7: the "In one line" callout is a plain paragraph, with the Where to start link folded into it.
+To clear the gate, the install text after the code block is now one line (the four-line CRAN blockquote is gone; its
+"what changed" link stays), the "What changed since CRAN 0.3.2" bullet under When something fails is dropped (the same
+link is in Install), five `<details>` summaries are short enough for one line, and collapsed rows are tighter on the
+home page. Measured: height 4,354 to 3,224px, 5.36 to **3.97 phone screens: the under-4 gate is met** (limit 3,248px);
+"Pick your model" starts at 1,347px (2.1 to 1.66 screens); CLS 0; no horizontal scroll; desktop grid three columns. Guard
+in `test-docs-release.R`: `model_grid_problems()` (the grid opens by line 60, closes, and has at least four
+`articles/model-*.html` cards), with planted defects for no grid, a late grid, three cards and an unclosed div.
+
 ## 6. Out of scope
 
 Theme changes beyond contrast, new content, and the private book. CRAN-facing text is unchanged.

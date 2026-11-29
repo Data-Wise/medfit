@@ -15,10 +15,8 @@
 intervals. One call to start; the same objects and functions work for every
 model, from one mediator to a latent variable.
 
-> **In one line:** `med()` runs a mediation analysis, `quick()` prints it, and
-> `nie()`, `nde()`, `te()`, `pm()` and `tidy()` read it.
-
-**Next:** [install](#install), then [run the example](#start-here-in-60-seconds). New here and not sure which page to read? [Where to start](https://data-wise.github.io/medfit/articles/start-here.html).
+**In one line:** `med()` runs a mediation analysis, `quick()` prints it, and
+`nie()`, `nde()`, `te()`, `pm()` and `tidy()` read it. New here? [Where to start](https://data-wise.github.io/medfit/articles/start-here.html).
 
 ## Install
 
@@ -27,12 +25,7 @@ install.packages("medfit",
   repos = c("https://data-wise.r-universe.dev", "https://cloud.r-project.org"))
 ```
 
-From GitHub instead: `pak::pak("data-wise/medfit")`. This installs the version currently built by r-universe; check `packageVersion("medfit")` afterward. Binaries exist for supported R and platform combinations; a source installation can need a compiler for dependencies such as `nloptr`.
-
-> **CRAN has 0.3.2, which does not run the examples on this site.** It lacks
-> `mediation_demo`, `fit_sem()`, `mbco_sem()` and the joint and cluster classes.
-> Its two known issues, serial `te()`/`pm()` and `confint()` path rows, are fixed in
-> 0.5.0; see [#83](https://github.com/Data-Wise/medfit/issues/83).
+Or from GitHub: `pak::pak("data-wise/medfit")`. CRAN's 0.3.2 is too old for the examples on this site ([what changed](https://data-wise.github.io/medfit/articles/guide-changes.html)).
 
 ## Start here in 60 seconds
 
@@ -54,21 +47,21 @@ quick(result)
 
 ## Pick your model
 
-Find your data, open its page.
+<div class="model-grid">
 
-| I have | Start here |
-|---|---|
-| One mediator, a continuous outcome | [Simple mediation](https://data-wise.github.io/medfit/articles/model-simple.html) |
-| A binary or count variable | [Binary and non-normal variables](https://data-wise.github.io/medfit/articles/model-glm-families.html) |
-| Several mediators | [Parallel](https://data-wise.github.io/medfit/articles/model-parallel.html), [serial](https://data-wise.github.io/medfit/articles/model-serial.html) or [joint](https://data-wise.github.io/medfit/articles/model-joint.html) mediation |
-| Clusters (schools, clinics) or two-level data | [Cluster-randomized trials](https://data-wise.github.io/medfit/articles/model-cluster.html), [two-level mediation](https://data-wise.github.io/medfit/articles/model-twolevel.html) (experimental) |
-| A lavaan fit, or a latent mediator | [lavaan fits](https://data-wise.github.io/medfit/articles/model-lavaan.html), [the sem engine: a latent mediator](https://data-wise.github.io/medfit/articles/model-sem-latent.html) |
-| Missing data | [Bounded FIML](https://data-wise.github.io/medfit/articles/model-fiml.html): numerically verified against lavaan, not statistically admitted (no interval coverage is established) |
+- [**One mediator**](https://data-wise.github.io/medfit/articles/model-simple.html) continuous outcome
+- [**Binary or count**](https://data-wise.github.io/medfit/articles/model-glm-families.html) logistic, Poisson
+- [**Several mediators**](https://data-wise.github.io/medfit/articles/model-parallel.html) parallel, [serial](https://data-wise.github.io/medfit/articles/model-serial.html), [joint](https://data-wise.github.io/medfit/articles/model-joint.html)
+- [**Clusters**](https://data-wise.github.io/medfit/articles/model-cluster.html) schools, clinics; [two-level](https://data-wise.github.io/medfit/articles/model-twolevel.html) (experimental)
+- [**lavaan or latent**](https://data-wise.github.io/medfit/articles/model-lavaan.html) [latent mediator](https://data-wise.github.io/medfit/articles/model-sem-latent.html)
+- [**Missing data**](https://data-wise.github.io/medfit/articles/model-fiml.html) bounded FIML, not statistically admitted
 
-Other cases (interaction, weights, constraints and MBCO, serial or parallel models written as syntax) are on the [full Models table](https://data-wise.github.io/medfit/articles/models.html). Not sure which engine? See [Which engine should I use?](https://data-wise.github.io/medfit/articles/guide-engines.html)
+</div>
+
+More cases: the [Models table](https://data-wise.github.io/medfit/articles/models.html). Which engine? [The engine guide](https://data-wise.github.io/medfit/articles/guide-engines.html).
 
 <details>
-<summary><b>After the first run: read the pieces, get a table, add an interval</b></summary>
+<summary><b>After the first run</b>: pieces, table, interval</summary>
 
 ```r
 nie(result)   # indirect effect (a * b)
@@ -112,7 +105,6 @@ quick(result_boot)
 
 - [Troubleshooting](https://data-wise.github.io/medfit/articles/guide-troubleshooting.html): each error and warning, with the fix.
 - [Glossary and symbols](https://data-wise.github.io/medfit/articles/guide-glossary.html): what a term or symbol means.
-- [What changed since CRAN 0.3.2](https://data-wise.github.io/medfit/articles/guide-changes.html): if the CRAN version behaves differently.
 
 ## Go further
 
@@ -151,7 +143,7 @@ Every release is listed in [NEWS](https://data-wise.github.io/medfit/news/index.
 </details>
 
 <details>
-<summary><strong>Bounded FIML (0.16.0 and 0.17.0): settings and limits</strong></summary>
+<summary><strong>Bounded FIML: settings and limits</strong></summary>
 
 medfit 0.16.0 added explicit `fit_sem(missing = "fiml", fixed_x = FALSE)` for
 three-variable Gaussian random-X mediation, preserving listwise defaults. medfit 0.17.0
@@ -173,7 +165,7 @@ for settings and limits.
 </details>
 
 <details>
-<summary><b>Already have fitted models?</b> (<code>lm</code>, <code>glm</code>, <code>lmer</code>, lavaan)</summary>
+<summary><b>Already have fitted models?</b></summary>
 
 `extract_mediation()` turns fitted models into the same objects (see [Model Extraction](https://data-wise.github.io/medfit/articles/extraction.html)):
 
@@ -187,7 +179,7 @@ nie(med_data)
 </details>
 
 <details>
-<summary><b>Cluster-randomized trial</b> (treatment assigned to schools, clinics)</summary>
+<summary><b>Cluster-randomized trial</b></summary>
 
 When the treatment is assigned to whole clusters (such as schools), use the
 `lmer` engine (needs the suggested `lme4`; add `se_type = "kr"` with `pbkrtest`
@@ -300,7 +292,7 @@ Every function is on the [Reference Card](https://data-wise.github.io/medfit/art
 </details>
 
 <details>
-<summary><b>Mediationverse ecosystem and related packages</b></summary>
+<summary><b>Mediationverse and related packages</b></summary>
 
 medfit is the foundation for the **mediationverse** ecosystem:
 

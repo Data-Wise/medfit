@@ -87,6 +87,23 @@ readme_layout_problems <- function(readme, pick_by = 60L, start_by = 25L) {
   }
   bad
 }
+# Home-page audit batch B: the model picker is a card grid (a list inside <div class="model-grid">) that opens within
+# the first `by` lines and carries at least `min_cards` model-page links
+model_grid_problems <- function(readme, by = 60L, min_cards = 4L) {
+  open <- grep('^<div class="model-grid">', readme)
+  if (!length(open)) return("README: no <div class=\"model-grid\"> card grid")
+  bad <- character()
+  if (open[1L] > by) bad <- sprintf("README: the model card grid opens after line %d", by)
+  close <- grep("^</div>", readme)
+  close <- close[close > open[1L]]
+  if (!length(close)) return(c(bad, "README: the model card grid is not closed"))
+  body <- readme[open[1L]:close[1L]]
+  cards <- sum(grepl("^- \\[.*articles/model-[a-z-]+\\.html", body))
+  if (cards < min_cards) {
+    bad <- c(bad, sprintf("README: the model card grid has %d cards, fewer than %d", cards, min_cards))
+  }
+  bad
+}
 # Home-page audit H4: governance sections live in the sidebar and .github/CONTRIBUTING.md, not as README H2s
 governance_h2 <- c("Development status", "Contributing", "Code of Conduct", "License", "Citation", "Contact")
 governance_problems <- function(readme, sidebar, contributing_exists) {
@@ -446,6 +463,21 @@ test_that("planted defects: the README layout gate catches a buried picker and a
   expect_match(readme_layout_problems(c(ok[1:2], rep("", 70), ok[3])), "Pick your model")
   expect_match(readme_layout_problems(ok[-2]), "start-here")
   expect_match(readme_layout_problems(c(ok[1], rep("", 30), ok[2:3])), "start-here")
+})
+
+test_that("README opens the model picker as a card grid in the first 60 lines", {
+  skip_if_not(have_tree(), "source tree not available")
+  expect_identical(model_grid_problems(read_lines("README.md")), character())
+})
+
+test_that("planted defects: the card-grid gate catches no grid, a late grid, too few cards and an open div", {
+  card <- function(p) sprintf("- [**%s**](https://x/articles/model-%s.html) text", p, p)
+  grid <- c('<div class="model-grid">', "", card(c("simple", "serial", "parallel", "cluster")), "", "</div>")
+  expect_identical(model_grid_problems(c("# medfit", grid)), character())
+  expect_match(model_grid_problems(c("# medfit", "## Pick your model")), "no <div")
+  expect_match(model_grid_problems(c(rep("", 60), grid)), "after line 60")
+  expect_match(model_grid_problems(grid[-6]), "3 cards")
+  expect_match(model_grid_problems(grid[-length(grid)]), "not closed")
 })
 
 test_that("README carries no governance sections and the site sets no Bootswatch theme", {
