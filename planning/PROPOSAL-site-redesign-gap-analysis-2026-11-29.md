@@ -179,6 +179,70 @@ screens)**; CLS 0; no horizontal scroll; the band clears the floated logo (`disp
 holds the start-here link alone on a line) and `hero_contrast_problems()` (button colors against white, band text and
 links against the tint, at 4.5:1), with planted defects for each failure.
 
+## 5c. Next gap: split `methods` (G5 follow-up, 2026-11-29, plan only)
+
+**Status of everything else.** Stages 0 to 5 and batches A to C are done. Two items wait for the release: the 5-reader
+"find the page for X" check and a Lighthouse SEO re-measure on the indexed release site (dev builds carry `noindex`).
+The one open item G5 names itself is the split: "split `methods` by model class if it stays over 1,000 lines". It is
+1,330 lines today. `extraction` (1,018) is also over that limit but G5 does not name it, so it is a follow-up and not
+part of this stage.
+
+**Cut.** `## The sem engine {#native-sem-engine}` runs from line 641 to 1292 (652 lines, about half the page). It moves
+to a new `methods-sem.qmd`, "Methods and formulas: the sem engine". `methods` keeps notation, the model classes, the
+covariance, the delta method, the bootstrap, the engines table and the references (about 690 lines). The sem section
+cites its references, so the new page gets its own `## References` with only the entries it uses.
+
+**Inbound links.** 16 deep links in 10 articles point to `methods.html#...`, and 13 of them land in the sem section:
+`#constraints` (3), `#fiml-source-intervals` (4), `#bounded-fiml`, `#mlr-scaled`, `#mean-structure`,
+`#fixed-exogenous-moments`, `#products-and-observed-information` and `#nonzero-product-branches`. Three stay:
+`#two-level-mediation-1-1-1` (2) and `#several-parallel-mediators-experimental`, both in the two-level section. The
+sem section has 3 of the page's 6 code chunks. Each moved link is rewritten to
+`methods-sem.html#<same id>`, and every heading id is kept as it is. `NEWS.md`, `man/` and `tests/` have no
+`methods.html#` links. Links outside this repo can't be fixed: released Rd pages, the sibling packages' docs and the
+book. pkgdown `redirects:` works per page, not per anchor. So `methods` keeps a three-line stub
+`## The sem engine {#native-sem-engine}` that points to the new page, and the old anchors that matter most still land
+on a heading.
+
+**Steps (one PR, docs-only tier, a new `feature/` branch from `dev`):**
+
+1. Create `methods-sem.qmd` with these parts:
+   - front matter: `title`, `description:` and the setup chunk copied from `methods`;
+   - a `**Use this when:**` lead;
+   - an "On this page" `.page-map` with 5 to 7 links (the page is over 600 lines);
+   - the moved section, with its headings raised one level;
+   - its own References;
+   - a `{.next-action}` block.
+2. In `methods`, replace the section with the stub. If the map links to the moved section, repoint that entry. Check
+   that the setup chunks still define everything the remaining chunks use.
+3. Rewrite the 13 moved links in the 10 articles.
+4. Add the page to `_pkgdown.yml`:
+   - the "How medfit works" navbar group, after "Methods and formulas" (6 to 7 links, at the cap);
+   - the `articles:` index next to `articles/methods`.
+5. Point `test-restore-docs.R` at `methods-sem.qmd`. The `k =` and status `-4` text moves with the section. The
+   cookbook and refcard tests read cluster text, which stays in `methods`.
+6. In `CLAUDE.md`, change "every formula lives in `vignettes/articles/methods.qmd`" to name both pages.
+
+**Gate (each can fail):**
+
+- `python3 scripts/check-site-links.py docs/dev` with 0 broken links. It already checks each `#fragment` against the
+  target page's ids. Planted defect: a link to `methods.html#constraints` left in one article must be reported as a
+  missing anchor.
+- `test-docs-release.R` must stay green on both pages. It checks:
+  - the page map (`page_map_problems()`);
+  - `description:`;
+  - the "Use this when" lead;
+  - the Next block;
+  - navbar group size.
+
+  Planted defects:
+  - a map entry for a moved heading left in `methods` must fail as "no section";
+  - `methods-sem` without a map must fail.
+- `test-restore-docs.R` must pass against the new file and fail when it is pointed back at `methods.qmd`.
+- `pkgdown::build_site()` must finish with no warning, and `methods` must be under 1,000 lines (`wc -l`).
+
+**Size:** M. This is mostly moving text. The risk is chunk dependencies across the cut and the anchor rewrites, and the
+crawl catches the anchors.
+
 ## 6. Out of scope
 
 Theme changes beyond contrast, new content, and the private book. CRAN-facing text is unchanged.
