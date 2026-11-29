@@ -1,5 +1,6 @@
 ---
 title: "The regmedint engine"
+description: "The regmedint engine: VanderWeele's closed-form mediation formulas with analytical standard errors."
 format:
   html:
     code-tools: false

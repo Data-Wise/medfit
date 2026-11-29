@@ -1,5 +1,6 @@
 ---
 title: "Two-level mediation (1-1-1)"
+description: "Two-level (1-1-1) mediation: the indirect effect within and between clusters when every variable is measured on level-1 units."
 format:
   html:
     code-tools: false
@@ -12,7 +13,7 @@ execute:
   echo: true
 ---
 
-<p class="breadcrumb-line"><a href="models.html">Models</a> &rsaquo; Clusters and latent variables &rsaquo; Two-level mediation (1-1-1)</p>
+<p class="breadcrumb-line"><a href="models.html">Models</a> &rsaquo; Clusters &rsaquo; Two-level mediation (1-1-1)</p>
 
 Treatment, mediator and outcome are all measured on the same level-1 units (students, patients, days)
 nested in clusters (schools, clinics, people), and you want the indirect effect at the within level and at

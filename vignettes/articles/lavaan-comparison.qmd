@@ -1,5 +1,6 @@
 ---
 title: "lavaan and the sem engine"
+description: "Use this page when you are choosing between medfit's sem engine and lavaan for a path model, or moving a lavaan model across."
 format:
   html:
     code-tools: false

@@ -1,5 +1,6 @@
 ---
 title: "Cluster-randomized trials (2-1-1)"
+description: "Mediation when the treatment is assigned to whole clusters (schools, clinics) and the mediator and outcome are measured on individuals: the 2-1-1 model with lmer."
 format:
   html:
     code-tools: false
@@ -12,7 +13,7 @@ execute:
   echo: true
 ---
 
-<p class="breadcrumb-line"><a href="models.html">Models</a> &rsaquo; Clusters and latent variables &rsaquo; Cluster-randomized trials (2-1-1)</p>
+<p class="breadcrumb-line"><a href="models.html">Models</a> &rsaquo; Clusters &rsaquo; Cluster-randomized trials (2-1-1)</p>
 
 The treatment is assigned to whole clusters (schools, clinics); the mediator and
 outcome are measured on individuals. Part of the [Models](models.html) collection.

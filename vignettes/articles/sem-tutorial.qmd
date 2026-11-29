@@ -1,5 +1,6 @@
 ---
 title: "The sem engine, step by step"
+description: "Use this page when you have read the quickstart and want constraints, a test of the indirect effect and extraction in ten checked steps."
 format:
   html:
     code-tools: false

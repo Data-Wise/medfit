@@ -154,6 +154,49 @@ recipe_menu_problems <- function(texts, n) {
   if (length(extra)) bad <- c(bad, paste("Cookbook menu names missing recipes:", paste(extra, collapse = ", ")))
   bad
 }
+# every model page opens with a breadcrumb whose group is the Models-menu group that links the page (G4)
+breadcrumb_problems <- function(pages, models_menu) {
+  grp <- ""
+  where <- character()
+  for (i in models_menu) {
+    if (is.null(i$href)) {
+      if (!grepl("^─+$", i$text %||% "")) grp <- i$text
+    } else {
+      where[sub("^articles/(.*)\\.html.*$", "\\1", i$href)] <- grp
+    }
+  }
+  bad <- character()
+  for (p in names(pages)) {
+    bc <- grep('<p class="breadcrumb-line">', pages[[p]], value = TRUE, fixed = TRUE)
+    if (!length(bc)) {
+      bad <- c(bad, paste(p, "has no breadcrumb"))
+      next
+    }
+    seg <- trimws(strsplit(sub("</p>.*$", "", sub("^.*</a>", "", bc[[1L]])), "&rsaquo;", fixed = TRUE)[[1L]])
+    seg <- seg[nzchar(seg)]
+    want <- unname(where[p])
+    if (is.na(want)) bad <- c(bad, paste(p, "is not in the Models menu"))
+    else if (length(seg) < 2L || seg[[1L]] != want) {
+      bad <- c(bad, sprintf("%s breadcrumb group '%s', menu group '%s'", p, seg[1L], want))
+    }
+  }
+  bad
+}
+# every article has a front-matter description (the search-result snippet, G6), 40 to 200 characters
+description_problems <- function(pages) {
+  bad <- character()
+  for (p in names(pages)) {
+    x <- pages[[p]]
+    end <- which(x == "---")[2L]
+    d <- if (is.na(end)) character() else grep("^description: ", x[seq_len(end)], value = TRUE)
+    d <- gsub('^description: *"?|"? *$', "", d)
+    if (!length(d) || !nzchar(d[[1L]])) bad <- c(bad, paste(p, "has no description"))
+    else if (nchar(d[[1L]]) < 40L || nchar(d[[1L]]) > 200L) {
+      bad <- c(bad, sprintf("%s description is %d characters, want 40 to 200", p, nchar(d[[1L]])))
+    }
+  }
+  bad
+}
 lum <- function(hex) {
   rgb <- strtoi(substring(sub("#", "", hex), c(1, 3, 5), c(2, 4, 6)), 16L) / 255
   sum(c(0.2126, 0.7152, 0.0722) * ifelse(rgb <= 0.03928, rgb / 12.92, ((rgb + 0.055) / 1.055)^2.4))
@@ -353,6 +396,10 @@ test_that("model pages follow the template, the navbar is short and its colors a
   n_recipes <- sum(grepl("^## [0-9]+\\. ", readLines(file.path(dir, "cookbook.qmd"), warn = FALSE)))
   cook <- vapply(cfg$components$cookbook$menu, function(i) i$text, character(1))
   expect_identical(recipe_menu_problems(cook, n_recipes), character())
+  expect_identical(breadcrumb_problems(pages, cfg$components$models$menu), character())
+  all_fs <- list.files(dir, "\\.qmd$", full.names = TRUE)
+  all_pages <- stats::setNames(lapply(all_fs, readLines, warn = FALSE), sub("\\.qmd$", "", basename(all_fs)))
+  expect_identical(description_problems(all_pages), character())
   skip_if_not(file.exists(root_path("pkgdown", "extra.scss")), "extra.scss not available")
   expect_identical(contrast_problems(readLines(root_path("pkgdown", "extra.scss"), warn = FALSE)), character())
 })
@@ -378,6 +425,18 @@ test_that("planted defects: layout gates catch a missing Next block, shown setup
   expect_identical(recipe_menu_problems(c("All", "Basics (1-2)", "More (3, 5-6)", "Last (4)"), 6L), character())
   expect_match(recipe_menu_problems(c("Basics (1-2)", "More (3, 5)"), 5L), "no Cookbook menu entry: 4")
   expect_match(recipe_menu_problems(c("Basics (1-3)", "More (3-4)"), 4L), "two Cookbook menu entries: 3")
+  menu <- list(list(text = "Group A"), list(text = "x", href = "articles/model-x.html"), list(text = "──"),
+               list(text = "Group B"), list(text = "y", href = "articles/model-y.html"))
+  bc <- function(g) sprintf('<p class="breadcrumb-line"><a href="models.html">Models</a> &rsaquo; %s &rsaquo; X</p>', g)
+  expect_identical(breadcrumb_problems(list(`model-x` = bc("Group A"), `model-y` = bc("Group B")), menu), character())
+  expect_match(breadcrumb_problems(list(`model-x` = "no crumb"), menu), "model-x has no breadcrumb")
+  expect_match(breadcrumb_problems(list(`model-y` = bc("Group A")), menu), "group 'Group A', menu group 'Group B'")
+  expect_match(breadcrumb_problems(list(`model-z` = bc("Group A")), menu), "not in the Models menu")
+  ok <- c("---", "title: x", 'description: "Use this page when you need a clear forty-character sentence."', "---")
+  expect_identical(description_problems(list(a = ok)), character())
+  expect_match(description_problems(list(a = ok[-3])), "a has no description")
+  expect_match(description_problems(list(a = c(ok[-3], "description: late"))), "a has no description")
+  expect_match(description_problems(list(a = replace(ok, 3, 'description: "short"'))), "5 characters")
   expect_match(contrast_problems("a { color: #909294; }"), "below 4.5:1")
   expect_identical(contrast_problems("a { color: #3f4244; }"), character())
 })

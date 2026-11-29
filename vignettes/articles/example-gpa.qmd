@@ -1,5 +1,6 @@
 ---
 title: "Worked example: study hours, engagement and GPA"
+description: "Use this page when you want one complete analysis, checked against the known truth, from data to interval."
 format:
   html:
     code-tools: false

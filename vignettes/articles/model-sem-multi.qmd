@@ -1,5 +1,6 @@
 ---
 title: "The sem engine: several mediators and weights"
+description: "Serial and parallel mediators and sampling weights with the sem engine."
 format:
   html:
     code-tools: false
@@ -11,6 +12,8 @@ execute:
   eval: true
   echo: true
 ---
+
+<p class="breadcrumb-line"><a href="models.html">Models</a> &rsaquo; SEM and lavaan &rsaquo; The sem engine: several mediators and weights</p>
 
 Serial and parallel mediators, and sampling weights, with the sem engine. Part
 of the [Models](models.html) collection; the fourth of five

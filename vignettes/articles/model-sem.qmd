@@ -1,5 +1,6 @@
 ---
 title: "The sem engine: paths and defined parameters"
+description: "Write a mediation model as syntax and fit it by maximum likelihood with medfit's sem engine: paths and defined parameters."
 format:
   html:
     code-tools: false
@@ -11,6 +12,8 @@ execute:
   eval: true
   echo: true
 ---
+
+<p class="breadcrumb-line"><a href="models.html">Models</a> &rsaquo; SEM and lavaan &rsaquo; The sem engine: paths and defined parameters</p>
 
 Write the model as syntax and fit it by maximum likelihood with no other package.
 This is the first of five pages on the sem engine.

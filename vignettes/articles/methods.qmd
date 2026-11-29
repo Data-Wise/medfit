@@ -1,5 +1,6 @@
 ---
 title: "Methods and Formulas"
+description: "Use this page when you need the formula, the assumption or the standard-error derivation behind an estimate."
 format:
   html:
     code-tools: false

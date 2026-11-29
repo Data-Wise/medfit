@@ -1,5 +1,6 @@
 ---
 title: "Simple mediation"
+description: "Simple mediation with one treatment, one mediator and one outcome: the paths a, b and c', the indirect effect and its interval."
 format:
   html:
     code-tools: false

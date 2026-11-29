@@ -1,5 +1,6 @@
 ---
 title: "Bootstrap Inference"
+description: "Use this page when you need an interval for an indirect effect and must choose between the parametric, nonparametric and plugin methods."
 format:
   html:
     code-tools: false

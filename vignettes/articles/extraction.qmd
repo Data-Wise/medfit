@@ -1,5 +1,6 @@
 ---
 title: "Model Extraction"
+description: "Use this page when you already have fitted lm, glm, lmer, lavaan or fit_sem() models and want the mediation object."
 format:
   html:
     code-tools: false

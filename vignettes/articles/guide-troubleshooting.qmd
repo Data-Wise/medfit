@@ -1,5 +1,6 @@
 ---
 title: "Troubleshooting: errors and warnings"
+description: "Use this page when a call stopped with an error or printed a warning."
 format:
   html:
     code-tools: false

@@ -1,5 +1,6 @@
 ---
 title: "The sem engine in five minutes"
+description: "Use this page when you want a first look at the sem engine."
 format:
   html:
     code-tools: false

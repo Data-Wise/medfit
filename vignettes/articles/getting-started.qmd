@@ -1,5 +1,6 @@
 ---
 title: "Getting Started with medfit"
+description: "Use this page when you are new to medfit and want one model fitted end to end."
 format:
   html:
     code-tools: false

@@ -1,5 +1,6 @@
 ---
 title: "One model in medfit, lavaan, OpenMx and semopy"
+description: "Use this page when you know lavaan, OpenMx or semopy and want the same model in medfit, or want to rerun a comparison."
 format:
   html:
     code-tools: false

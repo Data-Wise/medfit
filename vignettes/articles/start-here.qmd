@@ -1,5 +1,6 @@
 ---
 title: "Where to start"
+description: "Use this page when you have just arrived and do not know which page to open."
 format:
   html:
     code-tools: false

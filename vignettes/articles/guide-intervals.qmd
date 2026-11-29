@@ -1,5 +1,6 @@
 ---
 title: "Which interval should I use?"
+description: "Use this page when you must decide which interval to report."
 format:
   html:
     code-tools: false

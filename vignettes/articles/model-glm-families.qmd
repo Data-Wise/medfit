@@ -1,5 +1,6 @@
 ---
 title: "Binary and non-normal outcomes or mediators"
+description: "Mediation with a binary, count or other non-normal outcome or mediator, using glm families in each model."
 format:
   html:
     code-tools: false

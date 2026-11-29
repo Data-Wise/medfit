@@ -1,5 +1,6 @@
 ---
 title: "lavaan fits"
+description: "Get medfit's mediation effects, intervals and tables from a model you already fitted with lavaan."
 format:
   html:
     code-tools: false
@@ -12,7 +13,7 @@ execute:
   echo: true
 ---
 
-<p class="breadcrumb-line"><a href="models.html">Models</a> &rsaquo; Clusters and latent variables &rsaquo; lavaan fits</p>
+<p class="breadcrumb-line"><a href="models.html">Models</a> &rsaquo; SEM and lavaan &rsaquo; lavaan fits</p>
 
 You fitted the model as a structural equation model with lavaan and want the
 same effects and tables. Part of the [Models](models.html) collection.

@@ -1,5 +1,6 @@
 ---
 title: "Native defaults in 0.15.0"
+description: "Use this page when a sem engine number moved after 0.15.0, or you compare a default medfit fit with a default lavaan fit."
 format:
   html:
     code-tools: false

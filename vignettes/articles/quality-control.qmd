@@ -1,5 +1,6 @@
 ---
 title: "Quality control of the optimizer"
+description: "Use this page when you want to see how the sem engine's optimizer is tested and where its decisions are recorded."
 format:
   html:
     code-tools: false

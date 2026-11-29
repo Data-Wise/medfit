@@ -1,5 +1,6 @@
 ---
 title: "The sem engine: categorical covariates"
+description: "Use a factor, character or logical column as a covariate in sem engine model syntax."
 format:
   html:
     code-tools: false
@@ -11,6 +12,8 @@ execute:
   eval: true
   echo: true
 ---
+
+<p class="breadcrumb-line"><a href="models.html">Models</a> &rsaquo; SEM and lavaan &rsaquo; The sem engine: categorical covariates</p>
 
 Use a factor, character or logical column as a covariate in syntax. Part of the
 [Models](models.html) collection, with the other [sem engine](model-sem.html)

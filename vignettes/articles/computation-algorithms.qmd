@@ -1,5 +1,6 @@
 ---
 title: "How medfit computes estimates and uncertainty"
+description: "Use this page when you want to know how medfit computes a standard error, a bootstrap draw or a sem engine fit, for example to check or reproduce a number."
 format: html
 execute:
   collapse: true
