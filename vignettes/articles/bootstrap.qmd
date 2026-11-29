@@ -45,7 +45,7 @@ or joint Gaussian parameter-draw percentile intervals; the callback and extracte
 routes remain unavailable. This is narrower than the examples below. Any required
 failed or interrupted replicate withholds the whole interval, and statistical
 admission remains deferred. See the [sem engine guide](sem-guide.html#bounded-fiml)
-and [Methods and Formulas](methods.html#fiml-source-intervals).
+and [Methods and Formulas: the sem engine](methods-sem.html#fiml-source-intervals).
 
 ## Example Data
 

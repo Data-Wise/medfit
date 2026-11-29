@@ -17,6 +17,7 @@ site:
     - vignettes/articles/start-here.qmd
     - vignettes/articles/introduction.qmd
     - vignettes/articles/methods.qmd
+    - vignettes/articles/methods-sem.qmd
     - vignettes/articles/refcard.qmd
     - vignettes/articles/models.qmd
     - vignettes/articles/model-simple.qmd

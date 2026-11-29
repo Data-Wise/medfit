@@ -44,7 +44,7 @@ covr::package_coverage()          # Target: >90%
 - **Fitting**: Formula-based `fit_mediation()` with the `glm`, `regmedint` and `lmer` (cluster-level treatment, `cluster =`) engines, case `weights`, and `se_type = "sandwich"` (HC3); `fit_sem()` and `fit_mediation(engine = "sem", model = )` fit medfit model syntax with the sem engine, medfit's own ML SEM fitter (`"native"` is the silent alias; `SEMFit`; `fixed_x = TRUE` or names fixes exogenous moments at the sample values, as lavaan's `fixed.x = TRUE`: same structural results, conditional logLik; `estimator = "MLR"`: ML estimates, sandwich SEs by default, Yuan-Bentler scaled chi-square in `glance()` as `chisq_scaled`/`scaling_factor`/`p_value_scaled`, single-level complete data and linear equality constraints only, `R/sem-mlr.R`)
 - **Inference**: delta-method effect SEs in `tidy()`/`confint()`; bootstrap (parametric, nonparametric, plugin)
 - **Data**: bundled simulated `mediation_demo` for every workflow
-- **Math**: every formula lives in `vignettes/articles/methods.qmd` (Methods and Formulas)
+- **Math**: every formula lives in `vignettes/articles/methods.qmd` (Methods and Formulas) and, for the sem engine, `vignettes/articles/methods-sem.qmd`
 
 **Core Principle**: medfit provides infrastructure, not effect sizes. Dependent packages (probmed, RMediation, medrobust) add methodological contributions.
 

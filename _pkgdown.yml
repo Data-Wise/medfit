@@ -188,6 +188,8 @@ navbar:
         href: articles/bootstrap.html
       - text: "Methods and formulas"
         href: articles/methods.html
+      - text: "Methods and formulas: the sem engine"
+        href: articles/methods-sem.html
       - text: "Computation algorithms"
         href: articles/computation-algorithms.html
       - text: "How medfit is organized"
@@ -344,6 +346,7 @@ articles:
       - '`articles/extraction`'
       - '`articles/bootstrap`'
       - '`articles/methods`'
+      - '`articles/methods-sem`'
       - '`articles/computation-algorithms`'
       - '`articles/whats-new-0-11`'
       - '`articles/quality-control`'

@@ -29,7 +29,7 @@ default native fit is posed like a default lavaan fit with `fixed.x = TRUE` and 
 
 This page explains both changes with the same depth: what each one does to the likelihood, why the
 structural estimates and their standard errors stay put, which reported numbers move, and how the
-change was checked. Every formula is in [Methods and Formulas](methods.html); the derivations of the mean
+change was checked. Every formula is in [Methods and Formulas: the sem engine](methods-sem.html); the derivations of the mean
 structure and of fixed exogenous variables are in the same article.
 
 ## What changed and when
@@ -126,7 +126,7 @@ Read the table by column:
 With `fixed_x`, the means, variances and covariances of the selected exogenous variables are no
 longer parameters. They are held at their sample values, with divisor $n$ (the maximum-likelihood
 moments, not the $n - 1$ ones; the conditional likelihood is in
-[Methods and Formulas, fixed exogenous moments](methods.html#fixed-exogenous-moments)). The joint density of the observed variables factors into the
+[Methods and Formulas: the sem engine, fixed exogenous moments](methods-sem.html#fixed-exogenous-moments)). The joint density of the observed variables factors into the
 marginal density of the exogenous block and the conditional density of the rest given that block;
 the structural parameters (paths, residual variances, the intercepts of endogenous variables)
 appear only in the conditional factor. Maximizing the joint likelihood with the exogenous moments
@@ -175,7 +175,7 @@ term; the default now turns it on for every model.
 
 Why nothing structural moves: the maximum-likelihood discrepancy is the covariance-only discrepancy
 plus an additive mean term, a quadratic form in $\bar x - \mu(\theta)$ (the formula is in
-[Methods and Formulas, mean structure](methods.html#mean-structure)). When the intercepts are free and not shared, the mean term is minimized at zero by $\hat\mu = \bar x$
+[Methods and Formulas: the sem engine, mean structure](methods-sem.html#mean-structure)). When the intercepts are free and not shared, the mean term is minimized at zero by $\hat\mu = \bar x$
 for any covariance parameters, so the covariance parameters solve the same problem as without a
 mean structure, and the information has no cross block between the two parts. The estimates and
 standard errors of the paths and variances are therefore the same, and the intercepts are the

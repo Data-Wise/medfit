@@ -227,7 +227,7 @@ and projected the corresponding sandwich bread with case-score meat. Independent
 likelihood parameterizations, Fisher and case-score calculations check these choices;
 the regression cases cover weights, means, inactive inequalities, active bounds,
 exact pinned zeros and singular tangent information. See the
-[Methods article](methods.html#constraints) for the formulas and boundary limitations.
+[sem engine methods article](methods-sem.html#constraints) for the formulas and boundary limitations.
 
 | Receipt | Source and scope |
 |---|---|
