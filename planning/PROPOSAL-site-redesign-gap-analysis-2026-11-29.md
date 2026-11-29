@@ -116,6 +116,36 @@ Stage 1 is mostly done in the `fix/pkgdown-dev-deploy` branch (the start page); 
   closer than Times. Guard: two more keys in `cls_problems()` (`mono_face`, `mono_stack`), four planted defects.
 * **Not done:** the 5-reader "find the page for X" check needs people; run it after the release.
 
+## 5b. Home-page audit and template review (2026-11-29, plan only)
+
+Measured in the app's built-in browser on the local build (`docs/dev/index.html`), phone width 375px unless noted.
+CLS on the home page: 0.
+
+| ID | Finding | Evidence |
+|---|---|---|
+| H1 | **Two body fonts.** litera's Sass sets `p` to Georgia, which beats the bslib `base_font` (Inter); paragraphs are serif, lists and tables Inter | computed `main p`: `Georgia, Cambria, ...`; `main li`, `main td`: `Inter, "Inter Fallback", ...` |
+| H2 | **Long page.** 5,444px, about 6.7 phone screens, 650 words, 171 links (dplyr: 4,451px, 773 words) | `scrollHeight` |
+| H3 | **"Pick your model" starts on the third screen.** The H1 wraps to 4 lines beside the logo and the badges to 2 | screenshot |
+| H4 | **The lower page repeats the sidebar.** Contributing, Code of Conduct, License, Citation, Contact; Development status overlaps the sidebar's dev status | H2 list |
+| H5 | **Install code scrolls sideways** on a phone | screenshot |
+| H6 | **Meta description is generic** ("S7-based infrastructure ... Foundation package ...") and names no task | `_pkgdown.yml` `home: description` |
+| H7 | **"In one line" callout is all italics** | screenshot |
+| ok | Icon-only navbar links carry `aria-label` (Home, GitHub); logo `alt=""` is acceptable (decorative, the H1 names the package) | DOM check |
+
+**Template review.** Keep pkgdown on Bootstrap 5: altdoc or a plain Quarto site would drop the reference index, the
+pkgdown workflow and the docs guards in `test-docs-release.R`. Drop the litera Bootswatch theme and keep the bslib
+variables (the tidyverse pattern: own fonts, no Bootswatch), which fixes H1 and removes one font download; `flatly` or
+`cosmo` are the fallback if a Bootswatch theme is wanted. Exemplars: dplyr's home page has 7 H2s and a 3-item navbar;
+marginaleffects has 4 H2s and sends readers to its book and docs. Both keep governance text off the home page.
+
+**Suggested batches** (docs-only tier, one PR each):
+
+| Batch | Content | Gate (planted defect) | Size |
+|---|---|---|---|
+| A | H1: drop `bootswatch: litera`, re-measure CLS (paragraphs then load in the Inter fallback); H4: move the five governance sections and Development status off the README (sidebar and Project menu cover them); H3: short H1 (`home: title`); H5: `white-space: pre-wrap` on `.template-home pre` below 768px; H6: a task-led description | README guard: none of the five governance H2s; page under 4 phone screens; computed check that `p` is not serif | S |
+| B | "Pick your model" as a 4-to-6 card grid right after the 60-second example; H7: plain text in the callout | guard: the grid appears within the first 60 README lines | M |
+| C | Optional hero band (tagline, install line, "Where to start" button) | none yet | M |
+
 ## 6. Out of scope
 
 Theme changes beyond contrast, new content, and the private book. CRAN-facing text is unchanged.
