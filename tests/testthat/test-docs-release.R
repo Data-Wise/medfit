@@ -265,6 +265,19 @@ contrast_problems <- function(scss, bg = "#d9dadb", min = 4.5) {
   low <- cols[vapply(cols, contrast, numeric(1), b = bg) < min]
   if (length(low)) paste("colors below 4.5:1 on", bg, ":", paste(low, collapse = " ")) else character()
 }
+# Layout shift: pkgdown gives img.logo a width but no height, and badges carry no size, so the home page moved as they
+# loaded (Lighthouse CLS 0.236, target 0.1); at phone width the badge row also wrapped from one line to two once the
+# badges had widths. The rules that reserve their space must stay in extra.scss (with them: 0.065 and 0.082).
+cls_problems <- function(scss) {
+  scss <- gsub("/\\*.*?\\*/", "", paste(scss, collapse = "\n"))
+  need <- c(
+    logo = "img\\.logo\\s*\\{[^}]*aspect-ratio:\\s*1\\s*/\\s*1",
+    badges = "img\\[src\\*=\"badge\"\\]\\s*\\{[^}]*height:\\s*20px",
+    badge_row = "p:has\\(\\s*>\\s*a\\s*>\\s*img\\[src\\*=\"badge\"\\]\\s*\\)\\s*\\{[^}]*min-height:\\s*3\\.2rem"
+  )
+  miss <- names(need)[!vapply(need, grepl, logical(1), x = scss, perl = TRUE)]
+  if (length(miss)) paste("extra.scss reserves no space for:", paste(miss, collapse = ", ")) else character()
+}
 
 # RD-10: every non-model article opens with a "Use this when" line before its first section and closes with a Next
 # block (the model pages have their own gate above). The exemption list is explicit and small: a page named here skips
@@ -471,6 +484,7 @@ test_that("model pages follow the template, the navbar is short and its colors a
   expect_identical(sem_path_problems(all_pages[["sem-quickstart"]], sem_pages), character())
   skip_if_not(file.exists(root_path("pkgdown", "extra.scss")), "extra.scss not available")
   expect_identical(contrast_problems(readLines(root_path("pkgdown", "extra.scss"), warn = FALSE)), character())
+  expect_identical(cls_problems(readLines(root_path("pkgdown", "extra.scss"), warn = FALSE)), character())
 })
 
 test_that("planted defects: layout gates catch a missing Next block, shown setup, a long navbar and a pale color", {
@@ -523,6 +537,13 @@ test_that("planted defects: layout gates catch a missing Next block, shown setup
   expect_match(sem_path_problems("no path", "model-sem"), "no sem path callout")
   expect_match(contrast_problems("a { color: #909294; }"), "below 4.5:1")
   expect_identical(contrast_problems("a { color: #3f4244; }"), character())
+  css <- c("img.logo { aspect-ratio: 1 / 1; height: auto; }", ".x main img[src*=\"badge\"] { height: 20px; }",
+           ".x main p:has(> a > img[src*=\"badge\"]) { min-height: 3.2rem; }")
+  expect_identical(cls_problems(css), character())
+  expect_match(cls_problems(css[2:3]), "for: logo$")
+  expect_match(cls_problems(c(css[1], "/* img[src*=\"badge\"] { height: 20px; } */", css[3])), "for: badges$")
+  expect_match(cls_problems(css[1:2]), "for: badge_row$")
+  expect_match(cls_problems(c(css[1:2], ".x main p:has(> a > img[src*=\"badge\"]) { margin: 0; }")), "for: badge_row$")
 })
 
 test_that("non-model articles open with 'Use this when' and end with a Next block; Troubleshooting leads well", {

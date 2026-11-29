@@ -9,4 +9,11 @@ main table, main pre, main .sourceCode { max-width: 100%; }
 .navbar small.nav-text, .navbar .text-default { color: #4a4d50 !important; }
 .template-home .developers small.roles { color: #565a5d; }
 .breadcrumb-line { font-size: 0.9rem; color: #4a4d50; margin-bottom: 0.5rem; }
+/* Reserve space before images load (home-page CLS 0.236, 2026-11-29). pkgdown sets the logo width only, so the
+   square logo grew from 0 to its full height on load; README badges are 20px tall (shields format). Before the badges
+   load they have no width and fit on one line; at phone width they then wrap to two (580px of badges), so the badge
+   paragraph keeps two lines (2 x 1.6rem line height) at every width. */
+img.logo { aspect-ratio: 1 / 1; height: auto; }
+.template-home main img[src*="badge"] { height: 20px; }
+.template-home main p:has(> a > img[src*="badge"]) { min-height: 3.2rem; }
 .next-action { border-left: 4px solid #0054AD; padding: 0.4rem 0.8rem; margin: 1.5rem 0; background: #f4f7fb; }

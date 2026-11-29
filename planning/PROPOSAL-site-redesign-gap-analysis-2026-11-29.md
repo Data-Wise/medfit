@@ -80,7 +80,7 @@ Stage 1 is mostly done in the `fix/pkgdown-dev-deploy` branch (the start page); 
 
   | Page | Accessibility | Best practices | SEO | CLS |
   |---|---|---|---|---|
-  | home | 100 | 100 | 63 | 0.236 |
+  | home | 100 | 100 | 63 | 0.236 (after the CSS fix below: 0.065, 0.082) |
   | `model-simple` | 100 | 96 | 54 | 0.123 |
 
   SEO is low because a dev build carries `noindex` (expected; re-measure on the release site) and article pages have
@@ -91,7 +91,14 @@ Stage 1 is mostly done in the `fix/pkgdown-dev-deploy` branch (the start page); 
   build it added both tags to 45 articles (the 9 pages left without them are redirect stubs from the sem rename). Guards:
   the script's fixture test (escaping, idempotence, a page without `<title>` is an error) and a workflow check in
   `test-ci-workflows.R` that the step runs after the build and before any deploy (three planted mutations).
-* **Follow-up (not in this PR):** home-page CLS 0.236 is over the 0.1 target; look at the logo and badge sizes.
+* **Home-page CLS (fixed in this PR):** 0.236 (0.241 on a re-run) came from three images with no reserved space. pkgdown
+  gives `img.logo` a width but no height, so the square logo grew from 0 to full height; the badges had no size; and at
+  phone width the badge row fits one line before the badges load and wraps to two after (580px of badges), pushing the
+  text below it down 24px. `pkgdown/extra.scss` now sets `aspect-ratio: 1 / 1` on the logo, `height: 20px` on the
+  badges and `min-height: 3.2rem` (two lines) on the badge paragraph. Lighthouse mobile, cold page, two runs: **0.065
+  and 0.082** (target 0.1). The rest is probably the web-font swap (Inter, Montserrat use `font-display: swap`); the
+  margin is thin, so re-measure on the release site. Guard: `cls_problems()` in `test-docs-release.R`, with a planted
+  defect for each of the three rules.
 * **Not done:** the 5-reader "find the page for X" check needs people; run it after the release.
 
 ## 6. Out of scope
