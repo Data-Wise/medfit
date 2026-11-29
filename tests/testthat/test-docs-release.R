@@ -269,13 +269,17 @@ contrast_problems <- function(scss, bg = "#d9dadb", min = 4.5) {
 # loaded (Lighthouse CLS 0.236, target 0.1); at phone width the badge row also wrapped from one line to two once the
 # badges had widths. The rules that reserve their space must stay in extra.scss (with them: 0.065 and 0.082). On
 # article pages the "Source:" line wrapped to two lines once Fira Code loaded (model-simple 0.123; with the rule 0.06).
+# bslib's font stacks have no fallback, so code rendered in Times until Fira Code loaded and tables rewrapped; a
+# metric-matched local fallback face removes the rest (model-simple 0.06 to 0).
 cls_problems <- function(scss) {
   scss <- gsub("/\\*.*?\\*/", "", paste(scss, collapse = "\n"))
   need <- c(
     logo = "img\\.logo\\s*\\{[^}]*aspect-ratio:\\s*1\\s*/\\s*1",
     badges = "img\\[src\\*=\"badge\"\\]\\s*\\{[^}]*height:\\s*20px",
     badge_row = "p:has\\(\\s*>\\s*a\\s*>\\s*img\\[src\\*=\"badge\"\\]\\s*\\)\\s*\\{[^}]*min-height:\\s*3\\.2rem",
-    source_line = "small\\.dont-index\\s*\\{[^}]*display:\\s*block[^}]*min-height:\\s*2\\.8rem"
+    source_line = "small\\.dont-index\\s*\\{[^}]*display:\\s*block[^}]*min-height:\\s*2\\.8rem",
+    mono_face = "@font-face\\s*\\{[^}]*font-family:\\s*\"Fira Code Fallback\"[^}]*size-adjust:",
+    mono_stack = "--bs-font-monospace:\\s*\"Fira Code\",\\s*\"Fira Code Fallback\""
   )
   miss <- names(need)[!vapply(need, grepl, logical(1), x = scss, perl = TRUE)]
   if (length(miss)) paste("extra.scss reserves no space for:", paste(miss, collapse = ", ")) else character()
@@ -542,14 +546,22 @@ test_that("planted defects: layout gates catch a missing Next block, shown setup
   css <- c("img.logo { aspect-ratio: 1 / 1; height: auto; }", ".x main img[src*=\"badge\"] { height: 20px; }",
            ".x main p:has(> a > img[src*=\"badge\"]) { min-height: 3.2rem; }",
            "@media (max-width: 767.98px) { .page-header small.dont-index { display: block; min-height: 2.8rem; } }")
+  face <- "@font-face { font-family: \"Fira Code Fallback\"; src: local(\"Menlo\"); size-adjust: 99.7%; }"
+  stack <- ":root { --bs-font-monospace: \"Fira Code\", \"Fira Code Fallback\", monospace; }"
+  css <- c(css, face, stack)
   expect_identical(cls_problems(css), character())
-  expect_match(cls_problems(css[2:4]), "for: logo$")
-  expect_match(cls_problems(c(css[1], "/* img[src*=\"badge\"] { height: 20px; } */", css[3:4])), "for: badges$")
-  expect_match(cls_problems(css[c(1:2, 4)]), "for: badge_row$")
-  expect_match(cls_problems(c(css[c(1:2, 4)], ".x main p:has(> a > img[src*=\"badge\"]) { margin: 0; }")),
+  expect_match(cls_problems(css[-1]), "for: logo$")
+  expect_match(cls_problems(c(css[1], "/* img[src*=\"badge\"] { height: 20px; } */", css[3:6])), "for: badges$")
+  expect_match(cls_problems(css[-3]), "for: badge_row$")
+  expect_match(cls_problems(c(css[-3], ".x main p:has(> a > img[src*=\"badge\"]) { margin: 0; }")),
                "for: badge_row$")
-  expect_match(cls_problems(css[1:3]), "for: source_line$")
-  expect_match(cls_problems(c(css[1:3], ".page-header small.dont-index { min-height: 2.8rem; }")), "for: source_line$")
+  expect_match(cls_problems(css[-4]), "for: source_line$")
+  expect_match(cls_problems(c(css[-4], ".page-header small.dont-index { min-height: 2.8rem; }")), "for: source_line$")
+  expect_match(cls_problems(css[-5]), "for: mono_face$")
+  expect_match(cls_problems(c(css[-5], "@font-face { font-family: \"Fira Code Fallback\"; src: local(\"Menlo\"); }")),
+               "for: mono_face$")
+  expect_match(cls_problems(css[-6]), "for: mono_stack$")
+  expect_match(cls_problems(c(css[-6], ":root { --bs-font-monospace: \"Fira Code\"; }")), "for: mono_stack$")
 })
 
 test_that("non-model articles open with 'Use this when' and end with a Next block; Troubleshooting leads well", {

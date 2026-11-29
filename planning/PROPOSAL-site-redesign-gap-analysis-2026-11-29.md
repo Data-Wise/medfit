@@ -80,8 +80,8 @@ Stage 1 is mostly done in the `fix/pkgdown-dev-deploy` branch (the start page); 
 
   | Page | Accessibility | Best practices | SEO | CLS |
   |---|---|---|---|---|
-  | home | 100 | 100 | 63 | 0.236 (after the CSS fix below: 0.065, 0.082) |
-  | `model-simple` | 100 | 96 | 54 | 0.123 (after the CSS fix below: 0.059, 0.060; best practices 100, SEO 63) |
+  | home | 100 | 100 | 63 | 0.236 (after the CSS fixes below: 0.065, 0.082; with font fallbacks 0.013) |
+  | `model-simple` | 100 | 96 | 54 | 0.123 (after the CSS fixes below: 0.059, 0.060; with font fallbacks 0 and 0; best practices 100, SEO 63) |
 
   SEO is low because a dev build carries `noindex` (expected; re-measure on the release site) and article pages have
   no `<meta name="description">`.
@@ -106,6 +106,14 @@ Stage 1 is mostly done in the `fix/pkgdown-dev-deploy` branch (the start page); 
   0.060**. The remainder is a table rewrap from the Inter swap (about 0.04). A source path that wraps to three lines would
   still shift; the longest one today (`guide-twolevel-tutorial.qmd`, 46 characters) stays at two lines at 412px. Guard: a fourth key in `cls_problems()`, with two
   planted defects (rule missing, rule without `display: block`).
+* **Web-font swap (fixed in this PR):** the last 0.059 on `model-simple` was one shift at the font load: bslib writes
+  the font stacks with no fallback (`--bs-font-monospace: "Fira Code"`, `--bs-body-font-family: Inter`), so code and
+  table text first render in Times, 30% narrower than Fira Code, and the "Use it when" table rows grew 22px on the
+  swap. `pkgdown/extra.scss` adds metric-matched fallback faces (`size-adjust` and ascent/descent overrides measured in
+  Chrome with canvas `measureText`: Inter/Arial 1.068, Montserrat/Arial 1.124, Fira Code/Menlo 0.997) and puts them in
+  the body, heading and monospace stacks. Lighthouse mobile, cold page: **`model-simple` 0 and 0; home 0.013**. On a
+  device without Arial or Menlo (some Android builds) the fallback is the generic sans-serif or monospace, still far
+  closer than Times. Guard: two more keys in `cls_problems()` (`mono_face`, `mono_stack`), four planted defects.
 * **Not done:** the 5-reader "find the page for X" check needs people; run it after the release.
 
 ## 6. Out of scope

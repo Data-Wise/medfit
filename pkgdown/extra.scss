@@ -19,4 +19,21 @@ img.logo { aspect-ratio: 1 / 1; height: auto; }
 /* Article pages (model-simple CLS 0.123): beside the floated logo, the "Source: <path>" line fits one line in the
    fallback font and wraps to two once Fira Code loads, pushing the page down 26px. Reserve two lines at phone width. */
 @media (max-width: 767.98px) { .page-header small.dont-index { display: block; min-height: 2.8rem; } }
+/* Web-font swap (model-simple CLS 0.059, 2026-11-29). bslib writes the font stacks with no fallback
+   (--bs-font-monospace: "Fira Code"; --bs-body-font-family: Inter), so until the fonts load, code and table text render
+   in Times (30% narrower than Fira Code) and rewrap on the swap. Each fallback face is a local font scaled to the web
+   font's width, ratios measured in Chrome with canvas measureText on a 98-character sample: Inter/Arial 1.068,
+   Montserrat/Arial 1.124, Fira Code/Menlo 0.997; ascent and descent overrides are the web font's metrics divided by
+   that ratio. */
+@font-face { font-family: "Inter Fallback"; src: local("Arial"), local("Helvetica"), local("Roboto");
+  size-adjust: 106.8%; ascent-override: 90.8%; descent-override: 22.5%; line-gap-override: 0%; }
+@font-face { font-family: "Montserrat Fallback"; src: local("Arial"), local("Helvetica"), local("Roboto");
+  size-adjust: 112.4%; ascent-override: 86.3%; descent-override: 22.2%; line-gap-override: 0%; }
+@font-face { font-family: "Fira Code Fallback"; src: local("Menlo"), local("Courier New"), local("DejaVu Sans Mono");
+  size-adjust: 99.7%; ascent-override: 99.3%; descent-override: 32.1%; line-gap-override: 0%; }
+:root {
+  --bs-body-font-family: Inter, "Inter Fallback", sans-serif;
+  --bs-font-monospace: "Fira Code", "Fira Code Fallback", monospace;
+}
+h1, .h1, h2, .h2, h3, .h3, h4, .h4, h5, .h5, h6, .h6 { font-family: Montserrat, "Montserrat Fallback", sans-serif; }
 .next-action { border-left: 4px solid #0054AD; padding: 0.4rem 0.8rem; margin: 1.5rem 0; background: #f4f7fb; }
