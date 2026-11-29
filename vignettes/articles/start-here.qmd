@@ -54,8 +54,9 @@ a **Next** link, so you can follow the chain from there.
 
 ## Three rules that save time
 
-1. **Run the example as written first.** Every page uses the bundled
-   `mediation_demo` data, so its code runs without changes. Swap in your own
+1. **Run the example as written first.** Each page's example
+   runs without changes, on the bundled `mediation_demo` data or on data the
+   page simulates itself. Swap in your own
    data only after the example works.
 2. **Read one page at a time.** The menus list everything; you do not need
    everything. Ignore the How it works and Project menus until a page sends you there.

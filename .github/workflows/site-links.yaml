@@ -4,7 +4,8 @@
 # with scripts/check-site-links.py (standard-library Python, no R setup), and opens one issue while one is open; a
 # later failing run comments on that issue instead. External links are not checked, so the job does not go red
 # when a third-party site is down. The crawler's own fixture test runs first: a crawler that cannot fail is no check.
-# GitHub disables scheduled workflows after 60 days without repository activity.
+# GitHub runs a schedule only from the default branch (main), so the weekly run starts with the next release;
+# until then run it by hand (workflow_dispatch). GitHub disables scheduled workflows after 60 days without repository activity.
 on:
   schedule:
     - cron: "41 13 * * 1"

@@ -12,7 +12,8 @@ outside BASE are not checked: the crawl answers "does the site we publish hang
 together", not "is the internet up".
 
 Exit status: 0 when every internal link resolves, 1 when any is broken (one
-line per broken link on stdout), 2 on a usage error or an unreachable BASE.
+line per broken link on stdout), 2 on a usage error, an unreachable BASE, or a
+crawl cut short by --max-pages (an unchecked page is not a passing page).
 Standard library only, so it runs on a bare CI runner.
 """
 import argparse
@@ -60,33 +61,34 @@ class Fetcher:
             self.base = base if base.endswith("/") else base + "/"
 
     def get(self, url):
-        """Return (ok, html_or_None). html is returned only for HTML pages."""
+        """Return (ok, html_or_None, final_url). html is returned only for HTML pages."""
         if self.local:
-            rel = urllib.parse.unquote(url[len(self.base):])
+            rel = urllib.parse.unquote(urllib.parse.urlsplit(url[len(self.base):]).path)
             path = os.path.join(self.root, rel)
             if rel == "" or rel.endswith("/"):
                 path = os.path.join(path, "index.html")
             if not os.path.isfile(path):
-                return False, None
+                return False, None, url
             if path.endswith(".html"):
                 with open(path, encoding="utf-8", errors="replace") as f:
-                    return True, f.read()
-            return True, None
+                    return True, f.read(), url
+            return True, None, url
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "site-link-check"})
             with urllib.request.urlopen(req, timeout=30) as r:
                 if r.status != 200:
-                    return False, None
+                    return False, None, url
                 ctype = r.headers.get("Content-Type", "")
-                return True, r.read().decode("utf-8", "replace") if "html" in ctype else None
+                body = r.read().decode("utf-8", "replace") if "html" in ctype else None
+                return True, body, r.geturl()
         except (urllib.error.URLError, TimeoutError, ValueError):
-            return False, None
+            return False, None, url
 
 
 def crawl(base, exclude=(), max_pages=5000):
     f = Fetcher(base)
     start = f.base + "index.html"
-    ok, html = f.get(start)
+    ok, html, final = f.get(start)
     if not ok or html is None:
         print(f"cannot read {start}", file=sys.stderr)
         return None
@@ -94,17 +96,19 @@ def crawl(base, exclude=(), max_pages=5000):
     status = {}         # url -> bool
     sources = {}        # url -> list of (page, ref) that point to it
     status[start] = True
-    queue = deque([(start, html)])
+    queue = deque([(start, html, final)])
     while queue and len(pages) < max_pages:
-        url, html = queue.popleft()
+        url, html, final = queue.popleft()
         p = _Page()
         p.feed(html)
         pages[url] = p
         for _tag, ref in p.links:
             if ref.startswith(("mailto:", "javascript:", "data:", "tel:")):
                 continue
-            target = urllib.parse.urljoin(url, ref)
+            # resolve against the URL the page was served from (after redirects)
+            target = urllib.parse.urljoin(final, ref)
             bare, frag = urllib.parse.urldefrag(target)
+            frag = urllib.parse.unquote(frag)
             if not bare.startswith(f.base):
                 continue
             rel = bare[len(f.base):]
@@ -115,10 +119,10 @@ def crawl(base, exclude=(), max_pages=5000):
             sources.setdefault(bare, []).append((url, ref, frag))
             if bare in status:
                 continue
-            good, body = f.get(bare)
+            good, body, served = f.get(bare)
             status[bare] = good
             if good and body is not None:
-                queue.append((bare, body))
+                queue.append((bare, body, served))
     broken = []
     for target, refs in sorted(sources.items()):
         for page, ref, frag in refs:
@@ -127,7 +131,7 @@ def crawl(base, exclude=(), max_pages=5000):
                 broken.append(f"{short}: {ref} -> missing page")
             elif frag and target in pages and frag not in pages[target].ids:
                 broken.append(f"{short}: {ref} -> missing anchor #{frag}")
-    return sorted(set(broken)), len(pages)
+    return sorted(set(broken)), len(pages), len(queue)
 
 
 def main(argv=None):
@@ -142,11 +146,16 @@ def main(argv=None):
     res = crawl(a.base, a.exclude, a.max_pages)
     if res is None:
         return 2
-    broken, n = res
+    broken, n, left = res
     for line in broken:
         print(line)
     print(f"checked {n} pages under {a.base}: {len(broken)} broken link(s)", file=sys.stderr)
-    return 1 if broken else 0
+    if broken:
+        return 1
+    if left:
+        print(f"crawl stopped at --max-pages {a.max_pages} with {left} page(s) unchecked", file=sys.stderr)
+        return 2
+    return 0
 
 
 if __name__ == "__main__":

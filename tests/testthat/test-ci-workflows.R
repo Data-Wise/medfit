@@ -147,6 +147,11 @@ test_that("the hosted smoke subset in tests/testthat.R matches enough test files
 # opens an issue on failure; the fixture test itself must fail on each planted defect
 site_links_problems <- function(lines) {
   bad <- character()
+  lines <- lines[!grepl("^\\s*#", lines)] # a commented-out step does not run
+  issue <- grep("name: Open or update the broken-links issue", lines)
+  if (length(issue) && any(grepl("^\\s*if:.*\\bfalse\\b", lines[issue + 1L]))) {
+    bad <- c(bad, "the issue step is disabled")
+  }
   if (!any(grepl("^\\s*-\\s*cron:", lines))) bad <- c(bad, "no schedule")
   if (!any(grepl("sh scripts/test-check-site-links\\.sh", lines))) bad <- c(bad, "the crawler fixture test is not run")
   if (!any(grepl("check-site-links\\.py \"\\$SITE\" --exclude dev/", lines))) bad <- c(bad, "the root is not crawled")
@@ -169,6 +174,10 @@ test_that("planted defects: the site-links checks catch a dropped crawl and a dr
   expect_match(site_links_problems(grep("SITE\\}dev/", lines, invert = TRUE, value = TRUE)), "dev/ is not crawled")
   expect_match(site_links_problems(grep("test-check-site-links", lines, invert = TRUE, value = TRUE)), "fixture")
   expect_match(site_links_problems(c(lines, "  push:")), "push trigger")
+  expect_match(site_links_problems(sub("^(\\s*)(.*gh issue create)", "\\1# \\2", lines)), "no issue")
+  expect_match(site_links_problems(sub("^(\\s*)(run: sh scripts/test-check-site)", "\\1# \\2", lines)), "fixture")
+  disabled <- sub("if: failure\\(\\).*$", "if: false", lines)
+  expect_match(site_links_problems(disabled), "issue step is disabled")
 })
 
 test_that("the site-links crawler fails on each planted defect in its fixture", {
