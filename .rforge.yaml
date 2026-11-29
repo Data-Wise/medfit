@@ -14,6 +14,7 @@ site:
     - vignettes/articles/cookbook.qmd
     - vignettes/articles/extraction.qmd
     - vignettes/articles/getting-started.qmd
+    - vignettes/articles/start-here.qmd
     - vignettes/articles/introduction.qmd
     - vignettes/articles/methods.qmd
     - vignettes/articles/refcard.qmd

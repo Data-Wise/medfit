@@ -1,0 +1,69 @@
+# Proposal: site gap analysis and an ADHD-friendly redesign (2026-11-29)
+
+Status: **plan only, nothing implemented.** Builds on
+`planning/PROPOSAL-docs-adhd-design-2026-11-12.md` (principles P1 to P9, findings F1 to F16). That file stays the
+source for the principles; this one records what is done, what is still open, and the new gaps found on
+2026-11-29, then orders the work.
+
+## 1. What happened on 2026-11-29
+
+Every root link on the site returned 404. A pkgdown dispatch on `dev` (version `.9000`) builds into `docs/dev/`
+only, and the deploy step pushed `docs/` with `clean: true`, which deleted the released site at the root. The
+root was restored from the last good `gh-pages` commit (crawl: 289 URLs, 0 broken). PR #582 splits the deploy:
+a dev build replaces `gh-pages/dev/` alone, a release build replaces the root and keeps `dev/`.
+
+**Lesson for the redesign:** a link checker on the *deployed* site is missing. Stage 0 below adds one.
+
+## 2. Scorecard against the 2026-11-12 proposal
+
+| Item | Then | Now (measured 2026-11-29) | Left to do |
+|---|---|---|---|
+| P1 one Next per page | partial | **done**: every article has a `{.next-action}` block (guard in `test-docs-release.R`) | none |
+| P2 "Use this when" lead | absent | **done**: `**Use this when:**` before the first section, guarded | none |
+| P5 at most 7 links per group | no | navbar is 8 items (guarded); the **"Clusters and latent variables" group has 9 links** | split it (G3) |
+| P7 breadcrumb | absent | on **10 of 17** model pages | the other 7 (G4) |
+| P8 / F15 contrast | 4.25:1 | **done**: `pkgdown/extra.scss` darkens navbar text and the version label | re-run Lighthouse to confirm |
+| P9 "On this page" on long pages | absent | none of `methods` (1,319 lines), `extraction` (1,008), `cookbook` (917), `model-twolevel` (804), `bootstrap` (640) has a short jump list | G5 |
+| F14 setup noise on model pages | 15 pages | **done**: 17 of 17 model pages hide setup chunks | none |
+| F16 meta description | 0 pages | still **0 of 45** articles have `description:` | G6 |
+| README home page | 380 lines, "Pick your model" at line 154 | 371 lines, "Pick your model" at **line 96** | trim to the 2026-11-12 "After" layout (G7) |
+
+## 3. New gaps (2026-11-29)
+
+| ID | Gap | Evidence | Fix |
+|---|---|---|---|
+| G1 | **No check of the live site.** The 404 outage was found by a person, not a test. | 2026-11-29 incident | a scheduled link crawl of the published root and `dev/` (stage 0) |
+| G2 | **No single "where do I start" page.** Readers chose among 45 articles from 8 menus. | navbar; user report | `start-here.qmd` (added in this branch, first item of the Start menu) |
+| G3 | **A menu group over the 7-link cap.** "Clusters and latent variables" has 9. | `_pkgdown.yml` | split into "Clusters" (cluster, two-level) and "SEM and lavaan" (lavaan, five sem pages, FIML: still 7) |
+| G4 | **Breadcrumb missing on 7 model pages.** | grep | add the line; extend the guard to all model pages |
+| G5 | **Long pages with no map.** Five pages over 600 lines. | `wc -l` | a 5-to-7-link "On this page" callout at the top; split `methods` by model class if it stays over 1,000 lines |
+| G6 | **No meta descriptions.** Search results show the first paragraph, often a callout title. | grep | `description:` = the "Use this when" sentence; guard it |
+| G7 | **README still mixes home page and changelog.** Status, development notes and long tables below the fold. | 371 lines | the "After" layout from the 2026-11-12 proposal: install, 60-second example, pick your model, one "More" table |
+| G8 | **Cookbook menu omits recipe 25 (MLR).** "Recipes by task" lists 1 to 24. | `_pkgdown.yml` | add 25 to "Inference and missing data"; guard: every recipe number appears in exactly one menu entry |
+| G9 | **Duplicate entry points to the SEM engine.** Quickstart, tutorial, guide, five model pages and the lavaan comparison: nine pages, no order shown. | Guides and Models menus | one ordered path on `sem-quickstart` ("1 quickstart, 2 tutorial, 3 model pages; the guide is reference") |
+| G10 | **"Learn more" holds internals next to tutorials.** Introduction, extraction, methods, algorithms, QC and release-specific pages share one menu. | navbar | split into "How it works" and "Project" (QC, status, what's new) |
+
+## 4. ADHD design rules added to P1 to P9
+
+* **R1 One door.** The Start menu opens with "Where to start"; the README links it in its first screen.
+* **R2 Every page answers "am I in the right place?" in 5 seconds**: title, "Use this when", breadcrumb.
+* **R3 Numbered paths, not piles.** Where pages form a sequence (SEM, two-level), the menu shows the numbers.
+* **R4 Nothing stale on the first screen.** Version-specific notes live on `guide-changes` and NEWS, not on
+  entry pages (the stale-wording gates already enforce part of this).
+
+## 5. Plan, in stages (one PR each, docs-only tier)
+
+| Stage | Content | Gate (planted defect) | Size |
+|---|---|---|---|
+| 0 | Live-site crawl: a weekly workflow that crawls the root and `dev/` and opens an issue on a broken link | a broken URL in a fixture page fails the crawler | S |
+| 1 | G2 + G8 + G3: start page, recipe 25 in the menu, split the 9-link group | menu guard fails on a missing recipe and on a group over 7 | S |
+| 2 | G4 + G6: breadcrumbs on all model pages, `description:` on all articles | guard fails on a model page without a breadcrumb or an article without a description | M |
+| 3 | G5 + G9: "On this page" maps on the five long pages; the ordered SEM path | guard fails on a page over 600 lines without the map | M |
+| 4 | G7 + G10: README trim; split "Learn more" | README guard: "Pick your model" within the first 60 lines; navbar stays at 8 items | M |
+| 5 | Re-measure: Lighthouse (accessibility, SEO, CLS) on home and `model-simple`, crawl, a 5-reader "find the page for X" check | scores recorded here | S |
+
+Stage 1 is mostly done in the `fix/pkgdown-dev-deploy` branch (the start page); G8 and G3 are small edits.
+
+## 6. Out of scope
+
+Theme changes beyond contrast, new content, and the private book. CRAN-facing text is unchanged.
