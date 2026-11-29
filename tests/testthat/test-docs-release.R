@@ -79,7 +79,9 @@ caveat <- "not statistically admitted"
 readme_layout_problems <- function(readme, pick_by = 60L, start_by = 25L) {
   bad <- character()
   pick <- grep("^## Pick your model", readme)
-  if (!length(pick) || pick[1L] > pick_by) bad <- c(bad, sprintf("README: '## Pick your model' is not in the first %d lines", pick_by))
+  if (!length(pick) || pick[1L] > pick_by) {
+    bad <- c(bad, sprintf("README: '## Pick your model' is not in the first %d lines", pick_by))
+  }
   if (!any(grepl("articles/start-here\\.html", utils::head(readme, start_by)))) {
     bad <- c(bad, sprintf("README: no link to start-here.html in the first %d lines", start_by))
   }
@@ -143,7 +145,9 @@ group_problems <- function(components, max_links = 7L) {
     if (is.null(items)) next
     grp <- cumsum(vapply(items, function(i) grepl("^─+$", i$text %||% ""), logical(1)))
     n <- tapply(vapply(items, function(i) !is.null(i$href), logical(1)), grp, sum)
-    for (g in names(n)[n > max_links]) bad <- c(bad, sprintf("menu %s group %s has %d links, limit %d", m, g, n[[g]], max_links))
+    for (g in names(n)[n > max_links]) {
+      bad <- c(bad, sprintf("menu %s group %s has %d links, limit %d", m, g, n[[g]], max_links))
+    }
   }
   bad
 }
@@ -224,7 +228,9 @@ sem_path_problems <- function(quick, sem_pages) {
   miss <- setdiff(sem_pages, hrefs)
   if (length(miss)) bad <- c(bad, paste("sem path omits", paste(miss, collapse = ", ")))
   tut <- match("sem-tutorial", hrefs)
-  if (is.na(tut) || any(match(intersect(sem_pages, hrefs), hrefs) < tut)) bad <- c(bad, "sem path lists a model page before the tutorial")
+  if (is.na(tut) || any(match(intersect(sem_pages, hrefs), hrefs) < tut)) {
+    bad <- c(bad, "sem path lists a model page before the tutorial")
+  }
   bad
 }
 # every article has a front-matter description (the search-result snippet, G6), 40 to 200 characters
@@ -509,8 +515,9 @@ test_that("planted defects: layout gates catch a missing Next block, shown setup
   expect_match(page_map_problems(list(p = c(mp(c(good_ids[1:4], "gone")), body))), "no section: gone")
   expect_identical(page_map_problems(list(p = body[1:50])), character())  # short pages need no map
   sp <- function(h) c("::: {.callout-tip .sem-path}", paste0("[x](", h, ".html)"), ":::")
-  expect_identical(sem_path_problems(sp(c("sem-tutorial", "model-sem", "model-sem-latent")), c("model-sem", "model-sem-latent")), character())
-  expect_match(sem_path_problems(sp(c("sem-tutorial", "model-sem")), c("model-sem", "model-sem-latent")), "omits model-sem-latent")
+  pages <- c("model-sem", "model-sem-latent")
+  expect_identical(sem_path_problems(sp(c("sem-tutorial", pages)), pages), character())
+  expect_match(sem_path_problems(sp(c("sem-tutorial", "model-sem")), pages), "omits model-sem-latent")
   expect_match(sem_path_problems(sp(c("model-sem", "sem-tutorial")), "model-sem"), "before the tutorial")
   expect_match(sem_path_problems("no path", "model-sem"), "no sem path callout")
   expect_match(contrast_problems("a { color: #909294; }"), "below 4.5:1")
