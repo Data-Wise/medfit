@@ -81,7 +81,7 @@ Stage 1 is mostly done in the `fix/pkgdown-dev-deploy` branch (the start page); 
   | Page | Accessibility | Best practices | SEO | CLS |
   |---|---|---|---|---|
   | home | 100 | 100 | 63 | 0.236 (after the CSS fix below: 0.065, 0.082) |
-  | `model-simple` | 100 | 96 | 54 | 0.123 |
+  | `model-simple` | 100 | 96 | 54 | 0.123 (after the CSS fix below: 0.059, 0.060; best practices 100, SEO 63) |
 
   SEO is low because a dev build carries `noindex` (expected; re-measure on the release site) and article pages have
   no `<meta name="description">`.
@@ -99,6 +99,13 @@ Stage 1 is mostly done in the `fix/pkgdown-dev-deploy` branch (the start page); 
   and 0.082** (target 0.1). The rest is probably the web-font swap (Inter, Montserrat use `font-display: swap`); the
   margin is thin, so re-measure on the release site. Guard: `cls_problems()` in `test-docs-release.R`, with a planted
   defect for each of the three rules.
+* **Article-page CLS (fixed in this PR):** on `model-simple`, beside the floated logo, the "Source: <path>" line under
+  the title fits one line in the fallback font and wraps to two once Fira Code loads (16px to 43px), pushing the
+  breadcrumb and the page below it down 26px (0.123). `pkgdown/extra.scss` now gives `.page-header small.dont-index`
+  `display: block; min-height: 2.8rem` (two lines) below 768px. Lighthouse mobile, cold page, two runs: **0.059 and
+  0.060**. The remainder is a table rewrap from the Inter swap (about 0.04). A source path that wraps to three lines would
+  still shift; the longest one today (`guide-twolevel-tutorial.qmd`, 46 characters) stays at two lines at 412px. Guard: a fourth key in `cls_problems()`, with two
+  planted defects (rule missing, rule without `display: block`).
 * **Not done:** the 5-reader "find the page for X" check needs people; run it after the release.
 
 ## 6. Out of scope

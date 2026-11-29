@@ -267,13 +267,15 @@ contrast_problems <- function(scss, bg = "#d9dadb", min = 4.5) {
 }
 # Layout shift: pkgdown gives img.logo a width but no height, and badges carry no size, so the home page moved as they
 # loaded (Lighthouse CLS 0.236, target 0.1); at phone width the badge row also wrapped from one line to two once the
-# badges had widths. The rules that reserve their space must stay in extra.scss (with them: 0.065 and 0.082).
+# badges had widths. The rules that reserve their space must stay in extra.scss (with them: 0.065 and 0.082). On
+# article pages the "Source:" line wrapped to two lines once Fira Code loaded (model-simple 0.123; with the rule 0.06).
 cls_problems <- function(scss) {
   scss <- gsub("/\\*.*?\\*/", "", paste(scss, collapse = "\n"))
   need <- c(
     logo = "img\\.logo\\s*\\{[^}]*aspect-ratio:\\s*1\\s*/\\s*1",
     badges = "img\\[src\\*=\"badge\"\\]\\s*\\{[^}]*height:\\s*20px",
-    badge_row = "p:has\\(\\s*>\\s*a\\s*>\\s*img\\[src\\*=\"badge\"\\]\\s*\\)\\s*\\{[^}]*min-height:\\s*3\\.2rem"
+    badge_row = "p:has\\(\\s*>\\s*a\\s*>\\s*img\\[src\\*=\"badge\"\\]\\s*\\)\\s*\\{[^}]*min-height:\\s*3\\.2rem",
+    source_line = "small\\.dont-index\\s*\\{[^}]*display:\\s*block[^}]*min-height:\\s*2\\.8rem"
   )
   miss <- names(need)[!vapply(need, grepl, logical(1), x = scss, perl = TRUE)]
   if (length(miss)) paste("extra.scss reserves no space for:", paste(miss, collapse = ", ")) else character()
@@ -538,12 +540,16 @@ test_that("planted defects: layout gates catch a missing Next block, shown setup
   expect_match(contrast_problems("a { color: #909294; }"), "below 4.5:1")
   expect_identical(contrast_problems("a { color: #3f4244; }"), character())
   css <- c("img.logo { aspect-ratio: 1 / 1; height: auto; }", ".x main img[src*=\"badge\"] { height: 20px; }",
-           ".x main p:has(> a > img[src*=\"badge\"]) { min-height: 3.2rem; }")
+           ".x main p:has(> a > img[src*=\"badge\"]) { min-height: 3.2rem; }",
+           "@media (max-width: 767.98px) { .page-header small.dont-index { display: block; min-height: 2.8rem; } }")
   expect_identical(cls_problems(css), character())
-  expect_match(cls_problems(css[2:3]), "for: logo$")
-  expect_match(cls_problems(c(css[1], "/* img[src*=\"badge\"] { height: 20px; } */", css[3])), "for: badges$")
-  expect_match(cls_problems(css[1:2]), "for: badge_row$")
-  expect_match(cls_problems(c(css[1:2], ".x main p:has(> a > img[src*=\"badge\"]) { margin: 0; }")), "for: badge_row$")
+  expect_match(cls_problems(css[2:4]), "for: logo$")
+  expect_match(cls_problems(c(css[1], "/* img[src*=\"badge\"] { height: 20px; } */", css[3:4])), "for: badges$")
+  expect_match(cls_problems(css[c(1:2, 4)]), "for: badge_row$")
+  expect_match(cls_problems(c(css[c(1:2, 4)], ".x main p:has(> a > img[src*=\"badge\"]) { margin: 0; }")),
+               "for: badge_row$")
+  expect_match(cls_problems(css[1:3]), "for: source_line$")
+  expect_match(cls_problems(c(css[1:3], ".page-header small.dont-index { min-height: 2.8rem; }")), "for: source_line$")
 })
 
 test_that("non-model articles open with 'Use this when' and end with a Next block; Troubleshooting leads well", {

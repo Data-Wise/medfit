@@ -16,4 +16,7 @@ main table, main pre, main .sourceCode { max-width: 100%; }
 img.logo { aspect-ratio: 1 / 1; height: auto; }
 .template-home main img[src*="badge"] { height: 20px; }
 .template-home main p:has(> a > img[src*="badge"]) { min-height: 3.2rem; }
+/* Article pages (model-simple CLS 0.123): beside the floated logo, the "Source: <path>" line fits one line in the
+   fallback font and wraps to two once Fira Code loads, pushing the page down 26px. Reserve two lines at phone width. */
+@media (max-width: 767.98px) { .page-header small.dont-index { display: block; min-height: 2.8rem; } }
 .next-action { border-left: 4px solid #0054AD; padding: 0.4rem 0.8rem; margin: 1.5rem 0; background: #f4f7fb; }
