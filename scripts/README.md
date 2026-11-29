@@ -8,6 +8,13 @@ configuration on the 404 page; other script URLs are preserved.
 Run `Rscript scripts/test-fix-pkgdown-404.R` to check the repair independently.
 The repair is idempotent and does nothing when pkgdown produces a correct page.
 
+`python3 scripts/check-site-links.py <url-or-dir> [--exclude dev/]` crawls a
+built or published site and lists every internal link or `#anchor` that does
+not resolve (exit 1), or exits 2 when the site cannot be read. External links
+are not checked. The weekly `site-links` workflow runs it on the release site
+and on `dev/` and opens an issue on a failure. Run
+`sh scripts/test-check-site-links.sh` to check that each planted defect fails.
+
 ## Local verification
 
 | Command | Purpose |

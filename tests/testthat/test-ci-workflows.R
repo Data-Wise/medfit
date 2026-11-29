@@ -142,3 +142,40 @@ test_that("the hosted smoke subset in tests/testthat.R matches enough test files
   expect_lt(n, 80L)
   expect_match(src, "hosted", fixed = TRUE)
 })
+
+# site redesign G1: the weekly crawl of the published site runs its fixture test first, crawls both trees, and
+# opens an issue on failure; the fixture test itself must fail on each planted defect
+site_links_problems <- function(lines) {
+  bad <- character()
+  if (!any(grepl("^\\s*-\\s*cron:", lines))) bad <- c(bad, "no schedule")
+  if (!any(grepl("sh scripts/test-check-site-links\\.sh", lines))) bad <- c(bad, "the crawler fixture test is not run")
+  if (!any(grepl("check-site-links\\.py \"\\$SITE\" --exclude dev/", lines))) bad <- c(bad, "the root is not crawled")
+  if (!any(grepl("check-site-links\\.py \"\\$\\{SITE\\}dev/\"", lines))) bad <- c(bad, "dev/ is not crawled")
+  if (!any(grepl("gh issue create", lines))) bad <- c(bad, "no issue on failure")
+  if (any(grepl("^\\s*push:", lines))) bad <- c(bad, "a push trigger was left in")
+  bad
+}
+
+test_that("the site-links workflow crawls both trees and opens an issue", {
+  f <- wf_path("workflows", "site-links.yaml")
+  skip_if_not(file.exists(f), "no .github directory (installed package)")
+  expect_identical(site_links_problems(readLines(f)), character())
+})
+
+test_that("planted defects: the site-links checks catch a dropped crawl and a dropped fixture test", {
+  f <- wf_path("workflows", "site-links.yaml")
+  skip_if_not(file.exists(f), "no .github directory (installed package)")
+  lines <- readLines(f)
+  expect_match(site_links_problems(grep("SITE\\}dev/", lines, invert = TRUE, value = TRUE)), "dev/ is not crawled")
+  expect_match(site_links_problems(grep("test-check-site-links", lines, invert = TRUE, value = TRUE)), "fixture")
+  expect_match(site_links_problems(c(lines, "  push:")), "push trigger")
+})
+
+test_that("the site-links crawler fails on each planted defect in its fixture", {
+  sh <- testthat::test_path("..", "..", "scripts", "test-check-site-links.sh")
+  skip_if_not(file.exists(sh), "no scripts directory (installed package)")
+  skip_if(!nzchar(Sys.which("python3")), "python3 not available")
+  out <- system2("sh", sh, stdout = TRUE, stderr = TRUE)
+  expect_null(attr(out, "status"))
+  expect_true(any(grepl("site link crawler: PASS", out)), info = paste(out, collapse = "\n"))
+})

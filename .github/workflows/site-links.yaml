@@ -1,0 +1,53 @@
+# Weekly crawl of the published site (site redesign G1, planning/PROPOSAL-site-redesign-gap-analysis-2026-11-29.md).
+# The 2026-11-29 outage (a dev deploy wiped the release site, every link 404) was found by a person, not a test.
+# This job crawls the release site at the root and the dev docs under dev/, checks every internal link and anchor
+# with scripts/check-site-links.py (standard-library Python, no R setup), and opens one issue while one is open; a
+# later failing run comments on that issue instead. External links are not checked, so the job does not go red
+# when a third-party site is down. The crawler's own fixture test runs first: a crawler that cannot fail is no check.
+# GitHub disables scheduled workflows after 60 days without repository activity.
+on:
+  schedule:
+    - cron: "41 13 * * 1"
+  workflow_dispatch:
+
+name: site-links
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      SITE: https://data-wise.github.io/medfit/
+    steps:
+      - uses: actions/checkout@v7
+      - name: Crawler fixture test (planted defects must fail)
+        run: sh scripts/test-check-site-links.sh
+      - name: Crawl the release site and the dev docs
+        id: crawl
+        run: |
+          set +e
+          python3 scripts/check-site-links.py "$SITE" --exclude dev/ > root.txt; r=$?
+          python3 scripts/check-site-links.py "${SITE}dev/" > dev.txt; d=$?
+          cat root.txt dev.txt
+          echo "root=$r" >> "$GITHUB_OUTPUT"
+          echo "dev=$d" >> "$GITHUB_OUTPUT"
+          [ "$r" -eq 0 ] && [ "$d" -eq 0 ]
+      - name: Open or update the broken-links issue
+        if: failure() && steps.crawl.outcome == 'failure'
+        run: |
+          title="Broken links on the published site"
+          {
+            echo "The weekly site-links crawl failed (run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
+            echo "Exit codes: root ${{ steps.crawl.outputs.root }}, dev/ ${{ steps.crawl.outputs.dev }} (1 = broken links, 2 = site unreachable)."
+            echo
+            echo "Release site (root):"; echo '```'; head -50 root.txt; echo '```'
+            echo "Dev docs (dev/):"; echo '```'; head -50 dev.txt; echo '```'
+            echo "Reproduce: python3 scripts/check-site-links.py $SITE --exclude dev/"
+          } > body.md
+          n=$(gh issue list --state open --search "$title in:title" --json number -q '.[0].number')
+          if [ -n "$n" ]; then gh issue comment "$n" --body-file body.md; else gh issue create --title "$title" --body-file body.md; fi
