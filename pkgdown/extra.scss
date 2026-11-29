@@ -36,4 +36,28 @@ img.logo { aspect-ratio: 1 / 1; height: auto; }
   --bs-font-monospace: "Fira Code", "Fira Code Fallback", monospace;
 }
 h1, .h1, h2, .h2, h3, .h3, h4, .h4, h5, .h5, h6, .h6 { font-family: Montserrat, "Montserrat Fallback", sans-serif; }
+/* Home-page code wraps on phones instead of scrolling sideways (home-page audit H5, 2026-11-29). */
+@media (max-width: 767.98px) { .template-home main pre { white-space: pre-wrap; overflow-wrap: anywhere; hyphens: none; } }
+/* Home-page model picker as cards (home-page audit batch B, 2026-11-29). The README writes a plain list inside
+   <div class="model-grid">; GitHub drops the class and shows the list. Two columns on a phone, three from 768px; the
+   first link of each item is the card title. Collapsed <details> rows are tightened on the home page only. */
+.template-home .model-grid ul { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: 0.5rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 768px) { .template-home .model-grid ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.template-home .model-grid li { margin: 0; padding: 0.45rem 0.6rem; border: 1px solid #d5dbe3; border-radius: 6px;
+  font-size: 0.875rem; line-height: 1.35; color: #4a4d50; }
+.template-home .model-grid li > a:first-child { display: block; font-size: 1rem; margin-bottom: 0.15rem; }
+.template-home main details { margin-bottom: 0.4rem; }
+.template-home main details > summary { padding: 0.15rem 0; }
+/* Home-page hero band (home-page audit batch C, 2026-11-29). The README wraps the tagline and a plain "Where to start"
+   link in <div class="home-hero">; GitHub drops the class and shows a paragraph and a link. The band replaces the old
+   intro and "In one line" paragraphs, so it adds no height; flow-root keeps the tint clear of the floated logo. */
+.template-home .home-hero { display: flow-root; background: #f4f7fb; border-radius: 8px; padding: 0.75rem 1rem;
+  margin: 0 0 1rem; }
+.template-home .home-hero p { margin-bottom: 0.5rem; }
+.template-home .home-hero p:last-child { margin-bottom: 0; }
+.template-home .home-hero p:last-child > a:only-child { display: inline-block; background: #0054AD; color: #fff;
+  padding: 0.3rem 0.9rem; border-radius: 6px; text-decoration: none; font-weight: 600; }
+.template-home .home-hero p:last-child > a:only-child:hover,
+.template-home .home-hero p:last-child > a:only-child:focus { background: #003f82; color: #fff; }
 .next-action { border-left: 4px solid #0054AD; padding: 0.4rem 0.8rem; margin: 1.5rem 0; background: #f4f7fb; }

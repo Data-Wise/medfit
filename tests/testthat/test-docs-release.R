@@ -87,6 +87,70 @@ readme_layout_problems <- function(readme, pick_by = 60L, start_by = 25L) {
   }
   bad
 }
+# Home-page audit batch B: the model picker is a card grid (a list inside <div class="model-grid">) that opens within
+# the first `by` lines and carries at least `min_cards` model-page links
+model_grid_problems <- function(readme, by = 60L, min_cards = 4L) {
+  open <- grep('^<div class="model-grid">', readme)
+  if (!length(open)) return("README: no <div class=\"model-grid\"> card grid")
+  bad <- character()
+  if (open[1L] > by) bad <- sprintf("README: the model card grid opens after line %d", by)
+  close <- grep("^</div>", readme)
+  close <- close[close > open[1L]]
+  if (!length(close)) return(c(bad, "README: the model card grid is not closed"))
+  body <- readme[open[1L]:close[1L]]
+  cards <- sum(grepl("^- \\[.*articles/model-[a-z-]+\\.html", body))
+  if (cards < min_cards) {
+    bad <- c(bad, sprintf("README: the model card grid has %d cards, fewer than %d", cards, min_cards))
+  }
+  bad
+}
+# Home-page audit batch C: a hero band (<div class="home-hero">) opens within the first `by` lines, closes before
+# "## Install", and holds the med() tagline and the start-here link alone on its last line (the button)
+hero_problems <- function(readme, by = 20L) {
+  open <- grep('^<div class="home-hero">', readme)
+  if (!length(open)) return("README: no <div class=\"home-hero\"> band")
+  bad <- character()
+  if (open[1L] > by) bad <- sprintf("README: the hero band opens after line %d", by)
+  close <- grep("^</div>", readme)
+  close <- close[close > open[1L]]
+  install <- grep("^## Install", readme)
+  if (!length(close) || (length(install) && close[1L] > install[1L])) {
+    return(c(bad, "README: the hero band is not closed before '## Install'"))
+  }
+  body <- readme[open[1L]:close[1L]]
+  if (!any(grepl("`med()`", body, fixed = TRUE))) bad <- c(bad, "README: the hero band does not name med()")
+  if (!any(grepl("^\\[[^]]+\\]\\([^)]*articles/start-here\\.html\\)$", body))) {
+    bad <- c(bad, "README: the hero band has no start-here link on a line of its own")
+  }
+  bad
+}
+# The hero button is white on the band's button colors; the band text and links sit on its tint. 3-digit hex is not
+# read by contrast_problems(), so these pairs are checked here.
+hero_contrast_problems <- function(scss, text = c("#373b3e", "#0054AD")) {
+  rules <- grep("home-hero", scss, value = TRUE)
+  bgs <- unlist(regmatches(rules, gregexpr("(?<=background: )#[0-9a-fA-F]{6}", rules, perl = TRUE)))
+  if (length(bgs) < 2L) return("extra.scss: no hero band and button backgrounds")
+  tint <- bgs[1L]
+  low <- c(bgs[-1L][vapply(bgs[-1L], contrast, numeric(1), b = "#ffffff") < 4.5],
+           text[vapply(text, contrast, numeric(1), b = tint) < 4.5])
+  if (length(low)) paste("hero colors below 4.5:1:", paste(low, collapse = " ")) else character()
+}
+# Home-page audit H4: governance sections live in the sidebar and .github/CONTRIBUTING.md, not as README H2s
+governance_h2 <- c("Development status", "Contributing", "Code of Conduct", "License", "Citation", "Contact")
+governance_problems <- function(readme, sidebar, contributing_exists) {
+  h2 <- sub("^## +", "", grep("^## ", readme, value = TRUE))
+  hit <- intersect(trimws(h2), governance_h2)
+  as.character(c(
+    if (length(hit)) sprintf("README repeats the sidebar: ## %s", hit),
+    if (!"community" %in% sidebar) "home sidebar structure lacks 'community' (the CONTRIBUTING link)",
+    if (!contributing_exists) ".github/CONTRIBUTING.md is missing"
+  ))
+}
+# Home-page audit H1: a Bootswatch theme (litera) set paragraphs in Georgia over base_font, two body fonts
+theme_problems <- function(template) {
+  if (!is.null(template$bootswatch)) sprintf("template sets bootswatch: %s (overrides base_font)", template$bootswatch)
+  else character()
+}
 caveat_problems <- function(readme, fiml) {
   as.character(c(
     if (!any(grepl(caveat, readme, fixed = TRUE))) "README lacks the FIML caveat",
@@ -430,6 +494,68 @@ test_that("planted defects: the README layout gate catches a buried picker and a
   expect_match(readme_layout_problems(c(ok[1:2], rep("", 70), ok[3])), "Pick your model")
   expect_match(readme_layout_problems(ok[-2]), "start-here")
   expect_match(readme_layout_problems(c(ok[1], rep("", 30), ok[2:3])), "start-here")
+})
+
+test_that("README opens the model picker as a card grid in the first 60 lines", {
+  skip_if_not(have_tree(), "source tree not available")
+  expect_identical(model_grid_problems(read_lines("README.md")), character())
+})
+
+test_that("planted defects: the card-grid gate catches no grid, a late grid, too few cards and an open div", {
+  card <- function(p) sprintf("- [**%s**](https://x/articles/model-%s.html) text", p, p)
+  grid <- c('<div class="model-grid">', "", card(c("simple", "serial", "parallel", "cluster")), "", "</div>")
+  expect_identical(model_grid_problems(c("# medfit", grid)), character())
+  expect_match(model_grid_problems(c("# medfit", "## Pick your model")), "no <div")
+  expect_match(model_grid_problems(c(rep("", 60), grid)), "after line 60")
+  expect_match(model_grid_problems(grid[-6]), "3 cards")
+  expect_match(model_grid_problems(grid[-length(grid)]), "not closed")
+})
+
+test_that("README opens with the hero band and its colors reach 4.5:1", {
+  skip_if_not(have_tree(), "source tree not available")
+  expect_identical(hero_problems(read_lines("README.md")), character())
+  expect_identical(hero_contrast_problems(read_lines(file.path("pkgdown", "extra.scss"))), character())
+})
+
+test_that("planted defects: the hero gate catches no band, a late band, an open band, no med() and no button", {
+  link <- "[Where to start](https://x/articles/start-here.html)"
+  hero <- c('<div class="home-hero">', "", "**medfit** fits. `med()` runs it.", "", link, "", "</div>", "",
+            "## Install")
+  expect_identical(hero_problems(c("# medfit", hero)), character())
+  expect_match(hero_problems(c("# medfit", "## Install")), "no <div")
+  expect_match(hero_problems(c(rep("", 20), hero)), "after line 20")
+  expect_match(hero_problems(hero[-7]), "not closed")
+  expect_match(hero_problems(sub("`med()`", "it", hero, fixed = TRUE)), "med\\(\\)")
+  expect_match(hero_problems(sub(link, paste("New here?", link), hero, fixed = TRUE)), "line of its own")
+  scss <- c(".template-home .home-hero { background: #f4f7fb; }",
+            ".template-home .home-hero a { background: #0054AD; color: #fff; }")
+  expect_identical(hero_contrast_problems(scss), character())
+  expect_match(hero_contrast_problems(sub("#0054AD", "#6ea8fe", scss)), "#6ea8fe")
+  expect_match(hero_contrast_problems(sub("#f4f7fb", "#8899aa", scss)), "below 4.5")
+  expect_match(hero_contrast_problems(scss[1L]), "no hero band")
+})
+
+test_that("README carries no governance sections and the site sets no Bootswatch theme", {
+  skip_if_not(have_tree() && file.exists(root_path("_pkgdown.yml")), "source tree not available")
+  skip_if_not_installed("yaml")
+  yml <- yaml::read_yaml(root_path("_pkgdown.yml"))
+  expect_identical(
+    governance_problems(read_lines("README.md"), yml$home$sidebar$structure,
+                        file.exists(root_path(".github", "CONTRIBUTING.md"))),
+    character()
+  )
+  expect_identical(theme_problems(yml$template), character())
+})
+
+test_that("planted defects: the governance and theme gates catch each regression", {
+  ok <- c("# medfit", "## Install", "## Pick your model")
+  side <- c("links", "license", "community", "citation")
+  expect_identical(governance_problems(ok, side, TRUE), character())
+  for (h in governance_h2) expect_match(governance_problems(c(ok, paste("##", h)), side, TRUE), h, fixed = TRUE)
+  expect_match(governance_problems(ok, setdiff(side, "community"), TRUE), "community")
+  expect_match(governance_problems(ok, side, FALSE), "CONTRIBUTING")
+  expect_identical(theme_problems(list(bootstrap = 5)), character())
+  expect_match(theme_problems(list(bootstrap = 5, bootswatch = "litera")), "litera")
 })
 
 test_that("planted defects: the home gate catches a stale What's new and a hard-coded CITATION version", {
