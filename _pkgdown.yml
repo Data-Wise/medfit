@@ -2,7 +2,7 @@ url: https://data-wise.github.io/medfit/
 
 template:
   bootstrap: 5
-  bootswatch: litera
+  # No Bootswatch theme: litera set paragraphs in Georgia over base_font (two body fonts, home-page audit H1).
   math-rendering: mathjax
   bslib:
     # A deeper, more "academic" blue for primary actions
@@ -20,12 +20,12 @@ template:
 home:
   title: "medfit: Infrastructure for Mediation Analysis in R"
   description: >
-    S7-based infrastructure for fitting mediation models, extracting path
-    coefficients, and performing bootstrap inference. Foundation package for
-    the mediation analysis ecosystem.
+    Fit mediation models in R, extract the paths, and get direct and indirect
+    effects with delta-method or bootstrap intervals, from one mediator to
+    latent variables.
   strip_header: false
   sidebar:
-    structure: [links, license, citation, authors, dev]
+    structure: [links, license, community, citation, authors, dev]
     components:
   links:
   - text: "Source Code"

@@ -116,6 +116,69 @@ Stage 1 is mostly done in the `fix/pkgdown-dev-deploy` branch (the start page); 
   closer than Times. Guard: two more keys in `cls_problems()` (`mono_face`, `mono_stack`), four planted defects.
 * **Not done:** the 5-reader "find the page for X" check needs people; run it after the release.
 
+## 5b. Home-page audit and template review (2026-11-29, plan only)
+
+Measured in the app's built-in browser on the local build (`docs/dev/index.html`), phone width 375px unless noted.
+CLS on the home page: 0.
+
+| ID | Finding | Evidence |
+|---|---|---|
+| H1 | **Two body fonts.** litera's Sass sets `p` to Georgia, which beats the bslib `base_font` (Inter); paragraphs are serif, lists and tables Inter | computed `main p`: `Georgia, Cambria, ...`; `main li`, `main td`: `Inter, "Inter Fallback", ...` |
+| H2 | **Long page.** 5,444px, about 6.7 phone screens, 650 words, 171 links (dplyr: 4,451px, 773 words) | `scrollHeight` |
+| H3 | **"Pick your model" starts on the third screen.** The H1 wraps to 4 lines beside the logo and the badges to 2 | screenshot |
+| H4 | **The lower page repeats the sidebar.** Contributing, Code of Conduct, License, Citation, Contact; Development status overlaps the sidebar's dev status | H2 list |
+| H5 | **Install code scrolls sideways** on a phone | screenshot |
+| H6 | **Meta description is generic** ("S7-based infrastructure ... Foundation package ...") and names no task | `_pkgdown.yml` `home: description` |
+| H7 | **"In one line" callout is all italics** | screenshot |
+| ok | Icon-only navbar links carry `aria-label` (Home, GitHub); logo `alt=""` is acceptable (decorative, the H1 names the package) | DOM check |
+
+**Template review.** Keep pkgdown on Bootstrap 5: altdoc or a plain Quarto site would drop the reference index, the
+pkgdown workflow and the docs guards in `test-docs-release.R`. Drop the litera Bootswatch theme and keep the bslib
+variables (the tidyverse pattern: own fonts, no Bootswatch), which fixes H1 and removes one font download; `flatly` or
+`cosmo` are the fallback if a Bootswatch theme is wanted. Exemplars: dplyr's home page has 7 H2s and a 3-item navbar;
+marginaleffects has 4 H2s and sends readers to its book and docs. Both keep governance text off the home page.
+
+**Suggested batches** (docs-only tier, one PR each):
+
+| Batch | Content | Gate (planted defect) | Size |
+|---|---|---|---|
+| A | H1: drop `bootswatch: litera`, re-measure CLS (paragraphs then load in the Inter fallback); H4: move the five governance sections and Development status off the README (sidebar and Project menu cover them); H3: short H1 (`home: title`); H5: `white-space: pre-wrap` on `.template-home pre` below 768px; H6: a task-led description | README guard: none of the five governance H2s; page under 4 phone screens; computed check that `p` is not serif | S |
+| B | "Pick your model" as a 4-to-6 card grid right after the 60-second example; H7: plain text in the callout | guard: the grid appears within the first 60 README lines | M |
+| C | Optional hero band (tagline, install line, "Where to start" button) | guard: the band opens by line 20 and closes before Install, with the start-here button; hero colors reach 4.5:1 | M |
+
+**Batch A result (2026-11-29, local build, built-in browser at 375 x 812).** `bootswatch: litera` removed; README H1 is
+`# medfit` (the `<title>` keeps the long name); the six governance sections are gone from the README, with Contributing
+and the Code of Conduct moved to `.github/CONTRIBUTING.md` and linked from the sidebar (`community`); home code wraps
+(`pre-wrap`, `overflow-wrap: anywhere`, `hyphens: none`); task-led description in `<meta>` and `og:description`.
+Measured: `main p` and `li` compute to Inter (Georgia gone), H2 to Montserrat; CLS 0; no horizontal scroll; the
+install block no longer overflows. Height 5,444 to 4,354px, 6.7 to **5.36 phone screens: the under-4 gate is not met**.
+What remains is content: "Pick your model" alone is 933px and starts at about 2.1 screens. That gate moves to batch B,
+whose card grid replaces that section. Guards in `test-docs-release.R`: `governance_problems()` (no governance H2,
+`community` in the sidebar, the CONTRIBUTING file exists) and `theme_problems()` (no Bootswatch theme), each with
+planted defects.
+
+**Batch B result (2026-11-29, local build, built-in browser at 375 x 812).** "Pick your model" is a six-card grid (one
+mediator, binary or count, several mediators, clusters, lavaan or latent, missing data) at README line 50: a plain list
+inside `<div class="model-grid">`, so GitHub shows a list and the site shows two columns on a phone and three from 768px
+(`pkgdown/extra.scss`). H7: the "In one line" callout is a plain paragraph, with the Where to start link folded into it.
+To clear the gate, the install text after the code block is now one line (the four-line CRAN blockquote is gone; its
+"what changed" link stays), the "What changed since CRAN 0.3.2" bullet under When something fails is dropped (the same
+link is in Install), five `<details>` summaries are short enough for one line, and collapsed rows are tighter on the
+home page. Measured: height 4,354 to 3,224px, 5.36 to **3.97 phone screens: the under-4 gate is met** (limit 3,248px);
+"Pick your model" starts at 1,347px (2.1 to 1.66 screens); CLS 0; no horizontal scroll; desktop grid three columns. Guard
+in `test-docs-release.R`: `model_grid_problems()` (the grid opens by line 60, closes, and has at least four
+`articles/model-*.html` cards), with planted defects for no grid, a late grid, three cards and an unclosed div.
+
+**Batch C result (2026-11-29, local build, built-in browser at 375 x 812 and desktop).** The intro and "In one line"
+paragraphs are merged into one tagline inside `<div class="home-hero">`, followed by the Where to start link on a line of
+its own; on the site the band is tinted (`#f4f7fb`) and the link is a button (white on `#0054AD`), and on GitHub it is a
+paragraph and a link. The install code stays under `## Install`, not in the band: five pages and the navbar link to
+`#install`, and the guide-pages test requires that heading id. Measured: height 3,224 to **3,198px (3.94 phone
+screens)**; CLS 0; no horizontal scroll; the band clears the floated logo (`display: flow-root`). Guards in
+`test-docs-release.R`: `hero_problems()` (the band opens by line 20, closes before `## Install`, names `med()`, and
+holds the start-here link alone on a line) and `hero_contrast_problems()` (button colors against white, band text and
+links against the tint, at 4.5:1), with planted defects for each failure.
+
 ## 6. Out of scope
 
 Theme changes beyond contrast, new content, and the private book. CRAN-facing text is unchanged.
