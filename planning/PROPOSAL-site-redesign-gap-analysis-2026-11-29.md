@@ -1,6 +1,7 @@
 # Proposal: site gap analysis and an ADHD-friendly redesign (2026-11-29)
 
-Status: **plan only, nothing implemented.** Builds on
+Status: **stages 0 to 5, batches A to C and the `methods` split are done and on `dev`** (#582, #583, #584; the
+`dev/` site was redeployed from `adf3818d` at the end of the session). What is left is parked in section 5d. Builds on
 `planning/PROPOSAL-docs-adhd-design-2026-11-12.md` (principles P1 to P9, findings F1 to F16). That file stays the
 source for the principles; this one records what is done, what is still open, and the new gaps found on
 2026-11-29, then orders the work.
@@ -179,7 +180,12 @@ screens)**; CLS 0; no horizontal scroll; the band clears the floated logo (`disp
 holds the start-here link alone on a line) and `hero_contrast_problems()` (button colors against white, band text and
 links against the tint, at 4.5:1), with planted defects for each failure.
 
-## 5c. Next gap: split `methods` (G5 follow-up, 2026-11-29, plan only)
+## 5c. Next gap: split `methods` (G5 follow-up, 2026-11-29, done)
+
+**Done:** PR #584, squash-merged into `dev` as `adf3818d`. `methods` is 689 lines and `methods-sem` 690. The first
+crawl found one same-page link whose target had moved (`#products-and-observed-information`); after the fix the
+re-crawl showed 84 pages and 0 broken links, the planted `methods.html#constraints` link was reported, and
+`test-docs-release.R` passed (134, 0 failed). The plan below is kept as written.
 
 **Status of everything else.** Stages 0 to 5 and batches A to C are done. Two items wait for the release: the 5-reader
 "find the page for X" check and a Lighthouse SEO re-measure on the indexed release site (dev builds carry `noindex`).
@@ -242,6 +248,17 @@ on a heading.
 
 **Size:** M. This is mostly moving text. The risk is chunk dependencies across the cut and the anchor rewrites, and the
 crawl catches the anchors.
+
+## 5d. Parked for the next session (2026-11-29)
+
+| # | Item | Why it waits | Size |
+|---|---|---|---|
+| K1 | Split `extraction` (1,018 lines, over the G5 limit of 1,000) the way `methods` was split: same gate (`check-site-links.py` with 0 broken links plus a planted stale anchor, the page-map and Next guards) | G5 does not name it; one split per PR | M |
+| K2 | The 5-reader "find the page for X" check | needs the released site and readers | S |
+| K3 | Lighthouse SEO re-measure on the root site | `dev/` builds carry `noindex`; wait for the next release build | S |
+| K4 | Check that the root site still serves after the next release deploy and `dev/` survives it (the #582 split, `clean-exclude: dev/`) | only a release build exercises that branch of the deploy step | S |
+
+Start with K1. K2 to K4 belong to the next release checklist.
 
 ## 6. Out of scope
 
