@@ -91,11 +91,13 @@ navbar:
       - text: "Joint, with products"
         href: articles/model-joint.html
       - text: "─────────────"
-      - text: "Clusters and latent variables"
+      - text: "Clusters"
       - text: "Cluster-randomized trial"
         href: articles/model-cluster.html
       - text: "Two-level mediation (1-1-1)"
         href: articles/model-twolevel.html
+      - text: "─────────────"
+      - text: "SEM and lavaan"
       - text: "lavaan fits"
         href: articles/model-lavaan.html
       - text: "The sem engine: paths and defined parameters"
@@ -125,7 +127,7 @@ navbar:
         href: articles/cookbook.html#cluster-randomized-trial
       - text: "The sem engine: latent, constraints, checks, four-way (11, 12, 14-21)"
         href: articles/cookbook.html#a-latent-mediator-native-engine
-      - text: "Inference and missing data (13, 22)"
+      - text: "Inference, missing data and MLR (13, 22, 25)"
         href: articles/cookbook.html#joint-significance-for-a-binary-or-count-outcome
     guides:
       text: Guides

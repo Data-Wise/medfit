@@ -125,6 +125,35 @@ menu_problems <- function(components, left, articles, shared = "models") {
   if (length(miss)) bad <- c(bad, paste("in no menu:", paste(miss, collapse = ", ")))
   bad
 }
+# a menu group (the links between two divider rows) holds at most `max_links` links (ADHD proposal P5)
+group_problems <- function(components, max_links = 7L) {
+  bad <- character()
+  for (m in names(components)) {
+    items <- components[[m]]$menu
+    if (is.null(items)) next
+    grp <- cumsum(vapply(items, function(i) grepl("^─+$", i$text %||% ""), logical(1)))
+    n <- tapply(vapply(items, function(i) !is.null(i$href), logical(1)), grp, sum)
+    for (g in names(n)[n > max_links]) bad <- c(bad, sprintf("menu %s group %s has %d links, limit %d", m, g, n[[g]], max_links))
+  }
+  bad
+}
+# the Cookbook menu's "(1-4)", "(9, 10, 23, 24)" labels name every recipe 1..n exactly once
+recipe_menu_problems <- function(texts, n) {
+  lab <- regmatches(texts, regexpr("\\(([0-9, -]+)\\)$", texts))
+  parts <- trimws(unlist(strsplit(gsub("[()]", "", lab), ",")))
+  nums <- unlist(lapply(parts, function(p) {
+    r <- as.integer(strsplit(p, "-")[[1L]])
+    seq(r[1L], r[length(r)])
+  }))
+  bad <- character()
+  miss <- setdiff(seq_len(n), nums)
+  dup <- unique(nums[duplicated(nums)])
+  if (length(miss)) bad <- c(bad, paste("recipes in no Cookbook menu entry:", paste(miss, collapse = ", ")))
+  if (length(dup)) bad <- c(bad, paste("recipes in two Cookbook menu entries:", paste(dup, collapse = ", ")))
+  extra <- setdiff(nums, seq_len(n))
+  if (length(extra)) bad <- c(bad, paste("Cookbook menu names missing recipes:", paste(extra, collapse = ", ")))
+  bad
+}
 lum <- function(hex) {
   rgb <- strtoi(substring(sub("#", "", hex), c(1, 3, 5), c(2, 4, 6)), 16L) / 255
   sum(c(0.2126, 0.7152, 0.0722) * ifelse(rgb <= 0.03928, rgb / 12.92, ((rgb + 0.055) / 1.055)^2.4))
@@ -320,6 +349,10 @@ test_that("model pages follow the template, the navbar is short and its colors a
   left <- cfg$structure$left
   arts <- sub("\\.qmd$", "", list.files(dir, "\\.qmd$"))
   expect_identical(menu_problems(cfg$components, setdiff(left, "home"), arts), character())
+  expect_identical(group_problems(cfg$components), character())
+  n_recipes <- sum(grepl("^## [0-9]+\\. ", readLines(file.path(dir, "cookbook.qmd"), warn = FALSE)))
+  cook <- vapply(cfg$components$cookbook$menu, function(i) i$text, character(1))
+  expect_identical(recipe_menu_problems(cook, n_recipes), character())
   skip_if_not(file.exists(root_path("pkgdown", "extra.scss")), "extra.scss not available")
   expect_identical(contrast_problems(readLines(root_path("pkgdown", "extra.scss"), warn = FALSE)), character())
 })
@@ -338,6 +371,13 @@ test_that("planted defects: layout gates catch a missing Next block, shown setup
   expect_identical(menu_problems(comp, c("a", "b"), c("x", "y"), shared = "y"), character())
   expect_match(menu_problems(comp, c("a", "b"), c("x", "y", "z"), shared = "y"), "in no menu: z")
   expect_match(menu_problems(comp, "a", "x"), "missing article: y")
+  link <- list(text = "p", href = "articles/p.html")
+  div <- list(text = "───")
+  expect_identical(group_problems(list(a = list(menu = c(rep(list(link), 7L), list(div), list(link))))), character())
+  expect_match(group_problems(list(a = list(menu = c(list(div), rep(list(link), 8L))))), "8 links, limit 7")
+  expect_identical(recipe_menu_problems(c("All", "Basics (1-2)", "More (3, 5-6)", "Last (4)"), 6L), character())
+  expect_match(recipe_menu_problems(c("Basics (1-2)", "More (3, 5)"), 5L), "no Cookbook menu entry: 4")
+  expect_match(recipe_menu_problems(c("Basics (1-3)", "More (3-4)"), 4L), "two Cookbook menu entries: 3")
   expect_match(contrast_problems("a { color: #909294; }"), "below 4.5:1")
   expect_identical(contrast_problems("a { color: #3f4244; }"), character())
 })
