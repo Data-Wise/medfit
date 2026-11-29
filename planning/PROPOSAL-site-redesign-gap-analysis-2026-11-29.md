@@ -64,6 +64,32 @@ a dev build replaces `gh-pages/dev/` alone, a release build replaces the root an
 
 Stage 1 is mostly done in the `fix/pkgdown-dev-deploy` branch (the start page); G8 and G3 are small edits.
 
+### Stage 5 results (2026-11-29, local build of `fix/pkgdown-dev-deploy` at 0.21.3.9000, so the site is under `docs/dev/`)
+
+| Gap | Status |
+|---|---|
+| G1 | done: `site-links` workflow plus crawler fixture (8 cases, each planted defect fails); weekly runs start once the workflow reaches `main` |
+| G2, G3, G8 | done (stage 1) |
+| G4, G6 | done (stage 2); see the meta-tag follow-up below |
+| G5, G9 | done (stage 3) |
+| G7, G10 | done (stage 4) |
+
+* **Crawl:** `python3 scripts/check-site-links.py docs/dev` checked 83 pages, 0 broken links. The 61 HTML files the crawl
+  does not reach are pkgdown redirect stubs and the local-only `CLAUDE`/`AGENTS` renders (CI deletes those sources).
+* **Lighthouse (mobile, local server):**
+
+  | Page | Accessibility | Best practices | SEO | CLS |
+  |---|---|---|---|---|
+  | home | 100 | 100 | 63 | 0.236 |
+  | `model-simple` | 100 | 96 | 54 | 0.123 |
+
+  SEO is low because a dev build carries `noindex` (expected; re-measure on the release site) and article pages have
+  no `<meta name="description">`.
+* **Follow-up (not in this PR):** pkgdown shows each Quarto article's `description:` on the articles index and the page,
+  but does not emit it as a meta tag, so search engines still take the first paragraph. Fix it with a template or a
+  post-build step plus a guard. Home-page CLS 0.236 is over the 0.1 target; look at the logo and badge sizes.
+* **Not done:** the 5-reader "find the page for X" check needs people; run it after the release.
+
 ## 6. Out of scope
 
 Theme changes beyond contrast, new content, and the private book. CRAN-facing text is unchanged.
