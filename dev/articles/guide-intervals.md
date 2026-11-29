@@ -17,8 +17,8 @@ they will be conditional on retained nonempty records and withhold the
 entire interval when a required replicate fails or is interrupted.
 Statistical admission and coverage calibration remain deferred.
 Extracted-object bootstrap, profiles, MBCO and fit tests remain
-unavailable. See the native guide and [Methods and
-Formulas](https://data-wise.github.io/medfit/dev/articles/methods.html#fiml-source-intervals)
+unavailable. See the native guide and [Methods and Formulas: the sem
+engine](https://data-wise.github.io/medfit/dev/articles/methods-sem.html#fiml-source-intervals)
 for assumptions and scope.
 
 > **At a glance**

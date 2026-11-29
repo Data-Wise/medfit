@@ -12,6 +12,17 @@
 > [`bootstrap_mediation()`](https://data-wise.github.io/medfit/dev/reference/bootstrap_mediation.md).  
 > **Reading time:** 15 min
 
+> **On this page**
+>
+> 1.  [From lm/glm](#extracting-from-lmglm-models)
+> 2.  [From lmer (cluster-level
+>     treatment)](#extracting-from-lmer-models-cluster-level-treatment)
+> 3.  [From lavaan](#extracting-from-lavaan-models)
+> 4.  [Four-way
+>     decomposition](#treatment-mediator-interaction-four-way-decomposition)
+> 5.  [From a sem engine fit](#extracting-from-a-native-sem-fit)
+> 6.  [Error handling](#error-handling)
+
 ## Overview
 
 The

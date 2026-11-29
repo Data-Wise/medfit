@@ -6,6 +6,8 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <title>The sem engine: paths and defined parameters • medfit</title>
+<meta name="description" content="Write a mediation model as syntax and fit it by maximum likelihood with medfit's sem engine: paths and defined parameters.">
+<meta property="og:description" content="Write a mediation model as syntax and fit it by maximum likelihood with medfit's sem engine: paths and defined parameters.">
 <!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
 <link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
@@ -51,7 +53,8 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-start" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Start</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-start">
-<li><a class="dropdown-item" href="../articles/getting-started.html">Getting Started</a></li>
+<li><a class="dropdown-item" href="../articles/start-here.html">Where to start</a></li>
+    <li><a class="dropdown-item" href="../articles/getting-started.html">Getting Started</a></li>
     <li><a class="dropdown-item" href="../index.html#start-here-in-60-seconds">The 60-second example</a></li>
     <li><a class="dropdown-item" href="../index.html#install">Install</a></li>
     <li><a class="dropdown-item" href="../articles/models.html">Which model?</a></li>
@@ -74,9 +77,11 @@
     <li><a class="dropdown-item" href="../articles/model-parallel.html">Parallel</a></li>
     <li><a class="dropdown-item" href="../articles/model-joint.html">Joint, with products</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Clusters and latent variables</h6></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Clusters</h6></li>
     <li><a class="dropdown-item" href="../articles/model-cluster.html">Cluster-randomized trial</a></li>
     <li><a class="dropdown-item" href="../articles/model-twolevel.html">Two-level mediation (1-1-1)</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
+    <li><h6 class="dropdown-header" data-toc-skip>SEM and lavaan</h6></li>
     <li><a class="dropdown-item" href="../articles/model-lavaan.html">lavaan fits</a></li>
     <li><a class="dropdown-item" href="../articles/model-sem.html">The sem engine: paths and defined parameters</a></li>
     <li><a class="dropdown-item" href="../articles/model-sem-latent.html">The sem engine: a latent mediator</a></li>
@@ -96,7 +101,7 @@
     <li><a class="dropdown-item" href="../articles/cookbook.html#two-mediators-in-a-chain">Several mediators and interactions (5-8)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#a-latent-mediator-native-engine">The sem engine: latent, constraints, checks, four-way (11, 12, 14-21)</a></li>
-    <li><a class="dropdown-item" href="../articles/cookbook.html#joint-significance-for-a-binary-or-count-outcome">Inference and missing data (13, 22)</a></li>
+    <li><a class="dropdown-item" href="../articles/cookbook.html#joint-significance-for-a-binary-or-count-outcome">Inference, missing data and MLR (13, 22, 25)</a></li>
   </ul>
 </li>
 <li class="nav-item dropdown">
@@ -132,8 +137,8 @@
   </ul>
 </li>
 <li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-learn-more" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Learn more</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-learn-more">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-how-it-works" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">How it works</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-how-it-works">
 <li><a class="dropdown-item" href="../articles/index.html">All articles</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>How medfit works</h6></li>
@@ -141,22 +146,29 @@
     <li><a class="dropdown-item" href="../articles/extraction.html">Model extraction</a></li>
     <li><a class="dropdown-item" href="../articles/bootstrap.html">Bootstrap inference</a></li>
     <li><a class="dropdown-item" href="../articles/methods.html">Methods and formulas</a></li>
+    <li><a class="dropdown-item" href="../articles/methods-sem.html">Methods and formulas: the sem engine</a></li>
     <li><a class="dropdown-item" href="../articles/computation-algorithms.html">Computation algorithms</a></li>
     <li><a class="dropdown-item" href="../articles/guide-architecture.html">How medfit is organized</a></li>
-    <li><a class="dropdown-item" href="../articles/quality-control.html">Quality control of the optimizer</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Release history</h6></li>
+  </ul>
+</li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-project" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Project</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-project">
+<li><h6 class="dropdown-header" data-toc-skip>Release history</h6></li>
+    <li><a class="dropdown-item" href="../news/index.html">Changelog (NEWS)</a></li>
     <li><a class="dropdown-item" href="../articles/whats-new-0-11.html">What's new in 0.11</a></li>
     <li><a class="dropdown-item" href="../articles/sem-defaults-0-15.html">What's new in 0.15: native defaults</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Project</h6></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Quality</h6></li>
+    <li><a class="dropdown-item" href="../articles/quality-control.html">Quality control of the optimizer</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Ecosystem</h6></li>
     <li><a class="external-link dropdown-item" href="https://data-wise.github.io/mediationverse/articles/ecosystem.html">Ecosystem</a></li>
     <li><a class="external-link dropdown-item" href="https://github.com/data-wise/mediationverse/blob/main/STATUS.md">Package Status Dashboard</a></li>
     <li><a class="external-link dropdown-item" href="https://data-wise.github.io/mediationverse/articles/roadmap.html">Development Roadmap</a></li>
     <li><a class="external-link dropdown-item" href="https://data-wise.github.io/mediationverse/articles/contributing.html">Contributing Guide</a></li>
   </ul>
 </li>
-<li class="nav-item"><a class="nav-link" href="../news/index.html">News</a></li>
       </ul>
 <ul class="navbar-nav">
 <li class="nav-item"><form class="form-inline" role="search">
@@ -185,7 +197,10 @@
 
 
 
-    <p>Write the model as syntax and fit it by maximum likelihood with no other package. This is the first of five pages on the sem engine. Part of the <a href="models.html">Models</a> collection.</p>
+    <p class="breadcrumb-line">
+<a href="models.html">Models</a> › SEM and lavaan › The sem engine: paths and defined parameters
+</p>
+<p>Write the model as syntax and fit it by maximum likelihood with no other package. This is the first of five pages on the sem engine. Part of the <a href="models.html">Models</a> collection.</p>
 <table class="table caption-top">
 <colgroup>
 <col style="width: 50%">
@@ -594,7 +609,7 @@ standard errors (observed information) are unaffected.</code></pre>
 </tbody>
 </table>
 <p>Two more facts are not errors. The covariance that completion would add between two pure outcomes is fixed at 0 in a product model, with one note; and <code><a href="../reference/fit_sem.html">fit_sem()</a></code> warns once when a product is fitted without <code>se_type = "sandwich"</code>, which is the standard-error choice because a product is not normal. <code>fixed_x = TRUE</code> fixes the product columns with the other exogenous variables.</p>
-<p>The global chi-square is not valid when a factor of the product is itself a regression target (the model treats the product as exogenous although it is a function of that variable), or when the exogenous (co)variance block is restricted. <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> then reports chi-square, df and p-value as <code>NA</code> with a note, and <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> and <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> refuse. A product of exogenous variables with a free block keeps the ordinary test. <a href="methods.html#products-and-observed-information">Methods and Formulas</a> gives the reason.</p>
+<p>The global chi-square is not valid when a factor of the product is itself a regression target (the model treats the product as exogenous although it is a function of that variable), or when the exogenous (co)variance block is restricted. <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> then reports chi-square, df and p-value as <code>NA</code> with a note, and <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> and <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> refuse. A product of exogenous variables with a free block keeps the ordinary test. <a href="methods-sem.html#products-and-observed-information">Methods and Formulas: the sem engine</a> gives the reason.</p>
 </section><section class="level2"><h2 id="mlr">Robust standard errors and a scaled test (MLR)<a class="anchor" aria-label="anchor" href="#mlr"></a>
 </h2>
 <p><code>estimator = "MLR"</code> keeps the ML estimates and, as lavaan’s <code>estimator = "MLR"</code> does, reports sandwich standard errors and the Yuan-Bentler scaled chi-square (<code>test = "yuan.bentler.mplus"</code>). <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> adds the scaled test after the plain one. The model above is saturated (<code>df = 0</code>), so this example drops the direct effect to leave one restriction:</p>
@@ -612,7 +627,7 @@ standard errors (observed information) are unaffected.</code></pre>
 1     1  3.54         3.46           1.02         0.0629</code></pre>
 </div>
 </div>
-<p>Coefficients and <code>chisq</code> equal the default fit; the standard errors and the scaled columns differ. The same numbers come from <code>lavaan::sem(model, data, estimator = "MLR")</code> read with <code>lavaan::fitMeasures(fit, c("chisq.scaled", "chisq.scaling.factor", "pvalue.scaled"))</code>; the agreement is tested to 1e-5. MLR needs single-level complete data and linear equality constraints; the Satorra-Bentler <code>"MLM"</code> and the other estimators stop with <code>medfit_error_estimator</code>. <a href="methods.html#mlr-scaled">Methods and Formulas</a> gives the formula. <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> prints no chi-square, so read the scaled test from <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>.</p>
+<p>Coefficients and <code>chisq</code> equal the default fit; the standard errors and the scaled columns differ. The same numbers come from <code>lavaan::sem(model, data, estimator = "MLR")</code> read with <code>lavaan::fitMeasures(fit, c("chisq.scaled", "chisq.scaling.factor", "pvalue.scaled"))</code>; the agreement is tested to 1e-5. MLR needs single-level complete data and linear equality constraints; the Satorra-Bentler <code>"MLM"</code> and the other estimators stop with <code>medfit_error_estimator</code>. <a href="methods-sem.html#mlr-scaled">Methods and Formulas: the sem engine</a> gives the formula. <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> prints no chi-square, so read the scaled test from <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>.</p>
 </section><section class="level2"><h2 id="limits">Limits<a class="anchor" aria-label="anchor" href="#limits"></a>
 </h2>
 <ul>
@@ -643,7 +658,7 @@ standard errors (observed information) are unaffected.</code></pre>
 </div>
 </section><section class="level2"><h2 id="related">Related<a class="anchor" aria-label="anchor" href="#related"></a>
 </h2>
-<p><a href="cookbook.html#a-latent-mediator-native-engine">Cookbook recipe 11</a> | <a href="cookbook.html#observed-intercepts-and-means">Cookbook recipe 19</a> | <a href="cookbook.html#four-way-decomposition-from-a-native-fit">Cookbook recipe 20</a> | <a href="methods.html">Methods and Formulas</a> | <code><a href="../reference/medfit-syntax.html">?"medfit-syntax"</a></code></p>
+<p><a href="cookbook.html#a-latent-mediator-native-engine">Cookbook recipe 11</a> | <a href="cookbook.html#observed-intercepts-and-means">Cookbook recipe 19</a> | <a href="cookbook.html#four-way-decomposition-from-a-native-fit">Cookbook recipe 20</a> | <a href="methods-sem.html">Methods and Formulas: the sem engine</a> | <code><a href="../reference/medfit-syntax.html">?"medfit-syntax"</a></code></p>
 </section><script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);

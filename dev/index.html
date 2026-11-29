@@ -25,9 +25,9 @@
 <link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="medfit: Infrastructure for Mediation Analysis in R">
-<meta name="description" content="S7-based infrastructure for fitting mediation models, extracting path coefficients, and performing bootstrap inference. Foundation package for the mediation analysis ecosystem.
+<meta name="description" content="Fit mediation models in R, extract the paths, and get direct and indirect effects with delta-method or bootstrap intervals, from one mediator to latent variables.
 ">
-<meta property="og:description" content="S7-based infrastructure for fitting mediation models, extracting path coefficients, and performing bootstrap inference. Foundation package for the mediation analysis ecosystem.
+<meta property="og:description" content="Fit mediation models in R, extract the paths, and get direct and indirect effects with delta-method or bootstrap intervals, from one mediator to latent variables.
 ">
 <meta property="og:image" content="https://data-wise.github.io/medfit/logo.png">
 <meta name="robots" content="noindex">
@@ -53,7 +53,8 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-start" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Start</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-start">
-<li><a class="dropdown-item" href="articles/getting-started.html">Getting Started</a></li>
+<li><a class="dropdown-item" href="articles/start-here.html">Where to start</a></li>
+    <li><a class="dropdown-item" href="articles/getting-started.html">Getting Started</a></li>
     <li><a class="dropdown-item" href="index.html#start-here-in-60-seconds">The 60-second example</a></li>
     <li><a class="dropdown-item" href="index.html#install">Install</a></li>
     <li><a class="dropdown-item" href="articles/models.html">Which model?</a></li>
@@ -76,9 +77,11 @@
     <li><a class="dropdown-item" href="articles/model-parallel.html">Parallel</a></li>
     <li><a class="dropdown-item" href="articles/model-joint.html">Joint, with products</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Clusters and latent variables</h6></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Clusters</h6></li>
     <li><a class="dropdown-item" href="articles/model-cluster.html">Cluster-randomized trial</a></li>
     <li><a class="dropdown-item" href="articles/model-twolevel.html">Two-level mediation (1-1-1)</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
+    <li><h6 class="dropdown-header" data-toc-skip>SEM and lavaan</h6></li>
     <li><a class="dropdown-item" href="articles/model-lavaan.html">lavaan fits</a></li>
     <li><a class="dropdown-item" href="articles/model-sem.html">The sem engine: paths and defined parameters</a></li>
     <li><a class="dropdown-item" href="articles/model-sem-latent.html">The sem engine: a latent mediator</a></li>
@@ -98,7 +101,7 @@
     <li><a class="dropdown-item" href="articles/cookbook.html#two-mediators-in-a-chain">Several mediators and interactions (5-8)</a></li>
     <li><a class="dropdown-item" href="articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24)</a></li>
     <li><a class="dropdown-item" href="articles/cookbook.html#a-latent-mediator-native-engine">The sem engine: latent, constraints, checks, four-way (11, 12, 14-21)</a></li>
-    <li><a class="dropdown-item" href="articles/cookbook.html#joint-significance-for-a-binary-or-count-outcome">Inference and missing data (13, 22)</a></li>
+    <li><a class="dropdown-item" href="articles/cookbook.html#joint-significance-for-a-binary-or-count-outcome">Inference, missing data and MLR (13, 22, 25)</a></li>
   </ul>
 </li>
 <li class="nav-item dropdown">
@@ -134,8 +137,8 @@
   </ul>
 </li>
 <li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-learn-more" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Learn more</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-learn-more">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-how-it-works" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">How it works</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-how-it-works">
 <li><a class="dropdown-item" href="articles/index.html">All articles</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>How medfit works</h6></li>
@@ -143,22 +146,29 @@
     <li><a class="dropdown-item" href="articles/extraction.html">Model extraction</a></li>
     <li><a class="dropdown-item" href="articles/bootstrap.html">Bootstrap inference</a></li>
     <li><a class="dropdown-item" href="articles/methods.html">Methods and formulas</a></li>
+    <li><a class="dropdown-item" href="articles/methods-sem.html">Methods and formulas: the sem engine</a></li>
     <li><a class="dropdown-item" href="articles/computation-algorithms.html">Computation algorithms</a></li>
     <li><a class="dropdown-item" href="articles/guide-architecture.html">How medfit is organized</a></li>
-    <li><a class="dropdown-item" href="articles/quality-control.html">Quality control of the optimizer</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Release history</h6></li>
+  </ul>
+</li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-project" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Project</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-project">
+<li><h6 class="dropdown-header" data-toc-skip>Release history</h6></li>
+    <li><a class="dropdown-item" href="news/index.html">Changelog (NEWS)</a></li>
     <li><a class="dropdown-item" href="articles/whats-new-0-11.html">What's new in 0.11</a></li>
     <li><a class="dropdown-item" href="articles/sem-defaults-0-15.html">What's new in 0.15: native defaults</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Project</h6></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Quality</h6></li>
+    <li><a class="dropdown-item" href="articles/quality-control.html">Quality control of the optimizer</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Ecosystem</h6></li>
     <li><a class="external-link dropdown-item" href="https://data-wise.github.io/mediationverse/articles/ecosystem.html">Ecosystem</a></li>
     <li><a class="external-link dropdown-item" href="https://github.com/data-wise/mediationverse/blob/main/STATUS.md">Package Status Dashboard</a></li>
     <li><a class="external-link dropdown-item" href="https://data-wise.github.io/mediationverse/articles/roadmap.html">Development Roadmap</a></li>
     <li><a class="external-link dropdown-item" href="https://data-wise.github.io/mediationverse/articles/contributing.html">Contributing Guide</a></li>
   </ul>
 </li>
-<li class="nav-item"><a class="nav-link" href="news/index.html">News</a></li>
       </ul>
 <ul class="navbar-nav">
 <li class="nav-item"><form class="form-inline" role="search">
@@ -174,27 +184,23 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="section level1">
 <div class="page-header">
-<img src="logo.png" class="logo" alt=""><h1 id="medfit-infrastructure-for-mediation-analysis-in-r">medfit: Infrastructure for Mediation Analysis in R<a class="anchor" aria-label="anchor" href="#medfit-infrastructure-for-mediation-analysis-in-r"></a>
+<img src="logo.png" class="logo" alt=""><h1 id="medfit">medfit<a class="anchor" aria-label="anchor" href="#medfit"></a>
 </h1>
 </div>
 <p><a href="https://CRAN.R-project.org/package=medfit" class="external-link"><img src="https://www.r-pkg.org/badges/version/medfit" alt="CRAN status"></a> <a href="https://lifecycle.r-lib.org/articles/stages.html#stable" class="external-link"><img src="https://img.shields.io/badge/lifecycle-stable-brightgreen.svg" alt="Lifecycle: stable"></a> <a href="https://github.com/Data-Wise/medfit/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/Data-Wise/medfit/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a> <a href="https://app.codecov.io/gh/Data-Wise/medfit" class="external-link"><img src="https://codecov.io/gh/Data-Wise/medfit/graph/badge.svg" alt="Codecov test coverage"></a> <a href="https://github.com/Data-Wise/medfit/actions/workflows/pkgdown.yaml" class="external-link"><img src="https://github.com/Data-Wise/medfit/actions/workflows/pkgdown.yaml/badge.svg" alt="pkgdown"></a></p>
 <!-- badges: start -->
 
-<p><strong>medfit</strong> fits mediation models, pulls out the paths, and gives you effects with intervals. One call to start; the same objects and functions work for every model, from one mediator to a latent variable.</p>
-<blockquote>
-<p><strong>In one line:</strong> <code><a href="reference/med.html">med()</a></code> runs a mediation analysis, <code><a href="reference/quick.html">quick()</a></code> prints it, and <code><a href="reference/nie.html">nie()</a></code>, <code><a href="reference/nde.html">nde()</a></code>, <code><a href="reference/te.html">te()</a></code>, <code><a href="reference/pm.html">pm()</a></code> and <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> read it.</p>
-</blockquote>
-<p><strong>Next:</strong> <a href="#install">install</a>, then <a href="#start-here-in-60-seconds">run the example</a>.</p>
+<div class="home-hero">
+<p><strong>medfit</strong> fits mediation models and gives you effects with intervals. <code><a href="reference/med.html">med()</a></code> runs the analysis, <code><a href="reference/quick.html">quick()</a></code> prints it, and <code><a href="reference/nie.html">nie()</a></code>, <code><a href="reference/nde.html">nde()</a></code>, <code><a href="reference/te.html">te()</a></code>, <code><a href="reference/pm.html">pm()</a></code> and <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> read it, for every model from one mediator to a latent variable.</p>
+<p><a href="https://data-wise.github.io/medfit/articles/start-here.html">Where to start</a></p>
+</div>
 <div class="section level2">
 <h2 id="install">Install<a class="anchor" aria-label="anchor" href="#install"></a>
 </h2>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"medfit"</span>,</span>
 <span>  repos <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"https://data-wise.r-universe.dev"</span>, <span class="st">"https://cloud.r-project.org"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p>From GitHub instead: <code>pak::pak("data-wise/medfit")</code>. This installs the version currently built by r-universe; check <code>packageVersion("medfit")</code> afterward. Binaries exist for supported R and platform combinations; a source installation can need a compiler for dependencies such as <code>nloptr</code>.</p>
-<blockquote>
-<p><strong>CRAN has 0.3.2, which does not run the examples on this site.</strong> It lacks <code>mediation_demo</code>, <code><a href="reference/fit_sem.html">fit_sem()</a></code>, <code><a href="reference/mbco_sem.html">mbco_sem()</a></code> and the joint and cluster classes. Its two known issues, serial <code><a href="reference/te.html">te()</a></code>/<code><a href="reference/pm.html">pm()</a></code> and <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> path rows, are fixed in 0.5.0; see <a href="https://github.com/Data-Wise/medfit/issues/83" class="external-link">#83</a>.</p>
-</blockquote>
+<p>Or from GitHub: <code>pak::pak("data-wise/medfit")</code>. CRAN’s 0.3.2 is too old for the examples on this site (<a href="https://data-wise.github.io/medfit/articles/guide-changes.html">what changed</a>).</p>
 </div>
 <div class="section level2">
 <h2 id="start-here-in-60-seconds">Start here in 60 seconds<a class="anchor" aria-label="anchor" href="#start-here-in-60-seconds"></a>
@@ -211,7 +217,30 @@
 <span><span class="fu"><a href="reference/quick.html">quick</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span></span>
 <span><span class="co">#&gt; NIE = 0.333  | NDE = 0.206 | PM = 61.8 %</span></span></code></pre></div>
 <p><strong>You should see</strong> one line. NIE is the indirect effect through the mediator, NDE the direct effect, PM the share mediated. If you get an error instead, see <a href="#when-something-fails">When something fails</a>.</p>
-<details><summary><b>Then: read the pieces, get a table, add an interval</b>
+</div>
+<div class="section level2">
+<h2 id="pick-your-model">Pick your model<a class="anchor" aria-label="anchor" href="#pick-your-model"></a>
+</h2>
+<div class="model-grid">
+<ul>
+<li>
+<a href="https://data-wise.github.io/medfit/articles/model-simple.html"><strong>One mediator</strong></a> continuous outcome</li>
+<li>
+<a href="https://data-wise.github.io/medfit/articles/model-glm-families.html"><strong>Binary or count</strong></a> logistic, Poisson</li>
+<li>
+<a href="https://data-wise.github.io/medfit/articles/model-parallel.html"><strong>Several mediators</strong></a> parallel, <a href="https://data-wise.github.io/medfit/articles/model-serial.html">serial</a>, <a href="https://data-wise.github.io/medfit/articles/model-joint.html">joint</a>
+</li>
+<li>
+<a href="https://data-wise.github.io/medfit/articles/model-cluster.html"><strong>Clusters</strong></a> schools, clinics; <a href="https://data-wise.github.io/medfit/articles/model-twolevel.html">two-level</a> (experimental)</li>
+<li>
+<a href="https://data-wise.github.io/medfit/articles/model-lavaan.html"><strong>lavaan or latent</strong></a> <a href="https://data-wise.github.io/medfit/articles/model-sem-latent.html">latent mediator</a>
+</li>
+<li>
+<a href="https://data-wise.github.io/medfit/articles/model-fiml.html"><strong>Missing data</strong></a> bounded FIML, not statistically admitted</li>
+</ul>
+</div>
+<p>More cases: the <a href="https://data-wise.github.io/medfit/articles/models.html">Models table</a>. Which engine? <a href="https://data-wise.github.io/medfit/articles/guide-engines.html">The engine guide</a>.</p>
+<details><summary><b>After the first run</b>: pieces, table, interval
 </summary><div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/nie.html">nie</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span>   <span class="co"># indirect effect (a * b)</span></span>
 <span><span class="fu"><a href="reference/nde.html">nde</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span>   <span class="co"># direct effect (c')</span></span>
@@ -249,53 +278,6 @@
 </details>
 </div>
 <div class="section level2">
-<h2 id="pick-your-model">Pick your model<a class="anchor" aria-label="anchor" href="#pick-your-model"></a>
-</h2>
-<p>Find your data, open its page.</p>
-<table class="table">
-<colgroup>
-<col width="50%">
-<col width="50%">
-</colgroup>
-<thead><tr>
-<th>I have</th>
-<th>Start here</th>
-</tr></thead>
-<tbody>
-<tr>
-<td>One mediator, a continuous outcome</td>
-<td><a href="https://data-wise.github.io/medfit/articles/model-simple.html">Simple mediation</a></td>
-</tr>
-<tr>
-<td>A binary or count variable</td>
-<td><a href="https://data-wise.github.io/medfit/articles/model-glm-families.html">Binary and non-normal variables</a></td>
-</tr>
-<tr>
-<td>Several mediators</td>
-<td>
-<a href="https://data-wise.github.io/medfit/articles/model-parallel.html">Parallel</a>, <a href="https://data-wise.github.io/medfit/articles/model-serial.html">serial</a> or <a href="https://data-wise.github.io/medfit/articles/model-joint.html">joint</a> mediation</td>
-</tr>
-<tr>
-<td>Clusters (schools, clinics) or two-level data</td>
-<td>
-<a href="https://data-wise.github.io/medfit/articles/model-cluster.html">Cluster-randomized trials</a>, <a href="https://data-wise.github.io/medfit/articles/model-twolevel.html">two-level mediation</a> (experimental)</td>
-</tr>
-<tr>
-<td>A lavaan fit, or a latent mediator</td>
-<td>
-<a href="https://data-wise.github.io/medfit/articles/model-lavaan.html">lavaan fits</a>, <a href="https://data-wise.github.io/medfit/articles/model-sem-latent.html">the sem engine: a latent mediator</a>
-</td>
-</tr>
-<tr>
-<td>Missing data</td>
-<td>
-<a href="https://data-wise.github.io/medfit/articles/model-fiml.html">Bounded FIML</a>: numerically verified against lavaan, not statistically admitted (no interval coverage is established)</td>
-</tr>
-</tbody>
-</table>
-<p>Other cases (interaction, weights, constraints and MBCO, serial or parallel models written as syntax) are on the <a href="https://data-wise.github.io/medfit/articles/models.html">full Models table</a>. Not sure which engine? See <a href="https://data-wise.github.io/medfit/articles/guide-engines.html">Which engine should I use?</a></p>
-</div>
-<div class="section level2">
 <h2 id="when-something-fails">When something fails<a class="anchor" aria-label="anchor" href="#when-something-fails"></a>
 </h2>
 <ul>
@@ -303,8 +285,6 @@
 <a href="https://data-wise.github.io/medfit/articles/guide-troubleshooting.html">Troubleshooting</a>: each error and warning, with the fix.</li>
 <li>
 <a href="https://data-wise.github.io/medfit/articles/guide-glossary.html">Glossary and symbols</a>: what a term or symbol means.</li>
-<li>
-<a href="https://data-wise.github.io/medfit/articles/guide-changes.html">What changed since CRAN 0.3.2</a>: if the CRAN version behaves differently.</li>
 </ul>
 </div>
 <div class="section level2">
@@ -336,16 +316,16 @@
 <li><p><strong>Before that:</strong> 0.16.0 (both sign branches of a nonzero-product equality, corrected constrained standard errors) and 0.15.0 (native defaults flip: <code>fixed_x</code> and <code>meanstructure</code> on when unset).</p></li>
 </ul>
 <p>Every release is listed in <a href="https://data-wise.github.io/medfit/news/index.html">NEWS</a>; upgrading from CRAN 0.3.2? See <a href="https://data-wise.github.io/medfit/articles/guide-changes.html">What changed since CRAN 0.3.2</a>.</p>
-</details><details><summary><strong>Bounded FIML (0.16.0 and 0.17.0): settings and limits</strong>
+</details><details><summary><strong>Bounded FIML: settings and limits</strong>
 </summary><p>medfit 0.16.0 added explicit <code>fit_sem(missing = "fiml", fixed_x = FALSE)</code> for three-variable Gaussian random-X mediation, preserving listwise defaults. medfit 0.17.0 also fits one or two covariates, two parallel mediators (with zero, one or two covariates) and two-mediator serial models (the saturated graph or the pure chain, with up to two covariates; implemented and verified against lavaan, not calibrated for coverage). It is unavailable in 0.15.0 and earlier. Observed/model SEs and unstandardized effects and normal intervals are supported. The model requires continuous X, M and Y, a free or exactly zero direct path, independent Gaussian disturbances, free intercepts and ignorable missingness under that joint model. Native <code><a href="reference/fit_mediation.html">fit_mediation()</a></code> uses <code>engine_args</code> for the same opt-in. Extracted FIML objects refuse <code><a href="reference/quick.html">quick()</a></code>, <code><a href="reference/pm.html">pm()</a></code> and <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>; fit tests, profiles and MBCO remain unavailable. Source-fit retained-row and Gaussian parameter-draw intervals (<code>bootstrap_mediation(source_fit = ...)</code>) are implemented but withheld: the call is refused until statistical admission is decided. <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> on the source SEMFit retains likelihood/IC fields. See the <a href="https://data-wise.github.io/medfit/articles/sem-guide.html#bounded-fiml">native guide</a> for settings and limits.</p>
-</details><details><summary><b>Already have fitted models?</b> (<code>lm</code>, <code>glm</code>, <code>lmer</code>, lavaan)
+</details><details><summary><b>Already have fitted models?</b>
 </summary><p><code><a href="reference/extract_mediation.html">extract_mediation()</a></code> turns fitted models into the same objects (see <a href="https://data-wise.github.io/medfit/articles/extraction.html">Model Extraction</a>):</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_m</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">mediator1</span> <span class="op">~</span> <span class="va">treatment</span> <span class="op">+</span> <span class="va">covariate1</span> <span class="op">+</span> <span class="va">covariate2</span>, data <span class="op">=</span> <span class="va">mediation_demo</span><span class="op">)</span></span>
 <span><span class="va">fit_y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">outcome</span> <span class="op">~</span> <span class="va">treatment</span> <span class="op">+</span> <span class="va">mediator1</span> <span class="op">+</span> <span class="va">covariate1</span> <span class="op">+</span> <span class="va">covariate2</span>, data <span class="op">=</span> <span class="va">mediation_demo</span><span class="op">)</span></span>
 <span><span class="va">med_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/extract_mediation.html">extract_mediation</a></span><span class="op">(</span><span class="va">fit_m</span>, model_y <span class="op">=</span> <span class="va">fit_y</span>, treatment <span class="op">=</span> <span class="st">"treatment"</span>, mediator <span class="op">=</span> <span class="st">"mediator1"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/nie.html">nie</a></span><span class="op">(</span><span class="va">med_data</span><span class="op">)</span></span></code></pre></div>
-</details><details><summary><b>Cluster-randomized trial</b> (treatment assigned to schools, clinics)
+</details><details><summary><b>Cluster-randomized trial</b>
 </summary><p>When the treatment is assigned to whole clusters (such as schools), use the <code>lmer</code> engine (needs the suggested <code>lme4</code>; add <code>se_type = "kr"</code> with <code>pbkrtest</code> for few clusters):</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># 40 schools of 10 students, treatment assigned by school</span></span>
@@ -512,7 +492,7 @@
 </tbody>
 </table>
 <p>Every function is on the <a href="https://data-wise.github.io/medfit/articles/refcard.html">Reference Card</a>. For the classes, see the <a href="https://data-wise.github.io/medfit/articles/introduction.html">Introduction</a>; for resampling, <a href="https://data-wise.github.io/medfit/articles/bootstrap.html">Bootstrap Inference</a>.</p>
-</details><details><summary><b>Mediationverse ecosystem and related packages</b>
+</details><details><summary><b>Mediationverse and related packages</b>
 </summary><p>medfit is the foundation for the <strong>mediationverse</strong> ecosystem:</p>
 <table class="table">
 <colgroup>
@@ -561,73 +541,7 @@
 </table>
 <p>See <a href="https://github.com/Data-Wise/mediation-planning/blob/main/docs/ECOSYSTEM-COORDINATION.md" class="external-link">Ecosystem Coordination</a> for version compatibility and development guidelines.</p>
 <p>Also: <a href="https://data-wise.github.io/medfit/">Package documentation</a>, <a href="https://github.com/data-wise/medfit/blob/main/CLAUDE.md" class="external-link">Development Guide</a>, <a href="https://data-wise.github.io/medfit/news/index.html">NEWS</a>.</p>
-</details><hr>
-</div>
-<div class="section level2">
-<h2 id="development-status">Development status<a class="anchor" aria-label="anchor" href="#development-status"></a>
-</h2>
-<p>CRAN has an older release (0.3.2), and this site documents the GitHub build (see the callout under Install). Current development adds mediation structures and inference on the <code>dev</code> branch; see <code>NEWS.md</code> for what each release contains.</p>
-<div class="section level3">
-<h3 id="code-quality">Code quality<a class="anchor" aria-label="anchor" href="#code-quality"></a>
-</h3>
-<ul>
-<li>
-<strong>Defensive Programming</strong>: checkmate for input validation, S7 validators for class integrity</li>
-<li>
-<strong>Testing</strong>: 2,600+ <code>test_that()</code> blocks (&gt;90% coverage, enforced via codecov)</li>
-<li>
-<strong>CI/CD</strong>: R CMD check, lintr, coverage reporting via GitHub Actions</li>
-</ul>
-<p>See the <a href="https://data-wise.github.io/medfit/news/index.html">NEWS</a> for what changed in each release.</p>
-</div>
-</div>
-<div class="section level2">
-<h2 id="contributing">Contributing<a class="anchor" aria-label="anchor" href="#contributing"></a>
-</h2>
-<p>This package is in active development. Contributions are welcome! Please:</p>
-<ol style="list-style-type: decimal">
-<li>Fork the repository</li>
-<li>Create a feature branch from <code>dev</code>
-</li>
-<li>Make your changes with tests</li>
-<li>Submit a pull request to <code>dev</code>
-</li>
-</ol>
-</div>
-<div class="section level2">
-<h2 id="code-of-conduct">Code of Conduct<a class="anchor" aria-label="anchor" href="#code-of-conduct"></a>
-</h2>
-<p>Please note that the medfit project is released with a <a href="https://contributor-covenant.org/version/2/1/CODE_OF_CONDUCT.html" class="external-link">Contributor Code of Conduct</a>. By contributing to this project, you agree to abide by its terms.</p>
-</div>
-<div class="section level2">
-<h2 id="license">License<a class="anchor" aria-label="anchor" href="#license"></a>
-</h2>
-<p>GPL (&gt;= 3)</p>
-</div>
-<div class="section level2">
-<h2 id="citation">Citation<a class="anchor" aria-label="anchor" href="#citation"></a>
-</h2>
-<p>If you use medfit in your research, please cite:</p>
-<pre><code>Tofighi, D. (2026). medfit: Infrastructure for Mediation Model Fitting and Extraction.
-R package version x.y.z. https://data-wise.github.io/medfit/</code></pre>
-<p>Replace <code>x.y.z</code> with your installed version, or run <code>citation("medfit")</code> for the exact entry.</p>
-</div>
-<div class="section level2">
-<h2 id="contact">Contact<a class="anchor" aria-label="anchor" href="#contact"></a>
-</h2>
-<ul>
-<li>
-<strong>Author</strong>: Davood Tofighi</li>
-<li>
-<strong>Email</strong>: <a href="mailto:dtofighi@gmail.com" class="email">dtofighi@gmail.com</a>
-</li>
-<li>
-<strong>ORCID</strong>: <a href="https://orcid.org/0000-0001-8523-7776" class="external-link">0000-0001-8523-7776</a>
-</li>
-<li>
-<strong>Issues</strong>: <a href="https://github.com/data-wise/medfit/issues" class="external-link">GitHub Issues</a>
-</li>
-</ul>
+</details>
 </div>
 </div>
   </main><aside class="col-md-3"><div class="links">
@@ -646,6 +560,13 @@ R package version x.y.z. https://data-wise.github.io/medfit/</code></pre>
 <h2 data-toc-skip>License</h2>
 <ul class="list-unstyled">
 <li>GPL (&gt;= 3)</li>
+</ul>
+</div>
+
+<div class="community">
+<h2 data-toc-skip>Community</h2>
+<ul class="list-unstyled">
+<li><a href="CONTRIBUTING.html">Contributing guide</a></li>
 </ul>
 </div>
 

@@ -233,8 +233,8 @@ Other covariance errors propagate unchanged and do not retain likelihood
 evidence. Singular information still warns and returns an `NA`
 covariance. For active inequalities and bounds, available standard
 errors describe a local tangent approximation, not the full boundary
-sampling distribution; see [Methods and
-Formulas](https://data-wise.github.io/medfit/dev/articles/methods.html#constraints).
+sampling distribution; see [Methods and Formulas: the sem
+engine](https://data-wise.github.io/medfit/dev/articles/methods-sem.html#constraints).
 
 ``` r
 err <- tryCatch(fit_sem(model, data), error = identity)

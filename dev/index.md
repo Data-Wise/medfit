@@ -1,4 +1,4 @@
-# medfit: Infrastructure for Mediation Analysis in R
+# medfit
 
 [![CRAN
 status](https://www.r-pkg.org/badges/version/medfit)](https://CRAN.R-project.org/package=medfit)
@@ -9,23 +9,20 @@ stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](https://
 coverage](https://codecov.io/gh/Data-Wise/medfit/graph/badge.svg)](https://app.codecov.io/gh/Data-Wise/medfit)
 [![pkgdown](https://github.com/Data-Wise/medfit/actions/workflows/pkgdown.yaml/badge.svg)](https://github.com/Data-Wise/medfit/actions/workflows/pkgdown.yaml)
 
-**medfit** fits mediation models, pulls out the paths, and gives you
-effects with intervals. One call to start; the same objects and
-functions work for every model, from one mediator to a latent variable.
+**medfit** fits mediation models and gives you effects with intervals.
+[`med()`](https://data-wise.github.io/medfit/dev/reference/med.md) runs
+the analysis,
+[`quick()`](https://data-wise.github.io/medfit/dev/reference/quick.md)
+prints it, and
+[`nie()`](https://data-wise.github.io/medfit/dev/reference/nie.md),
+[`nde()`](https://data-wise.github.io/medfit/dev/reference/nde.md),
+[`te()`](https://data-wise.github.io/medfit/dev/reference/te.md),
+[`pm()`](https://data-wise.github.io/medfit/dev/reference/pm.md) and
+[`tidy()`](https://generics.r-lib.org/reference/tidy.html) read it, for
+every model from one mediator to a latent variable.
 
-> **In one line:**
-> [`med()`](https://data-wise.github.io/medfit/dev/reference/med.md)
-> runs a mediation analysis,
-> [`quick()`](https://data-wise.github.io/medfit/dev/reference/quick.md)
-> prints it, and
-> [`nie()`](https://data-wise.github.io/medfit/dev/reference/nie.md),
-> [`nde()`](https://data-wise.github.io/medfit/dev/reference/nde.md),
-> [`te()`](https://data-wise.github.io/medfit/dev/reference/te.md),
-> [`pm()`](https://data-wise.github.io/medfit/dev/reference/pm.md) and
-> [`tidy()`](https://generics.r-lib.org/reference/tidy.html) read it.
-
-**Next:** [install](#install), then [run the
-example](#start-here-in-60-seconds).
+[Where to
+start](https://data-wise.github.io/medfit/articles/start-here.html)
 
 ## Install
 
@@ -35,21 +32,9 @@ install.packages("medfit",
   repos = c("https://data-wise.r-universe.dev", "https://cloud.r-project.org"))
 ```
 
-From GitHub instead: `pak::pak("data-wise/medfit")`. This installs the
-version currently built by r-universe; check `packageVersion("medfit")`
-afterward. Binaries exist for supported R and platform combinations; a
-source installation can need a compiler for dependencies such as
-`nloptr`.
-
-> **CRAN has 0.3.2, which does not run the examples on this site.** It
-> lacks `mediation_demo`,
-> [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md),
-> [`mbco_sem()`](https://data-wise.github.io/medfit/dev/reference/mbco_sem.md)
-> and the joint and cluster classes. Its two known issues, serial
-> [`te()`](https://data-wise.github.io/medfit/dev/reference/te.md)/[`pm()`](https://data-wise.github.io/medfit/dev/reference/pm.md)
-> and [`confint()`](https://rdrr.io/r/stats/confint.html) path rows, are
-> fixed in 0.5.0; see
-> [\#83](https://github.com/Data-Wise/medfit/issues/83).
+Or from GitHub: `pak::pak("data-wise/medfit")`. CRAN’s 0.3.2 is too old
+for the examples on this site ([what
+changed](https://data-wise.github.io/medfit/articles/guide-changes.html)).
 
 ## Start here in 60 seconds
 
@@ -72,7 +57,37 @@ quick(result)
 mediator, NDE the direct effect, PM the share mediated. If you get an
 error instead, see [When something fails](#when-something-fails).
 
-**Then: read the pieces, get a table, add an interval**
+## Pick your model
+
+- [**One
+  mediator**](https://data-wise.github.io/medfit/articles/model-simple.html)
+  continuous outcome
+- [**Binary or
+  count**](https://data-wise.github.io/medfit/articles/model-glm-families.html)
+  logistic, Poisson
+- [**Several
+  mediators**](https://data-wise.github.io/medfit/articles/model-parallel.html)
+  parallel,
+  [serial](https://data-wise.github.io/medfit/articles/model-serial.html),
+  [joint](https://data-wise.github.io/medfit/articles/model-joint.html)
+- [**Clusters**](https://data-wise.github.io/medfit/articles/model-cluster.html)
+  schools, clinics;
+  [two-level](https://data-wise.github.io/medfit/articles/model-twolevel.html)
+  (experimental)
+- [**lavaan or
+  latent**](https://data-wise.github.io/medfit/articles/model-lavaan.html)
+  [latent
+  mediator](https://data-wise.github.io/medfit/articles/model-sem-latent.html)
+- [**Missing
+  data**](https://data-wise.github.io/medfit/articles/model-fiml.html)
+  bounded FIML, not statistically admitted
+
+More cases: the [Models
+table](https://data-wise.github.io/medfit/articles/models.html). Which
+engine? [The engine
+guide](https://data-wise.github.io/medfit/articles/guide-engines.html).
+
+**After the first run**: pieces, table, interval
 
 ``` r
 
@@ -111,25 +126,6 @@ quick(result_boot)
 #> NIE = 0.333  [0.208, 0.458] | NDE = 0.206 | PM = 61.8 %
 ```
 
-## Pick your model
-
-Find your data, open its page.
-
-| I have | Start here |
-|----|----|
-| One mediator, a continuous outcome | [Simple mediation](https://data-wise.github.io/medfit/articles/model-simple.html) |
-| A binary or count variable | [Binary and non-normal variables](https://data-wise.github.io/medfit/articles/model-glm-families.html) |
-| Several mediators | [Parallel](https://data-wise.github.io/medfit/articles/model-parallel.html), [serial](https://data-wise.github.io/medfit/articles/model-serial.html) or [joint](https://data-wise.github.io/medfit/articles/model-joint.html) mediation |
-| Clusters (schools, clinics) or two-level data | [Cluster-randomized trials](https://data-wise.github.io/medfit/articles/model-cluster.html), [two-level mediation](https://data-wise.github.io/medfit/articles/model-twolevel.html) (experimental) |
-| A lavaan fit, or a latent mediator | [lavaan fits](https://data-wise.github.io/medfit/articles/model-lavaan.html), [the sem engine: a latent mediator](https://data-wise.github.io/medfit/articles/model-sem-latent.html) |
-| Missing data | [Bounded FIML](https://data-wise.github.io/medfit/articles/model-fiml.html): numerically verified against lavaan, not statistically admitted (no interval coverage is established) |
-
-Other cases (interaction, weights, constraints and MBCO, serial or
-parallel models written as syntax) are on the [full Models
-table](https://data-wise.github.io/medfit/articles/models.html). Not
-sure which engine? See [Which engine should I
-use?](https://data-wise.github.io/medfit/articles/guide-engines.html)
-
 ## When something fails
 
 - [Troubleshooting](https://data-wise.github.io/medfit/articles/guide-troubleshooting.html):
@@ -137,9 +133,6 @@ use?](https://data-wise.github.io/medfit/articles/guide-engines.html)
 - [Glossary and
   symbols](https://data-wise.github.io/medfit/articles/guide-glossary.html):
   what a term or symbol means.
-- [What changed since CRAN
-  0.3.2](https://data-wise.github.io/medfit/articles/guide-changes.html):
-  if the CRAN version behaves differently.
 
 ## Go further
 
@@ -258,7 +251,7 @@ Every release is listed in
 from CRAN 0.3.2? See [What changed since CRAN
 0.3.2](https://data-wise.github.io/medfit/articles/guide-changes.html).
 
-**Bounded FIML (0.16.0 and 0.17.0): settings and limits**
+**Bounded FIML: settings and limits**
 
 medfit 0.16.0 added explicit
 `fit_sem(missing = "fiml", fixed_x = FALSE)` for three-variable Gaussian
@@ -286,7 +279,7 @@ source SEMFit retains likelihood/IC fields. See the [native
 guide](https://data-wise.github.io/medfit/articles/sem-guide.html#bounded-fiml)
 for settings and limits.
 
-**Already have fitted models?** (`lm`, `glm`, `lmer`, lavaan)
+**Already have fitted models?**
 
 [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
 turns fitted models into the same objects (see [Model
@@ -300,7 +293,7 @@ med_data <- extract_mediation(fit_m, model_y = fit_y, treatment = "treatment", m
 nie(med_data)
 ```
 
-**Cluster-randomized trial** (treatment assigned to schools, clinics)
+**Cluster-randomized trial**
 
 When the treatment is assigned to whole clusters (such as schools), use
 the `lmer` engine (needs the suggested `lme4`; add `se_type = "kr"` with
@@ -407,7 +400,7 @@ classes, see the
 for resampling, [Bootstrap
 Inference](https://data-wise.github.io/medfit/articles/bootstrap.html).
 
-**Mediationverse ecosystem and related packages**
+**Mediationverse and related packages**
 
 medfit is the foundation for the **mediationverse** ecosystem:
 
@@ -428,63 +421,3 @@ Also: [Package documentation](https://data-wise.github.io/medfit/),
 [Development
 Guide](https://github.com/data-wise/medfit/blob/main/CLAUDE.md),
 [NEWS](https://data-wise.github.io/medfit/news/index.html).
-
-------------------------------------------------------------------------
-
-## Development status
-
-CRAN has an older release (0.3.2), and this site documents the GitHub
-build (see the callout under Install). Current development adds
-mediation structures and inference on the `dev` branch; see `NEWS.md`
-for what each release contains.
-
-### Code quality
-
-- **Defensive Programming**: checkmate for input validation, S7
-  validators for class integrity
-- **Testing**: 2,600+ `test_that()` blocks (\>90% coverage, enforced via
-  codecov)
-- **CI/CD**: R CMD check, lintr, coverage reporting via GitHub Actions
-
-See the [NEWS](https://data-wise.github.io/medfit/news/index.html) for
-what changed in each release.
-
-## Contributing
-
-This package is in active development. Contributions are welcome!
-Please:
-
-1.  Fork the repository
-2.  Create a feature branch from `dev`
-3.  Make your changes with tests
-4.  Submit a pull request to `dev`
-
-## Code of Conduct
-
-Please note that the medfit project is released with a [Contributor Code
-of
-Conduct](https://contributor-covenant.org/version/2/1/CODE_OF_CONDUCT.html).
-By contributing to this project, you agree to abide by its terms.
-
-## License
-
-GPL (\>= 3)
-
-## Citation
-
-If you use medfit in your research, please cite:
-
-    Tofighi, D. (2026). medfit: Infrastructure for Mediation Model Fitting and Extraction.
-    R package version x.y.z. https://data-wise.github.io/medfit/
-
-Replace `x.y.z` with your installed version, or run `citation("medfit")`
-for the exact entry.
-
-## Contact
-
-- **Author**: Davood Tofighi
-- **Email**: <dtofighi@gmail.com>
-- **ORCID**:
-  [0000-0001-8523-7776](https://orcid.org/0000-0001-8523-7776)
-- **Issues**: [GitHub
-  Issues](https://github.com/data-wise/medfit/issues)

@@ -1,7 +1,7 @@
 # lavaan fits
 
 [Models](https://data-wise.github.io/medfit/dev/articles/models.md) ›
-Clusters and latent variables › lavaan fits
+SEM and lavaan › lavaan fits
 
 You fitted the model as a structural equation model with lavaan and want
 the same effects and tables. Part of the

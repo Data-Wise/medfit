@@ -14,6 +14,28 @@ stable.
 | **You get**  | a `SEMFit`, then a `MediationData`                       |
 | **Time**     | five minutes                                             |
 
+> **The sem engine path: read in this order**
+>
+> 1.  **This page**: one model, five minutes.
+> 2.  [The sem engine, step by
+>     step](https://data-wise.github.io/medfit/dev/articles/sem-tutorial.md):
+>     every feature on one data set.
+> 3.  The model page for your design:
+>     [paths](https://data-wise.github.io/medfit/dev/articles/model-sem.md),
+>     [latent
+>     mediator](https://data-wise.github.io/medfit/dev/articles/model-sem-latent.md),
+>     [constraints](https://data-wise.github.io/medfit/dev/articles/model-sem-constraints.md),
+>     [several
+>     mediators](https://data-wise.github.io/medfit/dev/articles/model-sem-multi.md),
+>     [categorical
+>     covariates](https://data-wise.github.io/medfit/dev/articles/model-sem-factors.md).
+>
+> Reference, not reading: [the sem engine
+> guide](https://data-wise.github.io/medfit/dev/articles/sem-guide.md)
+> (every option), [lavaan and the sem
+> engine](https://data-wise.github.io/medfit/dev/articles/lavaan-comparison.md)
+> (feature table).
+
 ``` r
 library(medfit)
 ```

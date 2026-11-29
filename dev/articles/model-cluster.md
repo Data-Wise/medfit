@@ -1,7 +1,7 @@
 # Cluster-randomized trials (2-1-1)
 
 [Models](https://data-wise.github.io/medfit/dev/articles/models.md) ›
-Clusters and latent variables › Cluster-randomized trials (2-1-1)
+Clusters › Cluster-randomized trials (2-1-1)
 
 The treatment is assigned to whole clusters (schools, clinics); the
 mediator and outcome are measured on individuals. Part of the

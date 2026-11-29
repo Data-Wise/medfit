@@ -1,5 +1,8 @@
 # The sem engine: paths and defined parameters
 
+[Models](https://data-wise.github.io/medfit/dev/articles/models.md) ›
+SEM and lavaan › The sem engine: paths and defined parameters
+
 Write the model as syntax and fit it by maximum likelihood with no other
 package. This is the first of five pages on the sem engine. Part of the
 [Models](https://data-wise.github.io/medfit/dev/articles/models.md)
@@ -320,8 +323,8 @@ reports chi-square, df and p-value as `NA` with a note, and
 [`anova()`](https://rdrr.io/r/stats/anova.html) and
 [`mbco_sem()`](https://data-wise.github.io/medfit/dev/reference/mbco_sem.md)
 refuse. A product of exogenous variables with a free block keeps the
-ordinary test. [Methods and
-Formulas](https://data-wise.github.io/medfit/dev/articles/methods.html#products-and-observed-information)
+ordinary test. [Methods and Formulas: the sem
+engine](https://data-wise.github.io/medfit/dev/articles/methods-sem.html#products-and-observed-information)
 gives the reason.
 
 ## Robust standard errors and a scaled test (MLR)
@@ -355,7 +358,8 @@ the scaled columns differ. The same numbers come from
 the agreement is tested to 1e-5. MLR needs single-level complete data
 and linear equality constraints; the Satorra-Bentler `"MLM"` and the
 other estimators stop with `medfit_error_estimator`. [Methods and
-Formulas](https://data-wise.github.io/medfit/dev/articles/methods.html#mlr-scaled)
+Formulas: the sem
+engine](https://data-wise.github.io/medfit/dev/articles/methods-sem.html#mlr-scaled)
 gives the formula. [`summary()`](https://rdrr.io/r/base/summary.html)
 prints no chi-square, so read the scaled test from
 [`glance()`](https://generics.r-lib.org/reference/glance.html).
@@ -451,6 +455,7 @@ test](https://data-wise.github.io/medfit/dev/articles/model-sem-constraints.md)
 19](https://data-wise.github.io/medfit/dev/articles/cookbook.html#observed-intercepts-and-means)
 \| [Cookbook recipe
 20](https://data-wise.github.io/medfit/dev/articles/cookbook.html#four-way-decomposition-from-a-native-fit)
-\| [Methods and
-Formulas](https://data-wise.github.io/medfit/dev/articles/methods.md) \|
+\| [Methods and Formulas: the sem
+engine](https://data-wise.github.io/medfit/dev/articles/methods-sem.md)
+\|
 [`?"medfit-syntax"`](https://data-wise.github.io/medfit/dev/reference/medfit-syntax.md)
