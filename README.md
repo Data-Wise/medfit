@@ -11,12 +11,15 @@
 <!-- badges: end -->
 
 
-**medfit** fits mediation models, pulls out the paths, and gives you effects with
-intervals. One call to start; the same objects and functions work for every
-model, from one mediator to a latent variable.
+<div class="home-hero">
 
-**In one line:** `med()` runs a mediation analysis, `quick()` prints it, and
-`nie()`, `nde()`, `te()`, `pm()` and `tidy()` read it. New here? [Where to start](https://data-wise.github.io/medfit/articles/start-here.html).
+**medfit** fits mediation models and gives you effects with intervals.
+`med()` runs the analysis, `quick()` prints it, and `nie()`, `nde()`, `te()`,
+`pm()` and `tidy()` read it, for every model from one mediator to a latent variable.
+
+[Where to start](https://data-wise.github.io/medfit/articles/start-here.html)
+
+</div>
 
 ## Install
 

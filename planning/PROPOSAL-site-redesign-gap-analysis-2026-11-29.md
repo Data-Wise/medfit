@@ -144,7 +144,7 @@ marginaleffects has 4 H2s and sends readers to its book and docs. Both keep gove
 |---|---|---|---|
 | A | H1: drop `bootswatch: litera`, re-measure CLS (paragraphs then load in the Inter fallback); H4: move the five governance sections and Development status off the README (sidebar and Project menu cover them); H3: short H1 (`home: title`); H5: `white-space: pre-wrap` on `.template-home pre` below 768px; H6: a task-led description | README guard: none of the five governance H2s; page under 4 phone screens; computed check that `p` is not serif | S |
 | B | "Pick your model" as a 4-to-6 card grid right after the 60-second example; H7: plain text in the callout | guard: the grid appears within the first 60 README lines | M |
-| C | Optional hero band (tagline, install line, "Where to start" button) | none yet | M |
+| C | Optional hero band (tagline, install line, "Where to start" button) | guard: the band opens by line 20 and closes before Install, with the start-here button; hero colors reach 4.5:1 | M |
 
 **Batch A result (2026-11-29, local build, built-in browser at 375 x 812).** `bootswatch: litera` removed; README H1 is
 `# medfit` (the `<title>` keeps the long name); the six governance sections are gone from the README, with Contributing
@@ -168,6 +168,16 @@ home page. Measured: height 4,354 to 3,224px, 5.36 to **3.97 phone screens: the 
 "Pick your model" starts at 1,347px (2.1 to 1.66 screens); CLS 0; no horizontal scroll; desktop grid three columns. Guard
 in `test-docs-release.R`: `model_grid_problems()` (the grid opens by line 60, closes, and has at least four
 `articles/model-*.html` cards), with planted defects for no grid, a late grid, three cards and an unclosed div.
+
+**Batch C result (2026-11-29, local build, built-in browser at 375 x 812 and desktop).** The intro and "In one line"
+paragraphs are merged into one tagline inside `<div class="home-hero">`, followed by the Where to start link on a line of
+its own; on the site the band is tinted (`#f4f7fb`) and the link is a button (white on `#0054AD`), and on GitHub it is a
+paragraph and a link. The install code stays under `## Install`, not in the band: five pages and the navbar link to
+`#install`, and the guide-pages test requires that heading id. Measured: height 3,224 to **3,198px (3.94 phone
+screens)**; CLS 0; no horizontal scroll; the band clears the floated logo (`display: flow-root`). Guards in
+`test-docs-release.R`: `hero_problems()` (the band opens by line 20, closes before `## Install`, names `med()`, and
+holds the start-here link alone on a line) and `hero_contrast_problems()` (button colors against white, band text and
+links against the tint, at 4.5:1), with planted defects for each failure.
 
 ## 6. Out of scope
 

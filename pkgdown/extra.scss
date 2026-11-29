@@ -49,4 +49,15 @@ h1, .h1, h2, .h2, h3, .h3, h4, .h4, h5, .h5, h6, .h6 { font-family: Montserrat, 
 .template-home .model-grid li > a:first-child { display: block; font-size: 1rem; margin-bottom: 0.15rem; }
 .template-home main details { margin-bottom: 0.4rem; }
 .template-home main details > summary { padding: 0.15rem 0; }
+/* Home-page hero band (home-page audit batch C, 2026-11-29). The README wraps the tagline and a plain "Where to start"
+   link in <div class="home-hero">; GitHub drops the class and shows a paragraph and a link. The band replaces the old
+   intro and "In one line" paragraphs, so it adds no height; flow-root keeps the tint clear of the floated logo. */
+.template-home .home-hero { display: flow-root; background: #f4f7fb; border-radius: 8px; padding: 0.75rem 1rem;
+  margin: 0 0 1rem; }
+.template-home .home-hero p { margin-bottom: 0.5rem; }
+.template-home .home-hero p:last-child { margin-bottom: 0; }
+.template-home .home-hero p:last-child > a:only-child { display: inline-block; background: #0054AD; color: #fff;
+  padding: 0.3rem 0.9rem; border-radius: 6px; text-decoration: none; font-weight: 600; }
+.template-home .home-hero p:last-child > a:only-child:hover,
+.template-home .home-hero p:last-child > a:only-child:focus { background: #003f82; color: #fff; }
 .next-action { border-left: 4px solid #0054AD; padding: 0.4rem 0.8rem; margin: 1.5rem 0; background: #f4f7fb; }

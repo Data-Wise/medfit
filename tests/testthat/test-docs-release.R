@@ -104,6 +104,37 @@ model_grid_problems <- function(readme, by = 60L, min_cards = 4L) {
   }
   bad
 }
+# Home-page audit batch C: a hero band (<div class="home-hero">) opens within the first `by` lines, closes before
+# "## Install", and holds the med() tagline and the start-here link alone on its last line (the button)
+hero_problems <- function(readme, by = 20L) {
+  open <- grep('^<div class="home-hero">', readme)
+  if (!length(open)) return("README: no <div class=\"home-hero\"> band")
+  bad <- character()
+  if (open[1L] > by) bad <- sprintf("README: the hero band opens after line %d", by)
+  close <- grep("^</div>", readme)
+  close <- close[close > open[1L]]
+  install <- grep("^## Install", readme)
+  if (!length(close) || (length(install) && close[1L] > install[1L])) {
+    return(c(bad, "README: the hero band is not closed before '## Install'"))
+  }
+  body <- readme[open[1L]:close[1L]]
+  if (!any(grepl("`med()`", body, fixed = TRUE))) bad <- c(bad, "README: the hero band does not name med()")
+  if (!any(grepl("^\\[[^]]+\\]\\([^)]*articles/start-here\\.html\\)$", body))) {
+    bad <- c(bad, "README: the hero band has no start-here link on a line of its own")
+  }
+  bad
+}
+# The hero button is white on the band's button colors; the band text and links sit on its tint. 3-digit hex is not
+# read by contrast_problems(), so these pairs are checked here.
+hero_contrast_problems <- function(scss, text = c("#373b3e", "#0054AD")) {
+  rules <- grep("home-hero", scss, value = TRUE)
+  bgs <- unlist(regmatches(rules, gregexpr("(?<=background: )#[0-9a-fA-F]{6}", rules, perl = TRUE)))
+  if (length(bgs) < 2L) return("extra.scss: no hero band and button backgrounds")
+  tint <- bgs[1L]
+  low <- c(bgs[-1L][vapply(bgs[-1L], contrast, numeric(1), b = "#ffffff") < 4.5],
+           text[vapply(text, contrast, numeric(1), b = tint) < 4.5])
+  if (length(low)) paste("hero colors below 4.5:1:", paste(low, collapse = " ")) else character()
+}
 # Home-page audit H4: governance sections live in the sidebar and .github/CONTRIBUTING.md, not as README H2s
 governance_h2 <- c("Development status", "Contributing", "Code of Conduct", "License", "Citation", "Contact")
 governance_problems <- function(readme, sidebar, contributing_exists) {
@@ -478,6 +509,30 @@ test_that("planted defects: the card-grid gate catches no grid, a late grid, too
   expect_match(model_grid_problems(c(rep("", 60), grid)), "after line 60")
   expect_match(model_grid_problems(grid[-6]), "3 cards")
   expect_match(model_grid_problems(grid[-length(grid)]), "not closed")
+})
+
+test_that("README opens with the hero band and its colors reach 4.5:1", {
+  skip_if_not(have_tree(), "source tree not available")
+  expect_identical(hero_problems(read_lines("README.md")), character())
+  expect_identical(hero_contrast_problems(read_lines(file.path("pkgdown", "extra.scss"))), character())
+})
+
+test_that("planted defects: the hero gate catches no band, a late band, an open band, no med() and no button", {
+  link <- "[Where to start](https://x/articles/start-here.html)"
+  hero <- c('<div class="home-hero">', "", "**medfit** fits. `med()` runs it.", "", link, "", "</div>", "",
+            "## Install")
+  expect_identical(hero_problems(c("# medfit", hero)), character())
+  expect_match(hero_problems(c("# medfit", "## Install")), "no <div")
+  expect_match(hero_problems(c(rep("", 20), hero)), "after line 20")
+  expect_match(hero_problems(hero[-7]), "not closed")
+  expect_match(hero_problems(sub("`med()`", "it", hero, fixed = TRUE)), "med\\(\\)")
+  expect_match(hero_problems(sub(link, paste("New here?", link), hero, fixed = TRUE)), "line of its own")
+  scss <- c(".template-home .home-hero { background: #f4f7fb; }",
+            ".template-home .home-hero a { background: #0054AD; color: #fff; }")
+  expect_identical(hero_contrast_problems(scss), character())
+  expect_match(hero_contrast_problems(sub("#0054AD", "#6ea8fe", scss)), "#6ea8fe")
+  expect_match(hero_contrast_problems(sub("#f4f7fb", "#8899aa", scss)), "below 4.5")
+  expect_match(hero_contrast_problems(scss[1L]), "no hero band")
 })
 
 test_that("README carries no governance sections and the site sets no Bootswatch theme", {
