@@ -213,7 +213,8 @@ page_map_problems <- function(pages, min_lines = 600L, exempt = names(map_exempt
     ids <- anchor_ids(x[s[[1L]]:e])
     if (length(ids) < 5L || length(ids) > 7L) bad <- c(bad, sprintf("%s map has %d links, want 5 to 7", p, length(ids)))
     heads <- x[outside_code(x) & grepl("^## +\\S", x)]
-    dead <- setdiff(ids, vapply(sub("^## +", "", heads), docs_heading_anchor, ""))
+    anchors <- vapply(sub("^## +", "", heads), docs_heading_anchor, "") # nolint: object_usage_linter. (helper)
+    dead <- setdiff(ids, anchors)
     if (length(dead)) bad <- c(bad, paste0(p, " map links to no section: ", paste(dead, collapse = ", ")))
   }
   bad
