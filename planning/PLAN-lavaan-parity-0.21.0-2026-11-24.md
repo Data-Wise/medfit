@@ -137,7 +137,14 @@ The [T8 report](studies/few-clusters/T8-README.md) summarizes the existing
 lavaan floor experiment in 49 selected conditions. It describes finite-sample
 behavior for that proxy. The [floor mechanics](studies/few-clusters/T2-floor-mechanics.md)
 show why an oracle must verify that its requested bound actually binds.
-The evaluation has started on the existing planted fixture. The current default stays in force.
+**0.22.0 disposition.** Retain the current default and defer a public constrained option.
+On the interior fixture, all native fits matched the analytic optimum. At the outcome boundary,
+changing measurement units changed whether the native fitter returned a result. At the
+mediator boundary, two distinct direct and indirect decompositions gave identical fitted
+moments and likelihood. The total slope remained identified. The [evaluation results](PLAN-S4b-between-variance-2026-11-29.md)
+record the native refusals, the lavaan moment discrepancies and the unsupported intervals.
+Reopening the option requires scale-invariant admissibility decisions and diagnostics for
+which effects and uncertainty estimates a boundary fit can support.
 
 ### P4. Missing data (placeholder, 0.22.0, not authorized)
 - Owned by `PLAN-FIML-statistical-admission-2026-11-01.md`. This plan **schedules a placeholder** that depends on that
@@ -157,7 +164,7 @@ because it needs T2; MLR ships without scaled fit indices. A later plan picks th
 
 - **0.21.0:** P1a, P2(c). Flips: none to Supported; "Estimators other than ML" stays Partial (ML, MLR); the product row
   stays Partial with every refusal classed.
-- **0.22.0:** Evaluate the native between-level variance default under S4b. P2(b) closed with the existing global-test limitation. P3 weights and additional constraints are deferred. P4 remains an unauthorized placeholder.
+- **0.22.0:** Retain the native between-level variance default after the S4b evaluation. P2(b) closed with the existing global-test limitation. P3 weights and additional constraints are deferred. P4 remains an unauthorized placeholder.
 - **Later (postponed, section 3):** T0 to T5 and scaled fit indices, the remaining P3 lifts.
 - **Not planned here:** multiple groups, categorical outcomes (backlog B3), latent means (1.0).
 - Each release follows `ADR-docs-release-pipeline` and the release-ordering policy (GitHub-only; CRAN hold #83).
