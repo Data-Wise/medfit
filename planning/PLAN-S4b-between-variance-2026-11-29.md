@@ -43,6 +43,18 @@ For lavaan 0.7-3, the largest signed standardized discrepancy (lavaan minus the 
 
 With the same three inequality constraints, setting `rel.tol = 1e-10` reproduced both gaps. At `1e-12` and `1e-14`, lavaan reported nonconvergence at both scales. Expressing the three bounds as parameter-table lower bounds with `rel.tol = 1e-12` also failed to converge at both scales. These runs identify the affected moments, but do not establish a specific cause for the optimizer discrepancy. Keep the 1e-6 acceptance tolerance and record the lavaan moment check as failed on this fixture.
 
+## Interior fixture with inactive bounds
+
+The existing balanced fixture has 40 clusters of six observations (seed 11). At the closed-form optimum, the between X variance and the M and Y residual variances divided by their respective observed total variances are 0.281, 0.242 and 0.301. All exceed the sensitivity floor of 0.001. All twelve fits returned with the three variances in the interior.
+
+| Arm | Native maximum standardized moment gap, original Y / 10 × Y | lavaan maximum standardized moment gap, original Y / 10 × Y |
+| --- | --- | --- |
+| Current | 6.66e-16 / 6.66e-16 | 1.29e-6 / 1.12e-5 |
+| Zero | 4.44e-16 / 4.44e-16 | 2.27e-7 / 1.04e-5 |
+| Sensitivity | 4.44e-16 / 4.44e-16 | 2.06e-7 / 2.40e-6 |
+
+All twelve fits passed the absolute log-likelihood tolerance of 1e-6 (largest gap 2.34e-8). The largest standardized difference between any two native arms was 8.89e-16 or less. Four of six lavaan fits exceeded the moment tolerance. After rescaling, the largest lavaan discrepancies were in the within X variance (current), X mean (zero), and between Y–X covariance (sensitivity). Thus the lavaan moment discrepancies also occur on an interior solution. [Reproduce the interior comparison](studies/few-clusters/S4b-interior-oracle.R).
+
 ## Evaluation sequence and decision criteria
 
 1. **Classify the boundary in common units.** For each variable use its observed total SD with divisor N. Divide the variance slack (estimate minus bound) by its total variance and divide each covariance entry by the product of the corresponding SDs. As working evaluation tolerances, classify standardized slacks below −1e-8 as violations, within ±1e-8 as active and above 1e-8 as interior. For each standardized symmetric covariance use an eigenvalue tolerance of 1e-8 times the larger of one and its spectral norm. A minimum below minus that tolerance is indefinite, one within tolerance of zero is numerically singular, and one above tolerance is positive definite. Require positive definite within and cluster marginal covariances for these fixtures. Allow a positive semidefinite between covariance in the boundary evaluation. Require matching active sets and classifications after rescaling, and agreement of standardized means and covariance entries within 1e-6 absolute. Report borderline values. Challenge the rules with a deliberately negative standardized variance and an indefinite matrix with positive diagonal, each violating its threshold by at least tenfold.

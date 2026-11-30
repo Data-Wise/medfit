@@ -2,6 +2,7 @@
 pkgload::load_all(quiet = TRUE)
 source("tests/sim/twolevel-few-clusters-lib.R")
 source("tests/testthat/helper-twolevel-likelihood.R")
+source("planning/studies/few-clusters/S4b-native-moments.R")
 d <- fc_planted_negative()
 st <- tl_stats(d, "id")
 s <- vapply(d[tl_vars], function(x) sqrt(mean((x - mean(x))^2)), numeric(1))
@@ -25,11 +26,7 @@ for (k in c(1, 10)) {
   m <- paste(fc_model(), "X ~~ lower(0)*X\nM ~~ lower(0)*M\nY ~~ lower(0)*Y")
   fit <- tryCatch(fit_sem(m, dat, cluster = "id"), medfit_error_twolevel_inadmissible = identity)
   theta <- if (inherits(fit, "error")) fit$fit$theta else coef(fit)
-  mat <- function(keys) do.call(tl_sigma, as.list(unname(theta[keys])))
-  u <- unname(theta[c("X~1.l2", "M~1.l2", "Y~1.l2")])
-  u[2] <- u[2] + theta["a_b"] * u[1]
-  u[3] <- u[3] + theta["cp_b"] * u[1] + theta["b_b"] * u[2]
-  native <- list(sw = mat(c("a_w", "b_w", "cp_w", "X~~X", "M~~M", "Y~~Y")), sb = mat(c("a_b", "b_b", "cp_b", "X~~X.l2", "M~~M.l2", "Y~~Y.l2")), mu = u)
+  native <- s4b_native_moments(theta)
   metrics <- function(z) {
     sc <- c(1, 1, k)
     w <- z$sw / outer(sc, sc)
