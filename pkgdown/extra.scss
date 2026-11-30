@@ -16,6 +16,12 @@ main table, main pre, main .sourceCode { max-width: 100%; }
 img.logo { aspect-ratio: 1 / 1; height: auto; }
 .template-home main img[src*="badge"] { height: 20px; }
 .template-home main p:has(> a > img[src*="badge"]) { min-height: 3.2rem; }
+/* Keep mobile badge rows from rewrapping as remote SVG dimensions arrive. */
+@media (max-width: 767.98px) {
+  .template-home main img[src*="badge"] { width: 113px; object-fit: contain; object-position: left center; }
+  .template-home main img[src*="R-CMD-check.yaml/badge"] { width: 152px; }
+  .template-home main img[src*="pkgdown.yaml/badge"] { width: 127px; }
+}
 /* Article pages (model-simple CLS 0.123): beside the floated logo, the "Source: <path>" line fits one line in the
    fallback font and wraps to two once Fira Code loads, pushing the page down 26px. Reserve two lines at phone width. */
 @media (max-width: 767.98px) { .page-header small.dont-index { display: block; min-height: 2.8rem; } }
@@ -47,6 +53,10 @@ h1, .h1, h2, .h2, h3, .h3, h4, .h4, h5, .h5, h6, .h6 { font-family: Montserrat, 
 .template-home .model-grid li { margin: 0; padding: 0.45rem 0.6rem; border: 1px solid #d5dbe3; border-radius: 6px;
   font-size: 0.875rem; line-height: 1.35; color: #4a4d50; }
 .template-home .model-grid li > a:first-child { display: block; font-size: 1rem; margin-bottom: 0.15rem; }
+@media (max-width: 767.98px) {
+  .template-home .model-grid li > a { min-height: 24px; }
+  .template-home .model-grid li > a:not(:first-child) { display: inline-block; line-height: 24px; }
+}
 .template-home main details { margin-bottom: 0.4rem; }
 .template-home main details > summary { padding: 0.15rem 0; }
 /* Home-page hero band (home-page audit batch C, 2026-11-29). The README wraps the tagline and a plain "Where to start"

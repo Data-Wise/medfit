@@ -305,7 +305,136 @@ A disposable copy with a broken onward link failed on its missing fragment.
 Chrome at 375 and 1,280 px found all 36 prior extraction headings and followed the four links
 to the interaction guide. Neither page overflowed horizontally. The installed regmedint example
 returned agreement with the glm example. A separate render with the availability check forced
-to false skipped the optional examples. K2, K3 and K4 remain open.
+to false skipped the optional examples.
+
+### K4 release verification, 2026-11-29
+
+The release workflow published medfit 0.22.0 from `e419c1f7`. The root homepage and
+`articles/model-simple.html` both served version 0.22.0 and matched the corresponding
+files at Pages revision `490c51a8` byte for byte. [Release workflow run](https://github.com/Data-Wise/medfit/actions/runs/46342347310)
+
+The entire `dev/` tree had the same Git tree ID (`215be25f481a6920d0bee7426f4d0dc615e5b36c`)
+at the pre-release Pages revision `3573cf81` and after both release deployments.
+The live dev homepage and model-simple article matched those files and displayed
+0.21.3.9000. Separate crawls of the root (excluding `dev/`) and `dev/` each checked
+85 pages and found zero broken links. K4 is complete. K3 (mobile Lighthouse)
+and K2 (five-reader navigation check) remain open.
+
+### K3 release measurements, 2026-11-29
+
+Three cold Lighthouse navigations per page alternated between the homepage and article.
+Each used a fresh headless Chrome 159 session with storage reset enabled. Lighthouse
+13.4.1 used its default mobile emulation (412 × 823 CSS pixels, device scale factor
+1.75) and simulated throttling. All six runs finished at the requested release URL
+with no Lighthouse run warnings. The earlier local mobile measurements are in section 5.
+That record does not identify the earlier Lighthouse version.
+
+| Release page (final URL) | Accessibility, local → release | SEO, local → release | CLS, local after font fixes | Release CLS, runs 1 / 2 / 3 |
+|---|---|---|---:|---|
+| [Homepage](https://data-wise.github.io/medfit/) | 100 → 96 in all three | 63 → 100 in all three | 0.013 | 0.021196 / 0.002725 / 0.002725 |
+| [Simple mediation](https://data-wise.github.io/medfit/articles/model-simple.html) | 100 → 100 in all three | 54 initially, 63 after fixes → 100 in all three | 0 in both runs | 0.000007 / 0.000007 / 0 |
+
+**Accessibility.** The only failed accessibility audit was the homepage touch-target
+size check. In all three runs the “latent mediator” link in the model grid measured
+99 × 17 CSS pixels with 21.8 pixels of safe clickable space. Lighthouse expects at
+least 24 pixels. Increase the link’s height or its separation from neighboring links,
+then repeat the mobile audit.
+
+**SEO.** Both release pages passed Lighthouse’s crawlability and meta-description
+checks on every run. The homepage description covers fitting models and extracting
+effects. The article description names the paths, indirect effect and interval.
+Neither response had an X-Robots-Tag header or a robots meta directive. The host’s
+robots.txt lists a sitemap and has no disallow rule. The earlier dev build used noindex.
+
+**Layout shift.** Every release run was below the plan’s 0.1 threshold. The largest
+homepage shift exceeded the post-fix local value by about 0.008. Lighthouse attributed
+that shift to the pkgdown workflow badge loading above the Install section. The other
+two homepage runs were below the local value. The article stayed within 0.000007
+of its local zero. K3 measurement is complete. The homepage touch target remains
+open for repair, and K2 still requires five readers.
+
+### K3 homepage repair, verified locally
+
+The mobile model-grid links now have a minimum height of 24 CSS pixels. In the
+first three cold runs, accessibility reached 100 each time, but one CLS result
+was 0.104. Lighthouse attributed the movement to workflow badges loading above
+Install. The mobile stylesheet now reserves badge widths before the images load.
+Three fresh Lighthouse 13.4.1 runs against the rebuilt release-mode homepage
+then scored 100 for accessibility, passed the target-size audit and measured
+CLS 0 in every run. These measurements are from the worktree preview.
+
+### Live development deployment, 2026-11-29
+
+The pkgdown workflow deployed `dev` commit `bcd5b006` to `/dev/` at Pages revision
+`64223018`. The live homepage reports version 0.22.0.9000, and its stylesheet
+matched the published file containing the touch-target repair. [Deployment run](https://github.com/Data-Wise/medfit/actions/runs/46348959201)
+
+Three cold mobile Lighthouse 13.4.1 runs on the live development homepage each
+scored 100 for accessibility, passed the touch-target audit, and measured cumulative
+layout shift of 0 (threshold 0.1). Best practices scored 100 in all three runs.
+Performance scored 72, 71, and 72 in run order. SEO scored 66 in each run.
+The development homepage carries a `noindex` directive. [Development homepage](https://data-wise.github.io/medfit/dev/)
+
+The deployment changed only the `dev/` subtree between Pages revisions `490c51a8`
+and `64223018`. The live release homepage and simple-mediation article still served
+0.22.0 and matched their pre-deployment files byte for byte. A separate crawl of
+the release site, excluding `dev/`, checked 85 pages and found zero broken links.
+[Release homepage](https://data-wise.github.io/medfit/) · [Simple mediation](https://data-wise.github.io/medfit/articles/model-simple.html)
+
+### K2 five-reader navigation check — moderator guide
+
+**Prepared for the 0.22.0 release.** Run individual sessions with five readers who
+know basic R model fitting. Use reader IDs R1–R5 and a working copy of the
+[recording sheet](K2-reader-sessions.xlsx). All ten task observations are pending.
+
+**Start each task at the [release homepage](https://data-wise.github.io/medfit/).**
+Show only the homepage and read one prompt aloud. Keep the destination key and
+sheet with the moderator. Say, “We’re testing whether the site helps you find an
+example. Browse as you normally would, including site search. Show me the example
+you would use, or tell me when you would stop looking.” Use the order on the sheet.
+R1, R3 and R5 start with A. R2 and R4 start with B. Reset to the homepage between
+tasks because the examples can be found in the same article.
+
+#### Reader prompts
+
+**A · Two fitted models.** “You have already fitted two models with R’s
+`lm()`, one for a mediator and one for an outcome. Where on this site would you
+find an example that uses those two fitted objects to get an indirect effect?”
+
+**B · A lavaan interaction.** “Your outcome model in lavaan includes a
+treatment-by-mediator interaction. Where on this site would you find a worked
+example showing how to use that fit to get the four parts of the effect?”
+
+#### Destination key for the moderator
+
+| Task | Accept when the reader points to this evidence | Verified release destinations |
+|---|---|---|
+| A | Code passes both fitted linear models to medfit and obtains the indirect effect. In the simple-mediation article, the effect call follows the fitting example under “Reading the result.” | [Simple mediation, Route 3](https://data-wise.github.io/medfit/articles/model-simple.html#route-3-models-you-already-fitted) or [Model Extraction, Simple Mediation](https://data-wise.github.io/medfit/articles/extraction.html#simple-mediation) |
+| B | The worked lavaan example fits the product predictor, passes the fit and product name to `extract_mediation()`, and calls `decompose()`. | [Model Extraction, Interaction with lavaan](https://data-wise.github.io/medfit/articles/extraction.html#interaction-with-lavaan) |
+
+Accept any route to the evidence, including scrolling, an in-page link or search.
+An article title, search result or page of formulas alone is an intermediate stop.
+If a reader finds an unlisted release example meeting the same criterion, record
+its URL and section so the same rule can be applied to all five readers.
+
+#### Recording and scoring
+
+1. Capture the first deliberate navigation action verbatim, including the menu
+   label or search query. If the reader scrolls before clicking, note both. At the
+   stopping point, record the final URL and section even if it was a wrong turn.
+2. Let the reader work unaided. If they ask for a hint, record the request and
+   their location first. If they want to continue with help, offer the same cue
+   for either task: “Try the site search using words from the task.” Record any
+   assistance given. End when they identify an example or say they would stop.
+3. Choose **Unaided** for a qualifying example reached without a navigation cue,
+   **With help** for one reached after a cue, **Not found** for an attempted task
+   ending elsewhere, or **Not attempted** for a task that did not start. For a
+   completed observation without help, enter “None” in the help column. Leave
+   future sessions blank.
+4. After all sessions, report each outcome count by task, group recurring first
+   clicks and wrong turns by label, and cite reader IDs for each pattern. Record
+   any proposed navigation edit and the observation that prompted it. Keep K2
+   pending until actual reader observations are available.
 
 ## 6. Out of scope
 
