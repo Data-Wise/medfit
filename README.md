@@ -118,7 +118,7 @@ quick(result_boot)
 <details>
 <summary><strong>What's new in 0.22.0.9000</strong></summary>
 
-* **0.22.0** expands the worked examples for model extraction and treatment-by-mediator interactions. Native two-level fits retain the existing variance rules.
+* **0.22.0** expands the worked examples for [model extraction](https://data-wise.github.io/medfit/articles/extraction.html) and [treatment-by-mediator interactions](https://data-wise.github.io/medfit/articles/model-interaction.html). Native two-level fits retain the existing variance rules.
 
 
 * **0.21.3 (2026-11-27, GitHub; submitted to CRAN 2026-11-27, awaiting the CRAN team's review):** no change to what any function returns; cuts the tests that run on CRAN by about half after CRAN's pretest measured the Windows check at 11 minutes against a 10-minute limit.
