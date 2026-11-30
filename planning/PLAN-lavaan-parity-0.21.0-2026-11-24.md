@@ -1,6 +1,6 @@
 # PLAN: close the sem engine's gaps with lavaan, refreshed for 0.21.0 (2026-11-24)
 
-Status (2026-11-29): **P1a and P2(c) shipped in 0.21.0. The 0.22.0 study design is approved. Running it requires a separate decision.** Supersedes the release grouping of
+Status (2026-11-29): **P1a and P2(c) shipped in 0.21.0. P2(b) is closed for 0.22.0. The global test stays unavailable when a product has an endogenous factor.** Supersedes the release grouping of
 `planning/PLAN-lavaan-parity-2026-11-17.md`: its T0 to T6 were meant for 0.20.0, but 0.20.0 shipped without them and none
 was started. Their content (oracles, planted defects, probes) stays valid and is cited, not repeated.
 Maintainer priority (2026-11-24): the four **Partial** rows of the lavaan comparison table come first.
@@ -40,13 +40,35 @@ Decisions below were taken in an adversarial review and grill on 2026-11-24 (sec
 - Oracle: the existing four-way and colon-path gates must stay bit-identical; planted defect: an unclassed refusal fails
   a test that lists every refusal.
 
-### P2(b). Calibration of a candidate scaled global test (0.22.0)
+### P2(b). Retain the global-test limitation (0.22.0 decision)
 
-The released engine returns `NA` for the global test when a product factor is a regression target.
-The study would evaluate an internal candidate statistic for single-level, complete-data models with
-a modeled mediator and an observed treatment-by-mediator product in the outcome equation.
-Generate data under a true fitted-model restriction with positive test degrees of freedom.
-A nonzero interaction is compatible with this null hypothesis.
+When the outcome includes the observed product of treatment and a modeled mediator,
+the augmented SEM treats that product as an exogenous predictor. Its global model
+therefore imposes zero covariance between the product and the mediator disturbance.
+A correctly specified pair of mediation regressions can violate this restriction.
+
+For example, let $X$ be Bernoulli with $0<p<1$, and let $M=α+aX+ε$, where
+$ε$ is independent of $X$, has mean zero, and has variance $σ²>0$.
+Then $E[ε]=0$ gives $\operatorname{Cov}(ε,XM)=E[X(α+aX)ε]+E[Xε²]=pσ²>0$.
+This identity holds for either value of the outcome interaction coefficient.
+Scaling the test statistic leaves the false population restriction in place.
+Thus a rejection under these mediation regressions need not be a Type I error
+for the augmented SEM. This example establishes the limitation for the proposed
+broad class and leaves open the possibility of a test with a different null.
+
+**Release decision.** Retain the existing `NA` and explanatory note.
+The product-model regression check in [test-sem-mlr.R](../tests/testthat/test-sem-mlr.R)
+verifies that `glance()` returns `NA` for the ordinary and scaled chi-square,
+scaling factor and scaled p-value, and supplies the note. This check verifies
+the reporting behavior. The population calculation supplies its rationale.
+
+#### Optional future research on a replacement test
+
+First specify the candidate statistic, its full null, reference model and degrees
+of freedom. Verify the population restrictions for each generating model before
+interpreting a rejection rate as empirical size. Compare numerical values with
+lavaan only where both methods target the same quantity. If separately authorized,
+the following design can describe finite-sample behavior for a specified candidate.
 
 | Design factor | Primary conditions |
 |---|---|
@@ -62,12 +84,13 @@ one method returns a valid p-value.
 For each method and condition report the number simulated, the number of valid p-values, and the
 number of rejections at nominal 5%. Report availability as valid/simulated and the rejection rate
 as rejections/valid, with Monte Carlo uncertainty. If no test is valid, the rejection rate is undefined.
-Use 4%–6% as the interpretation benchmark. Report estimates and uncertainty directly, without an
-interval-containment rule. A finding of unreliable calibration closes P2(b) with a documented
-negative result. The public statistic stays `NA` and 0.22.0 may proceed.
-
-Before execution, specify the model restriction, generating distributions and coefficients, and
-replication count. This decision records the design only.
+For conditions satisfying the full null, use 4%–6% as a descriptive benchmark
+for empirical size. For other conditions report the rejection rate under the
+specified misspecification. Report Monte Carlo uncertainty without an
+interval-containment rule. These summaries describe the simulated settings.
+Before any study, specify the restriction, distributions, coefficients,
+valid-test criteria and replication count. Simulation is optional for future
+research and has no role in the 0.22.0 release decision.
 
 ### P3. Two-level extensions
 
@@ -102,7 +125,7 @@ because it needs T2; MLR ships without scaled fit indices. A later plan picks th
 
 - **0.21.0:** P1a, P2(c). Flips: none to Supported; "Estimators other than ML" stays Partial (ML, MLR); the product row
   stays Partial with every refusal classed.
-- **0.22.0:** P2(b) study decision. P3 weights and additional constraints are deferred. P4 remains an unauthorized placeholder.
+- **0.22.0:** P2(b) closed with the existing global-test limitation. P3 weights and additional constraints are deferred. P4 remains an unauthorized placeholder.
 - **Later (postponed, section 3):** T0 to T5 and scaled fit indices, the remaining P3 lifts.
 - **Not planned here:** multiple groups, categorical outcomes (backlog B3), latent means (1.0).
 - Each release follows `ADR-docs-release-pipeline` and the release-ordering policy (GitHub-only; CRAN hold #83).
@@ -114,13 +137,12 @@ exact-rows test; the seven-item admission checklist for any file in `tests/sim/r
 dependents contract; default rule (match lavaan, else classed refusal, keep results bit-identical).
 Added stop rules for the priority group:
 - P1a: the scaling factor needs an unplanned risk-file edit (see its precondition).
-- P1a, P2(b): the lavaan MLR oracle disagrees beyond 1e-5 after two implementer-QA loops.
-- P2(b): document unreliable calibration, retain `NA`, and close the study.
+- P1a: the lavaan MLR oracle disagrees beyond 1e-5 after two implementer-QA loops.
 - Any task: the full suite differs from `origin/dev` for a reason outside the task.
 
 ## 6. Order
 
-0.21.0: P1a, then P2(c) (independent; either may go first). 0.22.0 prioritizes P2(b). Section 2 records the P3 deferrals and P4 hold.
+0.21.0: P1a, then P2(c) (independent; either may go first). P2(b) is closed for 0.22.0. Section 2 records the P3 deferrals and P4 hold.
 
 ## 7. Decisions (grill 2026-11-24)
 
@@ -140,3 +162,4 @@ The November 29 decisions in section 2 supersede the original P3 ordering. The t
 | 2026-11-25 | P2(c) done on feature/product-refusals-p2c (PR: not yet opened); product refusals and the model-test warning are classed, no number changes |
 | 2026-11-25 | P1a done on feature/mlr-p1a (PR: not yet opened); `estimator = "MLR"` with the Yuan-Bentler scaled chi-square (`test = "yuan.bentler.mplus"`), ML bit-identical, `mlr` gate registered; docs, NEWS, model-sem MLR section |
 | 2026-11-29 | Maintainer approved the 12-condition paired calibration design and reporting benchmark, deferred two-level weights and additional nonlinear constraints, and reserved study execution for a separate decision. |
+| 2026-11-29 | Follow-up decision supersedes the study milestone: retain the product-model global-test limitation on analytic grounds, keep the reporting regression check, and reserve the 12-condition design for optional future research. |
