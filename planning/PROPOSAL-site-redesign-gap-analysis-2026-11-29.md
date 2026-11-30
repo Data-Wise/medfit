@@ -305,7 +305,63 @@ A disposable copy with a broken onward link failed on its missing fragment.
 Chrome at 375 and 1,280 px found all 36 prior extraction headings and followed the four links
 to the interaction guide. Neither page overflowed horizontally. The installed regmedint example
 returned agreement with the glm example. A separate render with the availability check forced
-to false skipped the optional examples. K2, K3 and K4 remain open.
+to false skipped the optional examples.
+
+### K4 release verification, 2026-11-29
+
+The release workflow published medfit 0.22.0 from `e419c1f7`. The root homepage and
+`articles/model-simple.html` both served version 0.22.0 and matched the corresponding
+files at Pages revision `490c51a8` byte for byte. [Release workflow run](https://github.com/Data-Wise/medfit/actions/runs/46342347310)
+
+The entire `dev/` tree had the same Git tree ID (`215be25f481a6920d0bee7426f4d0dc615e5b36c`)
+at the pre-release Pages revision `3573cf81` and after both release deployments.
+The live dev homepage and model-simple article matched those files and displayed
+0.21.3.9000. Separate crawls of the root (excluding `dev/`) and `dev/` each checked
+85 pages and found zero broken links. K4 is complete. K3 (mobile Lighthouse)
+and K2 (five-reader navigation check) remain open.
+
+### K3 release measurements, 2026-11-29
+
+Three cold Lighthouse navigations per page alternated between the homepage and article.
+Each used a fresh headless Chrome 159 session with storage reset enabled. Lighthouse
+13.4.1 used its default mobile emulation (412 × 823 CSS pixels, device scale factor
+1.75) and simulated throttling. All six runs finished at the requested release URL
+with no Lighthouse run warnings. The earlier local mobile measurements are in section 5.
+That record does not identify the earlier Lighthouse version.
+
+| Release page (final URL) | Accessibility, local → release | SEO, local → release | CLS, local after font fixes | Release CLS, runs 1 / 2 / 3 |
+|---|---|---|---:|---|
+| [Homepage](https://data-wise.github.io/medfit/) | 100 → 96 in all three | 63 → 100 in all three | 0.013 | 0.021196 / 0.002725 / 0.002725 |
+| [Simple mediation](https://data-wise.github.io/medfit/articles/model-simple.html) | 100 → 100 in all three | 54 initially, 63 after fixes → 100 in all three | 0 in both runs | 0.000007 / 0.000007 / 0 |
+
+**Accessibility.** The only failed accessibility audit was the homepage touch-target
+size check. In all three runs the “latent mediator” link in the model grid measured
+99 × 17 CSS pixels with 21.8 pixels of safe clickable space. Lighthouse expects at
+least 24 pixels. Increase the link’s height or its separation from neighboring links,
+then repeat the mobile audit.
+
+**SEO.** Both release pages passed Lighthouse’s crawlability and meta-description
+checks on every run. The homepage description covers fitting models and extracting
+effects. The article description names the paths, indirect effect and interval.
+Neither response had an X-Robots-Tag header or a robots meta directive. The host’s
+robots.txt lists a sitemap and has no disallow rule. The earlier dev build used noindex.
+
+**Layout shift.** Every release run was below the plan’s 0.1 threshold. The largest
+homepage shift exceeded the post-fix local value by about 0.008. Lighthouse attributed
+that shift to the pkgdown workflow badge loading above the Install section. The other
+two homepage runs were below the local value. The article stayed within 0.000007
+of its local zero. K3 measurement is complete. The homepage touch target remains
+open for repair, and K2 still requires five readers.
+
+### K3 homepage repair, verified locally
+
+The mobile model-grid links now have a minimum height of 24 CSS pixels. In the
+first three cold runs, accessibility reached 100 each time, but one CLS result
+was 0.104. Lighthouse attributed the movement to workflow badges loading above
+Install. The mobile stylesheet now reserves badge widths before the images load.
+Three fresh Lighthouse 13.4.1 runs against the rebuilt release-mode homepage
+then scored 100 for accessibility, passed the target-size audit and measured
+CLS 0 in every run. These measurements are from the worktree preview.
 
 ## 6. Out of scope
 
