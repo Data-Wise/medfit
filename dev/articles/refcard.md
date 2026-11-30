@@ -1,9 +1,8 @@
 # medfit Reference Card
 
 Quick lookup for users who already know medfit. This card describes
-medfit 0.21.3.9000 (the development version after 0.21.3; CRAN has
-0.3.2; install from GitHub or r-universe, see the [home
-page](https://data-wise.github.io/medfit/#install)). Explanations are in
+medfit 0.22.0.9000. For installation instructions, see the [home
+page](https://data-wise.github.io/medfit/#install). Explanations are in
 the
 [articles](https://data-wise.github.io/medfit/dev/articles/getting-started.md);
 formulas are in [Methods and

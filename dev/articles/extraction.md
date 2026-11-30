@@ -699,7 +699,7 @@ boot_nie <- bootstrap_mediation(
 c(boot_nie@ci_lower, boot_nie@ci_upper)
 ```
 
-    [1] 0.4483248 0.8930866
+    [1] 0.4400159 0.9092223
 
 The fit must meet these requirements; each violation errors with its
 cause:
@@ -1004,18 +1004,10 @@ identical data.
 
 ## Treatment-Mediator Interaction (Four-Way Decomposition)
 
-When treatment and mediator **interact**, the total effect splits into
-four pieces (VanderWeele 2014): the controlled direct effect (CDE),
-reference interaction (INTref), mediated interaction (INTmed), and pure
-indirect effect (PIE), with `Total = CDE + INTref + INTmed + PIE`,
-`NDE = CDE + INTref`, and `NIE = INTmed + PIE`. medfit computes the
-decomposition; the causal interpretation (which requires VanderWeele’s
-no-unmeasured-confounding assumptions) is the analyst’s responsibility.
-
-[`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
-returns an `InteractionMediationData` object whenever the outcome model
-carries an `X:M` term. Set the reference mediator level with `m_star`
-(default 0).
+For a single mediator, an interaction in the outcome model changes how
+the direct and indirect effects are calculated. See [the four components
+and their
+interpretation](https://data-wise.github.io/medfit/dev/articles/model-interaction.html#the-four-parts).
 
 ### Interaction with lm/glm
 
@@ -1094,14 +1086,6 @@ glance(med_int)
       <dbl> <dbl> <dbl> <dbl>       <dbl>  <dbl> <int> <lgl>
     1 0.617 0.259 0.876 0.705       0.476      0   400 TRUE     
 
-The four-way formulas (continuous `Y` and `M`) are `CDE = θ₁ + θ₃·m*`,
-`INTref = θ₃·(E[M|X=0] − m*)`, `INTmed = θ₃·β₁`, and `PIE = θ₂·β₁`,
-where `θ₃` is the interaction coefficient and `β₁` the `a` path. The
-decomposition needs Gaussian mediator and outcome models with the
-identity link. A non-Gaussian family stops with an informative error,
-and a non-identity link stops with
-`Four-way decomposition requires the identity link`.
-
 ### Interaction with lavaan
 
 In lavaan the interaction enters as a **product variable** (a column you
@@ -1113,7 +1097,7 @@ term via `interaction`:
 demo <- mediation_demo
 demo$XM <- demo$treatment * demo$mediator1     # product term
 
-fit_int <- sem(
+fit_int <- lavaan::sem(
   "mediator1 ~ treatment + covariate1 + covariate2
    outcome_int ~ mediator1 + treatment + XM + covariate1 + covariate2",
   data = demo,
@@ -1140,139 +1124,20 @@ two-way workflows are unchanged.
 
 ### Interaction via the regmedint engine
 
-The two paths above extract from models **you** fit.
-[`fit_mediation()`](https://data-wise.github.io/medfit/dev/reference/fit_mediation.md)
-can instead delegate the fitting to the
-[regmedint](https://cran.r-project.org/package=regmedint) package, which
-implements VanderWeele’s regression-based estimators in closed form, and
-hand back the same medfit classes:
-
-``` r
-# regmedint requires a numeric 0/1 treatment, which mediation_demo has
-med_rmi <- fit_mediation(
-  formula_y = outcome_int ~ treatment * mediator1 + covariate1 + covariate2,
-  formula_m = mediator1 ~ treatment + covariate1 + covariate2,
-  data = mediation_demo,
-  treatment = "treatment",
-  mediator = "mediator1",
-  engine = "regmedint"
-)
-
-decompose(med_rmi)                        # same four-way layout as above
-```
-
-           cde    int_ref    int_med        pie        nde        nie      total
-    0.21521278 0.04353909 0.27709549 0.34001758 0.25875187 0.61711307 0.87586495 
-
-``` r
-confint(med_rmi, parm = "components")     # regmedint's analytical SEs
-```
-
-    Normal (delta-method) approximation for four-way components; consider bootstrap_mediation() for robust inference.
-
-                  2.5 %    97.5 %
-    cde     -0.01242752 0.4428531
-    int_ref -0.02378409 0.1108623
-    int_med  0.13266955 0.4215214
-    pie      0.19952257 0.4805126
-
-The return class follows the same rule as
-[`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md):
-an `X:M` term in `formula_y` yields an `InteractionMediationData`, its
-absence a plain `MediationData`. Components map from regmedint’s own
-output as `CDE = cde`, `INTref = pnde − cde`, `INTmed = tnie − pnie`,
-and `PIE = pnie`.
-
-Standard errors come from regmedint’s delta method rather than medfit’s,
-so they are analytical — no bootstrap needed — and reproduce the SEs
-`regmedint::summary()` reports for the same model.
+With formulas and data, use [the regmedint fitting
+example](https://data-wise.github.io/medfit/dev/articles/model-interaction.html#same-result-from-the-closed-form-engine).
 
 #### The reference mediator level
 
-The four-way split is read off at a reference mediator level \\m^\*\\:
-
-\\\text{CDE} = \theta_1 + \theta_3 m^\*\\
-
-\\\text{INTref} = \theta_3\\(E\[M \mid X = 0\] - m^\*)\\
-
-Set it with `fit_mediation(m_star = )`, which defaults to `0` on every
-engine:
-
-``` r
-med_rm_m1 <- fit_mediation(
-  formula_y = outcome_int ~ treatment * mediator1 + covariate1 + covariate2,
-  formula_m = mediator1 ~ treatment + covariate1 + covariate2,
-  data = mediation_demo,
-  treatment = "treatment",
-  mediator = "mediator1",
-  engine = "regmedint",
-  m_star = 1
-)
-
-med_rm_m1@m_star   # the reference level that was used
-```
-
-    [1] 1
-
-``` r
-med_rm_m1@cde      # direct effect, holding the mediator at that level
-```
-
-    [1] 0.6907969
-
-The two terms shift in exactly compensating directions, so
-[`nde()`](https://data-wise.github.io/medfit/dev/reference/nde.md),
-[`nie()`](https://data-wise.github.io/medfit/dev/reference/nie.md),
-[`te()`](https://data-wise.github.io/medfit/dev/reference/te.md), and
-[`pm()`](https://data-wise.github.io/medfit/dev/reference/pm.md) are
-**invariant** to `m_star` — only the CDE/INTref split moves. Passing
-`m_star` to a fit with no treatment-by-mediator term is an error, not a
-silent no-op.
-
-The engines reach the same answer by different routes. `engine = "glm"`
-applies `m_star` at *extraction* time, after the coefficients are fit;
-`engine = "regmedint"` hands the same value to
-[`regmedint::regmedint()`](https://rdrr.io/pkg/regmedint/man/regmedint.html)
-as its `m_cde` argument, where the closed-form estimator consumes it at
-*fitting* time. Because the two names denote one quantity, `m_cde` is
-not accepted in `engine_args` — use `m_star`.
+Choose the mediator value at which to evaluate the controlled direct
+effect with
+[`m_star`](https://data-wise.github.io/medfit/dev/articles/model-interaction.html#the-reference-mediator-level).
 
 #### Other engine settings
 
-Everything regmedint-specific that is *not* the reference level goes
-through `engine_args`:
-
-``` r
-med_rmi2 <- fit_mediation(
-  formula_y = outcome_int ~ treatment * mediator1 + covariate1 + covariate2,
-  formula_m = mediator1 ~ treatment + covariate1 + covariate2,
-  data = mediation_demo,
-  treatment = "treatment",
-  mediator = "mediator1",
-  engine = "regmedint",
-  m_star = 1,           # reference mediator level (default 0)
-  engine_args = list(
-    c_cond = c(0, 0),   # covariate levels for the conditional effects (one per covariate)
-    interaction = TRUE  # override the formula-based auto-detection
-  )
-)
-```
-
-Recognized names are `interaction`, `cvar`, `mreg`, `yreg`, `a0`, `a1`,
-and `c_cond`; each replaces a value the adapter would otherwise derive
-from the formulas, families, and data.
-
-**Scope.** The regmedint engine needs a numeric 0/1 treatment and a
-linear (Gaussian) mediator model; the outcome may be Gaussian or
-binomial. Outside that range regmedint’s closed-form effects stop being
-the products of regression coefficients that `MediationData` and
-`InteractionMediationData` are defined in terms of, so the adapter
-raises an explicit error instead of returning an object whose numbers
-would disagree with
-[`nie()`](https://data-wise.github.io/medfit/dev/reference/nie.md).
-`weights` and `se_type = "sandwich"` are likewise refused rather than
-silently ignored. `regmedint` is a suggested package — install it with
-`install.packages("regmedint")`.
+See [the supported settings and model
+families](https://data-wise.github.io/medfit/dev/articles/model-interaction.html#other-engine-settings)
+to set the treatment contrast or choose covariate levels.
 
 ## Extracting from a sem engine fit
 
