@@ -38,12 +38,29 @@ for (k in c(1, 10)) {
     c(tl_loglik(st, w, b, mu), mu / s, w / outer(s, s), b / outer(s, s))
   }
   ref <- metrics(oracle)
+  covariance_labels <- as.vector(outer(tl_vars, tl_vars, paste, sep = ","))
+  labels <- c(paste("mean", tl_vars), paste("within", covariance_labels), paste("between", covariance_labels))
   candidates <- list(native = native, lavaan = lav)
+  pt <- lavaan::parTable(lavaan::sem(fc_model(), data = dat, cluster = "id", fixed.x = FALSE, do.fit = FALSE))
+  pt$lower <- rep(-Inf, nrow(pt))
+  vrows <- pt$level == 2 & pt$op == "~~" & pt$lhs == pt$rhs
+  stopifnot(sum(vrows) == 3)
+  pt$lower[vrows] <- 0
+  boxfit <- lavaan::sem(pt, data = dat, cluster = "id", fixed.x = FALSE, control = list(rel.tol = 1e-12))
+  cat(k, "box-constrained fit converged:", lavaan::lavInspect(boxfit, "converged"), "\n")
+  if (lavaan::lavInspect(boxfit, "converged")) candidates$box <- tl_lavaan_to_hand(boxfit)
+  for (tol in c(1e-10, 1e-12, 1e-14)) {
+    refined <- lavaan::sem(fc_model(TRUE, 0), data = dat, cluster = "id", fixed.x = FALSE, control = list(rel.tol = tol))
+    cat("rel.tol", tol, lavaan::lavInspect(refined, "converged"), "\n")
+    if (lavaan::lavInspect(refined, "converged")) candidates[[as.character(tol)]] <- tl_lavaan_to_hand(refined)
+  }
   for (name in names(candidates)) {
     z <- candidates[[name]]
     variances <- tail(tl_paths(z$sb), 3) / (s * c(1, 1, k))^2
     print(variances)
     gap <- metrics(z) - ref
+    idx <- which.max(abs(gap[-1]))
+    cat(labels[idx], gap[-1][idx], "\n")
     cat(k, name, sprintf("ll %.12f gap %.3g moments %.3g", ref[1], gap[1], max(abs(gap[-1]))), "\n")
   }
   print(tl_paths(structure(sb, dimnames = list(tl_vars, tl_vars))))
