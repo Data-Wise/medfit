@@ -381,6 +381,15 @@ and `64223018`. The live release homepage and simple-mediation article still ser
 the release site, excluding `dev/`, checked 85 pages and found zero broken links.
 [Release homepage](https://data-wise.github.io/medfit/) · [Simple mediation](https://data-wise.github.io/medfit/articles/model-simple.html)
 
+### K4 development deployment after 0.22.1, 2026-11-29
+
+The pkgdown workflow published `dev` commit `427c5e77` to `/dev/` at Pages revision
+`7899c909`. The live development homepage showed 0.22.1.9000. Its link crawl checked
+85 pages and found zero broken links. [Deployment run](https://github.com/Data-Wise/medfit/actions/runs/46360322553)
+
+The live release homepage still showed 0.22.1. The separate root crawl excluded
+`dev/`, checked 85 pages, and found zero broken links.
+
 ### K2 five-reader navigation check — moderator guide
 
 **Prepared for the 0.22.0 release.** Run individual sessions with five readers who
