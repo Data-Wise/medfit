@@ -1,3 +1,5 @@
+# 2026-11-29 MST: Deployed dev bcd5b006 (0.22.0.9000) to /dev/ at Pages revision 64223018. Three cold mobile Lighthouse runs on the live dev homepage each scored 100 for accessibility, passed the touch-target audit, and measured CLS 0. The 0.22.0 release tree was intact. Its live homepage and simple-mediation article matched the pre-deployment files byte for byte, and its 85-page crawl found zero broken links.
+
 # 2026-11-29 MST: Homepage touch-target repair verified in the codex/home-touch-target worktree. Three cold mobile Lighthouse runs on the final local build each scored 100 for accessibility, passed target-size, and measured CLS 0. All 165 docs-release expectations passed.
 
 # 2026-11-29 MST: K3 measured on the 0.22.0 release website (three cold mobile Lighthouse runs per page). SEO 100 on both pages. Accessibility 96 on home and 100 on simple mediation. Maximum CLS 0.021196 and 0.000007, respectively. The homepage latent mediator link needs more touch space. Individual results are in section K3 of the website redesign plan. K2 reader sessions remain open.

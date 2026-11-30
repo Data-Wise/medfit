@@ -363,6 +363,24 @@ Three fresh Lighthouse 13.4.1 runs against the rebuilt release-mode homepage
 then scored 100 for accessibility, passed the target-size audit and measured
 CLS 0 in every run. These measurements are from the worktree preview.
 
+### Live development deployment, 2026-11-29
+
+The pkgdown workflow deployed `dev` commit `bcd5b006` to `/dev/` at Pages revision
+`64223018`. The live homepage reports version 0.22.0.9000, and its stylesheet
+matched the published file containing the touch-target repair. [Deployment run](https://github.com/Data-Wise/medfit/actions/runs/46348959201)
+
+Three cold mobile Lighthouse 13.4.1 runs on the live development homepage each
+scored 100 for accessibility, passed the touch-target audit, and measured cumulative
+layout shift of 0 (threshold 0.1). Best practices scored 100 in all three runs.
+Performance scored 72, 71, and 72 in run order. SEO scored 66 in each run.
+The development homepage carries a `noindex` directive. [Development homepage](https://data-wise.github.io/medfit/dev/)
+
+The deployment changed only the `dev/` subtree between Pages revisions `490c51a8`
+and `64223018`. The live release homepage and simple-mediation article still served
+0.22.0 and matched their pre-deployment files byte for byte. A separate crawl of
+the release site, excluding `dev/`, checked 85 pages and found zero broken links.
+[Release homepage](https://data-wise.github.io/medfit/) · [Simple mediation](https://data-wise.github.io/medfit/articles/model-simple.html)
+
 ## 6. Out of scope
 
 Theme changes beyond contrast, new content, and the private book. CRAN-facing text is unchanged.
