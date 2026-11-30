@@ -1,6 +1,6 @@
 # PLAN: close the sem engine's gaps with lavaan, refreshed for 0.21.0 (2026-11-24)
 
-Status: **planned, nothing implemented.** Supersedes the release grouping of
+Status (2026-11-29): **P1a and P2(c) shipped in 0.21.0. The 0.22.0 study design is approved. Running it requires a separate decision.** Supersedes the release grouping of
 `planning/PLAN-lavaan-parity-2026-11-17.md`: its T0 to T6 were meant for 0.20.0, but 0.20.0 shipped without them and none
 was started. Their content (oracles, planted defects, probes) stays valid and is cited, not repeated.
 Maintainer priority (2026-11-24): the four **Partial** rows of the lavaan comparison table come first.
@@ -18,7 +18,7 @@ Decisions below were taken in an adversarial review and grill on 2026-11-24 (sec
 |---|---|---|---|---|
 | Estimators | ML plus the HC0 sandwich | MLR: Yuan-Bentler scaled chi-square (scaled fit indices are postponed, section 3) | P1a | 0.21.0 |
 | Product terms (`x:m`, four-way) | coefficients and SEs equal lavaan's | chi-square `NA`; `anova()` and `mbco_sem()` refuse when a product factor is a regression target; supported class only | P2(c), P2(b) | 0.21.0 / 0.22.0 |
-| Two-level models | observed 1-1-1 and parallel, experimental | the route refuses latent variables, product terms, `weights`, `missing = "fiml"`, nonlinear constraints, `fixed_x = TRUE`, `meanstructure = FALSE`, `information = "expected"` | P3 | 0.22.0 and later |
+| Two-level models | observed 1-1-1 and parallel, experimental | the route refuses latent variables, product terms, `weights`, `missing = "fiml"`, nonlinear constraints other than equality of within- and between-level indirect effects, `fixed_x = TRUE`, `meanstructure = FALSE`, `information = "expected"` | P3 | deferred |
 | Missing data | listwise default; separate bounded random-X FIML opt-in | broader FIML models | P4 | placeholder, 0.22.0 |
 
 ### P1a. MLR point estimates and scaled chi-square (0.21.0)
@@ -40,19 +40,45 @@ Decisions below were taken in an adversarial review and grill on 2026-11-24 (sec
 - Oracle: the existing four-way and colon-path gates must stay bit-identical; planted defect: an unclassed refusal fails
   a test that lists every refusal.
 
-### P2(b). A valid scaled test for product models (0.22.0, after P1a)
-- The plain chi-square is not valid when a product factor is a regression target (the saturated Gaussian model does not
-  cover the product). An MLR scaled statistic is robust to non-normality, so it may give a valid test where today there
-  is `NA`. This is an **open question, not a promise:** the task starts with a simulation that checks the scaled
-  statistic's size against the lavaan MLR oracle on `x:m` models; if it is not valid, keep `NA` and record the result.
-- Decision needed at the start of the task: none beyond the stop rule below.
+### P2(b). Calibration of a candidate scaled global test (0.22.0)
 
-### P3. Two-level refusal lifts (0.22.0 and later, after P2(b))
-- Corrects the earlier draft: **linear constraints already work** on the two-level route (a path equated across levels,
-  with the sandwich projected onto the constraint). The refused constraint class is **nonlinear** constraints.
-- Order, cheapest first: `weights`, nonlinear constraints, products, latent variables, FIML. Each lift is its own task
-  with a lavaan two-level oracle (`fixed.x = FALSE`, `information = "observed"`, `h1.information = "structured"`), a
-  planted defect, and the refusal pinned by its own test until it flips.
+The released engine returns `NA` for the global test when a product factor is a regression target.
+The study would evaluate an internal candidate statistic for single-level, complete-data models with
+a modeled mediator and an observed treatment-by-mediator product in the outcome equation.
+Generate data under a true fitted-model restriction with positive test degrees of freedom.
+A nonzero interaction is compatible with this null hypothesis.
+
+| Design factor | Primary conditions |
+|---|---|
+| Treatment | Randomized binary (0/1), continuous |
+| Interaction coefficient | Zero, nonzero |
+| Sample size | 50, 100, 300 |
+
+Cross all three factors and report each of the 12 conditions separately. Fit the medfit candidate
+and lavaan MLR on each identical dataset with the same product values and model restrictions.
+Report paired numerical differences where both tests return results and count pairs where only
+one method returns a valid p-value.
+
+For each method and condition report the number simulated, the number of valid p-values, and the
+number of rejections at nominal 5%. Report availability as valid/simulated and the rejection rate
+as rejections/valid, with Monte Carlo uncertainty. If no test is valid, the rejection rate is undefined.
+Use 4%–6% as the interpretation benchmark. Report estimates and uncertainty directly, without an
+interval-containment rule. A finding of unreliable calibration closes P2(b) with a documented
+negative result. The public statistic stays `NA` and 0.22.0 may proceed.
+
+Before execution, specify the model restriction, generating distributions and coefficients, and
+replication count. This decision records the design only.
+
+### P3. Two-level extensions
+
+- Sampling weights stay outside the release commitment until their meaning is specified and an
+  independent check for estimates and standard errors is identified. In a paired feasibility
+  probe, lavaan 0.7-3 fit the unweighted two-level model and refused sampling weights.
+- The native route accepts linear constraints and the equality of the within- and between-level
+  indirect effects. Defer additional nonlinear constraints until a concrete analysis needs one.
+- Two-level products, latent variables and FIML remain future candidates. Each proposed extension
+  needs its own verification and a test of the existing refusal.
+
 - Still out: serial two-level mediators (IG5s, decision only), two-level `compare_lr()` (IG3 D6), IG4 and IG6 NO-GO.
   The relation to the roadmap's S4b (out of 0.20.0, next cycle) is **not established here**; the first P3 task reads the
   roadmap and records which refusals S4b already owns before starting.
@@ -76,7 +102,7 @@ because it needs T2; MLR ships without scaled fit indices. A later plan picks th
 
 - **0.21.0:** P1a, P2(c). Flips: none to Supported; "Estimators other than ML" stays Partial (ML, MLR); the product row
   stays Partial with every refusal classed.
-- **0.22.0:** P2(b), then the P3 lifts in the order above; the P4 placeholder is scheduled alongside, not authorized.
+- **0.22.0:** P2(b) study decision. P3 weights and additional constraints are deferred. P4 remains an unauthorized placeholder.
 - **Later (postponed, section 3):** T0 to T5 and scaled fit indices, the remaining P3 lifts.
 - **Not planned here:** multiple groups, categorical outcomes (backlog B3), latent means (1.0).
 - Each release follows `ADR-docs-release-pipeline` and the release-ordering policy (GitHub-only; CRAN hold #83).
@@ -89,12 +115,12 @@ dependents contract; default rule (match lavaan, else classed refusal, keep resu
 Added stop rules for the priority group:
 - P1a: the scaling factor needs an unplanned risk-file edit (see its precondition).
 - P1a, P2(b): the lavaan MLR oracle disagrees beyond 1e-5 after two implementer-QA loops.
-- P2(b): the scaled statistic's size is off in the check simulation: keep `NA`, record, stop.
+- P2(b): document unreliable calibration, retain `NA`, and close the study.
 - Any task: the full suite differs from `origin/dev` for a reason outside the task.
 
 ## 6. Order
 
-0.21.0: P1a, then P2(c) (independent; either may go first). 0.22.0: P2(b), P3, P4 placeholder.
+0.21.0: P1a, then P2(c) (independent; either may go first). 0.22.0 prioritizes P2(b). Section 2 records the P3 deferrals and P4 hold.
 
 ## 7. Decisions (grill 2026-11-24)
 
@@ -104,8 +130,7 @@ Added stop rules for the priority group:
 | 2 | P4 is a scheduled placeholder for 0.22.0, not authorized | keep Partial with no placeholder; start admission now |
 | 3 | Fit indices, modification indices, T1, T3, T4 (and T0) postponed to a later plan; 0.22.0 is P2(b), then P3 | fit indices first (the earlier recommendation, overridden by the maintainer); P3 first |
 
-Open, with defaults: P3 keeps the experimental label (default: keep); whether P3's first task is `weights` or nonlinear
-constraints (default: `weights`, the smaller change).
+The November 29 decisions in section 2 supersede the original P3 ordering. The two-level route remains experimental.
 
 ## 8. Ledger
 
@@ -114,3 +139,4 @@ constraints (default: `weights`, the smaller change).
 | 2026-11-24 | refreshed for 0.21.0 after an adversarial review; four Partial rows prioritized; corrected a wrong claim that two-level constraints were refused (only nonlinear ones are) |
 | 2026-11-25 | P2(c) done on feature/product-refusals-p2c (PR: not yet opened); product refusals and the model-test warning are classed, no number changes |
 | 2026-11-25 | P1a done on feature/mlr-p1a (PR: not yet opened); `estimator = "MLR"` with the Yuan-Bentler scaled chi-square (`test = "yuan.bentler.mplus"`), ML bit-identical, `mlr` gate registered; docs, NEWS, model-sem MLR section |
+| 2026-11-29 | Maintainer approved the 12-condition paired calibration design and reporting benchmark, deferred two-level weights and additional nonlinear constraints, and reserved study execution for a separate decision. |
