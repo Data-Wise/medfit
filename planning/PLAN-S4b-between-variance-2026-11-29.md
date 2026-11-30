@@ -55,6 +55,19 @@ The existing balanced fixture has 40 clusters of six observations (seed 11). At 
 
 All twelve fits passed the absolute log-likelihood tolerance of 1e-6 (largest gap 2.34e-8). The largest standardized difference between any two native arms was 8.89e-16 or less. Four of six lavaan fits exceeded the moment tolerance. After rescaling, the largest lavaan discrepancies were in the within X variance (current), X mean (zero), and between Y–X covariance (sensitivity). Thus the lavaan moment discrepancies also occur on an interior solution. [Reproduce the interior comparison](studies/few-clusters/S4b-interior-oracle.R).
 
+## Zero between-mediator residual variance
+
+A deterministic fixture with 40 clusters of six observations reproduces the specified within and between covariances to 1e-12. Between clusters, M = 0.5X. The outcome regression therefore identifies the total slope cp + 0.5b = 0.4. The two decompositions in step 3 yield the same marginal covariance and log likelihood while assigning indirect effects of 0.2 and 0.4. The positive floor excludes this exact solution.
+
+We compared the zero-bound model with a diagnostic refit fixing the between-mediator residual variance to zero, at both outcome scales. Native returned a Hessian-related convergence error after five starts in all four cases. No public native point estimate or SE was available for comparison. All four lavaan fits reported convergence and warned about the covariance or information matrix.
+
+| lavaan fit | Standardized total slope error, original Y / 10 × Y | Largest standardized moment error, original Y / 10 × Y |
+| --- | --- | --- |
+| Zero lower bounds | −2.77e-6 / +4.71e-7 | 2.85e-6 / 3.78e-7 |
+| Mediator residual variance fixed at zero | −3.75e-7 / +3.21e-6 | 4.91e-6 / 3.63e-6 |
+
+Every lavaan fit passed the absolute likelihood check (largest gap 4.53e-9). Two passed the 1e-6 total-slope criterion. With the rescaled outcome and zero lower bounds, lavaan reported zero SEs and zero-width intervals for both the indirect effect and the total. The unidentified indirect effect has no unique estimate, and this output provides no basis for reporting a zero SE for the identified total. A public constrained option still requires an identification diagnostic and defensible handling of uncertainty. [Reproduce the fixture and inspect estimates, SEs and intervals](studies/few-clusters/S4b-zero-mediator.R).
+
 ## Evaluation sequence and decision criteria
 
 1. **Classify the boundary in common units.** For each variable use its observed total SD with divisor N. Divide the variance slack (estimate minus bound) by its total variance and divide each covariance entry by the product of the corresponding SDs. As working evaluation tolerances, classify standardized slacks below −1e-8 as violations, within ±1e-8 as active and above 1e-8 as interior. For each standardized symmetric covariance use an eigenvalue tolerance of 1e-8 times the larger of one and its spectral norm. A minimum below minus that tolerance is indefinite, one within tolerance of zero is numerically singular, and one above tolerance is positive definite. Require positive definite within and cluster marginal covariances for these fixtures. Allow a positive semidefinite between covariance in the boundary evaluation. Require matching active sets and classifications after rescaling, and agreement of standardized means and covariance entries within 1e-6 absolute. Report borderline values. Challenge the rules with a deliberately negative standardized variance and an indefinite matrix with positive diagonal, each violating its threshold by at least tenfold.
