@@ -24,7 +24,18 @@ Reproduce with `pkgload::load_all()`, source `tests/sim/twolevel-few-clusters-li
 | Zero | Inadmissible between covariance | Fit returned, log likelihood −1017.508773 |
 | Sensitivity | Fit returned, log likelihood −672.195121 | Fit returned, log likelihood −1017.582885 |
 
-The native admissibility check rejects a nonpositive smallest between-covariance eigenvalue. On the planted fixture, the two zero-bound fits gave outcome residual variances of 0 and 8.83e-19 in original units. After normalization by observed total standard deviations, the smallest between-covariance eigenvalues were −7.12e-21 and 7.57e-19. The largest absolute difference across standardized means, within and between covariance entries, and the independently recomputed log likelihood in original units was 2.28e-13 or less (base-R O8 helper, using the parameter vector retained in the original fit condition). These values support a numerical sign change at the same fitted boundary. Independent constrained optimality remains to be checked.
+The native admissibility check rejects a nonpositive smallest between-covariance eigenvalue. On the planted fixture, the two zero-bound fits gave outcome residual variances of 0 and 8.83e-19 in original units. After normalization by observed total standard deviations, the smallest between-covariance eigenvalues were −7.12e-21 and 7.57e-19. The largest absolute difference across standardized means, within and between covariance entries, and the independently recomputed log likelihood in original units was 2.28e-13 or less (base-R O8 helper, using the parameter vector retained in the original fit condition). These values support a numerical sign change at the same fitted boundary.
+
+## Independent zero-bound optimum on the planted fixture
+
+The 30 clusters each have five observations. In this balanced saturated model let W be the within covariance and V = W + 5B, where B is the between covariance. The constraint is V ≥ W in positive-semidefinite order. Whiten the sample within scatter (ML divisor 120) and diagonalize the transformed between scatter of the scaled cluster means (ML divisor 30). In this basis the two sample matrices are the identity and a diagonal matrix. The precision constraint is V⁻¹ ≤ W⁻¹. Taking the diagonals of both precision matrices preserves that order and the trace terms and can only increase their log determinants. Thus a diagonal optimum exists. For a between eigenvalue d ≥ 1 the fitted within and cluster-mean variances are 1 and d. For d < 1 they coincide at (4 + d)/5. Transforming back gives positive X and mediator variances and zero outcome residual variance, so this optimum is attainable in the fitted path model.
+
+| Zero-bound candidate | Absolute log-likelihood gap, original Y / 10 × Y | Largest standardized moment gap, original Y / 10 × Y |
+| --- | --- | --- |
+| Native | 1.75e-11 / 1.76e-11 | 2.69e-7 / 2.69e-7 |
+| lavaan, three explicit inequalities | 4.16e-9 / 4.50e-8 | 3.60e-6 / 1.36e-5 |
+
+The reference log likelihood in original units is −672.121008849668. Only the between-outcome residual variance was active in both engines at both scales. Native meets both numerical tolerances, including the estimates recovered from its original-scale error condition. Both lavaan fits converged and met the likelihood tolerance. Their moment discrepancies exceed 1e-6. A follow-up lavaan fit fixing the outcome variance to zero with tighter optimizer tolerances failed to converge on the original scale. The between-engine moment comparison remains open. [Reproduce the primary comparison](studies/few-clusters/S4b-balanced-oracle.R).
 
 ## Evaluation sequence and decision criteria
 
