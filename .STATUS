@@ -1,3 +1,5 @@
+# 2026-11-29 MST: K3 measured on the 0.22.0 release website (three cold mobile Lighthouse runs per page). SEO 100 on both pages. Accessibility 96 on home and 100 on simple mediation. Maximum CLS 0.021196 and 0.000007, respectively. The homepage latent mediator link needs more touch space. Individual results are in section K3 of the website redesign plan. K2 reader sessions remain open.
+
 # 2026-11-29 MST: K4 verified on the live website. Root serves 0.22.0. The dev site retained its pre-release tree and serves 0.21.3.9000. Both site crawls checked 85 pages with zero broken links. K3 and K2 remain open.
 
 # 2026-11-29 MST: Strict local Rforge checks of merged dev commit e0b68bd2 (#589), medfit 0.22.0.9000, R 4.6.2, Rforge b62263e. Both flavors (depends and suggests) ran --as-cran --run-donttest and exited 0. Each reported 0 errors, 0 warnings and 1 CRAN incoming feasibility NOTE for the large development version component and 1 day since the last update.
