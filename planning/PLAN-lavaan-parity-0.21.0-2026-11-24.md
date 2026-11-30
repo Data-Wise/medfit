@@ -114,11 +114,9 @@ variances without a lower bound and signal inadmissibility, or should a constrai
 fit become the default? The maintainer requested evaluation of a default change on
 2026-11-29. The present default remains in force pending that decision.
 
-1. Specify which level-2 variance parameters are constrained and whether the lower
-   bound is zero or positive. Document the units and response to rescaling each
-   observed variable. A positive floor can exclude a genuinely zero variance.
-   Check the full implied covariance at each level even when individual variances
-   satisfy their bounds.
+1. Use zero as the lower bound for each free level-2 variance. Use a positive
+   floor only for sensitivity. Follow the [S4b evaluation plan](PLAN-S4b-between-variance-2026-11-29.md)
+   for scale handling, fixtures, numerical checks and reporting.
 2. Compare the current and proposed native fits on the same inputs. Include an
    interior solution, a solution at the proposed bound, the documented negative
    variance example, and a rescaled copy. Check the objective, variance estimates,
@@ -139,8 +137,7 @@ The [T8 report](studies/few-clusters/T8-README.md) summarizes the existing
 lavaan floor experiment in 49 selected conditions. It describes finite-sample
 behavior for that proxy. The [floor mechanics](studies/few-clusters/T2-floor-mechanics.md)
 show why an oracle must verify that its requested bound actually binds.
-S4b is scoped for evaluation; implementation, a default switch and new simulations
-are separate decisions.
+The evaluation has started on the existing planted fixture. The current default stays in force.
 
 ### P4. Missing data (placeholder, 0.22.0, not authorized)
 - Owned by `PLAN-FIML-statistical-admission-2026-11-01.md`. This plan **schedules a placeholder** that depends on that
