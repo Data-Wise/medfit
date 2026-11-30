@@ -107,6 +107,41 @@ research and has no role in the 0.22.0 release decision.
   roadmap and records which refusals S4b already owns before starting.
 - The route stays labeled experimental until the maintainer changes it.
 
+### S4b. Between-level variance handling in native two-level fits (0.22.0 scope)
+
+**Release question.** Should native two-level fitting continue to estimate between-level
+variances without a lower bound and signal inadmissibility, or should a constrained
+fit become the default? The maintainer requested evaluation of a default change on
+2026-11-29. The present default remains in force pending that decision.
+
+1. Specify which level-2 variance parameters are constrained and whether the lower
+   bound is zero or positive. Document the units and response to rescaling each
+   observed variable. A positive floor can exclude a genuinely zero variance.
+   Check the full implied covariance at each level even when individual variances
+   satisfy their bounds.
+2. Compare the current and proposed native fits on the same inputs. Include an
+   interior solution, a solution at the proposed bound, the documented negative
+   variance example, and a rescaled copy. Check the objective, variance estimates,
+   active bounds, convergence and admissibility against independently constrained
+   fits using the same bounds. Check within- and between-level indirect effects
+   separately.
+3. Specify the user-visible result for an interior fit, an admissible boundary fit
+   and an inadmissible fit. Identify which variance reached the bound and distinguish
+   a usable point estimate from support for its standard error, interval or likelihood
+   ratio test. Review extraction, diagnostics and constrained refits before proposing
+   a default. Record the compatibility effect on callers that handle the present
+   inadmissibility condition.
+4. Present the maintainer with the evidence and consequences of retaining the current
+   default, offering a constrained fit as an option, or making it the default. A default
+   change would need an explicit decision and documented migration.
+
+The [T8 report](studies/few-clusters/T8-README.md) summarizes the existing
+lavaan floor experiment in 49 selected conditions. It describes finite-sample
+behavior for that proxy. The [floor mechanics](studies/few-clusters/T2-floor-mechanics.md)
+show why an oracle must verify that its requested bound actually binds.
+S4b is scoped for evaluation; implementation, a default switch and new simulations
+are separate decisions.
+
 ### P4. Missing data (placeholder, 0.22.0, not authorized)
 - Owned by `PLAN-FIML-statistical-admission-2026-11-01.md`. This plan **schedules a placeholder** that depends on that
   plan; it does **not** authorize FIML admission, which stays unauthorized (CLAUDE.md). 0.21.0 ships no FIML code.
@@ -125,7 +160,7 @@ because it needs T2; MLR ships without scaled fit indices. A later plan picks th
 
 - **0.21.0:** P1a, P2(c). Flips: none to Supported; "Estimators other than ML" stays Partial (ML, MLR); the product row
   stays Partial with every refusal classed.
-- **0.22.0:** P2(b) closed with the existing global-test limitation. P3 weights and additional constraints are deferred. P4 remains an unauthorized placeholder.
+- **0.22.0:** Evaluate the native between-level variance default under S4b. P2(b) closed with the existing global-test limitation. P3 weights and additional constraints are deferred. P4 remains an unauthorized placeholder.
 - **Later (postponed, section 3):** T0 to T5 and scaled fit indices, the remaining P3 lifts.
 - **Not planned here:** multiple groups, categorical outcomes (backlog B3), latent means (1.0).
 - Each release follows `ADR-docs-release-pipeline` and the release-ordering policy (GitHub-only; CRAN hold #83).
@@ -163,3 +198,4 @@ The November 29 decisions in section 2 supersede the original P3 ordering. The t
 | 2026-11-25 | P1a done on feature/mlr-p1a (PR: not yet opened); `estimator = "MLR"` with the Yuan-Bentler scaled chi-square (`test = "yuan.bentler.mplus"`), ML bit-identical, `mlr` gate registered; docs, NEWS, model-sem MLR section |
 | 2026-11-29 | Maintainer approved the 12-condition paired calibration design and reporting benchmark, deferred two-level weights and additional nonlinear constraints, and reserved study execution for a separate decision. |
 | 2026-11-29 | Follow-up decision supersedes the study milestone: retain the product-model global-test limitation on analytic grounds, keep the reporting regression check, and reserve the 12-condition design for optional future research. |
+| 2026-11-29 | Added S4b to 0.22.0 scope to evaluate changing the native between-level variance default, with a separate maintainer decision on adoption. |
