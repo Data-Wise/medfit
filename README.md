@@ -116,8 +116,9 @@ quick(result_boot)
 ## More, when you need it
 
 <details>
-<summary><strong>What's new in 0.22.0.9000</strong></summary>
+<summary><strong>What's new in 0.22.1</strong></summary>
 
+* **0.22.1** gives model links more touch space on phones and keeps the status badges from shifting as they load.
 * **0.22.0** expands the worked examples for [model extraction](https://data-wise.github.io/medfit/articles/extraction.html) and [treatment-by-mediator interactions](https://data-wise.github.io/medfit/articles/model-interaction.html). Native two-level fits retain the existing variance rules.
 
 
