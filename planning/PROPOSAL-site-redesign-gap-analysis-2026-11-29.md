@@ -305,7 +305,20 @@ A disposable copy with a broken onward link failed on its missing fragment.
 Chrome at 375 and 1,280 px found all 36 prior extraction headings and followed the four links
 to the interaction guide. Neither page overflowed horizontally. The installed regmedint example
 returned agreement with the glm example. A separate render with the availability check forced
-to false skipped the optional examples. K2, K3 and K4 remain open.
+to false skipped the optional examples.
+
+### K4 release verification, 2026-11-29
+
+The release workflow published medfit 0.22.0 from `e419c1f7`. The root homepage and
+`articles/model-simple.html` both served version 0.22.0 and matched the corresponding
+files at Pages revision `490c51a8` byte for byte. [Release workflow run](https://github.com/Data-Wise/medfit/actions/runs/46342347310)
+
+The entire `dev/` tree had the same Git tree ID (`215be25f481a6920d0bee7426f4d0dc615e5b36c`)
+at the pre-release Pages revision `3573cf81` and after both release deployments.
+The live dev homepage and model-simple article matched those files and displayed
+0.21.3.9000. Separate crawls of the root (excluding `dev/`) and `dev/` each checked
+85 pages and found zero broken links. K4 is complete. K3 (mobile Lighthouse)
+and K2 (five-reader navigation check) remain open.
 
 ## 6. Out of scope
 
