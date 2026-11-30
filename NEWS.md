@@ -1,6 +1,10 @@
-# medfit 0.21.3.9000
+# medfit 0.22.0
 
-* Development version. No user-visible changes since 0.21.3.
+* In two-level mediation, a zero between-mediator residual variance can leave the total slope identified while several direct and indirect effects fit equally well. The native fitter retains its existing variance and admissibility rules.
+* The global chi-square remains unavailable for a product with an endogenous factor.
+* The Model Extraction article keeps the worked lm and lavaan extraction calls.
+  The Treatment-by-mediator interaction article brings together the four-way
+  formulas, reference mediator level, and regmedint settings.
 
 # medfit 0.21.3
 

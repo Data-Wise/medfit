@@ -152,7 +152,7 @@ confidence-interval coverage. Any unexplained discrepancy blocks the milestone.
 ### A2. Website, help and one minibook unit
 
 The focused minibook unit is merged into dev via PR #368 (`e2f028f9`) under
-[its authorized plan](PLAN-FIML-minibook-unit-2026-10-30.md): Chapter 8, navigation
+the Chapter 8 plan archived in the private medfit-book repository: Chapter 8, navigation
 and preface link. The full nine-page HTML book rendered successfully; the user
 visually accepted it. Independent likelihood review, executed examples and docs
 checks passed. Final local gates passed: 1,783 tests, 9,785 passed assertions,
