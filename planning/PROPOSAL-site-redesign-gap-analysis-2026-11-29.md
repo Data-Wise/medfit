@@ -1,6 +1,6 @@
 # Proposal: site gap analysis and an ADHD-friendly redesign (2026-11-29)
 
-Status: **stages 0 to 5, batches A to C and the `methods` split are done and on `dev`** (#582, #583, #584; the
+Status: **stages 0 to 4, the local stage 5 checks, batches A to C and the `methods` split are on `dev`** (#582, #583, #584; the
 `dev/` site was redeployed from `adf3818d` at the end of the session). What is left is parked in section 5d. Builds on
 `planning/PROPOSAL-docs-adhd-design-2026-11-12.md` (principles P1 to P9, findings F1 to F16). That file stays the
 source for the principles; this one records what is done, what is still open, and the new gaps found on
@@ -63,7 +63,7 @@ a dev build replaces `gh-pages/dev/` alone, a release build replaces the root an
 | 4 | G7 + G10: README trim; split "Learn more" | README guard: "Pick your model" within the first 60 lines; navbar stays at 8 items | M |
 | 5 | Re-measure: Lighthouse (accessibility, SEO, CLS) on home and `model-simple`, crawl, a 5-reader "find the page for X" check | scores recorded here | S |
 
-Stage 1 is mostly done in the `fix/pkgdown-dev-deploy` branch (the start page); G8 and G3 are small edits.
+The stage table records the original sequence. The results below supersede its estimates.
 
 ### Stage 5 results (2026-11-29, local build of `fix/pkgdown-dev-deploy` at 0.21.3.9000, so the site is under `docs/dev/`)
 
@@ -187,7 +187,7 @@ crawl found one same-page link whose target had moved (`#products-and-observed-i
 re-crawl showed 84 pages and 0 broken links, the planted `methods.html#constraints` link was reported, and
 `test-docs-release.R` passed (134, 0 failed). The plan below is kept as written.
 
-**Status of everything else.** Stages 0 to 5 and batches A to C are done. Two items wait for the release: the 5-reader
+**Status when #584 was prepared.** Stages 0 to 4, the local stage 5 checks and batches A to C were complete. Two items wait for the release: the 5-reader
 "find the page for X" check and a Lighthouse SEO re-measure on the indexed release site (dev builds carry `noindex`).
 The one open item G5 names itself is the split: "split `methods` by model class if it stays over 1,000 lines". It is
 1,330 lines today. `extraction` (1,018) is also over that limit but G5 does not name it, so it is a follow-up and not
@@ -249,16 +249,56 @@ on a heading.
 **Size:** M. This is mostly moving text. The risk is chunk dependencies across the cut and the anchor rewrites, and the
 crawl catches the anchors.
 
-## 5d. Parked for the next session (2026-11-29)
+## 5d. Remaining website work
 
-| # | Item | Why it waits | Size |
-|---|---|---|---|
-| K1 | Split `extraction` (1,018 lines, over the G5 limit of 1,000) the way `methods` was split: same gate (`check-site-links.py` with 0 broken links plus a planted stale anchor, the page-map and Next guards) | G5 does not name it; one split per PR | M |
-| K2 | The 5-reader "find the page for X" check | needs the released site and readers | S |
-| K3 | Lighthouse SEO re-measure on the root site | `dev/` builds carry `noindex`; wait for the next release build | S |
-| K4 | Check that the root site still serves after the next release deploy and `dev/` survives it (the #582 split, `clean-exclude: dev/`) | only a release build exercises that branch of the deploy step | S |
+### K1. Shorten the route from a fitted model to its extracted effects
 
-Start with K1. K2 to K4 belong to the next release checklist.
+Keep `extraction.html` as the entry point for readers who already have a fit. Use the existing
+`model-interaction.html` for the four-way decomposition walkthrough. This gives readers one place
+to learn what the components mean while keeping the extraction calls easy to find.
+
+1. Compare the two articles example by example. Keep the fitted lm/glm and lavaan extraction calls
+   easy to reach from the extraction page. Preserve the lavaan product-column and mean-structure
+   requirements, the reference mediator level, engine-specific limits, and the distinction between
+   fitting with regmedint and extracting from an existing fit. Keep the native SEM syntax example
+   reachable. Transfer unique material before removing duplicate prose or examples.
+2. Keep a short four-way section at its existing fragment and link directly to the corresponding
+   worked examples. Inventory the old rendered subsection IDs before editing. For each moved
+   subsection, retain a meaningful landing point and onward link on the original page. Keep the
+   map and “Which section do I need?” table usable on both desktop and phone. The existing article
+   index and seven-link “How medfit works” menu already expose the entry points.
+3. Build both articles in fresh R sessions. The extraction examples load medfit, generics and
+   lavaan in different chunks. Use explicit namespaces or local setup for code moved across pages.
+   Exercise suggested-package examples with the package available and check the existing optional
+   path. Inspect rendered results for unexpected errors, distinguishing the intentional error example.
+4. Build the local pkgdown site, run the article metadata postprocessor, then run the
+   `test-docs-release.R` checks and `python3 scripts/check-site-links.py docs/dev`. Require zero
+   broken internal targets. In a disposable copy, break an actual rendered onward link and confirm
+   the crawler identifies the missing fragment. Directly open the inventoried old URLs and follow
+   their onward links. Record the build revision, source lengths, checks, and observed destinations.
+   The source-length goal is under 1,000 lines for extraction. Reader access and example coverage
+   determine which material can move.
+
+### Checks at the next authorized release
+
+| Order | Check | Evidence to record |
+|---|---|---|
+| K4 first | Before deployment, record the dev homepage and a dev article's identifying content and revision. After the authorized release deploy, open the root and dev homepages and representative articles. Crawl the root with `--exclude dev/` and crawl `dev/` separately. | Release workflow run and revision, correct release version at root, pre-deploy dev content still served at its original URLs, both crawl results. A successful HTTP response alone can also be a redirect or the wrong version. |
+| K3 | Once K4 confirms the released pages, run mobile Lighthouse on root home and `model-simple` with the earlier settings. Inspect robots directives and rendered descriptions. | Final URLs, tool version, SEO, accessibility, and CLS across repeated cold runs. Compare with the dated local measurements above and investigate regressions, including CLS above 0.1. |
+| K2 | Give five readers the same tasks on the verified release, starting from the home page without coaching. For example, ask where to start with fitted lm models and where to find the lavaan interaction example. Define acceptable destinations before the sessions. | Record first choice, destination reached, help needed, and recurring wrong turns per task. Report the five observations and any follow-up edit. Keep this item pending until people have participated. |
+
+### Adversarial review of the original closeout
+
+| Finding at `34d634c2` | Why the original gate could pass | Revision |
+|---|---|---|
+| The stage 5 summary claimed completion while its results deferred reader testing and release SEO. | Local measurements cannot establish either result. | The headline now identifies the completed local checks. K2 and K3 have separate release evidence. |
+| Copying the methods split literally would add another article to a seven-link group. The existing interaction article already covers several of the same routes. | Shorter source files alone could increase the number of places a reader must search. | Consolidate shared explanation into the existing article and retain extraction-specific examples and entry points. |
+| The four-way section contains both same-page navigation targets and calls such as unqualified `sem()` that rely on earlier chunks. | A crawl follows discoverable links. It cannot verify an old bookmark omitted from the new navigation or the correctness of a rendered example. | Inventory old fragments, follow them directly, and execute each article independently. |
+| The release workflow uses `clean-exclude: dev/`. Root and dev can both return HTML even if they serve the same version. | Green crawls establish reachability without identifying which build survived. | Compare version and content before accepting K4, then measure the verified release. |
+
+Review basis: `vignettes/articles/extraction.qmd`, `vignettes/articles/model-interaction.qmd`,
+`_pkgdown.yml`, `tests/testthat/test-docs-release.R`, and the pkgdown and site-links workflows.
+These are source-review findings. K1 implementation and release observations remain open.
 
 ## 6. Out of scope
 
