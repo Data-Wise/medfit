@@ -116,7 +116,7 @@ quick(result_boot)
 ## More, when you need it
 
 <details>
-<summary><strong>What's new in 0.22.0</strong></summary>
+<summary><strong>What's new in 0.22.0.9000</strong></summary>
 
 * **0.22.0** expands the worked examples for model extraction and treatment-by-mediator interactions. Native two-level fits retain the existing variance rules.
 

@@ -1,3 +1,7 @@
+# medfit 0.22.0.9000
+
+Development version after 0.22.0.
+
 # medfit 0.22.0
 
 * In two-level mediation, a zero between-mediator residual variance can leave the total slope identified while several direct and indirect effects fit equally well. The native fitter retains its existing variance and admissibility rules.
