@@ -1,7 +1,7 @@
 # Proposal: site gap analysis and an ADHD-friendly redesign (2026-11-29)
 
 Status: **stages 0 to 4, the local stage 5 checks, batches A to C and the `methods` split are on `dev`** (#582, #583, #584; the
-`dev/` site was redeployed from `adf3818d` at the end of the session). What is left is parked in section 5d. Builds on
+`dev/` site was redeployed from `adf3818d` at the end of the session). Section 5d records the local K1 implementation and outstanding release checks. Builds on
 `planning/PROPOSAL-docs-adhd-design-2026-11-12.md` (principles P1 to P9, findings F1 to F16). That file stays the
 source for the principles; this one records what is done, what is still open, and the new gaps found on
 2026-11-29, then orders the work.
@@ -298,7 +298,14 @@ to learn what the components mean while keeping the extraction calls easy to fin
 
 Review basis: `vignettes/articles/extraction.qmd`, `vignettes/articles/model-interaction.qmd`,
 `_pkgdown.yml`, `tests/testthat/test-docs-release.R`, and the pkgdown and site-links workflows.
-These are source-review findings. K1 implementation and release observations remain open.
+K1 was implemented locally on `codex/finish-website`, based on plan commit `19c15d0f`.
+The extraction source went from 1,018 to 910 lines. The interaction guide is 262 lines.
+The local pkgdown build completed, and the crawl reached 85 pages with zero broken links.
+A disposable copy with a broken onward link failed on its missing fragment.
+Chrome at 375 and 1,280 px found all 36 prior extraction headings and followed the four links
+to the interaction guide. Neither page overflowed horizontally. The installed regmedint example
+returned agreement with the glm example. A separate render with the availability check forced
+to false skipped the optional examples. K2, K3 and K4 remain open.
 
 ## 6. Out of scope
 

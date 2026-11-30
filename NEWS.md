@@ -1,6 +1,8 @@
 # medfit 0.21.3.9000
 
-* Development version. No user-visible changes since 0.21.3.
+* The Model Extraction article keeps the worked lm and lavaan extraction calls.
+  The Treatment-by-mediator interaction article brings together the four-way
+  formulas, reference mediator level, and regmedint settings.
 
 # medfit 0.21.3
 
