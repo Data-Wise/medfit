@@ -381,6 +381,61 @@ and `64223018`. The live release homepage and simple-mediation article still ser
 the release site, excluding `dev/`, checked 85 pages and found zero broken links.
 [Release homepage](https://data-wise.github.io/medfit/) · [Simple mediation](https://data-wise.github.io/medfit/articles/model-simple.html)
 
+### K2 five-reader navigation check — moderator guide
+
+**Prepared for the 0.22.0 release.** Run individual sessions with five readers who
+know basic R model fitting. Use reader IDs R1–R5 and a working copy of the
+[recording sheet](K2-reader-sessions.xlsx). All ten task observations are pending.
+
+**Start each task at the [release homepage](https://data-wise.github.io/medfit/).**
+Show only the homepage and read one prompt aloud. Keep the destination key and
+sheet with the moderator. Say, “We’re testing whether the site helps you find an
+example. Browse as you normally would, including site search. Show me the example
+you would use, or tell me when you would stop looking.” Use the order on the sheet.
+R1, R3 and R5 start with A. R2 and R4 start with B. Reset to the homepage between
+tasks because the examples can be found in the same article.
+
+#### Reader prompts
+
+**A · Two fitted models.** “You have already fitted two models with R’s
+`lm()`, one for a mediator and one for an outcome. Where on this site would you
+find an example that uses those two fitted objects to get an indirect effect?”
+
+**B · A lavaan interaction.** “Your outcome model in lavaan includes a
+treatment-by-mediator interaction. Where on this site would you find a worked
+example showing how to use that fit to get the four parts of the effect?”
+
+#### Destination key for the moderator
+
+| Task | Accept when the reader points to this evidence | Verified release destinations |
+|---|---|---|
+| A | Code passes both fitted linear models to medfit and obtains the indirect effect. In the simple-mediation article, the effect call follows the fitting example under “Reading the result.” | [Simple mediation, Route 3](https://data-wise.github.io/medfit/articles/model-simple.html#route-3-models-you-already-fitted) or [Model Extraction, Simple Mediation](https://data-wise.github.io/medfit/articles/extraction.html#simple-mediation) |
+| B | The worked lavaan example fits the product predictor, passes the fit and product name to `extract_mediation()`, and calls `decompose()`. | [Model Extraction, Interaction with lavaan](https://data-wise.github.io/medfit/articles/extraction.html#interaction-with-lavaan) |
+
+Accept any route to the evidence, including scrolling, an in-page link or search.
+An article title, search result or page of formulas alone is an intermediate stop.
+If a reader finds an unlisted release example meeting the same criterion, record
+its URL and section so the same rule can be applied to all five readers.
+
+#### Recording and scoring
+
+1. Capture the first deliberate navigation action verbatim, including the menu
+   label or search query. If the reader scrolls before clicking, note both. At the
+   stopping point, record the final URL and section even if it was a wrong turn.
+2. Let the reader work unaided. If they ask for a hint, record the request and
+   their location first. If they want to continue with help, offer the same cue
+   for either task: “Try the site search using words from the task.” Record any
+   assistance given. End when they identify an example or say they would stop.
+3. Choose **Unaided** for a qualifying example reached without a navigation cue,
+   **With help** for one reached after a cue, **Not found** for an attempted task
+   ending elsewhere, or **Not attempted** for a task that did not start. For a
+   completed observation without help, enter “None” in the help column. Leave
+   future sessions blank.
+4. After all sessions, report each outcome count by task, group recurring first
+   clicks and wrong turns by label, and cite reader IDs for each pattern. Record
+   any proposed navigation edit and the observation that prompted it. Keep K2
+   pending until actual reader observations are available.
+
 ## 6. Out of scope
 
 Theme changes beyond contrast, new content, and the private book. CRAN-facing text is unchanged.
