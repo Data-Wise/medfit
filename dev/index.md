@@ -148,7 +148,10 @@ use?](https://data-wise.github.io/medfit/articles/guide-intervals.html)
 
 ## More, when you need it
 
-**What’s new in 0.22.0.9000**
+**What’s new in 0.22.1.9000**
+
+- **0.22.1** gives model links more touch space on phones and keeps the
+  status badges from shifting as they load.
 
 - **0.22.0** expands the worked examples for [model
   extraction](https://data-wise.github.io/medfit/articles/extraction.html)

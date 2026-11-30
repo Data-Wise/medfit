@@ -1,7 +1,7 @@
 # medfit Reference Card
 
 Quick lookup for users who already know medfit. This card describes
-medfit 0.22.0.9000. For installation instructions, see the [home
+medfit 0.22.1.9000. For installation instructions, see the [home
 page](https://data-wise.github.io/medfit/#install). Explanations are in
 the
 [articles](https://data-wise.github.io/medfit/dev/articles/getting-started.md);

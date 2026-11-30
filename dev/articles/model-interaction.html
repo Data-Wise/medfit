@@ -40,7 +40,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.22.0.9000</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.22.1.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -294,7 +294,7 @@
 </div>
 </div>
 <p>The natural direct effect is <code>cde + int_ref</code>, the natural indirect effect is <code>int_med + pie</code>, and the four add to the total effect.</p>
-<p>For a treatment contrast from 0 to 1 with continuous mediator and outcome, let <span class="math inline">\(a\)</span> be the treatment coefficient in the mediator model and <span class="math inline">\(b\)</span>, <span class="math inline">\(c\)</span> and <span class="math inline">\(d\)</span> the mediator, treatment and product coefficients in the outcome model. At fixed covariate values, write <span class="math inline">\(m_0\)</span> for the expected mediator under control. Then CDE is <span class="math inline">\(c+d m^*\)</span>, INTref is <span class="math inline">\(d(m_0-m^*)\)</span>, INTmed is <span class="math inline">\(da\)</span>, and PIE is <span class="math inline">\(ba\)</span>. A causal interpretation requires the identification assumptions for the four-way decomposition (VanderWeele, 2014).</p>
+<p>For a treatment contrast from 0 to 1 with continuous mediator and outcome, let <span class="math inline">\(a\)</span> be the treatment coefficient in the mediator model and <span class="math inline">\(b\)</span>, <span class="math inline">\(c\)</span> and <span class="math inline">\(d\)</span> the mediator, treatment and product coefficients in the outcome model. At fixed covariate values, write <span class="math inline">\(m_0\)</span> for the expected mediator under control. Then CDE is <span class="math inline">\(c+d m^*\)</span>, INTref is <span class="math inline">\(d(m_0-m^*)\)</span>, INTmed is <span class="math inline">\(d\,a\)</span>, and PIE is <span class="math inline">\(b\,a\)</span>. A causal interpretation requires the identification assumptions for the four-way decomposition (VanderWeele, 2014).</p>
 </section><section class="level2"><h2 id="same-result-from-the-closed-form-engine">Same result from the closed-form engine<a class="anchor" aria-label="anchor" href="#same-result-from-the-closed-form-engine"></a>
 </h2>
 <p><code>engine = "regmedint"</code> computes the same quantities from the closed-form regression formulas, with analytical standard errors (needs the suggested <code>regmedint</code> package).</p>

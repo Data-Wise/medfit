@@ -1,7 +1,7 @@
 # What changed since CRAN 0.3.2
 
 CRAN has medfit 0.3.2; this site documents the development version
-0.22.0.9000. This page lists what a 0.3.2 user needs to know before
+0.22.1.9000. This page lists what a 0.3.2 user needs to know before
 upgrading: numbers that change, calls that now stop with an error, and
 what is new. The full record is
 [NEWS](https://data-wise.github.io/medfit/news/index.html).
@@ -124,6 +124,7 @@ path (0.5.0).
 | 0.21.1 | no change to the package code: the longest test files are skipped on CRAN, the test warnings are gone and the cookbook gains recipe 25 (MLR). |
 | 0.21.2 | no change to what any function returns: fixes the Rd usage note and the check time CRAN reported, and the open S7 issue on 0.3.2; the slowest tests and gates run in the local full run. |
 | 0.21.3 | no change to what any function returns: cuts the tests that run on CRAN by about half, after CRAN’s pretest measured the Windows check at 11 minutes against a 10-minute limit. |
+| 0.22.1 | The mobile homepage gives model links more touch space and reserves room for status badges as they load. |
 | 0.22.0 | In a native two-level fit, a zero between-mediator residual variance can leave the total slope identified while several direct and indirect effects fit equally well. The native variance rules stay the same. When a product includes a variable modeled as a regression outcome, the global chi-square still returns `NA` ([product terms](https://data-wise.github.io/medfit/dev/articles/model-sem.html#product-terms)). The [extraction](https://data-wise.github.io/medfit/dev/articles/extraction.md) and [interaction](https://data-wise.github.io/medfit/dev/articles/model-interaction.md) articles give worked examples. |
 
 ## Dependencies

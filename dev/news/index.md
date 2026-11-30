@@ -1,8 +1,16 @@
 # Changelog
 
-## medfit 0.22.0.9000
+## medfit 0.22.1.9000
 
-Development version after 0.22.0.
+Development version after 0.22.1.
+
+## medfit 0.22.1
+
+- The mobile homepage gives model links more touch space and reserves
+  room for status badges as they load.
+- The upgrade guide covers the 0.22.0 two-level and product-model
+  findings. The homepage links directly to the worked extraction and
+  interaction examples.
 
 ## medfit 0.22.0
 
