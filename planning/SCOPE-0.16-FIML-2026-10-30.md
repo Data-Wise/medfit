@@ -81,7 +81,7 @@ with author authorization. Post-#367 dev coverage and Codecov patch passed
 (run `41147354533` at `fb879fac`; 8,789 passes, zero failures, five expected
 warnings and 140 skips). Local merged branch/worktree cleanup is complete.
 A2's focused FIML teaching unit merged via PR #368 (`e2f028f9`) under
-`planning/PLAN-FIML-minibook-unit-2026-10-30.md`. Local numerical/docs/render and
+the Chapter 8 plan archived in the private medfit-book repository. Local numerical/docs/render and
 user visual checks passed; final local gates passed (1,783 tests; zero failures/
 errors; clean lint; built check `Status: OK`). Six exact-head fast checks passed
 before merge; branch/worktree cleanup and archived evidence are verified.
