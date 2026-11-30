@@ -1,5 +1,6 @@
 ---
 title: "Bootstrap Inference"
+description: "Use this page when you need an interval for an indirect effect and must choose between the parametric, nonparametric and plugin methods."
 format:
   html:
     code-tools: false
@@ -15,6 +16,16 @@ execute:
 **Use this when:** you need an interval for an indirect effect and must choose between the parametric, nonparametric and plugin methods.\
 **You get:** a `BootstrapResult` with the estimate, a percentile interval and the resample draws.\
 **Reading time:** 6 min
+:::
+
+::: {.callout-tip .page-map title="On this page"}
+1. [Quick start](#quick-start-bootstrap-with-med)
+2. [Parametric](#parametric-bootstrap)
+3. [Nonparametric](#nonparametric-bootstrap)
+4. [Cluster bootstrap](#cluster-bootstrap)
+5. [Interpreting results](#interpreting-results)
+6. [How many samples?](#how-many-bootstrap-samples)
+7. [What the bootstrap covers](#what-the-bootstrap-covers)
 :::
 
 ## Overview
@@ -34,7 +45,7 @@ or joint Gaussian parameter-draw percentile intervals; the callback and extracte
 routes remain unavailable. This is narrower than the examples below. Any required
 failed or interrupted replicate withholds the whole interval, and statistical
 admission remains deferred. See the [sem engine guide](sem-guide.html#bounded-fiml)
-and [Methods and Formulas](methods.html#fiml-source-intervals).
+and [Methods and Formulas: the sem engine](methods-sem.html#fiml-source-intervals).
 
 ## Example Data
 

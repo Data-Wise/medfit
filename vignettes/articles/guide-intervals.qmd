@@ -1,5 +1,6 @@
 ---
 title: "Which interval should I use?"
+description: "Use this page when you must decide which interval to report."
 format:
   html:
     code-tools: false
@@ -25,7 +26,7 @@ implemented but withheld until statistical admission; the call raises
 when a required replicate fails or is interrupted. Statistical admission and
 coverage calibration remain deferred. Extracted-object bootstrap, profiles, MBCO
 and fit tests remain unavailable. See the native guide and
-[Methods and Formulas](methods.html#fiml-source-intervals) for assumptions and scope.
+[Methods and Formulas: the sem engine](methods-sem.html#fiml-source-intervals) for assumptions and scope.
 
 ::: {.callout-note title="At a glance"}
 **Use this when:** you must decide which interval to report.\

@@ -1,5 +1,6 @@
 ---
 title: "Missing data: bounded FIML"
+description: "Keep partly observed rows in a mediation model with bounded full-information maximum likelihood (FIML) instead of deleting them."
 format:
   html:
     code-tools: false
@@ -12,7 +13,7 @@ execute:
   echo: true
 ---
 
-<p class="breadcrumb-line"><a href="models.html">Models</a> &rsaquo; Clusters and latent variables &rsaquo; Missing data: bounded FIML</p>
+<p class="breadcrumb-line"><a href="models.html">Models</a> &rsaquo; SEM and lavaan &rsaquo; Missing data: bounded FIML</p>
 
 Keep partly observed rows instead of deleting them. Part of the
 [Models](models.html) collection.
@@ -123,4 +124,4 @@ intervals under missing data.
 
 [The sem engine: paths and defined parameters](model-sem.html) |
 [Parallel mediation](model-parallel.html) | [Serial mediation](model-serial.html) |
-[Choosing an interval](guide-intervals.html) | [Methods and Formulas](methods.html#fiml-source-intervals)
+[Choosing an interval](guide-intervals.html) | [Methods and Formulas: the sem engine](methods-sem.html#fiml-source-intervals)

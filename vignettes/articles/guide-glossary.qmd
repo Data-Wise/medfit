@@ -1,5 +1,6 @@
 ---
 title: "Glossary and symbols"
+description: "Use this page when you meet a term, a symbol or an output name and want its meaning."
 format:
   html:
     code-tools: false

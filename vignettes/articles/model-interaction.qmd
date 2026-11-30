@@ -1,5 +1,6 @@
 ---
 title: "Treatment-by-mediator interaction"
+description: "Mediation when the mediator's effect depends on the treatment: the treatment-by-mediator term and the four-way decomposition."
 format:
   html:
     code-tools: false
@@ -14,8 +15,10 @@ execute:
 
 <p class="breadcrumb-line"><a href="models.html">Models</a> &rsaquo; Single mediator &rsaquo; Treatment-by-mediator interaction</p>
 
-When the effect of the mediator depends on the treatment, the outcome model
-carries a `treatment * mediator` term and the effect splits into four parts.
+**Use this when:** your outcome model includes a treatment-by-mediator interaction
+and you want to decompose the total effect. If you already have fitted models,
+start with the extraction examples for [lm/glm](extraction.html#interaction-with-lmglm)
+or [lavaan](extraction.html#interaction-with-lavaan).
 Part of the [Models](models.html) collection.
 
 | | |
@@ -23,7 +26,7 @@ Part of the [Models](models.html) collection.
 | **Structure** | X to M to Y, with an X by M term in the outcome model |
 | **Class returned** | `InteractionMediationData` |
 | **Routes** | `fit_mediation()` (glm or `regmedint` engine), `extract_mediation()` on `lm`/`glm`, lavaan or a native `fit_sem()` fit |
-| **Needs** | Gaussian identity-link models and a reference mediator level `m_star` |
+| **Needs** | A reference mediator level `m_star`; see the family limits for each route below |
 
 ```{r}
 #| label: setup
@@ -70,6 +73,14 @@ c(nde = unname(parts["cde"] + parts["int_ref"]),
 The natural direct effect is `cde + int_ref`, the natural indirect effect is
 `int_med + pie`, and the four add to the total effect.
 
+For a treatment contrast from 0 to 1 with continuous mediator and outcome,
+let $a$ be the treatment coefficient in the mediator model and $b$, $c$ and $d$
+the mediator, treatment and product coefficients in the outcome model.
+At fixed covariate values, write $m_0$ for the expected mediator under control.
+Then CDE is $c+d m^*$, INTref is $d(m_0-m^*)$, INTmed is $da$, and PIE is $ba$.
+A causal interpretation requires the identification assumptions for the
+four-way decomposition (VanderWeele, 2014).
+
 ## Same result from the closed-form engine
 
 `engine = "regmedint"` computes the same quantities from the closed-form
@@ -87,6 +98,82 @@ fit_rm <- fit_mediation(
 )
 all.equal(decompose(fit_rm), decompose(fit))
 ```
+
+The adapter maps regmedint's output to the four components as
+`cde`, `pnde - cde`, `tnie - pnie` and `pnie`, respectively.
+Use `confint(fit_rm, parm = "components")` for analytical intervals.
+
+### The reference mediator level
+
+Increasing the reference mediator level by one unit adds the product
+coefficient to CDE and subtracts it from INTref. To evaluate the controlled
+direct effect at a mediator level of 1, pass `m_star = 1`:
+
+```{r}
+#| label: m-star-argument
+#| eval: !expr requireNamespace("regmedint", quietly = TRUE)
+med_rm_m1 <- fit_mediation(
+  formula_y = outcome_int ~ treatment * mediator1 + covariate1 + covariate2,
+  formula_m = mediator1 ~ treatment + covariate1 + covariate2,
+  data = mediation_demo,
+  treatment = "treatment",
+  mediator = "mediator1",
+  engine = "regmedint",
+  m_star = 1
+)
+
+med_rm_m1@m_star   # the reference level that was used
+med_rm_m1@cde      # direct effect, holding the mediator at that level
+```
+
+The two terms shift in exactly compensating directions, so `nde()`, `nie()`,
+`te()`, and `pm()` are **invariant** to `m_star` — only the CDE/INTref split
+moves. Passing `m_star` to a fit with no treatment-by-mediator term is an
+error, not a silent no-op.
+
+The engines reach the same answer by different routes. `engine = "glm"` applies
+`m_star` at *extraction* time, after the coefficients are fit;
+`engine = "regmedint"` hands the same value to `regmedint::regmedint()` as its
+`m_cde` argument, where the closed-form estimator consumes it at *fitting*
+time. Because the two names denote one quantity, `m_cde` is not accepted in
+`engine_args` — use `m_star`.
+
+### Other engine settings
+
+Everything regmedint-specific that is *not* the reference level goes through
+`engine_args`:
+
+```{r}
+#| label: regmedint-args
+#| eval: !expr requireNamespace("regmedint", quietly = TRUE)
+med_rmi2 <- fit_mediation(
+  formula_y = outcome_int ~ treatment * mediator1 + covariate1 + covariate2,
+  formula_m = mediator1 ~ treatment + covariate1 + covariate2,
+  data = mediation_demo,
+  treatment = "treatment",
+  mediator = "mediator1",
+  engine = "regmedint",
+  m_star = 1,           # reference mediator level (default 0)
+  engine_args = list(
+    c_cond = c(0, 0),   # covariate levels for the conditional effects (one per covariate)
+    interaction = TRUE  # override the formula-based auto-detection
+  )
+)
+```
+
+Recognized names are `interaction`, `cvar`, `mreg`, `yreg`, `a0`, `a1`, and
+`c_cond`; each replaces a value the adapter would otherwise derive from the
+formulas, families, and data.
+
+**Scope.** The regmedint engine needs a numeric 0/1 treatment and a linear
+(Gaussian) mediator model; the outcome may be Gaussian or binomial. Outside
+that range regmedint's closed-form effects stop being the products of
+regression coefficients that `MediationData` and `InteractionMediationData` are
+defined in terms of, so the adapter raises an explicit error instead of
+returning an object whose numbers would disagree with `nie()`. `weights` and
+`se_type = "sandwich"` are likewise refused rather than silently ignored.
+`regmedint` is a suggested package — install it with
+`install.packages("regmedint")`.
 
 ## The sem engine {#the-native-engine}
 
@@ -152,11 +239,13 @@ tryCatch(anova(sem, sem), error = function(e) conditionMessage(e))
 
 ## Limits
 
-- Only products written with `:` or `*` in the **outcome** model are
+- For lm/glm extraction, only products written with `:` or `*` in the **outcome** model are
   recognized. A product precomputed as a data column cannot be seen and would be
   ignored, so write it in the formula.
-- Non-Gaussian outcomes or mediators error; see
+- Four-way lm/glm extraction requires Gaussian identity-link models. See
   [glm families](model-glm-families.html) for what is supported there.
+- For lavaan, supply the product column, fit a mean structure and name the product in
+  [the extraction call](extraction.html#interaction-with-lavaan).
 - The native route reads a product written in the model syntax (`treatment:mediator1`), not
   a precomputed data column, and only inside the
   [supported class](model-sem.html#product-terms): recursive, no residual covariance between

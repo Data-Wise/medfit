@@ -1,5 +1,6 @@
 ---
 title: "Two-level mediation (1-1-1)"
+description: "Two-level (1-1-1) mediation: the indirect effect within and between clusters when every variable is measured on level-1 units."
 format:
   html:
     code-tools: false
@@ -12,7 +13,7 @@ execute:
   echo: true
 ---
 
-<p class="breadcrumb-line"><a href="models.html">Models</a> &rsaquo; Clusters and latent variables &rsaquo; Two-level mediation (1-1-1)</p>
+<p class="breadcrumb-line"><a href="models.html">Models</a> &rsaquo; Clusters &rsaquo; Two-level mediation (1-1-1)</p>
 
 Treatment, mediator and outcome are all measured on the same level-1 units (students, patients, days)
 nested in clusters (schools, clinics, people), and you want the indirect effect at the within level and at
@@ -32,6 +33,16 @@ the between level. Part of the [Models](models.html) collection.
 If the treatment is assigned to whole clusters (a 2-1-1 design), use the
 [cluster-randomized page](model-cluster.html) instead. If you have a single-level fit that only sets
 `cluster =` for robust standard errors, nothing changes: it still extracts as a `MediationData`.
+
+::: {.callout-tip .page-map title="On this page"}
+1. [Fit it and extract it](#fit-it-and-extract-it)
+2. [Read it](#read-it)
+3. [When the between level is not identified](#when-the-between-level-is-not-identified)
+4. [The sem engine route](#the-sem-engine-route)
+5. [Bootstrap](#bootstrap)
+6. [Several parallel mediators](#several-parallel-mediators)
+7. [Conditions it can signal](#conditions-it-can-signal)
+:::
 
 ```{r}
 #| label: setup

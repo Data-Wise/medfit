@@ -4,7 +4,7 @@
 # or in run-gates.R --fast. Planted defect: an article stating another k must be caught by the same check.
 
 root <- normalizePath(test_path("..", ".."))
-methods_file <- file.path(root, "vignettes", "articles", "methods.qmd")
+methods_file <- file.path(root, "vignettes", "articles", "methods-sem.qmd")
 news_file <- file.path(root, "NEWS.md")
 skip_if_not(file.exists(methods_file) && file.exists(news_file),
             "vignettes and NEWS are not shipped with the installed tests")

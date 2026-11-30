@@ -1,5 +1,6 @@
 ---
 title: "The sem engine in five minutes"
+description: "Use this page when you want a first look at the sem engine."
 format:
   html:
     code-tools: false
@@ -23,6 +24,17 @@ the full picture see [the sem engine guide](sem-guide.html).
 | **You need** | medfit 0.8.0 or later; the bundled `mediation_demo` data |
 | **You get** | a `SEMFit`, then a `MediationData` |
 | **Time** | five minutes |
+
+::: {.callout-tip .sem-path title="The sem engine path: read in this order"}
+1. **This page**: one model, five minutes.
+2. [The sem engine, step by step](sem-tutorial.html): every feature on one data set.
+3. The model page for your design: [paths](model-sem.html), [latent mediator](model-sem-latent.html),
+   [constraints](model-sem-constraints.html), [several mediators](model-sem-multi.html),
+   [categorical covariates](model-sem-factors.html).
+
+Reference, not reading: [the sem engine guide](sem-guide.html) (every option),
+[lavaan and the sem engine](lavaan-comparison.html) (feature table).
+:::
 
 ```{r}
 #| label: setup

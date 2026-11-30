@@ -1,5 +1,6 @@
 ---
 title: "Serial mediation (a chain)"
+description: "Serial mediation, a chain from the treatment through two or more mediators to the outcome, with every indirect path."
 format:
   html:
     code-tools: false

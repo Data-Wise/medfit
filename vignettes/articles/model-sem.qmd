@@ -1,5 +1,6 @@
 ---
 title: "The sem engine: paths and defined parameters"
+description: "Write a mediation model as syntax and fit it by maximum likelihood with medfit's sem engine: paths and defined parameters."
 format:
   html:
     code-tools: false
@@ -11,6 +12,8 @@ execute:
   eval: true
   echo: true
 ---
+
+<p class="breadcrumb-line"><a href="models.html">Models</a> &rsaquo; SEM and lavaan &rsaquo; The sem engine: paths and defined parameters</p>
 
 Write the model as syntax and fit it by maximum likelihood with no other package.
 This is the first of five pages on the sem engine.
@@ -234,7 +237,7 @@ The global chi-square is not valid when a factor of the product is itself a regr
 treats the product as exogenous although it is a function of that variable), or when the exogenous
 (co)variance block is restricted. `glance()` then reports chi-square, df and p-value as `NA`
 with a note, and `anova()` and `mbco_sem()` refuse. A product of exogenous variables with a free block
-keeps the ordinary test. [Methods and Formulas](methods.html#products-and-observed-information) gives
+keeps the ordinary test. [Methods and Formulas: the sem engine](methods-sem.html#products-and-observed-information) gives
 the reason.
 
 ## Robust standard errors and a scaled test (MLR) {#mlr}
@@ -258,7 +261,7 @@ Coefficients and `chisq` equal the default fit; the standard errors and the scal
 numbers come from `lavaan::sem(model, data, estimator = "MLR")` read with
 `lavaan::fitMeasures(fit, c("chisq.scaled", "chisq.scaling.factor", "pvalue.scaled"))`; the agreement is tested to
 1e-5. MLR needs single-level complete data and linear equality constraints; the Satorra-Bentler `"MLM"` and the
-other estimators stop with `medfit_error_estimator`. [Methods and Formulas](methods.html#mlr-scaled) gives the
+other estimators stop with `medfit_error_estimator`. [Methods and Formulas: the sem engine](methods-sem.html#mlr-scaled) gives the
 formula. `summary()` prints no chi-square, so read the scaled test from `glance()`.
 
 ## Limits
@@ -320,4 +323,4 @@ Numerical fixes are not breaking changes.
 [Cookbook recipe 11](cookbook.html#a-latent-mediator-native-engine) |
 [Cookbook recipe 19](cookbook.html#observed-intercepts-and-means) |
 [Cookbook recipe 20](cookbook.html#four-way-decomposition-from-a-native-fit) |
-[Methods and Formulas](methods.html) | `?"medfit-syntax"`
+[Methods and Formulas: the sem engine](methods-sem.html) | `?"medfit-syntax"`
