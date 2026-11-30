@@ -1,3 +1,5 @@
+# 2026-11-29 MST: Strict local Rforge checks of merged dev commit e0b68bd2 (#589), medfit 0.22.0.9000, R 4.6.2, Rforge b62263e. Both flavors (depends and suggests) ran --as-cran --run-donttest and exited 0. Each reported 0 errors, 0 warnings and 1 CRAN incoming feasibility NOTE for the large development version component and 1 day since the last update.
+
 # 2026-11-29 MST: Website release-guide update on codex/site-release-guide. Root crawl passed (85 pages). Homepage and upgrade guide rendered locally. All 165 docs-release expectations passed.
 
 # 2026-11-29 MST: dev 0.22.0.9000 follows the GitHub release v0.22.0 at e419c1f7 (#587). All main workflows passed. The tagged install and both 85-page website crawls passed.
