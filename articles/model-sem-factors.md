@@ -1,5 +1,8 @@
 # The sem engine: categorical covariates
 
+[Models](https://data-wise.github.io/medfit/articles/models.md) › SEM
+and lavaan › The sem engine: categorical covariates
+
 Use a factor, character or logical column as a covariate in syntax. Part
 of the [Models](https://data-wise.github.io/medfit/articles/models.md)
 collection, with the other [sem

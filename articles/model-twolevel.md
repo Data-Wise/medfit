@@ -1,7 +1,7 @@
 # Two-level mediation (1-1-1)
 
 [Models](https://data-wise.github.io/medfit/articles/models.md) ›
-Clusters and latent variables › Two-level mediation (1-1-1)
+Clusters › Two-level mediation (1-1-1)
 
 Treatment, mediator and outcome are all measured on the same level-1
 units (students, patients, days) nested in clusters (schools, clinics,
@@ -31,6 +31,17 @@ page](https://data-wise.github.io/medfit/articles/model-cluster.md)
 instead. If you have a single-level fit that only sets `cluster =` for
 robust standard errors, nothing changes: it still extracts as a
 `MediationData`.
+
+> **On this page**
+>
+> 1.  [Fit it and extract it](#fit-it-and-extract-it)
+> 2.  [Read it](#read-it)
+> 3.  [When the between level is not
+>     identified](#when-the-between-level-is-not-identified)
+> 4.  [The sem engine route](#the-sem-engine-route)
+> 5.  [Bootstrap](#bootstrap)
+> 6.  [Several parallel mediators](#several-parallel-mediators)
+> 7.  [Conditions it can signal](#conditions-it-can-signal)
 
 ## What is estimated
 
@@ -575,7 +586,7 @@ ntd
 ```
 
     <TwoLevelMediationData>
-      X -> M -> Y  (clusters: id; native 0.21.3 fit; between level: latent cluster means)
+      X -> M -> Y  (clusters: id; native 0.22.0 fit; between level: latent cluster means)
       n = 500 in 100 clusters (sizes 5 to 5)   |   ICC: X 0.503, M 0.323, Y 0.400
       a_within = +0.4432   b_within = +0.5518   c_prime_within = +0.2685
       a_between = +0.5595   b_between = +0.9553   c_prime_between = +0.2289

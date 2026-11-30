@@ -327,8 +327,8 @@ semantics, and projected the corresponding sandwich bread with
 case-score meat. Independent likelihood parameterizations, Fisher and
 case-score calculations check these choices; the regression cases cover
 weights, means, inactive inequalities, active bounds, exact pinned zeros
-and singular tangent information. See the [Methods
-article](https://data-wise.github.io/medfit/articles/methods.html#constraints)
+and singular tangent information. See the [sem engine methods
+article](https://data-wise.github.io/medfit/articles/methods-sem.html#constraints)
 for the formulas and boundary limitations.
 
 | Receipt | Source and scope |

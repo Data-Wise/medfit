@@ -1,5 +1,8 @@
 # The sem engine: a latent mediator
 
+[Models](https://data-wise.github.io/medfit/articles/models.md) › SEM
+and lavaan › The sem engine: a latent mediator
+
 The mediator is a construct measured by several indicators, and you want
 its indirect effect without first averaging the indicators into a score.
 Part of the
@@ -141,5 +144,5 @@ test](https://data-wise.github.io/medfit/articles/model-sem-constraints.md)
 11](https://data-wise.github.io/medfit/articles/cookbook.html#a-latent-mediator-native-engine)
 \| [Constraints and the MBCO
 test](https://data-wise.github.io/medfit/articles/model-sem-constraints.md)
-\| [Methods and
-Formulas](https://data-wise.github.io/medfit/articles/methods.md)
+\| [Methods and Formulas: the sem
+engine](https://data-wise.github.io/medfit/articles/methods-sem.md)

@@ -360,8 +360,8 @@ engine](https://data-wise.github.io/medfit/articles/model-sem.md) \|
 [Constraints and the MBCO
 test](https://data-wise.github.io/medfit/articles/model-sem-constraints.md)
 \| [Cookbook](https://data-wise.github.io/medfit/articles/cookbook.md)
-\| [Methods and
-Formulas](https://data-wise.github.io/medfit/articles/methods.md) \|
+\| [Methods and Formulas: the sem
+engine](https://data-wise.github.io/medfit/articles/methods-sem.md) \|
 [`?"medfit-syntax"`](https://data-wise.github.io/medfit/reference/medfit-syntax.md)
 
 ## Bounded FIML (0.16.0)
@@ -504,8 +504,8 @@ free-parameter count is eight or nine (three variables; 13 or 14 and 19
 or 20 with one and two covariates; 12 or 13 and 13 or 14 for parallel
 mediators with independent residuals and with a free residual
 covariance; without or with the direct path). There is no saturated
-missing-data fit. See [Methods and
-Formulas](https://data-wise.github.io/medfit/articles/methods.html#bounded-fiml)
+missing-data fit. See [Methods and Formulas: the sem
+engine](https://data-wise.github.io/medfit/articles/methods-sem.html#bounded-fiml)
 for the likelihood.
 
 ### Covariates
@@ -702,8 +702,8 @@ interrupted replicate withholds all intervals and distribution SD while
 preserving the full requested ledger. Statistical admission and coverage
 calibration remain deferred. These methods were added after 0.16.0; see
 [`bootstrap_mediation()`](https://data-wise.github.io/medfit/reference/bootstrap_mediation.md)
-and [Methods and
-Formulas](https://data-wise.github.io/medfit/articles/methods.html#fiml-source-intervals)
+and [Methods and Formulas: the sem
+engine](https://data-wise.github.io/medfit/articles/methods-sem.html#fiml-source-intervals)
 for assumptions, conditional retention target and covariance handling.
 
 Extracted-object

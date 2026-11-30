@@ -23,8 +23,8 @@ posed like a default lavaan fit with `fixed.x = TRUE` and
 This page explains both changes with the same depth: what each one does
 to the likelihood, why the structural estimates and their standard
 errors stay put, which reported numbers move, and how the change was
-checked. Every formula is in [Methods and
-Formulas](https://data-wise.github.io/medfit/articles/methods.md); the
+checked. Every formula is in [Methods and Formulas: the sem
+engine](https://data-wise.github.io/medfit/articles/methods-sem.md); the
 derivations of the mean structure and of fixed exogenous variables are
 in the same article.
 
@@ -168,8 +168,8 @@ With `fixed_x`, the means, variances and covariances of the selected
 exogenous variables are no longer parameters. They are held at their
 sample values, with divisor \\n\\ (the maximum-likelihood moments, not
 the \\n - 1\\ ones; the conditional likelihood is in [Methods and
-Formulas, fixed exogenous
-moments](https://data-wise.github.io/medfit/articles/methods.html#fixed-exogenous-moments)).
+Formulas: the sem engine, fixed exogenous
+moments](https://data-wise.github.io/medfit/articles/methods-sem.html#fixed-exogenous-moments)).
 The joint density of the observed variables factors into the marginal
 density of the exogenous block and the conditional density of the rest
 given that block; the structural parameters (paths, residual variances,
@@ -239,9 +239,9 @@ Through 0.14.x the mean structure was on only when the syntax wrote a
 
 Why nothing structural moves: the maximum-likelihood discrepancy is the
 covariance-only discrepancy plus an additive mean term, a quadratic form
-in \\\bar x - \mu(\theta)\\ (the formula is in [Methods and Formulas,
-mean
-structure](https://data-wise.github.io/medfit/articles/methods.html#mean-structure)).
+in \\\bar x - \mu(\theta)\\ (the formula is in [Methods and Formulas:
+the sem engine, mean
+structure](https://data-wise.github.io/medfit/articles/methods-sem.html#mean-structure)).
 When the intercepts are free and not shared, the mean term is minimized
 at zero by \\\hat\mu = \bar x\\ for any covariance parameters, so the
 covariance parameters solve the same problem as without a mean

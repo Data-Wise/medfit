@@ -1,5 +1,8 @@
 # The sem engine: several mediators and weights
 
+[Models](https://data-wise.github.io/medfit/articles/models.md) › SEM
+and lavaan › The sem engine: several mediators and weights
+
 Serial and parallel mediators, and sampling weights, with the sem
 engine. Part of the
 [Models](https://data-wise.github.io/medfit/articles/models.md)

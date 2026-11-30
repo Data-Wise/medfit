@@ -9,6 +9,16 @@
 > interval and the resample draws.  
 > **Reading time:** 6 min
 
+> **On this page**
+>
+> 1.  [Quick start](#quick-start-bootstrap-with-med)
+> 2.  [Parametric](#parametric-bootstrap)
+> 3.  [Nonparametric](#nonparametric-bootstrap)
+> 4.  [Cluster bootstrap](#cluster-bootstrap)
+> 5.  [Interpreting results](#interpreting-results)
+> 6.  [How many samples?](#how-many-bootstrap-samples)
+> 7.  [What the bootstrap covers](#what-the-bootstrap-covers)
+
 ## Overview
 
 Bootstrap inference provides confidence intervals for indirect effects
@@ -31,8 +41,8 @@ routes remain unavailable. This is narrower than the examples below. Any
 required failed or interrupted replicate withholds the whole interval,
 and statistical admission remains deferred. See the [sem engine
 guide](https://data-wise.github.io/medfit/articles/sem-guide.html#bounded-fiml)
-and [Methods and
-Formulas](https://data-wise.github.io/medfit/articles/methods.html#fiml-source-intervals).
+and [Methods and Formulas: the sem
+engine](https://data-wise.github.io/medfit/articles/methods-sem.html#fiml-source-intervals).
 
 ## Example Data
 

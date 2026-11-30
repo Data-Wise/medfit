@@ -6,6 +6,8 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <title>The sem engine guide • medfit</title>
+<meta name="description" content="Use this page when you want the whole sem engine workflow in one place: syntax, fitting, inference, constraints, comparison and diagnostics.">
+<meta property="og:description" content="Use this page when you want the whole sem engine workflow in one place: syntax, fitting, inference, constraints, comparison and diagnostics.">
 <!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
 <link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
@@ -37,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.21.3</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.22.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -50,7 +52,8 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-start" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Start</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-start">
-<li><a class="dropdown-item" href="../articles/getting-started.html">Getting Started</a></li>
+<li><a class="dropdown-item" href="../articles/start-here.html">Where to start</a></li>
+    <li><a class="dropdown-item" href="../articles/getting-started.html">Getting Started</a></li>
     <li><a class="dropdown-item" href="../index.html#start-here-in-60-seconds">The 60-second example</a></li>
     <li><a class="dropdown-item" href="../index.html#install">Install</a></li>
     <li><a class="dropdown-item" href="../articles/models.html">Which model?</a></li>
@@ -73,9 +76,11 @@
     <li><a class="dropdown-item" href="../articles/model-parallel.html">Parallel</a></li>
     <li><a class="dropdown-item" href="../articles/model-joint.html">Joint, with products</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Clusters and latent variables</h6></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Clusters</h6></li>
     <li><a class="dropdown-item" href="../articles/model-cluster.html">Cluster-randomized trial</a></li>
     <li><a class="dropdown-item" href="../articles/model-twolevel.html">Two-level mediation (1-1-1)</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
+    <li><h6 class="dropdown-header" data-toc-skip>SEM and lavaan</h6></li>
     <li><a class="dropdown-item" href="../articles/model-lavaan.html">lavaan fits</a></li>
     <li><a class="dropdown-item" href="../articles/model-sem.html">The sem engine: paths and defined parameters</a></li>
     <li><a class="dropdown-item" href="../articles/model-sem-latent.html">The sem engine: a latent mediator</a></li>
@@ -95,7 +100,7 @@
     <li><a class="dropdown-item" href="../articles/cookbook.html#two-mediators-in-a-chain">Several mediators and interactions (5-8)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#a-latent-mediator-native-engine">The sem engine: latent, constraints, checks, four-way (11, 12, 14-21)</a></li>
-    <li><a class="dropdown-item" href="../articles/cookbook.html#joint-significance-for-a-binary-or-count-outcome">Inference and missing data (13, 22)</a></li>
+    <li><a class="dropdown-item" href="../articles/cookbook.html#joint-significance-for-a-binary-or-count-outcome">Inference, missing data and MLR (13, 22, 25)</a></li>
   </ul>
 </li>
 <li class="active nav-item dropdown">
@@ -131,8 +136,8 @@
   </ul>
 </li>
 <li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-learn-more" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Learn more</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-learn-more">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-how-it-works" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">How it works</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-how-it-works">
 <li><a class="dropdown-item" href="../articles/index.html">All articles</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>How medfit works</h6></li>
@@ -140,22 +145,29 @@
     <li><a class="dropdown-item" href="../articles/extraction.html">Model extraction</a></li>
     <li><a class="dropdown-item" href="../articles/bootstrap.html">Bootstrap inference</a></li>
     <li><a class="dropdown-item" href="../articles/methods.html">Methods and formulas</a></li>
+    <li><a class="dropdown-item" href="../articles/methods-sem.html">Methods and formulas: the sem engine</a></li>
     <li><a class="dropdown-item" href="../articles/computation-algorithms.html">Computation algorithms</a></li>
     <li><a class="dropdown-item" href="../articles/guide-architecture.html">How medfit is organized</a></li>
-    <li><a class="dropdown-item" href="../articles/quality-control.html">Quality control of the optimizer</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Release history</h6></li>
+  </ul>
+</li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-project" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Project</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-project">
+<li><h6 class="dropdown-header" data-toc-skip>Release history</h6></li>
+    <li><a class="dropdown-item" href="../news/index.html">Changelog (NEWS)</a></li>
     <li><a class="dropdown-item" href="../articles/whats-new-0-11.html">What's new in 0.11</a></li>
     <li><a class="dropdown-item" href="../articles/sem-defaults-0-15.html">What's new in 0.15: native defaults</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Project</h6></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Quality</h6></li>
+    <li><a class="dropdown-item" href="../articles/quality-control.html">Quality control of the optimizer</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Ecosystem</h6></li>
     <li><a class="external-link dropdown-item" href="https://data-wise.github.io/mediationverse/articles/ecosystem.html">Ecosystem</a></li>
     <li><a class="external-link dropdown-item" href="https://github.com/data-wise/mediationverse/blob/main/STATUS.md">Package Status Dashboard</a></li>
     <li><a class="external-link dropdown-item" href="https://data-wise.github.io/mediationverse/articles/roadmap.html">Development Roadmap</a></li>
     <li><a class="external-link dropdown-item" href="https://data-wise.github.io/mediationverse/articles/contributing.html">Contributing Guide</a></li>
   </ul>
 </li>
-<li class="nav-item"><a class="nav-link" href="../news/index.html">News</a></li>
       </ul>
 <ul class="navbar-nav">
 <li class="nav-item"><form class="form-inline" role="search">
@@ -175,7 +187,7 @@
 
 
 
-      <small class="dont-index">Source: <a href="https://github.com/data-wise/medfit/blob/v0.21.3/vignettes/articles/sem-guide.qmd" class="external-link"><code>vignettes/articles/sem-guide.qmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/data-wise/medfit/blob/main/vignettes/articles/sem-guide.qmd" class="external-link"><code>vignettes/articles/sem-guide.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
     </div>
 
@@ -606,7 +618,7 @@ MBCO = 33.353, df = 1, p-value = 7.685e-09</code></pre>
 <li>For latent means, groups, categorical outcomes or fit indices use lavaan; the extraction route accepts a <code>lavaan</code> fit as well. See <a href="lavaan-comparison.html">lavaan and the sem engine</a>.</li>
 </ul></section><section class="level2"><h2 id="related">Related<a class="anchor" aria-label="anchor" href="#related"></a>
 </h2>
-<p><a href="sem-quickstart.html">Quickstart</a> | <a href="model-sem.html">Models: sem engine</a> | <a href="model-sem-constraints.html">Constraints and the MBCO test</a> | <a href="cookbook.html">Cookbook</a> | <a href="methods.html">Methods and Formulas</a> | <code><a href="../reference/medfit-syntax.html">?"medfit-syntax"</a></code></p>
+<p><a href="sem-quickstart.html">Quickstart</a> | <a href="model-sem.html">Models: sem engine</a> | <a href="model-sem-constraints.html">Constraints and the MBCO test</a> | <a href="cookbook.html">Cookbook</a> | <a href="methods-sem.html">Methods and Formulas: the sem engine</a> | <code><a href="../reference/medfit-syntax.html">?"medfit-syntax"</a></code></p>
 </section><section class="level2"><h2 id="bounded-fiml">Bounded FIML (0.16.0)<a class="anchor" aria-label="anchor" href="#bounded-fiml"></a>
 </h2>
 <p>Bounded FIML was introduced in 0.16.0 and is unavailable in released 0.15.0. Ordinary calls still delete incomplete model rows listwise. The explicit opt-in below fits numeric continuous observed variables: X to M to Y (three variables) with a free or exactly zero direct path, independent Gaussian disturbances and free intercepts. From 0.17.0 the opt-in also fits the same model with one covariate or two covariates (see <a href="#bounded-fiml-covariates">covariates</a>), two parallel mediators (see <a href="#bounded-fiml-parallel">parallel mediators</a>) and the two-mediator serial forms, saturated or pure chain, with up to two covariates (see <a href="#bounded-fiml-serial">serial mediators</a>). It assumes ignorable missingness under that joint model; FIML does not impute the missing values.</p>
@@ -722,7 +734,7 @@ MBCO = 33.353, df = 1, p-value = 7.685e-09</code></pre>
 </table>
 <p>The start/control restrictions preserve the initial validated protocol, rather than expressing mathematical limits of FIML. Three starts run for each solver; six attempt groups normally involve nine actual calls with nlminb refinements. Failures and completed calls are retained separately. Numerical acceptance requires both solvers, stationarity, agreeing likelihoods, local rank and valid observed information; it does not certify a global optimum or inference coverage.</p>
 <p>Rows with any observed model variable are retained, including singleton patterns; only all-empty model rows are dropped. Extra columns do not select rows. No complete-case initialization is used: data with no complete rows can fit when local identification checks pass. <code><a href="https://rdrr.io/r/stats/nobs.html" class="external-link">nobs()</a></code> counts retained rows, not observed cells. Original positional row IDs and pattern/count evidence are retained.</p>
-<p><code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, full <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>, <code><a href="https://rdrr.io/r/stats/nobs.html" class="external-link">nobs()</a></code>, raw <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code>, AIC/BIC, print/summary, parameter tidy and normal confidence intervals work on the SEMFit. Its <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> reports likelihood/IC fields, with model-test fields unavailable and an explicit reason. The discrepancy <code>f</code> and model-test <code>df</code> are <code>NA</code>; the separate free-parameter count is eight or nine (three variables; 13 or 14 and 19 or 20 with one and two covariates; 12 or 13 and 13 or 14 for parallel mediators with independent residuals and with a free residual covariance; without or with the direct path). There is no saturated missing-data fit. See <a href="methods.html#bounded-fiml">Methods and Formulas</a> for the likelihood.</p>
+<p><code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, full <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>, <code><a href="https://rdrr.io/r/stats/nobs.html" class="external-link">nobs()</a></code>, raw <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code>, AIC/BIC, print/summary, parameter tidy and normal confidence intervals work on the SEMFit. Its <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> reports likelihood/IC fields, with model-test fields unavailable and an explicit reason. The discrepancy <code>f</code> and model-test <code>df</code> are <code>NA</code>; the separate free-parameter count is eight or nine (three variables; 13 or 14 and 19 or 20 with one and two covariates; 12 or 13 and 13 or 14 for parallel mediators with independent residuals and with a free residual covariance; without or with the direct path). There is no saturated missing-data fit. See <a href="methods-sem.html#bounded-fiml">Methods and Formulas: the sem engine</a> for the likelihood.</p>
 <section class="level3"><h3 id="bounded-fiml-covariates">Covariates<a class="anchor" aria-label="anchor" href="#bounded-fiml-covariates"></a>
 </h3>
 <p>New in 0.17.0; not in 0.16.0. The opt-in also fits one covariate <code>Z</code>, or two covariates <code>Z1</code> and <code>Z2</code>, written as <code>M ~ X + Z</code> and <code>Y ~ M + X + Z</code> (two covariates: <code>M ~ X + Z1 + Z2</code>, <code>Y ~ M + X + Z1 + Z2</code>). The exogenous variables have a free joint covariance with independent disturbances, and any variable may be incomplete. The rules:</p>
@@ -763,7 +775,7 @@ MBCO = 33.353, df = 1, p-value = 7.685e-09</code></pre>
 </ul>
 <p>Like the other bounded fits, this one is implemented and numerically verified but not calibrated for coverage or statistically admitted. Delta-method Wald intervals for paths and effects are available; <code><a href="../reference/pm.html">pm()</a></code>, <code><a href="../reference/quick.html">quick()</a></code>, <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> and bootstrap intervals are refused for the extracted object, and <code>bootstrap_mediation(source_fit = )</code> is withheld by <code>medfit_error_fiml_inference_unavailable</code> (behind that guard a serial fit is refused with <code>medfit_error_fiml_serial_source_fit</code>).</p>
 <p>Extraction preserves validated FIML context through copying and serialization. Original SEMFit labels/full covariance stay unchanged; extracted a/b/c_prime and m_/y_ aliases follow topology, with original coordinates retained in context. Supported extracted operations are <code><a href="../reference/paths.html">paths()</a></code>, <code><a href="../reference/nie.html">nie()</a></code>, <code><a href="../reference/nde.html">nde()</a></code>, <code><a href="../reference/te.html">te()</a></code>, <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> (paths/effects/all), full <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>, print/summary, tidy and normal path/effect confidence intervals. At a = b = 0 the NIE point value is retained but its inferential fields are unavailable. A fixed direct path of zero instead has known zero covariance; other valid effect inference remains available.</p>
-<p>Implemented but currently withheld (the call is refused pending admission; covariate and parallel fits have no source-fit route): <code>bootstrap_mediation(source_fit = fiml_fit, effect = "nie", method = "nonparametric")</code> uses the original accepted source fit for a retained-row FIML percentile interval. Explicit <code>method = "parametric"</code> instead gives a joint Gaussian parameter-draw percentile interval with no refits. Both use the original point estimate and type-7 quantiles; any required failed or interrupted replicate withholds all intervals and distribution SD while preserving the full requested ledger. Statistical admission and coverage calibration remain deferred. These methods were added after 0.16.0; see <a href="../reference/bootstrap_mediation.html"><code>bootstrap_mediation()</code></a> and <a href="methods.html#fiml-source-intervals">Methods and Formulas</a> for assumptions, conditional retention target and covariance handling.</p>
+<p>Implemented but currently withheld (the call is refused pending admission; covariate and parallel fits have no source-fit route): <code>bootstrap_mediation(source_fit = fiml_fit, effect = "nie", method = "nonparametric")</code> uses the original accepted source fit for a retained-row FIML percentile interval. Explicit <code>method = "parametric"</code> instead gives a joint Gaussian parameter-draw percentile interval with no refits. Both use the original point estimate and type-7 quantiles; any required failed or interrupted replicate withholds all intervals and distribution SD while preserving the full requested ledger. Statistical admission and coverage calibration remain deferred. These methods were added after 0.16.0; see <a href="../reference/bootstrap_mediation.html"><code>bootstrap_mediation()</code></a> and <a href="methods-sem.html#fiml-source-intervals">Methods and Formulas: the sem engine</a> for assumptions, conditional retention target and covariance handling.</p>
 <p>Extracted-object <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>, <code><a href="../reference/quick.html">quick()</a></code>, <code><a href="../reference/pm.html">pm()</a></code>, extracted-object boot intervals, profiles, MBCO, fit tests, fit indices and prediction/residual APIs are deferred and refuse FIML objects. Package object-aware guards act before package-controlled refits, RNG or worker launch; opaque user callbacks are outside this guarantee. AIC/BIC comparisons dispatched with SEMFit first require compatible FIML contexts and refuse external/mixed objects before external likelihood calls. Calls dispatched first through another class are outside medfit’s guard.</p>
 <div class="next-action">
 <p><strong>Next:</strong> Compare it with lavaan: <a href="lavaan-comparison.html">lavaan and the sem engine</a></p>

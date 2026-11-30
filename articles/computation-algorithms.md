@@ -202,8 +202,8 @@ coupled constraints and other unsupported shapes retain the existing
 local search. The supported row’s value, Jacobian and Hessian are
 normalized together to remove the constant multiplier; the original
 constraint text is retained. The algebra and residual diagnostic are in
-[Methods and
-Formulas](https://data-wise.github.io/medfit/articles/methods.html#nonzero-product-branches).
+[Methods and Formulas: the sem
+engine](https://data-wise.github.io/medfit/articles/methods-sem.html#nonzero-product-branches).
 
 The optional internal `search_evidence` record is separate from the
 version-1 outcome ledger. `charted` means both required sign domains
@@ -255,8 +255,8 @@ likelihood in its ledger and is never a fit; inside
 such a null keeps its likelihood and a warning. Other covariance errors
 propagate unchanged, while singular information retains its warning and
 `NA` covariance. Constrained standard errors use the local tangent
-covariance described in [Methods and
-Formulas](https://data-wise.github.io/medfit/articles/methods.html#constraints).
+covariance described in [Methods and Formulas: the sem
+engine](https://data-wise.github.io/medfit/articles/methods-sem.html#constraints).
 A complete enumeration is not a certificate of a global optimum. This
 avoids a zero Jacobian where several factors vanish.
 [`mbco_sem()`](https://data-wise.github.io/medfit/reference/mbco_sem.md)

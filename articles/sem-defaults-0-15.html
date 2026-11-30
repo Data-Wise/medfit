@@ -6,6 +6,8 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <title>Native defaults in 0.15.0 • medfit</title>
+<meta name="description" content="Use this page when a sem engine number moved after 0.15.0, or you compare a default medfit fit with a default lavaan fit.">
+<meta property="og:description" content="Use this page when a sem engine number moved after 0.15.0, or you compare a default medfit fit with a default lavaan fit.">
 <!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
 <link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
@@ -37,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.21.3</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.22.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -50,7 +52,8 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-start" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Start</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-start">
-<li><a class="dropdown-item" href="../articles/getting-started.html">Getting Started</a></li>
+<li><a class="dropdown-item" href="../articles/start-here.html">Where to start</a></li>
+    <li><a class="dropdown-item" href="../articles/getting-started.html">Getting Started</a></li>
     <li><a class="dropdown-item" href="../index.html#start-here-in-60-seconds">The 60-second example</a></li>
     <li><a class="dropdown-item" href="../index.html#install">Install</a></li>
     <li><a class="dropdown-item" href="../articles/models.html">Which model?</a></li>
@@ -73,9 +76,11 @@
     <li><a class="dropdown-item" href="../articles/model-parallel.html">Parallel</a></li>
     <li><a class="dropdown-item" href="../articles/model-joint.html">Joint, with products</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Clusters and latent variables</h6></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Clusters</h6></li>
     <li><a class="dropdown-item" href="../articles/model-cluster.html">Cluster-randomized trial</a></li>
     <li><a class="dropdown-item" href="../articles/model-twolevel.html">Two-level mediation (1-1-1)</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
+    <li><h6 class="dropdown-header" data-toc-skip>SEM and lavaan</h6></li>
     <li><a class="dropdown-item" href="../articles/model-lavaan.html">lavaan fits</a></li>
     <li><a class="dropdown-item" href="../articles/model-sem.html">The sem engine: paths and defined parameters</a></li>
     <li><a class="dropdown-item" href="../articles/model-sem-latent.html">The sem engine: a latent mediator</a></li>
@@ -95,7 +100,7 @@
     <li><a class="dropdown-item" href="../articles/cookbook.html#two-mediators-in-a-chain">Several mediators and interactions (5-8)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#a-latent-mediator-native-engine">The sem engine: latent, constraints, checks, four-way (11, 12, 14-21)</a></li>
-    <li><a class="dropdown-item" href="../articles/cookbook.html#joint-significance-for-a-binary-or-count-outcome">Inference and missing data (13, 22)</a></li>
+    <li><a class="dropdown-item" href="../articles/cookbook.html#joint-significance-for-a-binary-or-count-outcome">Inference, missing data and MLR (13, 22, 25)</a></li>
   </ul>
 </li>
 <li class="nav-item dropdown">
@@ -130,9 +135,9 @@
     <li><a class="dropdown-item" href="../articles/refcard.html">Reference Card</a></li>
   </ul>
 </li>
-<li class="active nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-learn-more" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Learn more</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-learn-more">
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-how-it-works" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">How it works</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-how-it-works">
 <li><a class="dropdown-item" href="../articles/index.html">All articles</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>How medfit works</h6></li>
@@ -140,22 +145,29 @@
     <li><a class="dropdown-item" href="../articles/extraction.html">Model extraction</a></li>
     <li><a class="dropdown-item" href="../articles/bootstrap.html">Bootstrap inference</a></li>
     <li><a class="dropdown-item" href="../articles/methods.html">Methods and formulas</a></li>
+    <li><a class="dropdown-item" href="../articles/methods-sem.html">Methods and formulas: the sem engine</a></li>
     <li><a class="dropdown-item" href="../articles/computation-algorithms.html">Computation algorithms</a></li>
     <li><a class="dropdown-item" href="../articles/guide-architecture.html">How medfit is organized</a></li>
-    <li><a class="dropdown-item" href="../articles/quality-control.html">Quality control of the optimizer</a></li>
-    <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Release history</h6></li>
+  </ul>
+</li>
+<li class="active nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-project" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Project</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-project">
+<li><h6 class="dropdown-header" data-toc-skip>Release history</h6></li>
+    <li><a class="dropdown-item" href="../news/index.html">Changelog (NEWS)</a></li>
     <li><a class="dropdown-item" href="../articles/whats-new-0-11.html">What's new in 0.11</a></li>
     <li><a class="dropdown-item" href="../articles/sem-defaults-0-15.html">What's new in 0.15: native defaults</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Project</h6></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Quality</h6></li>
+    <li><a class="dropdown-item" href="../articles/quality-control.html">Quality control of the optimizer</a></li>
+    <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Ecosystem</h6></li>
     <li><a class="external-link dropdown-item" href="https://data-wise.github.io/mediationverse/articles/ecosystem.html">Ecosystem</a></li>
     <li><a class="external-link dropdown-item" href="https://github.com/data-wise/mediationverse/blob/main/STATUS.md">Package Status Dashboard</a></li>
     <li><a class="external-link dropdown-item" href="https://data-wise.github.io/mediationverse/articles/roadmap.html">Development Roadmap</a></li>
     <li><a class="external-link dropdown-item" href="https://data-wise.github.io/mediationverse/articles/contributing.html">Contributing Guide</a></li>
   </ul>
 </li>
-<li class="nav-item"><a class="nav-link" href="../news/index.html">News</a></li>
       </ul>
 <ul class="navbar-nav">
 <li class="nav-item"><form class="form-inline" role="search">
@@ -175,7 +187,7 @@
 
 
 
-      <small class="dont-index">Source: <a href="https://github.com/data-wise/medfit/blob/v0.21.3/vignettes/articles/sem-defaults-0-15.qmd" class="external-link"><code>vignettes/articles/sem-defaults-0-15.qmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/data-wise/medfit/blob/main/vignettes/articles/sem-defaults-0-15.qmd" class="external-link"><code>vignettes/articles/sem-defaults-0-15.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
     </div>
 
@@ -221,7 +233,7 @@
 </tr>
 </tbody>
 </table>
-<p>This page explains both changes with the same depth: what each one does to the likelihood, why the structural estimates and their standard errors stay put, which reported numbers move, and how the change was checked. Every formula is in <a href="methods.html">Methods and Formulas</a>; the derivations of the mean structure and of fixed exogenous variables are in the same article.</p>
+<p>This page explains both changes with the same depth: what each one does to the likelihood, why the structural estimates and their standard errors stay put, which reported numbers move, and how the change was checked. Every formula is in <a href="methods-sem.html">Methods and Formulas: the sem engine</a>; the derivations of the mean structure and of fixed exogenous variables are in the same article.</p>
 <section class="level2"><h2 id="what-changed-and-when">What changed and when<a class="anchor" aria-label="anchor" href="#what-changed-and-when"></a>
 </h2>
 <ul>
@@ -326,7 +338,7 @@ Attaching package: 'generics'</code></pre>
 </ul></section><section class="level2"><h2 id="fixed_x-the-conditional-likelihood">
 <code>fixed_x</code>: the conditional likelihood<a class="anchor" aria-label="anchor" href="#fixed_x-the-conditional-likelihood"></a>
 </h2>
-<p>With <code>fixed_x</code>, the means, variances and covariances of the selected exogenous variables are no longer parameters. They are held at their sample values, with divisor <span class="math inline">\(n\)</span> (the maximum-likelihood moments, not the <span class="math inline">\(n - 1\)</span> ones; the conditional likelihood is in <a href="methods.html#fixed-exogenous-moments">Methods and Formulas, fixed exogenous moments</a>). The joint density of the observed variables factors into the marginal density of the exogenous block and the conditional density of the rest given that block; the structural parameters (paths, residual variances, the intercepts of endogenous variables) appear only in the conditional factor. Maximizing the joint likelihood with the exogenous moments free gives those moments their sample values anyway, so fixing them changes neither the structural estimates nor their standard errors. What changes:</p>
+<p>With <code>fixed_x</code>, the means, variances and covariances of the selected exogenous variables are no longer parameters. They are held at their sample values, with divisor <span class="math inline">\(n\)</span> (the maximum-likelihood moments, not the <span class="math inline">\(n - 1\)</span> ones; the conditional likelihood is in <a href="methods-sem.html#fixed-exogenous-moments">Methods and Formulas: the sem engine, fixed exogenous moments</a>). The joint density of the observed variables factors into the marginal density of the exogenous block and the conditional density of the rest given that block; the structural parameters (paths, residual variances, the intercepts of endogenous variables) appear only in the conditional factor. Maximizing the joint likelihood with the exogenous moments free gives those moments their sample values anyway, so fixing them changes neither the structural estimates nor their standard errors. What changes:</p>
 <ul>
 <li>
 <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> is the conditional log likelihood, comparable only across fits with the same fixed set on the same data.</li>
@@ -353,7 +365,7 @@ Attaching package: 'generics'</code></pre>
 <code>meanstructure = TRUE</code>: a saturated mean part<a class="anchor" aria-label="anchor" href="#meanstructure-true-a-saturated-mean-part"></a>
 </h2>
 <p>With <code>meanstructure = TRUE</code> every observed variable gets a free intercept (for an exogenous variable, its mean), and the mean part of the model is saturated unless the syntax restricts it (<code>y ~ 0*1</code>). Through 0.14.x the mean structure was on only when the syntax wrote a <code>~1</code> row or a product term; the default now turns it on for every model.</p>
-<p>Why nothing structural moves: the maximum-likelihood discrepancy is the covariance-only discrepancy plus an additive mean term, a quadratic form in <span class="math inline">\(\bar x - \mu(\theta)\)</span> (the formula is in <a href="methods.html#mean-structure">Methods and Formulas, mean structure</a>). When the intercepts are free and not shared, the mean term is minimized at zero by <span class="math inline">\(\hat\mu = \bar x\)</span> for any covariance parameters, so the covariance parameters solve the same problem as without a mean structure, and the information has no cross block between the two parts. The estimates and standard errors of the paths and variances are therefore the same, and the intercepts are the sample means (for an endogenous variable, the intercept that reproduces its sample mean).</p>
+<p>Why nothing structural moves: the maximum-likelihood discrepancy is the covariance-only discrepancy plus an additive mean term, a quadratic form in <span class="math inline">\(\bar x - \mu(\theta)\)</span> (the formula is in <a href="methods-sem.html#mean-structure">Methods and Formulas: the sem engine, mean structure</a>). When the intercepts are free and not shared, the mean term is minimized at zero by <span class="math inline">\(\hat\mu = \bar x\)</span> for any covariance parameters, so the covariance parameters solve the same problem as without a mean structure, and the information has no cross block between the two parts. The estimates and standard errors of the paths and variances are therefore the same, and the intercepts are the sample means (for an endogenous variable, the intercept that reproduces its sample mean).</p>
 <p>What moves:</p>
 <ul>
 <li>The parameter vector gains the intercepts: <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> and <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> have new rows.</li>

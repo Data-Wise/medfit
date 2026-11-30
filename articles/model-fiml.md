@@ -1,7 +1,7 @@
 # Missing data: bounded FIML
 
-[Models](https://data-wise.github.io/medfit/articles/models.md) ›
-Clusters and latent variables › Missing data: bounded FIML
+[Models](https://data-wise.github.io/medfit/articles/models.md) › SEM
+and lavaan › Missing data: bounded FIML
 
 Keep partly observed rows instead of deleting them. Part of the
 [Models](https://data-wise.github.io/medfit/articles/models.md)
@@ -137,5 +137,5 @@ mediation](https://data-wise.github.io/medfit/articles/model-parallel.md)
 mediation](https://data-wise.github.io/medfit/articles/model-serial.md)
 \| [Choosing an
 interval](https://data-wise.github.io/medfit/articles/guide-intervals.md)
-\| [Methods and
-Formulas](https://data-wise.github.io/medfit/articles/methods.html#fiml-source-intervals)
+\| [Methods and Formulas: the sem
+engine](https://data-wise.github.io/medfit/articles/methods-sem.html#fiml-source-intervals)

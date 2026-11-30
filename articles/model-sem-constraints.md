@@ -1,5 +1,8 @@
 # The sem engine: constraints and the MBCO test
 
+[Models](https://data-wise.github.io/medfit/articles/models.md) › SEM
+and lavaan › The sem engine: constraints and MBCO
+
 Fix, bound or equate parameters, and test the indirect effect with one
 call. Part of the
 [Models](https://data-wise.github.io/medfit/articles/models.md)
@@ -180,6 +183,6 @@ weights](https://data-wise.github.io/medfit/articles/model-sem-multi.md)
 11](https://data-wise.github.io/medfit/articles/cookbook.html#a-latent-mediator-native-engine)
 \| [Cookbook recipe
 12](https://data-wise.github.io/medfit/articles/cookbook.html#a-nonlinear-constraint-or-a-longer-chain-native-engine)
-\| [Methods and
-Formulas](https://data-wise.github.io/medfit/articles/methods.md) \|
+\| [Methods and Formulas: the sem
+engine](https://data-wise.github.io/medfit/articles/methods-sem.md) \|
 [`?"medfit-syntax"`](https://data-wise.github.io/medfit/reference/medfit-syntax.md)
