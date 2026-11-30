@@ -353,6 +353,16 @@ two homepage runs were below the local value. The article stayed within 0.000007
 of its local zero. K3 measurement is complete. The homepage touch target remains
 open for repair, and K2 still requires five readers.
 
+### K3 homepage repair, verified locally
+
+The mobile model-grid links now have a minimum height of 24 CSS pixels. In the
+first three cold runs, accessibility reached 100 each time, but one CLS result
+was 0.104. Lighthouse attributed the movement to workflow badges loading above
+Install. The mobile stylesheet now reserves badge widths before the images load.
+Three fresh Lighthouse 13.4.1 runs against the rebuilt release-mode homepage
+then scored 100 for accessibility, passed the target-size audit and measured
+CLS 0 in every run. These measurements are from the worktree preview.
+
 ## 6. Out of scope
 
 Theme changes beyond contrast, new content, and the private book. CRAN-facing text is unchanged.
