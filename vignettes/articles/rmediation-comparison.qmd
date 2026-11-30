@@ -1,6 +1,6 @@
 ---
 title: "RMediation and medfit"
-description: "Use this page when you are deciding whether you need RMediation's exact-product intervals or mbco() on top of a medfit fit."
+description: "Use this page when you are deciding whether you need RMediation's exact-product intervals or its MBCO test for a medfit fit."
 format:
   html:
     code-tools: false
