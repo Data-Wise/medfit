@@ -1,3 +1,5 @@
+# 2026-11-29 MST: Website release-guide update on codex/site-release-guide. Root crawl passed (85 pages). Homepage and upgrade guide rendered locally. All 165 docs-release expectations passed.
+
 # 2026-11-29 MST: dev 0.22.0.9000 follows the GitHub release v0.22.0 at e419c1f7 (#587). All main workflows passed. The tagged install and both 85-page website crawls passed.
 
 # 2026-11-29 MST: 0.22.0 candidate on codex/finish-website. The S4b evaluation supports retaining the native two-level variance default. P2(b) retains the global-test limitation for products with an endogenous factor. Candidate 876bac4d passed the full local release gate, the source suite and the 85-page site crawl. The tarball passed R CMD check --as-cran with one incoming-feasibility NOTE.
