@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.22.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.22.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -187,7 +187,7 @@
 
 
 
-      <small class="dont-index">Source: <a href="https://github.com/data-wise/medfit/blob/v0.22.0/vignettes/articles/guide-changes.qmd" class="external-link"><code>vignettes/articles/guide-changes.qmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/data-wise/medfit/blob/main/vignettes/articles/guide-changes.qmd" class="external-link"><code>vignettes/articles/guide-changes.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
     </div>
 
@@ -196,7 +196,7 @@
 
 
 
-    <p>CRAN has medfit 0.3.2; this site documents 0.22.0 (GitHub and r-universe). This page lists what a 0.3.2 user needs to know before upgrading: numbers that change, calls that now stop with an error, and what is new. The full record is <a href="https://data-wise.github.io/medfit/news/index.html">NEWS</a>.</p>
+    <p>CRAN has medfit 0.3.2; this site documents medfit 0.22.1. This page lists what a 0.3.2 user needs to know before upgrading: numbers that change, calls that now stop with an error, and what is new. The full record is <a href="https://data-wise.github.io/medfit/news/index.html">NEWS</a>.</p>
 <div>
 <blockquote>
 <p><strong>At a glance</strong></p>
@@ -602,12 +602,20 @@
 <td>no change to the package code: the longest test files are skipped on CRAN, the test warnings are gone and the cookbook gains recipe 25 (MLR).</td>
 </tr>
 <tr class="even">
+<td>0.21.2</td>
+<td>no change to what any function returns: fixes the Rd usage note and the check time CRAN reported, and the open S7 issue on 0.3.2; the slowest tests and gates run in the local full run.</td>
+</tr>
+<tr class="odd">
 <td>0.21.3</td>
 <td>no change to what any function returns: cuts the tests that run on CRAN by about half, after CRAN’s pretest measured the Windows check at 11 minutes against a 10-minute limit.</td>
 </tr>
+<tr class="even">
+<td>0.22.1</td>
+<td>The mobile homepage gives model links more touch space and reserves room for status badges as they load.</td>
+</tr>
 <tr class="odd">
-<td>0.21.2</td>
-<td>no change to what any function returns: fixes the Rd usage note and the check time CRAN reported, and the open S7 issue on 0.3.2; the slowest tests and gates run in the local full run.</td>
+<td>0.22.0</td>
+<td>In a native two-level fit, a zero between-mediator residual variance can leave the total slope identified while several direct and indirect effects fit equally well. The native variance rules stay the same. When a product includes a variable modeled as a regression outcome, the global chi-square still returns <code>NA</code> (<a href="model-sem.html#product-terms">product terms</a>). The <a href="extraction.html">extraction</a> and <a href="model-interaction.html">interaction</a> articles give worked examples.</td>
 </tr>
 </tbody>
 </table></section><section class="level2"><h2 id="dependencies">Dependencies<a class="anchor" aria-label="anchor" href="#dependencies"></a>

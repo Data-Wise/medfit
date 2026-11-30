@@ -72,9 +72,9 @@ outcome, let \\a\\ be the treatment coefficient in the mediator model
 and \\b\\, \\c\\ and \\d\\ the mediator, treatment and product
 coefficients in the outcome model. At fixed covariate values, write
 \\m_0\\ for the expected mediator under control. Then CDE is \\c+d
-m^\*\\, INTref is \\d(m_0-m^\*)\\, INTmed is \\da\\, and PIE is \\ba\\.
-A causal interpretation requires the identification assumptions for the
-four-way decomposition (VanderWeele, 2014).
+m^\*\\, INTref is \\d(m_0-m^\*)\\, INTmed is \\d\\a\\, and PIE is
+\\b\\a\\. A causal interpretation requires the identification
+assumptions for the four-way decomposition (VanderWeele, 2014).
 
 ## Same result from the closed-form engine
 

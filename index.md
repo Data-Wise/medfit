@@ -148,11 +148,16 @@ use?](https://data-wise.github.io/medfit/articles/guide-intervals.html)
 
 ## More, when you need it
 
-**What’s new in 0.22.0**
+**What’s new in 0.22.1**
 
-- **0.22.0** expands the worked examples for model extraction and
-  treatment-by-mediator interactions. Native two-level fits retain the
-  existing variance rules.
+- **0.22.1** gives model links more touch space on phones and keeps the
+  status badges from shifting as they load.
+
+- **0.22.0** expands the worked examples for [model
+  extraction](https://data-wise.github.io/medfit/articles/extraction.html)
+  and [treatment-by-mediator
+  interactions](https://data-wise.github.io/medfit/articles/model-interaction.html).
+  Native two-level fits retain the existing variance rules.
 
 - **0.21.3 (2026-11-27, GitHub; submitted to CRAN 2026-11-27, awaiting
   the CRAN team’s review):** no change to what any function returns;

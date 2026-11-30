@@ -217,7 +217,7 @@ Upgrading, errors, engines, intervals and terms
   medfit](https://data-wise.github.io/medfit/articles/rmediation-comparison.md):
 
   Use this page when you are deciding whether you need RMediation’s
-  exact-product intervals or mbco() on top of a medfit fit.
+  exact-product intervals or its MBCO test for a medfit fit.
 
 ### The sem engine
 
