@@ -726,6 +726,13 @@ file; GitHub Issues are only linked from PRs. Agents' reports go to `_agents_wor
 - Any Suggests pkg used unconditionally must move to Imports, or be guarded with
   `requireNamespace()` in code **and** `skip_if_not_installed()` in tests. `\donttest` examples
   run under `--as-cran`; only genuinely-unrunnable code may keep `\dontrun{}`.
+- **A test that needs a non-C locale must prove the locale took effect, then skip if not** (learned
+  2026-11-30, #594/#595). `R CMD check` and testthat 3e force `LC_COLLATE=C`; on CRAN's macOS
+  x86_64 and oldrel builders `Sys.setlocale("LC_COLLATE", "en_US.UTF-8")` succeeds but `sort()` still
+  returns C order, and 0.21.3's planted-defect test failed there (3 flavors ERROR) after passing on the
+  maintainer's machine and on win-builder. Guard such a test with `skip_if(identical(sort(c("a", "B"),
+  method = "shell"), c("B", "a")), ...)` after setting the locale. No local run can catch this class; the
+  hosted CRAN flavors can. Library code stays on `sort(method = "radix")`.
 - **`.Rbuildignore` is independent of `.gitignore`** — a directory git-ignores (e.g. the
   `.remember/` session-memory scratch dir used across the mediationverse repos) still gets
   swept into the tarball by `R CMD build` unless it's *also* in `.Rbuildignore`. `git status`
