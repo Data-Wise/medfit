@@ -158,6 +158,12 @@ test_that("planted defect: sorting in the session locale instead of C turns the 
   old <- Sys.getlocale("LC_COLLATE")
   on.exit(Sys.setlocale("LC_COLLATE", old), add = TRUE)
   skip_if(identical(suppressWarnings(Sys.setlocale("LC_COLLATE", "en_US.UTF-8")), ""), "en_US locale not available")
+  # Some platforms (CRAN's macOS x86_64 and oldrel arm64 builds) accept the locale but still sort in C
+  # order, so the mutant cannot differ from the radix sort there: skip rather than fail.
+  skip_if(
+    identical(sort(c("a", "B"), method = "shell"), c("B", "a")),
+    "LC_COLLATE en_US.UTF-8 does not collate case-insensitively on this platform"
+  )
   expect_identical(.sem_product_name("a", "B"), "B:a") # radix ignores the locale
   expect_identical(bad("a", "B"), "a:B") # a locale-aware sort does not: the C-locale test would fail
 })
