@@ -13,7 +13,9 @@ execute:
   echo: true
 ---
 
-CRAN has medfit 0.3.2; this site documents the development version 0.22.1.9000.
+This site documents the development version 0.22.1.9000. CRAN now carries a later
+release than 0.3.2 (see the [CRAN page](https://cran.r-project.org/package=medfit)),
+but the changes below are listed relative to 0.3.2.
 This page lists what a 0.3.2 user needs to know before upgrading: numbers that
 change, calls that now stop with an error, and what is new. The full record is
 [NEWS](https://data-wise.github.io/medfit/news/index.html).

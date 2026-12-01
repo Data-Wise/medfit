@@ -42,7 +42,7 @@ on one number. B is valid if you want CRAN to stay on the 0.21 line. The steps b
 | R0 | D1 decided (A, 0.22.2); read CRAN's email if it has arrived (deadline, wording); note the S7 deadline 2026-12-11 | open |
 | R1 | Branch from `dev`; version 0.22.2, `Date`, NEWS entry ("test-only fix for CRAN macOS builders"), `.STATUS`, version-string grep across the repo | open |
 | R2 | Strict CRAN-mode check of the built tarball: `devtools::check(cran = TRUE, args = "--run-donttest", env_vars = c("_R_CHECK_DEPENDS_ONLY_" = "true", "_R_CHECK_SUGGESTS_ONLY_" = "true", "_R_CHECK_CRAN_INCOMING_" = "true", "_R_CHECK_CRAN_INCOMING_REMOTE_" = "true"))`; `NOT_CRAN` unset; record timings and counts | open |
-| R3 | Exercise the skip branch: run `test-sem-product-token.R` with `sort` mocked to C order after the locale is set, and confirm it skips; plant the old guard and confirm the mock makes it fail (oracle and planted defect) | open |
+| R3 | Exercise the skip branch: move the probe `sort(c("a", "B"), method = "shell")` into a small internal test helper (`.collation_is_c()`), because `sort` is a base function and `local_mocked_bindings` may refuse to mock it (untested); mock the helper to report C order and confirm `test-sem-product-token.R` skips; plant the old guard (no probe) and confirm the mocked run fails (oracle and planted defect) | open |
 | R4 | `scripts/check-local-full.sh` receipt for the release commit (a release needs a green receipt) | open |
 | R5 | `urlchecker::url_check()` and `spelling::spell_check_package()`; resync `cran-comments.md` from a fresh run (do not pre-write) | open |
 | R6 | Prep PR to `dev`, then release PR `dev` to `main` (A); land every CI fix on `dev` first; merge-commit for `dev` to `main` | open |

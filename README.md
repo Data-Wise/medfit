@@ -28,7 +28,7 @@ install.packages("medfit",
   repos = c("https://data-wise.r-universe.dev", "https://cloud.r-project.org"))
 ```
 
-Or from GitHub: `pak::pak("data-wise/medfit")`. CRAN's 0.3.2 is too old for the examples on this site ([what changed](https://data-wise.github.io/medfit/articles/guide-changes.html)).
+Or from GitHub: `pak::pak("data-wise/medfit")`. Releases up to 0.3.2 are too old for the examples on this site (CRAN now carries a later one) ([what changed](https://data-wise.github.io/medfit/articles/guide-changes.html)).
 
 ## Start here in 60 seconds
 
@@ -122,7 +122,7 @@ quick(result_boot)
 * **0.22.0** expands the worked examples for [model extraction](https://data-wise.github.io/medfit/articles/extraction.html) and [treatment-by-mediator interactions](https://data-wise.github.io/medfit/articles/model-interaction.html). Native two-level fits retain the existing variance rules.
 
 
-* **0.21.3 (2026-11-27, GitHub; submitted to CRAN 2026-11-27, awaiting the CRAN team's review):** no change to what any function returns; cuts the tests that run on CRAN by about half after CRAN's pretest measured the Windows check at 11 minutes against a 10-minute limit.
+* **0.21.3 (2026-11-27, GitHub; accepted by CRAN and published 2026-11-28):** no change to what any function returns; cuts the tests that run on CRAN by about half after CRAN's pretest measured the Windows check at 11 minutes against a 10-minute limit.
 
 * **0.21.2 (2026-11-26, GitHub only; CRAN's pretest failed it on Windows check time, so 0.21.3 replaced it):** no change to what any function returns; fixes the notes CRAN's incoming checks raised (Rd usage, check time) and the open S7 issue on 0.3.2, and moves the slowest tests and gates to the local full run.
 

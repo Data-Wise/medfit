@@ -18,7 +18,7 @@ execute:
 Use a factor, character or logical column as a covariate in syntax. Part of the
 [Models](models.html) collection, with the other [sem engine](model-sem.html)
 pages. This page needs medfit 0.11.0 or later
-(GitHub; CRAN has 0.3.2).
+(GitHub, or a CRAN release of 0.21 or later; not 0.3.2).
 
 | | |
 |---|---|

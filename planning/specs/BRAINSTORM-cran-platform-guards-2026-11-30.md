@@ -23,7 +23,7 @@ OpenBLAS runner gates). Locale had none until #595.
 | 1 | **Platform-assumption scan test.** A structural test in the smoke subset that finds tests calling `Sys.setlocale`, `local_collate` or `LC_COLLATE` and requires a marker comment (`# platform-guard: <how the effect is proven>`) in the same test; planted defect: a test without the marker turns it red | The next test that trusts a locale call | Small R test, runs in seconds | Only finds known patterns (locale); not BLAS or time zones |
 | 2 | **Pretest services as a fixed release step.** win-builder, mac-builder and any other CRAN-run service recorded in the release receipt with log links | Platform surprises on builders CRAN itself uses | Minutes of waiting, no CI budget | mac-builder may not offer the failing x86_64 flavors (confirm); a pass is not proof, 0.21.3 passed the pretest |
 | 3 | **Release-only hosted macOS job** on release PRs to `main` (macOS Intel or oldrel), like the gates | Real macOS behavior before the tag | Extra CI minutes on release PRs only | An Intel runner may no longer exist; hosted runners may not match CRAN's builders; treat as a signal, not proof |
-| 4 | **Env-scrubbed local run plus a quirk-mode helper.** `scripts/check-local-full.sh` runs once more under varied `LC_ALL`, and a test helper mocks `sort(method = "shell")` to C order so locale-dependent tests run in "CRAN macOS mode" on any machine | The exact failure shape, reproducibly, on the maintainer's machine | One helper plus one extra run | The mock reproduces the symptom, not the platform |
+| 4 | **Env-scrubbed local run plus a quirk-mode helper.** `scripts/check-local-full.sh` runs once more under varied `LC_ALL`, and the collation probe lives in a small helper (`.collation_is_c()`) that tests can mock to report C order (mocking base `sort` directly may not be allowed by `local_mocked_bindings`; untested), so locale-dependent tests run in "CRAN macOS mode" on any machine | The exact failure shape, reproducibly, on the maintainer's machine | One helper plus one extra run | The mock reproduces the symptom, not the platform |
 
 ## Suggested order
 
@@ -50,7 +50,7 @@ numeric difference on a CRAN builder before submission.
 
 - unit: scan test finds a planted unmarked `Sys.setlocale` test and passes the current two (`test-sem-product-token.R`,
   `test-sem-factor-expand.R`) once marked. TODO(author): delete if not contract-bearing.
-- unit: quirk-mode helper makes `sort(c("a", "B"), method = "shell")` return `c("B", "a")` and restores it afterward.
+- unit: mocking `.collation_is_c()` to TRUE makes the guarded test skip; restoring it makes the test run.
 - e2e/dogfood: run the full test directory in quirk mode and confirm `test-sem-product-token.R` skips, not fails.
 - N/A: integration, dependency (no cross-command data flow, no dependency change).
 
