@@ -1,3 +1,7 @@
+# medfit 0.22.2.9000
+
+Development version after 0.22.2.
+
 # medfit 0.22.2
 
 * No change to what any function returns: `R/`, `man/` and `NAMESPACE` are identical to 0.21.3 and 0.22.1.

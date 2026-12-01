@@ -116,7 +116,7 @@ quick(result_boot)
 ## More, when you need it
 
 <details>
-<summary><strong>What's new in 0.22.2</strong></summary>
+<summary><strong>What's new in 0.22.2.9000</strong></summary>
 
 * **0.22.2** fixes a test that failed on CRAN's macOS builders; no function changes.
 * **0.22.1** gives model links more touch space on phones and keeps the status badges from shifting as they load.
