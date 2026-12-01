@@ -4,7 +4,8 @@
 #   --offline              no network: skips the remote incoming checks and urlchecker
 #   --skip-suggests-only   skip the second check with _R_CHECK_DEPENDS_ONLY_/_R_CHECK_SUGGESTS_ONLY_
 #   --keep-going           run every phase even after one fails (default stops at a failed build)
-# Phases: build, cran (R CMD check --as-cran --run-donttest, NOT_CRAN unset), suggests-only, urls, spelling.
+# Phases: build, cran (R CMD check --as-cran --run-donttest, NOT_CRAN unset), suggests-only, locale-use (a
+# static scan), urls, spelling.
 # Writes only to a temporary run directory (logs and result.tsv; set ASSESS_RUN_DIR to choose it); the checkout
 # is never modified.
 # The one-line verdicts are OK, NOTE, WARNING, ERROR, FAIL, SKIP. Exit status: 0 = no WARNING, ERROR or FAIL
@@ -133,6 +134,27 @@ if [ -n "$tarball" ]; then
 else
   record cran SKIP 0 "no tarball"
   record suggests-only SKIP 0 "no tarball"
+fi
+
+# --- locale-use -------------------------------------------------------------------------------------------
+# testthat pins collation to C inside tests, so running a suite under other locales cannot expose a collation
+# assumption. What does fail on CRAN's builders is a test that changes the locale itself and then assumes the
+# platform honors it (the 0.21.3 macOS ERROR: Sys.setlocale("LC_COLLATE", "en_US.UTF-8") succeeded, sort() still
+# gave C order). So list every test that touches the locale; each needs a guard that skips where the locale
+# is accepted but not honored. NOTE, never a failure: a human decides whether a guard exists.
+t0=$(stamp)
+hits=''
+for d in "$root/tests"; do
+  [ -d "$d" ] || continue
+  hits=$(grep -rnE 'Sys\.setlocale|Sys\.setenv\([^)]*LC_|local_collate|with_collate|local_locale|with_locale|LC_(ALL|COLLATE|CTYPE)' "$d" \
+    --include='*.R' --include='*.r' 2>/dev/null | grep -v '^[^:]*:[0-9]*: *#' | sed "s|^$root/||" || true)
+done
+if [ -z "$hits" ]; then
+  record locale-use OK "$(( $(stamp) - t0 ))" "no test changes the locale"
+else
+  nfiles=$(printf '%s\n' "$hits" | cut -d: -f1 | sort -u | wc -l | tr -d ' ')
+  record locale-use NOTE "$(( $(stamp) - t0 ))" "$nfiles test file(s) change the locale; each needs a guard for platforms that accept it but do not honor it"
+  printf '%s\n' "$hits" | cut -d: -f1 | sort | uniq -c | awk '{printf "      - %s (%d line(s))\n", $2, $1}'
 fi
 
 # --- urls and spelling ------------------------------------------------------------------------------------

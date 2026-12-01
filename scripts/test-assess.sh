@@ -1,7 +1,7 @@
 #!/bin/sh
 # Exercise scripts/assess.sh on disposable git checkouts of a tiny package. Each planted defect must change the
 # result: a failing test fails the cran phase, an unguarded Suggests use fails only the suggests-only phase, and a
-# missing DESCRIPTION is a setup error.
+# missing DESCRIPTION is a setup error. A test that changes the locale is listed as a NOTE.
 set -eu
 
 scripts=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
@@ -134,7 +134,17 @@ require_text 'tree=dirty' "$tmp/dirty.out"
 after=$(cd "$tmp/dirty" && git status --porcelain)
 [ "$before" = "$after" ] || { echo "assess modified the checkout" >&2; exit 1; }
 
-# 5. Usage and setup errors exit 2.
+# 5. A test that changes the locale is listed (NOTE, still exit 0); a clean package reports OK.
+require_text 'locale-use +OK' "$tmp/clean.out"
+fixture "$tmp/locale"
+printf 'test_that("sets a locale", { old <- Sys.getlocale("LC_COLLATE"); Sys.setlocale("LC_COLLATE", "C"); Sys.setlocale("LC_COLLATE", old); succeed() })\n' >> "$tmp/locale/tests/testthat/test-one.R"
+status=0
+run_assess "$tmp/locale" "$tmp/locale.out" --offline --skip-suggests-only || status=$?
+[ "$status" -eq 0 ] || { echo "a locale-changing test should only be a NOTE, got exit $status" >&2; cat "$tmp/locale.out" >&2; exit 1; }
+require_text 'locale-use +NOTE' "$tmp/locale.out"
+require_text 'tests/testthat/test-one.R \(1 line' "$tmp/locale.out"
+
+# 6. Usage and setup errors exit 2.
 status=0
 run_assess "$tmp/clean" "$tmp/usage.out" --nonsense || status=$?
 [ "$status" -eq 2 ] || { echo "bad flag should exit 2, got $status" >&2; exit 1; }
