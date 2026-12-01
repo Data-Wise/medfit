@@ -23,7 +23,7 @@ row that describes you, read its first page, and stop there until it works.
 
 Releases up to 0.3.2 do not run the examples on this site: they lack
 `mediation_demo`, `fit_sem()` and most model classes. CRAN now carries a later
-release, so check which version you have. To track the development version
+release, so check which version you have. To track the newest changes
 instead, install from r-universe or GitHub (see [Install](../index.html#install)).
 
 ```r
