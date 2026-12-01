@@ -15,6 +15,8 @@ intentional.
 * local macOS (aarch64), R 4.6.2: `R CMD check --as-cran --run-donttest` on the 0.22.2 tarball, with `NOT_CRAN` unset,
   `_R_CHECK_LIMIT_CORES_=TRUE` and the CRAN-incoming variables, run twice: with the Suggests packages available, and with
   `_R_CHECK_DEPENDS_ONLY_=true` and `_R_CHECK_SUGGESTS_ONLY_=true`. Each whole check took about 1 minute.
+* win-builder (2026-12-01, the `v0.22.2` tarball): R 4.6.2 (release) and R-devel (r90926), each Status 1 NOTE (the one
+  below); install 17 to 18 s, check 183 to 188 s.
 * GitHub Actions: Ubuntu 24.04 (R release, devel, oldrel-1 and R release without the Suggests packages), macOS and
   Windows (R release). The heaviest tests and simulation gates run on the maintainer's machine rather than on hosted
   runners.
@@ -39,5 +41,9 @@ No change to the package's dependencies. Suggests packages are used conditionall
 
 ## Downstream dependencies
 
-None of the package code changed since 0.21.3, so the reverse-dependency results for that release apply. The reverse
-dependencies were not rerun for this release.
+One CRAN reverse dependency, RMediation (Suggests; `tools::package_dependencies(reverse = TRUE)` on 2026-12-01).
+None of the package code changed since 0.21.3, and the dependents were checked anyway: RMediation 1.11.3 (the version
+CRAN published on 2026-12-01) was checked with `R CMD check --as-cran`, `NOT_CRAN` unset, against medfit 0.21.3 and against
+0.22.2 in two private libraries. Both runs gave the same result: tests [ FAIL 0 | WARN 0 | SKIP 17 | PASS 2986 ] and the
+same warnings, which come from the setup (tarball built without vignettes; re-checking an already published version).
+Not run: `NOT_CRAN=true`, other platforms.
