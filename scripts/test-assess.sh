@@ -1,7 +1,8 @@
 #!/bin/sh
 # Exercise scripts/assess.sh on disposable git checkouts of a tiny package. Each planted defect must change the
 # result: a failing test fails the cran phase, an unguarded Suggests use fails only the suggests-only phase, and a
-# missing DESCRIPTION is a setup error. A test that changes the locale is listed as a NOTE.
+# missing DESCRIPTION is a setup error. A test that changes the locale is listed as a NOTE, and one that then asserts
+# a locale-aware result fails the locale-emul phase unless it skips where the locale is accepted but not honored.
 set -eu
 
 scripts=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
@@ -10,7 +11,7 @@ trap 'rm -rf "$tmp"' EXIT
 
 fixture() { # dir
   mkdir -p "$1/R" "$1/tests/testthat" "$1/scripts"
-  cp "$scripts/assess.sh" "$1/scripts/"
+  cp "$scripts/assess.sh" "$scripts/emulate-locale.R" "$1/scripts/"
   cat > "$1/DESCRIPTION" <<'DESCRIPTION'
 Package: assessfixture
 Title: Fixture for the Assess Script
@@ -66,7 +67,7 @@ run_assess() { # dir out args...
 }
 
 require_text() { # pattern file
-  if ! grep -Eq "$1" "$2"; then
+  if ! grep -Eq -e "$1" "$2"; then
     printf 'Expected %s in %s\n' "$1" "$2" >&2
     cat "$2" >&2
     exit 1
@@ -85,12 +86,13 @@ require_text 'suggests-only +(OK|NOTE)' "$tmp/clean.out"
 require_text 'urls +SKIP' "$tmp/clean.out"
 require_text 'tree=clean' "$tmp/clean.out"
 require_text 'PASS [0-9]+' "$tmp/clean.out"
+require_text 'locale-emul +OK' "$tmp/clean.out"
 
 # 2. A failing test fails the cran phase and the run.
 fixture "$tmp/badtest"
 printf 'test_that("one is two", expect_equal(one(), 2))\n' >> "$tmp/badtest/tests/testthat/test-one.R"
 status=0
-run_assess "$tmp/badtest" "$tmp/badtest.out" --offline --skip-suggests-only || status=$?
+run_assess "$tmp/badtest" "$tmp/badtest.out" --offline --skip-suggests-only --skip-emulation || status=$?
 [ "$status" -eq 1 ] || { echo "failing test should exit 1, got $status" >&2; cat "$tmp/badtest.out" >&2; exit 1; }
 require_text 'cran +ERROR' "$tmp/badtest.out"
 require_text 'FAIL 1' "$tmp/badtest.out"
@@ -120,7 +122,7 @@ numDeriv::grad(function(x) x, 1)
 RD
 (cd "$tmp/suggests" && git add -A && git -c user.name=fixture -c user.email=fixture@example.org commit -q -m "plant unguarded Suggests use")
 status=0
-run_assess "$tmp/suggests" "$tmp/suggests.out" --offline || status=$?
+run_assess "$tmp/suggests" "$tmp/suggests.out" --offline --skip-emulation || status=$?
 [ "$status" -eq 1 ] || { echo "unguarded Suggests should exit 1, got $status" >&2; cat "$tmp/suggests.out" >&2; exit 1; }
 require_text 'cran +(OK|NOTE)' "$tmp/suggests.out"
 require_text 'suggests-only +ERROR' "$tmp/suggests.out"
@@ -129,7 +131,7 @@ require_text 'suggests-only +ERROR' "$tmp/suggests.out"
 fixture "$tmp/dirty"
 printf '# extra\n' >> "$tmp/dirty/R/one.R"
 before=$(cd "$tmp/dirty" && git status --porcelain)
-run_assess "$tmp/dirty" "$tmp/dirty.out" --offline --skip-suggests-only || true
+run_assess "$tmp/dirty" "$tmp/dirty.out" --offline --skip-suggests-only --skip-emulation || true
 require_text 'tree=dirty' "$tmp/dirty.out"
 after=$(cd "$tmp/dirty" && git status --porcelain)
 [ "$before" = "$after" ] || { echo "assess modified the checkout" >&2; exit 1; }
@@ -139,17 +141,52 @@ require_text 'locale-use +OK' "$tmp/clean.out"
 fixture "$tmp/locale"
 printf 'test_that("sets a locale", { old <- Sys.getlocale("LC_COLLATE"); Sys.setlocale("LC_COLLATE", "C"); Sys.setlocale("LC_COLLATE", old); succeed() })\n' >> "$tmp/locale/tests/testthat/test-one.R"
 status=0
-run_assess "$tmp/locale" "$tmp/locale.out" --offline --skip-suggests-only || status=$?
+run_assess "$tmp/locale" "$tmp/locale.out" --offline --skip-suggests-only --skip-emulation || status=$?
 [ "$status" -eq 0 ] || { echo "a locale-changing test should only be a NOTE, got exit $status" >&2; cat "$tmp/locale.out" >&2; exit 1; }
 require_text 'locale-use +NOTE' "$tmp/locale.out"
 require_text 'tests/testthat/test-one.R \(1 line' "$tmp/locale.out"
 
-# 6. Usage and setup errors exit 2.
+# 6. A test that sets LC_COLLATE and then asserts a locale-aware sort fails locale-emul (Sys.setlocale() accepts the
+# locale without changing it, as on CRAN's macOS builders), and the failing test is named. Skipping where the sort
+# is still in C order makes it pass. --skip-emulation skips the phase.
+fixture "$tmp/emulfail"
+cat >> "$tmp/emulfail/tests/testthat/test-one.R" <<'R'
+test_that("locale-aware sort", {
+  Sys.setlocale("LC_COLLATE", "en_US.UTF-8")
+  expect_identical(sort(c("a", "B"), method = "shell"), c("a", "B"))
+})
+R
+status=0
+run_assess "$tmp/emulfail" "$tmp/emulfail.out" --offline --skip-suggests-only || status=$?
+[ "$status" -eq 1 ] || { echo "an unguarded locale assumption should exit 1, got $status" >&2; cat "$tmp/emulfail.out" >&2; exit 1; }
+require_text 'locale-emul +ERROR' "$tmp/emulfail.out"
+require_text 'test-one\.R: locale-aware sort' "$tmp/emulfail.out"
+require_text 'FAIL 1 \| SKIP 0' "$tmp/emulfail.out"
+
+fixture "$tmp/emulskip"
+cat >> "$tmp/emulskip/tests/testthat/test-one.R" <<'R'
+test_that("locale-aware sort", {
+  Sys.setlocale("LC_COLLATE", "en_US.UTF-8")
+  skip_if(identical(sort(c("a", "B"), method = "shell"), c("B", "a")), "locale accepted but not honored")
+  expect_identical(sort(c("a", "B"), method = "shell"), c("a", "B"))
+})
+R
+status=0
+run_assess "$tmp/emulskip" "$tmp/emulskip.out" --offline --skip-suggests-only || status=$?
+[ "$status" -eq 0 ] || { echo "a guarded locale assumption should pass, got $status" >&2; cat "$tmp/emulskip.out" >&2; exit 1; }
+require_text 'locale-emul +OK' "$tmp/emulskip.out"
+require_text 'SKIP 1' "$tmp/emulskip.out"
+
+status=0
+run_assess "$tmp/emulfail" "$tmp/emulfail2.out" --offline --skip-suggests-only --skip-emulation || status=$?
+require_text 'locale-emul +SKIP' "$tmp/emulfail2.out"
+
+# 7. Usage and setup errors exit 2.
 status=0
 run_assess "$tmp/clean" "$tmp/usage.out" --nonsense || status=$?
 [ "$status" -eq 2 ] || { echo "bad flag should exit 2, got $status" >&2; exit 1; }
 mkdir -p "$tmp/empty/scripts"
-cp "$scripts/assess.sh" "$tmp/empty/scripts/"
+cp "$scripts/assess.sh" "$scripts/emulate-locale.R" "$tmp/empty/scripts/"
 status=0
 run_assess "$tmp/empty" "$tmp/empty.out" --offline || status=$?
 [ "$status" -eq 2 ] || { echo "missing DESCRIPTION should exit 2, got $status" >&2; cat "$tmp/empty.out" >&2; exit 1; }

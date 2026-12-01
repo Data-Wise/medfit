@@ -1,11 +1,13 @@
 #!/bin/sh
 # Build the package from this checkout and assess the tarball the way CRAN would, in one command.
-# Usage: scripts/assess.sh [--offline] [--skip-suggests-only] [--keep-going]
+# Usage: scripts/assess.sh [--offline] [--skip-suggests-only] [--skip-emulation] [--keep-going]
 #   --offline              no network: skips the remote incoming checks and urlchecker
 #   --skip-suggests-only   skip the second check with _R_CHECK_DEPENDS_ONLY_/_R_CHECK_SUGGESTS_ONLY_
+#   --skip-emulation       skip the locale-emul phase (installs the tarball and reruns its tests, so it takes minutes)
 #   --keep-going           run every phase even after one fails (default stops at a failed build)
 # Phases: build, cran (R CMD check --as-cran --run-donttest, NOT_CRAN unset), suggests-only, locale-use (a
-# static scan), urls, spelling.
+# static scan), locale-emul (the tarball's tests with Sys.setlocale() accepting a locale without changing it, as
+# on CRAN's macOS builders; scripts/emulate-locale.R), urls, spelling.
 # Writes only to a temporary run directory (logs and result.tsv; set ASSESS_RUN_DIR to choose it); the checkout
 # is never modified.
 # The one-line verdicts are OK, NOTE, WARNING, ERROR, FAIL, SKIP. Exit status: 0 = no WARNING, ERROR or FAIL
@@ -15,16 +17,19 @@ set -u
 
 offline=no
 suggests_only=yes
+emulation=yes
 keep_going=no
 for arg in "$@"; do
   case "$arg" in
     --offline) offline=yes ;;
     --skip-suggests-only) suggests_only=no ;;
+    --skip-emulation) emulation=no ;;
     --keep-going) keep_going=yes ;;
-    *) echo "Usage: $0 [--offline] [--skip-suggests-only] [--keep-going]" >&2; exit 2 ;;
+    *) echo "Usage: $0 [--offline] [--skip-suggests-only] [--skip-emulation] [--keep-going]" >&2; exit 2 ;;
   esac
 done
 
+here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd -P) || exit 2
 root=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
 root=$(CDPATH='' cd -- "$root" && pwd -P) || exit 2
 [ -f "$root/DESCRIPTION" ] || { echo "assess: no DESCRIPTION in $root" >&2; exit 2; }
@@ -155,6 +160,48 @@ else
   nfiles=$(printf '%s\n' "$hits" | cut -d: -f1 | sort -u | wc -l | tr -d ' ')
   record locale-use NOTE "$(( $(stamp) - t0 ))" "$nfiles test file(s) change the locale; each needs a guard for platforms that accept it but do not honor it"
   printf '%s\n' "$hits" | cut -d: -f1 | sort | uniq -c | awk '{printf "      - %s (%d line(s))\n", $2, $1}'
+fi
+
+# --- locale-emul ------------------------------------------------------------------------------------------
+# Install the tarball and run its tests as CRAN's macOS builders see the locale: collation C, and Sys.setlocale()
+# accepts a locale without changing it (scripts/emulate-locale.R). That reproduces the 0.21.3 failure, a test that
+# sets LC_COLLATE and then asserts a locale-aware sort. The ctype stays UTF-8 (a plain LC_ALL=C makes unrelated
+# README reading tests fail, and CRAN's farm uses UTF-8 locales). It emulates only "accepted but not honored".
+emul="$here/emulate-locale.R"
+if [ "$emulation" = no ]; then
+  record locale-emul SKIP 0 "--skip-emulation"
+elif [ -z "$tarball" ]; then
+  record locale-emul SKIP 0 "no tarball"
+elif [ ! -f "$emul" ]; then
+  record locale-emul ERROR 0 "scripts/emulate-locale.R not found next to assess.sh"
+else
+  t0=$(stamp)
+  edir="$run/locale-emul"
+  mkdir -p "$edir/lib"
+  tar -xzf "$tarball" -C "$edir" "$pkg/tests" >> "$LOG" 2>&1 || true
+  if [ ! -d "$edir/$pkg/tests/testthat" ]; then
+    record locale-emul SKIP 0 "no tests/testthat in the tarball"
+  elif ! R CMD INSTALL --no-docs --library="$edir/lib" "$tarball" >> "$LOG" 2>&1; then
+    record locale-emul ERROR "$(( $(stamp) - t0 ))" "R CMD INSTALL of the tarball failed, see $LOG"
+  else
+    utf8=en_US.UTF-8
+    if command -v locale > /dev/null 2>&1 && ! locale -a 2> /dev/null | grep -qi '^en_US\.utf-\{0,1\}8$'; then
+      utf8=C.UTF-8
+    fi
+    env -u NOT_CRAN -u LC_ALL -u LANG LC_COLLATE=C LC_CTYPE="$utf8" _R_CHECK_LIMIT_CORES_=TRUE R_LIBS="$edir/lib" \
+      Rscript "$emul" "$pkg" "$edir/$pkg/tests" > "$edir/emulate.out" 2>&1
+    cat "$edir/emulate.out" >> "$LOG"
+    summary=$(grep -E '^FAIL [0-9]+ \| SKIP [0-9]+ \| PASS [0-9]+' "$edir/emulate.out" | tail -1)
+    secs=$(( $(stamp) - t0 ))
+    if [ -z "$summary" ]; then
+      record locale-emul ERROR "$secs" "the emulated run did not finish, see $LOG"
+    elif printf '%s\n' "$summary" | grep -q '^FAIL 0 '; then
+      record locale-emul OK "$secs" "$summary (collation C, Sys.setlocale accepted but ignored)"
+    else
+      record locale-emul ERROR "$secs" "$summary (collation C, Sys.setlocale accepted but ignored)"
+      grep -E '^  FAILED ' "$edir/emulate.out" | sed 's/^  FAILED /      - /'
+    fi
+  fi
 fi
 
 # --- urls and spelling ------------------------------------------------------------------------------------
