@@ -14,7 +14,7 @@ execute:
 ---
 
 ::: {.callout-note}
-This site documents medfit 0.22.2. Releases up to 0.3.2 lack
+This site documents medfit 0.22.2.9000. Releases up to 0.3.2 lack
 `mediation_demo` and the native, joint and cluster functions, so check
 `packageVersion("medfit")` (0.21 or later has them). The current CRAN release is
 on the [CRAN page](https://cran.r-project.org/package=medfit); for the
