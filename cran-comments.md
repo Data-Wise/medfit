@@ -1,47 +1,43 @@
 ## Release notes
 
-This is medfit 0.21.3. The previous CRAN release is 0.3.2; versions 0.4.0 to 0.21.2 were released on GitHub only and
-were not submitted to CRAN. 0.21.3 is the next submission since 0.3.2, so it carries all of
-that development, and the version jump is intentional. Two earlier uploads did not pass: 0.21.1.9000 (a development
-version, sent by mistake and withdrawn by email on 2026-11-26) and 0.21.2 (archived by the pretest on 2026-11-27).
+This is medfit 0.22.2, a test-only fix. It follows 0.21.3, which CRAN accepted on 2026-11-28; the gap is about 4 days.
+The reason for the quick update: the CRAN check results for 0.21.3 show `tests` ERROR on r-release-macos-x86_64,
+r-oldrel-macos-arm64 and r-oldrel-macos-x86_64. One planted-defect test (`test-sem-product-token.R`, line 162) assumed
+that setting `LC_COLLATE` to `en_US.UTF-8` makes `sort()` locale-aware; on those macOS builders the locale is accepted
+but `sort()` still returns C order (`"B:a"` instead of `"a:B"`). The package code was correct. The test now probes the
+collation and skips where it is C order. `R/`, `man/` and `NAMESPACE` are identical to 0.21.3, so no function changes.
 
-Changes since 0.21.2, answering its pretest: the Windows check took 11 minutes against the 10-minute limit, 452 s of it
-in the tests. 33 more test files now call `skip_on_cran()`, which halves the test time under CRAN's settings (105 s to
-53 s locally). The 0.21.2 pretest had no other new issue. This release also removes the `ERROR:from:upgrade:S7` issue open
-on 0.3.2.
+The previous CRAN release before 0.21.3 was 0.3.2; 0.21.3 carried all development since, so the version jump to it was
+intentional.
 
 ## Test environments
 
-* local macOS (aarch64), R 4.6.2: `R CMD check --as-cran --run-donttest` on the 0.21.3 tarball, with `NOT_CRAN` unset,
-  `_R_CHECK_LIMIT_CORES_=TRUE` and the CRAN-incoming variables. Result: 1 NOTE (the version jump). The tests take 43 s
-  (142 s for the whole check). The 0.21.2 tarball took 87 s for its tests on the same machine and 452 s on the Windows
-  pretest.
+* local macOS (aarch64), R 4.6.2: `R CMD check --as-cran --run-donttest` on the 0.22.2 tarball, with `NOT_CRAN` unset,
+  `_R_CHECK_LIMIT_CORES_=TRUE` and the CRAN-incoming variables, run twice: with the Suggests packages available, and with
+  `_R_CHECK_DEPENDS_ONLY_=true` and `_R_CHECK_SUGGESTS_ONLY_=true`. Each whole check took about 1 minute.
 * GitHub Actions: Ubuntu 24.04 (R release, devel, oldrel-1 and R release without the Suggests packages), macOS and
-  Windows (R release). The heaviest tests and simulation gates run on the maintainer's machine (a full local run, green
-  for the release commit) rather than on hosted runners.
+  Windows (R release). The heaviest tests and simulation gates run on the maintainer's machine rather than on hosted
+  runners.
 
 ## R CMD check results
 
 0 errors | 0 warnings | 1 note
 
-* checking CRAN incoming feasibility ... NOTE: "Version jumps in minor (submitted: 0.21.3, existing: 0.3.2)". Expected,
-  for the reason given under "Release notes".
+* checking CRAN incoming feasibility ... NOTE: "Days since last update: 3". Expected: this release fixes a test that
+  fails on CRAN's own macOS builders, as described above.
 
 ## Tests
 
-The slowest test files (maximum-likelihood oracle comparisons for the FIML, two-level and four-way routines, and the
-simulation gates) call `skip_on_cran()`, so the check stays short. They run in full in the GitHub Actions jobs and the
-maintainer's full local run, and whenever `NOT_CRAN=true`. The tests that remain on CRAN give 5,023 passing expectations
-with no failures and no warnings.
+Under CRAN's settings the suite gives 1,801 passing expectations with the Suggests packages available and 1,396 without
+them, no failures and no warnings; the tests take about 8 seconds. This is fewer than the 0.21.3 count because since
+then 49 heavy test files (the local-only tier) run only on the maintainer's machine and in `NOT_CRAN=true` runs.
 
 ## Dependencies
 
-Since 0.3.2 the package imports nloptr, rlang and lifecycle in addition to the earlier imports; all are on CRAN.
-Suggests packages are used conditionally (`requireNamespace()` in code and `skip_if_not_installed()` in tests); the
-`_R_CHECK_DEPENDS_ONLY_` pass above confirms the package checks without them.
+No change to the package's dependencies. Suggests packages are used conditionally (`requireNamespace()` in code and
+`skip_if_not_installed()` in tests); the `_R_CHECK_DEPENDS_ONLY_` pass above confirms the package checks without them.
 
 ## Downstream dependencies
 
-RMediation lists medfit in Suggests; its test suite was run against medfit 0.21.0 (same package code) with no new
-failure (587 tests pass). probmed imports medfit; its suite was run against the same build and shows the same single
-failure with the previous release as with this one.
+None of the package code changed since 0.21.3, so the reverse-dependency results for that release apply. The reverse
+dependencies were not rerun for this release.

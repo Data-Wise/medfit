@@ -160,12 +160,23 @@ test_that("planted defect: sorting in the session locale instead of C turns the 
   skip_if(identical(suppressWarnings(Sys.setlocale("LC_COLLATE", "en_US.UTF-8")), ""), "en_US locale not available")
   # Some platforms (CRAN's macOS x86_64 and oldrel arm64 builds) accept the locale but still sort in C
   # order, so the mutant cannot differ from the radix sort there: skip rather than fail.
-  skip_if(
-    identical(sort(c("a", "B"), method = "shell"), c("B", "a")),
-    "LC_COLLATE en_US.UTF-8 does not collate case-insensitively on this platform"
-  )
+  skip_if(collation_is_c(), "LC_COLLATE en_US.UTF-8 does not collate case-insensitively on this platform")
   expect_identical(.sem_product_name("a", "B"), "B:a") # radix ignores the locale
   expect_identical(bad("a", "B"), "a:B") # a locale-aware sort does not: the C-locale test would fail
+})
+
+test_that("the collation guard fires on a C-order platform and stays quiet on a locale-aware one", {
+  # Stand-ins for `sort()` under each collation, so the CRAN macOS case runs on every platform.
+  c_order <- function(x, method) sort(x, method = "radix")
+  locale_aware <- function(x, method) x[order(tolower(x), x)]
+  expect_true(collation_is_c(c_order))
+  expect_false(collation_is_c(locale_aware))
+  # Oracle: on a C-order platform the mutant (locale sort) equals the radix sort, so the old unguarded assertion
+  # `bad("a", "B") == "a:B"` is false there. Without the guard the test fails; with it the test skips.
+  expect_identical(paste(c_order(c("a", "B"), "shell"), collapse = ":"), "B:a")
+  # Planted defect: a guard that never fires (the 0.21.3 failure) is caught by the C-order stand-in.
+  never_skips <- function(sorter) FALSE
+  expect_false(identical(never_skips(c_order), collation_is_c(c_order)))
 })
 
 test_that("planted defect: dropping the product branch of the tokenizer turns `x:m` into an error", {

@@ -1,6 +1,8 @@
-# medfit 0.22.1.9000
+# medfit 0.22.2
 
-Development version after 0.22.1.
+* No change to what any function returns: `R/`, `man/` and `NAMESPACE` are identical to 0.21.3 and 0.22.1.
+* Test-only fix for CRAN's macOS builders. The planted-defect locale test in `test-sem-product-token.R` failed on three macOS flavors, where `Sys.setlocale("LC_COLLATE", "en_US.UTF-8")` succeeds but `sort()` still returns C order, so it now skips there (#594, #595). The collation probe is a helper, `collation_is_c()`, with its own test.
+
 
 # medfit 0.22.1
 
