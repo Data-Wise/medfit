@@ -1,0 +1,167 @@
+#!/bin/sh
+# Build the package from this checkout and assess the tarball the way CRAN would, in one command.
+# Usage: scripts/assess.sh [--offline] [--skip-suggests-only] [--keep-going]
+#   --offline              no network: skips the remote incoming checks and urlchecker
+#   --skip-suggests-only   skip the second check with _R_CHECK_DEPENDS_ONLY_/_R_CHECK_SUGGESTS_ONLY_
+#   --keep-going           run every phase even after one fails (default stops at a failed build)
+# Phases: build, cran (R CMD check --as-cran --run-donttest, NOT_CRAN unset), suggests-only, urls, spelling.
+# Writes only to a temporary run directory (logs and result.tsv; set ASSESS_RUN_DIR to choose it); the checkout
+# is never modified.
+# The one-line verdicts are OK, NOTE, WARNING, ERROR, FAIL, SKIP. Exit status: 0 = no WARNING, ERROR or FAIL
+# (NOTEs are listed, since CRAN reads them), 1 = any WARNING, ERROR or FAIL, 2 = setup or usage error.
+# From R: source("scripts/assess.R"); assess().
+set -u
+
+offline=no
+suggests_only=yes
+keep_going=no
+for arg in "$@"; do
+  case "$arg" in
+    --offline) offline=yes ;;
+    --skip-suggests-only) suggests_only=no ;;
+    --keep-going) keep_going=yes ;;
+    *) echo "Usage: $0 [--offline] [--skip-suggests-only] [--keep-going]" >&2; exit 2 ;;
+  esac
+done
+
+root=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
+root=$(CDPATH='' cd -- "$root" && pwd -P) || exit 2
+[ -f "$root/DESCRIPTION" ] || { echo "assess: no DESCRIPTION in $root" >&2; exit 2; }
+pkg=$(sed -n 's/^Package: *//p' "$root/DESCRIPTION")
+version=$(sed -n 's/^Version: *//p' "$root/DESCRIPTION")
+[ -n "$pkg" ] && [ -n "$version" ] || { echo "assess: Package or Version missing in DESCRIPTION" >&2; exit 2; }
+
+tmp=$(CDPATH='' cd -- "${TMPDIR:-/tmp}" && pwd) || exit 2
+if [ -n "${ASSESS_RUN_DIR:-}" ]; then
+  run=$ASSESS_RUN_DIR
+  mkdir -p "$run" || exit 2
+else
+  run=$(mktemp -d "${tmp%/}/${pkg}-assess.XXXXXX") || exit 2
+fi
+LOG="$run/run.log"
+RESULT="$run/result.tsv"
+: > "$LOG"
+printf 'phase\tverdict\tseconds\tdetail\n' > "$RESULT"
+
+branch=$(git -C "$root" branch --show-current 2>/dev/null || true)
+commit=$(git -C "$root" rev-parse --short HEAD 2>/dev/null || echo unknown)
+dirty=clean
+if [ -n "$(git -C "$root" status --porcelain 2>/dev/null)" ]; then dirty=dirty; fi
+echo "assess: $pkg $version  branch=${branch:-detached} commit=$commit tree=$dirty"
+echo "assess: run dir $run"
+echo "assess: R $(R --version | sed -n '1s/^R version \([0-9.]*\).*/\1/p')"
+
+worst=0   # 0 ok, 1 failed
+record() { # phase verdict seconds detail
+  printf '%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" >> "$RESULT"
+  printf '  %-15s %-8s %5ss  %s\n' "$1" "$2" "$3" "$4"
+  case "$2" in WARNING | ERROR | FAIL) worst=1 ;; esac
+}
+
+stamp() { date +%s; }
+
+# Summarize one R CMD check output directory: verdict, counts, test line, the NOTE headings.
+summarize_check() { # phase outdir t0
+  phase=$1
+  dir=$2
+  t0=$3
+  secs=$(( $(stamp) - t0 ))
+  clog="$dir/$pkg.Rcheck/00check.log"
+  if [ ! -f "$clog" ]; then
+    record "$phase" ERROR "$secs" "no 00check.log (check did not finish)"
+    return
+  fi
+  status=$(sed -n 's/^Status: *//p' "$clog" | tail -1)
+  [ -n "$status" ] || status="no Status line"
+  case "$status" in
+    OK) verdict=OK ;;
+    *ERROR*) verdict=ERROR ;;
+    *WARNING*) verdict=WARNING ;;
+    *NOTE*) verdict=NOTE ;;
+    *) verdict=ERROR ;;
+  esac
+  tests=''
+  for f in "$dir/$pkg.Rcheck/tests/testthat.Rout" "$dir/$pkg.Rcheck/tests/testthat.Rout.fail"; do
+    [ -f "$f" ] && tests=$(grep -E '^\[ FAIL [0-9]+' "$f" | tail -1) && break
+  done
+  record "$phase" "$verdict" "$secs" "${status}${tests:+; $tests}"
+  grep -E '^\* checking .*\.\.\. (NOTE|WARNING|ERROR)' "$clog" | sed 's/^\* checking /      - /' || true
+  # The text under each NOTE or WARNING is what CRAN reads; print up to three lines after each heading.
+  awk '/^\* checking .*\.\.\. (NOTE|WARNING)/ {n = 3; next} n > 0 && !/^\*/ && NF {print "        " $0; n--; next} /^\*/ {n = 0}' "$clog" || true
+}
+
+# --- build ------------------------------------------------------------------------------------------------
+t0=$(stamp)
+work="$run/work"
+mkdir -p "$work"
+( cd "$work" && R CMD build --no-manual --no-build-vignettes "$root" ) >> "$LOG" 2>&1
+tarball=$(ls "$work"/"${pkg}"_*.tar.gz 2>/dev/null | head -1)
+if [ -z "$tarball" ]; then
+  record build ERROR "$(( $(stamp) - t0 ))" "R CMD build failed, see $LOG"
+  if [ "$keep_going" = no ]; then
+    echo "assess: FAIL (build)"
+    echo "assess: results $RESULT"
+    exit 1
+  fi
+else
+  size=$(wc -c < "$tarball" | tr -d ' ')
+  record build OK "$(( $(stamp) - t0 ))" "$(basename "$tarball") ${size} bytes"
+fi
+
+# --- cran -------------------------------------------------------------------------------------------------
+if [ -n "$tarball" ]; then
+  t0=$(stamp)
+  mkdir -p "$run/cran"
+  if [ "$offline" = yes ]; then remote=false; else remote=true; fi
+  env -u NOT_CRAN \
+    _R_CHECK_CRAN_INCOMING_=true _R_CHECK_CRAN_INCOMING_REMOTE_=$remote _R_CHECK_LIMIT_CORES_=TRUE \
+    R CMD check --as-cran --run-donttest --no-manual --output="$run/cran" "$tarball" >> "$LOG" 2>&1
+  summarize_check cran "$run/cran" "$t0"
+
+  # --- suggests-only ---------------------------------------------------------------------------------------
+  if [ "$suggests_only" = yes ]; then
+    t0=$(stamp)
+    mkdir -p "$run/suggests"
+    env -u NOT_CRAN \
+      _R_CHECK_CRAN_INCOMING_=true _R_CHECK_CRAN_INCOMING_REMOTE_=$remote _R_CHECK_LIMIT_CORES_=TRUE \
+      _R_CHECK_DEPENDS_ONLY_=true _R_CHECK_SUGGESTS_ONLY_=true \
+      R CMD check --as-cran --run-donttest --no-manual --output="$run/suggests" "$tarball" >> "$LOG" 2>&1
+    summarize_check suggests-only "$run/suggests" "$t0"
+  else
+    record suggests-only SKIP 0 "--skip-suggests-only"
+  fi
+else
+  record cran SKIP 0 "no tarball"
+  record suggests-only SKIP 0 "no tarball"
+fi
+
+# --- urls and spelling ------------------------------------------------------------------------------------
+have_pkg() { Rscript -e 'quit(status = !requireNamespace(commandArgs(TRUE)[1L], quietly = TRUE))' "$1" >/dev/null 2>&1; }
+
+if [ "$offline" = yes ]; then
+  record urls SKIP 0 "--offline"
+elif have_pkg urlchecker; then
+  t0=$(stamp)
+  out=$(cd "$root" && Rscript -e 'r <- urlchecker::url_check(); if (nrow(r)) { print(r); quit(status = 1) }' 2>&1)
+  if [ $? -eq 0 ]; then record urls OK "$(( $(stamp) - t0 ))" "all URLs correct"; else
+    printf '%s\n' "$out" >> "$LOG"
+    record urls FAIL "$(( $(stamp) - t0 ))" "urlchecker found problems, see $LOG"
+  fi
+else
+  record urls SKIP 0 "urlchecker is not installed"
+fi
+
+if have_pkg spelling; then
+  t0=$(stamp)
+  out=$(cd "$root" && Rscript -e 'r <- spelling::spell_check_package(); if (nrow(r)) { print(r); quit(status = 1) }' 2>&1)
+  if [ $? -eq 0 ]; then record spelling OK "$(( $(stamp) - t0 ))" "no spelling errors"; else
+    printf '%s\n' "$out" >> "$LOG"
+    record spelling FAIL "$(( $(stamp) - t0 ))" "spelling found problems, see $LOG"
+  fi
+else
+  record spelling SKIP 0 "spelling is not installed"
+fi
+
+if [ "$worst" -eq 0 ]; then echo "assess: PASS (no WARNING, ERROR or FAIL)"; else echo "assess: FAIL"; fi
+echo "assess: results $RESULT"
+exit "$worst"

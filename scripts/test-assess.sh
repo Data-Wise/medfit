@@ -1,0 +1,147 @@
+#!/bin/sh
+# Exercise scripts/assess.sh on disposable git checkouts of a tiny package. Each planted defect must change the
+# result: a failing test fails the cran phase, an unguarded Suggests use fails only the suggests-only phase, and a
+# missing DESCRIPTION is a setup error.
+set -eu
+
+scripts=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+fixture() { # dir
+  mkdir -p "$1/R" "$1/tests/testthat" "$1/scripts"
+  cp "$scripts/assess.sh" "$1/scripts/"
+  cat > "$1/DESCRIPTION" <<'DESCRIPTION'
+Package: assessfixture
+Title: Fixture for the Assess Script
+Version: 0.0.1
+Authors@R: person("Assess", "Fixture", role = c("aut", "cre"), email = "assess@example.org")
+Description: A tiny package that the assess script test builds and checks.
+License: GPL-3
+Suggests: testthat, numDeriv
+Config/testthat/edition: 3
+DESCRIPTION
+  printf 'export(one)\n' > "$1/NAMESPACE"
+  printf '#'"'"' One\n#'"'"' @return 1\n#'"'"' @export\none <- function() 1\n' > "$1/R/one.R"
+  printf 'library(testthat)\nlibrary(assessfixture)\ntest_check("assessfixture")\n' > "$1/tests/testthat.R"
+  cat > "$1/tests/testthat/test-one.R" <<'R'
+test_that("one is one", expect_equal(one(), 1))
+R
+  mkdir -p "$1/man"
+  cat > "$1/man/one.Rd" <<'RD'
+\name{one}
+\alias{one}
+\title{One}
+\usage{
+one()
+}
+\value{
+The number one.
+}
+\description{
+Returns one.
+}
+\examples{
+one()
+}
+RD
+  printf '^scripts$\n' > "$1/.Rbuildignore"
+  (
+    cd "$1"
+    git init -q
+    git add -A
+    git -c user.name=fixture -c user.email=fixture@example.org commit -q -m fixture
+  )
+}
+
+run_assess() { # dir out args...
+  dir=$1
+  out=$2
+  shift 2
+  set +e
+  (cd "$dir" && TMPDIR="$tmp" sh scripts/assess.sh "$@") > "$out" 2>&1
+  status=$?
+  set -e
+  return "$status"
+}
+
+require_text() { # pattern file
+  if ! grep -Eq "$1" "$2"; then
+    printf 'Expected %s in %s\n' "$1" "$2" >&2
+    cat "$2" >&2
+    exit 1
+  fi
+}
+
+# 1. A clean package passes, and the table names every phase.
+fixture "$tmp/clean"
+status=0
+run_assess "$tmp/clean" "$tmp/clean.out" --offline || status=$?
+[ "$status" -eq 0 ] || { echo "clean fixture should pass, got exit $status" >&2; cat "$tmp/clean.out" >&2; exit 1; }
+require_text 'assess: PASS' "$tmp/clean.out"
+require_text 'build +OK' "$tmp/clean.out"
+require_text 'cran +(OK|NOTE)' "$tmp/clean.out"
+require_text 'suggests-only +(OK|NOTE)' "$tmp/clean.out"
+require_text 'urls +SKIP' "$tmp/clean.out"
+require_text 'tree=clean' "$tmp/clean.out"
+require_text 'PASS [0-9]+' "$tmp/clean.out"
+
+# 2. A failing test fails the cran phase and the run.
+fixture "$tmp/badtest"
+printf 'test_that("one is two", expect_equal(one(), 2))\n' >> "$tmp/badtest/tests/testthat/test-one.R"
+status=0
+run_assess "$tmp/badtest" "$tmp/badtest.out" --offline --skip-suggests-only || status=$?
+[ "$status" -eq 1 ] || { echo "failing test should exit 1, got $status" >&2; cat "$tmp/badtest.out" >&2; exit 1; }
+require_text 'cran +ERROR' "$tmp/badtest.out"
+require_text 'FAIL 1' "$tmp/badtest.out"
+require_text 'suggests-only +SKIP' "$tmp/badtest.out"
+require_text 'assess: FAIL' "$tmp/badtest.out"
+
+# 3. A Suggests package used without a guard passes the cran phase and fails only the suggests-only phase.
+fixture "$tmp/suggests"
+# (testthat turns a missing Suggests package in a test into a SKIP, so the planted use is in an example.)
+cat > "$tmp/suggests/man/one.Rd" <<'RD'
+\name{one}
+\alias{one}
+\title{One}
+\usage{
+one()
+}
+\value{
+The number one.
+}
+\description{
+Returns one.
+}
+\examples{
+one()
+numDeriv::grad(function(x) x, 1)
+}
+RD
+(cd "$tmp/suggests" && git add -A && git -c user.name=fixture -c user.email=fixture@example.org commit -q -m "plant unguarded Suggests use")
+status=0
+run_assess "$tmp/suggests" "$tmp/suggests.out" --offline || status=$?
+[ "$status" -eq 1 ] || { echo "unguarded Suggests should exit 1, got $status" >&2; cat "$tmp/suggests.out" >&2; exit 1; }
+require_text 'cran +(OK|NOTE)' "$tmp/suggests.out"
+require_text 'suggests-only +ERROR' "$tmp/suggests.out"
+
+# 4. An uncommitted change is reported, and the checkout is not modified by the run.
+fixture "$tmp/dirty"
+printf '# extra\n' >> "$tmp/dirty/R/one.R"
+before=$(cd "$tmp/dirty" && git status --porcelain)
+run_assess "$tmp/dirty" "$tmp/dirty.out" --offline --skip-suggests-only || true
+require_text 'tree=dirty' "$tmp/dirty.out"
+after=$(cd "$tmp/dirty" && git status --porcelain)
+[ "$before" = "$after" ] || { echo "assess modified the checkout" >&2; exit 1; }
+
+# 5. Usage and setup errors exit 2.
+status=0
+run_assess "$tmp/clean" "$tmp/usage.out" --nonsense || status=$?
+[ "$status" -eq 2 ] || { echo "bad flag should exit 2, got $status" >&2; exit 1; }
+mkdir -p "$tmp/empty/scripts"
+cp "$scripts/assess.sh" "$tmp/empty/scripts/"
+status=0
+run_assess "$tmp/empty" "$tmp/empty.out" --offline || status=$?
+[ "$status" -eq 2 ] || { echo "missing DESCRIPTION should exit 2, got $status" >&2; cat "$tmp/empty.out" >&2; exit 1; }
+
+echo "test-assess: all cases passed"
