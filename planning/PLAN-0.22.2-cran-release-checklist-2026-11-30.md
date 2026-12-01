@@ -64,3 +64,23 @@ on one number. B is valid if you want CRAN to stay on the 0.21 line. The steps b
   and `test-sem-factor-expand.R`); the second asserts invariance and cannot fail on a C-order platform.
 - Check time on CRAN's macOS x86_64 machines (see findings).
 - Never submit from `dev`, and never `git add -A` after a failing local test run (see `CLAUDE.md`, CRAN check practice).
+
+## Next after 0.22.2 (from the roadmap; NOT in this release)
+
+Decided 2026-11-30 (grill G3 and "add from roadmap"): 0.22.2 ships the #595 fix and version metadata only. Any item below
+adds R code, so each needs the full admission checklist (independent oracle, reliability cell, planted defect, metamorphic
+invariance, fault injection, registration, OpenBLAS platform run) and none can finish before the 2026-12-11 S7 deadline
+without risking a repeat of the 0.21.3 macOS failure. Sources: `planning/medfit-roadmap.md` (Current board) and
+`planning/PLAN-lavaan-parity-0.21.0-2026-11-24.md`.
+
+| Item | Source | State |
+|---|---|---|
+| P3 two-level extensions: `weights` and additional constraints | lavaan-parity plan, section P3 | deferred on 2026-11-29 |
+| Scaled fit indices, modification indices, T0 to T5 | lavaan-parity plan, "Later" | postponed to a later plan |
+| P4 | lavaan-parity plan | unauthorized placeholder |
+| Two-level `compare_lr()` | roadmap board (IG3 D6) | deferred |
+| Serial two-level mediators (IG5s) | roadmap board | decision only, no work |
+| S4b | roadmap board; lavaan-parity plan | the native between-level variance default was retained after the S4b evaluation (0.22.0); status of any remaining S4b work to confirm |
+| FIML admission | roadmap board | unresolved |
+| IG4 and IG6 | roadmap board | NO-GO |
+| Process: guard against platform-only CRAN test failures | grill and brainstorm of 2026-11-30 | brainstorm in progress |
