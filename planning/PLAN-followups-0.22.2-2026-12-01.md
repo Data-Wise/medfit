@@ -8,15 +8,28 @@ win-builder (devel and release); the CRAN upload is the maintainer's. This file 
 
 | # | Issue | Evidence (2026-12-01) | Plan | Owner | When |
 |---|---|---|---|---|---|
-| 1 | win-builder result for 0.22.2 | Uploaded devel and release from the extracted `v0.22.2` tree (measured: no upload error). Result for R 4.6.2 release arrived (read, win-builder log): Status 1 NOTE, only 'Days since last update: 3'; install 18 s, check 183 s, tests 36 s. The R-devel result had not arrived. | Release is clean. Look for the R-devel "win-builder" mail. 0 errors and 0 warnings on devel too: proceed. A Windows problem: fix on `dev`, release 0.22.3, do not re-tag 0.22.2. | Claude | Today |
+| 1 | win-builder result for 0.22.2 | Uploaded devel and release from the extracted `v0.22.2` tree (measured: no upload error). Result for R 4.6.2 release arrived (read, win-builder log): Status 1 NOTE, only 'Days since last update: 3'; install 18 s, check 183 s, tests 36 s. The R-devel result had not arrived. | Done: R-devel (r90926) also gave Status 1 NOTE, the same cadence NOTE (read, mail 2026-12-01 21:11 UTC; install 17 s, check 188 s). Both Windows results are clean. A later Windows problem: fix on `dev`, release 0.22.3, do not re-tag 0.22.2. | Claude | Done |
 | 2 | macOS test ERROR on 3 flavors | Still `ERROR` on 0.21.3 (read: CRAN check page). Fix is in 0.22.2 but unproven until CRAN rechecks. | Maintainer uploads from the detached `v0.22.2` tag; read `Version:` in the confirmation email first. | Maintainer | CRAN's email, or 2026-12-08 |
 | 3 | S7 "upgrade" issue (deadline 2026-12-11) | CRAN is rechecking: Debian clang moved from 0.3.2 ERROR to 0.21.3 OK today. Windows (3 flavors) and Linux patched/release still show 0.3.2 (read). | Check the page daily. If rows still show 0.3.2 on 2026-12-09, email CRAN the evidence (0.21.3 accepted 2026-11-28). | Claude checks, maintainer emails | Daily |
 | 4 | macOS x86_64 check time | 757 to 814 s total on 0.21.3 (read). 0.22.x runs far fewer tests under CRAN's settings (measured: about 8 s locally). | Read the x86_64 timings after 0.22.2 is checked; act only if CRAN complains. | Claude | After acceptance |
-| 5 | Locale-fragile tests | `scripts/assess.sh` lists tests that change the locale: 2 files, both reviewed (measured). | Run `scripts/assess.sh` before each CRAN submission. | Claude | Each submission |
-| 6 | Reverse dependencies for 0.22.2 | Not rerun. `R/`, `man/` and `NAMESPACE` are identical to 0.21.3 (measured: empty `git diff`). | Optional: run RMediation's and probmed's suites against the tag in a scratch library. | Optional | Before 2026-12-08 |
+| 5 | Locale-fragile tests | Done. #601 (`test-locale-guard.R`) fails a test file that changes the locale without `collation_is_c()` or a listed exemption. #602 adds the `locale-emul` phase to `scripts/assess.sh`: it ran the `v0.21.3` tree and gave ERROR naming `test-sem-product-token.R` (`FAIL 1`, the CRAN failure), and gave OK on the current tree (measured). | Run `scripts/assess.sh` before each CRAN submission. | Claude | Each submission |
+| 6 | Reverse dependencies for 0.22.2 | Done (measured, R 4.6.2 macOS arm64, `NOT_CRAN` unset): RMediation 1.11.3 and probmed 0.4.2 (local `dev` source) give identical status and test counts (FAIL 0; PASS 2986 and 850) under medfit 0.21.3 and 0.22.2. CRAN lists only RMediation as a reverse dependency; probmed is not on CRAN. A win-builder mail shows a probmed 0.5.0 build that this check did not use. | None for CRAN. `cran-comments.md` carries the RMediation result. | Claude | Done |
+| 10 | macbuilder for 0.22.2 | `check_mac_release()` uploaded 2026-12-01 from the `v0.22.2` tree; no result mail yet (read: Gmail 2026-12-01 evening). It covers arm64 only, so it supports the fix but cannot prove it for Intel. | Look for the mail daily; add the result to `cran-comments.md` before the upload. If none by 2026-12-05, resubmit once. | Claude | Daily |
+| 11 | Positive control on Intel macOS | Open: run rhub `macos` (Intel) on `v0.21.3` to see whether it reproduces CRAN's failure. Without it the fix is shown only by local emulation (measured) and an Intel rhub pass on 0.22.2. | Run on the maintainer's go-ahead. | Claude | Optional |
 | 7 | Branch clutter | 79 refs not merged into `dev` (measured). | See the audit below. | Claude and maintainer | This week |
-| 8 | Notes and memory | `.STATUS` lacked the win-builder upload, the assess tool and the findings below. | Done in this PR. | Claude | Now |
+| 8 | Notes and memory | `.STATUS` lacked the win-builder upload, the assess tool and the findings below. | Done (#600, and this PR for the evening results). | Claude | Done |
 | 9 | Pending docs work | K2 reader sessions; rforge version-drift bug (outside this repo). | Unchanged; not blocking CRAN. | Maintainer | Later |
+
+## Decisions and state (2026-12-01 evening)
+
+- **S7 rows: parked.** CRAN is rechecking on its own schedule (Debian clang already moved to 0.21.3 OK). Email CRAN only
+  if the 0.3.2 rows still show on 2026-12-09, with the evidence that 0.21.3 was accepted on 2026-11-28. Deadline 2026-12-11.
+- **Upload gate: 2026-12-08** (or CRAN's email, whichever is first). The maintainer uploads `v0.22.2` from the detached tag
+  and reads `Version:` in the confirmation email. CRAN policy asks for 48 hours before a correction, and the check page was
+  updated on 2026-12-01 (read), so the gate is met.
+- **CRAN page, 2026-12-01 23:57 CET (read):** `r-release-macos-arm64` is OK on 0.21.3; `r-release-macos-x86_64`,
+  `r-oldrel-macos-x86_64` and `r-oldrel-macos-arm64` still ERROR on the same test; five Windows/Linux flavors still show
+  0.3.2. RMediation 1.11.3 reached CRAN on 2026-12-01.
 
 ## Findings worth keeping
 
