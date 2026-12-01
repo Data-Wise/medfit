@@ -2,10 +2,13 @@
 
 > **Note**
 >
-> This site documents medfit 0.22.1. CRAN has 0.3.2, which lacks
-> `mediation_demo` and the native, joint and cluster functions; install
-> from GitHub or r-universe (see the [home
-> page](https://data-wise.github.io/medfit/#install)).
+> This site documents medfit 0.22.2. Releases up to 0.3.2 lack
+> `mediation_demo` and the native, joint and cluster functions, so check
+> `packageVersion("medfit")` (0.21 or later has them). The current CRAN
+> release is on the [CRAN
+> page](https://cran.r-project.org/package=medfit); for the newest
+> changes these pages track, install from GitHub or r-universe (see the
+> [home page](https://data-wise.github.io/medfit/#install)).
 
 > **At a glance**
 >

@@ -1,9 +1,11 @@
 # What changed since CRAN 0.3.2
 
-CRAN has medfit 0.3.2; this site documents medfit 0.22.1. This page
-lists what a 0.3.2 user needs to know before upgrading: numbers that
-change, calls that now stop with an error, and what is new. The full
-record is [NEWS](https://data-wise.github.io/medfit/news/index.html).
+This site documents medfit 0.22.2. CRAN now carries a later release than
+0.3.2 (see the [CRAN page](https://cran.r-project.org/package=medfit)),
+but the changes below are listed relative to 0.3.2. This page lists what
+a 0.3.2 user needs to know before upgrading: numbers that change, calls
+that now stop with an error, and what is new. The full record is
+[NEWS](https://data-wise.github.io/medfit/news/index.html).
 
 > **At a glance**
 >
@@ -123,6 +125,7 @@ path (0.5.0).
 | 0.21.1 | no change to the package code: the longest test files are skipped on CRAN, the test warnings are gone and the cookbook gains recipe 25 (MLR). |
 | 0.21.2 | no change to what any function returns: fixes the Rd usage note and the check time CRAN reported, and the open S7 issue on 0.3.2; the slowest tests and gates run in the local full run. |
 | 0.21.3 | no change to what any function returns: cuts the tests that run on CRAN by about half, after CRAN’s pretest measured the Windows check at 11 minutes against a 10-minute limit. |
+| 0.22.2 | A test-only fix for CRAN’s macOS builders; no function changes. |
 | 0.22.1 | The mobile homepage gives model links more touch space and reserves room for status badges as they load. |
 | 0.22.0 | In a native two-level fit, a zero between-mediator residual variance can leave the total slope identified while several direct and indirect effects fit equally well. The native variance rules stay the same. When a product includes a variable modeled as a regression outcome, the global chi-square still returns `NA` ([product terms](https://data-wise.github.io/medfit/articles/model-sem.html#product-terms)). The [extraction](https://data-wise.github.io/medfit/articles/extraction.md) and [interaction](https://data-wise.github.io/medfit/articles/model-interaction.md) articles give worked examples. |
 

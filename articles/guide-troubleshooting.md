@@ -14,17 +14,18 @@ package and checked by a test, so the wording matches what you see.
 
 > **First, check your version**
 >
-> Examples on this site need the GitHub or r-universe build of medfit,
-> not CRAN’s. If `mediation_demo` or
+> Examples on this site need medfit 0.21 or later, not the old 0.3.2. If
+> `mediation_demo` or
 > [`fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.md)
-> is “not found”, you have CRAN’s 0.3.2. See [What changed since CRAN
+> is “not found”, run `packageVersion("medfit")`: you may have 0.3.2.
+> See [What changed since CRAN
 > 0.3.2](https://data-wise.github.io/medfit/articles/guide-changes.md).
 
 ## Most common errors
 
 | You see | Likely cause | Go to |
 |----|----|----|
-| `object 'mediation_demo' not found` or `could not find function "fit_sem"` (R’s own messages) | you have CRAN’s 0.3.2, which lacks them | [First, check your version](#first-check-your-version) |
+| `object 'mediation_demo' not found` or `could not find function "fit_sem"` (R’s own messages) | you have an old release such as 0.3.2, which lacks them | [First, check your version](#first-check-your-version) |
 | `Treatment variable 'treatment' must be in formula_m` | the treatment (or the mediator, in `formula_y`) is missing from a formula | [Fitting with `fit_mediation()` and `med()`](#fitting-with-fit_mediation-and-med) |
 | `no start converged` | the sem engine’s solver found no solution that passes its checks; the tail of the message says why | [The sem engine](#native-engine) |
 | `The between level is not identified, so only the within-level paths are returned` (a warning) | the ICC of the treatment or of a mediator is below 0.01, so the between effects are `NA` | [Two-level mediation](#two-level-mediation) |

@@ -13,13 +13,13 @@ until it works.
 
 ## Before anything else: install the GitHub version
 
-CRAN has medfit 0.3.2. It does not run the examples on this site: it
-lacks `mediation_demo`,
+Releases up to 0.3.2 do not run the examples on this site: they lack
+`mediation_demo`,
 [`fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.md)
-and most model classes. Install the current version from r-universe or
-GitHub (see
-[Install](https://data-wise.github.io/medfit/index.html#install)), then
-check it:
+and most model classes. CRAN now carries a later release, so check which
+version you have. To track the newest changes instead, install from
+r-universe or GitHub (see
+[Install](https://data-wise.github.io/medfit/index.html#install)).
 
 ``` r
 packageVersion("medfit")  # should be 0.21 or later

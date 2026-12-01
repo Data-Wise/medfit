@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.22.1</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.22.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -138,9 +138,14 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Changelog</h1>
-      <small>Source: <a href="https://github.com/data-wise/medfit/blob/v0.22.1/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
+      <small>Source: <a href="https://github.com/data-wise/medfit/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.22.2" id="medfit-0222">medfit 0.22.2<a class="anchor" aria-label="anchor" href="#medfit-0222"></a></h2>
+<ul><li>No change to what any function returns: <code>R/</code>, <code>man/</code> and <code>NAMESPACE</code> are identical to 0.21.3 and 0.22.1.</li>
+<li>Test-only fix for CRAN’s macOS builders. The planted-defect locale test in <code>test-sem-product-token.R</code> failed on three macOS flavors, where <code>Sys.setlocale("LC_COLLATE", "en_US.UTF-8")</code> succeeds but <code><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort()</a></code> still returns C order, so it now skips there (<a href="https://github.com/data-wise/medfit/issues/594" class="external-link">#594</a>, <a href="https://github.com/data-wise/medfit/issues/595" class="external-link">#595</a>). The collation probe is a helper, <code>collation_is_c()</code>, with its own test.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.22.1" id="medfit-0221">medfit 0.22.1<a class="anchor" aria-label="anchor" href="#medfit-0221"></a></h2>
 <ul><li>The mobile homepage gives model links more touch space and reserves room for status badges as they load.</li>

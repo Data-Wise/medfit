@@ -7,7 +7,8 @@ Use a factor, character or logical column as a covariate in syntax. Part
 of the [Models](https://data-wise.github.io/medfit/articles/models.md)
 collection, with the other [sem
 engine](https://data-wise.github.io/medfit/articles/model-sem.md) pages.
-This page needs medfit 0.11.0 or later (GitHub; CRAN has 0.3.2).
+This page needs medfit 0.11.0 or later (GitHub, or a CRAN release of
+0.21 or later; not 0.3.2).
 
 |  |  |
 |----|----|

@@ -1,5 +1,18 @@
 # Changelog
 
+## medfit 0.22.2
+
+- No change to what any function returns: `R/`, `man/` and `NAMESPACE`
+  are identical to 0.21.3 and 0.22.1.
+- Test-only fix for CRAN’s macOS builders. The planted-defect locale
+  test in `test-sem-product-token.R` failed on three macOS flavors,
+  where `Sys.setlocale("LC_COLLATE", "en_US.UTF-8")` succeeds but
+  [`sort()`](https://rdrr.io/r/base/sort.html) still returns C order, so
+  it now skips there
+  ([\#594](https://github.com/data-wise/medfit/issues/594),
+  [\#595](https://github.com/data-wise/medfit/issues/595)). The
+  collation probe is a helper, `collation_is_c()`, with its own test.
+
 ## medfit 0.22.1
 
 - The mobile homepage gives model links more touch space and reserves
