@@ -52,8 +52,10 @@ them, no failures and no warnings; the tests take about 8 seconds. This is fewer
 then 49 heavy test files (the local-only tier) run only on the maintainer's machine and in `NOT_CRAN=true` runs.
 
 The full local suite (`NOT_CRAN=true`, all 249 test files, the installed package, S7 1.0.0, R 4.6.2) gave 2,779 tests and
-23,395 expectations with 0 failures, 0 errors, 5 skipped and 1 warning (measured on 2026-12-01; the warning comes from a
-local-only test, which does not run under CRAN's settings).
+23,395 expectations with 0 failures, 0 errors, 5 skipped and 1 warning (measured on 2026-12-01). The warning is a file-open
+warning in `test-restore-docs.R` ("the help pages describe the unresolved result"): that test reads the installed help
+pages, and the scratch library used for this run could not supply them. The file is outside the CRAN-mode test subset, so
+it does not run under CRAN's settings.
 
 ## Dependencies
 
