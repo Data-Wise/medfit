@@ -56,6 +56,43 @@ The full suite runs the semopy fixture through `uv` when available. If the
 default uv cache is outside the writable area, set `UV_CACHE_DIR` to a
 writable directory before running the suite.
 
+### Assessing under another R or library
+
+`scripts/assess.sh` calls bare `R` and `Rscript`, so it uses the first ones on
+`PATH`. To assess under another R, such as one installed with rig
+(`rig add oldrel`; rig's user mode puts R under
+`~/.local/share/rig/r/<version>/bin`), put that directory first. `R_HOME` need
+not be set. The third line of output, `assess: R <version>`, names the R in
+use; confirm it before reading the verdicts.
+
+```bash
+PATH=$HOME/.local/share/rig/r/4.5.3/bin:$PATH sh scripts/assess.sh
+```
+
+Packages in a library outside the default one go in `R_LIBS`. Every phase
+sees it, including `locale-emul`, which puts its own library first and keeps
+yours after it. With `_R_CHECK_DEPENDS_ONLY_` set (`suggests-only`), the check
+hides every package that DESCRIPTION does not declare.
+
+```bash
+PATH=$HOME/.local/share/rig/r/4.5.3/bin:$PATH R_LIBS=$HOME/r45lib \
+  sh scripts/assess.sh --offline --skip-suggests-only
+```
+
+From R, `assess()` runs the same script through `system2()`, so it uses the
+`PATH` and `R_LIBS` of that R session and does not set either.
+
+Phases not named in the table row: `build` (`R CMD build` of the checkout,
+without the manual or vignettes; a failed build stops the run unless
+`--keep-going`) and `urls` (urlchecker, `SKIP` with `--offline`). Two
+environment variables control where the logs go: `ASSESS_RUN_DIR` names the run
+directory (created if missing); without it, `TMPDIR` (default `/tmp`) holds a
+new `medfit-assess.XXXXXX` directory.
+
+```bash
+ASSESS_RUN_DIR=$HOME/assess-run sh scripts/assess.sh --offline
+```
+
 ## Coverage scope
 
 Hosted coverage runs on pulls targeting `main` and pushes to `main`, including
