@@ -145,8 +145,11 @@ fi
 # testthat pins collation to C inside tests, so running a suite under other locales cannot expose a collation
 # assumption. What does fail on CRAN's builders is a test that changes the locale itself and then assumes the
 # platform honors it (the 0.21.3 macOS ERROR: Sys.setlocale("LC_COLLATE", "en_US.UTF-8") succeeded, sort() still
-# gave C order). So list every test that touches the locale; each needs a guard that skips where the locale
-# is accepted but not honored. NOTE, never a failure: a human decides whether a guard exists.
+# gave C order). So list every test that touches the locale and label each file: guarded (a non-comment line
+# contains collation_is_c(), the helper that skips where the locale is accepted but not honored), exempt (named in the
+# locale_guard_exempt table of tests/testthat/test-locale-guard.R, which says why it needs no guard), or
+# unguarded. OK when every such file is guarded or exempt; otherwise NOTE naming the unguarded files only. NOTE,
+# never a failure: a human decides whether a guard is really right.
 t0=$(stamp)
 hits=''
 for d in "$root/tests"; do
@@ -157,9 +160,36 @@ done
 if [ -z "$hits" ]; then
   record locale-use OK "$(( $(stamp) - t0 ))" "no test changes the locale"
 else
-  nfiles=$(printf '%s\n' "$hits" | cut -d: -f1 | sort -u | wc -l | tr -d ' ')
-  record locale-use NOTE "$(( $(stamp) - t0 ))" "$nfiles test file(s) change the locale; each needs a guard for platforms that accept it but do not honor it"
-  printf '%s\n' "$hits" | cut -d: -f1 | sort | uniq -c | awk '{printf "      - %s (%d line(s))\n", $2, $1}'
+  exempt_names=''
+  if [ -f "$root/tests/testthat/test-locale-guard.R" ]; then
+    exempt_names=$(sed -n '/^locale_guard_exempt/,/^)/p' "$root/tests/testthat/test-locale-guard.R" \
+      | grep -o '"test-[^"]*\.R"' | tr -d '"' || true)
+  fi
+  files=$(printf '%s\n' "$hits" | cut -d: -f1 | sort -u)
+  nfiles=0
+  nguarded=0
+  nexempt=0
+  unguarded=''
+  for f in $files; do
+    nfiles=$((nfiles + 1))
+    if grep -v '^ *#' "$root/$f" | grep -qF 'collation_is_c('; then
+      nguarded=$((nguarded + 1))
+    elif [ -n "$exempt_names" ] && printf '%s\n' "$exempt_names" | grep -qxF "$(basename "$f")"; then
+      nexempt=$((nexempt + 1))
+    else
+      unguarded="$unguarded$f
+"
+    fi
+  done
+  if [ -z "$unguarded" ]; then
+    record locale-use OK "$(( $(stamp) - t0 ))" "$nfiles test file(s) change the locale: $nguarded guarded, $nexempt exempt"
+  else
+    nunguarded=$((nfiles - nguarded - nexempt))
+    record locale-use NOTE "$(( $(stamp) - t0 ))" "$nunguarded of $nfiles test file(s) change the locale without a guard ($nguarded guarded, $nexempt exempt); each needs a guard for platforms that accept it but do not honor it"
+    printf '%s' "$unguarded" | while IFS= read -r f; do
+      printf '      - %s (%d line(s))\n' "$f" "$(printf '%s\n' "$hits" | cut -d: -f1 | grep -cxF "$f")"
+    done
+  fi
 fi
 
 # --- locale-emul ------------------------------------------------------------------------------------------
