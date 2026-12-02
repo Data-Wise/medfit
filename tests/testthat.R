@@ -17,7 +17,7 @@ smoke <- paste0(
   "^(classes|validators|extract-(lm|glm|lavaan|serial|parallel|interaction)|fit-(glm|sem)|",
   "sem-(parse|model|ml|optim|constraints|se|fit|methods|anova)|bootstrap|effect-se|methods-|native-identities|",
   "mediation-demo|gate-coverage|local-only|ci-workflows|adr-front-matter|api-freeze|dependents-contract|",
-  "docs-release|refcard-coverage)"
+  "docs-release|refcard-coverage|locale-guard)"
 )
 filter <- Sys.getenv("MEDFIT_TEST_FILTER", "")
 hosted <- !identical(Sys.getenv("NOT_CRAN"), "true") || nzchar(Sys.getenv("CI"))

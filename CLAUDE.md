@@ -372,7 +372,7 @@ troubleshooting and two-level docs guards, which stay on CI; a gate of 70 s or m
 tests 775 s to 149 s (42 of 244 files local), CRAN-mode tests 53 s to 34 s, `gates (rest)` 1,132 s to 411 s. Plans and
 lists: `planning/PLAN-local-only-tier-2026-11-26.md`, `planning/PLAN-ci-speed-2026-11-27.md`.
 
-**Hosted smoke subset (decided 2026-11-27, #575).** Every hosted run and CRAN run executes only the 47 files that
+**Hosted smoke subset (decided 2026-11-27, #575).** Every hosted run and CRAN run executes only the 49 files that
 `tests/testthat.R` selects with its `smoke` regex (classes, extraction, fitting, the optimizer core, bootstrap, effect
 SEs, and the structural guards): about 9 s on the maintainer's machine, down from 140 s. The full suite runs only
 locally (`scripts/check-local-full.sh`, whose receipt gates a release). `MEDFIT_TEST_FILTER=all` forces the full suite in
