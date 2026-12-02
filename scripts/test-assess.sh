@@ -146,6 +146,43 @@ run_assess "$tmp/locale" "$tmp/locale.out" --offline --skip-suggests-only --skip
 require_text 'locale-use +NOTE' "$tmp/locale.out"
 require_text 'tests/testthat/test-one.R \(1 line' "$tmp/locale.out"
 
+# 5b. A test file that uses collation_is_c() is labeled guarded, and the phase is OK.
+fixture "$tmp/lguard"
+cat >> "$tmp/lguard/tests/testthat/test-one.R" <<'R'
+collation_is_c <- function() identical(sort(c("a", "B"), method = "shell"), c("B", "a"))
+test_that("guarded locale", {
+  skip_if(collation_is_c(), "locale accepted but not honored")
+  Sys.setlocale("LC_COLLATE", "en_US.UTF-8")
+  succeed()
+})
+R
+status=0
+run_assess "$tmp/lguard" "$tmp/lguard.out" --offline --skip-suggests-only --skip-emulation || status=$?
+[ "$status" -eq 0 ] || { echo "a guarded locale test should exit 0, got $status" >&2; cat "$tmp/lguard.out" >&2; exit 1; }
+require_text 'locale-use +OK .*1 guarded, 0 exempt' "$tmp/lguard.out"
+
+# 5c. A file named in locale_guard_exempt (tests/testthat/test-locale-guard.R) is labeled exempt without a guard.
+fixture "$tmp/lexempt"
+printf 'test_that("sets a locale", { Sys.setlocale("LC_COLLATE", "C"); succeed() })\n' >> "$tmp/lexempt/tests/testthat/test-one.R"
+printf 'locale_guard_exempt <- c("test-one.R" = "reason")\n' > "$tmp/lexempt/tests/testthat/test-locale-guard.R"
+status=0
+run_assess "$tmp/lexempt" "$tmp/lexempt.out" --offline --skip-suggests-only --skip-emulation || status=$?
+[ "$status" -eq 0 ] || { echo "an exempt locale test should exit 0, got $status" >&2; cat "$tmp/lexempt.out" >&2; exit 1; }
+require_text 'locale-use +OK .*0 guarded, 1 exempt' "$tmp/lexempt.out"
+
+# 5d. One guarded and one unguarded file: NOTE, and only the unguarded file is named.
+fixture "$tmp/lmixed"
+printf 'collation_is_c <- function() FALSE\ntest_that("guarded", { skip_if(collation_is_c()); Sys.setlocale("LC_COLLATE", "C"); succeed() })\n' >> "$tmp/lmixed/tests/testthat/test-one.R"
+printf '# TODO use collation_is_c() here (a comment is not a guard)\ntest_that("bare", { Sys.setlocale("LC_COLLATE", "C"); succeed() })\n' > "$tmp/lmixed/tests/testthat/test-two.R"
+status=0
+run_assess "$tmp/lmixed" "$tmp/lmixed.out" --offline --skip-suggests-only --skip-emulation || status=$?
+[ "$status" -eq 0 ] || { echo "a mixed locale case should only be a NOTE, got exit $status" >&2; cat "$tmp/lmixed.out" >&2; exit 1; }
+require_text 'locale-use +NOTE .*1 of 2' "$tmp/lmixed.out"
+require_text 'tests/testthat/test-two\.R \(1 line' "$tmp/lmixed.out"
+if grep -q 'test-one\.R (' "$tmp/lmixed.out"; then
+  echo "the guarded file must not be listed" >&2; cat "$tmp/lmixed.out" >&2; exit 1
+fi
+
 # 6. A test that sets LC_COLLATE and then asserts a locale-aware sort fails locale-emul (Sys.setlocale() accepts the
 # locale without changing it, as on CRAN's macOS builders), and the failing test is named. Skipping where the sort
 # is still in C order makes it pass. --skip-emulation skips the phase.
