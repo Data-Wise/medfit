@@ -21,12 +21,14 @@ locale_guard_exempt <- c(
 
 # Files (named character vector name -> text) that change the locale but neither use collation_is_c() nor are exempt.
 unguarded_locale_files <- function(texts, exempt = locale_guard_exempt) {
-  has_change <- vapply(texts, function(t) {
+  # Comment lines count for neither side: a comment that mentions Sys.setlocale() is not a change, and a comment that
+  # mentions collation_is_c() is not a guard.
+  code_lines <- function(t) {
     lines <- strsplit(t, "\n", fixed = TRUE)[[1L]]
-    lines <- lines[!grepl("^[[:space:]]*#", lines)]
-    any(grepl(locale_change_pattern, lines))
-  }, logical(1))
-  guarded <- vapply(texts, function(t) grepl("collation_is_c(", t, fixed = TRUE), logical(1))
+    lines[!grepl("^[[:space:]]*#", lines)]
+  }
+  has_change <- vapply(texts, function(t) any(grepl(locale_change_pattern, code_lines(t))), logical(1))
+  guarded <- vapply(texts, function(t) any(grepl("collation_is_c(", code_lines(t), fixed = TRUE)), logical(1))
   setdiff(names(texts)[has_change & !guarded], names(exempt))
 }
 
@@ -61,12 +63,17 @@ test_that("planted defects: the guard rule flags an unguarded locale change and 
   env_style <- c("test-d.R" = 'Sys.setenv(LC_ALL = "de_DE.UTF-8")')
   local_style <- c("test-e.R" = 'withr::local_collate("C")')
   plain <- c("test-f.R" = "expect_equal(1, 1)")
+  # a comment that mentions the guard is not a guard
+  comment_guard <- c(
+    "test-g.R" = '# skip_if(collation_is_c()) would belong here\nSys.setlocale("LC_COLLATE", "en_US.UTF-8")'
+  )
   expect_identical(unguarded_locale_files(unguarded, exempt = character()), "test-a.R")
   expect_identical(unguarded_locale_files(guarded, exempt = character()), character())
   expect_identical(unguarded_locale_files(commented, exempt = character()), character())
   expect_identical(unguarded_locale_files(env_style, exempt = character()), "test-d.R")
   expect_identical(unguarded_locale_files(local_style, exempt = character()), "test-e.R")
   expect_identical(unguarded_locale_files(plain, exempt = character()), character())
+  expect_identical(unguarded_locale_files(comment_guard, exempt = character()), "test-g.R")
   # exempt files are not flagged
   expect_identical(unguarded_locale_files(unguarded, exempt = c("test-a.R" = "reason")), character())
   # the rule would have caught the 0.21.3 test: the old shape (a locale change, no collation_is_c()) is flagged
