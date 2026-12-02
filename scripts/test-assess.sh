@@ -181,6 +181,32 @@ status=0
 run_assess "$tmp/emulfail" "$tmp/emulfail2.out" --offline --skip-suggests-only --skip-emulation || status=$?
 require_text 'locale-emul +SKIP' "$tmp/emulfail2.out"
 
+# 6b. A dependency that lives only in the caller's R_LIBS must still be found by the locale-emul phase, which puts its
+# own library first. Planted defect: the phase replaced R_LIBS instead of prefixing it, so the emulated run could not
+# load the package and ended with "did not finish" (found running assess.sh under an R from rig with a scratch library).
+mkdir -p "$tmp/deplib" "$tmp/depsrc/assessdepstub/R"
+printf 'Package: assessdepstub\nTitle: Stub\nVersion: 0.0.1\nAuthors@R: person("Assess", "Fixture", role = c("aut", "cre"), email = "assess@example.org")\nDescription: A stub dependency.\nLicense: GPL-3\n' > "$tmp/depsrc/assessdepstub/DESCRIPTION"
+printf 'export(stub)\n' > "$tmp/depsrc/assessdepstub/NAMESPACE"
+printf 'stub <- function() 1\n' > "$tmp/depsrc/assessdepstub/R/stub.R"
+R CMD INSTALL --no-docs --library="$tmp/deplib" "$tmp/depsrc/assessdepstub" > "$tmp/depinstall.out" 2>&1 || { cat "$tmp/depinstall.out" >&2; exit 1; }
+fixture "$tmp/rlibs"
+# R CMD check shows tests only the declared dependencies, so the stub is declared in Suggests.
+sed 's/^Suggests: testthat, numDeriv$/Suggests: testthat, numDeriv, assessdepstub/' "$tmp/rlibs/DESCRIPTION" > "$tmp/rlibs/DESCRIPTION.new"
+mv "$tmp/rlibs/DESCRIPTION.new" "$tmp/rlibs/DESCRIPTION"
+(cd "$tmp/rlibs" && git add -A && git -c user.name=fixture -c user.email=fixture@example.org commit -q -m "declare the stub")
+cat >> "$tmp/rlibs/tests/testthat/test-one.R" <<'R'
+test_that("a package from the caller's R_LIBS is visible", {
+  expect_true(requireNamespace("assessdepstub", quietly = TRUE))
+})
+R
+status=0
+R_LIBS="$tmp/deplib"
+export R_LIBS
+run_assess "$tmp/rlibs" "$tmp/rlibs.out" --offline --skip-suggests-only || status=$?
+unset R_LIBS
+[ "$status" -eq 0 ] || { echo "a dependency from the caller's R_LIBS should be found, got $status" >&2; cat "$tmp/rlibs.out" >&2; exit 1; }
+require_text 'locale-emul +OK' "$tmp/rlibs.out"
+
 # 7. Usage and setup errors exit 2.
 status=0
 run_assess "$tmp/clean" "$tmp/usage.out" --nonsense || status=$?
