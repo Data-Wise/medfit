@@ -188,7 +188,7 @@ else
     if command -v locale > /dev/null 2>&1 && ! locale -a 2> /dev/null | grep -qi '^en_US\.utf-\{0,1\}8$'; then
       utf8=C.UTF-8
     fi
-    env -u NOT_CRAN -u LC_ALL -u LANG LC_COLLATE=C LC_CTYPE="$utf8" _R_CHECK_LIMIT_CORES_=TRUE R_LIBS="$edir/lib" \
+    env -u NOT_CRAN -u LC_ALL -u LANG LC_COLLATE=C LC_CTYPE="$utf8" _R_CHECK_LIMIT_CORES_=TRUE R_LIBS="$edir/lib${R_LIBS:+:$R_LIBS}" \
       Rscript "$emul" "$pkg" "$edir/$pkg/tests" > "$edir/emulate.out" 2>&1
     cat "$edir/emulate.out" >> "$LOG"
     summary=$(grep -E '^FAIL [0-9]+ \| SKIP [0-9]+ \| PASS [0-9]+' "$edir/emulate.out" | tail -1)
