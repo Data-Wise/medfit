@@ -10,16 +10,33 @@ collation and skips where it is C order. `R/`, `man/` and `NAMESPACE` are identi
 The previous CRAN release before 0.21.3 was 0.3.2; 0.21.3 carried all development since, so the version jump to it was
 intentional.
 
+Five Windows and Linux rows on CRAN's check page still show 0.3.2. They fail at install with "Class union has not been
+registered with S4; please call S4_register(new_union(class_integer, class_double, NULL))", the incompatibility between
+0.3.2 and S7 1.0.0. 0.21.3 registers the unions with S4 (`R/classes.R`), and CRAN's Debian and Fedora flavors already
+show 0.21.3 OK. Installing the `v0.3.2` tag against S7 1.0.0 locally reproduces the error, while 0.22.2 installs and
+checks cleanly. These rows are stale: they were last checked before 0.21.3 was accepted on 2026-11-28.
+
 ## Test environments
 
 * local macOS (aarch64), R 4.6.2: `R CMD check --as-cran --run-donttest` on the 0.22.2 tarball, with `NOT_CRAN` unset,
   `_R_CHECK_LIMIT_CORES_=TRUE` and the CRAN-incoming variables, run twice: with the Suggests packages available, and with
   `_R_CHECK_DEPENDS_ONLY_=true` and `_R_CHECK_SUGGESTS_ONLY_=true`. Each whole check took about 1 minute.
+* local macOS (aarch64), R 4.5.3 (the oldrel version, installed with rig): `R CMD check --as-cran --run-donttest` on the
+  0.22.2 tarball built from the `v0.22.2` tag, with `NOT_CRAN` unset, run twice as above: with the Suggests packages
+  available (Status OK, tests `[ FAIL 0 | WARN 0 | SKIP 48 | PASS 1801 ]`) and with `_R_CHECK_DEPENDS_ONLY_=true` and
+  `_R_CHECK_SUGGESTS_ONLY_=true` (Status OK, tests `[ FAIL 0 | WARN 0 | SKIP 79 | PASS 1396 ]`). The incoming
+  feasibility check ran without the remote part, so the "Days since last update" NOTE did not appear in these runs.
+* local macOS (aarch64), R 4.6.2 with S7 1.0.0 (the CRAN version) in a scratch library: the same CRAN-mode check on the
+  tarball, Status OK, tests `[ FAIL 0 | WARN 0 | SKIP 48 | PASS 1801 ]`.
 * win-builder (2026-12-01, the `v0.22.2` tarball): R 4.6.2 (release) and R-devel (r90926), each Status 1 NOTE (the one
   below); install 17 to 18 s, check 183 to 188 s.
 * GitHub Actions: Ubuntu 24.04 (R release, devel, oldrel-1 and R release without the Suggests packages), macOS and
   Windows (R release). The heaviest tests and simulation gates run on the maintainer's machine rather than on hosted
   runners.
+
+Not run: macOS Ventura 13.x and Intel macOS (CRAN's three failing macOS flavors run Ventura). The failing test is not
+part of the CRAN-mode test subset in 0.22.2 (`tests/testthat.R`), and that subset was measured as above. No macbuilder
+result is claimed.
 
 ## R CMD check results
 
@@ -33,6 +50,10 @@ intentional.
 Under CRAN's settings the suite gives 1,801 passing expectations with the Suggests packages available and 1,396 without
 them, no failures and no warnings; the tests take about 8 seconds. This is fewer than the 0.21.3 count because since
 then 49 heavy test files (the local-only tier) run only on the maintainer's machine and in `NOT_CRAN=true` runs.
+
+The full local suite (`NOT_CRAN=true`, all 249 test files, the installed package, S7 1.0.0, R 4.6.2) gave 2,779 tests and
+23,395 expectations with 0 failures, 0 errors, 5 skipped and 1 warning (measured on 2026-12-01; the warning comes from a
+local-only test, which does not run under CRAN's settings).
 
 ## Dependencies
 
