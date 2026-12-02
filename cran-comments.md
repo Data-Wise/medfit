@@ -1,6 +1,7 @@
 ## Release notes
 
-This is medfit 0.22.2, a test-only fix. It follows 0.21.3, which CRAN accepted on 2026-11-28; the gap is about 4 days.
+This is medfit 0.22.2, a test-only fix. It follows 0.21.3, which CRAN accepted on 2026-11-28; the gap was 4 days at the
+time of the checks below.
 The reason for the quick update: the CRAN check results for 0.21.3 show `tests` ERROR on r-release-macos-x86_64,
 r-oldrel-macos-arm64 and r-oldrel-macos-x86_64. One planted-defect test (`test-sem-product-token.R`, line 162) assumed
 that setting `LC_COLLATE` to `en_US.UTF-8` makes `sort()` locale-aware; on those macOS builders the locale is accepted
@@ -28,22 +29,25 @@ checks cleanly. These rows are stale: they were last checked before 0.21.3 was a
   feasibility check ran without the remote part, so the "Days since last update" NOTE did not appear in these runs.
 * local macOS (aarch64), R 4.6.2 with S7 1.0.0 (the CRAN version) in a scratch library: the same CRAN-mode check on the
   tarball, Status OK, tests `[ FAIL 0 | WARN 0 | SKIP 48 | PASS 1801 ]`.
-* win-builder (2026-12-01, the `v0.22.2` tarball): R 4.6.2 (release) and R-devel (r90926), each Status 1 NOTE (the one
-  below); install 17 to 18 s, check 183 to 188 s.
+* win-builder (2026-12-01 and 2026-12-02, the `v0.22.2` tarball): R 4.6.2 (release), R 4.5.3 (oldrelease) and R-devel
+  (r90926), each Status 1 NOTE (the one below); install 17 to 22 s, check 183 to 219 s. On R 4.5.3 the tests gave
+  `[ FAIL 0 | WARN 0 | SKIP 55 | PASS 1790 ]`.
 * GitHub Actions: Ubuntu 24.04 (R release, devel, oldrel-1 and R release without the Suggests packages), macOS and
   Windows (R release). The heaviest tests and simulation gates run on the maintainer's machine rather than on hosted
   runners.
 
 Not run: macOS Ventura 13.x and Intel macOS (CRAN's three failing macOS flavors run Ventura). The failing test is not
-part of the CRAN-mode test subset in 0.22.2 (`tests/testthat.R`), and that subset was measured as above. No macbuilder
-result is claimed.
+part of the CRAN-mode test subset in 0.22.2 (`tests/testthat.R`), and that subset was measured as above. macbuilder
+(release builder, macOS Tahoe 26.6) was tried twice and failed both times at `checking package dependencies`, because
+the builder's package library was empty ("Packages required but not available: 'S7', 'checkmate', ..."). That is a
+builder fault and not a result for medfit, so no macbuilder result is claimed.
 
 ## R CMD check results
 
 0 errors | 0 warnings | 1 note
 
-* checking CRAN incoming feasibility ... NOTE: "Days since last update: 3". Expected: this release fixes a test that
-  fails on CRAN's own macOS builders, as described above.
+* checking CRAN incoming feasibility ... NOTE: "Days since last update: 4" (it grows with the upload date). Expected:
+  this release fixes a test that fails on CRAN's own macOS builders, as described above.
 
 ## Tests
 
