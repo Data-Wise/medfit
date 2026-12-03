@@ -50,7 +50,7 @@ the simulation gates on PRs to `main`; `qc-monthly` on the OpenBLAS runner. This
 |---|---|---|
 | win-builder (`devtools::check_win_devel()`, `_release()`, `_oldrelease()`) | Windows R-devel, release, oldrelease | used for 0.22.2: each Status 1 NOTE |
 | mac-builder (`devtools::check_mac_release()`, `_devel()`) | macOS arm64 only, newer than Ventura (Tahoe 26.6) | failed twice for 0.22.2: builder library empty, no package result |
-| R-hub v2 (`rhub::rhub_check()`, or `gh workflow run rhub.yaml -f config=...`) | `linux`, `macos` (Intel, R-devel, macOS 26.6.1), `macos-arm64`, `windows`, and `atlas`, `mkl`, `intel`, `noremap`, `lto`, `nosuggests`, `donttest`, `clang16` to `clang23`, `gcc13` to `gcc16`, `ubuntu-*`, sanitizers, `valgrind`, `rchk` | 2026-12-03 `atlas` and `mkl` on `dev`: both OK (section 3). 2026-12-01 pre-upload run on `v0.22.2`: `macos` and `donttest` passed, `nosuggests` failed at the dependency-setup step (cause not found); `macos` on `v0.21.3` gave FAIL 0 (run 46782964569), so R-hub does not reproduce the Ventura failure |
+| R-hub v2 (`rhub::rhub_check()`, or `gh workflow run rhub.yaml -f config=...`) | `linux`, `macos` (Intel, R-devel, macOS 26.6.1), `macos-arm64`, `windows`, and `atlas`, `mkl`, `intel`, `noremap`, `lto`, `nosuggests`, `donttest`, `clang16` to `clang23`, `gcc13` to `gcc16`, `ubuntu-*`, sanitizers, `valgrind`, `rchk` | 2026-12-03 `atlas` and `mkl` on `dev`: both OK (section 3). 2026-12-01 pre-upload run on `v0.22.2`: `macos` and `donttest` passed, `nosuggests` failed at dependency setup (a missing `libopenblasp.so.0` while building `lavaan`: an image fault, section 3); `macos` on `v0.21.3` gave FAIL 0 (run 46782964569), so R-hub does not reproduce the Ventura failure |
 | R-universe | linux, macOS, Windows, wasm builds | read for RMediation 1.11.3: all OK |
 
 devtools 2.5.2 (read): `check_rhub()` and `release()` are deprecated; use `rhub::rhub_check()` and
@@ -63,7 +63,7 @@ R Packages (2nd edition), chapter 22, lists GitHub Actions first, then R-hub, wi
    is 26.6. The 0.22.2 fix is therefore proven only by CRAN's own recheck; the local emulation shows the old test fails and the new one skips.
 2. **Check time on the Intel macOS builders.** Not reproducible; the only control is running fewer tests under CRAN's settings
    (0.22.2 does, about 8 s locally).
-3. **Fedora 44 flavors.** R-hub `nosuggests` runs on Fedora 44, but its 0.22.2 job never reached a check. Fedora has the en_GB locale.
+3. **Fedora 44 flavors.** R-hub `nosuggests` runs on Fedora 44, but its 0.22.2 job never reached a check: `lavaan` failed to build because the installed `quadprog` binary needs `libopenblasp.so.0`, which the image lacks (read from the log; the image's BLAS is FlexiBLAS). That platform installs Suggests too (`dependencies: "all"`) and only sets `_R_CHECK_DEPENDS_ONLY_` for the check. A rerun on `dev` (run 47020911478) is not recorded here. Fedora has the en_GB locale.
 4. **Locale variety.** CRAN uses en_US (macOS), en_GB (Fedora), C.UTF-8 (Debian) and German (Windows); no runner of ours uses
    German or en_GB.
 5. **BLAS and numerics.** Local and the gates use OpenBLAS; the R-hub `atlas`, `mkl` and `intel` platforms offer other libraries and
