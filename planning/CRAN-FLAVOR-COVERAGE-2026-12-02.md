@@ -50,7 +50,7 @@ the simulation gates on PRs to `main`; `qc-monthly` on the OpenBLAS runner. This
 |---|---|---|
 | win-builder (`devtools::check_win_devel()`, `_release()`, `_oldrelease()`) | Windows R-devel, release, oldrelease | used for 0.22.2: each Status 1 NOTE |
 | mac-builder (`devtools::check_mac_release()`, `_devel()`) | macOS arm64 only, newer than Ventura (Tahoe 26.6) | failed twice for 0.22.2: builder library empty, no package result |
-| R-hub v2 (`rhub::rhub_check()`, or `gh workflow run rhub.yaml -f config=...`) | `linux`, `macos` (Intel, R-devel, macOS 26.6.1), `macos-arm64`, `windows`, and `atlas`, `mkl`, `intel`, `noremap`, `lto`, `nosuggests`, `donttest`, `clang16` to `clang23`, `gcc13` to `gcc16`, `ubuntu-*`, sanitizers, `valgrind`, `rchk` | 2026-12-01 pre-upload run on `v0.22.2`: `macos` and `donttest` passed, `nosuggests` failed at the dependency-setup step (cause not found); `macos` on `v0.21.3` gave FAIL 0 (run 46782964569), so R-hub does not reproduce the Ventura failure |
+| R-hub v2 (`rhub::rhub_check()`, or `gh workflow run rhub.yaml -f config=...`) | `linux`, `macos` (Intel, R-devel, macOS 26.6.1), `macos-arm64`, `windows`, and `atlas`, `mkl`, `intel`, `noremap`, `lto`, `nosuggests`, `donttest`, `clang16` to `clang23`, `gcc13` to `gcc16`, `ubuntu-*`, sanitizers, `valgrind`, `rchk` | 2026-12-03 `atlas` and `mkl` on `dev`: both OK (section 3). 2026-12-01 pre-upload run on `v0.22.2`: `macos` and `donttest` passed, `nosuggests` failed at the dependency-setup step (cause not found); `macos` on `v0.21.3` gave FAIL 0 (run 46782964569), so R-hub does not reproduce the Ventura failure |
 | R-universe | linux, macOS, Windows, wasm builds | read for RMediation 1.11.3: all OK |
 
 devtools 2.5.2 (read): `check_rhub()` and `release()` are deprecated; use `rhub::rhub_check()` and
@@ -67,8 +67,10 @@ R Packages (2nd edition), chapter 22, lists GitHub Actions first, then R-hub, wi
 4. **Locale variety.** CRAN uses en_US (macOS), en_GB (Fedora), C.UTF-8 (Debian) and German (Windows); no runner of ours uses
    German or en_GB.
 5. **BLAS and numerics.** Local and the gates use OpenBLAS; the R-hub `atlas`, `mkl` and `intel` platforms offer other libraries and
-   have no recorded use for medfit. A spot check on `atlas` and `mkl` was dispatched on `dev` at `0962866f` (run 47012223991);
-   its result is not recorded here.
+   have no recorded use for medfit. A spot check on `atlas` and `mkl` ran on `dev` at `0962866f` (run 47012223991, measured 2026-12-03): both jobs gave R CMD check
+   Status OK and tests `[ FAIL 0 | WARN 0 | SKIP 49 | PASS 1813 ]` on x86_64 Linux, R-devel r91013 with Intel MKL 2025.3 (LAPACK 3.12.1)
+   and R-devel r91009 with ATLAS 3.10 (LAPACK 3.12.0). It ran the CRAN-mode smoke subset only, so it shows that subset agrees across BLAS
+   libraries; the full suite and the simulation gates did not run.
 
 ## 4. Sources
 
