@@ -63,7 +63,7 @@ R Packages (2nd edition), chapter 22, lists GitHub Actions first, then R-hub, wi
    is 26.6. The 0.22.2 fix is therefore proven only by CRAN's own recheck; the local emulation shows the old test fails and the new one skips.
 2. **Check time on the Intel macOS builders.** Not reproducible; the only control is running fewer tests under CRAN's settings
    (0.22.2 does, about 8 s locally).
-3. **Fedora 44 flavors.** R-hub `nosuggests` runs on Fedora 44, but its 0.22.2 job never reached a check: `lavaan` failed to build because the installed `quadprog` binary needs `libopenblasp.so.0`, which the image lacks (read from the log; the image's BLAS is FlexiBLAS). That platform installs Suggests too (`dependencies: "all"`) and only sets `_R_CHECK_DEPENDS_ONLY_` for the check. A rerun on `dev` (run 47020911478) is not recorded here. Fedora has the en_GB locale.
+3. **Fedora 44 flavors.** R-hub `nosuggests` runs on Fedora 44, but its 0.22.2 job never reached a check: `lavaan` failed to build because the installed `quadprog` binary needs `libopenblasp.so.0`, which the image lacks (read from the log; the image's BLAS is FlexiBLAS). That platform installs Suggests too (`dependencies: "all"`) and only sets `_R_CHECK_DEPENDS_ONLY_` for the check. A rerun on `dev` (run 47020911478, 2026-12-03) failed identically, so the fault is reproducible and Fedora stays unchecked. Fedora has the en_GB locale.
 4. **Locale variety.** CRAN uses en_US (macOS), en_GB (Fedora), C.UTF-8 (Debian) and German (Windows); no runner of ours uses
    German or en_GB.
 5. **BLAS and numerics.** Local and the gates use OpenBLAS; the R-hub `atlas`, `mkl` and `intel` platforms offer other libraries and
