@@ -13,6 +13,7 @@ current board of `medfit-roadmap.md`; ecosystem-wide planning is in the hub,
 | `PROJECT-HUB.md` | One-page status, phases and the current decision point |
 | `EXTENSIONS-PLAN-2026-06-03.md` | Extension board (A-E, D8) and what is next |
 | `medfit-roadmap.md` | Current board and historical phase checklists |
+| `CRAN-FLAVOR-COVERAGE-2026-12-02.md` | CRAN's 13 check flavors and which of them we can test locally, on GitHub or through CRAN-side services |
 | `PLAN-FIML-next-release-model-expansion-2026-11-01.md` | Planned covariate, parallel and serial expansion and ordered implementation |
 | `PLAN-FIML-stage0-release-guard-2026-11-01.md` | Proposed release guard and study-source provenance |
 | `PLAN-FIML-statistical-admission-2026-11-01.md` | Deferred admission decisions, gates and study planning |
