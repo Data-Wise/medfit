@@ -47,7 +47,7 @@ on one number. B is valid if you want CRAN to stay on the 0.21 line. The steps b
 | R5 | `urlchecker::url_check()` and `spelling::spell_check_package()`; resync `cran-comments.md` from a fresh run (do not pre-write) | open |
 | R6 | Prep PR to `dev`, then release PR `dev` to `main` (A); land every CI fix on `dev` first; merge-commit for `dev` to `main` | open |
 | R7 | Tag, GitHub release (`gh release create --target`), tagged-install smoke, back-merge to `.9000` | open |
-| R8 | Maintainer: win-builder (R-devel) on the tarball; mac-builder if it offers the failing macOS flavors (confirm which; x86_64 may not be reproducible there); then CRAN upload from the detached tag; read `Version:` in the confirmation email before clicking | maintainer |
+| R8 | Maintainer: win-builder (R-devel) on the tarball; mac-builder only as arm64 evidence (confirmed 2026-12-02: it runs macOS Tahoe 26.6 on arm64, while the failing flavors run Ventura 13.x, so it cannot test them; it failed twice with an empty library); record the win-builder logs for R-devel, release and oldrelease and, optionally, the R-hub `macos`, `nosuggests` and `donttest` runs (`planning/CRAN-FLAVOR-COVERAGE-2026-12-02.md`); then CRAN upload from the detached tag; read `Version:` in the confirmation email before clicking | maintainer |
 | R9 | After acceptance: read the CRAN check-results page for every flavor; confirm the macOS ERRORs and the 0.3.2 rows are gone; update `.STATUS`, `CLAUDE.md`, memory | open |
 
 ## cran-comments.md content to resync at R5
@@ -62,7 +62,8 @@ on one number. B is valid if you want CRAN to stay on the 0.21 line. The steps b
 - Submitting before CRAN's email arrives is allowed, but the email may name a deadline and ask for a specific wording.
 - Another locale-dependent test could exist. A search of `R/` and `tests/testthat/` found only two (`test-sem-product-token.R`
   and `test-sem-factor-expand.R`); the second asserts invariance and cannot fail on a C-order platform.
-- Check time on CRAN's macOS x86_64 machines (see findings).
+- Check time on CRAN's macOS x86_64 machines (see findings). Re-read 2026-12-03: those Intel Mac minis take 7.6 to 8.4 times as long as the arm64 builders.
+- The three failing macOS flavors run Ventura 13.x, which no service or runner we can reach provides; the fix is proven only by CRAN's own recheck.
 - Never submit from `dev`, and never `git add -A` after a failing local test run (see `CLAUDE.md`, CRAN check practice).
 
 ## Next after 0.22.2 (from the roadmap; NOT in this release)
@@ -83,4 +84,4 @@ without risking a repeat of the 0.21.3 macOS failure. Sources: `planning/medfit-
 | S4b | roadmap board; lavaan-parity plan | the native between-level variance default was retained after the S4b evaluation (0.22.0); status of any remaining S4b work to confirm |
 | FIML admission | roadmap board | unresolved |
 | IG4 and IG6 | roadmap board | NO-GO |
-| Process: guard against platform-only CRAN test failures | grill and brainstorm of 2026-11-30 | brainstorm in progress |
+| Process: guard against platform-only CRAN test failures | grill and brainstorm of 2026-11-30 | brainstorm updated 2026-12-02: ideas 1 and 4 are built, idea 2 is in step R8, idea 3 is open |

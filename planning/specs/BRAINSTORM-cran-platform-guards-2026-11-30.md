@@ -59,3 +59,18 @@ numeric difference on a CRAN builder before submission.
 - `CLAUDE.md` CRAN check practice already carries the rule (committed `58dcb964`); add the scan test and the mock helper when built.
 - Release checklist template: add the pretest-services step (idea 2).
 - N/A: guide, refcard, demo, mermaid (internal process change).
+
+## Update 2026-12-02
+
+State of the four ideas, from what merged since (`git log origin/dev`):
+
+| # | Idea | State |
+|---|---|---|
+| 4 | Quirk-mode helper and emulation | Built: the `collation_is_c()` helper (#596) and the `locale-emul` phase of `scripts/assess.sh` (#602), which fails the `v0.21.3` tree and passes the current one. A locale matrix over the suite was measured useless because testthat pins C collation. |
+| 1 | Platform-assumption scan test | Built in a different form: `tests/testthat/test-locale-guard.R` fails a test file that changes the locale without `collation_is_c()` or a listed exemption (#601), runs in hosted and CRAN runs (#605), ignores comment lines (#611), and `assess.sh` labels each file guarded or exempt (#609). Other platform-sensitive calls (`Sys.setenv(TZ=)`, `RNGkind`, `options(digits)`) are not scanned. |
+| 2 | Pretest services as a fixed release step | In step R8 of `PLAN-0.22.2-cran-release-checklist-2026-11-30.md`. |
+| 3 | Release-only hosted macOS job | Open. Whether GitHub still offers an Intel macOS runner was not checked. |
+
+Answers to the open questions: mac-builder offers macOS arm64 on a newer OS only (Tahoe 26.6, read from its log), so it cannot
+test the three failing flavors, which run Ventura 13.x (read from the CRAN flavor page, 2026-12-03). Which flavors each tool
+covers is mapped in `planning/CRAN-FLAVOR-COVERAGE-2026-12-02.md`.
