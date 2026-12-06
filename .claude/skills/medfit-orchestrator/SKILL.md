@@ -67,7 +67,9 @@ name the earliest refused stage, run it and every later stage again (Phase 0 ste
 Pushing follows the user's standing authorization of 2026-11-22: after final gates, a passing `Source:` check and a clean
 leak scan, push the feature branch this orchestrator created and open the PR to `dev`; watch CI; ask before merging.
 A follow-up or CI-fix request never implies authorization to push or open a PR for a branch this orchestrator did not
-create (a branch or PR the user or another session owns) or for work outside this repo; ask each time.
+create (a branch or PR the user or another session owns) or for work outside this repo; ask each time. The other
+runtime keeps its own gate: Codex routes each push through the app approval prompt, so the `.agents/` copy of this skill
+asks before every push.
 Every stage that edits files (implementer, QA tests, gate fixes, docs) ends with a scoped commit on the feature branch.
 Before pushing, `git status --short` must be empty and `git diff --name-only origin/dev...HEAD` must include every
 file the reports cite; otherwise commit or investigate first.
@@ -75,14 +77,14 @@ file the reports cite; otherwise commit or investigate first.
    keys, absolute home paths, email addresses, and literal destructive git command text (the words for a hard reset or
    a forced push). Any hit stops the run: do not push, name the file and line to the user, and fix or hand off the hit
    before any re-entry to Phase 5.
-2. Push and open the PR: when every required report states PASS with a `Source:` that passes the check and the leak
-   scan is clean, push the feature branch the orchestrator created for the task (its task worktree, with
-   `_agents_workspace/<task>/` holding the reports) and open the PR to `dev` with the gates' body: `gh pr create
-   --base dev --body-file <file>`. A branch the orchestrator did not create: ask first, and push only on approval.
+2. Push and open the PR: when the clean-tree check above passes, every required report states PASS with a `Source:`
+   that passes the check and the leak scan is clean, push the feature branch the orchestrator created for the task and
+   open the PR to `dev` with the gates' body: `gh pr create --base dev --body-file <file>`. "Created" means a task
+   worktree whose `_agents_workspace/<task>/` holds this run's reports; any other branch (a user's, another session's,
+   or one with no such reports): ask first, and push only on approval.
    Creating the worktree or branch is not covered here; Phase 1 still needs the user's explicit task request.
 3. Watch CI through the app's PR status (`gh pr checks <n>`), then ask the user before merging, even when every check
-   is green; merging is the user's call. The other runtime keeps its own gate: Codex routes each push through the app
-   approval prompt, so the `.agents/` copy of this skill asks before every push.
+   is green; merging is the user's call.
 4. Tick the task in the plan file only when the plan lives on the same branch or after the PR merges; otherwise note
    it in the report.
 5. GitHub Issues: if the task or the PR names an issue, link it in the PR body (`Refs #<n>`); otherwise do not touch

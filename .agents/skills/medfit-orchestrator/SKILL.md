@@ -86,9 +86,9 @@ file the reports cite; otherwise commit or investigate first.
    a forced push). Any hit stops the run: do not push, name the file and line to the user, and fix or hand off the hit
    before any re-entry to Phase 5.
 2. Ask the user before pushing and before opening the PR; a task request alone does not authorize either, and the
-   app approval prompt is required for each push. Ask only once every required report states PASS with a `Source:`
-   that passes the check and the leak scan is clean. On approval, push the branch and open the PR to `dev` with the
-   gates' body: `gh pr create --base dev --body-file <file>`.
+   app approval prompt is required for each push. Ask only once the clean-tree check above passes, every required
+   report states PASS with a `Source:` that passes the check and the leak scan is clean. On approval, push the branch
+   and open the PR to `dev` with the gates' body: `gh pr create --base dev --body-file <file>`.
 3. Watch CI through the app's PR status (`gh pr checks <n>`), then ask the user before merging, even when every check
    is green; merging is the user's call.
 4. Tick the task in the plan file only when the plan lives on the same branch or after the PR merges; otherwise note

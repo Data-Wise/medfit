@@ -678,11 +678,9 @@ each push through the app approval prompt.
 orchestrator must match `.claude/skills/medfit-orchestrator/SKILL.md` on the phases, the verdict and `Source:` contract
 (including "Source revision" and the Phase 5 check) and the gate rules. It differs by design only in the "Launching a
 stage (Codex)" block (between the `codex-only` comment markers), the worktree location in Phase 1, `Launch` for
-`Spawn` in Phase 2, and the push rule in Phase 5 (Codex asks before every push) with the test scenarios that mention
-it. To check: delete the marked block and the `description:` line from both files and run `diff -u`; only those
+`Spawn` in Phase 2, and the push rule in Phase 5 (the authority paragraph and step 2: Codex asks before every push)
+with the test scenarios that state it. To check: delete the marked block and the `description:` line from both files and run `diff -u`; only those
 differences may remain. No script enforces this yet.
-
-Plan pointer: see "Active plan" under Planning Documents (none open as of 2026-12-06, so Phase 0 step 3 asks).
 
 | Date | Change | Target | Reason |
 |---|---|---|---|
