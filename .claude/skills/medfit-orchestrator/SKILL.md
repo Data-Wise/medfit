@@ -23,9 +23,9 @@ between implementer and QA.
 4. Context check:
    - **initial run**: no worktree for the task → create one (step 1 below).
    - **follow-up / partial re-run** ("re-run QA", "fix the lint", a CI event): reuse the task's worktree and
-     `_agents_workspace/<task>/`; run only the named stage and the stages after it. A rerun that changes files
-     invalidates reports (see "Source revision" under Data passing): never reuse a stale report, overwrite it by
-     rerunning its stage.
+     `_agents_workspace/<task>/`; run the named stage, any earlier stage its file changes invalidate, and every
+     later stage. A rerun that changes files invalidates reports (see "Source revision" under Data passing): never
+     reuse a stale report, overwrite it by rerunning its stage.
 5. State the plan to the user in one line (task, stages to run) and proceed. Ask only when the task is genuinely
    ambiguous.
 
@@ -54,8 +54,9 @@ everything in `pre-docs` plus the full suite, and the drafted PR body.
 ## Phase 4: docs, then final gates
 If the task changes user-visible behavior, messages or defaults, spawn `medfit-docs` with the gates report (docs-only
 tasks start here, with no earlier gates report). Then run `medfit-gates` in `final` mode on the final tree: the one full-suite run, plus lint and the
-docs-consistency tests over the docs edits; a docs-caused failure goes back to `medfit-docs`. Skip this phase
-only when no docs changed.
+docs-consistency tests over the docs edits; a docs-caused failure goes back to `medfit-docs`. A final-gates fix
+stales `docs.md` (see "Source revision"), so docs and final gates rerun in turn; after two such cycles stop and report
+to the user. Skip this phase only when no docs changed.
 
 ## Phase 5: integrate
 Enter only when every report required for the run type states PASS: implementation runs need implementer, QA, docs
@@ -96,10 +97,14 @@ A report goes stale when files change after its `Source:`. What counts as a chan
 | `gates.md` (`final`) | any tracked file changed, so `Source:` must be the branch tip |
 
 A stage that changes files therefore invalidates every later report, and any earlier report whose row above lists
-what it changed; an implementer commit made after QA's `Source:` is code, so it stales `qa.md`. Check each required report before Phase 5 (`<sha>` is its `Source:`):
+what it changed; an implementer commit made after QA's `Source:` is code, so it stales `qa.md`. Plain `#` comment and
+whitespace edits in `R/` count as code; only roxygen (`#'`) lines are exempt. A rebase or amend rewrites history, so
+no recorded `Source:` is an ancestor and every report is refused: rerun every stage on the rewritten branch.
+Check each required report before Phase 5 (`<sha>` is its `Source:`):
 - `git merge-base --is-ancestor <sha> HEAD` succeeds (ancestor-or-equal of the branch tip), for every report;
 - no change since `<sha>` in the report's row: `git diff --quiet <sha> HEAD` for `docs.md` and `gates.md`;
-  `git diff --quiet <sha> HEAD -- src data DESCRIPTION NAMESPACE tests` for `qa.md`, plus the `R/` check, `git diff -U0 <sha> HEAD -- R/ | grep -E '^[+-]' | grep -vE '^(\+\+\+|---)' |
+  `git diff --quiet <sha> HEAD -- src data DESCRIPTION NAMESPACE tests` for `qa.md`, plus the `R/` check
+  `git diff -U0 --no-color <sha> HEAD -- R/ | grep -E '^[+-]' | grep -vE '^(\+\+\+|---) (a/|b/|/dev/null)' |
   grep -vE "^[+-][[:space:]]*#'"`, which must print nothing.
 The first failing report, in pipeline order, names the stage to rerun. The rerun overwrites its report with a new
 `Source:`; a rerun is the narrow pass of Phase 2 step 3, not the whole checklist again.
