@@ -89,7 +89,7 @@ the two in step).
 **Dependencies:** none. **Files:** `.claude/skills/medfit-orchestrator/SKILL.md`, `.claude/agents/*.md`. **Scope:** M.
 
 ### Checkpoint: provenance in place
-- [ ] T1 merged; final gates green; no push-authority change has landed yet.
+- [x] T1 merged; final gates green; no push-authority change has landed yet.
 
 ### Phase 2: Align push authority and the record
 
@@ -145,7 +145,7 @@ two lines, so about nine more entries would fail the test.
 **Dependencies:** D-B. **Files:** `CLAUDE.md`. **Scope:** S.
 
 ### Checkpoint: record is current
-- [ ] T1 to T4 merged to `dev`; final gates green.
+- [x] T1 to T4 merged to `dev`; final gates green.
 
 ### Phase 3: Decisions and cleanups
 
