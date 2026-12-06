@@ -229,7 +229,7 @@ script checks it.
 
 ### Checkpoint: complete
 - [ ] All tasks ticked or explicitly dropped in this file; final gates green on the final tree.
-- [ ] A fresh `harness-review` finds no high or medium item left.
+- [x] A fresh `harness-review` finds no high or medium item left.
 
 ## Risks and mitigations
 
