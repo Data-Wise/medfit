@@ -231,7 +231,7 @@ script checks it.
 **Dependencies:** D-D, T1, T2. **Files:** `.agents/skills/**`, `CLAUDE.md`. **Scope:** M.
 
 ### Checkpoint: complete
-- [ ] All tasks ticked or explicitly dropped in this file; final gates green on the final tree.
+- [x] All tasks ticked or explicitly dropped in this file; final gates green on the final tree.
 - [x] A fresh `harness-review` finds no high or medium item left.
 
 ## Risks and mitigations
