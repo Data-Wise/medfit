@@ -102,13 +102,13 @@ a follow-up or CI-fix request never implies authorization to push keeps its forc
 create and for work outside this repo.
 
 **Acceptance criteria:**
-- [ ] Phase 5 states the standing rule and its limits (provenance, leak scan, own branch, merge still asked).
-- [ ] No other `.claude/` file contradicts it; the `.agents/` copy is untouched here (T9).
+- [x] Phase 5 states the standing rule and its limits (provenance, leak scan, own branch, merge still asked).
+- [x] No other `.claude/` file contradicts it; the `.agents/` copy is untouched here (T9).
 
 **Verification:**
-- [ ] `grep -n -i 'ask' .claude/skills/medfit-orchestrator/SKILL.md .claude/agents/*.md` shows no ask-before-push left in
+- [x] `grep -n -i 'ask' .claude/skills/medfit-orchestrator/SKILL.md .claude/agents/*.md` shows no ask-before-push left in
       `.claude/`; the applicable approval gates for other runtimes are named, not deleted.
-- [ ] Final gates.
+- [x] Final gates.
 
 **Dependencies:** D-A, T1. **Files:** `.claude/skills/medfit-orchestrator/SKILL.md`. **Scope:** XS.
 
@@ -120,11 +120,11 @@ paths, Codex copy), #337 (2026-10-25, one full suite per task, QA flags in one b
 this plan's other edits when they land. Dates and targets come from `git log`, not memory.
 
 **Acceptance criteria:**
-- [ ] Every commit that touched `.claude/agents`, `.claude/skills` or `.agents/skills` has a row.
+- [x] Every commit that touched `.claude/agents`, `.claude/skills` or `.agents/skills` has a row.
 
 **Verification:**
-- [ ] The hashes from `git log --format='%h %ad' --date=short -- .claude/agents .claude/skills .agents/skills` all appear.
-- [ ] `tests/testthat/test-docs-release.R` passes (F12).
+- [x] The hashes from `git log --format='%h %ad' --date=short -- .claude/agents .claude/skills .agents/skills` all appear.
+- [x] `tests/testthat/test-docs-release.R` passes (F12).
 
 **Dependencies:** T1, T2 (rows for them). **Files:** `CLAUDE.md`. **Scope:** XS.
 
@@ -136,11 +136,11 @@ first 160 characters (F12) and point to `.STATUS` for the rest instead of restat
 two lines, so about nine more entries would fail the test.
 
 **Acceptance criteria:**
-- [ ] The pointer names an open plan, or states that none is, so Phase 0 behaves as documented.
-- [ ] The `Current status` line still passes the 160-character check.
+- [x] The pointer names an open plan, or states that none is, so Phase 0 behaves as documented.
+- [x] The `Current status` line still passes the 160-character check.
 
 **Verification:**
-- [ ] `tests/testthat/test-docs-release.R` passes on the tree; `git tag --list v0.22.2` agrees with the status text.
+- [x] `tests/testthat/test-docs-release.R` passes on the tree; `git tag --list v0.22.2` agrees with the status text.
 
 **Dependencies:** D-B. **Files:** `CLAUDE.md`. **Scope:** S.
 
@@ -155,10 +155,10 @@ two lines, so about nine more entries would fail the test.
 and native-engine fixes, keeping questions, status checks, one-line edits, release work and CRAN work outside it.
 
 **Acceptance criteria:**
-- [ ] The directive matches Phase 0's triage rules with no wider scope.
+- [x] The directive matches Phase 0's triage rules with no wider scope.
 
 **Verification:**
-- [ ] Re-read Phase 0 against the text; the out-of-domain classes are still excluded.
+- [x] Re-read Phase 0 against the text; the out-of-domain classes are still excluded.
 
 **Dependencies:** D-C. **Files:** `CLAUDE.md`. **Scope:** XS.
 
@@ -218,12 +218,12 @@ rule from D-A). Apply the T1 text to `.agents/`. Record the policy in the harnes
 script checks it.
 
 **Acceptance criteria:**
-- [ ] The policy is written; after normalizing the Codex-only blocks, `diff` of the two orchestrator files shows only the
+- [x] The policy is written; after normalizing the Codex-only blocks, `diff` of the two orchestrator files shows only the
       allowed differences.
-- [ ] The `.agents/` copy states the Codex push-approval requirement without contradicting the `.claude/` rule.
+- [x] The `.agents/` copy states the Codex push-approval requirement without contradicting the `.claude/` rule.
 
 **Verification:**
-- [ ] The normalized diff is saved under `_agents_workspace/`; final gates.
+- [x] The normalized diff is saved under `_agents_workspace/`; final gates.
 
 **Dependencies:** D-D, T1, T2. **Files:** `.agents/skills/**`, `CLAUDE.md`. **Scope:** M.
 
