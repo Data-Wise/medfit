@@ -693,7 +693,7 @@ differences may remain. No script enforces this yet.
 | 2026-12-06 | Bind stage reports to a source revision (#620, `9f1a17b2`) | `.claude/agents/`, `.claude/skills/medfit-orchestrator/` | A partial rerun could leave a stale PASS that Phase 5 consumed |
 | 2026-12-06 | Entry-point routing: qualify two colliding skill triggers (#618, `0d853e94`) | `description:` of `medfit-orchestrator` and `medfit-oracle-check` | Entry prompts read against the three skill descriptions showed two phrases that could reach two skills |
 | 2026-12-06 | Re-confirm the tools registry and referenced paths (#619, `63ef5da9`) | `.claude/skills/medfit-orchestrator/references/tools.md`, `.agents/skills/medfit-orchestrator/references/tools.md` | The registry was dated 2026-10-24 and its paths had not been re-resolved |
-| 2026-12-06 | Standing push authorization for the Claude Code orchestrator, `.agents/` brought into step, this table and the source-of-truth policy (#621) | `.claude/skills/medfit-orchestrator/`, `.agents/skills/medfit-orchestrator/`, `CLAUDE.md` | Phase 5 asked before every push against the 2026-11-22 preference; the Codex copy had drifted; five harness commits had no row |
+| 2026-12-06 | Standing push authorization for the Claude Code orchestrator, `.agents/` brought into step, this table and the source-of-truth policy (#621, `65d5be05`) | `.claude/skills/medfit-orchestrator/`, `.agents/skills/medfit-orchestrator/`, `CLAUDE.md` | Phase 5 asked before every push against the 2026-11-22 preference; the Codex copy had drifted; five harness commits had no row |
 
 ---
 
