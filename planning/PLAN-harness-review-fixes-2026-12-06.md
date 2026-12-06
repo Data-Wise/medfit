@@ -202,11 +202,14 @@ named commands run, not only that files exist.
 leave-as-is decision satisfies this task.
 
 **Acceptance criteria:**
-- [ ] The decision and its reason are recorded in this file; `.gitignore` or the tree changes only if the decision is to
+- [x] The decision and its reason are recorded in this file; `.gitignore` or the tree changes only if the decision is to
       track or ignore.
+      **Decision (2026-12-06, maintainer): leave `.codex/` untracked.** Nothing is staged, so `.codex/config.toml` was
+      not opened; `.codex/` is not the Codex copy of the harness (that is the tracked `.agents/skills/`, see T9). No
+      `.gitignore` or tree change. Revisit only if `.codex/` is ever to be committed (read `config.toml` first).
 
 **Verification:**
-- [ ] `git status --short` either no longer shows `.codex/`, or the decision to leave it is written down.
+- [x] `git status --short` either no longer shows `.codex/`, or the decision to leave it is written down.
 
 **Dependencies:** none. **Files:** `.gitignore` (only if ignoring). **Scope:** XS.
 
