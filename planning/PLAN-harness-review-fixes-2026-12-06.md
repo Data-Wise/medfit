@@ -80,11 +80,11 @@ changes files invalidates every later report and any earlier report whose inputs
 the two in step).
 
 **Acceptance criteria:**
-- [ ] The orchestrator and the four agent files state the `Source:` line and the invalidation rule.
-- [ ] A scenario in "Test scenarios" covers "gates fix after QA PASS" and ends in a QA rerun, not a push.
+- [x] The orchestrator and the four agent files state the `Source:` line and the invalidation rule.
+- [x] A scenario in "Test scenarios" covers "gates fix after QA PASS" and ends in a QA rerun, not a push.
 
 **Verification:**
-- [ ] Final gates on the tree; re-read Phase 0 step 4 and Phase 5 against the scenario.
+- [x] Final gates on the tree; re-read Phase 0 step 4 and Phase 5 against the scenario.
 
 **Dependencies:** none. **Files:** `.claude/skills/medfit-orchestrator/SKILL.md`, `.claude/agents/*.md`. **Scope:** M.
 
@@ -171,11 +171,11 @@ Composition is intended: the orchestrator delegates to agents that follow `medfi
 prompt), not for downstream use. Adjust descriptions only where an entry prompt could reach two skills.
 
 **Acceptance criteria:**
-- [ ] The prompt list is saved under `_agents_workspace/` with an expected route for each.
-- [ ] Descriptions change only where an entry prompt collides; collisions found and fixed (or "none") are recorded.
+- [x] The prompt list is saved under `_agents_workspace/` with an expected route for each.
+- [x] Descriptions change only where an entry prompt collides; collisions found and fixed (or "none") are recorded.
 
 **Verification:**
-- [ ] Each entry prompt is read against the three descriptions; actual triggering is not claimed, only description fit.
+- [x] Each entry prompt is read against the three descriptions; actual triggering is not claimed, only description fit.
 
 **Dependencies:** none. **Files:** the skills' `SKILL.md` descriptions. **Scope:** S.
 
@@ -187,11 +187,11 @@ by the harness files relative to the file that names it, in both `.claude/` and 
 named commands run, not only that files exist.
 
 **Acceptance criteria:**
-- [ ] Date updated; each unchanged row re-checked against a current command or file.
-- [ ] A list of every referenced path with its resolved target and result is saved under `_agents_workspace/`.
+- [x] Date updated; each unchanged row re-checked against a current command or file.
+- [x] A list of every referenced path with its resolved target and result is saved under `_agents_workspace/`.
 
 **Verification:**
-- [ ] The list shows no unresolved path; `scripts/check-local.sh --help` and the cited workflow files exist.
+- [x] The list shows no unresolved path; `scripts/check-local.sh --help` and the cited workflow files exist.
 
 **Dependencies:** none. **Files:** `references/tools.md`, harness files with a wrong link if any. **Scope:** S.
 
