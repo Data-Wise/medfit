@@ -11,11 +11,11 @@ collation and skips where it is C order. `R/`, `man/` and `NAMESPACE` are identi
 The previous CRAN release before 0.21.3 was 0.3.2; 0.21.3 carried all development since, so the version jump to it was
 intentional.
 
-Five Windows and Linux rows on CRAN's check page still show 0.3.2. They fail at install with "Class union has not been
-registered with S4; please call S4_register(new_union(class_integer, class_double, NULL))", the incompatibility between
-0.3.2 and S7 1.0.0. 0.21.3 registers the unions with S4 (`R/classes.R`), and CRAN's Debian and Fedora flavors already
-show 0.21.3 OK. Installing the `v0.3.2` tag against S7 1.0.0 locally reproduces the error, while 0.22.2 installs and
-checks cleanly. These rows are stale: they were last checked before 0.21.3 was accepted on 2026-11-28.
+Five Windows and Linux rows on CRAN's check page still showed 0.3.2 on 2026-12-03. They failed at install with "Class union
+has not been registered with S4; please call S4_register(new_union(class_integer, class_double, NULL))", the
+incompatibility between 0.3.2 and S7 1.0.0. 0.21.3 registers the unions with S4 (`R/classes.R`). On the check page of
+2026-12-06 all five read 0.21.3 OK, so the rows have cleared. Installing the `v0.3.2` tag against S7 1.0.0 locally still
+reproduces the error, while 0.22.2 installs and checks cleanly.
 
 ## Test environments
 
@@ -46,7 +46,7 @@ builder fault and not a result for medfit, so no macbuilder result is claimed.
 
 0 errors | 0 warnings | 1 note
 
-* checking CRAN incoming feasibility ... NOTE: "Days since last update: 4" (it grows with the upload date). Expected:
+* checking CRAN incoming feasibility ... NOTE: "Days since last update" (4 at the time of the checks above; about 10 for an upload on 2026-12-08, since 0.21.3 was published on 2026-11-28). Expected:
   this release fixes a test that fails on CRAN's own macOS builders, as described above.
 
 ## Tests
