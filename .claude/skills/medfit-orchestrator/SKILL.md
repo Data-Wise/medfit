@@ -23,7 +23,9 @@ between implementer and QA.
 4. Context check:
    - **initial run**: no worktree for the task → create one (step 1 below).
    - **follow-up / partial re-run** ("re-run QA", "fix the lint", a CI event): reuse the task's worktree and
-     `_agents_workspace/<task>/`; run only the named stage and the stages after it.
+     `_agents_workspace/<task>/`; run the named stage, any earlier stage its file changes invalidate, and every
+     later stage. A rerun that changes files invalidates reports (see "Source revision" under Data passing): never
+     reuse a stale report, overwrite it by rerunning its stage.
 5. State the plan to the user in one line (task, stages to run) and proceed. Ask only when the task is genuinely
    ambiguous.
 
@@ -39,6 +41,8 @@ between implementer and QA.
 3. QA FAIL → send the failing cell back to the implementer; at most two loops, then stop and report to the user.
    Send the implementer every QA finding and flag in one message, not one at a time; a re-QA pass checks the changed
    behavior, numeric neutrality against `origin/dev`, and the planted defects, not the whole checklist again.
+   The implementer's fix is a new commit, so it rewrites `implementer.md` with the new `Source:` and QA reruns; the
+   old `qa.md` is stale and is not reused.
 
 ## Phase 3: gates
 Spawn `medfit-gates` in `pre-docs` mode when a docs stage follows, else in `final` mode (the single pass), with the
@@ -50,13 +54,16 @@ everything in `pre-docs` plus the full suite, and the drafted PR body.
 ## Phase 4: docs, then final gates
 If the task changes user-visible behavior, messages or defaults, spawn `medfit-docs` with the gates report (docs-only
 tasks start here, with no earlier gates report). Then run `medfit-gates` in `final` mode on the final tree: the one full-suite run, plus lint and the
-docs-consistency tests over the docs edits; a docs-caused failure goes back to `medfit-docs`. Skip this phase
-only when no docs changed.
+docs-consistency tests over the docs edits; a docs-caused failure goes back to `medfit-docs`. A final-gates fix
+stales `docs.md` (see "Source revision"), so docs and final gates rerun in turn; after two such cycles stop and report
+to the user. Skip this phase only when no docs changed.
 
 ## Phase 5: integrate
 Enter only when every report required for the run type states PASS: implementation runs need implementer, QA, docs
 (when applicable) and final gates; docs-only runs need `docs.md` and final `gates.md`. Any other state stops here and
 goes to the user.
+Refuse a PASS report whose `Source:` is stale, with the check under "Source revision" (Data passing): do not push;
+name the earliest refused stage, run it and every later stage again (Phase 0 step 4), then re-enter Phase 5.
 A follow-up or CI-fix request never implies authorization to push or open a PR; ask each time.
 Every stage that edits files (implementer, QA tests, gate fixes, docs) ends with a scoped commit on the feature branch.
 Before pushing, `git status --short` must be empty and `git diff --name-only origin/dev...HEAD` must include every
@@ -76,6 +83,32 @@ earlier reports and writes its own. Nothing in `_agents_workspace/` is committed
 A report's verdict is its last line, exactly `Verdict: PASS` or `Verdict: FAIL`; a missing, duplicate or
 differently worded verdict line is a failed stage, whatever else the report says.
 
+### Source revision
+Every report ends with `Source: <git sha>` on the line immediately before its `Verdict:` line: the worktree `HEAD`
+the stage judged, taken after its scoped commit with `git status --short` empty. A report without that line, with a
+sha that is not a commit, or not directly before the verdict line, is a failed stage.
+A report goes stale when files change after its `Source:`. What counts as a change depends on the stage:
+
+| Report | Stale when, since its `Source:` |
+|---|---|
+| `implementer.md` | never by a file change (QA judges later code); only when its `Source:` is not an ancestor-or-equal of the tip |
+| `qa.md` | code changed (`R/` outside roxygen comment lines, `src/`, `data/`, `DESCRIPTION`, `NAMESPACE`) or `tests/` changed |
+| `docs.md` | any tracked file changed |
+| `gates.md` (`final`) | any tracked file changed, so `Source:` must be the branch tip |
+
+A stage that changes files therefore invalidates every later report, and any earlier report whose row above lists
+what it changed; an implementer commit made after QA's `Source:` is code, so it stales `qa.md`. Plain `#` comment and
+whitespace edits in `R/` count as code; only roxygen (`#'`) lines are exempt. A rebase or amend rewrites history, so
+no recorded `Source:` is an ancestor and every report is refused: rerun every stage on the rewritten branch.
+Check each required report before Phase 5 (`<sha>` is its `Source:`):
+- `git merge-base --is-ancestor <sha> HEAD` succeeds (ancestor-or-equal of the branch tip), for every report;
+- no change since `<sha>` in the report's row: `git diff --quiet <sha> HEAD` for `docs.md` and `gates.md`;
+  `git diff --quiet <sha> HEAD -- src data DESCRIPTION NAMESPACE tests` for `qa.md`, plus the `R/` check
+  `git diff -U0 --no-color <sha> HEAD -- R/ | grep -E '^[+-]' | grep -vE '^(\+\+\+|---) (a/|b/|/dev/null)' |
+  grep -vE "^[+-][[:space:]]*#'"`, which must print nothing.
+The first failing report, in pipeline order, names the stage to rerun. The rerun overwrites its report with a new
+`Source:`; a rerun is the narrow pass of Phase 2 step 3, not the whole checklist again.
+
 ## Error handling
 - An agent fails or returns nothing: retry once with the error in the prompt; if it fails again, stop and report the
   stage and error to the user. Every stage is required; none is skipped, and Phase 5 is not reached without a PASS
@@ -89,6 +122,10 @@ Agents refer to tools by role; the registry is `references/tools.md`.
 
 ## Test scenarios
 - "Start T4b" → triage in-domain → worktree → implement → QA → gates → docs → final gates → ask → PR.
-- "Lint failed on #317" → follow-up → gates only, in the existing worktree → ask → push.
+- "Lint failed on #317" → follow-up → gates only, in the existing worktree; when the fix changed code or `tests/`, QA
+  reruns, then docs when applicable and final gates → ask → push.
 - "What does `.sem_vcov()` do?" → answered directly, no agents.
 - "Release 0.14.0" → out of this pipeline → stop and say so.
+- A gates fix after QA PASS ends in a QA rerun, not a push: the fix changes `R/` or `tests/`, `qa.md`'s `Source:` is
+  now older than a code change, Phase 5 refuses it and names QA; QA reruns (then docs when applicable, then final
+  gates) before Phase 5 is entered again.

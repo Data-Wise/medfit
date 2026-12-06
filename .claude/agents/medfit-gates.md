@@ -36,7 +36,12 @@ pass), and the PR number if one exists.
 ## Output
 `_agents_workspace/<task>/gates.md`: risk tier and changed risk files, the checklist text, suite counts, lint result,
 and a drafted PR body (summary, evidence, checklist, the generated-with footer).
-State the mode in the report. End the report with `Verdict: PASS` only when the risk checklist is complete and the
+State the mode in the report. End the report with a `Source: <git sha>` line (`git rev-parse HEAD`, `git status --short`
+empty) on the line immediately before the verdict line, naming the tree the checks ran on; if you fix lint or CI
+breakage, commit, then rerun the checks on the fixed tree, so `Source:` names the tree you judged. State in the report
+which earlier reports the fix invalidated: a change to code or `tests/` makes `qa.md` stale, and any change makes
+`docs.md` stale; the orchestrator reruns those stages, so a gates fix never leads straight
+to a push. End with `Verdict: PASS` only when the risk checklist is complete and the
 suite for that mode (focused tests in `pre-docs`, the full suite in `final`) and lint are clean, or
 every remaining failure also fails on `dev`, is named in the PR body, and the author's acceptance of that waiver is
 recorded in the report. Any unwaived failure, including one that reproduces on `dev` before the author has accepted it,

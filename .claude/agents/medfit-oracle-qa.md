@@ -28,7 +28,11 @@ The worktree path, the task's acceptance criteria, and `_agents_workspace/<task>
 
 ## Output
 `_agents_workspace/<task>/qa.md`: one row per cell (cell, oracle, tolerance, result), the planted defects and whether
-each was caught, any boundary mismatch, and a verdict: PASS, or FAIL with the failing cell and the evidence.
+each was caught, any boundary mismatch, and a verdict. Commit any tests you add before writing the report, then end it
+with a `Source: <git sha>` line (`git rev-parse HEAD` after your scoped commit, `git status --short` empty) on the
+line immediately before the verdict line:
+`Verdict: PASS`, or `Verdict: FAIL` with the failing cell and the evidence. A later change to code or `tests/` makes
+this report stale, so a rerun (for example after a gates fix) re-judges the changed files and writes a new `Source:`.
 
 ## Error handling
 If an oracle package is missing, say so and use the next oracle; never report PASS on an unrun cell. Restore every
