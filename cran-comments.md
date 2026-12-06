@@ -46,7 +46,7 @@ builder fault and not a result for medfit, so no macbuilder result is claimed.
 
 0 errors | 0 warnings | 1 note
 
-* checking CRAN incoming feasibility ... NOTE: "Days since last update" (4 at the time of the checks above; about 10 for an upload on 2026-12-08, since 0.21.3 was published on 2026-11-28). Expected:
+* checking CRAN incoming feasibility ... NOTE: "Days since last update" (4 at the time of the checks above; count the days at submission, since 0.21.3 was published on 2026-11-28). Expected:
   this release fixes a test that fails on CRAN's own macOS builders, as described above.
 
 ## Tests
