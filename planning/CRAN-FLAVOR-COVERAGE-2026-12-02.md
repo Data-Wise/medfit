@@ -8,8 +8,8 @@ Related: `specs/BRAINSTORM-cran-platform-guards-2026-11-30.md`, `PLAN-followups-
 ## 1. The 13 CRAN flavors and what medfit shows on them
 
 Systems read from <https://cran.r-project.org/web/checks/check_flavors.html> (updated 2026-12-03 01:49 CET); medfit
-results read from the check page of the same day (0.21.3 is the CRAN version; 0.3.2 rows are stale, see
-`PLAN-followups-0.22.2-2026-12-01.md`, issue 3).
+results read from the check page of the same day (0.21.3 is the CRAN version; five rows showed a stale 0.3.2 ERROR that day and all five read 0.21.3 OK on the check page of
+2026-12-06, so only the three macOS rows still ERROR; see `PLAN-followups-0.22.2-2026-12-01.md`, issue 3).
 
 | Flavor | OS and hardware | Compiler | LC_CTYPE | medfit | Closest test platform we have |
 |---|---|---|---|---|---|
@@ -17,15 +17,15 @@ results read from the check page of the same day (0.21.3 is the CRAN version; 0.
 | r-devel-linux-x86_64-debian-gcc | Debian testing | GCC 16.2.0 | C.UTF-8 | 0.21.3 OK | hosted Ubuntu 24.04 R-devel; R-hub `gcc16` (inference) |
 | r-devel-linux-x86_64-fedora-clang | Fedora 44, Xeon E5-2690 v4 | clang 23.1.0 | en_GB.UTF-8 | 0.21.3 OK | R-hub `nosuggests` (Fedora 44, read from its log, 2026-12-01) |
 | r-devel-linux-x86_64-fedora-gcc | Fedora 44 | GCC 16.2.1 | en_GB.UTF-8 | 0.21.3 OK | R-hub `nosuggests` (as above) |
-| r-devel-windows-x86_64 | Windows Server 2022, EPYC 7443 | GCC 14.3.0 | German_Germany.utf8 | 0.3.2 ERROR (stale) | win-builder R-devel |
-| r-patched-linux-x86_64 | Debian testing | GCC 15.3.0 | C.UTF-8 | 0.3.2 ERROR (stale) | hosted Ubuntu 24.04 R release; R-hub `ubuntu-next` (inference) |
-| r-release-linux-x86_64 | Debian testing | GCC 15.3.0 | C.UTF-8 | 0.3.2 ERROR (stale) | hosted Ubuntu 24.04 R release; R-hub `ubuntu-release` |
+| r-devel-windows-x86_64 | Windows Server 2022, EPYC 7443 | GCC 14.3.0 | German_Germany.utf8 | 0.21.3 OK (was a stale 0.3.2 ERROR on 2026-12-03) | win-builder R-devel |
+| r-patched-linux-x86_64 | Debian testing | GCC 15.3.0 | C.UTF-8 | 0.21.3 OK (was a stale 0.3.2 ERROR on 2026-12-03) | hosted Ubuntu 24.04 R release; R-hub `ubuntu-next` (inference) |
+| r-release-linux-x86_64 | Debian testing | GCC 15.3.0 | C.UTF-8 | 0.21.3 OK (was a stale 0.3.2 ERROR on 2026-12-03) | hosted Ubuntu 24.04 R release; R-hub `ubuntu-release` |
 | r-release-macos-arm64 | macOS 15.7.1, Apple M3 Ultra | Apple Clang 1700 | en_US.UTF-8 | 0.21.3 OK | local macOS arm64, hosted `macos-latest`, R-hub `macos-arm64` |
 | **r-release-macos-x86_64** | **macOS 13.3.1 (Ventura), Mac mini i5 6-core** | Apple Clang 1403 | en_US.UTF-8 | **0.21.3 ERROR (tests)** | **none** |
-| r-release-windows-x86_64 | Windows Server 2022, EPYC 7443 | GCC 14.3.0 | German_Germany.utf8 | 0.3.2 ERROR (stale) | win-builder release; hosted `windows-latest`; R-hub `windows` |
+| r-release-windows-x86_64 | Windows Server 2022, EPYC 7443 | GCC 14.3.0 | German_Germany.utf8 | 0.21.3 OK (was a stale 0.3.2 ERROR on 2026-12-03) | win-builder release; hosted `windows-latest`; R-hub `windows` |
 | **r-oldrel-macos-arm64** | **macOS 13.4 (Ventura), Mac mini M1** | Apple Clang 1400 | en_US.UTF-8 | **0.21.3 ERROR (tests)** | **none** |
 | **r-oldrel-macos-x86_64** | **macOS 13.3.1 (Ventura), Mac mini i5 6-core** | Apple Clang 1403 | en_US.UTF-8 | **0.21.3 ERROR (tests)** | **none** |
-| r-oldrel-windows-x86_64 | Windows Server 2022, Xeon E5-2680 v4 | GCC 14.3.0 | German_Germany.utf8 | 0.3.2 ERROR (stale) | win-builder oldrelease |
+| r-oldrel-windows-x86_64 | Windows Server 2022, Xeon E5-2680 v4 | GCC 14.3.0 | German_Germany.utf8 | 0.21.3 OK (was a stale 0.3.2 ERROR on 2026-12-03) | win-builder oldrelease |
 
 Check time (`Tcheck`, 0.21.3, read): 780 s and 803 s on the two x86_64 macOS flavors against 93 s and 105 s on the arm64 ones
 (7.6 to 8.4 times slower); RMediation 1.11.3 shows the same pattern, 1,681 s and 1,596 s against 186 s and 270 s (5.9 to 9.0
