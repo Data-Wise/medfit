@@ -341,3 +341,79 @@ test_that("anova() on MLM fits is the unscaled ML chi-square difference, as for 
   a_ml <- anova(fit_sem(mod0, d), fit_sem(mod1, d))
   expect_equal(unname(as.matrix(as.data.frame(a_mlm))), unname(as.matrix(as.data.frame(a_ml))), tolerance = 1e-12)
 })
+
+# ---- F2 re-pass: MLM refuses exactly a non-empty proper subset of the exogenous variables as the fixed set ----
+qa_mlm_fixed_matrix <- function() {
+  set.seed(99)
+  n <- 200
+  x <- stats::rexp(n) - 1
+  z <- 0.4 * x + stats::rt(n, 4)
+  w <- stats::rnorm(n)
+  m <- 0.5 * x + 0.3 * z + 0.2 * w + stats::rt(n, 3) * 0.7
+  d <- data.frame(x = x, z = z, w = w, m = m, y = 0.4 * m + 0.1 * x + stats::rexp(n) - 1)
+  base <- "m ~ x + z\ny ~ m + x"
+  three <- "m ~ x + z + w\ny ~ m"
+  fit <- function(model, ...) {
+    out <- tryCatch(suppressMessages(suppressWarnings(fit_sem(model, d, estimator = "MLM", ...))), error = identity)
+    if (inherits(out, "error")) class(out)[1L] else "ok"
+  }
+  c(true = fit(base, fixed_x = TRUE), free = fit(base, fixed_x = FALSE),
+    full_reordered = fit(base, fixed_x = c("z", "x")),
+    unset = fit(base), subset_x = fit(base, fixed_x = "x"), subset_z = fit(base, fixed_x = "z"),
+    unset_with_statement = fit(paste0(base, "\nx ~~ 1.2*x")), unset_mean_row = fit(paste0(base, "\nz ~ 1")),
+    three_proper = fit(three, fixed_x = c("x", "z")), three_full = fit(three, fixed_x = c("w", "z", "x")),
+    one_exog_full = fit("m ~ x\ny ~ m", fixed_x = "x"), one_exog_unset = fit("m ~ x\ny ~ m"),
+    product_syntax_true = fit("m ~ x + z + x:z\ny ~ m", fixed_x = TRUE),
+    product_syntax_subset = fit("m ~ x + z + x:z\ny ~ m", fixed_x = "x"))
+}
+
+mlm_demo_fx <- function() {
+  set.seed(99)
+  n <- 200
+  x <- stats::rexp(n) - 1
+  z <- 0.4 * x + stats::rt(n, 4)
+  m <- 0.5 * x + 0.3 * z + stats::rt(n, 3) * 0.7
+  data.frame(x = x, z = z, m = m, y = 0.4 * m + 0.1 * x + stats::rexp(n) - 1)
+}
+
+test_that("MLM refuses exactly a proper non-empty fixed subset (medfit_error_mlm_fixed_x), never a valid case", {
+  got <- qa_mlm_fixed_matrix()
+  refused <- c("subset_x", "subset_z", "unset_with_statement", "unset_mean_row", "three_proper",
+               "product_syntax_subset")
+  expect_identical(unname(got[refused]), rep("medfit_error_mlm_fixed_x", length(refused)))
+  expect_true(all(got[setdiff(names(got), refused)] == "ok"))
+  err <- tryCatch(suppressMessages(fit_sem("m ~ x + z\ny ~ m + x", mlm_demo_fx(), estimator = "MLM", fixed_x = "x")),
+                  error = identity)
+  expect_s3_class(err, "medfit_error_mlm")
+  # ML, MLR and MLF still accept the subset, with unchanged estimates (the refusal is MLM's)
+  d <- mlm_demo_fx()
+  for (est in c("ML", "MLR", "MLF")) {
+    expect_no_error(fit_sem("m ~ x + z\ny ~ m + x", d, estimator = est, fixed_x = "x"))
+  }
+  # a fixed set that names every exogenous variable agrees with fixed_x = TRUE
+  full <- fit_sem("m ~ x + z\ny ~ m + x", d, estimator = "MLM", fixed_x = c("z", "x"))
+  expect_equal(full@vcov, fit_sem("m ~ x + z\ny ~ m + x", d, estimator = "MLM", fixed_x = TRUE)@vcov, tolerance = 1e-12)
+})
+
+test_that("planted defects on the fixed-set check change the refusal matrix", {
+  baseline <- qa_mlm_fixed_matrix()
+  mutate <- function(pattern, replacement) {
+    fn <- sem_mutate(medfit:::.sem_mlm_check_fixed_x, pattern, replacement)
+    out <- NULL
+    local({
+      testthat::local_mocked_bindings(.sem_mlm_check_fixed_x = fn)
+      out <<- qa_mlm_fixed_matrix()
+    })
+    out
+  }
+  # condition inverted: refuses the valid cases, accepts the subsets
+  inverted <- mutate("if (length(fixed_set) && length(free)) {", "if (!(length(fixed_set) && length(free))) {")
+  expect_false(identical(inverted, baseline))
+  # counting only the exogenous variables that are fixed (nothing is ever free): never refuses
+  expect_false(identical(mutate("free <- setdiff(.sem_roles(tab)$ov_x, fixed_set)", "free <- character()"), baseline))
+  # the empty fixed set (fixed_x = FALSE) counted as a subset: refuses fixed_x = FALSE
+  expect_false(identical(mutate("length(fixed_set) && length(free)", "length(free)"), baseline))
+  # the fixed set ignored (every exogenous variable counted as free): refuses fixed_x = TRUE
+  expect_false(identical(mutate("free <- setdiff(.sem_roles(tab)$ov_x, fixed_set)", "free <- .sem_roles(tab)$ov_x"),
+                         baseline))
+})
