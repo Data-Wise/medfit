@@ -85,7 +85,9 @@
 #'
 #' A fit made with `estimator = "MLR"`, `"MLM"` or `"MLMV"` is tested with the plain ML likelihood ratios; no scaled
 #' difference test is computed (see [fit_sem()]), although lavaan's `lavTestLRT()` scales the difference for these
-#' estimators.
+#' estimators. The call then raises the classed warning `medfit_warning_robust_difference`, once per call, after the
+#' result is resolved; the statistic and p-value are the ones returned without it. A fit made with `"ML"` or `"MLF"`
+#' does not raise it. Suppress it with `suppressWarnings(expr, classes = "medfit_warning_robust_difference")`.
 #'
 #' A fit made with `weights` is refused: the weighted discrepancy is
 #' not a likelihood, so its difference is not chi-square. So is a fit that did
@@ -379,6 +381,10 @@ mbco_sem <- function(object, a, b, n_starts = NULL, control = NULL, fit = lifecy
   if (twolevel) {
     out$level <- level
     out$n_clusters <- length(unique(fit@internals$cluster_ids))
+  }
+  # a resolved result only: an unresolved one has no statistic to caveat
+  if (!unresolved) {
+    .sem_warn_robust_difference(list(fit), "mbco_sem()")
   }
   out
 }

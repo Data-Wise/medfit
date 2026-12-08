@@ -1,7 +1,8 @@
 # Hosted structural guard for the ML-family estimators (MLF, MLM, MLMV; plan M1 to M3). The numerical oracle tests
 # (test-sem-mlf.R, test-sem-mlm.R, test-sem-mlmv.R and their -qa files) are local-only, so this file keeps the cheap
-# checks on the hosted smoke subset: every refusal below is raised before any optimization, so the file costs well
-# under a second. The class family of each estimator is the contract (medfit_error_<estimator>_<what>, also
+# checks on the hosted smoke subset: every refusal below is raised before any optimization, and the one fit-using test
+# (the D9 warning, two small MLM fits) costs under a second. The class family of each estimator is the contract
+# (medfit_error_<estimator>_<what>, also
 # medfit_error_<estimator>), and the families do not overlap.
 
 mf_data <- medfit::mediation_demo
@@ -92,4 +93,26 @@ test_that("MLF with a free 0/1 exogenous variable has NA standard errors; fixed_
   # without the mean structure the information is not singular
   no_mean <- fit_sem(m, d, estimator = "MLF", fixed_x = FALSE, meanstructure = FALSE)
   expect_true(all(is.finite(sqrt(diag(vcov(no_mean))))))
+})
+
+# The run-time caveat on the plain difference (plan D9): anova() on a robust fit warns with a classed warning, once.
+# The ML-silent case and the full matrix (MLR, MLM, MLMV, mbco_sem(), planted defects) are in
+# test-sem-robust-difference.R.
+test_that("anova() on an MLM fit raises medfit_warning_robust_difference once", {
+  small <- mf_data[1:150, ]
+  m0 <- "mediator1 ~ treatment\noutcome ~ mediator1"
+  w <- NULL
+  n <- 0L
+  withCallingHandlers(
+    anova(fit_sem(m0, small, estimator = "MLM"), fit_sem(mf_model, small, estimator = "MLM")),
+    warning = function(cnd) {
+      if (inherits(cnd, "medfit_warning_robust_difference")) {
+        n <<- n + 1L
+        w <<- cnd
+        invokeRestart("muffleWarning")
+      }
+    }
+  )
+  expect_identical(n, 1L)
+  expect_match(conditionMessage(w), "estimator = \"MLM\"", fixed = TRUE)
 })

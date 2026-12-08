@@ -86,7 +86,10 @@ an object of class \code{"anova"} with columns \code{Df},
 \verb{Pr(>Chisq)}. Name rows by naming the arguments after the first. For fits
 with \code{estimator = "MLR"}, \code{"MLM"} or \code{"MLMV"} it is the plain ML
 chi-square difference test, not a scaled difference test (lavaan's \code{lavTestLRT()} scales the difference
-for these estimators; medfit does not); \code{\link[=mbco_sem]{mbco_sem()}} likewise uses the plain ML likelihood ratios.
+for these estimators; medfit does not); \code{\link[=mbco_sem]{mbco_sem()}} likewise uses the plain ML likelihood ratios. Such a
+call raises the classed warning \code{medfit_warning_robust_difference}, once per call, and returns the same
+numbers as without it; fits with \code{"ML"} or \code{"MLF"} do not raise it. Suppress it with
+\code{suppressWarnings(expr, classes = "medfit_warning_robust_difference")}.
 \item \code{confint()} returns Wald (normal) intervals for the free parameters and
 the defined parameters, \code{confint(fit, parm, level = 0.95)}; \code{parm} takes
 names or positions. A parameter pinned by a constraint or sitting on a

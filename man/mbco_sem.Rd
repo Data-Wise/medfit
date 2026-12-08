@@ -80,7 +80,9 @@ and MBCO inference are not supported. See \code{\link[=fit_sem]{fit_sem()}} for 
 
 A fit made with \code{estimator = "MLR"}, \code{"MLM"} or \code{"MLMV"} is tested with the plain ML likelihood ratios; no scaled
 difference test is computed (see \code{\link[=fit_sem]{fit_sem()}}), although lavaan's \code{lavTestLRT()} scales the difference for these
-estimators.
+estimators. The call then raises the classed warning \code{medfit_warning_robust_difference}, once per call, after the
+result is resolved; the statistic and p-value are the ones returned without it. A fit made with \code{"ML"} or \code{"MLF"}
+does not raise it. Suppress it with \code{suppressWarnings(expr, classes = "medfit_warning_robust_difference")}.
 
 A fit made with \code{weights} is refused: the weighted discrepancy is
 not a likelihood, so its difference is not chi-square. So is a fit that did

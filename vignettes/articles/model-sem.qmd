@@ -348,6 +348,9 @@ variable free and is refused as well, and `TRUE` and a full vector fail on the s
 The other lavaan estimators (`"MLMVS"`, `"GLS"`, `"ULS"`, `"WLS"`, `"DWLS"`, `"WLSMV"`) are not offered and stop with
 `medfit_error_estimator`. `anova()` and `mbco_sem()` on an MLR, MLM or MLMV fit use the plain ML chi-square, not a
 scaled difference test; lavaan's `lavTestLRT()` scales the difference for these estimators, so the two differ there.
+Each call raises the classed warning `medfit_warning_robust_difference` (once per call; `"ML"` and `"MLF"` fits, which
+use the plain test, do not raise it), and the numbers are the ones the call returned before. Suppress it with
+`suppressWarnings(expr, classes = "medfit_warning_robust_difference")`.
 `"MLM"` and `"MLMV"` build the sample fourth-moment matrix of the $p + p(p+1)/2$ moments of $p$
 observed variables, so their time and memory grow with the square of that count: a 60-variable model with 1,000 rows
 fitted in about 1.5 times the ML time, and larger models were not measured.
