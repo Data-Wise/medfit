@@ -1,6 +1,6 @@
 # PLAN: in-scope parity for the four Partial rows, starting with the ML-family estimators (2026-12-07)
 
-Status: **drafted, not started.** Nothing here is authorized beyond what section 1 records. Evidence labels: **measured**
+Status: **slice 1 (M0 to M5) merged as PR #623 (`9a729eaa`, 2026-12-08); slices 2 to 4 not started.** Nothing beyond slice 1 is authorized beyond what section 1 records. Evidence labels: **measured**
 (ran it this session), **read** (read from a file or page), **inference** (my estimate, not run). Task state lives in this
 file, per `CLAUDE.md` ("Agent Harness"). Source for the table: `vignettes/articles/lavaan-comparison.qmd`.
 Predecessor: `PLAN-lavaan-parity-0.21.0-2026-11-24.md`, which holds no open implementation task and postponed fit indices.
@@ -106,3 +106,11 @@ model is correctly specified), lavaan 0.7-3 and medfit on `dev` (`f954f0ec`), sc
 - medfit, `y ~ m + x + x:m`: `df`, `chisq` and `p_value` are `NA`, with the classed warning and the `glance()` note.
   A plain `xm` column (no `x:m` token) is not the product path: medfit then reports `chisq` 13,793.38, `df` 1, as lavaan does.
 - Reading: lavaan reports the restricted statistic and medfit withholds it. D2 chose the validity argument (keep `NA`). One dataset shows the rejection, not a rate.
+
+## 8. Slice 1 result (2026-12-08)
+
+PR #623 merged: MLF, MLM and MLMV, the `mlfamily` gate and the probe. Tasks M0 to M3 (probe, MLF, MLM, MLMV) each passed independent oracle QA; M4 fixed two full-suite failures; M5a registered the gate; M5b wrote the docs; M6 to M8 fixed the findings of two adversarial reviews (hosted CI cost, wrong `fixed_x` advice, MLF information label, gate size cell, gate comment numbers, the nested-comparison row). Full suite on the PR head: `[ FAIL 0 | WARN 0 | SKIP 5 | PASS 24417 ]`.
+
+Findings that shaped the result: the Satorra-Bentler factor uses the sample fourth-moment matrix (the `R/sem-mlr.R` header said normal-theory; corrected); `fixed_x = TRUE` changes Gamma itself; MLMV needed no new solver; MLM and MLMV refuse a partial `fixed_x` subset and an endogenous-factor product; `anova()` and `mbco_sem()` stay plain ML difference tests (lavaan scales them), so the Nested model comparison row is Partial.
+
+Open after slice 1, in this order of value: MLMVS (then the Estimators row may read Supported with its scope stated, D1); the scaled difference test; the MLR partial-`fixed_x` defect at `origin/dev` (not fixed here); then slices 2 to 4 of section 2. The live probe in `tests/testthat/test-lavaan-comparison.R` uses MLMVS as the unoffered estimator and must move when MLMVS lands.
