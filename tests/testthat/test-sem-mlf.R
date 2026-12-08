@@ -288,3 +288,34 @@ test_that("the ML and MLR product-term warning texts are unchanged (pinned byte 
   expect_identical(mlf_product_warnings("MLR"), modeltest)
   expect_identical(mlf_product_warnings("ML", se_type = "sandwich"), modeltest)
 })
+
+# print() and summary() show the information the standard errors come from: first-order for MLF (the slot keeps the
+# optimizer gate's "observed"), and the ML, MLR, MLM and MLMV lines are pinned byte for byte.
+mlf_info_lines <- function(fit) {
+  pr <- utils::capture.output(print(fit))
+  sm <- utils::capture.output(print(summary(fit)))
+  c(print = grep("Information:", pr, value = TRUE), summary = grep("Information:", sm, value = TRUE),
+    se_print = grep("Std. errors:", pr, value = TRUE), se_summary = grep("Standard errors:", sm, value = TRUE))
+}
+
+test_that("print() and summary() say first-order information for MLF and keep the other lines", {
+  d <- mlf_data()
+  model <- mlf_models$over
+  info <- function(est, ...) unname(mlf_info_lines(fit_sem(model, d, estimator = est, ...)))
+  expect_identical(info("MLF"), c("  Information:   first-order", "Information: first-order",
+                                  "  Std. errors:   first-order information (MLF)",
+                                  "Standard errors: first-order information (MLF)"))
+  # pinned: the text of the other estimators does not change
+  expect_identical(info("ML"), c("  Information:   observed", "Information: observed",
+                                 "  Std. errors:   model-based", "Standard errors: model-based"))
+  expect_identical(info("MLR"), c("  Information:   observed", "Information: observed",
+                                  "  Std. errors:   sandwich (robust)", "Standard errors: sandwich (robust)"))
+  expect_identical(info("ML", information = "expected")[1:2], c("  Information:   expected", "Information: expected"))
+  expect_identical(info("MLM")[1:2], c("  Information:   expected", "Information: expected"))
+  expect_identical(info("MLMV")[1:2], c("  Information:   expected", "Information: expected"))
+  # the slot and the summary field are untouched (the value the optimizer gate used)
+  fit <- fit_sem(model, d, estimator = "MLF")
+  expect_identical(fit@information, "observed")
+  expect_identical(summary(fit)$information, "observed")
+  expect_identical(fit@diagnostics$se_type, "firstorder")
+})

@@ -223,7 +223,7 @@ S7::method(print, SEMFit) <- function(x, ...) {
   if (x@n_dropped > 0L) cat(sprintf(" (%d dropped for missing values)", x@n_dropped))
   cat("\n")
   cat(sprintf("  Parameters:    %d free, %s df\n", .sem_n_free(x), format(x@df)))
-  cat(sprintf("  Information:   %s\n", x@information))
+  cat(sprintf("  Information:   %s\n", .sem_information_label(x@information, x@diagnostics$se_type)))
   if (!is.null(x@diagnostics$se_type)) {
     se_label <- .sem_se_label(x@diagnostics$se_type, .sem_n_clusters(x))
     cat(sprintf("  Std. errors:   %s%s\n", se_label, if (!is.null(x@internals$weights)) ", sampling weights" else ""))
@@ -250,6 +250,12 @@ S7::method(print, SEMFit) <- function(x, ...) {
   }
   cat("\nUse summary() for the parameter table and diagnostics.\n")
   invisible(x)
+}
+
+# The information line of print() and summary(): an MLF fit takes its standard errors from the first-order information,
+# although its slot keeps the "observed" the optimizer gate used; every other fit prints the slot.
+.sem_information_label <- function(information, se_type) {
+  if (identical(se_type, "firstorder")) "first-order" else information
 }
 
 # The standard-error label of print() and summary(): a two-level sandwich is cluster-robust (CR0) over its clusters.
@@ -313,7 +319,7 @@ print_summary_semfit <- function(x, ...) {
   cat("\n")
   cat(sprintf("Degrees of freedom: %s\n", format(x$df)))
   if (!is.null(x$model_test_note)) cat("Note: ", x$model_test_note, "\n", sep = "")
-  cat(sprintf("Information: %s\n", x$information))
+  cat(sprintf("Information: %s\n", .sem_information_label(x$information, x$diagnostics$se_type)))
   if (!is.null(x$diagnostics$se_type)) {
     cat(sprintf("Standard errors: %s\n", .sem_se_label(x$diagnostics$se_type, x$n_clusters)))
   }
