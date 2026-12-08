@@ -123,6 +123,7 @@ See [Two-level mediation](model-twolevel.html).
 | **percentile interval** | the 2.5th and 97.5th percentiles of the bootstrap draws, for a 95% interval | [Bootstrap Inference](bootstrap.html) |
 | **sandwich** | a robust standard error, used with weights (`se_type = "sandwich"`); HC3 for the `glm` engine, HC0-type for the sem engine | [Weights and robust SEs](model-weights.html) |
 | **MLR** | `estimator = "MLR"` in the sem engine: the ML estimates with sandwich standard errors and the Yuan-Bentler scaled chi-square (`chisq_scaled`, `scaling_factor`, `p_value_scaled` in `glance()`), as lavaan's MLR | [The sem engine](model-sem.html#mlr) |
+| **MLF**, **MLM**, **MLMV** | `estimator = "MLF"` (first-order information standard errors), `"MLM"` (robust standard errors and the Satorra-Bentler scaled chi-square) and `"MLMV"` (the same standard errors and a scaled-and-shifted statistic, with `shift_parameter` in `glance()`) in the sem engine, as lavaan's | [The ML family](model-sem.html#ml-family) |
 | **MBCO** | the minimum over the paths of the likelihood-ratio tests (two or k paths), for the hypothesis that an indirect effect is zero (`mbco_sem()`) | [constraints and MBCO](model-sem-constraints.html) |
 
 ## The sem engine {#the-native-engine}

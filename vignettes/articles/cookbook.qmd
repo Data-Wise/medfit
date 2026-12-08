@@ -891,8 +891,12 @@ model = , engine_args = list(estimator = "MLR"))` does the same and uses the san
 `se_type` is given. Fits with `cluster` or `level:` blocks, `missing = "fiml"`, `weights`, inequality or nonlinear
 constraints or an estimate on a bound stop with the classed errors `medfit_error_mlr_twolevel`,
 `medfit_error_mlr_missing`, `medfit_error_mlr_weights`, `medfit_error_mlr_constraints` and
-`medfit_error_mlr_bounds`; any estimator other than `"ML"` and `"MLR"` stops with `medfit_error_estimator`.
-More: [The sem engine](model-sem.html#mlr).
+`medfit_error_mlr_bounds`. `estimator = "MLF"`, `"MLM"` and `"MLMV"` are the other ML-family estimators (first-order
+information standard errors; robust standard errors with the Satorra-Bentler scaled chi-square; the same standard errors
+with the scaled-and-shifted statistic and `shift_parameter` in `glance()`): swap the value in the chunk above. They stop with
+the matching `medfit_error_mlf_*`, `medfit_error_mlm_*` and `medfit_error_mlmv_*` classes, and any other estimator
+(`"MLMVS"`, `"GLS"`, `"ULS"`, `"WLS"`, `"DWLS"`, `"WLSMV"`) stops with `medfit_error_estimator`.
+More: [The sem engine](model-sem.html#mlr), [the other ML-family estimators](model-sem.html#ml-family).
 
 ## Which recipe returns which object
 
