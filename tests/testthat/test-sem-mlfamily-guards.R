@@ -1,0 +1,92 @@
+# Hosted structural guard for the ML-family estimators (MLF, MLM, MLMV; plan M1 to M3). The numerical oracle tests
+# (test-sem-mlf.R, test-sem-mlm.R, test-sem-mlmv.R and their -qa files) are local-only, so this file keeps the cheap
+# checks on the hosted smoke subset: every refusal below is raised before any optimization, so the file costs well
+# under a second. The class family of each estimator is the contract (medfit_error_<estimator>_<what>, also
+# medfit_error_<estimator>), and the families do not overlap.
+
+mf_data <- medfit::mediation_demo
+mf_model <- "mediator1 ~ treatment\noutcome ~ mediator1 + treatment"
+
+mf_refusals <- function(est) {
+  cls <- function(what) paste0("medfit_error_", tolower(est), "_", what)
+  list(
+    list(quote(fit_sem(mf_model, mf_data, estimator = est, information = "observed")), cls("information")),
+    list(quote(fit_sem(mf_model, mf_data, estimator = est, se_type = "sandwich")), cls("se_type")),
+    list(quote(fit_sem(mf_model, mf_data, estimator = est, weights = rep(1, nrow(mf_data)))), cls("weights")),
+    list(quote(fit_sem(mf_model, mf_data, estimator = est, missing = "fiml")), cls("missing")),
+    list(quote(fit_sem(paste("level: 1", mf_model, "level: 2", "mediator1 ~ covariate2", sep = "\n"),
+                       transform(mf_data, id = rep(1:40, each = 10)), estimator = est, cluster = "id")),
+         cls("twolevel")),
+    list(quote(fit_sem("mediator1 ~ a*treatment\noutcome ~ b*mediator1 + cp*treatment\ncp == a*b", mf_data,
+                       estimator = est)), cls("constraints")),
+    list(quote(fit_sem("mediator1 ~ a*treatment\noutcome ~ b*mediator1 + treatment\na - b > 0.1", mf_data,
+                       estimator = est)), cls("constraints"))
+  )
+}
+
+test_that("each ML-family estimator refuses what it has no oracle for, with its own classed error", {
+  for (est in c("MLF", "MLM", "MLMV")) {
+    for (r in mf_refusals(est)) {
+      expect_error(eval(r[[1L]]), class = r[[2L]], info = paste(est, r[[2L]]))
+      expect_error(eval(r[[1L]]), class = paste0("medfit_error_", tolower(est)), info = est)
+    }
+  }
+})
+
+test_that("the three refusal families do not overlap and the MLR one is untouched", {
+  for (est in c("MLF", "MLM", "MLMV")) {
+    err <- tryCatch(fit_sem(mf_model, mf_data, estimator = est, weights = rep(1, nrow(mf_data))), error = identity)
+    for (other in setdiff(c("mlr", "mlf", "mlm", "mlmv"), tolower(est))) {
+      expect_false(inherits(err, paste0("medfit_error_", other)), info = paste(est, other))
+    }
+  }
+  expect_error(fit_sem(mf_model, mf_data, estimator = "MLR", weights = rep(1, nrow(mf_data))),
+               class = "medfit_error_mlr_weights")
+})
+
+test_that("MLM and MLMV refuse a partial fixed_x and a product of an endogenous variable before any fit", {
+  for (est in c("MLM", "MLMV")) {
+    cls <- function(what) paste0("medfit_error_", tolower(est), "_", what)
+    expect_error(fit_sem("mediator1 ~ treatment + covariate1\noutcome ~ mediator1 + treatment", mf_data,
+                         estimator = est, fixed_x = "treatment"), class = cls("fixed_x"))
+    expect_error(fit_sem("mediator1 ~ treatment\noutcome ~ mediator1 + treatment + treatment:mediator1", mf_data,
+                         estimator = est), class = cls("product"))
+  }
+})
+
+test_that("an unknown estimator is refused and the message lists the five offered values", {
+  err <- tryCatch(fit_sem(mf_model, mf_data, estimator = "WLSMV"), error = identity)
+  expect_s3_class(err, "medfit_error_estimator")
+  for (est in c("ML", "MLR", "MLF", "MLM", "MLMV")) expect_match(conditionMessage(err), est, fixed = TRUE)
+  expect_identical(eval(formals(fit_sem)$estimator), c("ML", "MLR", "MLF", "MLM", "MLMV"))
+})
+
+# The `information` the summary reports is the one the standard errors use: first-order for MLF. The S7 slot
+# `@information` keeps the optimizer gate's setting ("observed" or "expected": the validator allows only those, and
+# mbco_sem() and compare_lr() refit with it), so the slot and the summary list can differ for an MLF fit.
+test_that("summary()$information names the information the standard errors use, and the slot is unchanged", {
+  small <- mf_data[1:150, ]
+  mlf <- fit_sem(mf_model, small, estimator = "MLF")
+  expect_identical(summary(mlf)$information, "first-order")
+  expect_match(paste(utils::capture.output(print(summary(mlf))), collapse = "\n"), "Information: first-order",
+               fixed = TRUE)
+  expect_identical(mlf@information, "observed")
+  expect_identical(summary(fit_sem(mf_model, small))$information, "observed")
+  expect_identical(summary(fit_sem(mf_model, small, information = "expected"))$information, "expected")
+  expect_identical(summary(fit_sem(mf_model, small, estimator = "MLM"))$information, "expected")
+  expect_identical(summary(fit_sem(mf_model, small, estimator = "MLR"))$information, "observed")
+})
+
+# MLF with fixed_x = FALSE and a 0/1 exogenous variable: the first-order information is singular (as in lavaan), which
+# the docs state with the workaround; the workaround must work.
+test_that("MLF with a free 0/1 exogenous variable has NA standard errors; fixed_x = TRUE and MLR work", {
+  set.seed(2)
+  d <- data.frame(x = stats::rnorm(300), w = stats::rbinom(300, 1, 0.5))
+  d$m1 <- 0.4 * d$x + 0.3 * d$w + stats::rexp(300) - 1
+  d$y <- 0.4 * d$m1 + stats::rexp(300) - 1
+  m <- "m1 ~ x + w\ny ~ m1"
+  expect_warning(f <- fit_sem(m, d, estimator = "MLF", fixed_x = FALSE), "singular", fixed = TRUE)
+  expect_true(all(is.na(sqrt(diag(vcov(f))))))
+  expect_true(all(is.finite(sqrt(diag(vcov(fit_sem(m, d, estimator = "MLF", fixed_x = TRUE)))))))
+  expect_true(all(is.finite(sqrt(diag(vcov(fit_sem(m, d, estimator = "MLR", fixed_x = FALSE)))))))
+})

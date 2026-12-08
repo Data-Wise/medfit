@@ -288,7 +288,8 @@ A scaled statistic adds \code{chisq_scaled}, \code{scaling_factor} and \code{p_v
 \code{shift_parameter} too.
 
 \code{anova()} and \code{\link[=mbco_sem]{mbco_sem()}} on an \code{"MLR"}, \code{"MLM"} or \code{"MLMV"} fit use the plain ML chi-square, not a scaled
-difference test. Normal data give \code{"MLR"}, \code{"MLM"} and \code{"MLMV"} factors near 1; the scaled statistics matter for
+difference test; lavaan's \code{lavTestLRT()} scales the difference for these estimators, so the two differ there. Normal
+data give \code{"MLR"}, \code{"MLM"} and \code{"MLMV"} factors near 1; the scaled statistics matter for
 skewed or heavy-tailed data. Estimators that are not offered (\code{"MLMVS"}, \code{"GLS"}, \code{"ULS"}, \code{"WLS"}, \code{"DWLS"},
 \code{"WLSMV"}, ...) stop with \code{medfit_error_estimator}. Each refusal below also carries the parent class of its
 estimator (\code{medfit_error_mlr}, \code{medfit_error_mlf}, \code{medfit_error_mlm}, \code{medfit_error_mlmv}); \verb{<est>} is \code{mlr},
@@ -306,7 +307,9 @@ estimator (\code{medfit_error_mlr}, \code{medfit_error_mlf}, \code{medfit_error_
 }
 
 
-\code{"MLF"} fits a \code{:} product with a warning that recommends \code{"MLR"}.
+\code{"MLF"} fits a \code{:} product with a warning that recommends \code{"MLR"}. When the model writes \code{x ~ 1} or \code{x ~~ z} on an
+exogenous variable, the unset \code{fixed_x} leaves it free and \code{"MLM"} and \code{"MLMV"} refuse; \code{fixed_x = TRUE} and a
+vector naming every exogenous variable fail on the statement, so use \code{fixed_x = FALSE}, \code{"ML"} or \code{"MLR"}.
 }
 
 \section{Defaults changed in 0.15.0}{

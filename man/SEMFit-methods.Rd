@@ -85,8 +85,8 @@ an object of class \code{"anova"} with columns \code{Df},
 \code{Chisq} (n times the discrepancy), \verb{Chisq diff}, \verb{Df diff} and
 \verb{Pr(>Chisq)}. Name rows by naming the arguments after the first. For fits
 with \code{estimator = "MLR"}, \code{"MLM"} or \code{"MLMV"} it is the plain ML
-chi-square difference test, not a scaled difference test; \code{\link[=mbco_sem]{mbco_sem()}}
-likewise uses the plain ML likelihood ratios.
+chi-square difference test, not a scaled difference test (lavaan's \code{lavTestLRT()} scales the difference
+for these estimators; medfit does not); \code{\link[=mbco_sem]{mbco_sem()}} likewise uses the plain ML likelihood ratios.
 \item \code{confint()} returns Wald (normal) intervals for the free parameters and
 the defined parameters, \code{confint(fit, parm, level = 0.95)}; \code{parm} takes
 names or positions. A parameter pinned by a constraint or sitting on a
@@ -119,8 +119,11 @@ for every \code{SEMFit} and would carry no information.
 defined parameters, and the diagnostics: rows dropped, information type,
 degrees of freedom, retries, stationarity, optimum status, active bounds and constraints,
 improper-solution flags and the multiplier sign check. The \verb{Information:} line
-names the information the standard errors use: \code{observed} or \code{expected},
-and \code{first-order} for \code{estimator = "MLF"} (\code{"MLM"} and \code{"MLMV"} print \code{expected}).
+and the \code{information} element of the summary name the information the standard errors use: \code{observed} or
+\code{expected}, and \code{first-order} for \code{estimator = "MLF"} (\code{"MLM"} and \code{"MLMV"} give \code{expected}). The S7 slot
+\verb{@information} is the information the optimizer's acceptance gate and the refits of \code{mbco_sem()} and
+\code{compare_lr()} use, always \code{"observed"} or \code{"expected"}: for an MLF fit it stays \code{"observed"}, whatever the
+standard errors use (\verb{@diagnostics$se_type} is \code{"firstorder"}).
 }
 }
 \examples{

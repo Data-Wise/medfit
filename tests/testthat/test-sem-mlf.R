@@ -3,7 +3,7 @@
 # casewise model scores), as lavaan's estimator = "MLF" (se = "standard", information = "first.order"). Oracle: lavaan
 # 0.7-3 on skewed, heavy-tailed data at 1e-5; the M0 probe is planning/studies/ml-family-probe/.
 
-skip_on_cran()  # long run: skipped on CRAN to keep the check short; runs in GitHub CI and with NOT_CRAN=true
+skip_unless_local()  # local-only tier (CLAUDE.md): about 2 to 6 s, so not in the hosted smoke subset
 mlf_data <- function(n = 400, seed = 20261125) {
   set.seed(seed)
   x <- stats::rexp(n) - 1
@@ -289,8 +289,9 @@ test_that("the ML and MLR product-term warning texts are unchanged (pinned byte 
   expect_identical(mlf_product_warnings("ML", se_type = "sandwich"), modeltest)
 })
 
-# print() and summary() show the information the standard errors come from: first-order for MLF (the slot keeps the
-# optimizer gate's "observed"), and the ML, MLR, MLM and MLMV lines are pinned byte for byte.
+# print() and summary() (and its `information` field) show the information the standard errors come from:
+# first-order for MLF (the slot keeps the optimizer gate's "observed"), and the ML, MLR, MLM and MLMV lines are pinned
+# byte for byte.
 mlf_info_lines <- function(fit) {
   pr <- utils::capture.output(print(fit))
   sm <- utils::capture.output(print(summary(fit)))
@@ -313,9 +314,9 @@ test_that("print() and summary() say first-order information for MLF and keep th
   expect_identical(info("ML", information = "expected")[1:2], c("  Information:   expected", "Information: expected"))
   expect_identical(info("MLM")[1:2], c("  Information:   expected", "Information: expected"))
   expect_identical(info("MLMV")[1:2], c("  Information:   expected", "Information: expected"))
-  # the slot and the summary field are untouched (the value the optimizer gate used)
+  # the slot keeps the optimizer gate's information; the summary field names the information of the standard errors
   fit <- fit_sem(model, d, estimator = "MLF")
   expect_identical(fit@information, "observed")
-  expect_identical(summary(fit)$information, "observed")
+  expect_identical(summary(fit)$information, "first-order")
   expect_identical(fit@diagnostics$se_type, "firstorder")
 })

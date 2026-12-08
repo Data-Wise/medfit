@@ -4,7 +4,7 @@
 # 1e-5; the M0 probe (planning/studies/ml-family-probe/) fixed the hand computation. The tests below also hold a hand
 # oracle that shares no code with the engine and planted defects each of which must fail the lavaan comparison.
 
-skip_on_cran()  # long run: skipped on CRAN to keep the check short; runs in GitHub CI and with NOT_CRAN=true
+skip_unless_local()  # local-only tier (CLAUDE.md): about 2 to 6 s, so not in the hosted smoke subset
 
 mlm_data <- function(n = 400, seed = 20261125) {
   set.seed(seed)
@@ -608,4 +608,58 @@ test_that("ML, MLR and MLF call .sem_vcov() with the eight original arguments", 
   for (est in c("ML", "MLR", "MLF")) {
     expect_no_error(fit_sem(mlm_models$over, d, estimator = est))
   }
+})
+
+# The refusal advice must name only options that work on the same model. With the unset default and a statement on an
+# exogenous variable (`x ~ 1`, `x ~~ z`), `fixed_x = TRUE` and a full vector error ("the model has a statement on
+# them"), so only `fixed_x = FALSE` (or ML / MLR) is advice that works.
+test_that("the partial-fixed_x refusal recommends only options that fit on the same model", {
+  set.seed(1)
+  n <- 200
+  d <- data.frame(x = stats::rexp(n) - 1, w = stats::rnorm(n), z = stats::rnorm(n))
+  d$m <- 0.5 * d$x + 0.3 * d$w + stats::rexp(n) - 1
+  d$y <- 0.4 * d$m + stats::rexp(n) - 1
+  models <- c("m ~ x + w\ny ~ m\nx ~ 1", "m ~ x + w + z\ny ~ m\nx ~~ z", "m ~ x + w\ny ~ m\nx ~~ 1*x")
+  for (m in models) {
+    for (est in c("MLM", "MLMV")) {
+      err <- tryCatch(suppressMessages(fit_sem(m, d, estimator = est)), error = identity)
+      expect_s3_class(err, paste0("medfit_error_", tolower(est), "_fixed_x"))
+      msg <- conditionMessage(err)
+      expect_match(msg, "`fixed_x = FALSE`", fixed = TRUE, info = m)
+      # TRUE and the full vector are named only as refused, never recommended
+      expect_match(msg, "are refused too", fixed = TRUE, info = m)
+      expect_false(grepl("Use `fixed_x = TRUE`", msg, fixed = TRUE), info = m)
+      # every option the message names fits, and the options it does not name are the ones that error
+      expect_no_error(suppressMessages(fit_sem(m, d, estimator = est, fixed_x = FALSE)))
+      expect_no_error(suppressMessages(fit_sem(m, d)))
+      expect_no_error(suppressMessages(fit_sem(m, d, estimator = "MLR")))
+      expect_error(suppressMessages(fit_sem(m, d, estimator = est, fixed_x = TRUE)), "statement on them")
+    }
+  }
+  # an explicit subset on a model with no statement: TRUE, FALSE and a full vector all fit, and the message says so
+  m <- "m ~ x + w\ny ~ m"
+  err <- tryCatch(fit_sem(m, d, estimator = "MLM", fixed_x = "x"), error = identity)
+  expect_match(conditionMessage(err), "`fixed_x = TRUE`", fixed = TRUE)
+  expect_match(conditionMessage(err), "vector naming every exogenous variable", fixed = TRUE)
+  for (fx in list(TRUE, FALSE, c("x", "w"))) {
+    expect_no_error(fit_sem(m, d, estimator = "MLM", fixed_x = fx))
+  }
+})
+
+# A product column (`w:x`) is an observed exogenous variable: a fixed_x vector that names x and w but not the product
+# leaves it free and is refused, the message says the product column belongs in a full vector, and TRUE and the full
+# vector (with the engine's name `w:x`) fit.
+test_that("a product column counts as an exogenous variable in the fixed_x subset check", {
+  set.seed(3)
+  n <- 250
+  d <- data.frame(x = stats::rnorm(n), w = stats::rnorm(n))
+  d$m <- 0.4 * d$x + 0.3 * d$w + stats::rexp(n) - 1
+  d$y <- 0.4 * d$m + 0.2 * d$x * d$w + stats::rexp(n) - 1
+  m <- "m ~ x + w\ny ~ m + x + w + x:w"
+  err <- tryCatch(fit_sem(m, d, estimator = "MLM", fixed_x = c("x", "w")), error = identity)
+  expect_s3_class(err, "medfit_error_mlm_fixed_x")
+  expect_match(conditionMessage(err), "w:x free", fixed = TRUE)
+  expect_match(conditionMessage(err), "product column", fixed = TRUE)
+  expect_no_error(fit_sem(m, d, estimator = "MLM", fixed_x = TRUE))
+  expect_no_error(fit_sem(m, d, estimator = "MLM", fixed_x = c("x", "w", "w:x")))
 })

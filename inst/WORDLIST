@@ -13,7 +13,6 @@ ClusterMediationData
 Codecov
 Cov
 Davood
-diag
 DOP
 De
 Deprecations
@@ -60,7 +59,6 @@ Naeghel
 ORCID
 OpenMx
 OpenMx's
-otimes
 ParallelMediationData
 Quickstart
 README
@@ -88,7 +86,6 @@ Validator
 VanderWeele
 VanderWeele's
 Vansteelandt
-vech
 Vogel
 WLS
 WLSMV
@@ -115,6 +112,7 @@ counterfactuals
 cp
 ddot
 df
+diag
 diffLL
 doi
 ef
@@ -168,6 +166,7 @@ nullable
 odot
 operatorname
 orthant
+otimes
 packageStartupMessage
 pkgdown
 pmatrix
@@ -196,6 +195,7 @@ underbrace
 validator
 validators
 vcov
+vech
 widehat
 MathJax
 ADR

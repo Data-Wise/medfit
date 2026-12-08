@@ -2232,7 +2232,10 @@ print_summary_cluster_mediation_data <- function(x, ...) {
 #'   missing values (listwise deletion by default; only all-empty model rows for FIML)
 #' @param df Numeric scalar: model-test degrees of freedom; `NA` for bounded FIML,
 #'   which stores the free-parameter count separately in `internals$likelihood$k`
-#' @param information Character scalar: `"observed"` or `"expected"`
+#' @param information Character scalar: `"observed"` or `"expected"`, the information the optimizer's acceptance
+#'   gate and the refits of `mbco_sem()` and `compare_lr()` use. It is not always the information of the standard
+#'   errors: an `estimator = "MLF"` fit keeps `"observed"` here and takes its standard errors from the first-order
+#'   information (`diagnostics$se_type` is `"firstorder"`; `summary()` and `print()` report `first-order`).
 #' @param converged Logical scalar: the acceptance gate passed. `fit_sem()` returns a
 #'   fit only for an accepted solution (otherwise it errors), so this is `TRUE` for every
 #'   fit it returns and `glance()` does not report it

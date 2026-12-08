@@ -5,7 +5,7 @@
 # 1e-5 on skewed, heavy-tailed data, an independent hand check of a, b and the statistic from the eigenvalues of
 # U Gamma, and planted defects each of which must fail the comparison.
 
-skip_on_cran()  # long run: skipped on CRAN to keep the check short; runs in GitHub CI and with NOT_CRAN=true
+skip_unless_local()  # local-only tier (CLAUDE.md): about 2 to 6 s, so not in the hosted smoke subset
 
 mv_data <- function(n = 400, seed = 20261125) {
   set.seed(seed)

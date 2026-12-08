@@ -116,14 +116,18 @@
 #'   family of lavaan. Every value keeps the ML estimates (identical to `"ML"` to the last bit) and the unscaled
 #'   `chisq`, `df`, `p_value`, `logLik`, `AIC` and `BIC`; the values differ in the standard errors and in the test
 #'   columns `glance()` adds. `anova()` and [mbco_sem()] on an `"MLR"`, `"MLM"` or `"MLMV"` fit use the plain
-#'   chi-square, not a scaled difference test.
+#'   chi-square, not a scaled difference test (lavaan's `lavTestLRT()` scales the difference for these estimators).
 #'   * `"MLR"`: unless `se_type` is given, the sandwich standard errors; `glance()` adds `chisq_scaled`,
 #'     `scaling_factor` and `p_value_scaled`, the Yuan-Bentler scaled chi-square that lavaan reports for
 #'     `estimator = "MLR"` (`test = "yuan.bentler.mplus"`: the ML chi-square divided by the scaling factor, from the
 #'     casewise scores of the model and of the saturated mean and covariance model).
 #'   * `"MLF"`: the standard errors come from the first-order information (the inverse of the cross product of the
 #'     casewise model scores), as lavaan's `estimator = "MLF"` (`se = "standard"`, `information = "first.order"`).
-#'     No scaled statistic. `summary()` and `print()` show `Information: first-order`.
+#'     No scaled statistic. `summary()` and `print()` show `Information: first-order` (so does the `information`
+#'     element of the summary; the S7 slot `@information` stays `"observed"`, see [SEMFit]). With
+#'     `fixed_x = FALSE` and a 0/1 exogenous variable the first-order information is singular (the variable's mean and
+#'     variance scores are collinear): the standard errors are `NA` with a singular-information warning, as in
+#'     lavaan 0.7-3. Use `fixed_x = TRUE` (the default) or `estimator = "MLR"`.
 #'   * `"MLM"`: lavaan's `estimator = "MLM"` (`se = "robust.sem"`, `test = "satorra.bentler"`, expected information).
 #'     The standard errors are
 #'     \eqn{(D'WD)^{-1} D'W \Gamma W D (D'WD)^{-1} / n}{(D'WD)^-1 D'W Gamma W D (D'WD)^-1 / n} with the sample
@@ -146,7 +150,9 @@
 #'   `"MLM"` and `"MLMV"` also refuse a product of an endogenous variable (`medfit_error_mlm_product`,
 #'   `medfit_error_mlmv_product`: their expected-information standard errors are wrong there; use `"MLR"`) and a
 #'   `fixed_x` that fixes only some of the exogenous variables (`medfit_error_mlm_fixed_x`,
-#'   `medfit_error_mlmv_fixed_x`: use `TRUE`, `FALSE`, a vector naming every exogenous variable, or `"ML"`).
+#'   `medfit_error_mlmv_fixed_x`: use `TRUE`, `FALSE`, a vector naming every exogenous variable, or `"ML"`; when the
+#'   model writes a `~1` or `~~` statement on an exogenous variable, the unset default leaves it free and refuses too,
+#'   and `TRUE` and a full vector fail on the statement, so use `FALSE`, `"ML"` or `"MLR"`).
 #'   `"MLF"` warns for a `:` product and recommends `"MLR"`. Any other estimator (`"MLMVS"`, `"GLS"`, `"ULS"`,
 #'   `"WLS"`, `"DWLS"`, `"WLSMV"`, ...) stops with `medfit_error_estimator`. A product term that makes the model test
 #'   invalid leaves the scaled statistic `NA` too. `"MLM"` and `"MLMV"` build the sample fourth-moment matrix of the

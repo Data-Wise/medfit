@@ -3,7 +3,7 @@
 # the metamorphic invariances and planted defects inside the engine. Oracle: lavaan 0.7-3 estimator = "MLM" at 1e-5 (the
 # statistic relative to max(1, lavaan's)).
 
-skip_on_cran()  # long run: skipped on CRAN to keep the check short; runs in GitHub CI and with NOT_CRAN=true
+skip_unless_local()  # local-only tier (CLAUDE.md): about 2 to 6 s, so not in the hosted smoke subset
 
 qa_mlm_t3 <- function(n) stats::rt(n, 3) * 0.8
 

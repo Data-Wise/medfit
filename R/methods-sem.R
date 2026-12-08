@@ -83,8 +83,8 @@
 #'   `Chisq` (n times the discrepancy), `Chisq diff`, `Df diff` and
 #'   `Pr(>Chisq)`. Name rows by naming the arguments after the first. For fits
 #'   with `estimator = "MLR"`, `"MLM"` or `"MLMV"` it is the plain ML
-#'   chi-square difference test, not a scaled difference test; [mbco_sem()]
-#'   likewise uses the plain ML likelihood ratios.
+#'   chi-square difference test, not a scaled difference test (lavaan's `lavTestLRT()` scales the difference
+#'   for these estimators; medfit does not); [mbco_sem()] likewise uses the plain ML likelihood ratios.
 #' * `confint()` returns Wald (normal) intervals for the free parameters and
 #'   the defined parameters, `confint(fit, parm, level = 0.95)`; `parm` takes
 #'   names or positions. A parameter pinned by a constraint or sitting on a
@@ -117,8 +117,11 @@
 #'   defined parameters, and the diagnostics: rows dropped, information type,
 #'   degrees of freedom, retries, stationarity, optimum status, active bounds and constraints,
 #'   improper-solution flags and the multiplier sign check. The `Information:` line
-#'   names the information the standard errors use: `observed` or `expected`,
-#'   and `first-order` for `estimator = "MLF"` (`"MLM"` and `"MLMV"` print `expected`).
+#'   and the `information` element of the summary name the information the standard errors use: `observed` or
+#'   `expected`, and `first-order` for `estimator = "MLF"` (`"MLM"` and `"MLMV"` give `expected`). The S7 slot
+#'   `@information` is the information the optimizer's acceptance gate and the refits of `mbco_sem()` and
+#'   `compare_lr()` use, always `"observed"` or `"expected"`: for an MLF fit it stays `"observed"`, whatever the
+#'   standard errors use (`@diagnostics$se_type` is `"firstorder"`).
 #'
 #' @return `coef()` a named numeric vector; `vcov()` a matrix; `nobs()` an
 #'   integer; `logLik()` an object of class `"logLik"`; `summary()` an object of
@@ -298,7 +301,8 @@ S7::method(summary, SEMFit) <- function(object, ...) {
     list(
       fixed_x = object@internals$fixed_x, coefficients = coefs, defined = object@defined, n_obs = object@n_obs,
       n_dropped = object@n_dropped, model_test_note = if (!is.null(reason)) .sem_modeltest_note(reason),
-      df = if (is.null(reason)) object@df else NA_real_, information = object@information,
+      df = if (is.null(reason)) object@df else NA_real_,
+      information = .sem_information_label(object@information, object@diagnostics$se_type),
       converged = object@converged, f = object@f,
       diagnostics = object@diagnostics, n_clusters = .sem_n_clusters(object)
     ),

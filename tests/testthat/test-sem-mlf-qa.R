@@ -2,7 +2,7 @@
 # the engine. Oracles: a hand first-order information (finite differences of the casewise log likelihood, no
 # `.sem_scores()` and no lavaan), lavaan 0.7-3 estimator = "MLF" at 1e-5, and the metamorphic invariances.
 
-skip_on_cran()  # long run: skipped on CRAN to keep the check short; runs in GitHub CI and with NOT_CRAN=true
+skip_unless_local()  # local-only tier (CLAUDE.md): about 2 to 6 s, so not in the hosted smoke subset
 
 qa_mlf_data <- function(n = 150, seed = 31337) {
   set.seed(seed)

@@ -138,7 +138,7 @@ positional calls.}
 family of lavaan. Every value keeps the ML estimates (identical to \code{"ML"} to the last bit) and the unscaled
 \code{chisq}, \code{df}, \code{p_value}, \code{logLik}, \code{AIC} and \code{BIC}; the values differ in the standard errors and in the test
 columns \code{glance()} adds. \code{anova()} and \code{\link[=mbco_sem]{mbco_sem()}} on an \code{"MLR"}, \code{"MLM"} or \code{"MLMV"} fit use the plain
-chi-square, not a scaled difference test.
+chi-square, not a scaled difference test (lavaan's \code{lavTestLRT()} scales the difference for these estimators).
 \itemize{
 \item \code{"MLR"}: unless \code{se_type} is given, the sandwich standard errors; \code{glance()} adds \code{chisq_scaled},
 \code{scaling_factor} and \code{p_value_scaled}, the Yuan-Bentler scaled chi-square that lavaan reports for
@@ -146,7 +146,11 @@ chi-square, not a scaled difference test.
 casewise scores of the model and of the saturated mean and covariance model).
 \item \code{"MLF"}: the standard errors come from the first-order information (the inverse of the cross product of the
 casewise model scores), as lavaan's \code{estimator = "MLF"} (\code{se = "standard"}, \code{information = "first.order"}).
-No scaled statistic. \code{summary()} and \code{print()} show \code{Information: first-order}.
+No scaled statistic. \code{summary()} and \code{print()} show \code{Information: first-order} (so does the \code{information}
+element of the summary; the S7 slot \verb{@information} stays \code{"observed"}, see \link{SEMFit}). With
+\code{fixed_x = FALSE} and a 0/1 exogenous variable the first-order information is singular (the variable's mean and
+variance scores are collinear): the standard errors are \code{NA} with a singular-information warning, as in
+lavaan 0.7-3. Use \code{fixed_x = TRUE} (the default) or \code{estimator = "MLR"}.
 \item \code{"MLM"}: lavaan's \code{estimator = "MLM"} (\code{se = "robust.sem"}, \code{test = "satorra.bentler"}, expected information).
 The standard errors are
 \eqn{(D'WD)^{-1} D'W \Gamma W D (D'WD)^{-1} / n}{(D'WD)^-1 D'W Gamma W D (D'WD)^-1 / n} with the sample
@@ -170,7 +174,9 @@ each also of the parent class \code{medfit_error_mlr}, \code{medfit_error_mlf}, 
 \code{"MLM"} and \code{"MLMV"} also refuse a product of an endogenous variable (\code{medfit_error_mlm_product},
 \code{medfit_error_mlmv_product}: their expected-information standard errors are wrong there; use \code{"MLR"}) and a
 \code{fixed_x} that fixes only some of the exogenous variables (\code{medfit_error_mlm_fixed_x},
-\code{medfit_error_mlmv_fixed_x}: use \code{TRUE}, \code{FALSE}, a vector naming every exogenous variable, or \code{"ML"}).
+\code{medfit_error_mlmv_fixed_x}: use \code{TRUE}, \code{FALSE}, a vector naming every exogenous variable, or \code{"ML"}; when the
+model writes a \code{~1} or \verb{~~} statement on an exogenous variable, the unset default leaves it free and refuses too,
+and \code{TRUE} and a full vector fail on the statement, so use \code{FALSE}, \code{"ML"} or \code{"MLR"}).
 \code{"MLF"} warns for a \code{:} product and recommends \code{"MLR"}. Any other estimator (\code{"MLMVS"}, \code{"GLS"}, \code{"ULS"},
 \code{"WLS"}, \code{"DWLS"}, \code{"WLSMV"}, ...) stops with \code{medfit_error_estimator}. A product term that makes the model test
 invalid leaves the scaled statistic \code{NA} too. \code{"MLM"} and \code{"MLMV"} build the sample fourth-moment matrix of the

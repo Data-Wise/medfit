@@ -79,7 +79,8 @@ Bounded FIML fits are refused before any constrained refit; their model tests
 and MBCO inference are not supported. See \code{\link[=fit_sem]{fit_sem()}} for the bounded limits.
 
 A fit made with \code{estimator = "MLR"}, \code{"MLM"} or \code{"MLMV"} is tested with the plain ML likelihood ratios; no scaled
-difference test is computed (see \code{\link[=fit_sem]{fit_sem()}}).
+difference test is computed (see \code{\link[=fit_sem]{fit_sem()}}), although lavaan's \code{lavTestLRT()} scales the difference for these
+estimators.
 
 A fit made with \code{weights} is refused: the weighted discrepancy is
 not a likelihood, so its difference is not chi-square. So is a fit that did

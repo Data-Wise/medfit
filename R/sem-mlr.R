@@ -326,11 +326,26 @@
   free <- setdiff(.sem_roles(tab)$ov_x, fixed_set)
   if (length(fixed_set) && length(free)) {
     abort <- if (identical(se_type, "mlmv")) .sem_mlmv_abort else .sem_mlm_abort
+    # a statement the user wrote on a free variable (`x ~ 1`, `x ~~ z`) makes `fixed_x = TRUE` and a full vector fail
+    # too ("the model has a statement on them"), so then only FALSE, ML or MLR work
+    on_free <- (tab$op == "~~" & (tab$lhs %in% free | tab$rhs %in% free)) | (tab$op == "~1" & tab$lhs %in% free)
+    stated <- tab$user %in% TRUE & on_free
+    advice <- if (any(stated)) {
+      named <- intersect(free, c(tab$lhs[stated], tab$rhs[stated]))
+      paste0("The model writes a statement on ", paste(named, collapse = ", "),
+             ", so `fixed_x = TRUE` and a vector naming every exogenous variable are refused too: use ",
+             "`fixed_x = FALSE`, or `estimator = \"ML\"` or `estimator = \"MLR\"`")
+    } else {
+      paste0("Use `fixed_x = TRUE`, `fixed_x = FALSE` or a vector naming every exogenous variable, or ",
+             "`estimator = \"ML\"`",
+             if (any(grepl(":", free, fixed = TRUE))) {
+               ". A product column is an exogenous variable too, so a full vector names it as well"
+             })
+    }
     abort(paste0(
       "estimator = \"", toupper(se_type), "\" is not defined when `fixed_x` fixes only some of the exogenous ",
       "observed variables (", paste(fixed_set, collapse = ", "), " fixed, ", paste(free, collapse = ", "),
-      " free): its scaled statistic would be wrong. Use `fixed_x = TRUE`, `fixed_x = FALSE` or a vector naming ",
-      "every exogenous variable, or `estimator = \"ML\"`"
+      " free): its scaled statistic would be wrong. ", advice
     ), "fixed_x")
   }
   invisible()
