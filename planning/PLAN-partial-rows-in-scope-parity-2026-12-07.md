@@ -114,3 +114,15 @@ PR #623 merged: MLF, MLM and MLMV, the `mlfamily` gate and the probe. Tasks M0 t
 Findings that shaped the result: the Satorra-Bentler factor uses the sample fourth-moment matrix (the `R/sem-mlr.R` header said normal-theory; corrected); `fixed_x = TRUE` changes Gamma itself; MLMV needed no new solver; MLM and MLMV refuse a partial `fixed_x` subset and an endogenous-factor product; `anova()` and `mbco_sem()` stay plain ML difference tests (lavaan scales them), so the Nested model comparison row is Partial.
 
 Open after slice 1, in this order of value: MLMVS (then the Estimators row may read Supported with its scope stated, D1); the scaled difference test; the MLR partial-`fixed_x` defect at `origin/dev` (not fixed here); then slices 2 to 4 of section 2. The live probe in `tests/testthat/test-lavaan-comparison.R` uses MLMVS as the unoffered estimator and must move when MLMVS lands.
+
+## 9. Work order for 0.23.0 (grill 2026-12-08, revised after two adversarial reviews)
+
+Decisions and consequences: `planning/specs/GRILL-open-items-after-623-2026-12-08.md` (D1 to D11, nine open questions, engineering suggestions). The two independent reviews (Opus and Codex) found blockers in D1, D2 and D4 and a weak evidence base for D3; the corrected derivations and the open research are kept private (the private book repository, `research/medfit-estimators-inference/`).
+
+**What is new, what is established, what is research** (the classification the reviews audited):
+- *Established in the literature, not new:* the Satorra-Bentler, Yuan-Bentler and scaled-and-shifted statistics, robust.sem and first-order-information SEs, OLS HC3, generalized leverage, cluster bias-reduced linearization.
+- *New in medfit, shipped in #623:* the native MLF, MLM and MLMV implementations and their refusals, the `mlfamily` gate. The engineering is new; the mathematics is not.
+- *Decided, to implement:* D9 (a warning), MLMVS, D1 (the exact fix for the nuisance-saturated recursive case), D5/D6 (settings output).
+- *Research, not a task:* the open inference and derivation questions (including the definition of an HC3-type covariance for SEM, which gates D3). They are kept private and are not plan tasks.
+
+Order: (1) D9 a classed warning from `anova()` and `mbco_sem()` on MLR, MLM and MLMV fits; (2) MLMVS so the Estimators row can read Supported with the ML-family scope stated (D8); (3) D1 the scaled statistic for a partial `fixed_x` subset, by treating each covariance fixed at its sample value as an estimated nuisance (one Jacobian column per covariance), checked against lavaan's recast model (`z ~ x`, `fixed.x = TRUE`) on many seeds and with two-sided calibration; fall back to `NA` plus a warning after two implementer and QA loops (D2); (4) D5/D6 settings in `print()` and `summary()` with a "Differs from lavaan" line and a live-lavaan probe test; (5) before any change to the default sandwich: the D4 derivation, a calibration study, and a maintainer re-decision of D3. Released as 0.23.0, GitHub-only first, with the dependents' numerical suites run against an immutable candidate commit before the tag; the 0.22.2 CRAN upload is unchanged (D10).
