@@ -74,10 +74,11 @@ lc_missing_status <- function(evidence) {
 }
 
 # The estimators row compares behavior with lavaan, never the formals: the same overidentified model fitted by the
-# fitter and by lavaan under ML, MLR and one estimator the engine does not offer (MLMV since M2 offers MLM; M3 will
-# offer MLMV too, and this probe then needs the next unoffered one), comparing estimates, standard errors and the scaled
-# chi-square with its scaling factor. Injecting a fitter lets a regression plant a wrong number or a silently ignored
-# argument. `other_accepted` is whether that estimator is taken at all; accepted, it must agree.
+# fitter and by lavaan under ML, MLR and one estimator the engine does not offer (MLMVS, lavaan's mean-and-variance
+# adjusted ML test: MLM came with M2 and MLMV with M3, so the probe moved on; if MLMVS is ever offered it needs the next
+# unoffered one), comparing estimates, standard errors and the scaled chi-square with its scaling factor. Injecting a
+# fitter lets a regression plant a wrong number or a silently ignored argument. `other_accepted` is whether that
+# estimator is taken at all; accepted, it must agree.
 lc_estimator_evidence <- function(fitter = fit_sem) {
   d <- medfit::mediation_demo
   model <- "mediator1 ~ treatment\nmediator2 ~ treatment\noutcome ~ mediator1 + mediator2"
@@ -96,12 +97,12 @@ lc_estimator_evidence <- function(fitter = fit_sem) {
     same && near(lc_se(f), lc_se(lv(est))) && !is.null(g$chisq_scaled) && !is.null(g$scaling_factor) &&
       near(c(g$chisq_scaled, g$scaling_factor), unname(sc))
   }
-  other <- run(estimator = "MLMV")
+  other <- run(estimator = "MLMVS")
   c(
     ml_agrees = agrees(run(), "ML"),
     mlr_agrees = agrees(run(estimator = "MLR"), "MLR"),
     other_accepted = !is.null(other),
-    other_agrees = agrees(other, "MLMV")
+    other_agrees = agrees(other, "MLMVS")
   )
 }
 

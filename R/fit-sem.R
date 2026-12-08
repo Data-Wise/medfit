@@ -112,7 +112,16 @@
 #'   [twolevel_equal_indirect()]). `se_type = "sandwich"` gives
 #'   the cluster-robust sandwich (see `se_type`), and `glance()` then reports `se_type`. Appended last to preserve
 #'   positional calls.
-#' @param estimator `"ML"` (the default), `"MLR"`, `"MLF"` or `"MLM"`. `"MLM"` keeps the ML estimates, chi-square,
+#' @param estimator `"ML"` (the default), `"MLR"`, `"MLF"`, `"MLM"` or `"MLMV"`. `"MLMV"` is lavaan's
+#'   `estimator = "MLMV"` (`se = "robust.sem"`, `test = "scaled.shifted"`, expected information): the estimates and
+#'   the standard errors are those of `"MLM"`, and `glance()` adds `chisq_scaled`, `scaling_factor`, `p_value_scaled`
+#'   and `shift_parameter`, the scaled-and-shifted statistic \eqn{aT + b}{a T + b} on the unchanged `df`, with
+#'   \eqn{a = \sqrt{df / tr((U\Gamma)^2)}}{a = sqrt(df / tr((U Gamma)^2))} and
+#'   \eqn{b = df - a\, tr(U\Gamma)}{b = df - a tr(U Gamma)}; `scaling_factor` is `1 / a` and `shift_parameter`
+#'   is `b`, as lavaan reports them. `"MLMV"` has the refusals of `"MLM"` (an explicit `information`,
+#'   `se_type = "sandwich"`, the shape limits, a product of an endogenous variable, a `fixed_x` that fixes only some
+#'   of the exogenous variables), each a classed `medfit_error_mlmv_*` error that is also of class `medfit_error_mlmv`.
+#'   `"MLM"` keeps the ML estimates, chi-square,
 #'   logLik, AIC and BIC and reports lavaan's `estimator = "MLM"` robust results (`se = "robust.sem"`,
 #'   `test = "satorra.bentler"`, expected information): the standard errors are
 #'   \eqn{(D'WD)^{-1} D'W \Gamma W D (D'WD)^{-1} / n}{(D'WD)^-1 D'W Gamma W D (D'WD)^-1 / n} with the sample
@@ -411,7 +420,7 @@
 fit_sem <- function(model, data, information = c("observed", "expected"), n_starts = NULL,
                     control = list(), weights = NULL, se_type = c("model", "sandwich"),
                     meanstructure = TRUE, fixed_x = TRUE, sampling_weights = lifecycle::deprecated(),
-                    missing = c("listwise", "fiml"), cluster = NULL, estimator = c("ML", "MLR", "MLF", "MLM")) {
+                    missing = c("listwise", "fiml"), cluster = NULL, estimator = c("ML", "MLR", "MLF", "MLM", "MLMV")) {
   # `se_type` is unset when the caller did not pass it: MLR then defaults to the sandwich. `information` unset is
   # what MLF requires (it fixes the first-order information itself).
   se_unset <- base::missing(se_type)
@@ -451,9 +460,10 @@ fit_sem <- function(model, data, information = c("observed", "expected"), n_star
   checkmate::assert_string(cluster, min.chars = 1L, null.ok = TRUE, .var.name = "cluster")
   if (base::missing(estimator)) estimator <- "ML"
   if (!is.character(estimator) || length(estimator) != 1L || is.na(estimator) ||
-        !estimator %in% c("ML", "MLR", "MLF", "MLM")) {
-    rlang::abort(paste0("`estimator` must be exactly \"ML\", \"MLR\", \"MLF\" or \"MLM\"; the other lavaan ",
-                        "estimators (MLMV, WLSMV, ...) are not offered"), class = "medfit_error_estimator", call = NULL)
+        !estimator %in% c("ML", "MLR", "MLF", "MLM", "MLMV")) {
+    msg <- paste0("`estimator` must be exactly \"ML\", \"MLR\", \"MLF\", \"MLM\" or \"MLMV\"; the other lavaan ",
+                  "estimators (WLSMV, ...) are not offered")
+    rlang::abort(msg, class = "medfit_error_estimator", call = NULL)
   }
   if (estimator == "MLR") {
     .sem_mlr_guard(model, weights, missing, cluster)
@@ -467,6 +477,10 @@ fit_sem <- function(model, data, information = c("observed", "expected"), n_star
     .sem_mlm_guard(model, weights, missing, cluster, info_unset, se_type, se_unset)
     se_type <- "mlm"
     information <- "expected"
+  }
+  if (estimator == "MLMV") {
+    information <- .sem_mlmv_guard(model, weights, missing, cluster, info_unset, se_type, se_unset)
+    se_type <- "mlmv"
   }
   # Two-level route (S4a, experimental): before the FIML, weights and defaults dispatch, so none of them runs on a
   # model with `level:` blocks. A model that passes the guards is fitted by `.sem_fit_twolevel()` (S4a.4).
@@ -520,6 +534,15 @@ fit_sem <- function(model, data, information = c("observed", "expected"), n_star
                       fixed_x = fixed_x)
     ))
     semfit <- .sem_mlm_record(semfit, .sem_as_semfit(refit, model))
+  }
+  if (estimator == "MLMV") {
+    # V_model for the statistic, as for MLM: the model-based counterpart of the fit (expected information)
+    refit <- suppressWarnings(suppressMessages(
+      .sem_fit_syntax(model, data, information, n_starts = if (is.null(n_starts)) 5L else n_starts,
+                      control = control, weights = weights, se_type = "model", meanstructure = meanstructure,
+                      fixed_x = fixed_x)
+    ))
+    semfit <- .sem_mlmv_record(semfit, .sem_as_semfit(refit, model))
   }
   .sem_record_protocol(semfit, resolved_control$protocol)
 }

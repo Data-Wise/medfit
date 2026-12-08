@@ -256,6 +256,7 @@ S7::method(print, SEMFit) <- function(x, ...) {
 .sem_se_label <- function(se_type, n_clusters = NULL) {
   if (se_type == "firstorder") return("first-order information (MLF)")
   if (se_type == "mlm") return("robust (Satorra-Bentler, MLM)")
+  if (se_type == "mlmv") return("robust (Satorra-Bentler, MLMV)")
   if (se_type != "sandwich") return("model-based")
   if (is.null(n_clusters)) return("sandwich (robust)")
   sprintf("cluster-robust sandwich (CR0, %d clusters)", n_clusters)
@@ -485,13 +486,16 @@ S7::method(confint, SEMFit) <- function(object, parm = NULL, level = 0.95, ...) 
     AIC = if (weighted) NA_real_ else stats::AIC(ll), BIC = if (weighted) NA_real_ else stats::BIC(ll),
     fixed_x = paste(x@internals$fixed_x, collapse = ", "), stringsAsFactors = FALSE
   )
-  if (any(x@diagnostics$estimator %in% c("MLR", "MLM"))) {
-    # estimator = "MLR": the Yuan-Bentler scaled chi-square; "MLM": the Satorra-Bentler one. Both follow the plain
-    # test (NA wherever the plain one is)
-    mlr <- if (identical(x@diagnostics$estimator, "MLM")) x@diagnostics$mlm else x@diagnostics$mlr
+  if (any(x@diagnostics$estimator %in% c("MLR", "MLM", "MLMV"))) {
+    # estimator = "MLR": the Yuan-Bentler scaled chi-square; "MLM": the Satorra-Bentler one; "MLMV": the scaled-and-
+    # shifted one, with its shift as a fourth column. All follow the plain test (NA wherever the plain one is)
+    mlr <- switch(x@diagnostics$estimator, MLM = x@diagnostics$mlm, MLMV = x@diagnostics$mlmv, x@diagnostics$mlr)
     scaled <- data.frame(chisq_scaled = if (invalid) NA_real_ else mlr$chisq_scaled,
                          scaling_factor = if (invalid) NA_real_ else mlr$scaling_factor,
                          p_value_scaled = if (invalid) NA_real_ else mlr$p_value_scaled)
+    if (identical(x@diagnostics$estimator, "MLMV")) {
+      scaled$shift_parameter <- if (invalid) NA_real_ else mlr$shift_parameter
+    }
     at <- match("p_value", names(out))
     out <- cbind(out[seq_len(at)], scaled, out[-seq_len(at)])
   }

@@ -313,23 +313,24 @@
   invisible()
 }
 
-# A `fixed_x` set that is a proper, non-empty subset of the exogenous observed variables is refused for MLM: the engine
-# fixes the moments of the chosen variables and counts them out of df, but the fourth-moment matrix keeps the moment of
-# a fixed variable with a free one (it drops only the moments where both variables are fixed), so the scaling factor
-# would be silently wrong. `fixed_x = TRUE`, `FALSE` and a vector naming every exogenous variable are unaffected; the
-# unset default resolves to a subset when the model writes a statement on an exogenous variable, and is refused then.
+# A `fixed_x` set that is a proper, non-empty subset of the exogenous observed variables is refused for MLM and MLMV:
+# the engine fixes the moments of the chosen variables and counts them out of df, but the fourth-moment matrix keeps the
+# moment of a fixed variable with a free one (it drops only the moments where both variables are fixed), so the scaling
+# factor would be silently wrong. `fixed_x = TRUE`, `FALSE` and a vector naming every exogenous variable are unaffected;
+# the unset default resolves to a subset when the model writes a statement on an exogenous variable: refused then.
 # `tab` is the completed parameter table and `fixed_set` the resolved fixed variables (`attr(tab, "fixed_x")`).
 .sem_mlm_check_fixed_x <- function(tab, fixed_set, se_type) {
-  if (!identical(se_type, "mlm")) {
+  if (!se_type %in% c("mlm", "mlmv")) {
     return(invisible())
   }
   free <- setdiff(.sem_roles(tab)$ov_x, fixed_set)
   if (length(fixed_set) && length(free)) {
-    .sem_mlm_abort(paste0(
-      "estimator = \"MLM\" is not defined when `fixed_x` fixes only some of the exogenous observed variables (",
-      paste(fixed_set, collapse = ", "), " fixed, ", paste(free, collapse = ", "), " free): its scaled statistic ",
-      "would be wrong. Use `fixed_x = TRUE`, `fixed_x = FALSE` or a vector naming every exogenous variable, or ",
-      "`estimator = \"ML\"`"
+    abort <- if (identical(se_type, "mlmv")) .sem_mlmv_abort else .sem_mlm_abort
+    abort(paste0(
+      "estimator = \"", toupper(se_type), "\" is not defined when `fixed_x` fixes only some of the exogenous ",
+      "observed variables (", paste(fixed_set, collapse = ", "), " fixed, ", paste(free, collapse = ", "),
+      " free): its scaled statistic would be wrong. Use `fixed_x = TRUE`, `fixed_x = FALSE` or a vector naming ",
+      "every exogenous variable, or `estimator = \"ML\"`"
     ), "fixed_x")
   }
   invisible()
@@ -368,6 +369,101 @@
   dg <- fit@diagnostics
   dg$estimator <- "MLM"
   dg$mlm <- mlm
+  fit@diagnostics <- dg
+  fit
+}
+
+# The MLMV estimator (ML estimates, the MLM standard errors, the scaled-and-shifted chi-square).
+#
+# Internal. `estimator = "MLMV"` is lavaan's `se = "robust.sem"` with `test = "scaled.shifted"` and the expected
+# information: the estimates, the chi-square, df, p-value, logLik, AIC, BIC and the standard errors are those of
+# `estimator = "MLM"` (the fit runs with the internal `se_type = "mlmv"`, which `.sem_fit_pipeline()` hands to
+# `.sem_vcov()` as "mlm"). Only the statistic differs. With U Gamma as in the MLM section (U = W - W D P D'W, P the
+# projected inverse of D'WD),
+#   a = sqrt(df / tr((U Gamma)^2)),  b = df - a tr(U Gamma),  statistic a T + b on df degrees of freedom,
+# and lavaan reports `scaling.factor` = 1 / a and `shift.parameter` = b (`glance()`: `scaling_factor`,
+# `shift_parameter`). tr((U Gamma)^2) is the sum of the squared eigenvalues of U Gamma, formed here as the elementwise
+# product of U Gamma with its transpose; the matrix is m x m with m the number of kept moments (see the MLM section for
+# the size). The refusals are those of MLM, in the family `medfit_error_mlmv_*` (each also `medfit_error_mlmv`).
+
+# The classed refusal of an MLMV request this engine does not define (the reason is in the message).
+.sem_mlmv_abort <- function(msg, what) {
+  rlang::abort(msg, class = c(paste0("medfit_error_mlmv_", what), "medfit_error_mlmv"), call = NULL)
+}
+
+# `estimator = "MLMV"` entry guards, in the order and for the reasons of `.sem_mlm_guard()`. Returns the information
+# MLMV runs on, "expected" (lavaan's), which `fit_sem()` sets.
+.sem_mlmv_guard <- function(model, weights, missing, cluster, info_unset, se_type, se_unset) {
+  if (!is.null(cluster) || .sem_has_level_lines(model)) {
+    .sem_mlmv_abort(paste0("estimator = \"MLMV\" is not defined for a two-level model (`cluster =` or `level:` ",
+                           "blocks); the scaled-and-shifted statistic of the two-level likelihood is not implemented"),
+                    "twolevel")
+  }
+  if (identical(missing, "fiml")) {
+    .sem_mlmv_abort(paste0("estimator = \"MLMV\" is not defined with missing = \"fiml\"; the scaled-and-shifted ",
+                           "statistic is implemented for complete data (listwise deletion)"), "missing")
+  }
+  if (!is.null(weights)) {
+    .sem_mlmv_abort(paste0("estimator = \"MLMV\" is not defined with `weights`; the fourth-moment matrix of the ",
+                           "weighted pseudo likelihood has no lavaan oracle in the engine"), "weights")
+  }
+  parsed <- tryCatch(.sem_parse(paste(model, collapse = "\n")), error = function(e) NULL)
+  if (!is.null(parsed) && nrow(parsed$constraints) &&
+        (any(parsed$constraints$op %in% c("<", ">")) || .sem_has_nonlinear_constraint(parsed$constraints))) {
+    .sem_mlmv_abort(paste0("estimator = \"MLMV\" is not defined with inequality or nonlinear constraints; ",
+                           "only linear equality constraints are supported (equal labels or `==`)"), "constraints")
+  }
+  if (!info_unset) {
+    .sem_mlmv_abort(paste0("estimator = \"MLMV\" uses the expected information for its standard errors and its ",
+                           "statistic; leave `information` unset"), "information")
+  }
+  if (!se_unset && !identical(se_type, "model")) {
+    .sem_mlmv_abort(paste0("estimator = \"MLMV\" has its own robust standard errors (Satorra-Bentler); se_type = \"",
+                           se_type, "\" is not defined with it (leave `se_type` unset; estimator = \"MLR\" gives ",
+                           "the sandwich standard errors with the observed information)"), "se_type")
+  }
+  "expected"
+}
+
+# The MLMV record of a fitted SEMFit: the scaled-and-shifted chi-square, its scaling factor (1 / a), shift (b) and
+# p-value, stored in `@diagnostics$mlmv` (read by `glance()`), plus `@diagnostics$estimator`. `model_fit` is as for
+# `.sem_mlm_record()`: its covariance is n^-1 P. An estimate on a bound is refused, and the statistic is NA when a
+# product term makes the global test invalid.
+.sem_mlmv_record <- function(fit, model_fit) {
+  if (length(fit@diagnostics$active_bounds)) {
+    bound_msg <- paste0("estimator = \"MLMV\" is not defined when an estimate sits on a bound (%s); the scaled ",
+                        "statistic would need the bound's projected information, which has no lavaan oracle")
+    .sem_mlmv_abort(sprintf(bound_msg, paste(fit@diagnostics$active_bounds, collapse = ", ")), "bounds")
+  }
+  df <- fit@df
+  chisq <- .sem_chisq(fit)
+  mlmv <- list(test = "scaled.shifted", chisq = chisq, chisq_scaled = NA_real_, scaling_factor = NA_real_,
+               shift_parameter = NA_real_, p_value_scaled = NA_real_, trace_ug = NA_real_, trace_ug2 = NA_real_)
+  if (is.null(.sem_modeltest_reason(fit)) && df > 0) {
+    ram <- fit@internals$ram
+    smp <- .sem_sample(fit@data[, ram$obs, drop = FALSE], ram)
+    fixed <- match(fit@internals$fixed_x, ram$obs)
+    fixed <- fixed[!is.na(fixed)]
+    pt <- .sem_mlm_parts(fit@theta, ram, smp, fixed)
+    wd <- pt$w %*% pt$d
+    # U Gamma = W Gamma - W D P D' W Gamma with P = n V_model
+    ug <- pt$w %*% pt$gamma - wd %*% ((pt$n * model_fit@vcov) %*% crossprod(wd, pt$gamma))
+    trace_ug <- sum(diag(ug))
+    trace_ug2 <- sum(ug * t(ug))
+    scale <- sqrt(df / trace_ug2)
+    shift <- df - scale * trace_ug
+    mlmv$trace_ug <- trace_ug
+    mlmv$trace_ug2 <- trace_ug2
+    mlmv$scaling_factor <- 1 / scale
+    mlmv$shift_parameter <- shift
+    mlmv$chisq_scaled <- scale * chisq + shift
+    mlmv$p_value_scaled <- stats::pchisq(mlmv$chisq_scaled, df = df, lower.tail = FALSE)
+  } else if (is.null(.sem_modeltest_reason(fit)) && df == 0) {
+    mlmv$chisq_scaled <- chisq
+  }
+  dg <- fit@diagnostics
+  dg$estimator <- "MLMV"
+  dg$mlmv <- mlmv
   fit@diagnostics <- dg
   fit
 }

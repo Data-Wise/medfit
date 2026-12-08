@@ -17,7 +17,7 @@ fit_sem(
   sampling_weights = lifecycle::deprecated(),
   missing = c("listwise", "fiml"),
   cluster = NULL,
-  estimator = c("ML", "MLR", "MLF", "MLM")
+  estimator = c("ML", "MLR", "MLF", "MLM", "MLMV")
 )
 }
 \arguments{
@@ -134,7 +134,16 @@ is the equality of the within and between indirect effects (\code{a_w*b_w == a_b
 the cluster-robust sandwich (see \code{se_type}), and \code{glance()} then reports \code{se_type}. Appended last to preserve
 positional calls.}
 
-\item{estimator}{\code{"ML"} (the default), \code{"MLR"}, \code{"MLF"} or \code{"MLM"}. \code{"MLM"} keeps the ML estimates, chi-square,
+\item{estimator}{\code{"ML"} (the default), \code{"MLR"}, \code{"MLF"}, \code{"MLM"} or \code{"MLMV"}. \code{"MLMV"} is lavaan's
+\code{estimator = "MLMV"} (\code{se = "robust.sem"}, \code{test = "scaled.shifted"}, expected information): the estimates and
+the standard errors are those of \code{"MLM"}, and \code{glance()} adds \code{chisq_scaled}, \code{scaling_factor}, \code{p_value_scaled}
+and \code{shift_parameter}, the scaled-and-shifted statistic \eqn{aT + b}{a T + b} on the unchanged \code{df}, with
+\eqn{a = \sqrt{df / tr((U\Gamma)^2)}}{a = sqrt(df / tr((U Gamma)^2))} and
+\eqn{b = df - a\, tr(U\Gamma)}{b = df - a tr(U Gamma)}; \code{scaling_factor} is \code{1 / a} and \code{shift_parameter}
+is \code{b}, as lavaan reports them. \code{"MLMV"} has the refusals of \code{"MLM"} (an explicit \code{information},
+\code{se_type = "sandwich"}, the shape limits, a product of an endogenous variable, a \code{fixed_x} that fixes only some of the
+exogenous variables), each a classed \verb{medfit_error_mlmv_*} error that is also of class \code{medfit_error_mlmv}.
+\code{"MLM"} keeps the ML estimates, chi-square,
 logLik, AIC and BIC and reports lavaan's \code{estimator = "MLM"} robust results (\code{se = "robust.sem"},
 \code{test = "satorra.bentler"}, expected information): the standard errors are
 \eqn{(D'WD)^{-1} D'W \Gamma W D (D'WD)^{-1} / n}{(D'WD)^-1 D'W Gamma W D (D'WD)^-1 / n} with the sample
