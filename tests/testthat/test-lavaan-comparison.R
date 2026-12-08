@@ -118,6 +118,49 @@ lc_estimator_status <- function(evidence) {
   }
 }
 
+# The nested-comparison row compares anova() with lavTestLRT() under ML and under MLM on skewed data, where lavaan's
+# scaled difference test and the plain difference are far apart. `ml_agrees`: the ML difference equals lavaan's.
+# `mlm_plain`: medfit's difference on MLM fits is the plain ML one. `mlm_scaled`: it equals lavaan's scaled one.
+# Injecting a fitter lets a regression plant a wrong number.
+lc_nested_evidence <- function(fitter = fit_sem) {
+  set.seed(20261125)
+  n <- 400
+  x <- stats::rexp(n) - 1
+  m1 <- 0.5 * x + stats::rexp(n) - 1
+  m2 <- 0.3 * x + 0.2 * m1 + (stats::rchisq(n, 2) - 2) / 2
+  d <- data.frame(x = x, m1 = m1, m2 = m2,
+                  y = 0.4 * m1 + 0.3 * m2 + 0.1 * x + (stats::rexp(n) - 1) * (1 + 0.5 * abs(x)))
+  full <- "m1 ~ x\nm2 ~ x\ny ~ m1 + m2"
+  null <- "m1 ~ x\nm2 ~ a*x\ny ~ m1 + m2\na == 0"
+  diff_of <- function(...) {
+    a <- anova(fitter(null, d, ...), fitter(full, d, ...))
+    a$`Chisq diff`[2L]
+  }
+  lav <- function(est) {
+    lv <- function(t) suppressWarnings(lavaan::sem(t, d, estimator = est, fixed.x = TRUE, meanstructure = TRUE))
+    suppressWarnings(lavaan::lavTestLRT(lv(null), lv(full)))$`Chisq diff`[2L]
+  }
+  ml <- tryCatch(diff_of(), error = function(e) NA_real_)
+  mlm <- tryCatch(diff_of(estimator = "MLM"), error = function(e) NA_real_)
+  near <- function(x, y) isTRUE(abs(x - y) < 1e-5 * max(1, abs(y)))
+  list(ml_agrees = near(ml, lav("ML")), mlm_plain = near(mlm, ml), mlm_scaled = near(mlm, lav("MLM")),
+       gap = abs(lav("MLM") - lav("ML")))
+}
+
+# Supported only when the scaled difference matches too; Partial when ML agrees and MLM gives the plain difference;
+# Unsupported when ML disagrees or MLM gives a number that is neither.
+lc_nested_status <- function(evidence) {
+  if (!evidence[["ml_agrees"]]) {
+    "Unsupported"
+  } else if (evidence[["mlm_scaled"]]) {
+    "Supported"
+  } else if (evidence[["mlm_plain"]]) {
+    "Partial"
+  } else {
+    "Unsupported"
+  }
+}
+
 lc_probes <- function() {
   d <- medfit::mediation_demo
   lab <- "mediator1 ~ a * treatment\noutcome ~ b * mediator1 + cp * treatment"
@@ -246,11 +289,7 @@ lc_probes <- function() {
         !"standardizedSolution" %in% getNamespaceExports("medfit")
       if (none) "Unsupported" else "Supported"
     },
-    "Nested model comparison" = function() {
-      a <- anova(fit_sem(paste0(m, "\na == 0"), d), fit_sem(m, d))
-      l <- lavaan::lavTestLRT(lv(paste0(m, "\na == 0")), lv(m))
-      if (close(a$`Chisq diff`[2], l$`Chisq diff`[2], 1e-5)) "Supported" else "Unsupported"
-    },
+    "Nested model comparison" = function() lc_nested_status(lc_nested_evidence()),
     "Mediation effects and the MBCO test" = function() {
       f <- fit_sem(lab, d)
       mb <- mbco_sem(f, "a", "b")
@@ -416,4 +455,29 @@ test_that("compare_lr() docs define engine as the external comparison program", 
   expect_true(lc_defines_engine(art))
   # Planted defect: the definition removed from the article.
   expect_false(lc_defines_engine(sub("not a fitter of the mediation model", "a fitter", art, fixed = TRUE)))
+})
+
+test_that("the nested-comparison row is Partial: ML agrees with lavTestLRT, MLM gives the plain difference", {
+  skip_if_not_installed("lavaan")
+  real <- lc_nested_evidence()
+  expect_true(real[["ml_agrees"]])
+  expect_true(real[["mlm_plain"]])
+  expect_false(real[["mlm_scaled"]])
+  # the scaled and plain differences are far apart on these data, so the row cannot flip by rounding
+  expect_gt(real[["gap"]], 10)
+  expect_identical(lc_nested_status(real), "Partial")
+  row <- lc_rows(lc_text())
+  row <- row[row$feature == "Nested model comparison", ]
+  expect_identical(row$status, "Partial")
+  expect_match(row$native, "plain", fixed = TRUE)
+  # planted defects: a fitter whose ML difference is off, and evidence that the scaled difference was implemented
+  shifted <- function(model, ...) {
+    f <- fit_sem(model, ...)
+    if (grepl("==", model, fixed = TRUE)) f@f <- f@f + 0.1 # only the restricted model moves, so the difference does
+    f
+  }
+  expect_false(lc_nested_evidence(shifted)[["ml_agrees"]])
+  expect_identical(lc_nested_status(lc_nested_evidence(shifted)), "Unsupported")
+  expect_identical(lc_nested_status(c(ml_agrees = TRUE, mlm_plain = FALSE, mlm_scaled = TRUE)), "Supported")
+  expect_identical(lc_nested_status(c(ml_agrees = TRUE, mlm_plain = FALSE, mlm_scaled = FALSE)), "Unsupported")
 })
