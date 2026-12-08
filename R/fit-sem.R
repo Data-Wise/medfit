@@ -133,8 +133,8 @@
 #'   reports the sandwich standard errors; `glance()` then adds `chisq_scaled`, `scaling_factor` and `p_value_scaled`,
 #'   the Yuan-Bentler scaled chi-square that lavaan reports for `estimator = "MLR"` (`test = "yuan.bentler.mplus"`:
 #'   the ML chi-square divided by the scaling factor, from the casewise scores of the model and of the saturated
-#'   mean and covariance model). The other lavaan estimators are not offered. `"MLR"` is defined for single-level complete-data fits with linear equality constraints; `cluster`,
-#'   `level:` blocks, `missing = "fiml"`, `weights`, and inequality or nonlinear constraints are refused with classed
+#'   mean and covariance model). The other lavaan estimators are not offered. `"MLR"` is defined for single-level
+#'   complete-data fits with linear equality constraints; `cluster`, `level:` blocks, `missing = "fiml"`, `weights`, and inequality or nonlinear constraints are refused with classed
 #'   errors (`medfit_error_mlr_*`, each also of class `medfit_error_mlr`), and an unknown estimator with
 #'   `medfit_error_estimator`. A product term that makes the model test invalid leaves the scaled statistic `NA` too.
 #'   Appended last to preserve positional calls.

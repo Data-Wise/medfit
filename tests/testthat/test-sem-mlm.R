@@ -151,3 +151,412 @@ test_that("an explicit se_type = 'model' is the default of MLM; its covariance i
             1e-3)
   expect_gt(max(abs(sqrt(diag(dflt@vcov)) - sqrt(diag(fit_sem(mlm_models$over, d, estimator = "MLR")@vcov)))), 1e-4)
 })
+
+test_that("MLM with a linear `==` row equals lavaan's MLM (the active-set projection of bread, meat and trace)", {
+  skip_if_not_installed("lavaan")
+  d <- mlm_data()
+  m <- "m1 ~ a*x\nm2 ~ c*x\ny ~ m1 + m2\na == c"
+  for (fx in c(TRUE, FALSE)) {
+    fit <- fit_sem(m, d, estimator = "MLM", fixed_x = fx)
+    expect_true(mlm_agrees(fit, mlm_lavaan(m, d, fx)), info = paste("fixed_x =", fx))
+    # the constrained coefficients are one parameter: equal estimates and a covariance that carries the equality
+    expect_equal(unname(coef(fit)["m1~x"]), unname(coef(fit)["m2~x"]), tolerance = 1e-6)
+  }
+})
+
+test_that("MLM on an exogenous product column equals lavaan's MLM on the same column", {
+  skip_if_not_installed("lavaan")
+  d <- mlm_data()
+  d$xz <- d$x * d$z
+  for (fx in c(TRUE, FALSE)) {
+    fit <- fit_sem("m1 ~ x + z + x:z\ny ~ m1", d, estimator = "MLM", fixed_x = fx)
+    ref <- mlm_lavaan("m1 ~ x + z + xz\ny ~ m1", d, fx)
+    g <- generics::glance(fit)
+    fm <- lavaan::fitMeasures(ref, c("chisq.scaled", "chisq.scaling.factor"))
+    expect_equal(g$scaling_factor, fm[["chisq.scaling.factor"]], tolerance = 1e-6)
+    expect_equal(g$chisq_scaled, fm[["chisq.scaled"]], tolerance = 1e-5)
+    se_fit <- stats::setNames(sqrt(diag(vcov(fit))), gsub(":", "", names(coef(fit)), fixed = TRUE))
+    se_ref <- sqrt(diag(lavaan::vcov(ref)))
+    expect_equal(unname(se_fit[names(se_ref)]), unname(se_ref), tolerance = 1e-5)
+  }
+})
+
+test_that("a saturated model has df 0: the scaled statistic is the plain one and the factor is NA", {
+  d <- mlm_data()
+  g <- generics::glance(fit_sem("m1 ~ x\ny ~ m1 + x", d, estimator = "MLM"))
+  expect_identical(g$df, 0)
+  expect_identical(g$chisq_scaled, g$chisq)
+  expect_true(is.na(g$scaling_factor))
+  expect_true(is.na(g$p_value_scaled))
+})
+
+test_that("MLM refuses what it has no oracle for, with classed errors and the reason", {
+  d <- mlm_data()
+  m <- mlm_models$over
+  fail <- function(..., class) expect_error(fit_sem(m, d, estimator = "MLM", ...), class = class)
+  fail(information = "expected", class = "medfit_error_mlm_information")
+  fail(information = "observed", class = "medfit_error_mlm_information")
+  fail(information = "observed", class = "medfit_error_mlm")
+  expect_error(fit_sem(m, d, estimator = "MLM", information = "observed"), "expected information", fixed = TRUE)
+  fail(se_type = "sandwich", class = "medfit_error_mlm_se_type")
+  fail(se_type = "sandwich", class = "medfit_error_mlm")
+  # the refusal names the way to a sandwich: estimator = "MLR"
+  expect_error(fit_sem(m, d, estimator = "MLM", se_type = "sandwich"), "estimator = \"MLR\"", fixed = TRUE)
+  fail(weights = rep(1, nrow(d)), class = "medfit_error_mlm_weights")
+  fail(missing = "fiml", class = "medfit_error_mlm_missing")
+  d$id <- rep(1:40, each = 10)
+  expect_error(fit_sem("level: 1\nm1 ~ x\nlevel: 2\nm1 ~ z", d, estimator = "MLM", cluster = "id"),
+               class = "medfit_error_mlm_twolevel")
+  expect_error(fit_sem("m1 ~ a*x\ny ~ b*m1 + cp*x\ncp == a*b", d, estimator = "MLM"),
+               class = "medfit_error_mlm_constraints")
+  expect_error(fit_sem("m1 ~ a*x\ny ~ b*m1 + x\na*b > 0.1", d, estimator = "MLM"),
+               class = "medfit_error_mlm_constraints")
+  b <- data.frame(x = stats::rnorm(200))
+  b$y <- 0.01 * b$x + stats::rnorm(200)
+  expect_error(fit_sem("y ~ x\ny ~~ lower(1.5)*y", b, estimator = "MLM"), class = "medfit_error_mlm_bounds")
+  expect_error(fit_sem("y ~ x\ny ~~ lower(1.5)*y", b, estimator = "MLM"), "y~~y", fixed = TRUE)
+  # an unknown estimator is still refused and the message lists what is offered
+  expect_error(fit_sem(m, d, estimator = "WLSMV"), class = "medfit_error_estimator")
+  expect_error(fit_sem(m, d, estimator = "mlm"), class = "medfit_error_estimator")
+  expect_error(fit_sem(m, d, estimator = "WLSMV"), "MLM", fixed = TRUE)
+})
+
+test_that("each refusal gives the same outcome as MLR and MLF on the same input, in its own class family", {
+  d <- mlm_data()
+  m <- mlm_models$over
+  for (est in c("MLR", "MLF", "MLM")) {
+    err <- tryCatch(fit_sem(m, d, estimator = est, weights = rep(1, nrow(d))), error = identity)
+    expect_s3_class(err, paste0("medfit_error_", tolower(est), "_weights"))
+    others <- setdiff(c("mlr", "mlf", "mlm"), tolower(est))
+    for (o in others) expect_false(inherits(err, paste0("medfit_error_", o)))
+  }
+})
+
+test_that("a product of an endogenous variable is refused for MLM with advice the user can follow", {
+  d <- mlm_data()
+  err <- tryCatch(fit_sem("m1 ~ x\ny ~ m1 + x + x:m1", d, estimator = "MLM"), error = identity)
+  expect_s3_class(err, "medfit_error_mlm_product")
+  expect_s3_class(err, "medfit_error_mlm")
+  expect_s3_class(err, "medfit_error_product")
+  msg <- conditionMessage(err)
+  expect_match(msg, "estimator = \"MLR\"", fixed = TRUE)
+  expect_match(msg, "m1:x", fixed = TRUE)
+  # no internal value and no argument value MLM itself refuses
+  expect_false(grepl("se_type", msg, fixed = TRUE))
+  expect_false(grepl("information = \"expected\"", msg, fixed = TRUE))
+  # ML and MLR are untouched: the same model fits (with their warnings) under both
+  expect_true(S7::S7_inherits(suppressWarnings(fit_sem("m1 ~ x\ny ~ m1 + x + x:m1", d)), SEMFit))
+  expect_true(S7::S7_inherits(suppressWarnings(fit_sem("m1 ~ x\ny ~ m1 + x + x:m1", d, estimator = "MLR")), SEMFit))
+})
+
+test_that("MLM with a restricted exogenous block and a product: the test is NA with advice to use MLR", {
+  d <- mlm_data()
+  msgs <- character()
+  fit <- withCallingHandlers(
+    suppressMessages(fit_sem("m1 ~ x + z + x:z\ny ~ m1\nx ~~ 0.5*z", d, estimator = "MLM", fixed_x = FALSE)),
+    warning = function(w) {
+      msgs <<- c(msgs, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    }
+  )
+  test_msg <- grep("the model test is not valid", msgs, value = TRUE, fixed = TRUE)
+  expect_length(test_msg, 1L)
+  expect_match(test_msg, "Satorra-Bentler", fixed = TRUE)
+  expect_match(test_msg, "estimator = \"MLR\"", fixed = TRUE)
+  for (msg in msgs) expect_false(grepl("se_type = \"mlm\"|mlm\"", msg))
+  g <- generics::glance(fit)
+  expect_true(all(is.na(c(g$chisq, g$chisq_scaled, g$scaling_factor, g$p_value_scaled))))
+  expect_false(is.null(attr(g, "note")))
+})
+
+test_that("fit_mediation(engine = 'sem') forwards estimator = 'MLM'; effect SEs equal lavaan's under MLM", {
+  skip_if_not_installed("lavaan")
+  d <- mlm_data()
+  m <- "m1 ~ a*x\ny ~ b*m1 + cp*x\nab := a*b"
+  fm <- fit_mediation(model = "m1 ~ a*x\ny ~ b*m1 + cp*x", data = d, treatment = "x", mediator = "m1", engine = "sem",
+                      engine_args = list(estimator = "MLM", outcome = "y", a_label = "a", b_label = "b",
+                                         cp_label = "cp"))
+  direct <- extract_mediation(fit_sem(m, d, estimator = "MLM"), treatment = "x", mediator = "m1", outcome = "y",
+                              a_label = "a", b_label = "b", cp_label = "cp")
+  expect_equal(fm@vcov, direct@vcov, tolerance = 0)
+  ml <- fit_mediation(model = "m1 ~ a*x\ny ~ b*m1 + cp*x", data = d, treatment = "x", mediator = "m1",
+                      engine = "sem", engine_args = list(outcome = "y", a_label = "a", b_label = "b", cp_label = "cp"))
+  expect_gt(max(abs(fm@vcov - ml@vcov)), 1e-6)
+  expect_equal(fm@estimates, ml@estimates, tolerance = 0)
+  expect_error(fit_mediation(model = "m1 ~ x\ny ~ m1 + x", data = d, treatment = "x", mediator = "m1", engine = "sem",
+                             se_type = "sandwich", engine_args = list(estimator = "MLM", outcome = "y")),
+               class = "medfit_error_mlm_se_type")
+  # the delta-method SE of the indirect effect under MLM equals lavaan's `:=` SE under MLM
+  ref <- suppressWarnings(lavaan::sem(m, d, estimator = "MLM", fixed.x = TRUE, meanstructure = TRUE))
+  pe <- lavaan::parameterEstimates(ref)
+  se_lav <- pe$se[pe$label == "ab"]
+  fit <- fit_sem(m, d, estimator = "MLM")
+  expect_equal(fit@defined$se[fit@defined$name == "ab"], se_lav, tolerance = 1e-5)
+})
+
+test_that("MLM leaves the diagnostics of ML and MLR alone: no mlm record, no scaled columns on an ML fit", {
+  d <- mlm_data()
+  ml <- fit_sem(mlm_models$over, d)
+  expect_null(ml@diagnostics$mlm)
+  expect_false(any(c("chisq_scaled", "scaling_factor", "p_value_scaled") %in% names(generics::glance(ml))))
+  mlr <- fit_sem(mlm_models$over, d, estimator = "MLR")
+  expect_null(mlr@diagnostics$mlm)
+  expect_identical(mlr@diagnostics$estimator, "MLR")
+  mlm <- fit_sem(mlm_models$over, d, estimator = "MLM")
+  expect_null(mlm@diagnostics$mlr)
+  expect_identical(mlm@diagnostics$mlm$test, "satorra.bentler")
+})
+
+test_that("the scaled statistic is invariant to row order, column order, statement order and rescaling", {
+  d <- mlm_data()
+  base <- generics::glance(fit_sem(mlm_models$over, d, estimator = "MLM"))
+  same <- function(fit, tol = 1e-6) {
+    g <- generics::glance(fit)
+    abs(g$scaling_factor - base$scaling_factor) < tol && abs(g$chisq_scaled - base$chisq_scaled) < tol * 10
+  }
+  set.seed(5)
+  expect_true(same(fit_sem(mlm_models$over, d[sample(nrow(d)), ], estimator = "MLM")))
+  expect_true(same(fit_sem(mlm_models$over, d[, c("y", "m2", "z", "x", "m1")], estimator = "MLM")))
+  expect_true(same(fit_sem("y ~ m1 + m2\nm2 ~ x\nm1 ~ x", d, estimator = "MLM")))
+  r <- d
+  r$x <- r$x * 3
+  r$y <- r$y * 10
+  expect_true(same(fit_sem(mlm_models$over, r, estimator = "MLM")))
+  # and with fixed_x = FALSE, whose Gamma has no fixed-regressor correction
+  base_free <- generics::glance(fit_sem(mlm_models$over, d, estimator = "MLM", fixed_x = FALSE))
+  g <- generics::glance(fit_sem(mlm_models$over, r, estimator = "MLM", fixed_x = FALSE))
+  expect_equal(g$scaling_factor, base_free$scaling_factor, tolerance = 1e-6)
+  expect_equal(g$chisq_scaled, base_free$chisq_scaled, tolerance = 1e-6)
+  # a standard error scales with its variable
+  se <- sqrt(diag(vcov(fit_sem(mlm_models$over, d, estimator = "MLM"))))
+  se_r <- sqrt(diag(vcov(fit_sem(mlm_models$over, r, estimator = "MLM"))))
+  expect_equal(unname(se_r["m1~x"] / se["m1~x"]), 1 / 3, tolerance = 1e-6)
+  expect_equal(unname(se_r["y~m1"] / se["y~m1"]), 10, tolerance = 1e-6)
+})
+
+# A hand oracle that shares no code with the engine: the model x -> m -> y (y has no direct path from x, df = 1) written
+# as explicit moments, a central-difference Jacobian, the duplication matrix and Kronecker products for the
+# normal-theory weight, and the sample fourth-moment matrix straight from the data. The fixed-regressor Gamma
+# (fixed_x = TRUE) is the casewise g(y_i) - g(yhat_i), yhat_i the OLS fit of (m, y) on (1, x).
+mlm_hand <- function(d, fit, fixed_x) {
+  y <- as.matrix(d[, c("x", "m", "y")])
+  n <- nrow(y)
+  p <- 3L
+  idx <- which(lower.tri(diag(p), diag = TRUE), arr.ind = TRUE)
+  th <- coef(fit)
+  free <- c("m~x", "y~m", "m~~m", "y~~y", "m~1", "y~1", if (!fixed_x) c("x~~x", "x~1"))
+  sx <- if (fixed_x) mean((y[, 1] - mean(y[, 1]))^2) else NA
+  mx <- if (fixed_x) mean(y[, 1]) else NA
+  mom <- function(v) {
+    a <- v[["m~x"]]
+    b <- v[["y~m"]]
+    sxx <- if (fixed_x) sx else v[["x~~x"]]
+    mxx <- if (fixed_x) mx else v[["x~1"]]
+    vm <- a^2 * sxx + v[["m~~m"]]
+    s <- matrix(c(sxx, a * sxx, a * b * sxx,
+                  a * sxx, vm, b * vm,
+                  a * b * sxx, b * vm, b^2 * vm + v[["y~~y"]]), 3, 3)
+    mm <- v[["m~1"]] + a * mxx
+    c(mxx, mm, v[["y~1"]] + b * mm, s[idx])
+  }
+  v0 <- th[free]
+  jac <- vapply(seq_along(v0), function(k) {
+    h <- 1e-6 * max(abs(v0[[k]]), 1)
+    up <- dn <- v0
+    up[[k]] <- up[[k]] + h
+    dn[[k]] <- dn[[k]] - h
+    (mom(up) - mom(dn)) / (2 * h)
+  }, numeric(3L + nrow(idx)))
+  sigma <- matrix(0, p, p)
+  sigma[idx] <- mom(v0)[-(1:3)]
+  sigma <- sigma + t(sigma) - diag(diag(sigma))
+  si <- solve(sigma)
+  dup <- matrix(0, p * p, nrow(idx))
+  for (k in seq_len(nrow(idx))) {
+    dup[(idx[k, 2] - 1) * p + idx[k, 1], k] <- 1
+    dup[(idx[k, 1] - 1) * p + idx[k, 2], k] <- 1
+  }
+  w <- matrix(0, 3 + nrow(idx), 3 + nrow(idx))
+  w[1:3, 1:3] <- si
+  w[-(1:3), -(1:3)] <- 0.5 * t(dup) %*% kronecker(si, si) %*% dup
+  g_of <- function(v) {
+    dd <- sweep(v, 2, colMeans(v))
+    cbind(v, dd[, idx[, 1]] * dd[, idx[, 2]])
+  }
+  g <- g_of(y)
+  if (fixed_x) {
+    yhat <- y
+    yhat[, 2:3] <- stats::lm.fit(cbind(1, y[, 1]), y[, 2:3])$fitted.values
+    g <- g - g_of(yhat)
+  }
+  gam <- crossprod(sweep(g, 2, colMeans(g))) / n
+  keep <- if (fixed_x) !(c(TRUE, FALSE, FALSE, idx[, 1] == 1 & idx[, 2] == 1)) else rep(TRUE, 3 + nrow(idx))
+  w <- w[keep, keep]
+  gam <- gam[keep, keep]
+  jac <- jac[keep, ]
+  e <- t(jac) %*% w %*% jac
+  u <- w - w %*% jac %*% solve(e) %*% t(jac) %*% w
+  list(se = stats::setNames(sqrt(diag(solve(e) %*% t(jac) %*% w %*% gam %*% w %*% jac %*% solve(e) / n)), free),
+       factor = sum(diag(u %*% gam)) / (sum(keep) - length(free)),
+       factor_nt = sum(diag(u %*% solve(w))) / (sum(keep) - length(free)))
+}
+
+test_that("MLM equals a hand computation that shares no code with the engine (fixed_x TRUE and FALSE)", {
+  set.seed(311)
+  n <- 150
+  x <- stats::rexp(n) - 1
+  m <- 0.5 * x + stats::rexp(n) - 1
+  d <- data.frame(x = x, m = m, y = 0.4 * m + stats::rexp(n) - 1 + 0.3 * (x^2 - 1))
+  for (fx in c(TRUE, FALSE)) {
+    fit <- fit_sem("m ~ x\ny ~ m", d, estimator = "MLM", fixed_x = fx)
+    hand <- mlm_hand(d, fit, fx)
+    se_fit <- sqrt(diag(vcov(fit)))
+    expect_equal(unname(se_fit[names(hand$se)]), unname(hand$se), tolerance = 1e-6, info = paste("fixed_x =", fx))
+    expect_equal(generics::glance(fit)$scaling_factor, hand$factor, tolerance = 1e-6, info = paste("fixed_x =", fx))
+    # a normal-theory Gamma gives a factor of one: the factor is not that, and the oracle knows the difference
+    expect_equal(hand$factor_nt, 1, tolerance = 1e-8)
+    expect_gt(abs(hand$factor - 1), 0.01)
+  }
+})
+
+# ---- planted defects: each wrong construction must fail the lavaan comparison it is a plausible slip for ----
+mlm_over_ref <- function(fx = TRUE) mlm_lavaan(mlm_models$over, mlm_data(), fx)
+
+test_that("planted defect: a normal-theory Gamma (a factor of exactly 1) fails the lavaan comparison", {
+  skip_if_not_installed("lavaan")
+  d <- mlm_data()
+  ref <- mlm_over_ref()
+  expect_true(mlm_agrees(fit_sem(mlm_models$over, d, estimator = "MLM"), ref))
+  orig <- medfit:::.sem_mlm_parts
+  testthat::local_mocked_bindings(
+    .sem_mlm_parts = function(...) {
+      pt <- orig(...)
+      pt$gamma <- solve(pt$w)
+      pt
+    }
+  )
+  bad <- fit_sem(mlm_models$over, d, estimator = "MLM")
+  expect_false(mlm_agrees(bad, ref))
+  expect_equal(generics::glance(bad)$scaling_factor, 1, tolerance = 1e-6)
+})
+
+test_that("planted defect: fixed.x handled by dropping rows of the plain Gamma fails the fixed_x = TRUE comparison", {
+  skip_if_not_installed("lavaan")
+  d <- mlm_data()
+  ref <- mlm_over_ref(TRUE)
+  expect_true(mlm_agrees(fit_sem(mlm_models$over, d, estimator = "MLM", fixed_x = TRUE), ref))
+  orig <- medfit:::.sem_mlm_gamma
+  testthat::local_mocked_bindings(.sem_mlm_gamma = function(x, fixed = integer()) orig(x, integer()))
+  bad <- fit_sem(mlm_models$over, d, estimator = "MLM", fixed_x = TRUE)
+  expect_false(mlm_agrees(bad, ref))
+  expect_gt(unname(mlm_gaps(bad, ref)[["factor"]]), 1e-3)
+  # with fixed_x = FALSE there is nothing to fix, so the same slip is invisible there (the comparison is not vacuous)
+  expect_true(mlm_agrees(fit_sem(mlm_models$over, d, estimator = "MLM", fixed_x = FALSE), mlm_over_ref(FALSE)))
+})
+
+test_that("planted defect: the weight restricted by inverting the kept block fails the fixed_x = TRUE comparison", {
+  skip_if_not_installed("lavaan")
+  d <- mlm_data()
+  ref <- mlm_over_ref(TRUE)
+  bad_parts <- sem_mutate(
+    medfit:::.sem_mlm_parts,
+    ".sem_mlm_weight(.sem_implied(ram, theta), has_mean)[keep, keep, drop = FALSE]",
+    "solve(solve(.sem_mlm_weight(.sem_implied(ram, theta), has_mean))[keep, keep, drop = FALSE])"
+  )
+  testthat::local_mocked_bindings(.sem_mlm_parts = bad_parts)
+  expect_false(mlm_agrees(fit_sem(mlm_models$over, d, estimator = "MLM", fixed_x = TRUE), ref))
+})
+
+test_that("planted defect: the factor divided by df + 1 (or Gamma with divisor n - 1) fails the comparison", {
+  skip_if_not_installed("lavaan")
+  d <- mlm_data()
+  ref <- mlm_over_ref()
+  bad_record <- sem_mutate(medfit:::.sem_mlm_record, "mlm$scaling_factor <- trace_ug/df",
+                           "mlm$scaling_factor <- trace_ug/(df + 1)")
+  testthat::local_mocked_bindings(.sem_mlm_record = bad_record)
+  expect_false(mlm_agrees(fit_sem(mlm_models$over, d, estimator = "MLM"), ref))
+  testthat::local_mocked_bindings(
+    .sem_mlm_record = medfit:::.sem_mlm_record,
+    .sem_mlm_gamma = sem_mutate(medfit:::.sem_mlm_gamma, "/nrow(x)", "/(nrow(x) - 1)")
+  )
+  bad <- fit_sem(mlm_models$over, d, estimator = "MLM")
+  expect_false(mlm_agrees(bad, ref))
+})
+
+test_that("planted defect: the MLR factor in place of the Satorra-Bentler one fails the comparison", {
+  skip_if_not_installed("lavaan")
+  d <- mlm_data()
+  ref <- mlm_over_ref()
+  testthat::local_mocked_bindings(
+    .sem_mlm_record = function(fit, model_fit) {
+      dg <- fit@diagnostics
+      dg$estimator <- "MLM"
+      dg$mlm <- fit_sem(mlm_models$over, d, estimator = "MLR")@diagnostics$mlr
+      fit@diagnostics <- dg
+      fit
+    }
+  )
+  expect_false(mlm_agrees(fit_sem(mlm_models$over, d, estimator = "MLM"), ref))
+})
+
+test_that("planted defect: observed-information sandwich SEs in place of robust.sem fail the SE comparison", {
+  skip_if_not_installed("lavaan")
+  d <- mlm_data()
+  ref <- mlm_over_ref()
+  expect_lt(mlm_gap(fit_sem(mlm_models$over, d, estimator = "MLM"), ref, "se"), 1e-5)
+  bad_fit <- sem_mutate(sem_mutate(fit_sem, "se_type <- \"mlm\"", "se_type <- \"sandwich\""),
+                        "information <- \"expected\"", "information <- \"observed\"")
+  bad <- bad_fit(mlm_models$over, d, estimator = "MLM")
+  expect_gt(mlm_gap(bad, ref, "se"), 1e-5)
+  expect_false(mlm_agrees(bad, ref))
+  # and the expected-information sandwich with the casewise-score meat (the MLR meat) is not it either
+  bad_info <- sem_mutate(fit_sem, "se_type <- \"mlm\"", "se_type <- \"sandwich\"; information <- \"expected\"")
+  expect_gt(mlm_gap(bad_info(mlm_models$over, d, estimator = "MLM"), ref, "se"), 1e-5)
+})
+
+test_that("planted defect: MLM silently treated as ML (model-based SEs) fails the SE comparison", {
+  skip_if_not_installed("lavaan")
+  d <- mlm_data()
+  ref <- mlm_over_ref()
+  bad_fit <- sem_mutate(fit_sem, "se_type <- \"mlm\"", "se_type <- se_type")
+  bad <- bad_fit(mlm_models$over, d, estimator = "MLM")
+  expect_gt(mlm_gap(bad, ref, "se"), 1e-4)
+  expect_false(mlm_agrees(bad, ref))
+})
+
+test_that("planted defects: the mean structure dropped from the moments, and the meat without the factor n", {
+  skip_if_not_installed("lavaan")
+  d <- mlm_data()
+  ref <- mlm_over_ref()
+  # a Gamma with the means block zeroed (the fourth moments of the covariances only)
+  orig <- medfit:::.sem_mlm_gamma
+  testthat::local_mocked_bindings(
+    .sem_mlm_gamma = function(x, fixed = integer()) {
+      g <- orig(x, fixed)
+      g[seq_len(ncol(x)), ] <- 0
+      g[, seq_len(ncol(x))] <- 0
+      g
+    }
+  )
+  expect_false(mlm_agrees(fit_sem(mlm_models$over, d, estimator = "MLM"), ref))
+  testthat::local_mocked_bindings(
+    .sem_mlm_gamma = orig,
+    .sem_mlm_meat_of = function(pt) {
+      wd <- pt$w %*% pt$d
+      crossprod(wd, pt$gamma %*% wd)
+    }
+  )
+  expect_false(mlm_agrees(fit_sem(mlm_models$over, d, estimator = "MLM"), ref))
+})
+
+test_that("planted defects: each guard removed lets its refused call through, which the refusal test would catch", {
+  d <- mlm_data()
+  for (what in list(list("if (!info_unset) {", "if (FALSE) {", list(information = "observed")),
+                    list("if (!is.null(weights)) {", "if (FALSE) {", list(weights = rep(1, 400))))) {
+    bad <- sem_mutate(medfit:::.sem_mlm_guard, what[[1L]], what[[2L]])
+    testthat::local_mocked_bindings(.sem_mlm_guard = bad)
+    res <- tryCatch(suppressWarnings(do.call(fit_sem, c(list(mlm_models$over, d, estimator = "MLM"), what[[3L]]))),
+                    error = identity)
+    expect_false(inherits(res, "medfit_error_mlm"))
+  }
+})
