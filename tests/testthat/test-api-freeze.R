@@ -11,6 +11,7 @@ pin_semfit_properties <- c("theta", "vcov", "table", "defined", "f", "n_obs", "n
                            "converged", "data", "model", "diagnostics", "internals", "call")
 pin_fit_sem_args <- c("model", "data", "information", "n_starts", "control", "weights", "se_type", "meanstructure",
                       "fixed_x", "sampling_weights", "missing", "cluster", "estimator")
+pin_fit_sem_estimators <- c("ML", "MLR", "MLF")
 pin_mbco_sem_args <- c("object", "a", "b", "n_starts", "control", "fit", "paths")
 pin_compare_lr_args <- c("object", "paths", "engine", "tolerance")
 pin_fit_mediation_engines <- c("glm", "regmedint", "lmer", "sem", "native")
@@ -25,6 +26,14 @@ test_that("fit_sem() and mbco_sem() keep their argument names and order (new arg
                info = "fit_sem() arguments moved, were renamed or removed")
   expect_false(freeze_prefix_broken(pin_mbco_sem_args, names(formals(mbco_sem))),
                info = "mbco_sem() arguments moved, were renamed or removed")
+})
+
+test_that("fit_sem() keeps its estimator values (additions at the end are allowed, removals and reordering are not)", {
+  expect_false(freeze_prefix_broken(pin_fit_sem_estimators, eval(formals(fit_sem)$estimator)),
+               info = "an estimator value was removed or moved: the freeze needs a deprecation and a NEWS entry")
+  # planted defect: a reordered or shortened list must fail the pin
+  expect_true(freeze_prefix_broken(pin_fit_sem_estimators, c("MLR", "ML", "MLF")))
+  expect_true(freeze_prefix_broken(pin_fit_sem_estimators, c("ML", "MLR")))
 })
 
 test_that("fit_sem() pins the 0.15.0 defaults of meanstructure and fixed_x (F-4)", {

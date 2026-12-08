@@ -120,3 +120,66 @@
   fit@diagnostics <- dg
   fit
 }
+
+# The MLF estimator (ML estimates, first-order information standard errors, ordinary chi-square).
+#
+# Internal. `estimator = "MLF"` is lavaan's `se = "standard"` with `information = "first.order"`: the estimates, the
+# chi-square, df, p-value, logLik, AIC and BIC are those of `estimator = "ML"` (bit for bit), and the covariance of the
+# estimates is the inverse of the cross product of the casewise model scores (`.sem_info_firstorder()`, projected on
+# the active set as every covariance of the engine is). The fit runs with `se_type = "firstorder"`, so the table, the
+# defined parameters and `vcov()` all use it. An explicit `information` is refused (MLF implies first-order
+# information), and so is `se_type = "sandwich"` (the sandwich is the MLR error structure; `se_type = "model"` is the
+# default spelling of the estimator's own standard errors). The shapes MLR refuses are refused for the same reason:
+# there is no lavaan oracle for them in the engine.
+
+# The classed refusal of an MLF request this engine does not define (the reason is in the message).
+.sem_mlf_abort <- function(msg, what) {
+  rlang::abort(msg, class = c(paste0("medfit_error_mlf_", what), "medfit_error_mlf"), call = NULL)
+}
+
+# `estimator = "MLF"` entry guards, in order: the route (two-level, FIML), sampling weights, the constraint shapes,
+# then the two settings MLF fixes itself (`information` and `se_type`). `info_unset` and `se_unset` are TRUE when the
+# caller did not pass the argument.
+.sem_mlf_guard <- function(model, weights, missing, cluster, info_unset, se_type, se_unset) {
+  if (!is.null(cluster) || .sem_has_level_lines(model)) {
+    .sem_mlf_abort(paste0("estimator = \"MLF\" is not defined for a two-level model (`cluster =` or `level:` blocks); ",
+                          "the first-order information of the two-level likelihood is not implemented"), "twolevel")
+  }
+  if (identical(missing, "fiml")) {
+    .sem_mlf_abort(paste0("estimator = \"MLF\" is not defined with missing = \"fiml\"; the first-order information is ",
+                          "implemented for complete data (listwise deletion)"), "missing")
+  }
+  if (!is.null(weights)) {
+    .sem_mlf_abort(paste0("estimator = \"MLF\" is not defined with `weights`; the first-order information of the ",
+                          "weighted pseudo likelihood has no lavaan oracle in the engine"), "weights")
+  }
+  parsed <- tryCatch(.sem_parse(paste(model, collapse = "\n")), error = function(e) NULL)
+  if (!is.null(parsed) && nrow(parsed$constraints) &&
+        (any(parsed$constraints$op %in% c("<", ">")) || .sem_has_nonlinear_constraint(parsed$constraints))) {
+    .sem_mlf_abort(paste0("estimator = \"MLF\" is not defined with inequality or nonlinear constraints; ",
+                          "only linear equality constraints are supported (equal labels or `==`)"), "constraints")
+  }
+  if (!info_unset) {
+    .sem_mlf_abort(paste0("estimator = \"MLF\" uses the first-order information (the cross product of the casewise ",
+                          "scores) for its standard errors; leave `information` unset"), "information")
+  }
+  if (!se_unset && !identical(se_type, "model")) {
+    .sem_mlf_abort(paste0("estimator = \"MLF\" has its own standard errors (first-order information); ",
+                          "se_type = \"", se_type, "\" is not defined with it (leave `se_type` unset)"), "se_type")
+  }
+  invisible()
+}
+
+# The MLF record of a fitted SEMFit: `@diagnostics$estimator`. An estimate on a bound is refused, as for MLR: the
+# covariance would be the projected first-order information, which has no lavaan oracle.
+.sem_mlf_record <- function(fit) {
+  if (length(fit@diagnostics$active_bounds)) {
+    bound_msg <- paste0("estimator = \"MLF\" is not defined when an estimate sits on a bound (%s); the first-order ",
+                        "covariance would need the bound's projected information, which has no lavaan oracle")
+    .sem_mlf_abort(sprintf(bound_msg, paste(fit@diagnostics$active_bounds, collapse = ", ")), "bounds")
+  }
+  dg <- fit@diagnostics
+  dg$estimator <- "MLF"
+  fit@diagnostics <- dg
+  fit
+}

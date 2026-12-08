@@ -254,6 +254,7 @@ S7::method(print, SEMFit) <- function(x, ...) {
 
 # The standard-error label of print() and summary(): a two-level sandwich is cluster-robust (CR0) over its clusters.
 .sem_se_label <- function(se_type, n_clusters = NULL) {
+  if (se_type == "firstorder") return("first-order information (MLF)")
   if (se_type != "sandwich") return("model-based")
   if (is.null(n_clusters)) return("sandwich (robust)")
   sprintf("cluster-robust sandwich (CR0, %d clusters)", n_clusters)

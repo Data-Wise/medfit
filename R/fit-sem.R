@@ -112,7 +112,14 @@
 #'   [twolevel_equal_indirect()]). `se_type = "sandwich"` gives
 #'   the cluster-robust sandwich (see `se_type`), and `glance()` then reports `se_type`. Appended last to preserve
 #'   positional calls.
-#' @param estimator `"ML"` (the default) or `"MLR"`. `"MLR"` keeps the ML estimates and, unless `se_type` is given,
+#' @param estimator `"ML"` (the default), `"MLR"` or `"MLF"`. `"MLF"` keeps the ML estimates, chi-square, logLik, AIC
+#'   and BIC and takes the standard errors from the first-order information (the inverse of the cross product of the
+#'   casewise model scores), as lavaan's `estimator = "MLF"` does (`se = "standard"`, `information = "first.order"`).
+#'   An explicit `information` or `se_type = "sandwich"` is refused with `medfit_error_mlf_information` and
+#'   `medfit_error_mlf_se_type`; `se_type = "model"` is the same as leaving it unset. `"MLF"` has the shape limits
+#'   of `"MLR"` (single level, complete data, no `weights`, linear equality constraints only, no estimate on a bound),
+#'   each a classed `medfit_error_mlf_*` error that is also of class `medfit_error_mlf`.
+#'   `"MLR"` keeps the ML estimates and, unless `se_type` is given,
 #'   reports the sandwich standard errors; `glance()` then adds `chisq_scaled`, `scaling_factor` and `p_value_scaled`,
 #'   the Yuan-Bentler scaled chi-square that lavaan reports for `estimator = "MLR"` (`test = "yuan.bentler.mplus"`:
 #'   the ML chi-square divided by the scaling factor, from the casewise scores of the model and of the saturated
@@ -393,9 +400,11 @@
 fit_sem <- function(model, data, information = c("observed", "expected"), n_starts = NULL,
                     control = list(), weights = NULL, se_type = c("model", "sandwich"),
                     meanstructure = TRUE, fixed_x = TRUE, sampling_weights = lifecycle::deprecated(),
-                    missing = c("listwise", "fiml"), cluster = NULL, estimator = c("ML", "MLR")) {
-  # `se_type` is unset when the caller did not pass it: MLR then defaults to the sandwich.
+                    missing = c("listwise", "fiml"), cluster = NULL, estimator = c("ML", "MLR", "MLF")) {
+  # `se_type` is unset when the caller did not pass it: MLR then defaults to the sandwich. `information` unset is
+  # what MLF requires (it fixes the first-order information itself).
   se_unset <- base::missing(se_type)
+  info_unset <- base::missing(information)
   # 0.15.0 (E-14): missing() is only reliable before either argument is reassigned.
   fx_unset <- base::missing(fixed_x)
   missing_unset <- base::missing(missing)
@@ -430,13 +439,18 @@ fit_sem <- function(model, data, information = c("observed", "expected"), n_star
   se_type <- match.arg(se_type)
   checkmate::assert_string(cluster, min.chars = 1L, null.ok = TRUE, .var.name = "cluster")
   if (base::missing(estimator)) estimator <- "ML"
-  if (!is.character(estimator) || length(estimator) != 1L || is.na(estimator) || !estimator %in% c("ML", "MLR")) {
-    rlang::abort(paste0("`estimator` must be exactly \"ML\" or \"MLR\"; the other lavaan estimators (MLM, MLMV, ",
-                        "WLSMV, ...) are not offered"), class = "medfit_error_estimator", call = NULL)
+  if (!is.character(estimator) || length(estimator) != 1L || is.na(estimator) ||
+        !estimator %in% c("ML", "MLR", "MLF")) {
+    rlang::abort(paste0("`estimator` must be exactly \"ML\", \"MLR\" or \"MLF\"; the other lavaan estimators ",
+                        "(MLM, MLMV, WLSMV, ...) are not offered"), class = "medfit_error_estimator", call = NULL)
   }
   if (estimator == "MLR") {
     .sem_mlr_guard(model, weights, missing, cluster)
     if (se_unset) se_type <- "sandwich"
+  }
+  if (estimator == "MLF") {
+    .sem_mlf_guard(model, weights, missing, cluster, info_unset, se_type, se_unset)
+    se_type <- "firstorder"
   }
   # Two-level route (S4a, experimental): before the FIML, weights and defaults dispatch, so none of them runs on a
   # model with `level:` blocks. A model that passes the guards is fitted by `.sem_fit_twolevel()` (S4a.4).
@@ -481,6 +495,7 @@ fit_sem <- function(model, data, information = c("observed", "expected"), n_star
     }
     semfit <- .sem_mlr_record(semfit, model_fit)
   }
+  if (estimator == "MLF") semfit <- .sem_mlf_record(semfit)
   .sem_record_protocol(semfit, resolved_control$protocol)
 }
 

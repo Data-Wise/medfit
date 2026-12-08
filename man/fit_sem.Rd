@@ -17,7 +17,7 @@ fit_sem(
   sampling_weights = lifecycle::deprecated(),
   missing = c("listwise", "fiml"),
   cluster = NULL,
-  estimator = c("ML", "MLR")
+  estimator = c("ML", "MLR", "MLF")
 )
 }
 \arguments{
@@ -134,7 +134,14 @@ is the equality of the within and between indirect effects (\code{a_w*b_w == a_b
 the cluster-robust sandwich (see \code{se_type}), and \code{glance()} then reports \code{se_type}. Appended last to preserve
 positional calls.}
 
-\item{estimator}{\code{"ML"} (the default) or \code{"MLR"}. \code{"MLR"} keeps the ML estimates and, unless \code{se_type} is given,
+\item{estimator}{\code{"ML"} (the default), \code{"MLR"} or \code{"MLF"}. \code{"MLF"} keeps the ML estimates, chi-square, logLik, AIC
+and BIC and takes the standard errors from the first-order information (the inverse of the cross product of the
+casewise model scores), as lavaan's \code{estimator = "MLF"} does (\code{se = "standard"}, \code{information = "first.order"}).
+An explicit \code{information} or \code{se_type = "sandwich"} is refused with \code{medfit_error_mlf_information} and
+\code{medfit_error_mlf_se_type}; \code{se_type = "model"} is the same as leaving it unset. \code{"MLF"} has the shape limits
+of \code{"MLR"} (single level, complete data, no \code{weights}, linear equality constraints only, no estimate on a bound),
+each a classed \verb{medfit_error_mlf_*} error that is also of class \code{medfit_error_mlf}.
+\code{"MLR"} keeps the ML estimates and, unless \code{se_type} is given,
 reports the sandwich standard errors; \code{glance()} then adds \code{chisq_scaled}, \code{scaling_factor} and \code{p_value_scaled},
 the Yuan-Bentler scaled chi-square that lavaan reports for \code{estimator = "MLR"} (\code{test = "yuan.bentler.mplus"}:
 the ML chi-square divided by the scaling factor, from the casewise scores of the model and of the saturated

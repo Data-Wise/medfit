@@ -9,9 +9,9 @@
 # The fit and its outcome ledger (`R/sem-outcomes.R`). The pipeline runs with its warnings and messages held; a success
 # replays them after the ledger is built, a failure keeps its class and carries them in the ledger and the message.
 .sem_fit_syntax <- function(model, data, information = c("observed", "expected"), n_starts = 5L,
-                            control = list(), weights = NULL, se_type = c("model", "sandwich"), parsed = NULL,
-                            meanstructure = NULL, fixed_x = FALSE, factors = NULL, covariance_transport = FALSE,
-                            cluster = NULL) {
+                            control = list(), weights = NULL, se_type = c("model", "sandwich", "firstorder"),
+                            parsed = NULL, meanstructure = NULL, fixed_x = FALSE, factors = NULL,
+                            covariance_transport = FALSE, cluster = NULL) {
   context <- .sem_outcome_context(model, parsed, data, information, weights, meanstructure, fixed_x,
                                   n_starts, control, se_type, factors)
   if (!is.null(cluster)) {
@@ -77,7 +77,7 @@
                               meanstructure, fixed_x, factors, cluster = NULL) {
   checkmate::assert_data_frame(data, min.rows = 1L, .var.name = "data")
   information <- match.arg(information, c("observed", "expected"))
-  se_type <- match.arg(se_type, c("model", "sandwich"))
+  se_type <- match.arg(se_type, c("model", "sandwich", "firstorder"))
   if (!is.null(cluster)) {
     # `fit_sem()` sends a two-level model here only after `.sem_twolevel_guard()` has refused every unsupported input
     return(.sem_fit_twolevel(data, information, n_starts, control, parsed, cluster, se_type))
