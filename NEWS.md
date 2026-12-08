@@ -9,8 +9,11 @@ Development version after 0.22.2.
   the ML estimates (identical to `estimator = "ML"` to the last bit) and the plain `chisq`, `df`, `p_value`, `logLik`,
   `AIC` and `BIC`.
   * `"MLF"`: standard errors from the first-order information (the inverse cross product of the casewise scores), as
-    lavaan's `estimator = "MLF"`. No scaled statistic. `summary()` and `print()` show `Information: first-order`
-    instead of `observed` for such a fit.
+    lavaan's `estimator = "MLF"`. No scaled statistic. `summary()`, its `information` element and `print()` show
+    `first-order` instead of `observed` for such a fit; the S7 slot `@information` stays `"observed"` (the information
+    of the optimizer's gate and of the `mbco_sem()` and `compare_lr()` refits). Known limit: with `fixed_x = FALSE`
+    and a 0/1 exogenous variable the first-order information is singular, so the standard errors are `NA` with a
+    singular-information warning, as in lavaan 0.7-3; use `fixed_x = TRUE` (the default) or `estimator = "MLR"`.
   * `"MLM"`: lavaan's `estimator = "MLM"`: robust (`robust.sem`) standard errors from the expected information and the
     sample fourth-moment matrix, and the Satorra-Bentler scaled chi-square. `glance()` adds `chisq_scaled`,
     `scaling_factor` and `p_value_scaled` after `p_value`.
@@ -29,7 +32,9 @@ Development version after 0.22.2.
   (`cluster` or `level:` blocks), `_constraints` (inequality or nonlinear constraints) and `_bounds` (an estimate on a
   bound). `"MLM"` and `"MLMV"` also refuse a `fixed_x` character subset that leaves an exogenous variable free
   (`medfit_error_mlm_fixed_x`, `medfit_error_mlmv_fixed_x`: use `TRUE`, `FALSE`, a vector naming every exogenous
-  variable, or `"ML"`) and a `:` product term with an endogenous factor (`medfit_error_mlm_product`,
+  variable, or `"ML"`; when the model writes a `~1` or `~~` statement on an exogenous variable, the unset default
+  leaves that variable free and is refused too, and `TRUE` and a full vector fail on the statement, so use `FALSE`,
+  `"ML"` or `"MLR"`) and a `:` product term with an endogenous factor (`medfit_error_mlm_product`,
   `medfit_error_mlmv_product`: their expected-information standard errors are wrong there; use `"MLR"`). `"MLF"` fits
   such a product with a warning that recommends `"MLR"`.
 * **Estimators that are still not offered.** `"MLMVS"`, `"GLS"`, `"ULS"`, `"WLS"`, `"DWLS"`, `"WLSMV"` and the other
@@ -38,7 +43,8 @@ Development version after 0.22.2.
 ## Known limits
 
 * `anova()` and `mbco_sem()` on an `"MLR"`, `"MLM"` or `"MLMV"` fit use the plain ML chi-square; there is no scaled
-  difference test.
+  difference test, while lavaan's `lavTestLRT()` scales the difference for these estimators (a documented difference,
+  unchanged for `"MLR"` since it was released).
 * `"MLM"` and `"MLMV"` build the sample fourth-moment matrix of the `p + p(p + 1) / 2` moments, so their time and memory
   grow with the square of that count. A 60-variable model with 1,000 rows fitted in about 1.5 times the ML time; larger
   models were not measured.
