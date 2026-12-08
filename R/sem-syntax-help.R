@@ -273,8 +273,9 @@
 #' `shift_parameter` too.
 #'
 #' `anova()` and [mbco_sem()] on an `"MLR"`, `"MLM"` or `"MLMV"` fit use the plain ML chi-square, not a scaled
-#' difference test; lavaan's `lavTestLRT()` scales the difference for these estimators, so the two differ there. Normal
-#' data give `"MLR"`, `"MLM"` and `"MLMV"` factors near 1; the scaled statistics matter for
+#' difference test; lavaan's `lavTestLRT()` scales the difference for these estimators, so the two differ there. The
+#' call raises the classed warning `medfit_warning_robust_difference`, once per call; `"ML"` and `"MLF"` fits do not.
+#' Normal data give `"MLR"`, `"MLM"` and `"MLMV"` factors near 1; the scaled statistics matter for
 #' skewed or heavy-tailed data. Estimators that are not offered (`"MLMVS"`, `"GLS"`, `"ULS"`, `"WLS"`, `"DWLS"`,
 #' `"WLSMV"`, ...) stop with `medfit_error_estimator`. Each refusal below also carries the parent class of its
 #' estimator (`medfit_error_mlr`, `medfit_error_mlf`, `medfit_error_mlm`, `medfit_error_mlmv`); `<est>` is `mlr`,

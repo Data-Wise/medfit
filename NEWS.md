@@ -4,6 +4,12 @@ Development version after 0.22.2.
 
 ## New features
 
+* **Warning when `anova()` or `mbco_sem()` is called on an MLR, MLM or MLMV fit.** Both functions return the plain
+  (unscaled) maximum-likelihood likelihood-ratio difference, where lavaan's `lavTestLRT()` scales the difference for
+  these estimators; this was documented, and is now also signaled at run time by the classed warning
+  `medfit_warning_robust_difference`, once per call. No result changes: every number from `"ML"`, `"MLR"`, `"MLF"`,
+  `"MLM"` and `"MLMV"` fits is bit-identical to before, and `"ML"` and `"MLF"` fits raise nothing. `compare_lr()` does not
+  raise it. Suppress it with `suppressWarnings(expr, classes = "medfit_warning_robust_difference")`.
 * **MLF, MLM and MLMV estimators (sem engine).** `fit_sem(estimator = )` and `fit_mediation(engine = "sem", engine_args = list(estimator = ))` now
   accept `"MLF"`, `"MLM"` and `"MLMV"` besides `"ML"` and `"MLR"`, the maximum-likelihood family of lavaan. All three keep
   the ML estimates (identical to `estimator = "ML"` to the last bit) and the plain `chisq`, `df`, `p_value`, `logLik`,

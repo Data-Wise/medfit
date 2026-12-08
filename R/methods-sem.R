@@ -84,7 +84,10 @@
 #'   `Pr(>Chisq)`. Name rows by naming the arguments after the first. For fits
 #'   with `estimator = "MLR"`, `"MLM"` or `"MLMV"` it is the plain ML
 #'   chi-square difference test, not a scaled difference test (lavaan's `lavTestLRT()` scales the difference
-#'   for these estimators; medfit does not); [mbco_sem()] likewise uses the plain ML likelihood ratios.
+#'   for these estimators; medfit does not); [mbco_sem()] likewise uses the plain ML likelihood ratios. Such a
+#'   call raises the classed warning `medfit_warning_robust_difference`, once per call, and returns the same
+#'   numbers as without it; fits with `"ML"` or `"MLF"` do not raise it. Suppress it with
+#'   `suppressWarnings(expr, classes = "medfit_warning_robust_difference")`.
 #' * `confint()` returns Wald (normal) intervals for the free parameters and
 #'   the defined parameters, `confint(fit, parm, level = 0.95)`; `parm` takes
 #'   names or positions. A parameter pinned by a constraint or sitting on a
