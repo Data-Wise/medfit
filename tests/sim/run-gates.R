@@ -160,6 +160,7 @@ verdict_gate <- function(gate, d, s) {
     "twolevel-parity" = c("cell", "check", "value", "limit", "pass"),
     "twolevel-sandwich" = c("cell", "check", "value", "limit", "pass"),
     mlr = c("cell", "check", "value", "limit", "pass"),
+    mlfamily = c("cell", "check", "value", "limit", "pass"),
     "twolevel-mbco-size" = c("pattern", "J", "level", "reps", "fails", "reject", "ledger", "other", "oracle_gap"),
     "twolevel-equal-size" = c("pattern", "J", "reps", "fails", "reject", "ledger", "other", "oracle_gap"),
     restoration = c("check", "kind", "value", "limit", "pass", "detail"),
@@ -564,6 +565,35 @@ verdict_gate <- function(gate, d, s) {
         chk("successful checks", all(d$pass %in% TRUE), "no failed or missing checks")
       )
     },
+    # M5a: native estimator = "MLF", "MLM" and "MLMV" against lavaan (five models x fixed_x x three estimators),
+    # metamorphic invariance, the size cell of the two scaled tests, fault injection and ML neutrality; the cells and
+    # limits are frozen here
+    mlfamily = {
+      models <- as.vector(outer(c("over", "chain", "cov", "equal", "latent"), c("fx", "free"), paste, sep = ":"))
+      oracle_checks <- list(mlf = c("est", "se"), mlm = c("est", "se", "factor", "scaled", "p"),
+                            mlmv = c("est", "se", "factor", "scaled", "p", "shift"))
+      oracle <- unlist(lapply(names(oracle_checks), function(e) {
+        as.vector(outer(paste(e, models, sep = ":"), oracle_checks[[e]], paste, sep = ":"))
+      }))
+      variants <- c("rows", "columns", "rescale")
+      meta <- as.vector(outer(paste0("meta:", names(oracle_checks)), variants, paste, sep = ":"))
+      expected <- c(oracle, paste0(meta, ":invariance"),
+                    as.vector(outer(paste0("size:heavy-tail:", c("mlm", "mlmv")), c("reject", "separation"), paste,
+                                    sep = ":")),
+                    paste0("faults:", c("mlf", "mlm", "mlmv", "other"), ":refused"), "faults:neutral:ml_neutral")
+      keys <- paste(d$cell, d$check, sep = ":")
+      limits <- c(est = 1e-5, se = 1e-5, factor = 1e-5, scaled = 1e-5, shift = 1e-5, p = 1e-5, invariance = 1e-6,
+                  reject = 0.08, separation = 0, refused = 0, ml_neutral = 0)
+      rbind(
+        rows_chk(d, s),
+        chk("complete cells", identical(sort(keys), sort(expected)),
+            "thirty oracle cells (MLF, MLM, MLMV), nine invariance, size, faults"),
+        chk("numerical checks", all(is.finite(d$value) & d$value >= 0 & d$value <= d$limit),
+            "every recorded discrepancy satisfies its frozen limit"),
+        chk("frozen limits", all(d$limit == limits[d$check]), "limits cannot be widened in results"),
+        chk("successful checks", all(d$pass %in% TRUE), "no failed or missing checks")
+      )
+    },
     # IG3 T-B: size of the two-level equal-indirect-effects test per pattern and J; the 4 cells are frozen here and the
     # size limit is recomputed from the counts, as for the MBCO size gate
     "twolevel-equal-size" = {
@@ -765,7 +795,7 @@ mutate <- function(gate, kind, d) {
     if (gate %in% c("fiml", "fiml-ext")) d$value[1L] <- 1
     if (gate == "twolevel-parity") d$value[1L] <- 2 # the estimates limit is 1
     if (gate == "twolevel-sandwich") d$value[1L] <- 1 # the se limit is 1e-3
-    if (gate == "mlr") d$value[1L] <- 1 # the est limit is 1e-5
+    if (gate %in% c("mlr", "mlfamily")) d$value[1L] <- 1 # the est limit is 1e-5
     if (gate == "twolevel-mbco-size") d$reject[1L] <- 0.2 # the pass column still says TRUE
     if (gate == "twolevel-equal-size") d$reject[1L] <- 0.2
     if (gate == "restoration") {
@@ -805,7 +835,7 @@ mutate <- function(gate, kind, d) {
     if (gate == "compare-lr") d$verdict[1] <- "error"
     if (gate == "native-defaults") d$status[1] <- "fail"
     if (gate == "semopy") d$status[1] <- "error"
-    if (gate %in% c("restoration", "fiml", "fiml-ext", "twolevel-parity", "twolevel-sandwich", "mlr")) {
+    if (gate %in% c("restoration", "fiml", "fiml-ext", "twolevel-parity", "twolevel-sandwich", "mlr", "mlfamily")) {
       d$pass[1] <- FALSE
     }
     if (gate == "twolevel-mbco-size") d$ledger[1] <- 1 # an aborted test
@@ -850,7 +880,7 @@ mutate <- function(gate, kind, d) {
       names(product_gate_rules), "s7-lifecycle", "nonlinear-profile", "nonlinear-parity", "fixed-x",
       "mean-constrained", "factor", "bootstrap-coverage", "oracle-sweep", "compare-lr", "restoration",
       "native-defaults", "semopy", "fiml", "fiml-ext", "twolevel-parity", "twolevel-sandwich", "twolevel-mbco-size",
-      "twolevel-equal-size", "mlr"
+      "twolevel-equal-size", "mlr", "mlfamily"
     )
     # nolint end
     d <- if (new_gate) d[-nrow(d), , drop = FALSE] else d[-(1:7), , drop = FALSE]
@@ -1059,7 +1089,7 @@ scripts <- c(
   "fiml-ext" = "tests/sim/sem-fiml-ext-gate.R",
   "twolevel-parity" = "tests/sim/sem-twolevel-parity-gate.R",
   "twolevel-sandwich" = "tests/sim/sem-twolevel-sandwich-gate.R",
-  mlr = "tests/sim/sem-mlr-gate.R",
+  mlr = "tests/sim/sem-mlr-gate.R", mlfamily = "tests/sim/sem-mlfamily-gate.R",
   "twolevel-mbco-size" = "tests/sim/sem-twolevel-mbco-size.R",
   "twolevel-equal-size" = "tests/sim/sem-twolevel-equal-size.R",
   restoration = "tests/sim/sem-restoration-gate.R",
