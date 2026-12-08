@@ -131,8 +131,8 @@
 #'   `se_type = "model"` is the same as leaving it unset). `"MLM"` has the shape limits of `"MLR"` (single level,
 #'   complete data, no `weights`, linear equality constraints only, no estimate on a bound) and also refuses a product
 #'   of an endogenous variable (`medfit_error_mlm_product`; use `"MLR"`) and a `fixed_x` that fixes only some of the
-#'   exogenous variables (`medfit_error_mlm_fixed_x`), each a classed error that is also of class
-#'   `medfit_error_mlm`. `"MLF"` keeps the ML estimates, chi-square, logLik, AIC
+#'   exogenous variables (`medfit_error_mlm_fixed_x`), each a classed `medfit_error_mlm_*` error that is also of
+#'   class `medfit_error_mlm`. `"MLF"` keeps the ML estimates, chi-square, logLik, AIC
 #'   and BIC and takes the standard errors from the first-order information (the inverse of the cross product of the
 #'   casewise model scores), as lavaan's `estimator = "MLF"` does (`se = "standard"`, `information = "first.order"`).
 #'   An explicit `information` or `se_type = "sandwich"` is refused with `medfit_error_mlf_information` and

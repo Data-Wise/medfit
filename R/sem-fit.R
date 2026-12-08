@@ -230,14 +230,17 @@
   # Definition values and gradients are checked before the covariance, so an invalid definition is not hidden by a
   # covariance-stage error; the standard errors follow the covariance.
   .sem_defined(parsed$constraints, fit$theta, NULL)
-  # estimator = "MLM": the Satorra-Bentler meat (built inside the tryCatch, where `.sem_vcov()` forces it)
-  mlm_meat <- if (se_type %in% c("mlm", "mlmv")) {
-    fx <- match(fixed_set, ram$obs)
-    .sem_mlm_meat(fit$theta, ram, smp, fx[!is.na(fx)])
-  }
-  # estimator = "MLMV" has the covariance of MLM; only its statistic differs
-  vc <- tryCatch(.sem_vcov(fit$theta, ram, smp, information, cons, lb, ub, if (se_type == "mlmv") "mlm" else se_type,
-                           mlm_meat), error = function(e) e)
+  # estimator = "MLM" / "MLMV" (same covariance; only the statistic differs): the Satorra-Bentler meat goes to
+  # `.sem_vcov()` as an extra argument. Every other fit keeps the call below exactly as it was.
+  vc <- tryCatch({
+    if (se_type %in% c("mlm", "mlmv")) {
+      fx <- match(fixed_set, ram$obs)
+      meat <- .sem_mlm_meat(fit$theta, ram, smp, fx[!is.na(fx)])
+      .sem_vcov(fit$theta, ram, smp, information, cons, lb, ub, "mlm", meat)
+    } else {
+      .sem_vcov(fit$theta, ram, smp, information, cons, lb, ub, se_type)
+    }
+  }, error = function(e) e)
   act_cons <- if (is.null(cons)) .sem_no_cons(ram$q) else cons
   act <- .sem_active_set(fit$theta, ram, smp, lb, ub, act_cons)
   .sem_product_warn(tab, modeltest, se_type)

@@ -141,8 +141,8 @@ and \code{shift_parameter}, the scaled-and-shifted statistic \eqn{aT + b}{a T + 
 \eqn{a = \sqrt{df / tr((U\Gamma)^2)}}{a = sqrt(df / tr((U Gamma)^2))} and
 \eqn{b = df - a\, tr(U\Gamma)}{b = df - a tr(U Gamma)}; \code{scaling_factor} is \code{1 / a} and \code{shift_parameter}
 is \code{b}, as lavaan reports them. \code{"MLMV"} has the refusals of \code{"MLM"} (an explicit \code{information},
-\code{se_type = "sandwich"}, the shape limits, a product of an endogenous variable, a \code{fixed_x} that fixes only some of the
-exogenous variables), each a classed \verb{medfit_error_mlmv_*} error that is also of class \code{medfit_error_mlmv}.
+\code{se_type = "sandwich"}, the shape limits, a product of an endogenous variable, a \code{fixed_x} that fixes only some
+of the exogenous variables), each a classed \verb{medfit_error_mlmv_*} error that is also of class \code{medfit_error_mlmv}.
 \code{"MLM"} keeps the ML estimates, chi-square,
 logLik, AIC and BIC and reports lavaan's \code{estimator = "MLM"} robust results (\code{se = "robust.sem"},
 \code{test = "satorra.bentler"}, expected information): the standard errors are
@@ -153,8 +153,8 @@ Satorra-Bentler scaled chi-square: the ML chi-square divided by the factor, \cod
 \code{se_type = "model"} is the same as leaving it unset). \code{"MLM"} has the shape limits of \code{"MLR"} (single level,
 complete data, no \code{weights}, linear equality constraints only, no estimate on a bound) and also refuses a product
 of an endogenous variable (\code{medfit_error_mlm_product}; use \code{"MLR"}) and a \code{fixed_x} that fixes only some of the
-exogenous variables (\code{medfit_error_mlm_fixed_x}), each a classed error that is also of class
-\code{medfit_error_mlm}. \code{"MLF"} keeps the ML estimates, chi-square, logLik, AIC
+exogenous variables (\code{medfit_error_mlm_fixed_x}), each a classed \verb{medfit_error_mlm_*} error that is also of
+class \code{medfit_error_mlm}. \code{"MLF"} keeps the ML estimates, chi-square, logLik, AIC
 and BIC and takes the standard errors from the first-order information (the inverse of the cross product of the
 casewise model scores), as lavaan's \code{estimator = "MLF"} does (\code{se = "standard"}, \code{information = "first.order"}).
 An explicit \code{information} or \code{se_type = "sandwich"} is refused with \code{medfit_error_mlf_information} and

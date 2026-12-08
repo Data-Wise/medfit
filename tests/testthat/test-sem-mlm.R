@@ -594,3 +594,18 @@ test_that("planted defect: the fixed_x refusal removed lets the subset through, 
   res <- tryCatch(fit_sem("m1 ~ x + z\ny ~ m1 + x", d, estimator = "MLM", fixed_x = "x"), error = identity)
   expect_false(inherits(res, "medfit_error_mlm_fixed_x"))
 })
+
+# The covariance call of every estimator but MLM and MLMV keeps its original eight-argument shape (the meat is passed
+# only on the MLM route), so a stub with the fixed signature still works for them (test-sem-d4-covariance.R has one).
+test_that("ML, MLR and MLF call .sem_vcov() with the eight original arguments", {
+  d <- mlm_data()
+  real <- medfit:::.sem_vcov
+  testthat::local_mocked_bindings(
+    .sem_vcov = function(theta, ram, smp, information, cons, lb, ub, se_type) {
+      real(theta, ram, smp, information, cons, lb, ub, se_type)
+    }
+  )
+  for (est in c("ML", "MLR", "MLF")) {
+    expect_no_error(fit_sem(mlm_models$over, d, estimator = est))
+  }
+})
