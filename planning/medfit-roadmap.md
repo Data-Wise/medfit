@@ -1873,6 +1873,12 @@ Integration is successful when:
 
 ## Current board
 
+**Reconciliation 2026-12-07 (supersedes the board entries of 2026-11-21 to 2026-11-27 on open work, the lavaan-parity "next" line and every "CRAN hold (#83)" statement).** Evidence: `git log origin/dev`, `.STATUS`, the CRAN check page read 2026-12-08 04:50 CET, Gmail read 2026-12-07.
+- **Released, GitHub-only:** 0.22.0 (tag `v0.22.0` at `e419c1f7`, release PR #587, 2026-11-29): the native between-level variance default is retained after the S4b evaluation, and P2(b) is closed by keeping the `NA` global test for product models with an endogenous factor (population argument in `PLAN-lavaan-parity-0.21.0-2026-11-24.md`; a replacement test is optional future research). 0.22.1 (tag `v0.22.1` at `0eb6f0e7`, #592, 2026-11-29): mobile homepage and upgrade documentation. 0.22.2 (tag `v0.22.2` at `8473a63f`, #597, 2026-12-01): a test-only fix, with `R/`, `man/` and `NAMESPACE` identical to 0.21.3 (#594, #595). `dev` is 0.22.2.9000.
+- **CRAN:** accepted 0.21.3 (published 2026-11-28), so the #83 hold is superseded. Later releases stay GitHub-only until a submission. The five 0.3.2 rows (the S7 issue, deadline 2026-12-11) read 0.21.3 OK on 2026-12-06. Three macOS rows (`r-release-macos-x86_64`, `r-oldrel-macos-arm64`, `r-oldrel-macos-x86_64`) still ERROR on 0.21.3 at `test-sem-product-token.R:162:3`, the locale-sort test that 0.22.2 skips through `collation_is_c()`; the fix is unproven until CRAN rechecks. The upload from the detached tag `v0.22.2` is the maintainer's and waits for CRAN's email (decided 2026-12-06); no reply to the 2026-12-02 email as of 2026-12-07.
+- **Lavaan parity** (the feature table in `vignettes/articles/lavaan-comparison.qmd`, 21 rows; a test checks each status against a live probe): 11 Supported, 4 Partial (estimators, missing data, product terms, two-level), 5 Unsupported (several modifiers on one term, multiple groups, categorical outcomes, fit indices, standardized estimates and the rest), 1 Different by design (information matrix). The parity plan holds no open implementation task. Postponed and unscheduled: fit indices (T2) and their scaled forms, modification indices (T5), T1, T3, T4, the P3 two-level refusal lifts; not planned: multiple groups and categorical outcomes (backlog B3); latent means wait for 1.0. A later plan must pick up fit indices first and re-triage; it is unwritten.
+- **Open:** the CRAN upload and the macOS recheck above; K2 reader sessions for the website; unchanged: FIML statistical admission unresolved, S4 and S5 NO-GO (issue #394), IG4 and IG6 NO-GO. The branch audit rows 7 and 9 of `PLAN-followups-0.22.2-2026-12-01.md` wait on the maintainer.
+
 **Reconciliation 2026-11-21 (supersedes the 2026-11-17 line on open work).** Merged to `dev` since 0.19.0, all
 experimental and unreleased: the multilevel remainder's sim-independent tasks
 ([plan](PLAN-multilevel-remainder-2026-11-18.md)): U1 tolerances (#482), U3 three-way oracle (#483), the U2 and S4-dec
@@ -1900,7 +1906,7 @@ admission unresolved, CRAN on hold (#83).
 **Board 2026-11-26 (0.21.0 released).** Released in 0.21.0 (tag `v0.21.0` at `cc84770c`, release PR #545, GitHub-only; all 14 hosted
 checks green on the release PR head, `main` CI green, tagged-install smoke passed, CRAN on hold #83): P1a `estimator = "MLR"` with the
 Yuan-Bentler scaled chi-square (#542), P2(c) classed product refusals (#540), and tooling and CI (#536, #538, #539, #541, #544, #547).
-`dev` is 0.21.0.9000 (back-merge). Next per `PLAN-lavaan-parity-0.21.0-2026-11-24.md`: 0.22.0 (P2(b), P3 lifts); CI and test speed:
+`dev` is 0.21.0.9000 (back-merge). Next per `PLAN-lavaan-parity-0.21.0-2026-11-24.md`: 0.22.0 (P2(b), P3 lifts) [superseded 2026-12-07: 0.22.0 closed P2(b) and deferred the P3 lifts; see the 2026-12-07 reconciliation]; CI and test speed:
 `PLAN-ci-test-speed-2026-11-25.md` (T0 done).
 
 **Board 2026-11-24 (0.20.0 released).** Released in 0.20.0 (tag `v0.20.0` at `4739e8e7`, GitHub-only; hosted checks green on the
