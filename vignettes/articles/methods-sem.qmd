@@ -19,7 +19,7 @@ formulas of each model class, the delta method and the bootstrap are in
 
 ::: {.callout-note title="At a glance"}
 **Use this when:** you need the likelihood, the standard errors, the constraints or the tests behind a fit from the sem engine.\
-**You get:** the discrepancy function, bounded FIML, the mean structure, products, standard errors, MLR, constraints, starts, MBCO and `anova()`.\
+**You get:** the discrepancy function, bounded FIML, the mean structure, products, standard errors, the ML-family estimators (MLR, MLF, MLM, MLMV), constraints, starts, MBCO and `anova()`.\
 **Reading time:** 27 min
 :::
 
@@ -379,8 +379,67 @@ mean and covariance model (per case, at the sample moments), $E$ is the model in
 $\operatorname{tr}(E^{-1} B_0)$ is the sum of the elementwise product of the model-based covariance of
 $\hat\theta$ and $B_0$, projected on the active constraints as every standard error is. Moments of fixed
 exogenous variables are not saturated parameters; their rows and columns leave $A_1$ and $B_1$. The Satorra-Bentler
-factor (`"MLM"`) uses normal-theory fourth moments and is a different number; it is not offered. `glance()` reports
-$\hat c$ as `scaling_factor`, $T_{scaled}$ as `chisq_scaled` and its chi-square($df$) p-value as `p_value_scaled`.
+factor (`"MLM"`) uses the sample fourth moments and is a different number; it is described in the next section.
+`glance()` reports $\hat c$ as `scaling_factor`, $T_{scaled}$ as `chisq_scaled` and its chi-square($df$) p-value as
+`p_value_scaled`.
+
+## MLF, MLM and MLMV {#ml-family-scaled}
+
+All three keep $\hat\theta$ and $T = n \hat F_{ML}$ and change the covariance of $\hat\theta$ (all three) and
+the reported statistic (`"MLM"`, `"MLMV"`). Let $g_i$ be the moment vector of case $i$, the means and the lower
+triangle of the centered cross products,
+
+$$
+g_i = \big(y_i,\ \mathrm{vech}\,[(y_i - \bar y)(y_i - \bar y)^\top]\big),
+$$
+
+and $\Delta$ the Jacobian of the model's means and covariances in the free parameters. $W$ is the normal-theory weight at
+the estimates, with $D$ the duplication matrix,
+
+$$
+W = \mathrm{diag}\big(\Sigma^{-1},\ \tfrac12 D^\top (\Sigma^{-1} \otimes \Sigma^{-1}) D\big),
+$$
+
+so the expected information is $n \Delta^\top W \Delta$. $\Gamma$ is the **sample** covariance of $g_i$ (divisor $n$); a
+normal-theory $\Gamma$ would give a scaling factor of exactly 1, so the sample one carries everything the data say about
+departures from normality. The moments
+of a fixed exogenous variable are not parameters: their means and mutual covariances leave $W$, $\Delta$ and $\Gamma$, and
+with `fixed_x = TRUE` $\Gamma$ itself takes lavaan's fixed-regressor form (the casewise vector is $g(y_i) - g(\hat y_i)$,
+with $\hat y_i$ the least-squares fit of the other variables on the fixed ones), not the plain matrix with rows dropped.
+
+**MLF.** The covariance is the inverse of the cross product of the casewise model scores,
+$\hat V = (\sum_i s_i s_i^\top)^{-1}$ (the first-order information, projected on the active constraints like every other
+covariance). There is no scaled statistic.
+
+**MLM.** The covariance is lavaan's `robust.sem` one,
+
+$$
+\hat V = (\Delta^\top W \Delta)^{-1} \Delta^\top W \Gamma W \Delta (\Delta^\top W \Delta)^{-1} / n,
+$$
+
+with the expected information as the bread (under linear equality constraints the bread is projected on the active
+constraints, as every covariance is). With $U = W - W \Delta (\Delta^\top W \Delta)^{-1} \Delta^\top W$ the
+Satorra-Bentler statistic is
+
+$$
+T_{scaled} = T / \hat c, \qquad \hat c = \operatorname{tr}(U \Gamma) / df,
+$$
+
+and `glance()` reports $\hat c$ as `scaling_factor`, $T_{scaled}$ as `chisq_scaled` and its chi-square($df$) p-value as
+`p_value_scaled`.
+
+**MLMV.** The covariance is the one of MLM. The statistic is scaled and shifted so that its first two moments match a
+chi-square($df$) variable:
+
+$$
+T_{scaled} = a T + b, \qquad a = \sqrt{\frac{df}{\operatorname{tr}\big((U\Gamma)^2\big)}}, \qquad
+b = df - a \operatorname{tr}(U \Gamma),
+$$
+
+referred to a chi-square($df$) distribution. `glance()` reports $1/a$ as `scaling_factor`, $T_{scaled}$ as
+`chisq_scaled` and $b$ as `shift_parameter`. With $df = 1$, $\operatorname{tr}((U\Gamma)^2) = \operatorname{tr}(U\Gamma)^2$,
+so $b = 0$ and the statistic equals that of MLM. The trace of $(U\Gamma)^2$ is not the square of the trace in general; the
+eigenvalues of $U\Gamma$ give both.
 
 ## Constraints
 

@@ -2,6 +2,55 @@
 
 Development version after 0.22.2.
 
+## New features
+
+* **MLF, MLM and MLMV estimators (sem engine).** `fit_sem(estimator = )` and `fit_mediation(engine = "sem", engine_args = list(estimator = ))` now
+  accept `"MLF"`, `"MLM"` and `"MLMV"` besides `"ML"` and `"MLR"`, the maximum-likelihood family of lavaan. All three keep
+  the ML estimates (identical to `estimator = "ML"` to the last bit) and the plain `chisq`, `df`, `p_value`, `logLik`,
+  `AIC` and `BIC`.
+  * `"MLF"`: standard errors from the first-order information (the inverse cross product of the casewise scores), as
+    lavaan's `estimator = "MLF"`. No scaled statistic. `summary()`, its `information` element and `print()` show
+    `first-order` instead of `observed` for such a fit; the S7 slot `@information` stays `"observed"` (the information
+    of the optimizer's gate and of the `mbco_sem()` and `compare_lr()` refits). Known limit: with `fixed_x = FALSE`
+    and a 0/1 exogenous variable, with the mean structure (the default), the first-order information is singular, so
+    the standard errors are `NA` with a singular-information warning, as in lavaan 0.7-3; use `fixed_x = TRUE` (the
+    default), `meanstructure = FALSE` (finite in medfit and lavaan) or `estimator = "MLR"`.
+  * `"MLM"`: lavaan's `estimator = "MLM"`: robust (`robust.sem`) standard errors from the expected information and the
+    sample fourth-moment matrix, and the Satorra-Bentler scaled chi-square. `glance()` adds `chisq_scaled`,
+    `scaling_factor` and `p_value_scaled` after `p_value`.
+  * `"MLMV"`: lavaan's `estimator = "MLMV"`: the standard errors of `"MLM"` and the scaled-and-shifted statistic
+    a T + b. `glance()` adds `chisq_scaled`, `scaling_factor` and `p_value_scaled`, and a new column,
+    `shift_parameter` (the shift `b`), which only an MLMV fit has. This column name is new public output of an
+    estimator added in this version.
+  The three agree with lavaan's estimators to the tolerances in `tests/testthat/test-sem-mlf.R`, `test-sem-mlm.R` and
+  `test-sem-mlmv.R`, and the `mlfamily` gate in `tests/sim` checks them and the size of the scaled tests. Normal data
+  give `"MLR"`, `"MLM"` and `"MLMV"` factors near 1; the scaled statistics matter for skewed or heavy-tailed data. The
+  formulas are in the Methods and Formulas article for the sem engine.
+* **Refusals are classed conditions.** Each of the three stops with a classed error, as `"MLR"` does, and each family
+  has a parent class: `medfit_error_mlf_*` / `medfit_error_mlf`, `medfit_error_mlm_*` / `medfit_error_mlm` and
+  `medfit_error_mlmv_*` / `medfit_error_mlmv`. The specific classes are `_information` (an explicit `information`),
+  `_se_type` (`se_type = "sandwich"`: use `estimator = "MLR"`), `_weights`, `_missing` (`missing = "fiml"`), `_twolevel`
+  (`cluster` or `level:` blocks), `_constraints` (inequality or nonlinear constraints) and `_bounds` (an estimate on a
+  bound). `"MLM"` and `"MLMV"` also refuse a `fixed_x` character subset that leaves an exogenous variable free
+  (`medfit_error_mlm_fixed_x`, `medfit_error_mlmv_fixed_x`: use `TRUE`, `FALSE`, a vector naming every exogenous
+  variable, or `"ML"`; when the model writes a `~1` or `~~` statement on an exogenous variable, the unset default
+  leaves that variable free and is refused too, and `TRUE` and a full vector fail on the statement, so use `FALSE`,
+  `"ML"` or `"MLR"`) and a `:` product term with an endogenous factor (`medfit_error_mlm_product`,
+  `medfit_error_mlmv_product`: their expected-information standard errors are wrong there; use `"MLR"`). `"MLF"` fits
+  such a product with a warning that recommends `"MLR"`.
+* **Estimators that are still not offered.** `"MLMVS"`, `"GLS"`, `"ULS"`, `"WLS"`, `"DWLS"`, `"WLSMV"` and the other
+  lavaan estimators stop with `medfit_error_estimator`; its message now lists the five offered values.
+
+## Known limits
+
+* `anova()` and `mbco_sem()` on an `"MLR"`, `"MLM"` or `"MLMV"` fit use the plain ML chi-square; there is no scaled
+  difference test, while lavaan's `lavTestLRT()` scales the difference for these estimators (a documented difference,
+  unchanged for `"MLR"` since it was released).
+* `"MLM"` and `"MLMV"` build the sample fourth-moment matrix of the `p + p(p + 1) / 2` moments, so their time and memory
+  grow with the square of that count. A 60-variable model with 1,000 rows fitted in about 1.5 times the ML time; larger
+  models were not measured.
+* Scaled fit indices are still not provided.
+
 # medfit 0.22.2
 
 * No change to what any function returns: `R/`, `man/` and `NAMESPACE` are identical to 0.21.3 and 0.22.1.

@@ -257,6 +257,45 @@
 #' cluster-size range; `chisq` and `p_value` are `NA` with a note, because the engine fits no saturated two-level
 #' model. The model page "Two-level mediation (1-1-1)" has a worked example.
 #'
+#' @section Estimators (the ML family):
+#' The `estimator` argument of [fit_sem()] chooses among the maximum-likelihood estimators of lavaan. Every value
+#' keeps the ML estimates and the plain `chisq`, `df`, `p_value`, `logLik`, `AIC` and `BIC`; the rest differs.
+#'
+#' | `estimator` | Standard errors | Scaled statistic | `Information:` line |
+#' |:--|:--|:--|:--|
+#' | `"ML"` (default) | model-based, or `se_type` | none | `observed`, or `expected` if asked |
+#' | `"MLR"` | sandwich, unless `se_type` is given | Yuan-Bentler | as `information` |
+#' | `"MLF"` | first-order information | none | `first-order` |
+#' | `"MLM"` | robust (`robust.sem`) | Satorra-Bentler | `expected` |
+#' | `"MLMV"` | as `"MLM"` | scaled and shifted | `expected` |
+#'
+#' A scaled statistic adds `chisq_scaled`, `scaling_factor` and `p_value_scaled` to `glance()`; `"MLMV"` adds
+#' `shift_parameter` too.
+#'
+#' `anova()` and [mbco_sem()] on an `"MLR"`, `"MLM"` or `"MLMV"` fit use the plain ML chi-square, not a scaled
+#' difference test; lavaan's `lavTestLRT()` scales the difference for these estimators, so the two differ there. Normal
+#' data give `"MLR"`, `"MLM"` and `"MLMV"` factors near 1; the scaled statistics matter for
+#' skewed or heavy-tailed data. Estimators that are not offered (`"MLMVS"`, `"GLS"`, `"ULS"`, `"WLS"`, `"DWLS"`,
+#' `"WLSMV"`, ...) stop with `medfit_error_estimator`. Each refusal below also carries the parent class of its
+#' estimator (`medfit_error_mlr`, `medfit_error_mlf`, `medfit_error_mlm`, `medfit_error_mlmv`); `<est>` is `mlr`,
+#' `mlf`, `mlm` or `mlmv`.
+#'
+#' | Condition | Refused when |
+#' |:--|:--|
+#' | `medfit_error_<est>_information` | `information` is given (`"MLF"`, `"MLM"`, `"MLMV"`) |
+#' | `medfit_error_<est>_se_type` | `se_type = "sandwich"` (`"MLF"`, `"MLM"`, `"MLMV"`; use `"MLR"`) |
+#' | `medfit_error_<est>_weights` | `weights` |
+#' | `medfit_error_<est>_missing` | `missing = "fiml"` |
+#' | `medfit_error_<est>_twolevel` | `cluster` or `level:` blocks |
+#' | `medfit_error_<est>_constraints` | an inequality or nonlinear constraint |
+#' | `medfit_error_<est>_bounds` | an estimate on a bound |
+#' | `medfit_error_mlm_fixed_x`, `medfit_error_mlmv_fixed_x` | a `fixed_x` subset that leaves a variable free |
+#' | `medfit_error_mlm_product`, `medfit_error_mlmv_product` | a `:` product with an endogenous factor (use `"MLR"`) |
+#'
+#' `"MLF"` fits a `:` product with a warning that recommends `"MLR"`. When the model writes `x ~ 1` or `x ~~ z` on an
+#' exogenous variable, the unset `fixed_x` leaves it free and `"MLM"` and `"MLMV"` refuse; `fixed_x = TRUE` and a
+#' vector naming every exogenous variable fail on the statement, so use `fixed_x = FALSE`, `"ML"` or `"MLR"`.
+#'
 #' @section Defaults changed in 0.15.0:
 #' Since medfit 0.15.0 an unset `fixed_x` means the exogenous observed variables (as lavaan's `fixed.x = TRUE`) and an
 #' unset `meanstructure` means `TRUE`, so every observed intercept is free without a `~1` statement. Against 0.14.x the

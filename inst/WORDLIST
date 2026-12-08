@@ -16,12 +16,14 @@ Davood
 DOP
 De
 Deprecations
+DWLS
 EDE
 Epidemiologic
 Estimand
 Extensibility
 FIML
 Falk
+GLS
 HC
 Hammami
 INTmed
@@ -43,6 +45,7 @@ MacKinnon
 medfit
 MediationData
 Mediationverse
+MLF
 MLM
 MLMV
 MLR
@@ -78,11 +81,13 @@ Talloen
 Tidyverse
 Tofighi
 Trautwein
+ULS
 Validator
 VanderWeele
 VanderWeele's
 Vansteelandt
 Vogel
+WLS
 WLSMV
 Wilks
 affine
@@ -107,6 +112,7 @@ counterfactuals
 cp
 ddot
 df
+diag
 diffLL
 doi
 ef
@@ -160,6 +166,7 @@ nullable
 odot
 operatorname
 orthant
+otimes
 packageStartupMessage
 pkgdown
 pmatrix
@@ -188,6 +195,7 @@ underbrace
 validator
 validators
 vcov
+vech
 widehat
 MathJax
 ADR

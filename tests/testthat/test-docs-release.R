@@ -865,3 +865,35 @@ test_that("planted defects: the redirect gate catches a missing redirect, a bad 
   expect_match(redirect_problems(unname(good), articles, '<meta http-equiv="refresh" content="0;URL={{{url}}}" />'),
                "location.hash")
 })
+
+# The estimator docs (plan M5b): every value fit_sem() offers is named where the docs list the estimators, and the
+# estimators the docs call "not offered" really stop with medfit_error_estimator.
+estimator_doc_pages <- c("model-sem", "lavaan-comparison", "refcard", "guide-glossary")
+estimator_doc_files <- c("NEWS.md", file.path("vignettes", "articles", paste0(estimator_doc_pages, ".qmd")))
+estimator_doc_problems <- function(texts, offered) {
+  bad <- character()
+  for (n in names(texts)) {
+    for (e in setdiff(offered, "ML")) {
+      if (!grepl(paste0("\\b", e, "\\b"), texts[[n]])) bad <- c(bad, sprintf("%s does not name the estimator %s", n, e))
+    }
+  }
+  bad
+}
+
+test_that("the estimator docs name every offered estimator, and the ones they call refused are refused", {
+  skip_if_not(have_tree(), "source tree not available")
+  offered <- eval(formals(fit_sem)$estimator)
+  expect_identical(offered, c("ML", "MLR", "MLF", "MLM", "MLMV"))
+  texts <- stats::setNames(lapply(estimator_doc_files, function(f) paste(read_lines(f), collapse = "\n")),
+                           basename(estimator_doc_files))
+  expect_identical(estimator_doc_problems(texts, offered), character())
+  # planted defect: a page that forgets MLMV is reported
+  forgot <- lapply(texts, function(t) gsub("MLMV", "MLXX", t, fixed = TRUE))
+  expect_length(estimator_doc_problems(forgot, offered), length(texts))
+  skip_on_cran()
+  d <- medfit::mediation_demo
+  for (e in c("MLMVS", "GLS", "ULS", "WLS", "DWLS", "WLSMV")) {
+    expect_error(fit_sem("mediator1 ~ treatment\noutcome ~ mediator1", d, estimator = e),
+                 class = "medfit_error_estimator")
+  }
+})

@@ -47,3 +47,11 @@ test-twolevel-parallel-statistic.R            # 4 s
 test-compare-lr-openmx-fixed-set.R            # 4 s
 test-twolevel-native-gradient.R               # 3 s
 test-sem-d4-covariance.R                      # 3 s
+# 2026-12-08: the ML-family estimator files (plan M1 to M3) match the smoke regex's `sem-ml` prefix and would add about
+# 21 s to every hosted run; hosted coverage is test-sem-mlfamily-guards.R (fit-free refusals, under 1 s).
+test-sem-mlm-qa.R                             # 6 s
+test-sem-mlmv-qa.R                            # 5 s
+test-sem-mlm.R                                # 4 s
+test-sem-mlmv.R                               # 4 s
+test-sem-mlf.R                                # 2 s
+test-sem-mlf-qa.R                             # 2 s

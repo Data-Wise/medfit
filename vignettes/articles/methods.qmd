@@ -641,7 +641,7 @@ the mediation structure through the same workers as the lavaan route.
 ## The sem engine {#native-sem-engine}
 
 The formulas of the sem engine (`fit_sem()`, `fit_mediation(engine = "sem")`): the
-likelihood, bounded FIML, the mean structure, products, standard errors, the MLR test,
+likelihood, bounded FIML, the mean structure, products, standard errors, the ML-family scaled tests,
 constraints, starts, MBCO and `anova()`, are in
 [Methods and Formulas: the sem engine](methods-sem.html).
 

@@ -9,9 +9,10 @@
 # The fit and its outcome ledger (`R/sem-outcomes.R`). The pipeline runs with its warnings and messages held; a success
 # replays them after the ledger is built, a failure keeps its class and carries them in the ledger and the message.
 .sem_fit_syntax <- function(model, data, information = c("observed", "expected"), n_starts = 5L,
-                            control = list(), weights = NULL, se_type = c("model", "sandwich"), parsed = NULL,
-                            meanstructure = NULL, fixed_x = FALSE, factors = NULL, covariance_transport = FALSE,
-                            cluster = NULL) {
+                            control = list(), weights = NULL,
+                            se_type = c("model", "sandwich", "firstorder", "mlm", "mlmv"),
+                            parsed = NULL, meanstructure = NULL, fixed_x = FALSE, factors = NULL,
+                            covariance_transport = FALSE, cluster = NULL) {
   context <- .sem_outcome_context(model, parsed, data, information, weights, meanstructure, fixed_x,
                                   n_starts, control, se_type, factors)
   if (!is.null(cluster)) {
@@ -77,7 +78,7 @@
                               meanstructure, fixed_x, factors, cluster = NULL) {
   checkmate::assert_data_frame(data, min.rows = 1L, .var.name = "data")
   information <- match.arg(information, c("observed", "expected"))
-  se_type <- match.arg(se_type, c("model", "sandwich"))
+  se_type <- match.arg(se_type, c("model", "sandwich", "firstorder", "mlm", "mlmv"))
   if (!is.null(cluster)) {
     # `fit_sem()` sends a two-level model here only after `.sem_twolevel_guard()` has refused every unsupported input
     return(.sem_fit_twolevel(data, information, n_starts, control, parsed, cluster, se_type))
@@ -128,8 +129,9 @@
   tab <- .sem_complete(parsed$parameters, meanstructure, fixed_x)
   .sem_check_scale(tab)
   modeltest <- .sem_product_modeltest(tab)
-  .sem_product_refuse(modeltest, information)
+  .sem_product_refuse(modeltest, information, se_type)
   fixed_set <- attr(tab, "fixed_x")
+  .sem_mlm_check_fixed_x(tab, fixed_set, se_type)
   # Product columns are built before anything reads the model's columns: `.sem_assign_fixed_x()` returns early
   # when one is absent, which would leave every fixed row unassigned. NA propagates through `*`, so building
   # before listwise deletion is safe; the check of a user-supplied column waits until after it.
@@ -228,7 +230,17 @@
   # Definition values and gradients are checked before the covariance, so an invalid definition is not hidden by a
   # covariance-stage error; the standard errors follow the covariance.
   .sem_defined(parsed$constraints, fit$theta, NULL)
-  vc <- tryCatch(.sem_vcov(fit$theta, ram, smp, information, cons, lb, ub, se_type), error = function(e) e)
+  # estimator = "MLM" / "MLMV" (same covariance; only the statistic differs): the Satorra-Bentler meat goes to
+  # `.sem_vcov()` as an extra argument. Every other fit keeps the call below exactly as it was.
+  vc <- tryCatch({
+    if (se_type %in% c("mlm", "mlmv")) {
+      fx <- match(fixed_set, ram$obs)
+      meat <- .sem_mlm_meat(fit$theta, ram, smp, fx[!is.na(fx)])
+      .sem_vcov(fit$theta, ram, smp, information, cons, lb, ub, "mlm", meat)
+    } else {
+      .sem_vcov(fit$theta, ram, smp, information, cons, lb, ub, se_type)
+    }
+  }, error = function(e) e)
   act_cons <- if (is.null(cons)) .sem_no_cons(ram$q) else cons
   act <- .sem_active_set(fit$theta, ram, smp, lb, ub, act_cons)
   .sem_product_warn(tab, modeltest, se_type)
@@ -367,7 +379,18 @@
 #    model's implied moments, which the product violates, so its SEs are wrong (the sandwich built on it included);
 #    observed information with the sandwich is the safe route (amendment section 2a);
 #  * one warning when the model test is unavailable, and one when a product is fitted without `se_type = "sandwich"`.
-.sem_product_refuse <- function(modeltest, information) {
+.sem_product_refuse <- function(modeltest, information, se_type = "model") {
+  if (length(modeltest$endogenous) && se_type %in% c("mlm", "mlmv")) {
+    # estimator = "MLM" / "MLMV" runs on the expected information without the caller asking for it: name the estimator
+    est <- toupper(se_type)
+    stop(.product_condition(paste0(
+      "estimator = \"", est, "\" is not available for a model with a product of an endogenous variable (",
+      paste(modeltest$endogenous, collapse = "; "), "): its standard errors and statistic use the expected ",
+      "information, which assumes the product is not a function of the other variables, so they would be wrong. ",
+      "Use `estimator = \"MLR\"` (ML estimates, sandwich standard errors from the observed information)."
+    ), c(paste0("medfit_error_", tolower(est), "_product"), paste0("medfit_error_", tolower(est)),
+         "medfit_error_product_information")))
+  }
   if (length(modeltest$endogenous) && identical(information, "expected")) {
     stop(.product_condition(paste0(
       "`information = \"expected\"` is not available for a model with a product of an endogenous variable (",
@@ -387,15 +410,33 @@
     return(invisible(NULL))
   }
   reasons <- .sem_modeltest_text(modeltest)
+  # estimator = "MLF" runs with the internal se_type "firstorder": its standard errors are the first-order information
+  # ones, and the advice is the estimator the user can pass, not a se_type value MLF refuses
+  mlf <- identical(se_type, "firstorder")
+  # estimator = "MLM" (internal se_type "mlm"): robust standard errors, so there is no normality caveat to give; an
+  # endogenous product is refused before the fit, so a model that reaches this point has only a restricted block
+  mlm <- se_type %in% c("mlm", "mlmv")
   if (!is.null(reasons)) {
     warning(.product_condition(paste0(
       "the model test is not valid for this model: ", reasons,
       ". `glance()` and `summary()` report the chi-square, df and p-value as NA, and `anova()` and `mbco_sem()` ",
-      "refuse. The coefficients equal equation-wise OLS, and the sandwich standard errors (observed ",
-      "information) are unaffected."
+      "refuse. The coefficients equal equation-wise OLS, and ",
+      if (mlf) {
+        paste0("the standard errors are the first-order information ones of estimator = \"MLF\" ",
+               "(`estimator = \"MLR\"` gives sandwich ones).")
+      } else if (mlm) {
+        paste0("the standard errors are the Satorra-Bentler ones of estimator = \"", toupper(se_type),
+               "\" (expected information; `estimator = \"MLR\"` gives sandwich ones from the observed information).")
+      } else {
+        "the sandwich standard errors (observed information) are unaffected."
+      }
     ), "medfit_warning_product_modeltest", "warning"))
   }
-  if (!identical(se_type, "sandwich")) {
+  if (mlf) {
+    warning("the model has a product term (", paste(prods, collapse = ", "), ") and `estimator = \"MLF\"`: ",
+            "first-order standard errors assume normality, which a product violates. ",
+            "`estimator = \"MLR\"` (ML estimates, sandwich standard errors) is recommended.", call. = FALSE)
+  } else if (!mlm && !identical(se_type, "sandwich")) {
     warning("the model has a product term (", paste(prods, collapse = ", "), ") and `se_type = \"", se_type,
             "\"`: model-based standard errors assume normality, which a product violates. ",
             "`se_type = \"sandwich\"` is recommended.", call. = FALSE)

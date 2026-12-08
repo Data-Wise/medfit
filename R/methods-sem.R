@@ -81,7 +81,10 @@
 #'   rows drops the attribute. Returns
 #'   an object of class `"anova"` with columns `Df`,
 #'   `Chisq` (n times the discrepancy), `Chisq diff`, `Df diff` and
-#'   `Pr(>Chisq)`. Name rows by naming the arguments after the first.
+#'   `Pr(>Chisq)`. Name rows by naming the arguments after the first. For fits
+#'   with `estimator = "MLR"`, `"MLM"` or `"MLMV"` it is the plain ML
+#'   chi-square difference test, not a scaled difference test (lavaan's `lavTestLRT()` scales the difference
+#'   for these estimators; medfit does not); [mbco_sem()] likewise uses the plain ML likelihood ratios.
 #' * `confint()` returns Wald (normal) intervals for the free parameters and
 #'   the defined parameters, `confint(fit, parm, level = 0.95)`; `parm` takes
 #'   names or positions. A parameter pinned by a constraint or sitting on a
@@ -100,7 +103,11 @@
 #'   `df` is 0), `logLik`, `AIC` and `BIC` (with the means free, as `logLik()`
 #'   defines them) and `fixed_x`, the names the fit holds at their sample moments,
 #'   comma-joined (`""` when none). A fit with `estimator = "MLR"` adds `chisq_scaled`, `scaling_factor` and
-#'   `p_value_scaled` after `p_value`: the Yuan-Bentler scaled chi-square (see [fit_sem()]).
+#'   `p_value_scaled` after `p_value`: the Yuan-Bentler scaled chi-square; `"MLM"` adds the same three columns with
+#'   the Satorra-Bentler scaled chi-square, and `"MLMV"` adds them with the scaled-and-shifted statistic plus a fourth,
+#'   `shift_parameter` (the shift `b` of \eqn{aT + b}{a T + b}; no other fit has this column). `"MLF"` adds nothing:
+#'   its `glance()` row equals the ML row. The plain `chisq`, `df` and `p_value` stay in every case (see
+#'   [fit_sem()]).
 #'   A fit with sampling weights has no likelihood, so its
 #'   `chisq`, `p_value`, `logLik`, `AIC` and `BIC` are `NA`. There is no
 #'   `converged` column: `fit_sem()` returns a fit only for a solution that
@@ -109,7 +116,12 @@
 #' * `summary()` collects the estimates, standard errors and z statistics, the
 #'   defined parameters, and the diagnostics: rows dropped, information type,
 #'   degrees of freedom, retries, stationarity, optimum status, active bounds and constraints,
-#'   improper-solution flags and the multiplier sign check.
+#'   improper-solution flags and the multiplier sign check. The `Information:` line
+#'   and the `information` element of the summary name the information the standard errors use: `observed` or
+#'   `expected`, and `first-order` for `estimator = "MLF"` (`"MLM"` and `"MLMV"` give `expected`). The S7 slot
+#'   `@information` is the information the optimizer's acceptance gate and the refits of `mbco_sem()` and
+#'   `compare_lr()` use, always `"observed"` or `"expected"`: for an MLF fit it stays `"observed"`, whatever the
+#'   standard errors use (`@diagnostics$se_type` is `"firstorder"`).
 #'
 #' @return `coef()` a named numeric vector; `vcov()` a matrix; `nobs()` an
 #'   integer; `logLik()` an object of class `"logLik"`; `summary()` an object of
@@ -223,7 +235,7 @@ S7::method(print, SEMFit) <- function(x, ...) {
   if (x@n_dropped > 0L) cat(sprintf(" (%d dropped for missing values)", x@n_dropped))
   cat("\n")
   cat(sprintf("  Parameters:    %d free, %s df\n", .sem_n_free(x), format(x@df)))
-  cat(sprintf("  Information:   %s\n", x@information))
+  cat(sprintf("  Information:   %s\n", .sem_information_label(x@information, x@diagnostics$se_type)))
   if (!is.null(x@diagnostics$se_type)) {
     se_label <- .sem_se_label(x@diagnostics$se_type, .sem_n_clusters(x))
     cat(sprintf("  Std. errors:   %s%s\n", se_label, if (!is.null(x@internals$weights)) ", sampling weights" else ""))
@@ -252,8 +264,17 @@ S7::method(print, SEMFit) <- function(x, ...) {
   invisible(x)
 }
 
+# The information line of print() and summary(): an MLF fit takes its standard errors from the first-order information,
+# although its slot keeps the "observed" the optimizer gate used; every other fit prints the slot.
+.sem_information_label <- function(information, se_type) {
+  if (identical(se_type, "firstorder")) "first-order" else information
+}
+
 # The standard-error label of print() and summary(): a two-level sandwich is cluster-robust (CR0) over its clusters.
 .sem_se_label <- function(se_type, n_clusters = NULL) {
+  if (se_type == "firstorder") return("first-order information (MLF)")
+  if (se_type == "mlm") return("robust (Satorra-Bentler, MLM)")
+  if (se_type == "mlmv") return("robust (Satorra-Bentler, MLMV)")
   if (se_type != "sandwich") return("model-based")
   if (is.null(n_clusters)) return("sandwich (robust)")
   sprintf("cluster-robust sandwich (CR0, %d clusters)", n_clusters)
@@ -280,7 +301,8 @@ S7::method(summary, SEMFit) <- function(object, ...) {
     list(
       fixed_x = object@internals$fixed_x, coefficients = coefs, defined = object@defined, n_obs = object@n_obs,
       n_dropped = object@n_dropped, model_test_note = if (!is.null(reason)) .sem_modeltest_note(reason),
-      df = if (is.null(reason)) object@df else NA_real_, information = object@information,
+      df = if (is.null(reason)) object@df else NA_real_,
+      information = .sem_information_label(object@information, object@diagnostics$se_type),
       converged = object@converged, f = object@f,
       diagnostics = object@diagnostics, n_clusters = .sem_n_clusters(object)
     ),
@@ -310,7 +332,7 @@ print_summary_semfit <- function(x, ...) {
   cat("\n")
   cat(sprintf("Degrees of freedom: %s\n", format(x$df)))
   if (!is.null(x$model_test_note)) cat("Note: ", x$model_test_note, "\n", sep = "")
-  cat(sprintf("Information: %s\n", x$information))
+  cat(sprintf("Information: %s\n", .sem_information_label(x$information, x$diagnostics$se_type)))
   if (!is.null(x$diagnostics$se_type)) {
     cat(sprintf("Standard errors: %s\n", .sem_se_label(x$diagnostics$se_type, x$n_clusters)))
   }
@@ -483,12 +505,16 @@ S7::method(confint, SEMFit) <- function(object, parm = NULL, level = 0.95, ...) 
     AIC = if (weighted) NA_real_ else stats::AIC(ll), BIC = if (weighted) NA_real_ else stats::BIC(ll),
     fixed_x = paste(x@internals$fixed_x, collapse = ", "), stringsAsFactors = FALSE
   )
-  if (identical(x@diagnostics$estimator, "MLR")) {
-    # estimator = "MLR": the Yuan-Bentler scaled chi-square, after the plain test (NA wherever the plain one is)
-    mlr <- x@diagnostics$mlr
+  if (any(x@diagnostics$estimator %in% c("MLR", "MLM", "MLMV"))) {
+    # estimator = "MLR": the Yuan-Bentler scaled chi-square; "MLM": the Satorra-Bentler one; "MLMV": the scaled-and-
+    # shifted one, with its shift as a fourth column. All follow the plain test (NA wherever the plain one is)
+    mlr <- switch(x@diagnostics$estimator, MLM = x@diagnostics$mlm, MLMV = x@diagnostics$mlmv, x@diagnostics$mlr)
     scaled <- data.frame(chisq_scaled = if (invalid) NA_real_ else mlr$chisq_scaled,
                          scaling_factor = if (invalid) NA_real_ else mlr$scaling_factor,
                          p_value_scaled = if (invalid) NA_real_ else mlr$p_value_scaled)
+    if (identical(x@diagnostics$estimator, "MLMV")) {
+      scaled$shift_parameter <- if (invalid) NA_real_ else mlr$shift_parameter
+    }
     at <- match("p_value", names(out))
     out <- cbind(out[seq_len(at)], scaled, out[-seq_len(at)])
   }
