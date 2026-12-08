@@ -183,7 +183,11 @@
 # medfit's side of the comparison: the product-null LR from `mbco_sem()` (the minimum over the zero-product branches),
 # whether every branch fit was accepted, the unrestricted estimates and discrepancy.
 .lr_reference <- function(object, paths) {
-  mbco <- mbco_sem(object, paths = paths)
+  # compare_lr() compares plain likelihood ratios in both engines, so the robust-difference caveat does not apply
+  mbco <- withCallingHandlers(
+    mbco_sem(object, paths = paths),
+    medfit_warning_robust_difference = function(w) invokeRestart("muffleWarning")
+  )
   tests <- mbco$tests
   free <- object@table[object@table$free, ]
   list(

@@ -380,6 +380,10 @@ mbco_sem <- function(object, a, b, n_starts = NULL, control = NULL, fit = lifecy
     out$level <- level
     out$n_clusters <- length(unique(fit@internals$cluster_ids))
   }
+  # a resolved result only: an unresolved one has no statistic to caveat
+  if (!unresolved) {
+    .sem_warn_robust_difference(list(fit), "mbco_sem()")
+  }
   out
 }
 

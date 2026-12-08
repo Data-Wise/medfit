@@ -23,7 +23,48 @@ S7::method(anova, SEMFit) <- function(object, ...) {
   unnamed <- is.na(nm) | !nzchar(nm)
   nm[unnamed] <- vapply(exprs[unnamed], function(e) paste(deparse(e), collapse = ""), character(1))
   names(models) <- nm
-  .sem_anova(models)
+  out <- .sem_anova(models)
+  # after every refusal, so a call that returns nothing raises no caveat; once per call, not once per refit
+  .sem_warn_robust_difference(models, "anova()")
+  out
+}
+
+# The estimators whose chi-square difference lavaan's `lavTestLRT()` scales and medfit does not: `anova()` and
+# `mbco_sem()` return the plain ML likelihood-ratio difference for them. "ML" and "MLF" use the plain test by
+# definition, so they are not listed. `models` is a list of SEMFit; an ML fit stores no `@diagnostics$estimator`.
+.sem_robust_difference_estimators <- function(models) {
+  est <- vapply(models, function(m) {
+    e <- m@diagnostics$estimator
+    if (is.null(e)) "ML" else e[[1L]]
+  }, character(1))
+  unique(est[est %in% c("MLR", "MLM", "MLMV")])
+}
+
+# Signal `medfit_warning_robust_difference` when `anova()` or `mbco_sem()` (`what`, with parentheses) was called on a
+# fit whose estimator is robust. The result is unchanged; only the caveat is added. Internal callers that want the plain
+# difference (`compare_lr()`) muffle it by class.
+.sem_warn_robust_difference <- function(models, what) {
+  est <- .sem_robust_difference_estimators(models)
+  if (!length(est)) {
+    return(invisible(FALSE))
+  }
+  q <- paste0("\"", est, "\"")
+  if (length(q) > 1L) {
+    q <- paste(paste(q[-length(q)], collapse = ", "), "and", q[[length(q)]])
+  }
+  subject <- if (length(est) > 1L) {
+    paste0("Fits made with estimators ", q, " are")
+  } else {
+    paste0("A fit made with estimator = ", q, " is")
+  }
+  these <- if (length(est) > 1L) "these estimators" else "this estimator"
+  rlang::warn(
+    paste0(subject, " tested by ", what, " with the unscaled maximum-likelihood likelihood-ratio difference. ",
+           "lavaan's lavTestLRT() scales the difference for ", these, "; medfit does not (yet), so the statistic ",
+           "and p-value here are not lavaan's scaled ones."),
+    class = "medfit_warning_robust_difference"
+  )
+  invisible(TRUE)
 }
 
 .sem_anova <- function(models) {

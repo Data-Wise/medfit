@@ -146,7 +146,7 @@ test_that("the returned numbers are the ML ones, with and without the warning", 
     f <- rd_fits[[est]]
     quiet <- suppressWarnings(anova(f$restricted, f$full), classes = rd_class)
     expect_equal(num(quiet), num(ref), tolerance = 1e-12, info = est)
-    expect_identical(attr(quiet, "p_valid"), attr(ref, "p_valid"), info = est)
+    expect_identical(unname(attr(quiet, "p_valid")), unname(attr(ref, "p_valid")), info = est)
     expect_identical(class(quiet), class(ref))
     loud <- rd_anova(est)$value
     expect_identical(num(loud), num(quiet), info = est)
