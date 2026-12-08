@@ -93,3 +93,25 @@ test_that("MLF with a free 0/1 exogenous variable has NA standard errors; fixed_
   no_mean <- fit_sem(m, d, estimator = "MLF", fixed_x = FALSE, meanstructure = FALSE)
   expect_true(all(is.finite(sqrt(diag(vcov(no_mean))))))
 })
+
+# The run-time caveat on the plain difference (plan D9): anova() on a robust fit warns with a classed warning, once; an
+# ML fit does not. The full matrix (MLR, MLM, MLMV, mbco_sem(), planted defects) is test-sem-robust-difference.R.
+test_that("anova() on an MLM fit raises medfit_warning_robust_difference once; on an ML fit it is silent", {
+  small <- mf_data[1:150, ]
+  m0 <- "mediator1 ~ treatment\noutcome ~ mediator1"
+  w <- NULL
+  n <- 0L
+  withCallingHandlers(
+    anova(fit_sem(m0, small, estimator = "MLM"), fit_sem(mf_model, small, estimator = "MLM")),
+    warning = function(cnd) {
+      if (inherits(cnd, "medfit_warning_robust_difference")) {
+        n <<- n + 1L
+        w <<- cnd
+        invokeRestart("muffleWarning")
+      }
+    }
+  )
+  expect_identical(n, 1L)
+  expect_match(conditionMessage(w), "estimator = \"MLM\"", fixed = TRUE)
+  expect_no_warning(anova(fit_sem(m0, small), fit_sem(mf_model, small)))
+})
