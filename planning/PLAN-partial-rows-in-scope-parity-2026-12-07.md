@@ -15,15 +15,16 @@ groups, three-level and random-slope two-level models, latent means (1.0). The f
 Decisions (the maintainer's, 2026-12-07):
 - **D1: yes.** A row whose remaining gaps are all out of scope may read "Supported" with its scope stated in the cell
   (for estimators: the ML family, with least-squares and categorical estimators out of scope).
-- **D2: probe lavaan first.** Whether the product row reports lavaan's restricted chi-square as an opt-in, flagged value
-  (section 4) is decided after a read-only probe shows what lavaan reports for `x:m` models. Not yet decided.
+- **D2: keep `NA`** (decided 2026-12-07 after the probe in section 7). The default global test for a product with an
+  endogenous factor stays `NA`: lavaan's value tests one omitted path (M on XM), not the mediation model. The product row's
+  remaining work is widening the supported class, one rule at a time; an opt-in flagged value is not planned.
 
 ## 2. The four rows
 
 | Row | Gap to lavaan (read: `R/fit-sem.R:433`, the table, the parity plan) | In-scope work | Size (inference) | Order |
 |---|---|---|---|---|
 | Estimators | ML and MLR only; `MLM`, `MLMV`, `MLF` and the rest are refused with `medfit_error_estimator` | MLM, MLF, then MLMV | S to M each | 1 |
-| Product terms | global chi-square, df, p are `NA` when a product factor is a regression target; supported class only | D2 decision; widen the supported class | S, then M | 2 |
+| Product terms | global chi-square, df, p are `NA` when a product factor is a regression target; supported class only | widen the supported class (D2: keep `NA`) | M | 2 |
 | Two-level | refuses latent variables, products, `weights`, FIML, nonlinear constraints, `fixed_x = TRUE`, `meanstructure = FALSE`, `information = "expected"` | lift the cheap refusals first (`fixed_x`, `meanstructure`, expected information), then latent variables, then products; weights last | M each | 3 |
 | Missing data | bounded random-X FIML only | broader FIML (latent, constraints, products, MLR with FIML, two-level) | L | 4, **unauthorized** |
 
@@ -66,15 +67,15 @@ Metamorphic checks: rescaling a variable leaves the scaled statistic unchanged; 
 estimator needs an unplanned risk-file edit outside `R/sem-mlr.R`, `R/fit-sem.R` and the SE paths; the oracle disagrees
 beyond 1e-5 after two implementer-QA loops; the full suite differs from `origin/dev` for a reason outside the task.
 
-## 4. Slice 2: the product-term global test (a decision, then small code)
+## 4. Slice 2: the product-term row (D2 decided: keep `NA`)
 
 Fact (read, the parity plan's P2(b)): the augmented model treats the product as exogenous, which imposes zero covariance
 between the product and the mediator disturbance, and a correct mediation model can violate that. Scaling the statistic
 does not remove the false restriction, so the shipped behavior is `NA` plus a note. lavaan, which treats `x:m` as an
-observed exogenous column, most likely reports that same restricted statistic (**inference**: not probed here; M0-style
-probe first). If D2 says yes, `glance()` returns lavaan's number under an explicit flag and the note says what it tests;
-the default stays `NA`. Widening the supported class (the rules in `.sem_check_product_parsed()`) is a separate, later task
-per rule, each with an oracle against lavaan.
+observed exogenous column, reports that same restricted statistic (**measured 2026-12-07**, section 7). D2 keeps `NA` as the
+default; no opt-in value is planned. The remaining work is widening the supported class (the rules in
+`.sem_check_product_parsed()` and `.sem_check_product_completed()`), one rule per task, each with an oracle against lavaan and
+a planted defect, each editing its refusal test in the first commit.
 
 ## 5. Slices 3 and 4
 
@@ -85,8 +86,19 @@ maintainer changes the label. Missing data: no task until FIML admission is auth
 
 ## 6. Order and first step
 
-1. D1 answered (yes); D2 waits for its probe.
+1. D1 answered (yes); D2 answered (keep `NA`, after the section 7 probe).
 2. M0 (the lavaan probe), then M1, M2, M3 in that order, each a scoped commit; QA and gates between them as the
    orchestrator pipeline requires. Implementation needs a feature worktree, created only on the maintainer's explicit
    request (`no-unrequested-branch-switch`).
 3. Release grouping is not decided here; a release follows `ADR-docs-release-pipeline` and is the maintainer's.
+
+## 7. D2 probe (2026-12-07, measured)
+
+**D2 probe.** One dataset, n = 20,000, X Bernoulli(.5), M = .5 X + e, Y = .4 M + .2 X + .3 XM + e (the fitted mediation
+model is correctly specified), lavaan 0.7-3 and medfit on `dev` (`f954f0ec`), scratch scripts outside the repo:
+- lavaan, `m ~ x`, `y ~ m + x + xm` with `xm` a data column (`fixed.x = TRUE`): `chisq` 13,793.38, `df` 1, `p` 0. The same
+  number came back when Y was regenerated without the interaction, so the statistic is a function of M and X only: it tests
+  the omitted M on XM path, which is the false restriction of section 4.
+- medfit, `y ~ m + x + x:m`: `df`, `chisq` and `p_value` are `NA`, with the classed warning and the `glance()` note.
+  A plain `xm` column (no `x:m` token) is not the product path: medfit then reports `chisq` 13,793.38, `df` 1, as lavaan does.
+- Reading: lavaan reports the restricted statistic and medfit withholds it. D2 chose the validity argument (keep `NA`). One dataset shows the rejection, not a rate.
