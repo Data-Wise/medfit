@@ -148,9 +148,10 @@ casewise scores of the model and of the saturated mean and covariance model).
 casewise model scores), as lavaan's \code{estimator = "MLF"} (\code{se = "standard"}, \code{information = "first.order"}).
 No scaled statistic. \code{summary()} and \code{print()} show \code{Information: first-order} (so does the \code{information}
 element of the summary; the S7 slot \verb{@information} stays \code{"observed"}, see \link{SEMFit}). With
-\code{fixed_x = FALSE} and a 0/1 exogenous variable the first-order information is singular (the variable's mean and
-variance scores are collinear): the standard errors are \code{NA} with a singular-information warning, as in
-lavaan 0.7-3. Use \code{fixed_x = TRUE} (the default) or \code{estimator = "MLR"}.
+\code{fixed_x = FALSE} and a 0/1 exogenous variable, with the mean structure (the default), the first-order
+information is singular (the variable's mean and variance scores are collinear): the standard errors are \code{NA}
+with a singular-information warning, as in lavaan 0.7-3. Use \code{fixed_x = TRUE} (the default),
+\code{meanstructure = FALSE} or \code{estimator = "MLR"}.
 \item \code{"MLM"}: lavaan's \code{estimator = "MLM"} (\code{se = "robust.sem"}, \code{test = "satorra.bentler"}, expected information).
 The standard errors are
 \eqn{(D'WD)^{-1} D'W \Gamma W D (D'WD)^{-1} / n}{(D'WD)^-1 D'W Gamma W D (D'WD)^-1 / n} with the sample

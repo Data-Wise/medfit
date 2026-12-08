@@ -125,9 +125,10 @@
 #'     casewise model scores), as lavaan's `estimator = "MLF"` (`se = "standard"`, `information = "first.order"`).
 #'     No scaled statistic. `summary()` and `print()` show `Information: first-order` (so does the `information`
 #'     element of the summary; the S7 slot `@information` stays `"observed"`, see [SEMFit]). With
-#'     `fixed_x = FALSE` and a 0/1 exogenous variable the first-order information is singular (the variable's mean and
-#'     variance scores are collinear): the standard errors are `NA` with a singular-information warning, as in
-#'     lavaan 0.7-3. Use `fixed_x = TRUE` (the default) or `estimator = "MLR"`.
+#'     `fixed_x = FALSE` and a 0/1 exogenous variable, with the mean structure (the default), the first-order
+#'     information is singular (the variable's mean and variance scores are collinear): the standard errors are `NA`
+#'     with a singular-information warning, as in lavaan 0.7-3. Use `fixed_x = TRUE` (the default),
+#'     `meanstructure = FALSE` or `estimator = "MLR"`.
 #'   * `"MLM"`: lavaan's `estimator = "MLM"` (`se = "robust.sem"`, `test = "satorra.bentler"`, expected information).
 #'     The standard errors are
 #'     \eqn{(D'WD)^{-1} D'W \Gamma W D (D'WD)^{-1} / n}{(D'WD)^-1 D'W Gamma W D (D'WD)^-1 / n} with the sample

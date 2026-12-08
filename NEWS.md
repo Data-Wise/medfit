@@ -12,8 +12,9 @@ Development version after 0.22.2.
     lavaan's `estimator = "MLF"`. No scaled statistic. `summary()`, its `information` element and `print()` show
     `first-order` instead of `observed` for such a fit; the S7 slot `@information` stays `"observed"` (the information
     of the optimizer's gate and of the `mbco_sem()` and `compare_lr()` refits). Known limit: with `fixed_x = FALSE`
-    and a 0/1 exogenous variable the first-order information is singular, so the standard errors are `NA` with a
-    singular-information warning, as in lavaan 0.7-3; use `fixed_x = TRUE` (the default) or `estimator = "MLR"`.
+    and a 0/1 exogenous variable, with the mean structure (the default), the first-order information is singular, so
+    the standard errors are `NA` with a singular-information warning, as in lavaan 0.7-3; use `fixed_x = TRUE` (the
+    default), `meanstructure = FALSE` (finite in medfit and lavaan) or `estimator = "MLR"`.
   * `"MLM"`: lavaan's `estimator = "MLM"`: robust (`robust.sem`) standard errors from the expected information and the
     sample fourth-moment matrix, and the Satorra-Bentler scaled chi-square. `glance()` adds `chisq_scaled`,
     `scaling_factor` and `p_value_scaled` after `p_value`.

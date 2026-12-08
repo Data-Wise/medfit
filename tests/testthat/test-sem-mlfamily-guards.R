@@ -77,8 +77,8 @@ test_that("summary()$information names the information the standard errors use, 
   expect_identical(summary(fit_sem(mf_model, small, estimator = "MLR"))$information, "observed")
 })
 
-# MLF with fixed_x = FALSE and a 0/1 exogenous variable: the first-order information is singular (as in lavaan), which
-# the docs state with the workaround; the workaround must work.
+# MLF with fixed_x = FALSE, the mean structure (the default) and a 0/1 exogenous variable: the first-order information
+# is singular (as in lavaan), which the docs state with the workarounds; they must work.
 test_that("MLF with a free 0/1 exogenous variable has NA standard errors; fixed_x = TRUE and MLR work", {
   set.seed(2)
   d <- data.frame(x = stats::rnorm(300), w = stats::rbinom(300, 1, 0.5))
@@ -89,4 +89,7 @@ test_that("MLF with a free 0/1 exogenous variable has NA standard errors; fixed_
   expect_true(all(is.na(sqrt(diag(vcov(f))))))
   expect_true(all(is.finite(sqrt(diag(vcov(fit_sem(m, d, estimator = "MLF", fixed_x = TRUE)))))))
   expect_true(all(is.finite(sqrt(diag(vcov(fit_sem(m, d, estimator = "MLR", fixed_x = FALSE)))))))
+  # without the mean structure the information is not singular
+  no_mean <- fit_sem(m, d, estimator = "MLF", fixed_x = FALSE, meanstructure = FALSE)
+  expect_true(all(is.finite(sqrt(diag(vcov(no_mean))))))
 })

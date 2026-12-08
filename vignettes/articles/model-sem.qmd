@@ -317,10 +317,11 @@ fit has the same columns as an ML fit. `summary()` shows `Information: first-ord
 MLMV (the `information` element of the summary list says the same; the S7 slot `@information` stays `"observed"` for
 MLF, because it is the information of the optimizer's gate and of the `mbco_sem()` and `compare_lr()` refits).
 
-One limit of `"MLF"`: with `fixed_x = FALSE` and a 0/1 exogenous variable, the first-order information is singular (the
-mean and variance scores of such a variable are collinear), so the standard errors are `NA` with a
-singular-information warning. lavaan 0.7-3 fails the same way ("Could not compute standard errors"). Use `fixed_x =
-TRUE` (the default) or `estimator = "MLR"`.
+One limit of `"MLF"`: with `fixed_x = FALSE` and a 0/1 exogenous variable, with the mean structure (the default), the
+first-order information is singular (the mean and variance scores of such a variable are collinear), so the standard
+errors are `NA` with a singular-information warning. lavaan 0.7-3 fails the same way ("Could not compute standard
+errors"). Without the mean structure (`meanstructure = FALSE`) both return finite standard errors. Use `fixed_x =
+TRUE` (the default), `meanstructure = FALSE` or `estimator = "MLR"`.
 
 All four estimators other than ML need single-level complete data, no `weights`, linear equality constraints and no
 estimate on a bound. A refusal is a classed error of the family `medfit_error_mlr_*`, `medfit_error_mlf_*`,
