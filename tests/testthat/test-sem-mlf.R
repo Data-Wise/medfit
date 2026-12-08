@@ -229,3 +229,62 @@ test_that("planted defect: dropping the information refusal lets MLF + informati
   fit <- suppressWarnings(fit_sem(mlf_models$over, d, estimator = "MLF", information = "expected"))
   expect_true(S7::S7_inherits(fit, SEMFit))
 })
+
+# The product-term warnings name what the user can do: on the MLF path the internal se_type value "firstorder" is not
+# an argument value and se_type = "sandwich" is refused, so the advice is estimator = "MLR". The ML and MLR texts are
+# pinned byte for byte.
+mlf_product_warnings <- function(estimator, ...) {
+  set.seed(20261125)
+  n <- 400
+  x <- stats::rexp(n) - 1
+  m1 <- 0.5 * x + stats::rexp(n) - 1
+  d <- data.frame(x = x, m1 = m1, y = 0.4 * m1 + 0.1 * x + stats::rexp(n) - 1)
+  msgs <- character()
+  withCallingHandlers(
+    fit_sem("m1 ~ x\ny ~ m1 + x + x:m1", d, estimator = estimator, ...),
+    warning = function(w) {
+      msgs <<- c(msgs, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    }
+  )
+  msgs
+}
+
+test_that("a product term under MLF warns with advice the user can follow (estimator = 'MLR'), not internals", {
+  w <- mlf_product_warnings("MLF")
+  expect_length(w, 2L)
+  expect_match(w[1L], "the model test is not valid for this model", fixed = TRUE)
+  expect_match(w[1L], "first-order information", fixed = TRUE)
+  expect_match(w[2L], "estimator = \"MLR\"", fixed = TRUE)
+  expect_match(w[2L], "product term (m1:x)", fixed = TRUE)
+  for (msg in w) {
+    expect_false(grepl("firstorder", msg, fixed = TRUE))
+    expect_false(grepl("sandwich standard errors (observed", msg, fixed = TRUE))
+  }
+  expect_false(grepl("se_type = \"sandwich\"", w[2L], fixed = TRUE))
+  # the first warning keeps its class
+  fit_it <- function() {
+    withCallingHandlers(
+      fit_sem("m1 ~ x\ny ~ m1 + x + x:m1", mlf_data(), estimator = "MLF"),
+      warning = function(w) {
+        if (inherits(w, "medfit_warning_product_modeltest")) stop("classed")
+        invokeRestart("muffleWarning")
+      }
+    )
+  }
+  cls <- tryCatch(fit_it(), error = conditionMessage)
+  expect_identical(cls, "classed")
+})
+
+test_that("the ML and MLR product-term warning texts are unchanged (pinned byte for byte)", {
+  modeltest <- paste0("the model test is not valid for this model: the product 'm1:x' has an endogenous factor ",
+                      "('m1'). `glance()` and `summary()` report the chi-square, df and p-value as NA, and ",
+                      "`anova()` and `mbco_sem()` refuse. The coefficients equal equation-wise OLS, and the sandwich ",
+                      "standard errors (observed information) are unaffected.")
+  ml <- mlf_product_warnings("ML")
+  expect_identical(ml, c(modeltest, paste0("the model has a product term (m1:x) and `se_type = \"model\"`: ",
+                                           "model-based standard errors assume normality, which a product violates. ",
+                                           "`se_type = \"sandwich\"` is recommended.")))
+  expect_identical(mlf_product_warnings("MLR"), modeltest)
+  expect_identical(mlf_product_warnings("ML", se_type = "sandwich"), modeltest)
+})

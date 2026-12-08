@@ -387,15 +387,27 @@
     return(invisible(NULL))
   }
   reasons <- .sem_modeltest_text(modeltest)
+  # estimator = "MLF" runs with the internal se_type "firstorder": its standard errors are the first-order information
+  # ones, and the advice is the estimator the user can pass, not a se_type value MLF refuses
+  mlf <- identical(se_type, "firstorder")
   if (!is.null(reasons)) {
     warning(.product_condition(paste0(
       "the model test is not valid for this model: ", reasons,
       ". `glance()` and `summary()` report the chi-square, df and p-value as NA, and `anova()` and `mbco_sem()` ",
-      "refuse. The coefficients equal equation-wise OLS, and the sandwich standard errors (observed ",
-      "information) are unaffected."
+      "refuse. The coefficients equal equation-wise OLS, and ",
+      if (mlf) {
+        paste0("the standard errors are the first-order information ones of estimator = \"MLF\" ",
+               "(`estimator = \"MLR\"` gives sandwich ones).")
+      } else {
+        "the sandwich standard errors (observed information) are unaffected."
+      }
     ), "medfit_warning_product_modeltest", "warning"))
   }
-  if (!identical(se_type, "sandwich")) {
+  if (mlf) {
+    warning("the model has a product term (", paste(prods, collapse = ", "), ") and `estimator = \"MLF\"`: ",
+            "first-order standard errors assume normality, which a product violates. ",
+            "`estimator = \"MLR\"` (ML estimates, sandwich standard errors) is recommended.", call. = FALSE)
+  } else if (!identical(se_type, "sandwich")) {
     warning("the model has a product term (", paste(prods, collapse = ", "), ") and `se_type = \"", se_type,
             "\"`: model-based standard errors assume normality, which a product violates. ",
             "`se_type = \"sandwich\"` is recommended.", call. = FALSE)
