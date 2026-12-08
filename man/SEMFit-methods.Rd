@@ -83,7 +83,10 @@ belongs to the object \code{anova()} returns: subsetting it with \code{[} or bin
 rows drops the attribute. Returns
 an object of class \code{"anova"} with columns \code{Df},
 \code{Chisq} (n times the discrepancy), \verb{Chisq diff}, \verb{Df diff} and
-\verb{Pr(>Chisq)}. Name rows by naming the arguments after the first.
+\verb{Pr(>Chisq)}. Name rows by naming the arguments after the first. For fits
+with \code{estimator = "MLR"}, \code{"MLM"} or \code{"MLMV"} it is the plain ML
+chi-square difference test, not a scaled difference test; \code{\link[=mbco_sem]{mbco_sem()}}
+likewise uses the plain ML likelihood ratios.
 \item \code{confint()} returns Wald (normal) intervals for the free parameters and
 the defined parameters, \code{confint(fit, parm, level = 0.95)}; \code{parm} takes
 names or positions. A parameter pinned by a constraint or sitting on a
@@ -102,7 +105,11 @@ the test of the model against the saturated one), \code{p_value} (\code{NA} when
 \code{df} is 0), \code{logLik}, \code{AIC} and \code{BIC} (with the means free, as \code{logLik()}
 defines them) and \code{fixed_x}, the names the fit holds at their sample moments,
 comma-joined (\code{""} when none). A fit with \code{estimator = "MLR"} adds \code{chisq_scaled}, \code{scaling_factor} and
-\code{p_value_scaled} after \code{p_value}: the Yuan-Bentler scaled chi-square (see \code{\link[=fit_sem]{fit_sem()}}).
+\code{p_value_scaled} after \code{p_value}: the Yuan-Bentler scaled chi-square; \code{"MLM"} adds the same three columns with
+the Satorra-Bentler scaled chi-square, and \code{"MLMV"} adds them with the scaled-and-shifted statistic plus a fourth,
+\code{shift_parameter} (the shift \code{b} of \eqn{aT + b}{a T + b}; no other fit has this column). \code{"MLF"} adds nothing:
+its \code{glance()} row equals the ML row. The plain \code{chisq}, \code{df} and \code{p_value} stay in every case (see
+\code{\link[=fit_sem]{fit_sem()}}).
 A fit with sampling weights has no likelihood, so its
 \code{chisq}, \code{p_value}, \code{logLik}, \code{AIC} and \code{BIC} are \code{NA}. There is no
 \code{converged} column: \code{fit_sem()} returns a fit only for a solution that
@@ -111,7 +118,9 @@ for every \code{SEMFit} and would carry no information.
 \item \code{summary()} collects the estimates, standard errors and z statistics, the
 defined parameters, and the diagnostics: rows dropped, information type,
 degrees of freedom, retries, stationarity, optimum status, active bounds and constraints,
-improper-solution flags and the multiplier sign check.
+improper-solution flags and the multiplier sign check. The \verb{Information:} line
+names the information the standard errors use: \code{observed} or \code{expected},
+and \code{first-order} for \code{estimator = "MLF"} (\code{"MLM"} and \code{"MLMV"} print \code{expected}).
 }
 }
 \examples{

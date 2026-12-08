@@ -134,43 +134,48 @@ is the equality of the within and between indirect effects (\code{a_w*b_w == a_b
 the cluster-robust sandwich (see \code{se_type}), and \code{glance()} then reports \code{se_type}. Appended last to preserve
 positional calls.}
 
-\item{estimator}{\code{"ML"} (the default), \code{"MLR"}, \code{"MLF"}, \code{"MLM"} or \code{"MLMV"}. \code{"MLMV"} is lavaan's
-\code{estimator = "MLMV"} (\code{se = "robust.sem"}, \code{test = "scaled.shifted"}, expected information): the estimates and
-the standard errors are those of \code{"MLM"}, and \code{glance()} adds \code{chisq_scaled}, \code{scaling_factor}, \code{p_value_scaled}
-and \code{shift_parameter}, the scaled-and-shifted statistic \eqn{aT + b}{a T + b} on the unchanged \code{df}, with
-\eqn{a = \sqrt{df / tr((U\Gamma)^2)}}{a = sqrt(df / tr((U Gamma)^2))} and
-\eqn{b = df - a\, tr(U\Gamma)}{b = df - a tr(U Gamma)}; \code{scaling_factor} is \code{1 / a} and \code{shift_parameter}
-is \code{b}, as lavaan reports them. \code{"MLMV"} has the refusals of \code{"MLM"} (an explicit \code{information},
-\code{se_type = "sandwich"}, the shape limits, a product of an endogenous variable, a \code{fixed_x} that fixes only some
-of the exogenous variables), each a classed \verb{medfit_error_mlmv_*} error that is also of class \code{medfit_error_mlmv}.
-\code{"MLM"} keeps the ML estimates, chi-square,
-logLik, AIC and BIC and reports lavaan's \code{estimator = "MLM"} robust results (\code{se = "robust.sem"},
-\code{test = "satorra.bentler"}, expected information): the standard errors are
+\item{estimator}{One of \code{"ML"} (the default), \code{"MLR"}, \code{"MLF"}, \code{"MLM"} and \code{"MLMV"}, the maximum-likelihood
+family of lavaan. Every value keeps the ML estimates (identical to \code{"ML"} to the last bit) and the unscaled
+\code{chisq}, \code{df}, \code{p_value}, \code{logLik}, \code{AIC} and \code{BIC}; the values differ in the standard errors and in the test
+columns \code{glance()} adds. \code{anova()} and \code{\link[=mbco_sem]{mbco_sem()}} on an \code{"MLR"}, \code{"MLM"} or \code{"MLMV"} fit use the plain
+chi-square, not a scaled difference test.
+\itemize{
+\item \code{"MLR"}: unless \code{se_type} is given, the sandwich standard errors; \code{glance()} adds \code{chisq_scaled},
+\code{scaling_factor} and \code{p_value_scaled}, the Yuan-Bentler scaled chi-square that lavaan reports for
+\code{estimator = "MLR"} (\code{test = "yuan.bentler.mplus"}: the ML chi-square divided by the scaling factor, from the
+casewise scores of the model and of the saturated mean and covariance model).
+\item \code{"MLF"}: the standard errors come from the first-order information (the inverse of the cross product of the
+casewise model scores), as lavaan's \code{estimator = "MLF"} (\code{se = "standard"}, \code{information = "first.order"}).
+No scaled statistic. \code{summary()} and \code{print()} show \code{Information: first-order}.
+\item \code{"MLM"}: lavaan's \code{estimator = "MLM"} (\code{se = "robust.sem"}, \code{test = "satorra.bentler"}, expected information).
+The standard errors are
 \eqn{(D'WD)^{-1} D'W \Gamma W D (D'WD)^{-1} / n}{(D'WD)^-1 D'W Gamma W D (D'WD)^-1 / n} with the sample
-fourth-moment matrix, and \code{glance()} adds \code{chisq_scaled}, \code{scaling_factor} and \code{p_value_scaled} (the
-Satorra-Bentler scaled chi-square: the ML chi-square divided by the factor, \code{df} unchanged). An explicit
-\code{information} or \code{se_type = "sandwich"} is refused (\code{medfit_error_mlm_information}, \code{medfit_error_mlm_se_type};
-\code{se_type = "model"} is the same as leaving it unset). \code{"MLM"} has the shape limits of \code{"MLR"} (single level,
-complete data, no \code{weights}, linear equality constraints only, no estimate on a bound) and also refuses a product
-of an endogenous variable (\code{medfit_error_mlm_product}; use \code{"MLR"}) and a \code{fixed_x} that fixes only some of the
-exogenous variables (\code{medfit_error_mlm_fixed_x}), each a classed \verb{medfit_error_mlm_*} error that is also of
-class \code{medfit_error_mlm}. \code{"MLF"} keeps the ML estimates, chi-square, logLik, AIC
-and BIC and takes the standard errors from the first-order information (the inverse of the cross product of the
-casewise model scores), as lavaan's \code{estimator = "MLF"} does (\code{se = "standard"}, \code{information = "first.order"}).
-An explicit \code{information} or \code{se_type = "sandwich"} is refused with \code{medfit_error_mlf_information} and
-\code{medfit_error_mlf_se_type}; \code{se_type = "model"} is the same as leaving it unset. \code{"MLF"} has the shape limits
-of \code{"MLR"} (single level, complete data, no \code{weights}, linear equality constraints only, no estimate on a bound),
-each a classed \verb{medfit_error_mlf_*} error that is also of class \code{medfit_error_mlf}.
-\code{"MLR"} keeps the ML estimates and, unless \code{se_type} is given,
-reports the sandwich standard errors; \code{glance()} then adds \code{chisq_scaled}, \code{scaling_factor} and \code{p_value_scaled},
-the Yuan-Bentler scaled chi-square that lavaan reports for \code{estimator = "MLR"} (\code{test = "yuan.bentler.mplus"}:
-the ML chi-square divided by the scaling factor, from the casewise scores of the model and of the saturated
-mean and covariance model). The other lavaan estimators are not offered. \code{"MLR"} is defined for single-level
-complete-data fits with linear equality constraints; \code{cluster}, \verb{level:} blocks, \code{missing = "fiml"}, \code{weights},
-and inequality or nonlinear constraints are refused with classed
-errors (\verb{medfit_error_mlr_*}, each also of class \code{medfit_error_mlr}), and an unknown estimator with
-\code{medfit_error_estimator}. A product term that makes the model test invalid leaves the scaled statistic \code{NA} too.
-Appended last to preserve positional calls.}
+fourth-moment matrix \eqn{\Gamma}{Gamma}, and \code{glance()} adds \code{chisq_scaled}, \code{scaling_factor} and
+\code{p_value_scaled}: the ML chi-square divided by the factor, \code{df} unchanged.
+\item \code{"MLMV"}: lavaan's \code{estimator = "MLMV"} (\code{se = "robust.sem"}, \code{test = "scaled.shifted"}, expected
+information). The standard errors are those of \code{"MLM"}; \code{glance()} adds \code{chisq_scaled}, \code{scaling_factor},
+\code{p_value_scaled} and \code{shift_parameter}. The statistic is \eqn{aT + b}{a T + b} on the unchanged \code{df}, with
+\eqn{a = \sqrt{df / tr((U\Gamma)^2)}}{a = sqrt(df / tr((U Gamma)^2))} and
+\eqn{b = df - a\, tr(U\Gamma)}{b = df - a tr(U Gamma)}; \code{scaling_factor} is \code{1 / a} and \code{shift_parameter} is
+\code{b}, as lavaan reports them. With one degree of freedom it equals the \code{"MLM"} statistic (\code{b = 0}).
+}
+
+Each of \code{"MLF"}, \code{"MLM"} and \code{"MLMV"} is single level, complete data, no \code{weights}, linear equality constraints
+only, no estimate on a bound, and takes no explicit \code{information} and no \code{se_type = "sandwich"} (leave \code{se_type}
+unset, or \code{"model"}; \code{estimator = "MLR"} gives the sandwich); \code{"MLR"} has the same shape limits and accepts
+\code{information}. A refusal is a
+classed error of the family \verb{medfit_error_mlr_*}, \verb{medfit_error_mlf_*}, \verb{medfit_error_mlm_*} or
+\verb{medfit_error_mlmv_*} (\code{information}, \code{se_type}, \code{weights}, \code{missing}, \code{twolevel}, \code{constraints}, \code{bounds}),
+each also of the parent class \code{medfit_error_mlr}, \code{medfit_error_mlf}, \code{medfit_error_mlm} or \code{medfit_error_mlmv}.
+\code{"MLM"} and \code{"MLMV"} also refuse a product of an endogenous variable (\code{medfit_error_mlm_product},
+\code{medfit_error_mlmv_product}: their expected-information standard errors are wrong there; use \code{"MLR"}) and a
+\code{fixed_x} that fixes only some of the exogenous variables (\code{medfit_error_mlm_fixed_x},
+\code{medfit_error_mlmv_fixed_x}: use \code{TRUE}, \code{FALSE}, a vector naming every exogenous variable, or \code{"ML"}).
+\code{"MLF"} warns for a \code{:} product and recommends \code{"MLR"}. Any other estimator (\code{"MLMVS"}, \code{"GLS"}, \code{"ULS"},
+\code{"WLS"}, \code{"DWLS"}, \code{"WLSMV"}, ...) stops with \code{medfit_error_estimator}. A product term that makes the model test
+invalid leaves the scaled statistic \code{NA} too. \code{"MLM"} and \code{"MLMV"} build the sample fourth-moment matrix of the
+\code{p + p(p + 1) / 2} moments of \code{p} observed variables, so their time and memory grow with the square of that
+count. Appended last to preserve positional calls.}
 }
 \value{
 A \link{SEMFit} object. With a product term whose factor is a regression target (\code{x:m} with

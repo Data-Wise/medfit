@@ -81,7 +81,10 @@
 #'   rows drops the attribute. Returns
 #'   an object of class `"anova"` with columns `Df`,
 #'   `Chisq` (n times the discrepancy), `Chisq diff`, `Df diff` and
-#'   `Pr(>Chisq)`. Name rows by naming the arguments after the first.
+#'   `Pr(>Chisq)`. Name rows by naming the arguments after the first. For fits
+#'   with `estimator = "MLR"`, `"MLM"` or `"MLMV"` it is the plain ML
+#'   chi-square difference test, not a scaled difference test; [mbco_sem()]
+#'   likewise uses the plain ML likelihood ratios.
 #' * `confint()` returns Wald (normal) intervals for the free parameters and
 #'   the defined parameters, `confint(fit, parm, level = 0.95)`; `parm` takes
 #'   names or positions. A parameter pinned by a constraint or sitting on a
@@ -100,7 +103,11 @@
 #'   `df` is 0), `logLik`, `AIC` and `BIC` (with the means free, as `logLik()`
 #'   defines them) and `fixed_x`, the names the fit holds at their sample moments,
 #'   comma-joined (`""` when none). A fit with `estimator = "MLR"` adds `chisq_scaled`, `scaling_factor` and
-#'   `p_value_scaled` after `p_value`: the Yuan-Bentler scaled chi-square (see [fit_sem()]).
+#'   `p_value_scaled` after `p_value`: the Yuan-Bentler scaled chi-square; `"MLM"` adds the same three columns with
+#'   the Satorra-Bentler scaled chi-square, and `"MLMV"` adds them with the scaled-and-shifted statistic plus a fourth,
+#'   `shift_parameter` (the shift `b` of \eqn{aT + b}{a T + b}; no other fit has this column). `"MLF"` adds nothing:
+#'   its `glance()` row equals the ML row. The plain `chisq`, `df` and `p_value` stay in every case (see
+#'   [fit_sem()]).
 #'   A fit with sampling weights has no likelihood, so its
 #'   `chisq`, `p_value`, `logLik`, `AIC` and `BIC` are `NA`. There is no
 #'   `converged` column: `fit_sem()` returns a fit only for a solution that
@@ -109,7 +116,9 @@
 #' * `summary()` collects the estimates, standard errors and z statistics, the
 #'   defined parameters, and the diagnostics: rows dropped, information type,
 #'   degrees of freedom, retries, stationarity, optimum status, active bounds and constraints,
-#'   improper-solution flags and the multiplier sign check.
+#'   improper-solution flags and the multiplier sign check. The `Information:` line
+#'   names the information the standard errors use: `observed` or `expected`,
+#'   and `first-order` for `estimator = "MLF"` (`"MLM"` and `"MLMV"` print `expected`).
 #'
 #' @return `coef()` a named numeric vector; `vcov()` a matrix; `nobs()` an
 #'   integer; `logLik()` an object of class `"logLik"`; `summary()` an object of

@@ -112,43 +112,46 @@
 #'   [twolevel_equal_indirect()]). `se_type = "sandwich"` gives
 #'   the cluster-robust sandwich (see `se_type`), and `glance()` then reports `se_type`. Appended last to preserve
 #'   positional calls.
-#' @param estimator `"ML"` (the default), `"MLR"`, `"MLF"`, `"MLM"` or `"MLMV"`. `"MLMV"` is lavaan's
-#'   `estimator = "MLMV"` (`se = "robust.sem"`, `test = "scaled.shifted"`, expected information): the estimates and
-#'   the standard errors are those of `"MLM"`, and `glance()` adds `chisq_scaled`, `scaling_factor`, `p_value_scaled`
-#'   and `shift_parameter`, the scaled-and-shifted statistic \eqn{aT + b}{a T + b} on the unchanged `df`, with
-#'   \eqn{a = \sqrt{df / tr((U\Gamma)^2)}}{a = sqrt(df / tr((U Gamma)^2))} and
-#'   \eqn{b = df - a\, tr(U\Gamma)}{b = df - a tr(U Gamma)}; `scaling_factor` is `1 / a` and `shift_parameter`
-#'   is `b`, as lavaan reports them. `"MLMV"` has the refusals of `"MLM"` (an explicit `information`,
-#'   `se_type = "sandwich"`, the shape limits, a product of an endogenous variable, a `fixed_x` that fixes only some
-#'   of the exogenous variables), each a classed `medfit_error_mlmv_*` error that is also of class `medfit_error_mlmv`.
-#'   `"MLM"` keeps the ML estimates, chi-square,
-#'   logLik, AIC and BIC and reports lavaan's `estimator = "MLM"` robust results (`se = "robust.sem"`,
-#'   `test = "satorra.bentler"`, expected information): the standard errors are
-#'   \eqn{(D'WD)^{-1} D'W \Gamma W D (D'WD)^{-1} / n}{(D'WD)^-1 D'W Gamma W D (D'WD)^-1 / n} with the sample
-#'   fourth-moment matrix, and `glance()` adds `chisq_scaled`, `scaling_factor` and `p_value_scaled` (the
-#'   Satorra-Bentler scaled chi-square: the ML chi-square divided by the factor, `df` unchanged). An explicit
-#'   `information` or `se_type = "sandwich"` is refused (`medfit_error_mlm_information`, `medfit_error_mlm_se_type`;
-#'   `se_type = "model"` is the same as leaving it unset). `"MLM"` has the shape limits of `"MLR"` (single level,
-#'   complete data, no `weights`, linear equality constraints only, no estimate on a bound) and also refuses a product
-#'   of an endogenous variable (`medfit_error_mlm_product`; use `"MLR"`) and a `fixed_x` that fixes only some of the
-#'   exogenous variables (`medfit_error_mlm_fixed_x`), each a classed `medfit_error_mlm_*` error that is also of
-#'   class `medfit_error_mlm`. `"MLF"` keeps the ML estimates, chi-square, logLik, AIC
-#'   and BIC and takes the standard errors from the first-order information (the inverse of the cross product of the
-#'   casewise model scores), as lavaan's `estimator = "MLF"` does (`se = "standard"`, `information = "first.order"`).
-#'   An explicit `information` or `se_type = "sandwich"` is refused with `medfit_error_mlf_information` and
-#'   `medfit_error_mlf_se_type`; `se_type = "model"` is the same as leaving it unset. `"MLF"` has the shape limits
-#'   of `"MLR"` (single level, complete data, no `weights`, linear equality constraints only, no estimate on a bound),
-#'   each a classed `medfit_error_mlf_*` error that is also of class `medfit_error_mlf`.
-#'   `"MLR"` keeps the ML estimates and, unless `se_type` is given,
-#'   reports the sandwich standard errors; `glance()` then adds `chisq_scaled`, `scaling_factor` and `p_value_scaled`,
-#'   the Yuan-Bentler scaled chi-square that lavaan reports for `estimator = "MLR"` (`test = "yuan.bentler.mplus"`:
-#'   the ML chi-square divided by the scaling factor, from the casewise scores of the model and of the saturated
-#'   mean and covariance model). The other lavaan estimators are not offered. `"MLR"` is defined for single-level
-#'   complete-data fits with linear equality constraints; `cluster`, `level:` blocks, `missing = "fiml"`, `weights`,
-#'   and inequality or nonlinear constraints are refused with classed
-#'   errors (`medfit_error_mlr_*`, each also of class `medfit_error_mlr`), and an unknown estimator with
-#'   `medfit_error_estimator`. A product term that makes the model test invalid leaves the scaled statistic `NA` too.
-#'   Appended last to preserve positional calls.
+#' @param estimator One of `"ML"` (the default), `"MLR"`, `"MLF"`, `"MLM"` and `"MLMV"`, the maximum-likelihood
+#'   family of lavaan. Every value keeps the ML estimates (identical to `"ML"` to the last bit) and the unscaled
+#'   `chisq`, `df`, `p_value`, `logLik`, `AIC` and `BIC`; the values differ in the standard errors and in the test
+#'   columns `glance()` adds. `anova()` and [mbco_sem()] on an `"MLR"`, `"MLM"` or `"MLMV"` fit use the plain
+#'   chi-square, not a scaled difference test.
+#'   * `"MLR"`: unless `se_type` is given, the sandwich standard errors; `glance()` adds `chisq_scaled`,
+#'     `scaling_factor` and `p_value_scaled`, the Yuan-Bentler scaled chi-square that lavaan reports for
+#'     `estimator = "MLR"` (`test = "yuan.bentler.mplus"`: the ML chi-square divided by the scaling factor, from the
+#'     casewise scores of the model and of the saturated mean and covariance model).
+#'   * `"MLF"`: the standard errors come from the first-order information (the inverse of the cross product of the
+#'     casewise model scores), as lavaan's `estimator = "MLF"` (`se = "standard"`, `information = "first.order"`).
+#'     No scaled statistic. `summary()` and `print()` show `Information: first-order`.
+#'   * `"MLM"`: lavaan's `estimator = "MLM"` (`se = "robust.sem"`, `test = "satorra.bentler"`, expected information).
+#'     The standard errors are
+#'     \eqn{(D'WD)^{-1} D'W \Gamma W D (D'WD)^{-1} / n}{(D'WD)^-1 D'W Gamma W D (D'WD)^-1 / n} with the sample
+#'     fourth-moment matrix \eqn{\Gamma}{Gamma}, and `glance()` adds `chisq_scaled`, `scaling_factor` and
+#'     `p_value_scaled`: the ML chi-square divided by the factor, `df` unchanged.
+#'   * `"MLMV"`: lavaan's `estimator = "MLMV"` (`se = "robust.sem"`, `test = "scaled.shifted"`, expected
+#'     information). The standard errors are those of `"MLM"`; `glance()` adds `chisq_scaled`, `scaling_factor`,
+#'     `p_value_scaled` and `shift_parameter`. The statistic is \eqn{aT + b}{a T + b} on the unchanged `df`, with
+#'     \eqn{a = \sqrt{df / tr((U\Gamma)^2)}}{a = sqrt(df / tr((U Gamma)^2))} and
+#'     \eqn{b = df - a\, tr(U\Gamma)}{b = df - a tr(U Gamma)}; `scaling_factor` is `1 / a` and `shift_parameter` is
+#'     `b`, as lavaan reports them. With one degree of freedom it equals the `"MLM"` statistic (`b = 0`).
+#'
+#'   Each of `"MLF"`, `"MLM"` and `"MLMV"` is single level, complete data, no `weights`, linear equality constraints
+#'   only, no estimate on a bound, and takes no explicit `information` and no `se_type = "sandwich"` (leave `se_type`
+#'   unset, or `"model"`; `estimator = "MLR"` gives the sandwich); `"MLR"` has the same shape limits and accepts
+#'   `information`. A refusal is a
+#'   classed error of the family `medfit_error_mlr_*`, `medfit_error_mlf_*`, `medfit_error_mlm_*` or
+#'   `medfit_error_mlmv_*` (`information`, `se_type`, `weights`, `missing`, `twolevel`, `constraints`, `bounds`),
+#'   each also of the parent class `medfit_error_mlr`, `medfit_error_mlf`, `medfit_error_mlm` or `medfit_error_mlmv`.
+#'   `"MLM"` and `"MLMV"` also refuse a product of an endogenous variable (`medfit_error_mlm_product`,
+#'   `medfit_error_mlmv_product`: their expected-information standard errors are wrong there; use `"MLR"`) and a
+#'   `fixed_x` that fixes only some of the exogenous variables (`medfit_error_mlm_fixed_x`,
+#'   `medfit_error_mlmv_fixed_x`: use `TRUE`, `FALSE`, a vector naming every exogenous variable, or `"ML"`).
+#'   `"MLF"` warns for a `:` product and recommends `"MLR"`. Any other estimator (`"MLMVS"`, `"GLS"`, `"ULS"`,
+#'   `"WLS"`, `"DWLS"`, `"WLSMV"`, ...) stops with `medfit_error_estimator`. A product term that makes the model test
+#'   invalid leaves the scaled statistic `NA` too. `"MLM"` and `"MLMV"` build the sample fourth-moment matrix of the
+#'   `p + p(p + 1) / 2` moments of `p` observed variables, so their time and memory grow with the square of that
+#'   count. Appended last to preserve positional calls.
 #' @param sampling_weights `r lifecycle::badge("deprecated")` Renamed `weights`, the name
 #'   [fit_mediation()] uses; the old name still works with a warning.
 #'

@@ -83,6 +83,9 @@
 #' Bounded FIML fits are refused before any constrained refit; their model tests
 #' and MBCO inference are not supported. See [fit_sem()] for the bounded limits.
 #'
+#' A fit made with `estimator = "MLR"`, `"MLM"` or `"MLMV"` is tested with the plain ML likelihood ratios; no scaled
+#' difference test is computed (see [fit_sem()]).
+#'
 #' A fit made with `weights` is refused: the weighted discrepancy is
 #' not a likelihood, so its difference is not chi-square. So is a fit that did
 #' not converge, since its discrepancy is the reference both refits are
