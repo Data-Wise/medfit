@@ -13,9 +13,9 @@
 #                 tails and heteroskedastic errors (n = 2000, REPS = 2000, df = 2), limit 0.08 (the nominal rate plus
 #                 the Monte Carlo band plus the small-sample slack of a scaled test); and the separation check: the
 #                 plain ML test must reject at least 0.03 more often, so a scaling that does nothing is not size-OK
-#   faults        injected misuse (the Satorra-Bentler estimator, weights, fiml, cluster, a nonlinear equality, a linear
-#                 inequality, an estimate on a bound): the number not refused with the right classed error, limit 0;
-#                 and the ML neutrality count (omitted vs "ML" estimator differ, or the scaled columns appear in an ML
+#   faults        injected misuse (an estimator the engine does not offer, WLSMV, weights, fiml, cluster, a
+#                 nonlinear equality, a linear inequality, an estimate on a bound): the number not refused with
+#                 the right classed error, limit 0; and the ML neutrality count (omitted vs "ML" estimator differ, or the scaled columns appear in an ML
 #                 fit), limit 0
 # MUTANT=sfac_df1 (factor divided by df + 1), keep_fixed (fixed exogenous moments kept in A1 and B1), sandwich_h0
 # (robust covariance in the model trace), normal_trace (the normal-theory saturated trace), no_scaling (the statistic
@@ -162,7 +162,7 @@ b <- data.frame(x = stats::rnorm(200))
 b$y <- 0.01 * b$x + stats::rnorm(200)
 m <- cells$over$m
 refused <- c(
-  caught(fit_pinned(m, d, estimator = "MLM"), "medfit_error_estimator"),
+  caught(fit_pinned(m, d, estimator = "WLSMV"), "medfit_error_estimator"),
   caught(fit_pinned(m, d, estimator = "MLR", weights = rep(1, nrow(d))), "medfit_error_mlr_weights"),
   caught(fit_pinned(m, d, estimator = "MLR", missing = "fiml"), "medfit_error_mlr_missing"),
   caught(fit_pinned(m, dm, estimator = "MLR", cluster = "id"), "medfit_error_mlr_twolevel"),

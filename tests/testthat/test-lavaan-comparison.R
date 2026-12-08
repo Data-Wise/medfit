@@ -74,9 +74,10 @@ lc_missing_status <- function(evidence) {
 }
 
 # The estimators row compares behavior with lavaan, never the formals: the same overidentified model fitted by the
-# fitter and by lavaan under ML, MLR and MLM, comparing estimates, standard errors and the scaled chi-square with its
-# scaling factor. Injecting a fitter lets a regression plant a wrong number or a silently ignored argument.
-# `mlm_accepted` is whether an estimator the engine does not offer is taken at all; accepted, it must agree.
+# fitter and by lavaan under ML, MLR and one estimator the engine does not offer (MLMV since M2 offers MLM; M3 will
+# offer MLMV too, and this probe then needs the next unoffered one), comparing estimates, standard errors and the scaled
+# chi-square with its scaling factor. Injecting a fitter lets a regression plant a wrong number or a silently ignored
+# argument. `other_accepted` is whether that estimator is taken at all; accepted, it must agree.
 lc_estimator_evidence <- function(fitter = fit_sem) {
   d <- medfit::mediation_demo
   model <- "mediator1 ~ treatment\nmediator2 ~ treatment\noutcome ~ mediator1 + mediator2"
@@ -95,21 +96,21 @@ lc_estimator_evidence <- function(fitter = fit_sem) {
     same && near(lc_se(f), lc_se(lv(est))) && !is.null(g$chisq_scaled) && !is.null(g$scaling_factor) &&
       near(c(g$chisq_scaled, g$scaling_factor), unname(sc))
   }
-  mlm <- run(estimator = "MLM")
+  other <- run(estimator = "MLMV")
   c(
     ml_agrees = agrees(run(), "ML"),
     mlr_agrees = agrees(run(estimator = "MLR"), "MLR"),
-    mlm_accepted = !is.null(mlm),
-    mlm_agrees = agrees(mlm, "MLM")
+    other_accepted = !is.null(other),
+    other_agrees = agrees(other, "MLMV")
   )
 }
 
 # Supported only when every lavaan estimator matches; Partial when ML agrees and the unmatched estimators are refused;
 # Unsupported when ML disagrees or an estimator is taken and gives another number than lavaan's.
 lc_estimator_status <- function(evidence) {
-  if (!evidence[["ml_agrees"]] || (evidence[["mlm_accepted"]] && !evidence[["mlm_agrees"]])) {
+  if (!evidence[["ml_agrees"]] || (evidence[["other_accepted"]] && !evidence[["other_agrees"]])) {
     "Unsupported"
-  } else if (evidence[["mlr_agrees"]] && evidence[["mlm_agrees"]]) {
+  } else if (evidence[["mlr_agrees"]] && evidence[["other_agrees"]]) {
     "Supported"
   } else {
     "Partial"
@@ -354,8 +355,8 @@ test_that("the estimators row compares behavior with lavaan; a wrong number or a
   # planted defect: an `estimator` that is silently ignored (every value fits ML) is a wrong number, not a refusal
   ignoring <- function(..., estimator = "ML") fit_sem(...)
   silent <- lc_estimator_evidence(ignoring)
-  expect_true(silent[["mlm_accepted"]])
-  expect_false(silent[["mlm_agrees"]])
+  expect_true(silent[["other_accepted"]])
+  expect_false(silent[["other_agrees"]])
   expect_identical(lc_estimator_status(silent), "Unsupported")
 })
 
@@ -363,7 +364,7 @@ test_that("the estimators row names MLR only because MLR agrees with lavaan; pla
   skip_if_not_installed("lavaan")
   real <- lc_estimator_evidence()
   expect_true(real[["mlr_agrees"]])
-  expect_false(real[["mlm_accepted"]])
+  expect_false(real[["other_accepted"]])
   expect_identical(lc_estimator_status(real), "Partial")
   row <- lc_rows(lc_text())
   row <- row[row$feature == "Estimators other than ML", ]

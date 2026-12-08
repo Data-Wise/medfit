@@ -255,6 +255,7 @@ S7::method(print, SEMFit) <- function(x, ...) {
 # The standard-error label of print() and summary(): a two-level sandwich is cluster-robust (CR0) over its clusters.
 .sem_se_label <- function(se_type, n_clusters = NULL) {
   if (se_type == "firstorder") return("first-order information (MLF)")
+  if (se_type == "mlm") return("robust (Satorra-Bentler, MLM)")
   if (se_type != "sandwich") return("model-based")
   if (is.null(n_clusters)) return("sandwich (robust)")
   sprintf("cluster-robust sandwich (CR0, %d clusters)", n_clusters)
@@ -484,9 +485,10 @@ S7::method(confint, SEMFit) <- function(object, parm = NULL, level = 0.95, ...) 
     AIC = if (weighted) NA_real_ else stats::AIC(ll), BIC = if (weighted) NA_real_ else stats::BIC(ll),
     fixed_x = paste(x@internals$fixed_x, collapse = ", "), stringsAsFactors = FALSE
   )
-  if (identical(x@diagnostics$estimator, "MLR")) {
-    # estimator = "MLR": the Yuan-Bentler scaled chi-square, after the plain test (NA wherever the plain one is)
-    mlr <- x@diagnostics$mlr
+  if (any(x@diagnostics$estimator %in% c("MLR", "MLM"))) {
+    # estimator = "MLR": the Yuan-Bentler scaled chi-square; "MLM": the Satorra-Bentler one. Both follow the plain
+    # test (NA wherever the plain one is)
+    mlr <- if (identical(x@diagnostics$estimator, "MLM")) x@diagnostics$mlm else x@diagnostics$mlr
     scaled <- data.frame(chisq_scaled = if (invalid) NA_real_ else mlr$chisq_scaled,
                          scaling_factor = if (invalid) NA_real_ else mlr$scaling_factor,
                          p_value_scaled = if (invalid) NA_real_ else mlr$p_value_scaled)

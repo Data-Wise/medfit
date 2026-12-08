@@ -167,7 +167,7 @@ test_that("fit_mediation(engine = 'sem') forwards the estimator through engine_a
                       engine_args = list(outcome = "y"))
   expect_equal(fm@vcov, sw@vcov, tolerance = 0)
   expect_error(fit_mediation(model = m, data = d, treatment = "x", mediator = "m1", engine = "sem",
-                             engine_args = list(estimator = "MLM", outcome = "y")), class = "medfit_error_estimator")
+                             engine_args = list(estimator = "WLSMV", outcome = "y")), class = "medfit_error_estimator")
 })
 
 test_that("a product term that invalidates the model test leaves the scaled statistic NA with the note", {
@@ -182,7 +182,7 @@ test_that("a product term that invalidates the model test leaves the scaled stat
 test_that("each MLR refusal is a classed error with its reason", {
   d <- mlr_data()
   m <- mlr_models$over
-  expect_error(fit_sem(m, d, estimator = "MLM"), class = "medfit_error_estimator")
+  expect_error(fit_sem(m, d, estimator = "WLSMV"), class = "medfit_error_estimator")
   expect_error(fit_sem(m, d, estimator = c("ML", "MLR", "x")), class = "medfit_error_estimator")
   expect_error(fit_sem(m, d, estimator = "MLR", weights = rep(1, nrow(d))), class = "medfit_error_mlr_weights")
   expect_error(fit_sem(m, d, estimator = "MLR", weights = rep(1, nrow(d))), "weights", fixed = TRUE)

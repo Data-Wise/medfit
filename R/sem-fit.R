@@ -9,7 +9,7 @@
 # The fit and its outcome ledger (`R/sem-outcomes.R`). The pipeline runs with its warnings and messages held; a success
 # replays them after the ledger is built, a failure keeps its class and carries them in the ledger and the message.
 .sem_fit_syntax <- function(model, data, information = c("observed", "expected"), n_starts = 5L,
-                            control = list(), weights = NULL, se_type = c("model", "sandwich", "firstorder"),
+                            control = list(), weights = NULL, se_type = c("model", "sandwich", "firstorder", "mlm"),
                             parsed = NULL, meanstructure = NULL, fixed_x = FALSE, factors = NULL,
                             covariance_transport = FALSE, cluster = NULL) {
   context <- .sem_outcome_context(model, parsed, data, information, weights, meanstructure, fixed_x,
@@ -77,7 +77,7 @@
                               meanstructure, fixed_x, factors, cluster = NULL) {
   checkmate::assert_data_frame(data, min.rows = 1L, .var.name = "data")
   information <- match.arg(information, c("observed", "expected"))
-  se_type <- match.arg(se_type, c("model", "sandwich", "firstorder"))
+  se_type <- match.arg(se_type, c("model", "sandwich", "firstorder", "mlm"))
   if (!is.null(cluster)) {
     # `fit_sem()` sends a two-level model here only after `.sem_twolevel_guard()` has refused every unsupported input
     return(.sem_fit_twolevel(data, information, n_starts, control, parsed, cluster, se_type))
@@ -128,7 +128,7 @@
   tab <- .sem_complete(parsed$parameters, meanstructure, fixed_x)
   .sem_check_scale(tab)
   modeltest <- .sem_product_modeltest(tab)
-  .sem_product_refuse(modeltest, information)
+  .sem_product_refuse(modeltest, information, se_type)
   fixed_set <- attr(tab, "fixed_x")
   # Product columns are built before anything reads the model's columns: `.sem_assign_fixed_x()` returns early
   # when one is absent, which would leave every fixed row unassigned. NA propagates through `*`, so building
@@ -228,7 +228,12 @@
   # Definition values and gradients are checked before the covariance, so an invalid definition is not hidden by a
   # covariance-stage error; the standard errors follow the covariance.
   .sem_defined(parsed$constraints, fit$theta, NULL)
-  vc <- tryCatch(.sem_vcov(fit$theta, ram, smp, information, cons, lb, ub, se_type), error = function(e) e)
+  # estimator = "MLM": the Satorra-Bentler meat (built inside the tryCatch, where `.sem_vcov()` forces it)
+  mlm_meat <- if (se_type == "mlm") {
+    fx <- match(fixed_set, ram$obs)
+    .sem_mlm_meat(fit$theta, ram, smp, fx[!is.na(fx)])
+  }
+  vc <- tryCatch(.sem_vcov(fit$theta, ram, smp, information, cons, lb, ub, se_type, mlm_meat), error = function(e) e)
   act_cons <- if (is.null(cons)) .sem_no_cons(ram$q) else cons
   act <- .sem_active_set(fit$theta, ram, smp, lb, ub, act_cons)
   .sem_product_warn(tab, modeltest, se_type)
@@ -367,7 +372,16 @@
 #    model's implied moments, which the product violates, so its SEs are wrong (the sandwich built on it included);
 #    observed information with the sandwich is the safe route (amendment section 2a);
 #  * one warning when the model test is unavailable, and one when a product is fitted without `se_type = "sandwich"`.
-.sem_product_refuse <- function(modeltest, information) {
+.sem_product_refuse <- function(modeltest, information, se_type = "model") {
+  if (length(modeltest$endogenous) && identical(se_type, "mlm")) {
+    # estimator = "MLM" runs on the expected information without the caller asking for it: name the estimator
+    stop(.product_condition(paste0(
+      "estimator = \"MLM\" is not available for a model with a product of an endogenous variable (",
+      paste(modeltest$endogenous, collapse = "; "), "): its standard errors and statistic use the expected ",
+      "information, which assumes the product is not a function of the other variables, so they would be wrong. ",
+      "Use `estimator = \"MLR\"` (ML estimates, sandwich standard errors from the observed information)."
+    ), c("medfit_error_mlm_product", "medfit_error_mlm", "medfit_error_product_information")))
+  }
   if (length(modeltest$endogenous) && identical(information, "expected")) {
     stop(.product_condition(paste0(
       "`information = \"expected\"` is not available for a model with a product of an endogenous variable (",
@@ -390,6 +404,9 @@
   # estimator = "MLF" runs with the internal se_type "firstorder": its standard errors are the first-order information
   # ones, and the advice is the estimator the user can pass, not a se_type value MLF refuses
   mlf <- identical(se_type, "firstorder")
+  # estimator = "MLM" (internal se_type "mlm"): robust standard errors, so there is no normality caveat to give; an
+  # endogenous product is refused before the fit, so a model that reaches this point has only a restricted block
+  mlm <- identical(se_type, "mlm")
   if (!is.null(reasons)) {
     warning(.product_condition(paste0(
       "the model test is not valid for this model: ", reasons,
@@ -398,6 +415,9 @@
       if (mlf) {
         paste0("the standard errors are the first-order information ones of estimator = \"MLF\" ",
                "(`estimator = \"MLR\"` gives sandwich ones).")
+      } else if (mlm) {
+        paste0("the standard errors are the Satorra-Bentler ones of estimator = \"MLM\" (expected information; ",
+               "`estimator = \"MLR\"` gives sandwich ones from the observed information).")
       } else {
         "the sandwich standard errors (observed information) are unaffected."
       }
@@ -407,7 +427,7 @@
     warning("the model has a product term (", paste(prods, collapse = ", "), ") and `estimator = \"MLF\"`: ",
             "first-order standard errors assume normality, which a product violates. ",
             "`estimator = \"MLR\"` (ML estimates, sandwich standard errors) is recommended.", call. = FALSE)
-  } else if (!identical(se_type, "sandwich")) {
+  } else if (!mlm && !identical(se_type, "sandwich")) {
     warning("the model has a product term (", paste(prods, collapse = ", "), ") and `se_type = \"", se_type,
             "\"`: model-based standard errors assume normality, which a product violates. ",
             "`se_type = \"sandwich\"` is recommended.", call. = FALSE)

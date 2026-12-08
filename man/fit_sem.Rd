@@ -17,7 +17,7 @@ fit_sem(
   sampling_weights = lifecycle::deprecated(),
   missing = c("listwise", "fiml"),
   cluster = NULL,
-  estimator = c("ML", "MLR", "MLF")
+  estimator = c("ML", "MLR", "MLF", "MLM")
 )
 }
 \arguments{
@@ -134,7 +134,17 @@ is the equality of the within and between indirect effects (\code{a_w*b_w == a_b
 the cluster-robust sandwich (see \code{se_type}), and \code{glance()} then reports \code{se_type}. Appended last to preserve
 positional calls.}
 
-\item{estimator}{\code{"ML"} (the default), \code{"MLR"} or \code{"MLF"}. \code{"MLF"} keeps the ML estimates, chi-square, logLik, AIC
+\item{estimator}{\code{"ML"} (the default), \code{"MLR"}, \code{"MLF"} or \code{"MLM"}. \code{"MLM"} keeps the ML estimates, chi-square,
+logLik, AIC and BIC and reports lavaan's \code{estimator = "MLM"} robust results (\code{se = "robust.sem"},
+\code{test = "satorra.bentler"}, expected information): the standard errors are
+\eqn{(D'WD)^{-1} D'W \Gamma W D (D'WD)^{-1} / n}{(D'WD)^-1 D'W Gamma W D (D'WD)^-1 / n} with the sample
+fourth-moment matrix, and \code{glance()} adds \code{chisq_scaled}, \code{scaling_factor} and \code{p_value_scaled} (the
+Satorra-Bentler scaled chi-square: the ML chi-square divided by the factor, \code{df} unchanged). An explicit
+\code{information} or \code{se_type = "sandwich"} is refused (\code{medfit_error_mlm_information}, \code{medfit_error_mlm_se_type};
+\code{se_type = "model"} is the same as leaving it unset). \code{"MLM"} has the shape limits of \code{"MLR"} (single level,
+complete data, no \code{weights}, linear equality constraints only, no estimate on a bound) and also refuses a product
+of an endogenous variable (\code{medfit_error_mlm_product}; use \code{"MLR"}), each a classed error that is also of class
+\code{medfit_error_mlm}. \code{"MLF"} keeps the ML estimates, chi-square, logLik, AIC
 and BIC and takes the standard errors from the first-order information (the inverse of the cross product of the
 casewise model scores), as lavaan's \code{estimator = "MLF"} does (\code{se = "standard"}, \code{information = "first.order"}).
 An explicit \code{information} or \code{se_type = "sandwich"} is refused with \code{medfit_error_mlf_information} and
@@ -145,8 +155,7 @@ each a classed \verb{medfit_error_mlf_*} error that is also of class \code{medfi
 reports the sandwich standard errors; \code{glance()} then adds \code{chisq_scaled}, \code{scaling_factor} and \code{p_value_scaled},
 the Yuan-Bentler scaled chi-square that lavaan reports for \code{estimator = "MLR"} (\code{test = "yuan.bentler.mplus"}:
 the ML chi-square divided by the scaling factor, from the casewise scores of the model and of the saturated
-mean and covariance model). The Satorra-Bentler (\code{"MLM"}) variant and the other lavaan estimators are not
-offered. \code{"MLR"} is defined for single-level complete-data fits with linear equality constraints; \code{cluster},
+mean and covariance model). The other lavaan estimators are not offered. \code{"MLR"} is defined for single-level complete-data fits with linear equality constraints; \code{cluster},
 \verb{level:} blocks, \code{missing = "fiml"}, \code{weights}, and inequality or nonlinear constraints are refused with classed
 errors (\verb{medfit_error_mlr_*}, each also of class \code{medfit_error_mlr}), and an unknown estimator with
 \code{medfit_error_estimator}. A product term that makes the model test invalid leaves the scaled statistic \code{NA} too.

@@ -151,8 +151,8 @@ test_that("MLF refuses what it has no oracle for, with classed errors and the re
   expect_error(fit_sem("y ~ x\ny ~~ lower(1.5)*y", b, estimator = "MLF"), class = "medfit_error_mlf_bounds")
   expect_error(fit_sem("y ~ x\ny ~~ lower(1.5)*y", b, estimator = "MLF"), "y~~y", fixed = TRUE)
   # the other lavaan estimators stay refused, and the message now offers MLF
-  expect_error(fit_sem(m, d, estimator = "MLM"), class = "medfit_error_estimator")
-  expect_error(fit_sem(m, d, estimator = "MLM"), "MLF", fixed = TRUE)
+  expect_error(fit_sem(m, d, estimator = "WLSMV"), class = "medfit_error_estimator")
+  expect_error(fit_sem(m, d, estimator = "WLSMV"), "MLF", fixed = TRUE)
 })
 
 test_that("MLR and ML refusals and the MLF classes do not overlap", {
