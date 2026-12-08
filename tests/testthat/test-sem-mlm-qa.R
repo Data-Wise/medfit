@@ -337,7 +337,10 @@ test_that("anova() on MLM fits is the unscaled ML chi-square difference, as for 
   d <- qa_mlm_chain_data(200, 5)
   mod1 <- "m1 ~ x\ny ~ m1 + x"
   mod0 <- "m1 ~ x\ny ~ m1"
-  a_mlm <- anova(fit_sem(mod0, d, estimator = "MLM"), fit_sem(mod1, d, estimator = "MLM"))
+  f0 <- fit_sem(mod0, d, estimator = "MLM")
+  f1 <- fit_sem(mod1, d, estimator = "MLM")
+  expect_warning(anova(f0, f1), class = "medfit_warning_robust_difference")  # the caveat, plan D9
+  a_mlm <- suppressWarnings(anova(f0, f1), classes = "medfit_warning_robust_difference")
   a_ml <- anova(fit_sem(mod0, d), fit_sem(mod1, d))
   expect_equal(unname(as.matrix(as.data.frame(a_mlm))), unname(as.matrix(as.data.frame(a_ml))), tolerance = 1e-12)
 })

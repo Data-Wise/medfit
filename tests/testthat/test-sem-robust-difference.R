@@ -1,8 +1,9 @@
-# The classed warning `medfit_warning_robust_difference` (plan D9, planning/PLAN-partial-rows-in-scope-parity-2026-12-07.md
-# section 9 item 1; decision D9 in planning/specs/GRILL-open-items-after-623-2026-12-08.md). `anova()` and `mbco_sem()`
-# return the plain (unscaled) maximum-likelihood likelihood-ratio difference; lavaan's `lavTestLRT()` scales it for the
-# estimators "MLR", "MLM" and "MLMV". The warning makes that visible at run time. It adds no number: every result is
-# the one the ML path gives. "ML" and "MLF" use the plain test by definition, so they do not warn.
+# The classed warning `medfit_warning_robust_difference` (plan D9,
+# planning/PLAN-partial-rows-in-scope-parity-2026-12-07.md section 9 item 1; decision D9 in
+# planning/specs/GRILL-open-items-after-623-2026-12-08.md). `anova()` and `mbco_sem()` return the plain (unscaled)
+# maximum-likelihood likelihood-ratio difference; lavaan's `lavTestLRT()` scales it for the estimators "MLR", "MLM" and
+# "MLMV". The warning makes that visible at run time. It adds no number: every result is the one the ML path gives.
+# "ML" and "MLF" use the plain test by definition, so they do not warn.
 #
 # The hosted guard (one MLM fit, one ML fit) is in test-sem-mlfamily-guards.R; this file is not in the smoke subset
 # (the prefix `sem-robust` is not matched by tests/testthat.R), and it starts with skip_unless_local() because it
@@ -177,7 +178,6 @@ test_that("the warning is suppressible by class, as the other medfit warnings ar
 # The checks as one logical per property; TRUE for the real code. `medfit:::.sem_robust_difference_estimators()` is the
 # one place that decides which estimators are caveated, so a defect there reaches both anova() and mbco_sem().
 rd_properties <- function() {
-  f <- rd_fits
   n_warn <- function(fn, est) length(fn(est)$warnings)
   c(
     anova_robust = all(vapply(c("MLR", "MLM", "MLMV"), function(e) n_warn(rd_anova, e) == 1L, NA)),

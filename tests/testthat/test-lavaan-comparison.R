@@ -121,6 +121,7 @@ lc_estimator_status <- function(evidence) {
 # The nested-comparison row compares anova() with lavTestLRT() under ML and under MLM on skewed data, where lavaan's
 # scaled difference test and the plain difference are far apart. `ml_agrees`: the ML difference equals lavaan's.
 # `mlm_plain`: medfit's difference on MLM fits is the plain ML one. `mlm_scaled`: it equals lavaan's scaled one.
+# `mlm_warns`: the MLM call raises medfit_warning_robust_difference and the ML call does not.
 # Injecting a fitter lets a regression plant a wrong number.
 lc_nested_evidence <- function(fitter = fit_sem) {
   set.seed(20261125)
@@ -132,8 +133,16 @@ lc_nested_evidence <- function(fitter = fit_sem) {
                   y = 0.4 * m1 + 0.3 * m2 + 0.1 * x + (stats::rexp(n) - 1) * (1 + 0.5 * abs(x)))
   full <- "m1 ~ x\nm2 ~ x\ny ~ m1 + m2"
   null <- "m1 ~ x\nm2 ~ a*x\ny ~ m1 + m2\na == 0"
+  # anova() on an MLM fit raises medfit_warning_robust_difference (plan D9); `warned` records it per probe call
+  warned <- FALSE
   diff_of <- function(...) {
-    a <- anova(fitter(null, d, ...), fitter(full, d, ...))
+    a <- withCallingHandlers(
+      anova(fitter(null, d, ...), fitter(full, d, ...)),
+      medfit_warning_robust_difference = function(w) {
+        warned <<- TRUE
+        invokeRestart("muffleWarning")
+      }
+    )
     a$`Chisq diff`[2L]
   }
   lav <- function(est) {
@@ -141,10 +150,11 @@ lc_nested_evidence <- function(fitter = fit_sem) {
     suppressWarnings(lavaan::lavTestLRT(lv(null), lv(full)))$`Chisq diff`[2L]
   }
   ml <- tryCatch(diff_of(), error = function(e) NA_real_)
+  ml_warned <- warned
   mlm <- tryCatch(diff_of(estimator = "MLM"), error = function(e) NA_real_)
   near <- function(x, y) isTRUE(abs(x - y) < 1e-5 * max(1, abs(y)))
   list(ml_agrees = near(ml, lav("ML")), mlm_plain = near(mlm, ml), mlm_scaled = near(mlm, lav("MLM")),
-       gap = abs(lav("MLM") - lav("ML")))
+       gap = abs(lav("MLM") - lav("ML")), mlm_warns = warned && !ml_warned)
 }
 
 # Supported only when the scaled difference matches too; Partial when ML agrees and MLM gives the plain difference;
@@ -463,6 +473,7 @@ test_that("the nested-comparison row is Partial: ML agrees with lavTestLRT, MLM 
   expect_true(real[["ml_agrees"]])
   expect_true(real[["mlm_plain"]])
   expect_false(real[["mlm_scaled"]])
+  expect_true(real[["mlm_warns"]])
   # the scaled and plain differences are far apart on these data, so the row cannot flip by rounding
   expect_gt(real[["gap"]], 10)
   expect_identical(lc_nested_status(real), "Partial")
@@ -470,6 +481,7 @@ test_that("the nested-comparison row is Partial: ML agrees with lavTestLRT, MLM 
   row <- row[row$feature == "Nested model comparison", ]
   expect_identical(row$status, "Partial")
   expect_match(row$native, "plain", fixed = TRUE)
+  expect_match(row$native, "medfit_warning_robust_difference", fixed = TRUE)
   # planted defects: a fitter whose ML difference is off, and evidence that the scaled difference was implemented
   shifted <- function(model, ...) {
     f <- fit_sem(model, ...)
@@ -477,6 +489,11 @@ test_that("the nested-comparison row is Partial: ML agrees with lavTestLRT, MLM 
     f
   }
   expect_false(lc_nested_evidence(shifted)[["ml_agrees"]])
+  # planted defect: the warning removed, so the plain difference would pass silently
+  testthat::local_mocked_bindings(.sem_robust_difference_estimators = function(models) character(), .package = "medfit")
+  expect_false(lc_nested_evidence()[["mlm_warns"]])
+  testthat::local_mocked_bindings(.sem_robust_difference_estimators = function(models) c("MLM"), .package = "medfit")
+  expect_false(lc_nested_evidence()[["mlm_warns"]]) # an ML fit that warns too is not the MLM-only signal
   expect_identical(lc_nested_status(lc_nested_evidence(shifted)), "Unsupported")
   expect_identical(lc_nested_status(c(ml_agrees = TRUE, mlm_plain = FALSE, mlm_scaled = TRUE)), "Supported")
   expect_identical(lc_nested_status(c(ml_agrees = TRUE, mlm_plain = FALSE, mlm_scaled = FALSE)), "Unsupported")

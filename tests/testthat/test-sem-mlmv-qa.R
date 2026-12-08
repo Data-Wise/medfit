@@ -324,7 +324,10 @@ test_that("anova() and mbco_sem() on MLMV fits are the plain ML results, as for 
   mod1 <- "m1 ~ x\ny ~ m1 + x"
   mod0 <- "m1 ~ x\ny ~ m1"
   num <- function(a) unname(as.matrix(as.data.frame(a)))
-  expect_equal(num(anova(fit_sem(mod0, d, estimator = "MLMV"), fit_sem(mod1, d, estimator = "MLMV"))),
+  expect_warning(anova(fit_sem(mod0, d, estimator = "MLMV"), fit_sem(mod1, d, estimator = "MLMV")),
+                 class = "medfit_warning_robust_difference")  # the caveat, plan D9
+  expect_equal(num(suppressWarnings(anova(fit_sem(mod0, d, estimator = "MLMV"), fit_sem(mod1, d, estimator = "MLMV")),
+                                    classes = "medfit_warning_robust_difference")),
                num(anova(fit_sem(mod0, d), fit_sem(mod1, d))), tolerance = 1e-12)
   syn <- "m1 ~ a*x\ny ~ b*m1 + x"
   tst <- suppressWarnings(mbco_sem(fit_sem(syn, d, estimator = "MLMV"), a = "a", b = "b"))
