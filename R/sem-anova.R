@@ -60,8 +60,8 @@ S7::method(anova, SEMFit) <- function(object, ...) {
   these <- if (length(est) > 1L) "these estimators" else "this estimator"
   rlang::warn(
     paste0(subject, " tested by ", what, " with the unscaled maximum-likelihood likelihood-ratio difference. ",
-           "lavaan's lavTestLRT() scales the difference for ", these, "; medfit does not (yet), so the statistic ",
-           "and p-value here are not lavaan's scaled ones."),
+           "lavaan's lavTestLRT() scales the difference for ", these, "; medfit reports the unscaled difference, ",
+           "so the statistic and p-value here are not lavaan's scaled ones."),
     class = "medfit_warning_robust_difference"
   )
   invisible(TRUE)

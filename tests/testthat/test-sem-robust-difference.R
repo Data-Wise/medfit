@@ -63,7 +63,7 @@ test_that("anova() warns once, with the class and a message that names the estim
     expect_match(conditionMessage(w), "anova()", fixed = TRUE, info = est)
     expect_match(conditionMessage(w), "unscaled", fixed = TRUE, info = est)
     expect_match(conditionMessage(w), "lavTestLRT()", fixed = TRUE, info = est)
-    expect_match(conditionMessage(w), "medfit does not", fixed = TRUE, info = est)
+    expect_match(conditionMessage(w), "medfit reports the unscaled difference", fixed = TRUE, info = est)
   }
 })
 
