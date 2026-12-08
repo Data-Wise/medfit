@@ -16,7 +16,7 @@
 #                 statements are reordered, and the variables are rescaled (x by 10, m1 by 0.1): the factor, the
 #                 shift and the scaled chi-square of MLM and MLMV, and the z statistics of the MLF standard errors
 #   size          a reliability cell: rejection rate of the scaled tests (MLM and MLMV) at alpha = 0.05 under a true
-#                 model with heavy-tailed (a lognormal scale mixture of normals, excess kurtosis about 9) and
+#                 model with heavy-tailed (a lognormal scale mixture of normals, excess kurtosis about 36) and
 #                 heteroskedastic errors (n = 2000, REPS = 1000, df = 2), limit 0.08 (the nominal rate plus the
 #                 Monte Carlo band plus the small-sample slack of a scaled test); and the separation check: the
 #                 plain ML test must reject at least 0.10 more often (it rejects about 0.23), so a scaling that
@@ -188,8 +188,9 @@ for (est in names(checks_of)) {
 }
 
 # ---- reliability cell: size of the scaled tests under heavy tails and heteroskedastic errors ----
-# errors: a normal times exp(0.8 z), z standard normal, over 1.4 (a lognormal scale mixture: unit variance, excess
-# kurtosis about 9); the outcome error also has sd proportional to sqrt(1 + m1^2) (strong heteroskedasticity)
+# errors: a normal times exp(0.8 z), z standard normal, over 1.4 (a lognormal scale mixture: variance exp(1.28) / 1.96
+# = 1.84, excess kurtosis 3 exp(5.12) / (1.4^4 * 1.84^2) - 3 = 35.8); the outcome error also has sd proportional to
+# sqrt(1 + m1^2) (strong heteroskedasticity)
 gen <- function(n, seed) {
   set.seed(seed)
   e <- function() stats::rnorm(n) * exp(0.8 * stats::rnorm(n)) / 1.4
