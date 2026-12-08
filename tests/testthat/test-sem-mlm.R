@@ -560,3 +560,37 @@ test_that("planted defects: each guard removed lets its refused call through, wh
     expect_false(inherits(res, "medfit_error_mlm"))
   }
 })
+
+# A fixed_x subset that leaves an exogenous variable free fixes x ~~ z and counts it out of df, but the Gamma of the
+# scaled statistic would keep that moment (the engine drops only moments where both variables are fixed), so the factor
+# is wrong (QA: 1.635 against lavaan's 0.692). The request is refused instead.
+test_that("MLM refuses a fixed_x subset that leaves an exogenous variable free, and only that", {
+  d <- mlm_data()
+  m <- "m1 ~ x + z\ny ~ m1 + x"
+  expect_error(fit_sem(m, d, estimator = "MLM", fixed_x = "x"), class = "medfit_error_mlm_fixed_x")
+  expect_error(fit_sem(m, d, estimator = "MLM", fixed_x = "x"), class = "medfit_error_mlm")
+  err <- tryCatch(fit_sem(m, d, estimator = "MLM", fixed_x = "x"), error = identity)
+  expect_match(conditionMessage(err), "fixed_x", fixed = TRUE)
+  expect_match(conditionMessage(err), "estimator = \"ML\"", fixed = TRUE)
+  expect_match(conditionMessage(err), "z", fixed = TRUE)
+  # the unset default is also a proper subset when the model writes a statement on one exogenous variable
+  expect_error(suppressMessages(fit_sem("m1 ~ x + z\ny ~ m1\nz ~~ z", d, estimator = "MLM")),
+               class = "medfit_error_mlm_fixed_x")
+  # a full set (in any order), TRUE and FALSE are accepted, as is a model with a single exogenous variable
+  for (fx in list(TRUE, FALSE, c("x", "z"), c("z", "x"))) {
+    fit <- fit_sem(m, d, estimator = "MLM", fixed_x = fx)
+    expect_true(is.finite(generics::glance(fit)$scaling_factor), info = paste(fx, collapse = ","))
+  }
+  expect_true(is.finite(generics::glance(fit_sem(mlm_models$over, d, estimator = "MLM", fixed_x = "x"))$scaling_factor))
+  # ML and MLR keep accepting the subset (their behavior is unchanged)
+  expect_true(S7::S7_inherits(fit_sem(m, d, fixed_x = "x"), SEMFit))
+  expect_true(S7::S7_inherits(fit_sem(m, d, estimator = "MLR", fixed_x = "x"), SEMFit))
+})
+
+test_that("planted defect: the fixed_x refusal removed lets the subset through, which the refusal test catches", {
+  d <- mlm_data()
+  bad <- sem_mutate(medfit:::.sem_mlm_check_fixed_x, "length(fixed_set) &&", "FALSE &&")
+  testthat::local_mocked_bindings(.sem_mlm_check_fixed_x = bad)
+  res <- tryCatch(fit_sem("m1 ~ x + z\ny ~ m1 + x", d, estimator = "MLM", fixed_x = "x"), error = identity)
+  expect_false(inherits(res, "medfit_error_mlm_fixed_x"))
+})

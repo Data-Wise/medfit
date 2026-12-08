@@ -130,6 +130,7 @@
   modeltest <- .sem_product_modeltest(tab)
   .sem_product_refuse(modeltest, information, se_type)
   fixed_set <- attr(tab, "fixed_x")
+  .sem_mlm_check_fixed_x(tab, fixed_set, se_type)
   # Product columns are built before anything reads the model's columns: `.sem_assign_fixed_x()` returns early
   # when one is absent, which would leave every fixed row unassigned. NA propagates through `*`, so building
   # before listwise deletion is safe; the check of a user-supplied column waits until after it.

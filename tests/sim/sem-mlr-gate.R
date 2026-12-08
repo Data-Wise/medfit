@@ -15,8 +15,8 @@
 #                 plain ML test must reject at least 0.03 more often, so a scaling that does nothing is not size-OK
 #   faults        injected misuse (an estimator the engine does not offer, WLSMV, weights, fiml, cluster, a
 #                 nonlinear equality, a linear inequality, an estimate on a bound): the number not refused with
-#                 the right classed error, limit 0; and the ML neutrality count (omitted vs "ML" estimator differ, or the scaled columns appear in an ML
-#                 fit), limit 0
+#                 the right classed error, limit 0; and the ML neutrality count (omitted vs "ML" estimator
+#                 differ, or the scaled columns appear in an ML fit), limit 0
 # MUTANT=sfac_df1 (factor divided by df + 1), keep_fixed (fixed exogenous moments kept in A1 and B1), sandwich_h0
 # (robust covariance in the model trace), normal_trace (the normal-theory saturated trace), no_scaling (the statistic
 # not divided by the factor), no_bound_guard (the bound refusal removed), fixed_pos (the fixed-x index by position)

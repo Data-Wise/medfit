@@ -143,7 +143,8 @@ Satorra-Bentler scaled chi-square: the ML chi-square divided by the factor, \cod
 \code{information} or \code{se_type = "sandwich"} is refused (\code{medfit_error_mlm_information}, \code{medfit_error_mlm_se_type};
 \code{se_type = "model"} is the same as leaving it unset). \code{"MLM"} has the shape limits of \code{"MLR"} (single level,
 complete data, no \code{weights}, linear equality constraints only, no estimate on a bound) and also refuses a product
-of an endogenous variable (\code{medfit_error_mlm_product}; use \code{"MLR"}), each a classed error that is also of class
+of an endogenous variable (\code{medfit_error_mlm_product}; use \code{"MLR"}) and a \code{fixed_x} that fixes only some of the
+exogenous variables (\code{medfit_error_mlm_fixed_x}), each a classed error that is also of class
 \code{medfit_error_mlm}. \code{"MLF"} keeps the ML estimates, chi-square, logLik, AIC
 and BIC and takes the standard errors from the first-order information (the inverse of the cross product of the
 casewise model scores), as lavaan's \code{estimator = "MLF"} does (\code{se = "standard"}, \code{information = "first.order"}).
@@ -156,7 +157,8 @@ reports the sandwich standard errors; \code{glance()} then adds \code{chisq_scal
 the Yuan-Bentler scaled chi-square that lavaan reports for \code{estimator = "MLR"} (\code{test = "yuan.bentler.mplus"}:
 the ML chi-square divided by the scaling factor, from the casewise scores of the model and of the saturated
 mean and covariance model). The other lavaan estimators are not offered. \code{"MLR"} is defined for single-level
-complete-data fits with linear equality constraints; \code{cluster}, \verb{level:} blocks, \code{missing = "fiml"}, \code{weights}, and inequality or nonlinear constraints are refused with classed
+complete-data fits with linear equality constraints; \code{cluster}, \verb{level:} blocks, \code{missing = "fiml"}, \code{weights},
+and inequality or nonlinear constraints are refused with classed
 errors (\verb{medfit_error_mlr_*}, each also of class \code{medfit_error_mlr}), and an unknown estimator with
 \code{medfit_error_estimator}. A product term that makes the model test invalid leaves the scaled statistic \code{NA} too.
 Appended last to preserve positional calls.}

@@ -313,6 +313,28 @@
   invisible()
 }
 
+# A `fixed_x` set that is a proper, non-empty subset of the exogenous observed variables is refused for MLM: the engine
+# fixes the moments of the chosen variables and counts them out of df, but the fourth-moment matrix keeps the moment of
+# a fixed variable with a free one (it drops only the moments where both variables are fixed), so the scaling factor
+# would be silently wrong. `fixed_x = TRUE`, `FALSE` and a vector naming every exogenous variable are unaffected; the
+# unset default resolves to a subset when the model writes a statement on an exogenous variable, and is refused then.
+# `tab` is the completed parameter table and `fixed_set` the resolved fixed variables (`attr(tab, "fixed_x")`).
+.sem_mlm_check_fixed_x <- function(tab, fixed_set, se_type) {
+  if (!identical(se_type, "mlm")) {
+    return(invisible())
+  }
+  free <- setdiff(.sem_roles(tab)$ov_x, fixed_set)
+  if (length(fixed_set) && length(free)) {
+    .sem_mlm_abort(paste0(
+      "estimator = \"MLM\" is not defined when `fixed_x` fixes only some of the exogenous observed variables (",
+      paste(fixed_set, collapse = ", "), " fixed, ", paste(free, collapse = ", "), " free): its scaled statistic ",
+      "would be wrong. Use `fixed_x = TRUE`, `fixed_x = FALSE` or a vector naming every exogenous variable, or ",
+      "`estimator = \"ML\"`"
+    ), "fixed_x")
+  }
+  invisible()
+}
+
 # The MLM record of a fitted SEMFit: the Satorra-Bentler scaled chi-square, its scaling factor and p-value, stored in
 # `@diagnostics$mlm` (read by `glance()`), plus `@diagnostics$estimator`. `model_fit` is the fit's model-based
 # counterpart (same data, settings and estimates, `se_type = "model"`, expected information) that supplies V_model =
