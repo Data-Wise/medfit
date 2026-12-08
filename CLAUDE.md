@@ -372,9 +372,9 @@ troubleshooting and two-level docs guards, which stay on CI; a gate of 70 s or m
 tests 775 s to 149 s (42 of 244 files local), CRAN-mode tests 53 s to 34 s, `gates (rest)` 1,132 s to 411 s. Plans and
 lists: `planning/PLAN-local-only-tier-2026-11-26.md`, `planning/PLAN-ci-speed-2026-11-27.md`.
 
-**Hosted smoke subset (decided 2026-11-27, #575).** Every hosted run and CRAN run executes only the 49 files that
+**Hosted smoke subset (decided 2026-11-27, #575).** Every hosted run and CRAN run executes only the 50 files that
 `tests/testthat.R` selects with its `smoke` regex (plus, since #623, `test-sem-mlfamily-guards.R` (refusals before any fit, plus one small MLM `anova()` fit for D9); the regex also selects the six ML-family test files, which skip at once as local-only) (classes, extraction, fitting, the optimizer core, bootstrap, effect
-SEs, and the structural guards): about 9 s on the maintainer's machine, down from 140 s. The full suite runs only
+SEs, and the structural guards): about 35 s in the 2026-12-08 D9 QA measurement on the maintainer's machine (9 s at the 2026-11-27 decision), down from 140 s. The full suite runs only
 locally (`scripts/check-local-full.sh`, whose receipt gates a release). `MEDFIT_TEST_FILTER=all` forces the full suite in
 any environment; any other value is used as a file regex; a run that is neither CI nor CRAN is unchanged. A new test file
 that guards structure (workflows, counts, API) belongs in the `smoke` regex; a heavy file needs no marker, because the
