@@ -1,0 +1,92 @@
+# PLAN: in-scope parity for the four Partial rows, starting with the ML-family estimators (2026-12-07)
+
+Status: **drafted, not started.** Nothing here is authorized beyond what section 1 records. Evidence labels: **measured**
+(ran it this session), **read** (read from a file or page), **inference** (my estimate, not run). Task state lives in this
+file, per `CLAUDE.md` ("Agent Harness"). Source for the table: `vignettes/articles/lavaan-comparison.qmd`.
+Predecessor: `PLAN-lavaan-parity-0.21.0-2026-11-24.md`, which holds no open implementation task and postponed fit indices.
+
+## 1. Decision (maintainer, 2026-12-07)
+
+"Full support" for a Partial row means: **everything lavaan offers for continuous-variable path models inside medfit's
+mediation scope.** Out of scope, whatever the row says: categorical and ordinal outcomes (backlog B3, WLSMV), multiple
+groups, three-level and random-slope two-level models, latent means (1.0). The first slice is the ML-family estimators
+(MLM, MLF, and MLMV if it passes section 3's check).
+
+Decisions (the maintainer's, 2026-12-07):
+- **D1: yes.** A row whose remaining gaps are all out of scope may read "Supported" with its scope stated in the cell
+  (for estimators: the ML family, with least-squares and categorical estimators out of scope).
+- **D2: probe lavaan first.** Whether the product row reports lavaan's restricted chi-square as an opt-in, flagged value
+  (section 4) is decided after a read-only probe shows what lavaan reports for `x:m` models. Not yet decided.
+
+## 2. The four rows
+
+| Row | Gap to lavaan (read: `R/fit-sem.R:433`, the table, the parity plan) | In-scope work | Size (inference) | Order |
+|---|---|---|---|---|
+| Estimators | ML and MLR only; `MLM`, `MLMV`, `MLF` and the rest are refused with `medfit_error_estimator` | MLM, MLF, then MLMV | S to M each | 1 |
+| Product terms | global chi-square, df, p are `NA` when a product factor is a regression target; supported class only | D2 decision; widen the supported class | S, then M | 2 |
+| Two-level | refuses latent variables, products, `weights`, FIML, nonlinear constraints, `fixed_x = TRUE`, `meanstructure = FALSE`, `information = "expected"` | lift the cheap refusals first (`fixed_x`, `meanstructure`, expected information), then latent variables, then products; weights last | M each | 3 |
+| Missing data | bounded random-X FIML only | broader FIML (latent, constraints, products, MLR with FIML, two-level) | L | 4, **unauthorized** |
+
+Weights on the two-level route have no oracle: lavaan 0.7-3 refuses two-level sampling weights (read: the parity plan, P3).
+FIML admission stays unauthorized (`CLAUDE.md`); this plan does not start it.
+
+## 3. Slice 1: ML-family estimators
+
+lavaan 0.7-3 settings (measured, `lavInspect(fit, "options")` on a small mediation model):
+
+| Estimator | `se` | `test` | information |
+|---|---|---|---|
+| `MLM` | `robust.sem` | `standard`, `satorra.bentler` | expected |
+| `MLMV` | `robust.sem` | `standard`, `scaled.shifted` | expected |
+| `MLF` | `standard` | `standard` | first.order |
+| `MLR` (shipped) | `robust.huber.white` | `standard`, `yuan.bentler.mplus` | observed |
+
+The header of `R/sem-mlr.R` already records that the Satorra-Bentler factor uses normal-theory fourth moments and "is a
+different number" from the Yuan-Bentler one, so MLM is a new statistic, not a flag on MLR.
+
+| Task | Content | Verification |
+|---|---|---|
+| M0 | Probe first: fit `MLM`, `MLMV`, `MLF` in lavaan on the five models of the `mlr` gate (over, chain, cov, equal, latent) with `fixed_x` TRUE and FALSE; record `est`, `se`, `chisq`, scaling factor (and shift for MLMV) | the probe is the oracle table; commit it before any R change |
+| M1 | `estimator = "MLF"`: ML estimates, first-order (outer-product) information for the SEs, standard chi-square | lavaan `estimator = "MLF"`, tolerance 1e-5 |
+| M2 | `estimator = "MLM"`: ML estimates, `robust.sem` SEs (expected information with the normal-theory fourth-moment correction), Satorra-Bentler scaled chi-square, `chisq_scaled` and `scaling_factor` in `glance()` | lavaan `estimator = "MLM"`, 1e-5 |
+| M3 | `estimator = "MLMV"` (scaled-and-shifted) only if M2's machinery gives the shift and the degrees of freedom without a new solver; otherwise record it as deferred with the reason | lavaan `estimator = "MLMV"`, 1e-5 |
+| M4 | Guards: each new estimator keeps the refusals MLR has where they apply (two-level, FIML, sampling weights, constraint shapes), as classed errors (`medfit_error_mlr_*` family or its successor), with a planted refusal test | planted defect: an unclassed refusal fails the listing test |
+| M5 | Docs and registry: `estimator` argument docs, `?"medfit-syntax"`, the lavaan comparison row, `test-api-freeze.R` pin appended (never reordered), NEWS, a `gates.csv` row (oracle and mutants) and a `structures.csv` row | `test-gate-coverage.R`, the docs tests |
+
+Normal data make MLM, MLR and ML scaled factors near 1, so the oracle data are skewed and heavy-tailed, as in the `mlr` gate.
+
+**Risk tier.** `R/sem-mlr.R` is in `tests/sim/risk-files.txt`, so each PR carries the seven-item admission checklist
+(oracle, reliability cell, planted defect, metamorphic invariance, fault injection, registration, OpenBLAS platform run).
+Planted defects to cover: the MLM factor swapped for the MLR factor; observed instead of expected information under MLM;
+the fixed-exogenous block not dropped from the saturated rows; MLF using the model information instead of the outer product.
+Metamorphic checks: rescaling a variable leaves the scaled statistic unchanged; the ML estimates are bit-identical to
+`estimator = "ML"` for all four estimators.
+
+**Stop rules.** M0's lavaan probe disagrees with a hand computation beyond 1e-8 (the oracle itself is wrong); any new
+estimator needs an unplanned risk-file edit outside `R/sem-mlr.R`, `R/fit-sem.R` and the SE paths; the oracle disagrees
+beyond 1e-5 after two implementer-QA loops; the full suite differs from `origin/dev` for a reason outside the task.
+
+## 4. Slice 2: the product-term global test (a decision, then small code)
+
+Fact (read, the parity plan's P2(b)): the augmented model treats the product as exogenous, which imposes zero covariance
+between the product and the mediator disturbance, and a correct mediation model can violate that. Scaling the statistic
+does not remove the false restriction, so the shipped behavior is `NA` plus a note. lavaan, which treats `x:m` as an
+observed exogenous column, most likely reports that same restricted statistic (**inference**: not probed here; M0-style
+probe first). If D2 says yes, `glance()` returns lavaan's number under an explicit flag and the note says what it tests;
+the default stays `NA`. Widening the supported class (the rules in `.sem_check_product_parsed()`) is a separate, later task
+per rule, each with an oracle against lavaan.
+
+## 5. Slices 3 and 4
+
+Two-level lifts: one task per refusal, in the order in section 2, each starting with a probe of the lavaan fit it matches
+(the existing route matches lavaan with `fixed.x = FALSE`, `information = "observed"`, `h1.information = "structured"`),
+and each editing the refusal test and its planted defect in the first commit. The route stays experimental until the
+maintainer changes the label. Missing data: no task until FIML admission is authorized.
+
+## 6. Order and first step
+
+1. D1 answered (yes); D2 waits for its probe.
+2. M0 (the lavaan probe), then M1, M2, M3 in that order, each a scoped commit; QA and gates between them as the
+   orchestrator pipeline requires. Implementation needs a feature worktree, created only on the maintainer's explicit
+   request (`no-unrequested-branch-switch`).
+3. Release grouping is not decided here; a release follows `ADR-docs-release-pipeline` and is the maintainer's.
