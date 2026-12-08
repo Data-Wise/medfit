@@ -55,3 +55,5 @@ test-sem-mlm.R                                # 4 s
 test-sem-mlmv.R                               # 4 s
 test-sem-mlf.R                                # 2 s
 test-sem-mlf-qa.R                             # 2 s
+test-sem-robust-difference.R                  # local
+test-sem-robust-difference-qa.R               # local
