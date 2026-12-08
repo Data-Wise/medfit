@@ -16,10 +16,11 @@
 #                 statements are reordered, and the variables are rescaled (x by 10, m1 by 0.1): the factor, the
 #                 shift and the scaled chi-square of MLM and MLMV, and the z statistics of the MLF standard errors
 #   size          a reliability cell: rejection rate of the scaled tests (MLM and MLMV) at alpha = 0.05 under a true
-#                 model with heavy tails and heteroskedastic errors (n = 2000, REPS = 1000, df = 2), limit 0.08 (the
-#                 nominal rate plus the Monte Carlo band plus the small-sample slack of a scaled test); and the
-#                 separation check: the plain ML test must reject at least 0.03 more often, so a scaling that does
-#                 nothing is not size-OK
+#                 model with heavy-tailed (a lognormal scale mixture of normals, excess kurtosis about 9) and
+#                 heteroskedastic errors (n = 2000, REPS = 1000, df = 2), limit 0.08 (the nominal rate plus the
+#                 Monte Carlo band plus the small-sample slack of a scaled test); and the separation check: the
+#                 plain ML test must reject at least 0.10 more often (it rejects about 0.23), so a scaling that
+#                 does nothing fails both rows on its own
 #   faults        injected misuse, per estimator, refused with the right classed error (an explicit `information`,
 #                 `se_type = "sandwich"`, weights, fiml, cluster, a nonlinear equality, an inequality, an estimate on a
 #                 bound; for MLM and MLMV also a partial `fixed_x` and a product of an endogenous variable): the number
@@ -30,7 +31,8 @@
 # df + 1), mlr_factor (the MLR factor in place of the Satorra-Bentler one), ab_swap (a and b swapped in a T + b),
 # shift_sign (the sign of the shift b), shift_omitted (b dropped), p_df (the p-value on df * a), trace_sq
 # (tr(U Gamma)^2 in place of tr((U Gamma)^2)), mlf_model_info (the model information in place of the outer
-# product), no_fixed_refusal (the partial fixed_x refusal removed).
+# product), no_fixed_refusal (the partial fixed_x refusal removed), no_scaling_mlm and no_scaling_mlmv (the scaled
+# statistic left at the plain chi-square: the size cell rejects these on its own, besides the oracle cells).
 # Run from the package root:  Rscript tests/sim/sem-mlfamily-gate.R
 # (REPS=1000 by default; the committed rows need 1000)
 suppressMessages(pkgload::load_all(quiet = TRUE))
@@ -83,6 +85,10 @@ if (mutant == "gamma_normal") {
        "info <- .sem_info_observed(theta, ram, smp)")
 } else if (mutant == "no_fixed_refusal") {
   swap(".sem_mlm_check_fixed_x", "length(fixed_set) &&", "FALSE &&")
+} else if (mutant == "no_scaling_mlm") {
+  swap(".sem_mlm_record", "mlm$chisq_scaled <- chisq/mlm$scaling_factor", "mlm$chisq_scaled <- chisq")
+} else if (mutant == "no_scaling_mlmv") {
+  swap(".sem_mlmv_record", "mlmv$chisq_scaled <- scale * chisq + shift", "mlmv$chisq_scaled <- chisq")
 } else if (nzchar(mutant)) {
   stop("unknown MUTANT: ", mutant)
 }
@@ -182,12 +188,15 @@ for (est in names(checks_of)) {
 }
 
 # ---- reliability cell: size of the scaled tests under heavy tails and heteroskedastic errors ----
+# errors: a normal times exp(0.8 z), z standard normal, over 1.4 (a lognormal scale mixture: unit variance, excess
+# kurtosis about 9); the outcome error also has sd proportional to sqrt(1 + m1^2) (strong heteroskedasticity)
 gen <- function(n, seed) {
   set.seed(seed)
+  e <- function() stats::rnorm(n) * exp(0.8 * stats::rnorm(n)) / 1.4
   x <- stats::rt(n, 5)
-  m1 <- 0.5 * x + stats::rt(n, 5)
-  m2 <- 0.3 * x + stats::rt(n, 5)
-  y <- 0.4 * m1 + 0.3 * m2 + stats::rt(n, 5) * sqrt(1 + 0.5 * m1^2) / 1.5
+  m1 <- 0.5 * x + e()
+  m2 <- 0.3 * x + e()
+  y <- 0.4 * m1 + 0.3 * m2 + e() * sqrt(1 + m1^2) / 1.5
   data.frame(x = x, m1 = m1, m2 = m2, y = y)
 }
 p <- parallel::mclapply(seq_len(reps), function(s) {
@@ -211,8 +220,8 @@ rej <- colMeans(p < 0.05)
 enough <- nrow(p) >= 0.98 * reps
 add("size:heavy-tail:mlm", "reject", if (enough) rej[[2L]] else NA_real_)
 add("size:heavy-tail:mlmv", "reject", if (enough) rej[[3L]] else NA_real_)
-add("size:heavy-tail:mlm", "separation", if (enough) max(0, 0.03 - (rej[[1L]] - rej[[2L]])) else NA_real_)
-add("size:heavy-tail:mlmv", "separation", if (enough) max(0, 0.03 - (rej[[1L]] - rej[[3L]])) else NA_real_)
+add("size:heavy-tail:mlm", "separation", if (enough) max(0, 0.1 - (rej[[1L]] - rej[[2L]])) else NA_real_)
+add("size:heavy-tail:mlmv", "separation", if (enough) max(0, 0.1 - (rej[[1L]] - rej[[3L]])) else NA_real_)
 
 # ---- fault injection: misuse refused with the right classed error; ML neutrality ----
 caught <- function(expr, cls) inherits(tryCatch(expr, error = function(e) e), cls)

@@ -139,7 +139,7 @@
 "meta:mlmv:columns","invariance",3.5527136788005e-15,1e-06,TRUE
 "meta:mlmv:rescale","invariance",4.00161724151766e-14,1e-06,TRUE
 "size:heavy-tail:mlm","reject",0.055,0.08,TRUE
-"size:heavy-tail:mlmv","reject",0.046,0.08,TRUE
+"size:heavy-tail:mlmv","reject",0.043,0.08,TRUE
 "size:heavy-tail:mlm","separation",0,0,TRUE
 "size:heavy-tail:mlmv","separation",0,0,TRUE
 "faults:mlf","refused",0,0,TRUE
