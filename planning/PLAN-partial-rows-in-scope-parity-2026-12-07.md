@@ -42,15 +42,19 @@ lavaan 0.7-3 settings (measured, `lavInspect(fit, "options")` on a small mediati
 | `MLF` | `standard` | `standard` | first.order |
 | `MLR` (shipped) | `robust.huber.white` | `standard`, `yuan.bentler.mplus` | observed |
 
-The header of `R/sem-mlr.R` already records that the Satorra-Bentler factor uses normal-theory fourth moments and "is a
-different number" from the Yuan-Bentler one, so MLM is a new statistic, not a flag on MLR.
+The header of `R/sem-mlr.R` already records that the Satorra-Bentler factor "is a different number" from the Yuan-Bentler
+one, so MLM is a new statistic, not a flag on MLR. **Correction from M0 (measured, hand computation, gaps at most 5e-14):**
+the header's phrase "normal-theory fourth moments" is wrong. The factor is `tr(U Gamma) / df` with the normal-theory weight
+`W` and the **sample** fourth-moment matrix `Gamma` (a normal-theory `Gamma` gives exactly 1); with `fixed.x = TRUE` lavaan
+changes `Gamma` itself (fixed-regressor form), so dropping rows is not enough (off by 0.08 to 0.36 in the trace). The header
+is fixed in M2 or M5.
 
 | Task | Content | Verification |
 |---|---|---|
-| M0 | Probe first: fit `MLM`, `MLMV`, `MLF` in lavaan on the five models of the `mlr` gate (over, chain, cov, equal, latent) with `fixed_x` TRUE and FALSE; record `est`, `se`, `chisq`, scaling factor (and shift for MLMV) | the probe is the oracle table; commit it before any R change |
+| M0 | **Done 2026-12-07** (`24955107`, `planning/studies/ml-family-probe/`; 221 checks, 0 failed). Probe first: fit `MLM`, `MLMV`, `MLF` in lavaan on the five models of the `mlr` gate (over, chain, cov, equal, latent) with `fixed_x` TRUE and FALSE; record `est`, `se`, `chisq`, scaling factor (and shift for MLMV) | the probe is the oracle table; commit it before any R change |
 | M1 | `estimator = "MLF"`: ML estimates, first-order (outer-product) information for the SEs, standard chi-square | lavaan `estimator = "MLF"`, tolerance 1e-5 |
-| M2 | `estimator = "MLM"`: ML estimates, `robust.sem` SEs (expected information with the normal-theory fourth-moment correction), Satorra-Bentler scaled chi-square, `chisq_scaled` and `scaling_factor` in `glance()` | lavaan `estimator = "MLM"`, 1e-5 |
-| M3 | `estimator = "MLMV"` (scaled-and-shifted) only if M2's machinery gives the shift and the degrees of freedom without a new solver; otherwise record it as deferred with the reason | lavaan `estimator = "MLMV"`, 1e-5 |
+| M2 | `estimator = "MLM"`: ML estimates, `robust.sem` SEs (expected-information bread, `D' W Gamma W D` meat with the sample `Gamma`), Satorra-Bentler scaled chi-square, `chisq_scaled` and `scaling_factor` in `glance()` | lavaan `estimator = "MLM"`, 1e-5 |
+| M3 | `estimator = "MLMV"` (scaled-and-shifted), `a = sqrt(df / tr((U Gamma)^2))`, `b = df - a tr(U Gamma)`, statistic `a T + b`: **M0 verdict, no new solver**, only the eigenvalues of M2's `U Gamma`; proceed after M2 | lavaan `estimator = "MLMV"`, 1e-5 |
 | M4 | Guards: each new estimator keeps the refusals MLR has where they apply (two-level, FIML, sampling weights, constraint shapes), as classed errors (`medfit_error_mlr_*` family or its successor), with a planted refusal test | planted defect: an unclassed refusal fails the listing test |
 | M5 | Docs and registry: `estimator` argument docs, `?"medfit-syntax"`, the lavaan comparison row, `test-api-freeze.R` pin appended (never reordered), NEWS, a `gates.csv` row (oracle and mutants) and a `structures.csv` row | `test-gate-coverage.R`, the docs tests |
 
