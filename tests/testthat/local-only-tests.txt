@@ -51,6 +51,7 @@ test-sem-d4-covariance.R                      # 3 s
 # 21 s to every hosted run; hosted coverage is test-sem-mlfamily-guards.R (fit-free refusals, under 1 s).
 test-sem-mlm-qa.R                             # 6 s
 test-sem-mlmv-qa.R                            # 5 s
+test-sem-mlmvs-qa.R                           # 4 s
 test-sem-mlm.R                                # 4 s
 test-sem-mlmv.R                               # 4 s
 test-sem-mlmvs.R                              # 8 s
