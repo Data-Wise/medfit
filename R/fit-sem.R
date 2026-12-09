@@ -140,7 +140,8 @@
 #'     `p_value_scaled` and `shift_parameter`. The statistic is \eqn{aT + b}{a T + b} on the unchanged `df`, with
 #'     \eqn{a = \sqrt{df / tr((U\Gamma)^2)}}{a = sqrt(df / tr((U Gamma)^2))} and
 #'     \eqn{b = df - a\, tr(U\Gamma)}{b = df - a tr(U Gamma)}; `scaling_factor` is `1 / a` and `shift_parameter` is
-#'     `b`, as lavaan reports them. With one degree of freedom it equals the `"MLM"` statistic (`b = 0`).
+#'     `b`, as lavaan reports them. With one degree of freedom and a defined test (see below) it equals the `"MLM"`
+#'     statistic (`b = 0`).
 #'   * `"MLMVS"`: lavaan's `estimator = "MLMVS"` (`se = "robust.sem"`, `test = "mean.var.adjusted"`, expected
 #'     information), the mean-and-variance adjusted test with Satterthwaite degrees of freedom. The standard errors
 #'     are those of `"MLM"`; `glance()` adds `chisq_scaled`, `scaling_factor`, `p_value_scaled` and `df_scaled`. With
@@ -148,7 +149,17 @@
 #'     degrees of freedom are \eqn{df^* = t_1^2 / t_2}{df* = t1^2 / t2} (fractional, `df_scaled`), the factor is
 #'     \eqn{t_1 / df^*}{t1 / df*} and the statistic is the ML chi-square divided by it, referred to a chi-square with
 #'     \eqn{df^*}{df*} degrees of freedom (`p_value_scaled`); `df` stays the integer degrees of freedom. With one
-#'     degree of freedom it equals the `"MLM"` and `"MLMV"` statistic (`df_scaled = 1`).
+#'     degree of freedom and a defined test (see below) it equals the `"MLM"` and `"MLMV"` statistic
+#'     (`df_scaled = 1`).
+#'
+#'   The scaled statistic of `"MLM"`, `"MLMV"` and `"MLMVS"` is not defined when the fourth-moment variance of the
+#'   restricted moments is numerically zero, as when the only restriction is on the variance of a balanced binary
+#'   predictor: \eqn{tr(U\Gamma)}{tr(U Gamma)} is then at most `1e-10` times \eqn{tr(W\Gamma)}{tr(W Gamma)}, the
+#'   trace of the unprojected product (roundoff leaves about `1e-16` of it; a genuine small variance, at least about
+#'   `1e-5`). `chisq_scaled`, `scaling_factor` and `p_value_scaled` (and `df_scaled` for `"MLMVS"`,
+#'   `shift_parameter` for `"MLMV"`) are then `NA`, as in lavaan, with one classed warning
+#'   `medfit_warning_mlfamily_degenerate` (parent class `medfit_warning_mlfamily`) per fit; the plain `chisq`, `df`
+#'   and `p_value`, the estimates and the standard errors are unchanged.
 #'
 #'   Each of `"MLF"`, `"MLM"`, `"MLMV"` and `"MLMVS"` is single level, complete data, no `weights`, linear equality
 #'   constraints only, no estimate on a bound, and takes no explicit `information` and no `se_type = "sandwich"`
@@ -161,13 +172,14 @@
 #'   `medfit_error_mlmv_product`, `medfit_error_mlmvs_product`: their expected-information standard errors are wrong
 #'   there; use `"MLR"`) and a `fixed_x` that fixes only some of the exogenous variables (`medfit_error_mlm_fixed_x`,
 #'   `medfit_error_mlmv_fixed_x`, `medfit_error_mlmvs_fixed_x`: use `TRUE`, `FALSE`, a vector naming every exogenous
-#'   variable, or `"ML"`; when the model writes a `~1` or `~~` statement on an exogenous variable, the unset default
-#'   leaves it free and refuses too, and `TRUE` and a full vector fail on the statement, so use `FALSE`, `"ML"` or
-#'   `"MLR"`). `"MLF"` warns for a `:` product and recommends `"MLR"`. Any other estimator (`"GLS"`, `"ULS"`,
-#'   `"WLS"`, `"DWLS"`, `"WLSMV"`, ...) stops with `medfit_error_estimator`. A product term that makes the model test
-#'   invalid leaves the scaled statistic `NA` too. `"MLM"`, `"MLMV"` and `"MLMVS"` build the sample fourth-moment
-#'   matrix of the `p + p(p + 1) / 2` moments of `p` observed variables, so their time and memory grow with the
-#'   square of that count. Appended last to preserve positional calls.
+#'   variable, or `"ML"`; when the model writes a `~1` or `~~` statement on some, but not all, of the exogenous
+#'   variables, the unset default leaves those free and fixes the rest, so it refuses too (a statement on the only
+#'   exogenous variable, or on every one, leaves none fixed and runs), and `TRUE` and a full vector fail on the
+#'   statement, so use `FALSE`, `"ML"` or `"MLR"`). `"MLF"` warns for a `:` product and recommends `"MLR"`. Any other
+#'   estimator (`"GLS"`, `"ULS"`, `"WLS"`, `"DWLS"`, `"WLSMV"`, ...) stops with `medfit_error_estimator`. A product
+#'   term that makes the model test invalid leaves the scaled statistic `NA` too. `"MLM"`, `"MLMV"` and `"MLMVS"`
+#'   build the sample fourth-moment matrix of the `p + p(p + 1) / 2` moments of `p` observed variables, so their time
+#'   and memory grow with the square of that count. Appended last to preserve positional calls.
 #' @param sampling_weights `r lifecycle::badge("deprecated")` Renamed `weights`, the name
 #'   [fit_mediation()] uses; the old name still works with a warning.
 #'

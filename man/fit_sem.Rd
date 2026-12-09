@@ -163,7 +163,8 @@ information). The standard errors are those of \code{"MLM"}; \code{glance()} add
 \code{p_value_scaled} and \code{shift_parameter}. The statistic is \eqn{aT + b}{a T + b} on the unchanged \code{df}, with
 \eqn{a = \sqrt{df / tr((U\Gamma)^2)}}{a = sqrt(df / tr((U Gamma)^2))} and
 \eqn{b = df - a\, tr(U\Gamma)}{b = df - a tr(U Gamma)}; \code{scaling_factor} is \code{1 / a} and \code{shift_parameter} is
-\code{b}, as lavaan reports them. With one degree of freedom it equals the \code{"MLM"} statistic (\code{b = 0}).
+\code{b}, as lavaan reports them. With one degree of freedom and a defined test (see below) it equals the \code{"MLM"}
+statistic (\code{b = 0}).
 \item \code{"MLMVS"}: lavaan's \code{estimator = "MLMVS"} (\code{se = "robust.sem"}, \code{test = "mean.var.adjusted"}, expected
 information), the mean-and-variance adjusted test with Satterthwaite degrees of freedom. The standard errors
 are those of \code{"MLM"}; \code{glance()} adds \code{chisq_scaled}, \code{scaling_factor}, \code{p_value_scaled} and \code{df_scaled}. With
@@ -171,8 +172,18 @@ are those of \code{"MLM"}; \code{glance()} adds \code{chisq_scaled}, \code{scali
 degrees of freedom are \eqn{df^* = t_1^2 / t_2}{df* = t1^2 / t2} (fractional, \code{df_scaled}), the factor is
 \eqn{t_1 / df^*}{t1 / df*} and the statistic is the ML chi-square divided by it, referred to a chi-square with
 \eqn{df^*}{df*} degrees of freedom (\code{p_value_scaled}); \code{df} stays the integer degrees of freedom. With one
-degree of freedom it equals the \code{"MLM"} and \code{"MLMV"} statistic (\code{df_scaled = 1}).
+degree of freedom and a defined test (see below) it equals the \code{"MLM"} and \code{"MLMV"} statistic
+(\code{df_scaled = 1}).
 }
+
+The scaled statistic of \code{"MLM"}, \code{"MLMV"} and \code{"MLMVS"} is not defined when the fourth-moment variance of the
+restricted moments is numerically zero, as when the only restriction is on the variance of a balanced binary
+predictor: \eqn{tr(U\Gamma)}{tr(U Gamma)} is then at most \code{1e-10} times \eqn{tr(W\Gamma)}{tr(W Gamma)}, the
+trace of the unprojected product (roundoff leaves about \code{1e-16} of it; a genuine small variance, at least about
+\code{1e-5}). \code{chisq_scaled}, \code{scaling_factor} and \code{p_value_scaled} (and \code{df_scaled} for \code{"MLMVS"},
+\code{shift_parameter} for \code{"MLMV"}) are then \code{NA}, as in lavaan, with one classed warning
+\code{medfit_warning_mlfamily_degenerate} (parent class \code{medfit_warning_mlfamily}) per fit; the plain \code{chisq}, \code{df}
+and \code{p_value}, the estimates and the standard errors are unchanged.
 
 Each of \code{"MLF"}, \code{"MLM"}, \code{"MLMV"} and \code{"MLMVS"} is single level, complete data, no \code{weights}, linear equality
 constraints only, no estimate on a bound, and takes no explicit \code{information} and no \code{se_type = "sandwich"}
@@ -185,13 +196,14 @@ limits and accepts \code{information}. A refusal is a classed error of the famil
 \code{medfit_error_mlmv_product}, \code{medfit_error_mlmvs_product}: their expected-information standard errors are wrong
 there; use \code{"MLR"}) and a \code{fixed_x} that fixes only some of the exogenous variables (\code{medfit_error_mlm_fixed_x},
 \code{medfit_error_mlmv_fixed_x}, \code{medfit_error_mlmvs_fixed_x}: use \code{TRUE}, \code{FALSE}, a vector naming every exogenous
-variable, or \code{"ML"}; when the model writes a \code{~1} or \verb{~~} statement on an exogenous variable, the unset default
-leaves it free and refuses too, and \code{TRUE} and a full vector fail on the statement, so use \code{FALSE}, \code{"ML"} or
-\code{"MLR"}). \code{"MLF"} warns for a \code{:} product and recommends \code{"MLR"}. Any other estimator (\code{"GLS"}, \code{"ULS"},
-\code{"WLS"}, \code{"DWLS"}, \code{"WLSMV"}, ...) stops with \code{medfit_error_estimator}. A product term that makes the model test
-invalid leaves the scaled statistic \code{NA} too. \code{"MLM"}, \code{"MLMV"} and \code{"MLMVS"} build the sample fourth-moment
-matrix of the \code{p + p(p + 1) / 2} moments of \code{p} observed variables, so their time and memory grow with the
-square of that count. Appended last to preserve positional calls.}
+variable, or \code{"ML"}; when the model writes a \code{~1} or \verb{~~} statement on some, but not all, of the exogenous
+variables, the unset default leaves those free and fixes the rest, so it refuses too (a statement on the only
+exogenous variable, or on every one, leaves none fixed and runs), and \code{TRUE} and a full vector fail on the
+statement, so use \code{FALSE}, \code{"ML"} or \code{"MLR"}). \code{"MLF"} warns for a \code{:} product and recommends \code{"MLR"}. Any other
+estimator (\code{"GLS"}, \code{"ULS"}, \code{"WLS"}, \code{"DWLS"}, \code{"WLSMV"}, ...) stops with \code{medfit_error_estimator}. A product
+term that makes the model test invalid leaves the scaled statistic \code{NA} too. \code{"MLM"}, \code{"MLMV"} and \code{"MLMVS"}
+build the sample fourth-moment matrix of the \code{p + p(p + 1) / 2} moments of \code{p} observed variables, so their time
+and memory grow with the square of that count. Appended last to preserve positional calls.}
 }
 \value{
 A \link{SEMFit} object. With a product term whose factor is a regression target (\code{x:m} with

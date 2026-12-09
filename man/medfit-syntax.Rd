@@ -312,9 +312,10 @@ its estimator (\code{medfit_error_mlr}, \code{medfit_error_mlf}, \code{medfit_er
 }
 
 
-\code{"MLF"} fits a \code{:} product with a warning that recommends \code{"MLR"}. When the model writes \code{x ~ 1} or \code{x ~~ z} on an
-exogenous variable, the unset \code{fixed_x} leaves it free and \code{"MLM"}, \code{"MLMV"} and \code{"MLMVS"} refuse;
-\code{fixed_x = TRUE} and a vector naming every exogenous variable fail on the statement, so use \code{fixed_x = FALSE},
+\code{"MLF"} fits a \code{:} product with a warning that recommends \code{"MLR"}. When the model writes \code{x ~ 1} or \code{x ~~ z} on some,
+but not all, of the exogenous variables, the unset \code{fixed_x} leaves those free and fixes the rest, and \code{"MLM"},
+\code{"MLMV"} and \code{"MLMVS"} refuse (a statement on the only exogenous variable, or on every one, leaves none fixed and
+runs); \code{fixed_x = TRUE} and a vector naming every exogenous variable fail on the statement, so use \code{fixed_x = FALSE},
 \code{"ML"} or \code{"MLR"}.
 }
 

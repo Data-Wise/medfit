@@ -297,9 +297,10 @@
 #' | `medfit_error_mlm_product`, `medfit_error_mlmv_product` | a `:` product with an endogenous factor (use `"MLR"`) |
 #' | `medfit_error_mlmvs_product` | the same, for `"MLMVS"` |
 #'
-#' `"MLF"` fits a `:` product with a warning that recommends `"MLR"`. When the model writes `x ~ 1` or `x ~~ z` on an
-#' exogenous variable, the unset `fixed_x` leaves it free and `"MLM"`, `"MLMV"` and `"MLMVS"` refuse;
-#' `fixed_x = TRUE` and a vector naming every exogenous variable fail on the statement, so use `fixed_x = FALSE`,
+#' `"MLF"` fits a `:` product with a warning that recommends `"MLR"`. When the model writes `x ~ 1` or `x ~~ z` on some,
+#' but not all, of the exogenous variables, the unset `fixed_x` leaves those free and fixes the rest, and `"MLM"`,
+#' `"MLMV"` and `"MLMVS"` refuse (a statement on the only exogenous variable, or on every one, leaves none fixed and
+#' runs); `fixed_x = TRUE` and a vector naming every exogenous variable fail on the statement, so use `fixed_x = FALSE`,
 #' `"ML"` or `"MLR"`.
 #'
 #' @section Defaults changed in 0.15.0:
