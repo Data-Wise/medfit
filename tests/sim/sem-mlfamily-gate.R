@@ -240,7 +240,7 @@ p <- parallel::mclapply(seq_len(reps), function(s) {
   mlmv <- one("MLMV")
   mlmvs <- one("MLMVS")
   c(mlm[1L], mlm[2L], mlmv[2L], mlmvs[2L])
-}, mc.cores = max(1L, min(12L, parallel::detectCores() - 1L)))
+}, mc.cores = max(1L, min(12L, parallel::detectCores() - 1L), na.rm = TRUE))
 p <- do.call(rbind, p)
 p <- p[stats::complete.cases(p), , drop = FALSE]
 rej <- colMeans(p < 0.05)
