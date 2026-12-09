@@ -65,7 +65,8 @@ goes to the user.
 Refuse a PASS report whose `Source:` is stale, with the check under "Source revision" (Data passing): do not push;
 name the earliest refused stage, run it and every later stage again (Phase 0 step 4), then re-enter Phase 5.
 Pushing follows the user's standing authorization of 2026-11-22: after final gates, a passing `Source:` check and a clean
-leak scan, push the feature branch this orchestrator created and open the PR to `dev`; watch CI; ask before merging.
+leak scan, push the feature branch this orchestrator created and open the PR to `dev`; watch CI; after an adversarial
+review and green checks, merge it (step 3, the user's standing authorization of 2026-12-09).
 A follow-up or CI-fix request never implies authorization to push or open a PR for a branch this orchestrator did not
 create (a branch or PR the user or another session owns) or for work outside this repo; ask each time. The other
 runtime keeps its own gate: Codex routes each push through the app approval prompt, so the `.agents/` copy of this skill
@@ -83,13 +84,22 @@ file the reports cite; otherwise commit or investigate first.
    worktree whose `_agents_workspace/<task>/` holds this run's reports; any other branch (a user's, another session's,
    or one with no such reports): ask first, and push only on approval.
    Creating the worktree or branch is not covered here; Phase 1 still needs the user's explicit task request.
-3. Watch CI through the app's PR status (`gh pr checks <n>`), then ask the user before merging, even when every check
-   is green; merging is the user's call.
+3. Watch CI through the app's PR status (`gh pr checks <n>`), run an adversarial review of the PR (an independent
+   reviewer that gets the diff, not your verdict; fix its findings and rerun the stages they stale, per "Source
+   revision"), then merge under the user's standing authorization of 2026-12-09: `gh pr merge <n> --squash` for the PR
+   this orchestrator opened to `dev` (never `--admin`, never `--delete-branch` on `dev`), and only when all hold:
+   every hosted check is green, verified directly with `gh pr checks` (pending, failing or never run: wait and
+   re-check, do not merge); the PR is mergeable (not behind, no conflicts); every required report still passes the
+   "Source revision" check against the tip; the leak scan of the final diff is clean; the review's findings are fixed.
+   Anything else stops and goes to the user. Not covered: a PR to `main` or a release PR, a PR this orchestrator did
+   not open, and any merge that needs `--admin`; ask each time. Announce the outcome after the merge (MERGED, or
+   MERGE-BLOCKED, CI-RED, LEAK-BLOCKED with the reason); never merge silently.
 4. Tick the task in the plan file only when the plan lives on the same branch or after the PR merges; otherwise note
    it in the report.
 5. GitHub Issues: if the task or the PR names an issue, link it in the PR body (`Refs #<n>`); otherwise do not touch
    issues. The plan file stays the single owner of task state.
-6. Report to the user: PR link, evidence counts, planted defects, what is not done. Merging is the user's call.
+6. Report to the user: PR link, evidence counts, planted defects, the review's findings and fixes, the merge outcome,
+   what is not done.
 
 ## Data passing
 Files, not messages: `_agents_workspace/<task>/{implementer,qa,gates,docs}.md` in the worktree. Each agent reads the
@@ -136,7 +146,7 @@ Agents refer to tools by role; the registry is `references/tools.md`.
 
 ## Test scenarios
 - "Start T4b" → triage in-domain → worktree → implement → QA → gates → docs → final gates → leak scan → push → PR →
-  watch CI → ask before merge.
+  watch CI → adversarial review → merge when every check is green (a `main` PR or a release: ask).
 - "Lint failed on #317" → follow-up → gates only, in the existing worktree; when the fix changed code or `tests/`, QA
   reruns, then docs when applicable and final gates → leak scan → push when the orchestrator created the branch, else
   ask first.
