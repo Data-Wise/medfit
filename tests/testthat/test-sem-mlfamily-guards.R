@@ -156,3 +156,101 @@ test_that("MLMVS equals lavaan 0.7-3's scaled statistic, factor, scaled df and p
   )
   expect_identical(n_warn, 1L)
 })
+
+# The numerically degenerate scaled statistic (finding 1 of the Codex review of PR #625). `y ~ x` with `x ~~ 0.3*x`
+# restricts the variance of a balanced binary predictor, whose centered squared deviations are constant, so the
+# fourth-moment variance of the restricted moment is zero and tr(U Gamma) is roundoff (about 1e-16 against a scale of
+# 4 to 6, never 0 exactly). Dividing by it gave scaled statistics of 1e15 with either sign, a p-value of 0 or 1, and a
+# scaled df of 0.33 to 2.2 at df = 1. lavaan 0.7-3 reports NA. The guard (.sem_mlfamily_degenerate()) calls the scaling
+# degenerate when tr(U Gamma) is at most 1e-10 times tr(W Gamma): the three seeds below sit at 1e-16 of it (six orders
+# under the line), an ordinary fit at 0.05 or more and a near-balanced fit at 2e-5 (five and nine orders over it).
+mf_degenerate <- function(est, seed, n0 = 100L) {
+  set.seed(seed)
+  d <- data.frame(x = c(rep(0, n0), rep(1, 200L - n0)))
+  d$y <- 0.4 * d$x + stats::rt(200, 5)
+  n <- 0L
+  msg <- NULL
+  fit <- withCallingHandlers(
+    fit_sem("y ~ x\nx ~~ 0.3*x", d, estimator = est, fixed_x = FALSE, n_starts = 1),
+    warning = function(cnd) {
+      if (inherits(cnd, "medfit_warning_mlfamily_degenerate")) {
+        n <<- n + 1L
+        msg <<- cnd
+        invokeRestart("muffleWarning")
+      }
+    }
+  )
+  list(fit = fit, n = n, cnd = msg, g = generics::glance(fit))
+}
+
+test_that("a degenerate fourth-moment projection gives NA scaled fields and one classed warning (MLM, MLMV, MLMVS)", {
+  for (est in c("MLM", "MLMV", "MLMVS")) {
+    for (seed in c(8, 1, 2)) {
+      info <- paste(est, "seed", seed)
+      r <- mf_degenerate(est, seed)
+      expect_identical(r$n, 1L, info = info)
+      expect_s3_class(r$cnd, "medfit_warning_mlfamily")
+      msg <- if (is.null(r$cnd)) "" else conditionMessage(r$cnd)
+      expect_match(msg, paste0("estimator = \"", est, "\""), fixed = TRUE, info = info)
+      g <- r$g
+      expect_equal(g$df, 1, info = info)
+      expect_true(is.finite(g$chisq) && g$chisq > 0 && g$chisq < 20, info = info)
+      expect_true(is.na(g$chisq_scaled), info = info)
+      expect_true(is.na(g$scaling_factor), info = info)
+      expect_true(is.na(g$p_value_scaled), info = info)
+      if (est == "MLMV") expect_true(is.na(g$shift_parameter), info = info)
+      if (est == "MLMVS") expect_true(is.na(g$df_scaled), info = info)
+      # the plain test, the estimates and the standard errors are untouched
+      ml <- fit_sem("y ~ x\nx ~~ 0.3*x", r$fit@data, estimator = "ML", fixed_x = FALSE, n_starts = 1)
+      expect_equal(g$chisq, generics::glance(ml)$chisq, tolerance = 1e-8, info = info)
+      expect_equal(unname(coef(r$fit)), unname(coef(ml)), tolerance = 1e-6, info = info)
+      expect_true(all(is.finite(sqrt(diag(vcov(r$fit))))), info = info)
+    }
+  }
+})
+
+test_that("a near-balanced binary predictor with a small but real trace keeps its scaled statistic (no warning)", {
+  # 99 / 101: tr(U Gamma) is 1.4e-4 (2e-5 of tr(W Gamma)), roundoff is 1e-16, so the statistic is large and valid
+  stat <- numeric()
+  for (est in c("MLM", "MLMV", "MLMVS")) {
+    r <- mf_degenerate(est, 1, n0 = 99L)
+    expect_identical(r$n, 0L, info = est)
+    g <- r$g
+    expect_true(is.finite(g$chisq_scaled) && g$chisq_scaled > 1e3, info = est)
+    expect_true(is.finite(g$scaling_factor) && g$scaling_factor > 0 && g$scaling_factor < 0.01, info = est)
+    expect_true(g$p_value_scaled >= 0 && g$p_value_scaled <= 1, info = est)
+    if (est == "MLMVS") expect_equal(g$df_scaled, 1, tolerance = 1e-8)
+    stat[[est]] <- g$chisq_scaled
+  }
+  # at df = 1 the three scaled statistics coincide
+  expect_equal(stat[["MLMV"]], stat[["MLM"]], tolerance = 1e-6)
+  expect_equal(stat[["MLMVS"]], stat[["MLM"]], tolerance = 1e-6)
+})
+
+test_that("an ordinary fit is not flagged: the guard's ratio sits orders of magnitude above its tolerance", {
+  g <- generics::glance(fit_sem(mf_model, mf_data[1:150, ], estimator = "MLMVS"))
+  expect_false(is.na(g$chisq_scaled))
+  expect_false(is.na(g$df_scaled))
+  expect_silent(fit_sem(mf_model, mf_data[1:150, ], estimator = "MLM"))
+})
+
+# The hosted `mbco_sem()` caveat for the newest estimator (the hosted D9 test above covers `anova()`; the full matrix is
+# in test-sem-robust-difference.R, local).
+test_that("mbco_sem() on an MLMVS fit raises medfit_warning_robust_difference exactly once", {
+  f <- fit_sem("mediator1 ~ a*treatment\noutcome ~ b*mediator1 + treatment", mf_data[1:150, ], estimator = "MLMVS")
+  n <- 0L
+  msg <- NULL
+  withCallingHandlers(
+    mbco_sem(f, a = "a", b = "b"),
+    warning = function(cnd) {
+      if (inherits(cnd, "medfit_warning_robust_difference")) {
+        n <<- n + 1L
+        msg <<- conditionMessage(cnd)
+        invokeRestart("muffleWarning")
+      }
+    }
+  )
+  expect_identical(n, 1L)
+  expect_match(msg, "estimator = \"MLMVS\"", fixed = TRUE)
+  expect_match(msg, "mbco_sem()", fixed = TRUE)
+})

@@ -350,7 +350,9 @@ test_that("planted defects inside the engine fail the lavaan oracle", {
       do.call(testthat::local_mocked_bindings, stats::setNames(list(fn), name))
       out <<- gap(cell)
     })
-    out
+    # a defect that makes the scaling numerically impossible turns the statistic into NA (the degenerate guard,
+    # `.sem_mlfamily_degenerate()`): the gap to lavaan is then undefined, which is a caught defect
+    if (is.na(out)) Inf else out
   }
   rec <- ".sem_mlmv_record"
   stat_old <- "mlmv$chisq_scaled <- scale * chisq + shift"
@@ -381,5 +383,6 @@ test_that("planted defects inside the engine fail the lavaan oracle", {
   fn <- sem_mutate(medfit:::.sem_mlm_check_fixed_x, "if (!se_type %in% c(\"mlm\", \"mlmv\", \"mlmvs\")) {",
                    "if (!identical(se_type, \"mlm\")) {")
   testthat::local_mocked_bindings(.sem_mlm_check_fixed_x = fn)
-  expect_s3_class(subset_fit(), "medfit::SEMFit")
+  # the wrong scaling this lets through may be flagged degenerate (a classed warning); the fit still returns
+  expect_s3_class(suppressWarnings(subset_fit(), classes = "medfit_warning_mlfamily_degenerate"), "medfit::SEMFit")
 })

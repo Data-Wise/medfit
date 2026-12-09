@@ -509,7 +509,9 @@ test_that("planted defect: the fixed-set refusal removed lets a partial fixed_x 
   d <- mv_data()
   bad <- sem_mutate(medfit:::.sem_mlm_check_fixed_x, "length(fixed_set) &&", "FALSE &&")
   testthat::local_mocked_bindings(.sem_mlm_check_fixed_x = bad)
-  res <- tryCatch(fit_sem("m1 ~ x + z\ny ~ m1 + x", d, estimator = "MLMV", fixed_x = "x"), error = identity)
+  # the wrong scaling this lets through may be flagged degenerate (a classed warning); the fit still returns
+  res <- tryCatch(suppressWarnings(fit_sem("m1 ~ x + z\ny ~ m1 + x", d, estimator = "MLMV", fixed_x = "x"),
+                                   classes = "medfit_warning_mlfamily_degenerate"), error = identity)
   expect_false(inherits(res, "medfit_error_mlmv_fixed_x"))
 })
 

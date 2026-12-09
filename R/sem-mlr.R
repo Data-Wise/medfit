@@ -317,8 +317,9 @@
 # MLMVS: the engine fixes the moments of the chosen variables and counts them out of df, but the fourth-moment matrix
 # keeps the moment of a fixed variable with a free one (it drops only the moments where both variables are fixed), so
 # the scaling factor would be silently wrong. `fixed_x = TRUE`, `FALSE` and a vector naming every exogenous variable
-# are unaffected; the unset default resolves to a subset when the model writes a statement on an exogenous variable:
-# refused then.
+# are unaffected; the unset default resolves to a subset when the model writes a statement on some, but not all, of
+# the exogenous variables (it leaves those free and fixes the rest): refused then. A statement on the only exogenous
+# variable or on every one leaves none fixed, so it runs.
 # `tab` is the completed parameter table and `fixed_set` the resolved fixed variables (`attr(tab, "fixed_x")`).
 .sem_mlm_check_fixed_x <- function(tab, fixed_set, se_type) {
   if (!se_type %in% c("mlm", "mlmv", "mlmvs")) {
@@ -358,6 +359,54 @@
   invisible()
 }
 
+# The numerically degenerate scaled statistic, shared by the MLM, MLMV and MLMVS records. The scaling uses t1 = tr(U
+# Gamma) and, for MLMV and MLMVS, t2 = tr((U Gamma)^2), with U Gamma = (W - W D P D' W) Gamma. When the model
+# restricts only moments whose sampling variance is zero (the variance of a balanced binary predictor: its centered
+# squared deviations are constant), Gamma has no variance in the directions U keeps and t1 is zero in exact
+# arithmetic. The computed value is roundoff of either sign (about 1e-16 of the scale in the cases that motivated
+# this, the review of PR #625, finding 1), and the statistic T / (t1 / df), its p-value and the shift are then made
+# of that roundoff (1e15 of either sign, a p-value of 0 or 1, a scaled df of 0.3 to 2.2 at df = 1). lavaan reports NA
+# there; so does this.
+# Scale and tolerance: the reference scale is tr(W Gamma), the trace of the unprojected product (positive; 4 to 50 in
+# the fits checked). t1 is a sum of m diagonal entries, each with a rounding error of about eps times the entries of
+# W Gamma, so its error is about m * eps * tr(W Gamma): 1e-13 of the scale for m = 500. A genuine small variance was
+# never below 2e-5 of the scale in the fits checked (a 99 / 101 split of a binary predictor, n = 200; ordinary models
+# 0.05 to 0.2), and the degenerate fits sit at 1e-16. The line is 1e-10 times the scale: three orders above the worst
+# roundoff, five below the smallest genuine value. The test is on t1, which is the trace of the symmetric PSD matrix
+# Gamma^(1/2) U Gamma^(1/2) (same eigenvalues as U Gamma), so it does not depend on symmetrizing, and clipping
+# roundoff-negative eigenvalues can only move a negative t1 to 0, which is degenerate already. Two more cases are
+# degenerate: a non-finite trace, and a t2 that violates the exact bound t1^2 / t2 <= rank(U Gamma) <= df (beyond
+# 1e-6 relative slack), which only roundoff in t2 can do; at df = 1 the ratio is 1 up to rounding in every ordinary
+# fit. df = 0 never reaches this (the records handle it first).
+.sem_mlfamily_zero_tol <- 1e-10
+
+# TRUE when the scaling is numerically degenerate (see above). `t2` is NULL for MLM, which uses t1 only; `scale` is
+# tr(W Gamma).
+.sem_mlfamily_degenerate <- function(t1, t2, scale, df) {
+  if (!is.finite(t1) || !is.finite(scale) || scale <= 0 || t1 <= .sem_mlfamily_zero_tol * scale) {
+    return(TRUE)
+  }
+  if (!is.null(t2) && (!is.finite(t2) || t2 <= 0 || t1^2 / t2 > df * (1 + 1e-6))) {
+    return(TRUE)
+  }
+  FALSE
+}
+
+# The one classed warning of a degenerate scaled statistic: `medfit_warning_mlfamily_degenerate` (also
+# `medfit_warning_mlfamily`). The result keeps the plain test, the estimates and the standard errors.
+.sem_mlfamily_warn_degenerate <- function(estimator, t1, scale) {
+  rlang::warn(
+    paste0("estimator = \"", estimator, "\": the scaled statistic is not defined for this fit and is reported as NA ",
+           "(chisq_scaled, scaling_factor, p_value_scaled", if (estimator == "MLMV") ", shift_parameter",
+           if (estimator == "MLMVS") ", df_scaled", "). The fourth-moment variance of the restricted moments is ",
+           "numerically zero (tr(U Gamma) = ", format(t1, digits = 3), " against tr(W Gamma) = ",
+           format(scale, digits = 3), "), as when the restriction is on the variance of a balanced binary predictor, ",
+           "so the factor would be built from rounding error. The plain chi-square, the estimates and the standard ",
+           "errors are unchanged."),
+    class = c("medfit_warning_mlfamily_degenerate", "medfit_warning_mlfamily")
+  )
+}
+
 # The MLM record of a fitted SEMFit: the Satorra-Bentler scaled chi-square, its scaling factor and p-value, stored in
 # `@diagnostics$mlm` (read by `glance()`), plus `@diagnostics$estimator`. `model_fit` is the fit's model-based
 # counterpart (same data, settings and estimates, `se_type = "model"`, expected information) that supplies V_model =
@@ -373,7 +422,7 @@
   df <- fit@df
   chisq <- .sem_chisq(fit)
   mlm <- list(test = "satorra.bentler", chisq = chisq, chisq_scaled = NA_real_, scaling_factor = NA_real_,
-              p_value_scaled = NA_real_, trace_ug = NA_real_)
+              p_value_scaled = NA_real_, trace_ug = NA_real_, degenerate = FALSE)
   if (is.null(.sem_modeltest_reason(fit)) && df > 0) {
     ram <- fit@internals$ram
     smp <- .sem_sample(fit@data[, ram$obs, drop = FALSE], ram)
@@ -382,9 +431,15 @@
     pt <- .sem_mlm_parts(fit@theta, ram, smp, fixed)
     trace_ug <- sum(pt$w * pt$gamma) - sum(model_fit@vcov * .sem_mlm_meat_of(pt))
     mlm$trace_ug <- trace_ug
-    mlm$scaling_factor <- trace_ug / df
-    mlm$chisq_scaled <- chisq / mlm$scaling_factor
-    mlm$p_value_scaled <- stats::pchisq(mlm$chisq_scaled, df = df, lower.tail = FALSE)
+    trace_wg <- sum(pt$w * pt$gamma)
+    if (.sem_mlfamily_degenerate(trace_ug, NULL, trace_wg, df)) {
+      mlm$degenerate <- TRUE
+      .sem_mlfamily_warn_degenerate("MLM", trace_ug, trace_wg)
+    } else {
+      mlm$scaling_factor <- trace_ug / df
+      mlm$chisq_scaled <- chisq / mlm$scaling_factor
+      mlm$p_value_scaled <- stats::pchisq(mlm$chisq_scaled, df = df, lower.tail = FALSE)
+    }
   } else if (is.null(.sem_modeltest_reason(fit)) && df == 0) {
     mlm$chisq_scaled <- chisq
   }
@@ -460,7 +515,8 @@
   df <- fit@df
   chisq <- .sem_chisq(fit)
   mlmv <- list(test = "scaled.shifted", chisq = chisq, chisq_scaled = NA_real_, scaling_factor = NA_real_,
-               shift_parameter = NA_real_, p_value_scaled = NA_real_, trace_ug = NA_real_, trace_ug2 = NA_real_)
+               shift_parameter = NA_real_, p_value_scaled = NA_real_, trace_ug = NA_real_, trace_ug2 = NA_real_,
+               degenerate = FALSE)
   if (is.null(.sem_modeltest_reason(fit)) && df > 0) {
     ram <- fit@internals$ram
     smp <- .sem_sample(fit@data[, ram$obs, drop = FALSE], ram)
@@ -472,14 +528,20 @@
     ug <- pt$w %*% pt$gamma - wd %*% ((pt$n * model_fit@vcov) %*% crossprod(wd, pt$gamma))
     trace_ug <- sum(diag(ug))
     trace_ug2 <- sum(ug * t(ug))
-    scale <- sqrt(df / trace_ug2)
-    shift <- df - scale * trace_ug
     mlmv$trace_ug <- trace_ug
     mlmv$trace_ug2 <- trace_ug2
-    mlmv$scaling_factor <- 1 / scale
-    mlmv$shift_parameter <- shift
-    mlmv$chisq_scaled <- scale * chisq + shift
-    mlmv$p_value_scaled <- stats::pchisq(mlmv$chisq_scaled, df = df, lower.tail = FALSE)
+    trace_wg <- sum(pt$w * pt$gamma)
+    if (.sem_mlfamily_degenerate(trace_ug, trace_ug2, trace_wg, df)) {
+      mlmv$degenerate <- TRUE
+      .sem_mlfamily_warn_degenerate("MLMV", trace_ug, trace_wg)
+    } else {
+      scale <- sqrt(df / trace_ug2)
+      shift <- df - scale * trace_ug
+      mlmv$scaling_factor <- 1 / scale
+      mlmv$shift_parameter <- shift
+      mlmv$chisq_scaled <- scale * chisq + shift
+      mlmv$p_value_scaled <- stats::pchisq(mlmv$chisq_scaled, df = df, lower.tail = FALSE)
+    }
   } else if (is.null(.sem_modeltest_reason(fit)) && df == 0) {
     mlmv$chisq_scaled <- chisq
   }
@@ -559,7 +621,8 @@
   df <- fit@df
   chisq <- .sem_chisq(fit)
   mlmvs <- list(test = "mean.var.adjusted", chisq = chisq, chisq_scaled = NA_real_, scaling_factor = NA_real_,
-                df_scaled = NA_real_, p_value_scaled = NA_real_, trace_ug = NA_real_, trace_ug2 = NA_real_)
+                df_scaled = NA_real_, p_value_scaled = NA_real_, trace_ug = NA_real_, trace_ug2 = NA_real_,
+                degenerate = FALSE)
   if (is.null(.sem_modeltest_reason(fit)) && df > 0) {
     ram <- fit@internals$ram
     smp <- .sem_sample(fit@data[, ram$obs, drop = FALSE], ram)
@@ -571,13 +634,19 @@
     ug <- pt$w %*% pt$gamma - wd %*% ((pt$n * model_fit@vcov) %*% crossprod(wd, pt$gamma))
     trace_ug <- sum(diag(ug))
     trace_ug2 <- sum(ug * t(ug))
-    df_scaled <- trace_ug^2 / trace_ug2
     mlmvs$trace_ug <- trace_ug
     mlmvs$trace_ug2 <- trace_ug2
-    mlmvs$df_scaled <- df_scaled
-    mlmvs$scaling_factor <- trace_ug / df_scaled
-    mlmvs$chisq_scaled <- chisq / mlmvs$scaling_factor
-    mlmvs$p_value_scaled <- stats::pchisq(mlmvs$chisq_scaled, df = df_scaled, lower.tail = FALSE)
+    trace_wg <- sum(pt$w * pt$gamma)
+    if (.sem_mlfamily_degenerate(trace_ug, trace_ug2, trace_wg, df)) {
+      mlmvs$degenerate <- TRUE
+      .sem_mlfamily_warn_degenerate("MLMVS", trace_ug, trace_wg)
+    } else {
+      df_scaled <- trace_ug^2 / trace_ug2
+      mlmvs$df_scaled <- df_scaled
+      mlmvs$scaling_factor <- trace_ug / df_scaled
+      mlmvs$chisq_scaled <- chisq / mlmvs$scaling_factor
+      mlmvs$p_value_scaled <- stats::pchisq(mlmvs$chisq_scaled, df = df_scaled, lower.tail = FALSE)
+    }
   } else if (is.null(.sem_modeltest_reason(fit)) && df == 0) {
     mlmvs$chisq_scaled <- chisq
     mlmvs$df_scaled <- 0

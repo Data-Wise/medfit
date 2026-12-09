@@ -553,7 +553,9 @@ test_that("planted defect: the fixed-set refusal removed lets a partial fixed_x 
   d <- vs_data()
   bad <- sem_mutate(medfit:::.sem_mlm_check_fixed_x, "length(fixed_set) &&", "FALSE &&")
   testthat::local_mocked_bindings(.sem_mlm_check_fixed_x = bad)
-  res <- tryCatch(fit_sem("m1 ~ x + z\ny ~ m1 + x", d, estimator = "MLMVS", fixed_x = "x"), error = identity)
+  # the wrong scaling this lets through may be flagged degenerate (a classed warning); the fit still returns
+  res <- tryCatch(suppressWarnings(fit_sem("m1 ~ x + z\ny ~ m1 + x", d, estimator = "MLMVS", fixed_x = "x"),
+                                   classes = "medfit_warning_mlfamily_degenerate"), error = identity)
   expect_false(inherits(res, "medfit_error_mlmvs_fixed_x"))
 })
 
@@ -572,4 +574,20 @@ test_that("planted defect: the information refusal removed lets MLMVS + informat
   res <- tryCatch(suppressWarnings(fit_sem(vs_models$over, d, estimator = "MLMVS", information = "observed")),
                   error = identity)
   expect_false(inherits(res, "medfit_error_mlmvs"))
+})
+
+test_that("a degenerate fourth-moment projection: lavaan 0.7-3 and medfit both give NA (PR #625 review)", {
+  skip_if_not_installed("lavaan")
+  set.seed(8)
+  d <- data.frame(x = rep(0:1, 100))
+  d$y <- 0.4 * d$x + stats::rt(200, 5)
+  m <- "y ~ x\nx ~~ 0.3*x"
+  l <- lavaan::sem(m, d, estimator = "MLMVS", fixed.x = FALSE, meanstructure = TRUE)
+  expect_true(is.na(lavaan::lavInspect(l, "test")$mean.var.adjusted$stat))
+  expect_true(is.na(lavaan::lavInspect(l, "test")$mean.var.adjusted$pvalue))
+  f <- suppressWarnings(fit_sem(m, d, estimator = "MLMVS", fixed_x = FALSE, n_starts = 1),
+                        classes = "medfit_warning_mlfamily_degenerate")
+  g <- generics::glance(f)
+  expect_true(is.na(g$chisq_scaled) && is.na(g$p_value_scaled) && is.na(g$df_scaled) && is.na(g$scaling_factor))
+  expect_equal(g$chisq, lavaan::fitMeasures(l, "chisq")[[1]], tolerance = 1e-4)
 })
