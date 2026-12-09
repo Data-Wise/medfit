@@ -548,7 +548,8 @@
 # degrees of freedom (df*) and p-value, stored in `@diagnostics$mlmvs` (read by `glance()`), plus
 # `@diagnostics$estimator`. `model_fit` is as for `.sem_mlm_record()`: its covariance is n^-1 P. An estimate on a bound
 # is refused, and the statistic is NA when a product term makes the global test invalid. At df = 0 the statistic is the
-# plain one with df* = 0 (lavaan's values) and the factor and p-value stay NA.
+# plain one (zero up to rounding, where lavaan reports exactly 0), df* is 0 as in lavaan, and the factor and p-value
+# stay NA.
 .sem_mlmvs_record <- function(fit, model_fit) {
   if (length(fit@diagnostics$active_bounds)) {
     bound_msg <- paste0("estimator = \"MLMVS\" is not defined when an estimate sits on a bound (%s); the scaled ",

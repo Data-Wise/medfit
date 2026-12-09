@@ -1,10 +1,9 @@
 # Hosted structural guard for the ML-family estimators (MLF, MLM, MLMV, MLMVS; plan M1 to M3 and grill D8). The
 # numerical oracle tests (test-sem-mlf.R, test-sem-mlm.R, test-sem-mlmv.R, test-sem-mlmvs.R and their -qa files) are
-# local-only, so this file keeps the cheap
-# checks on the hosted smoke subset: every refusal below is raised before any optimization, and the one fit-using test
-# (the D9 warning, two small MLM fits) costs under a second. The class family of each estimator is the contract
-# (medfit_error_<estimator>_<what>, also
-# medfit_error_<estimator>), and the families do not overlap.
+# local-only, so this file keeps the cheap checks on the hosted smoke subset: every refusal below is raised before any
+# optimization, and the fit-using tests (the D9 warning, two small MLM fits, and one MLMVS fit against lavaan's
+# numbers) cost about a second. The class family of each estimator is the contract
+# (medfit_error_<estimator>_<what>, also medfit_error_<estimator>), and the families do not overlap.
 
 mf_data <- medfit::mediation_demo
 mf_model <- "mediator1 ~ treatment\noutcome ~ mediator1 + treatment"
@@ -119,4 +118,41 @@ test_that("anova() on an MLM fit raises medfit_warning_robust_difference once", 
   )
   expect_identical(n, 1L)
   expect_match(conditionMessage(w), "estimator = \"MLM\"", fixed = TRUE)
+})
+
+# The one hosted MLMVS number (finding 1 of the PR #625 review: both numeric MLMVS files are local-only, so a hosted
+# run would otherwise pass with a broken statistic). The constants are lavaan 0.7-3 output for
+# lavaan::sem(model, d, estimator = "MLMVS", fixed.x = TRUE, meanstructure = TRUE) on the data below (seed 20261209,
+# n = 150, t(3) errors and a skewed exposure), pasted to 6 significant digits. The model has df = 2, not 1: at df = 1
+# df* is exactly 1 and the statistic equals the MLM one, so the Satterthwaite step would go untested. Here df* = 1.3415
+# (fractional) and the MLM statistic is 7.90358, so a swap of the MLM factor or a rounded df* fails the comparison.
+test_that("MLMVS equals lavaan 0.7-3's scaled statistic, factor, scaled df and p-value at df = 2 (1e-5)", {
+  set.seed(20261209)
+  n <- 150
+  x <- stats::rexp(n) - 1
+  m1 <- 0.5 * x + stats::rt(n, 3)
+  m2 <- 0.3 * x + 0.2 * m1 + stats::rt(n, 3)
+  y <- 0.4 * m1 + 0.3 * m2 + 0.1 * x + stats::rt(n, 3)
+  d <- data.frame(x = x, m1 = m1, m2 = m2, y = y)
+  m_vs <- "m1 ~ x\nm2 ~ x\ny ~ m1 + m2"
+  g <- generics::glance(fit_sem(m_vs, d, estimator = "MLMVS"))
+  expect_equal(g$df, 2)
+  expect_equal(g$chisq, 19.8081, tolerance = 1e-5)
+  expect_equal(g$chisq_scaled, 5.30135, tolerance = 1e-5)
+  expect_equal(g$scaling_factor, 3.73642, tolerance = 1e-5)
+  expect_equal(g$df_scaled, 1.34151, tolerance = 1e-5)
+  expect_equal(g$p_value_scaled, 0.0346706, tolerance = 1e-5)
+  # and anova() against a nested model carries the D9 caveat, once, naming the estimator
+  n_warn <- 0L
+  withCallingHandlers(
+    anova(fit_sem("m1 ~ x\nm2 ~ 0*x\ny ~ m1 + m2", d, estimator = "MLMVS"), fit_sem(m_vs, d, estimator = "MLMVS")),
+    warning = function(cnd) {
+      if (inherits(cnd, "medfit_warning_robust_difference")) {
+        n_warn <<- n_warn + 1L
+        expect_match(conditionMessage(cnd), "estimator = \"MLMVS\"", fixed = TRUE)
+        invokeRestart("muffleWarning")
+      }
+    }
+  )
+  expect_identical(n_warn, 1L)
 })
