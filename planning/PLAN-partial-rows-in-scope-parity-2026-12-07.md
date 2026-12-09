@@ -136,3 +136,13 @@ Not re-run after the review fixes: the full suite (hosted CI on the PR head: lin
 **Next: (2) MLMVS** (lavaan's mean-and-variance adjusted test with Satterthwaite degrees of freedom, `df* = t1^2/t2`; not yet implemented), then D1, D5/D6, in the order above. The live probe in `tests/testthat/test-lavaan-comparison.R` still names MLMVS as the unoffered estimator and moves with it.
 
 A separate private literature review of estimators not yet studied for SEM and of multilevel-SEM shortcomings was filed 2026-12-08 in the private book repository (PR #7, held); it changes no decision here. Its corrections to earlier notes (bias-reduced SEM estimation exists; lavaan documents scoped HC2/HC3; two-level observed-data likelihood is established) are tracked privately.
+
+## 11. MLMVS result (2026-12-09, PR in flight, not merged)
+
+Branch `feature/mlmvs` (from `origin/dev` `44b3f4f7`): `estimator = "MLMVS"` in the native sem engine, lavaan's mean-and-variance adjusted test with Satterthwaite degrees of freedom: ML estimates, the `robust.sem` standard errors of MLM, the scaled statistic `T / (t1 / df*)` with `df* = t1^2 / t2` (fractional) from the eigenvalues of `U Gamma`, and the p-value on `df*`. `glance()` gains `df_scaled` (MLMVS only; no `shift_parameter`); at `df = 0`, `chisq_scaled` and `df_scaled` are 0 and the factor and p-value are `NA`, as in lavaan. Refusals are the classed `medfit_error_mlmvs_*` family. `anova()` and `mbco_sem()` raise `medfit_warning_robust_difference` on an MLMVS fit (D9). The live probe in `tests/testthat/test-lavaan-comparison.R` now uses GLS as the unoffered estimator. Evidence: lavaan 0.7-3 oracle gap at most 3.5e-7 in the implementer's gate cells; independent QA, new-model gaps within 1e-5; the `mlfamily` gate has 214 rows and six new mutants.
+
+Not yet done: the full suite and the OpenBLAS platform run (the latter waits for the release PR to `main`).
+
+The Estimators row of `vignettes/articles/lavaan-comparison.qmd` stays Partial: its live probe reports Supported only when every lavaan estimator it tries agrees, and it still tries GLS, which is out of scope (D8) and refused. The cell now states the ML-family scope (ML, MLR, MLF, MLM, MLMV, MLMVS). Reading Supported needs a scope-aware probe first; the parity-table counts are unchanged (10 Supported, 5 Partial, 5 Unsupported, 1 Different by design).
+
+**Next: D1** (the scaled statistic for a partial `fixed_x` subset), then D5/D6, in the order of section 9.

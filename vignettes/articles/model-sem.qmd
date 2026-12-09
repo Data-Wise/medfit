@@ -263,9 +263,9 @@ numbers come from `lavaan::sem(model, data, estimator = "MLR")` read with
 1e-5. MLR needs single-level complete data and linear equality constraints. [Methods and Formulas: the sem engine](methods-sem.html#mlr-scaled) gives the
 formula. `summary()` prints no chi-square, so read the scaled test from `glance()`.
 
-## The other ML-family estimators: MLF, MLM and MLMV {#ml-family}
+## The other ML-family estimators: MLF, MLM, MLMV and MLMVS {#ml-family}
 
-Three more of lavaan's maximum-likelihood estimators work the same way: `estimator = "MLF"`, `"MLM"` and `"MLMV"` keep
+Four more of lavaan's maximum-likelihood estimators work the same way: `estimator = "MLF"`, `"MLM"`, `"MLMV"` and `"MLMVS"` keep
 the ML estimates (identical to `estimator = "ML"` to the last bit) and the plain `chisq`, `df`, `p_value`, `logLik`,
 `AIC` and `BIC`, and change the standard errors and the extra test columns of `glance()`.
 
@@ -276,8 +276,9 @@ the ML estimates (identical to `estimator = "ML"` to the last bit) and the plain
 | `"MLF"` | first-order information | none | the shape limits, an explicit `information`, `se_type = "sandwich"` |
 | `"MLM"` | robust (`robust.sem`: expected information, sample fourth moments) | Satorra-Bentler: the same three columns | as `"MLF"`, a `fixed_x` subset that leaves an exogenous variable free, a `:` product with an endogenous factor |
 | `"MLMV"` | as `"MLM"` | scaled and shifted: the same three columns and `shift_parameter` | as `"MLM"` |
+| `"MLMVS"` | as `"MLM"` | mean and variance adjusted (Satterthwaite): the same three columns and `df_scaled` | as `"MLM"` |
 
-The example fits one model with all five and puts the standard errors side by side. The three paths are the two
+The example fits one model with all six and puts the standard errors side by side. The three paths are the two
 labeled ones and the effect of `covariate1` on the outcome; the model leaves `covariate2` out of the outcome equation,
 so it has two degrees of freedom.
 
@@ -287,7 +288,7 @@ syntax_ml <- "
   mediator1 ~ a * treatment + covariate1 + covariate2
   outcome ~ b * mediator1 + covariate1
 "
-estimators <- c("ML", "MLR", "MLF", "MLM", "MLMV")
+estimators <- c("ML", "MLR", "MLF", "MLM", "MLMV", "MLMVS")
 fits <- lapply(estimators, function(est) fit_sem(syntax_ml, mediation_demo, estimator = est))
 names(fits) <- estimators
 paths <- c("a", "b", "outcome~covariate1")
@@ -301,8 +302,8 @@ The estimates are the same; only the standard errors move. The scaled statistics
 
 ```{r}
 #| label: ml-family-scaled
-cols <- c("df", "chisq", "chisq_scaled", "scaling_factor", "p_value_scaled", "shift_parameter")
-scaled <- lapply(fits[c("MLR", "MLM", "MLMV")], function(f) {
+cols <- c("df", "chisq", "chisq_scaled", "scaling_factor", "p_value_scaled", "shift_parameter", "df_scaled")
+scaled <- lapply(fits[c("MLR", "MLM", "MLMV", "MLMVS")], function(f) {
   g <- as.data.frame(glance(f))
   g[, intersect(cols, names(g)), drop = FALSE]
 })
@@ -310,11 +311,14 @@ lapply(scaled, round, digits = 3)
 ```
 
 `shift_parameter` is the shift `b` of the statistic $a T + b$ and only an MLMV fit has the column; `scaling_factor` is
-$1/a$. These data are close to normal, so the three factors are near 1 and the shift is small; the scaled statistics
-matter for skewed or heavy-tailed data. With one degree of freedom MLMV and MLM give the same statistic.
+$1/a$. `df_scaled` is the fractional degrees of freedom $df^*$ of the MLMVS statistic, which is referred to a
+chi-square distribution with $df^*$ degrees of freedom, and only an MLMVS fit has the column. These data are close to
+normal, so the four factors are near 1 and the shift is small; the scaled statistics matter for skewed or heavy-tailed
+data. With one degree of freedom MLMV, MLMVS and MLM give the same statistic. With no degrees of freedom the MLMVS
+`chisq_scaled` and `df_scaled` are 0 and `scaling_factor` and `p_value_scaled` are `NA`, as in lavaan.
 [Methods and Formulas: the sem engine](methods-sem.html#ml-family-scaled) gives the formulas. `glance()` of an `"MLF"`
-fit has the same columns as an ML fit. `summary()` shows `Information: first-order` for MLF and `expected` for MLM and
-MLMV (the `information` element of the summary list says the same; the S7 slot `@information` stays `"observed"` for
+fit has the same columns as an ML fit. `summary()` shows `Information: first-order` for MLF and `expected` for MLM,
+MLMV and MLMVS (the `information` element of the summary list says the same; the S7 slot `@information` stays `"observed"` for
 MLF, because it is the information of the optimizer's gate and of the `mbco_sem()` and `compare_lr()` refits).
 
 One limit of `"MLF"`: with `fixed_x = FALSE` and a 0/1 exogenous variable, with the mean structure (the default), the
@@ -323,9 +327,9 @@ errors are `NA` with a singular-information warning. lavaan 0.7-3 fails the same
 errors"). Without the mean structure (`meanstructure = FALSE`) both return finite standard errors. Use `fixed_x =
 TRUE` (the default), `meanstructure = FALSE` or `estimator = "MLR"`.
 
-All four estimators other than ML need single-level complete data, no `weights`, linear equality constraints and no
+All five estimators other than ML need single-level complete data, no `weights`, linear equality constraints and no
 estimate on a bound. A refusal is a classed error of the family `medfit_error_mlr_*`, `medfit_error_mlf_*`,
-`medfit_error_mlm_*` or `medfit_error_mlmv_*`, each also of the parent class (`medfit_error_mlm`, for example):
+`medfit_error_mlm_*`, `medfit_error_mlmv_*` or `medfit_error_mlmvs_*`, each also of the parent class (`medfit_error_mlm`, for example):
 
 ```{r}
 #| label: ml-family-refusal
@@ -335,23 +339,23 @@ tryCatch(
 )
 ```
 
-`"MLF"`, `"MLM"` and `"MLMV"` also refuse an explicit `information` (`medfit_error_mlf_information` and its
-siblings): MLF uses the first-order information, MLM and MLMV the expected information. `se_type = "sandwich"` is refused for them (`_se_type`); `estimator = "MLR"` gives the
-sandwich. `"MLM"` and `"MLMV"` refuse a product of an endogenous variable (`medfit_error_mlm_product`,
-`medfit_error_mlmv_product`), because their expected-information standard errors are wrong there; use `"MLR"`. They
+`"MLF"`, `"MLM"`, `"MLMV"` and `"MLMVS"` also refuse an explicit `information` (`medfit_error_mlf_information` and its
+siblings): MLF uses the first-order information, MLM, MLMV and MLMVS the expected information. `se_type = "sandwich"` is refused for them (`_se_type`); `estimator = "MLR"` gives the
+sandwich. `"MLM"`, `"MLMV"` and `"MLMVS"` refuse a product of an endogenous variable (`medfit_error_mlm_product`,
+`medfit_error_mlmv_product`, `medfit_error_mlmvs_product`), because their expected-information standard errors are wrong there; use `"MLR"`. They
 also refuse a `fixed_x` character subset that leaves an exogenous variable free (`medfit_error_mlm_fixed_x`,
-`medfit_error_mlmv_fixed_x`): use `TRUE`, `FALSE`, a vector naming every exogenous variable, or `"ML"`. When the
+`medfit_error_mlmv_fixed_x`, `medfit_error_mlmvs_fixed_x`): use `TRUE`, `FALSE`, a vector naming every exogenous variable, or `"ML"`. When the
 model writes a `~1` or `~~` statement on an exogenous variable (`x ~ 1`, `x ~~ z`), the unset default leaves that
 variable free and is refused as well, and `TRUE` and a full vector fail on the statement: use `fixed_x = FALSE`, or
 `"ML"` or `"MLR"`. `"MLF"` fits a `:` product with a warning that recommends `"MLR"`.
 
-The other lavaan estimators (`"MLMVS"`, `"GLS"`, `"ULS"`, `"WLS"`, `"DWLS"`, `"WLSMV"`) are not offered and stop with
-`medfit_error_estimator`. `anova()` and `mbco_sem()` on an MLR, MLM or MLMV fit use the plain ML chi-square, not a
+The other lavaan estimators (`"GLS"`, `"ULS"`, `"WLS"`, `"DWLS"`, `"WLSMV"`) are not offered and stop with
+`medfit_error_estimator`. `anova()` and `mbco_sem()` on an MLR, MLM, MLMV or MLMVS fit use the plain ML chi-square, not a
 scaled difference test; lavaan's `lavTestLRT()` scales the difference for these estimators, so the two differ there.
 Each call raises the classed warning `medfit_warning_robust_difference` (once per call; `"ML"` and `"MLF"` fits, which
 use the plain test, do not raise it), and the numbers are the ones the call returned before. Suppress it with
 `suppressWarnings(expr, classes = "medfit_warning_robust_difference")`.
-`"MLM"` and `"MLMV"` build the sample fourth-moment matrix of the $p + p(p+1)/2$ moments of $p$
+`"MLM"`, `"MLMV"` and `"MLMVS"` build the sample fourth-moment matrix of the $p + p(p+1)/2$ moments of $p$
 observed variables, so their time and memory grow with the square of that count: a 60-variable model with 1,000 rows
 fitted in about 1.5 times the ML time, and larger models were not measured.
 

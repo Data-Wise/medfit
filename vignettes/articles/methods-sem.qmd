@@ -19,7 +19,7 @@ formulas of each model class, the delta method and the bootstrap are in
 
 ::: {.callout-note title="At a glance"}
 **Use this when:** you need the likelihood, the standard errors, the constraints or the tests behind a fit from the sem engine.\
-**You get:** the discrepancy function, bounded FIML, the mean structure, products, standard errors, the ML-family estimators (MLR, MLF, MLM, MLMV), constraints, starts, MBCO and `anova()`.\
+**You get:** the discrepancy function, bounded FIML, the mean structure, products, standard errors, the ML-family estimators (MLR, MLF, MLM, MLMV, MLMVS), constraints, starts, MBCO and `anova()`.\
 **Reading time:** 27 min
 :::
 
@@ -383,10 +383,10 @@ factor (`"MLM"`) uses the sample fourth moments and is a different number; it is
 `glance()` reports $\hat c$ as `scaling_factor`, $T_{scaled}$ as `chisq_scaled` and its chi-square($df$) p-value as
 `p_value_scaled`.
 
-## MLF, MLM and MLMV {#ml-family-scaled}
+## MLF, MLM, MLMV and MLMVS {#ml-family-scaled}
 
-All three keep $\hat\theta$ and $T = n \hat F_{ML}$ and change the covariance of $\hat\theta$ (all three) and
-the reported statistic (`"MLM"`, `"MLMV"`). Let $g_i$ be the moment vector of case $i$, the means and the lower
+All four keep $\hat\theta$ and $T = n \hat F_{ML}$ and change the covariance of $\hat\theta$ (all four) and
+the reported statistic (`"MLM"`, `"MLMV"`, `"MLMVS"`). Let $g_i$ be the moment vector of case $i$, the means and the lower
 triangle of the centered cross products,
 
 $$
@@ -440,6 +440,21 @@ referred to a chi-square($df$) distribution. `glance()` reports $1/a$ as `scalin
 `chisq_scaled` and $b$ as `shift_parameter`. With $df = 1$, $\operatorname{tr}((U\Gamma)^2) = \operatorname{tr}(U\Gamma)^2$,
 so $b = 0$ and the statistic equals that of MLM. The trace of $(U\Gamma)^2$ is not the square of the trace in general; the
 eigenvalues of $U\Gamma$ give both.
+
+**MLMVS.** The covariance is the one of MLM. The statistic is the mean-and-variance adjusted (Satterthwaite) one:
+with $t_1 = \operatorname{tr}(U\Gamma)$ and $t_2 = \operatorname{tr}\big((U\Gamma)^2\big)$, the sums of the eigenvalues
+$\lambda_k$ of $U\Gamma$ and of their squares,
+
+$$
+df^* = \frac{t_1^2}{t_2}, \qquad \hat c = \frac{t_1}{df^*} = \frac{t_2}{t_1}, \qquad T_{scaled} = T / \hat c,
+$$
+
+referred to a chi-square distribution with $df^*$ degrees of freedom, which is fractional in general, so
+$p = \Pr(\chi^2_{df^*} > T_{scaled})$. `glance()` reports $\hat c$ as `scaling_factor`, $T_{scaled}$ as `chisq_scaled`,
+$df^*$ as `df_scaled` and $p$ as `p_value_scaled`; there is no shift. The statistic has the first two moments of a
+chi-square($df^*$) variable. With $df = 1$ there is one eigenvalue, so $df^* = 1$, $\hat c = t_1$ and the statistic
+equals that of MLM and MLMV. With $df = 0$ there is nothing to scale: `chisq_scaled` and `df_scaled` are 0 and
+`scaling_factor` and `p_value_scaled` are `NA`, as in lavaan.
 
 ## Constraints
 
