@@ -42,8 +42,9 @@ Development version after 0.22.2.
   Methods and Formulas article), the scaled statistic is T / c with c = t1 / df* and df* = t1^2 / t2, referred to a
   chi-square distribution with the fractional df* degrees of freedom. `glance()`
   adds `chisq_scaled`, `scaling_factor` and `p_value_scaled` as for `"MLM"`, and a new column, `df_scaled` (df*),
-  which only an MLMVS fit has (there is no `shift_parameter`). At `df = 0`, `chisq_scaled` and `df_scaled` are 0 and
-  `scaling_factor` and `p_value_scaled` are `NA`, as in lavaan. The refusals are those of `"MLM"` and `"MLMV"`,
+  which only an MLMVS fit has (there is no `shift_parameter`). At `df = 0`, `df_scaled` is 0 and
+  `scaling_factor` and `p_value_scaled` are `NA`, as in lavaan; `chisq_scaled` equals the plain chi-square, which is zero
+  up to rounding (1e-29 to 2.7e-13 in review runs) where lavaan reports exactly 0. The refusals are those of `"MLM"` and `"MLMV"`,
   classed `medfit_error_mlmvs_*` (each also `medfit_error_mlmvs`: `_information`, `_se_type`, `_weights`, `_missing`,
   `_twolevel`, `_constraints`, `_bounds`, `_fixed_x`, `_product`). It agrees with lavaan 0.7-3 to the tolerances in
   `tests/testthat/test-sem-mlmvs.R` and `test-sem-mlmvs-qa.R`, and the `mlfamily` gate in `tests/sim` now checks it

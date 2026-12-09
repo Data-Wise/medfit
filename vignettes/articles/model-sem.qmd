@@ -315,7 +315,7 @@ $1/a$. `df_scaled` is the fractional degrees of freedom $df^*$ of the MLMVS stat
 chi-square distribution with $df^*$ degrees of freedom, and only an MLMVS fit has the column. These data are close to
 normal, so the four factors are near 1 and the shift is small; the scaled statistics matter for skewed or heavy-tailed
 data. With one degree of freedom MLMV, MLMVS and MLM give the same statistic. With no degrees of freedom the MLMVS
-`chisq_scaled` and `df_scaled` are 0 and `scaling_factor` and `p_value_scaled` are `NA`, as in lavaan.
+`df_scaled` is 0 and `scaling_factor` and `p_value_scaled` are `NA`, as in lavaan, and `chisq_scaled` equals the plain chi-square (zero up to rounding, where lavaan reports exactly 0).
 [Methods and Formulas: the sem engine](methods-sem.html#ml-family-scaled) gives the formulas. `glance()` of an `"MLF"`
 fit has the same columns as an ML fit. `summary()` shows `Information: first-order` for MLF and `expected` for MLM,
 MLMV and MLMVS (the `information` element of the summary list says the same; the S7 slot `@information` stays `"observed"` for

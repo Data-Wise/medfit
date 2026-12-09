@@ -453,8 +453,9 @@ referred to a chi-square distribution with $df^*$ degrees of freedom, which is f
 $p = \Pr(\chi^2_{df^*} > T_{scaled})$. `glance()` reports $\hat c$ as `scaling_factor`, $T_{scaled}$ as `chisq_scaled`,
 $df^*$ as `df_scaled` and $p$ as `p_value_scaled`; there is no shift. The statistic has the first two moments of a
 chi-square($df^*$) variable. With $df = 1$ there is one eigenvalue, so $df^* = 1$, $\hat c = t_1$ and the statistic
-equals that of MLM and MLMV. With $df = 0$ there is nothing to scale: `chisq_scaled` and `df_scaled` are 0 and
-`scaling_factor` and `p_value_scaled` are `NA`, as in lavaan.
+equals that of MLM and MLMV. With $df = 0$ there is nothing to scale: `df_scaled` is 0 and
+`scaling_factor` and `p_value_scaled` are `NA`, as in lavaan, and `chisq_scaled` equals the plain chi-square, which is zero
+up to rounding (1e-29 to 2.7e-13 in review runs) where lavaan reports exactly 0.
 
 ## Constraints
 
