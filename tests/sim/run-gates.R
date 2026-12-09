@@ -565,29 +565,31 @@ verdict_gate <- function(gate, d, s) {
         chk("successful checks", all(d$pass %in% TRUE), "no failed or missing checks")
       )
     },
-    # M5a: native estimator = "MLF", "MLM" and "MLMV" against lavaan (five models x fixed_x x three estimators),
-    # metamorphic invariance, the size cell of the two scaled tests, fault injection and ML neutrality; the cells and
-    # limits are frozen here
+    # M5a: native estimator = "MLF", "MLM", "MLMV" and "MLMVS" against lavaan (five models x fixed_x x four
+    # estimators), metamorphic invariance, the size cell of the three scaled tests, fault injection and ML neutrality;
+    # the cells and limits are frozen here
     mlfamily = {
       models <- as.vector(outer(c("over", "chain", "cov", "equal", "latent"), c("fx", "free"), paste, sep = ":"))
       oracle_checks <- list(mlf = c("est", "se"), mlm = c("est", "se", "factor", "scaled", "p"),
-                            mlmv = c("est", "se", "factor", "scaled", "p", "shift"))
+                            mlmv = c("est", "se", "factor", "scaled", "p", "shift"),
+                            mlmvs = c("est", "se", "factor", "scaled", "p", "df_scaled"))
       oracle <- unlist(lapply(names(oracle_checks), function(e) {
         as.vector(outer(paste(e, models, sep = ":"), oracle_checks[[e]], paste, sep = ":"))
       }))
       variants <- c("rows", "columns", "rescale")
       meta <- as.vector(outer(paste0("meta:", names(oracle_checks)), variants, paste, sep = ":"))
       expected <- c(oracle, paste0(meta, ":invariance"),
-                    as.vector(outer(paste0("size:heavy-tail:", c("mlm", "mlmv")), c("reject", "separation"), paste,
-                                    sep = ":")),
-                    paste0("faults:", c("mlf", "mlm", "mlmv", "other"), ":refused"), "faults:neutral:ml_neutral")
+                    as.vector(outer(paste0("size:heavy-tail:", c("mlm", "mlmv", "mlmvs")), c("reject", "separation"),
+                                    paste, sep = ":")),
+                    paste0("faults:", c("mlf", "mlm", "mlmv", "mlmvs", "other"), ":refused"),
+                    "faults:neutral:ml_neutral")
       keys <- paste(d$cell, d$check, sep = ":")
-      limits <- c(est = 1e-5, se = 1e-5, factor = 1e-5, scaled = 1e-5, shift = 1e-5, p = 1e-5, invariance = 1e-6,
-                  reject = 0.08, separation = 0, refused = 0, ml_neutral = 0)
+      limits <- c(est = 1e-5, se = 1e-5, factor = 1e-5, scaled = 1e-5, shift = 1e-5, df_scaled = 1e-5, p = 1e-5,
+                  invariance = 1e-6, reject = 0.08, separation = 0, refused = 0, ml_neutral = 0)
       rbind(
         rows_chk(d, s),
         chk("complete cells", identical(sort(keys), sort(expected)),
-            "thirty oracle cells (MLF, MLM, MLMV), nine invariance, size, faults"),
+            "forty oracle cells (MLF, MLM, MLMV, MLMVS), twelve invariance, size, faults"),
         chk("numerical checks", all(is.finite(d$value) & d$value >= 0 & d$value <= d$limit),
             "every recorded discrepancy satisfies its frozen limit"),
         chk("frozen limits", all(d$limit == limits[d$check]), "limits cannot be widened in results"),

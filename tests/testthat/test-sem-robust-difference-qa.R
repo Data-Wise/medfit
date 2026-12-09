@@ -8,7 +8,7 @@
 skip_unless_local() # local tier: about 10 s
 
 rq_class <- "medfit_warning_robust_difference"
-rq_robust <- c("MLR", "MLM", "MLMV")
+rq_robust <- c("MLR", "MLM", "MLMV", "MLMVS")
 rq_models <- list(
   full = "mediator1 ~ treatment\noutcome ~ mediator1 + treatment",
   rest = "mediator1 ~ treatment\noutcome ~ mediator1",
@@ -18,7 +18,7 @@ rq_models <- list(
 )
 rq_fits <- local({
   out <- list()
-  for (est in c("ML", "MLR", "MLF", "MLM", "MLMV")) {
+  for (est in c("ML", "MLR", "MLF", "MLM", "MLMV", "MLMVS")) {
     out[[est]] <- lapply(rq_models, function(m) {
       if (identical(m, rq_models$paths_lr)) {
         fit_sem(m, mediation_demo, estimator = est, fixed_x = FALSE, meanstructure = NULL)
@@ -61,7 +61,7 @@ test_that("the tables and statistics of robust fits are bit-identical to the ML 
   }
   ref_a <- nested(rq_fits$ML)
   ref_m <- mbco_sem(rq_fits$ML$paths, "a", "b")
-  for (est in c("MLR", "MLF", "MLM", "MLMV")) {
+  for (est in c("MLR", "MLF", "MLM", "MLMV", "MLMVS")) {
     f <- rq_fits[[est]]
     a <- suppressWarnings(nested(f), classes = rq_class)
     expect_identical(unclass(a), unclass(ref_a), info = est)

@@ -883,16 +883,17 @@ estimator_doc_problems <- function(texts, offered) {
 test_that("the estimator docs name every offered estimator, and the ones they call refused are refused", {
   skip_if_not(have_tree(), "source tree not available")
   offered <- eval(formals(fit_sem)$estimator)
-  expect_identical(offered, c("ML", "MLR", "MLF", "MLM", "MLMV"))
+  expect_identical(offered, c("ML", "MLR", "MLF", "MLM", "MLMV", "MLMVS"))
   texts <- stats::setNames(lapply(estimator_doc_files, function(f) paste(read_lines(f), collapse = "\n")),
                            basename(estimator_doc_files))
   expect_identical(estimator_doc_problems(texts, offered), character())
-  # planted defect: a page that forgets MLMV is reported
-  forgot <- lapply(texts, function(t) gsub("MLMV", "MLXX", t, fixed = TRUE))
-  expect_length(estimator_doc_problems(forgot, offered), length(texts))
+  # planted defect: a page that forgets MLMV (the word, not MLMVS) is reported on every page
+  forgot <- lapply(texts, function(t) gsub("\\bMLMV\\b", "MLXX", t))
+  expect_true(all(sprintf("%s does not name the estimator MLMV", names(texts)) %in%
+                    estimator_doc_problems(forgot, offered)))
   skip_on_cran()
   d <- medfit::mediation_demo
-  for (e in c("MLMVS", "GLS", "ULS", "WLS", "DWLS", "WLSMV")) {
+  for (e in c("GLS", "ULS", "WLS", "DWLS", "WLSMV")) {
     expect_error(fit_sem("mediator1 ~ treatment\noutcome ~ mediator1", d, estimator = e),
                  class = "medfit_error_estimator")
   }

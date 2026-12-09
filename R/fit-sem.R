@@ -112,11 +112,12 @@
 #'   [twolevel_equal_indirect()]). `se_type = "sandwich"` gives
 #'   the cluster-robust sandwich (see `se_type`), and `glance()` then reports `se_type`. Appended last to preserve
 #'   positional calls.
-#' @param estimator One of `"ML"` (the default), `"MLR"`, `"MLF"`, `"MLM"` and `"MLMV"`, the maximum-likelihood
-#'   family of lavaan. Every value keeps the ML estimates (identical to `"ML"` to the last bit) and the unscaled
-#'   `chisq`, `df`, `p_value`, `logLik`, `AIC` and `BIC`; the values differ in the standard errors and in the test
-#'   columns `glance()` adds. `anova()` and [mbco_sem()] on an `"MLR"`, `"MLM"` or `"MLMV"` fit use the plain
-#'   chi-square, not a scaled difference test (lavaan's `lavTestLRT()` scales the difference for these estimators).
+#' @param estimator One of `"ML"` (the default), `"MLR"`, `"MLF"`, `"MLM"`, `"MLMV"` and `"MLMVS"`, the
+#'   maximum-likelihood family of lavaan. Every value keeps the ML estimates (identical to `"ML"` to the last bit)
+#'   and the unscaled `chisq`, `df`, `p_value`, `logLik`, `AIC` and `BIC`; the values differ in the standard errors
+#'   and in the test columns `glance()` adds. `anova()` and [mbco_sem()] on an `"MLR"`, `"MLM"`, `"MLMV"` or
+#'   `"MLMVS"` fit use the plain chi-square, not a scaled difference test (lavaan's `lavTestLRT()` scales the
+#'   difference for these estimators).
 #'   * `"MLR"`: unless `se_type` is given, the sandwich standard errors; `glance()` adds `chisq_scaled`,
 #'     `scaling_factor` and `p_value_scaled`, the Yuan-Bentler scaled chi-square that lavaan reports for
 #'     `estimator = "MLR"` (`test = "yuan.bentler.mplus"`: the ML chi-square divided by the scaling factor, from the
@@ -140,25 +141,33 @@
 #'     \eqn{a = \sqrt{df / tr((U\Gamma)^2)}}{a = sqrt(df / tr((U Gamma)^2))} and
 #'     \eqn{b = df - a\, tr(U\Gamma)}{b = df - a tr(U Gamma)}; `scaling_factor` is `1 / a` and `shift_parameter` is
 #'     `b`, as lavaan reports them. With one degree of freedom it equals the `"MLM"` statistic (`b = 0`).
+#'   * `"MLMVS"`: lavaan's `estimator = "MLMVS"` (`se = "robust.sem"`, `test = "mean.var.adjusted"`, expected
+#'     information), the mean-and-variance adjusted test with Satterthwaite degrees of freedom. The standard errors
+#'     are those of `"MLM"`; `glance()` adds `chisq_scaled`, `scaling_factor`, `p_value_scaled` and `df_scaled`. With
+#'     \eqn{t_1 = tr(U\Gamma)}{t1 = tr(U Gamma)} and \eqn{t_2 = tr((U\Gamma)^2)}{t2 = tr((U Gamma)^2)}, the scaled
+#'     degrees of freedom are \eqn{df^* = t_1^2 / t_2}{df* = t1^2 / t2} (fractional, `df_scaled`), the factor is
+#'     \eqn{t_1 / df^*}{t1 / df*} and the statistic is the ML chi-square divided by it, referred to a chi-square with
+#'     \eqn{df^*}{df*} degrees of freedom (`p_value_scaled`); `df` stays the integer degrees of freedom. With one
+#'     degree of freedom it equals the `"MLM"` and `"MLMV"` statistic (`df_scaled = 1`).
 #'
-#'   Each of `"MLF"`, `"MLM"` and `"MLMV"` is single level, complete data, no `weights`, linear equality constraints
-#'   only, no estimate on a bound, and takes no explicit `information` and no `se_type = "sandwich"` (leave `se_type`
-#'   unset, or `"model"`; `estimator = "MLR"` gives the sandwich); `"MLR"` has the same shape limits and accepts
-#'   `information`. A refusal is a
-#'   classed error of the family `medfit_error_mlr_*`, `medfit_error_mlf_*`, `medfit_error_mlm_*` or
-#'   `medfit_error_mlmv_*` (`information`, `se_type`, `weights`, `missing`, `twolevel`, `constraints`, `bounds`),
-#'   each also of the parent class `medfit_error_mlr`, `medfit_error_mlf`, `medfit_error_mlm` or `medfit_error_mlmv`.
-#'   `"MLM"` and `"MLMV"` also refuse a product of an endogenous variable (`medfit_error_mlm_product`,
-#'   `medfit_error_mlmv_product`: their expected-information standard errors are wrong there; use `"MLR"`) and a
-#'   `fixed_x` that fixes only some of the exogenous variables (`medfit_error_mlm_fixed_x`,
-#'   `medfit_error_mlmv_fixed_x`: use `TRUE`, `FALSE`, a vector naming every exogenous variable, or `"ML"`; when the
-#'   model writes a `~1` or `~~` statement on an exogenous variable, the unset default leaves it free and refuses too,
-#'   and `TRUE` and a full vector fail on the statement, so use `FALSE`, `"ML"` or `"MLR"`).
-#'   `"MLF"` warns for a `:` product and recommends `"MLR"`. Any other estimator (`"MLMVS"`, `"GLS"`, `"ULS"`,
+#'   Each of `"MLF"`, `"MLM"`, `"MLMV"` and `"MLMVS"` is single level, complete data, no `weights`, linear equality
+#'   constraints only, no estimate on a bound, and takes no explicit `information` and no `se_type = "sandwich"`
+#'   (leave `se_type` unset, or `"model"`; `estimator = "MLR"` gives the sandwich); `"MLR"` has the same shape
+#'   limits and accepts `information`. A refusal is a classed error of the family `medfit_error_mlr_*`,
+#'   `medfit_error_mlf_*`, `medfit_error_mlm_*`, `medfit_error_mlmv_*` or `medfit_error_mlmvs_*` (`information`,
+#'   `se_type`, `weights`, `missing`, `twolevel`, `constraints`, `bounds`), each also of the parent class
+#'   `medfit_error_mlr`, `medfit_error_mlf`, `medfit_error_mlm`, `medfit_error_mlmv` or `medfit_error_mlmvs`.
+#'   `"MLM"`, `"MLMV"` and `"MLMVS"` also refuse a product of an endogenous variable (`medfit_error_mlm_product`,
+#'   `medfit_error_mlmv_product`, `medfit_error_mlmvs_product`: their expected-information standard errors are wrong
+#'   there; use `"MLR"`) and a `fixed_x` that fixes only some of the exogenous variables (`medfit_error_mlm_fixed_x`,
+#'   `medfit_error_mlmv_fixed_x`, `medfit_error_mlmvs_fixed_x`: use `TRUE`, `FALSE`, a vector naming every exogenous
+#'   variable, or `"ML"`; when the model writes a `~1` or `~~` statement on an exogenous variable, the unset default
+#'   leaves it free and refuses too, and `TRUE` and a full vector fail on the statement, so use `FALSE`, `"ML"` or
+#'   `"MLR"`). `"MLF"` warns for a `:` product and recommends `"MLR"`. Any other estimator (`"GLS"`, `"ULS"`,
 #'   `"WLS"`, `"DWLS"`, `"WLSMV"`, ...) stops with `medfit_error_estimator`. A product term that makes the model test
-#'   invalid leaves the scaled statistic `NA` too. `"MLM"` and `"MLMV"` build the sample fourth-moment matrix of the
-#'   `p + p(p + 1) / 2` moments of `p` observed variables, so their time and memory grow with the square of that
-#'   count. Appended last to preserve positional calls.
+#'   invalid leaves the scaled statistic `NA` too. `"MLM"`, `"MLMV"` and `"MLMVS"` build the sample fourth-moment
+#'   matrix of the `p + p(p + 1) / 2` moments of `p` observed variables, so their time and memory grow with the
+#'   square of that count. Appended last to preserve positional calls.
 #' @param sampling_weights `r lifecycle::badge("deprecated")` Renamed `weights`, the name
 #'   [fit_mediation()] uses; the old name still works with a warning.
 #'
@@ -430,7 +439,8 @@
 fit_sem <- function(model, data, information = c("observed", "expected"), n_starts = NULL,
                     control = list(), weights = NULL, se_type = c("model", "sandwich"),
                     meanstructure = TRUE, fixed_x = TRUE, sampling_weights = lifecycle::deprecated(),
-                    missing = c("listwise", "fiml"), cluster = NULL, estimator = c("ML", "MLR", "MLF", "MLM", "MLMV")) {
+                    missing = c("listwise", "fiml"), cluster = NULL,
+                    estimator = c("ML", "MLR", "MLF", "MLM", "MLMV", "MLMVS")) {
   # `se_type` is unset when the caller did not pass it: MLR then defaults to the sandwich. `information` unset is
   # what MLF requires (it fixes the first-order information itself).
   se_unset <- base::missing(se_type)
@@ -470,9 +480,9 @@ fit_sem <- function(model, data, information = c("observed", "expected"), n_star
   checkmate::assert_string(cluster, min.chars = 1L, null.ok = TRUE, .var.name = "cluster")
   if (base::missing(estimator)) estimator <- "ML"
   if (!is.character(estimator) || length(estimator) != 1L || is.na(estimator) ||
-        !estimator %in% c("ML", "MLR", "MLF", "MLM", "MLMV")) {
-    msg <- paste0("`estimator` must be exactly \"ML\", \"MLR\", \"MLF\", \"MLM\" or \"MLMV\"; the other lavaan ",
-                  "estimators (WLSMV, ...) are not offered")
+        !estimator %in% c("ML", "MLR", "MLF", "MLM", "MLMV", "MLMVS")) {
+    msg <- paste0("`estimator` must be exactly \"ML\", \"MLR\", \"MLF\", \"MLM\", \"MLMV\" or \"MLMVS\"; ",
+                  "the other lavaan estimators (WLSMV, ...) are not offered")
     rlang::abort(msg, class = "medfit_error_estimator", call = NULL)
   }
   if (estimator == "MLR") {
@@ -491,6 +501,10 @@ fit_sem <- function(model, data, information = c("observed", "expected"), n_star
   if (estimator == "MLMV") {
     information <- .sem_mlmv_guard(model, weights, missing, cluster, info_unset, se_type, se_unset)
     se_type <- "mlmv"
+  }
+  if (estimator == "MLMVS") {
+    information <- .sem_mlmvs_guard(model, weights, missing, cluster, info_unset, se_type, se_unset)
+    se_type <- "mlmvs"
   }
   # Two-level route (S4a, experimental): before the FIML, weights and defaults dispatch, so none of them runs on a
   # model with `level:` blocks. A model that passes the guards is fitted by `.sem_fit_twolevel()` (S4a.4).
@@ -553,6 +567,15 @@ fit_sem <- function(model, data, information = c("observed", "expected"), n_star
                       fixed_x = fixed_x)
     ))
     semfit <- .sem_mlmv_record(semfit, .sem_as_semfit(refit, model))
+  }
+  if (estimator == "MLMVS") {
+    # V_model for the statistic, as for MLM: the model-based counterpart of the fit (expected information)
+    refit <- suppressWarnings(suppressMessages(
+      .sem_fit_syntax(model, data, information, n_starts = if (is.null(n_starts)) 5L else n_starts,
+                      control = control, weights = weights, se_type = "model", meanstructure = meanstructure,
+                      fixed_x = fixed_x)
+    ))
+    semfit <- .sem_mlmvs_record(semfit, .sem_as_semfit(refit, model))
   }
   .sem_record_protocol(semfit, resolved_control$protocol)
 }

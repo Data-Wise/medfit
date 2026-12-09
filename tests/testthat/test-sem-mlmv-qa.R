@@ -378,7 +378,7 @@ test_that("planted defects inside the engine fail the lavaan oracle", {
   d <- qa_mlmv_chain_data(150, 9)
   subset_fit <- function() fit_sem("m1 ~ x + z\nm2 ~ m1 + x\ny ~ m2", d, estimator = "MLMV", fixed_x = "x")
   expect_s3_class(tryCatch(subset_fit(), error = identity), "medfit_error_mlmv_fixed_x")
-  fn <- sem_mutate(medfit:::.sem_mlm_check_fixed_x, "if (!se_type %in% c(\"mlm\", \"mlmv\")) {",
+  fn <- sem_mutate(medfit:::.sem_mlm_check_fixed_x, "if (!se_type %in% c(\"mlm\", \"mlmv\", \"mlmvs\")) {",
                    "if (!identical(se_type, \"mlm\")) {")
   testthat::local_mocked_bindings(.sem_mlm_check_fixed_x = fn)
   expect_s3_class(subset_fit(), "medfit::SEMFit")

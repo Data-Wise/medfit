@@ -281,36 +281,41 @@ keeps the ML estimates and the plain \code{chisq}, \code{df}, \code{p_value}, \c
    \code{"MLF"} \tab first-order information \tab none \tab \code{first-order} \cr
    \code{"MLM"} \tab robust (\code{robust.sem}) \tab Satorra-Bentler \tab \code{expected} \cr
    \code{"MLMV"} \tab as \code{"MLM"} \tab scaled and shifted \tab \code{expected} \cr
+   \code{"MLMVS"} \tab as \code{"MLM"} \tab mean and variance adjusted (Satterthwaite) \tab \code{expected} \cr
 }
 
 
 A scaled statistic adds \code{chisq_scaled}, \code{scaling_factor} and \code{p_value_scaled} to \code{glance()}; \code{"MLMV"} adds
-\code{shift_parameter} too.
+\code{shift_parameter} too, and \code{"MLMVS"} adds \code{df_scaled}, its fractional degrees of freedom (the p-value uses them).
 
-\code{anova()} and \code{\link[=mbco_sem]{mbco_sem()}} on an \code{"MLR"}, \code{"MLM"} or \code{"MLMV"} fit use the plain ML chi-square, not a scaled
-difference test; lavaan's \code{lavTestLRT()} scales the difference for these estimators, so the two differ there. The
-call raises the classed warning \code{medfit_warning_robust_difference}, once per call; \code{"ML"} and \code{"MLF"} fits do not.
-Normal data give \code{"MLR"}, \code{"MLM"} and \code{"MLMV"} factors near 1; the scaled statistics matter for
-skewed or heavy-tailed data. Estimators that are not offered (\code{"MLMVS"}, \code{"GLS"}, \code{"ULS"}, \code{"WLS"}, \code{"DWLS"},
-\code{"WLSMV"}, ...) stop with \code{medfit_error_estimator}. Each refusal below also carries the parent class of its
-estimator (\code{medfit_error_mlr}, \code{medfit_error_mlf}, \code{medfit_error_mlm}, \code{medfit_error_mlmv}); \verb{<est>} is \code{mlr},
-\code{mlf}, \code{mlm} or \code{mlmv}.\tabular{ll}{
+\code{anova()} and \code{\link[=mbco_sem]{mbco_sem()}} on an \code{"MLR"}, \code{"MLM"}, \code{"MLMV"} or \code{"MLMVS"} fit use the plain ML chi-square, not a
+scaled difference test; lavaan's \code{lavTestLRT()} scales the difference for these estimators, so the two differ
+there. The call raises the classed warning \code{medfit_warning_robust_difference}, once per call; \code{"ML"} and \code{"MLF"}
+fits do not.
+Normal data give \code{"MLR"}, \code{"MLM"}, \code{"MLMV"} and \code{"MLMVS"} factors near 1 (and \code{df_scaled} near \code{df}); the scaled
+statistics matter for skewed or heavy-tailed data. Estimators that are not offered (\code{"GLS"}, \code{"ULS"}, \code{"WLS"},
+\code{"DWLS"}, \code{"WLSMV"}, ...) stop with \code{medfit_error_estimator}. Each refusal below also carries the parent class of
+its estimator (\code{medfit_error_mlr}, \code{medfit_error_mlf}, \code{medfit_error_mlm}, \code{medfit_error_mlmv},
+\code{medfit_error_mlmvs}); \verb{<est>} is \code{mlr}, \code{mlf}, \code{mlm}, \code{mlmv} or \code{mlmvs}.\tabular{ll}{
    Condition \tab Refused when \cr
-   \verb{medfit_error_<est>_information} \tab \code{information} is given (\code{"MLF"}, \code{"MLM"}, \code{"MLMV"}) \cr
-   \verb{medfit_error_<est>_se_type} \tab \code{se_type = "sandwich"} (\code{"MLF"}, \code{"MLM"}, \code{"MLMV"}; use \code{"MLR"}) \cr
+   \verb{medfit_error_<est>_information} \tab \code{information} is given (\code{"MLF"}, \code{"MLM"}, \code{"MLMV"}, \code{"MLMVS"}) \cr
+   \verb{medfit_error_<est>_se_type} \tab \code{se_type = "sandwich"} (\code{"MLF"}, \code{"MLM"}, \code{"MLMV"}, \code{"MLMVS"}; use \code{"MLR"}) \cr
    \verb{medfit_error_<est>_weights} \tab \code{weights} \cr
    \verb{medfit_error_<est>_missing} \tab \code{missing = "fiml"} \cr
    \verb{medfit_error_<est>_twolevel} \tab \code{cluster} or \verb{level:} blocks \cr
    \verb{medfit_error_<est>_constraints} \tab an inequality or nonlinear constraint \cr
    \verb{medfit_error_<est>_bounds} \tab an estimate on a bound \cr
    \code{medfit_error_mlm_fixed_x}, \code{medfit_error_mlmv_fixed_x} \tab a \code{fixed_x} subset that leaves a variable free \cr
+   \code{medfit_error_mlmvs_fixed_x} \tab the same, for \code{"MLMVS"} \cr
    \code{medfit_error_mlm_product}, \code{medfit_error_mlmv_product} \tab a \code{:} product with an endogenous factor (use \code{"MLR"}) \cr
+   \code{medfit_error_mlmvs_product} \tab the same, for \code{"MLMVS"} \cr
 }
 
 
 \code{"MLF"} fits a \code{:} product with a warning that recommends \code{"MLR"}. When the model writes \code{x ~ 1} or \code{x ~~ z} on an
-exogenous variable, the unset \code{fixed_x} leaves it free and \code{"MLM"} and \code{"MLMV"} refuse; \code{fixed_x = TRUE} and a
-vector naming every exogenous variable fail on the statement, so use \code{fixed_x = FALSE}, \code{"ML"} or \code{"MLR"}.
+exogenous variable, the unset \code{fixed_x} leaves it free and \code{"MLM"}, \code{"MLMV"} and \code{"MLMVS"} refuse;
+\code{fixed_x = TRUE} and a vector naming every exogenous variable fail on the statement, so use \code{fixed_x = FALSE},
+\code{"ML"} or \code{"MLR"}.
 }
 
 \section{Defaults changed in 0.15.0}{

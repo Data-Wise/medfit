@@ -1,38 +1,46 @@
 # Native ML-family estimator gate, plan M5a (planning/PLAN-partial-rows-in-scope-parity-2026-12-07.md): the estimators
-# `fit_sem(estimator = "MLF")`, `"MLM"` and `"MLMV"` (R/sem-mlr.R, R/sem-sandwich.R): the ML estimates with the
-# first-order information standard errors (MLF), the robust.sem standard errors and the Satorra-Bentler scaled
-# chi-square (MLM), and the same standard errors with the scaled-and-shifted chi-square (MLMV).
-# Oracle: lavaan `estimator = "MLF"`, `"MLM"`, `"MLMV"`, complete data, skewed and heavy-tailed data so every scaling
-# factor is far from 1 (the data and seed of tests/sim/sem-mlr-gate.R; the M0 probe is in
-# planning/studies/ml-family-probe/).
+# `fit_sem(estimator = "MLF")`, `"MLM"`, `"MLMV"` and `"MLMVS"` (R/sem-mlr.R, R/sem-sandwich.R): the ML estimates with
+# the first-order information standard errors (MLF), the robust.sem standard errors and the Satorra-Bentler scaled
+# chi-square (MLM), the same standard errors with the scaled-and-shifted chi-square (MLMV), and the same standard
+# errors with the mean-and-variance adjusted chi-square on Satterthwaite degrees of freedom df* (MLMVS, grill D8).
+# Oracle: lavaan `estimator = "MLF"`, `"MLM"`, `"MLMV"`, `"MLMVS"`, complete data, skewed and heavy-tailed data so
+# every scaling factor is far from 1 (the data and seed of tests/sim/sem-mlr-gate.R; the M0 probe and the MLMVS probe
+# are in planning/studies/ml-family-probe/).
 # Rows (cell, check, value, limit, pass); the cell is <estimator>:<model>:<fx|free>:
-#   oracle cells  five models (over, chain, cov, equal = a labeled equality, latent) x fixed_x TRUE/FALSE x three
+#   oracle cells  five models (over, chain, cov, equal = a labeled equality, latent) x fixed_x TRUE/FALSE x four
 #                 estimators. MLF: est (max absolute gap of the estimates) and se (of the standard errors). MLM: est,
 #                 se, factor (the scaling factor), scaled (the scaled chi-square, relative to max(1, lavaan's)) and p
-#                 (its p-value). MLMV: the same five and shift (the shift parameter). All at 1e-5; lavaan stops its
-#                 optimizer about 1e-6 from the optimum, which moves a statistic near 24 by about 2e-5, hence the
-#                 relative scale for the statistic
+#                 (its p-value). MLMV: the same five and shift (the shift parameter). MLMVS: the same five and
+#                 df_scaled (the fractional scaled df, lavaan's df.scaled; the p-value is on it). All at 1e-5;
+#                 lavaan stops its optimizer about 1e-6 from the optimum, which moves a statistic near 24 by about
+#                 2e-5, hence the relative scale for the statistic
 #   meta          invariance (max relative change, limit 1e-6) when the data rows are permuted, the columns and model
 #                 statements are reordered, and the variables are rescaled (x by 10, m1 by 0.1): the factor, the
-#                 shift and the scaled chi-square of MLM and MLMV, and the z statistics of the MLF standard errors
-#   size          a reliability cell: rejection rate of the scaled tests (MLM and MLMV) at alpha = 0.05 under a true
-#                 model with heavy-tailed (a lognormal scale mixture of normals, excess kurtosis about 36) and
-#                 heteroskedastic errors (n = 2000, REPS = 1000, df = 2), limit 0.08 (the nominal rate plus the
+#                 shift (MLMV), the scaled df (MLMVS) and the scaled chi-square of MLM, MLMV and MLMVS, and the z
+#                 statistics of the MLF standard errors
+#   size          a reliability cell: rejection rate of the scaled tests (MLM, MLMV and MLMVS) at alpha = 0.05
+#                 under a true model with heavy-tailed (a lognormal scale mixture of normals, excess kurtosis about
+#                 36) and heteroskedastic errors (n = 2000, REPS = 1000, df = 2), limit 0.08 (the nominal rate plus the
 #                 Monte Carlo band plus the small-sample slack of a scaled test); and the separation check: the
 #                 plain ML test must reject at least 0.10 more often (it rejects about 0.23), so a scaling that
 #                 does nothing fails both rows on its own
 #   faults        injected misuse, per estimator, refused with the right classed error (an explicit `information`,
 #                 `se_type = "sandwich"`, weights, fiml, cluster, a nonlinear equality, an inequality, an estimate on a
-#                 bound; for MLM and MLMV also a partial `fixed_x` and a product of an endogenous variable): the number
-#                 not refused, limit 0; and the ML neutrality count (the ML estimates, f and df identical across the
-#                 estimators, MLMV covariance identical to MLM's, the scaled columns only where they belong), limit 0
+#                 bound; for MLM, MLMV and MLMVS also a partial `fixed_x` and a product of an endogenous variable): the
+#                 number not refused, limit 0; and the ML neutrality count (the ML estimates, f and df identical across
+#                 the estimators, MLMV and MLMVS covariance identical to MLM's, the scaled columns only where they
+#                 belong), limit 0
 # MUTANT= names alter production functions in memory only and must fail the gate: gamma_normal (a normal-theory Gamma,
 # factor exactly 1), gamma_nofx (fixed.x handled by dropping rows of the plain Gamma), sfac_df1 (MLM factor divided by
 # df + 1), mlr_factor (the MLR factor in place of the Satorra-Bentler one), ab_swap (a and b swapped in a T + b),
 # shift_sign (the sign of the shift b), shift_omitted (b dropped), p_df (the p-value on df * a), trace_sq
 # (tr(U Gamma)^2 in place of tr((U Gamma)^2)), mlf_model_info (the model information in place of the outer
 # product), no_fixed_refusal (the partial fixed_x refusal removed), no_scaling_mlm and no_scaling_mlmv (the scaled
-# statistic left at the plain chi-square: the size cell rejects these on its own, besides the oracle cells).
+# statistic left at the plain chi-square: the size cell rejects these on its own, besides the oracle cells). MLMVS:
+# mlmvs_shift_form (the MLMV form a T + b in place of T / factor), mlmvs_sb_factor (df* = df, so the Satorra-Bentler
+# factor and the integer df: the MLM statistic reported as MLMVS), mlmvs_round_df (df* rounded to an integer),
+# mlmvs_p_df (the p-value on the integer df), mlmvs_trace_sq (tr(U Gamma)^2 in place of tr((U Gamma)^2)) and
+# no_scaling_mlmvs (the statistic left at the plain chi-square, caught by the size cell too).
 # Run from the package root:  Rscript tests/sim/sem-mlfamily-gate.R
 # (REPS=1000 by default; the committed rows need 1000)
 suppressMessages(pkgload::load_all(quiet = TRUE))
@@ -89,13 +97,26 @@ if (mutant == "gamma_normal") {
   swap(".sem_mlm_record", "mlm$chisq_scaled <- chisq/mlm$scaling_factor", "mlm$chisq_scaled <- chisq")
 } else if (mutant == "no_scaling_mlmv") {
   swap(".sem_mlmv_record", "mlmv$chisq_scaled <- scale * chisq + shift", "mlmv$chisq_scaled <- chisq")
+} else if (mutant == "mlmvs_shift_form") {
+  swap(".sem_mlmvs_record", "mlmvs$chisq_scaled <- chisq/mlmvs$scaling_factor",
+       "mlmvs$chisq_scaled <- sqrt(df/trace_ug2) * chisq + (df - sqrt(df/trace_ug2) * trace_ug)")
+} else if (mutant == "mlmvs_sb_factor") {
+  swap(".sem_mlmvs_record", "df_scaled <- trace_ug^2/trace_ug2", "df_scaled <- df")
+} else if (mutant == "mlmvs_round_df") {
+  swap(".sem_mlmvs_record", "df_scaled <- trace_ug^2/trace_ug2", "df_scaled <- round(trace_ug^2/trace_ug2)")
+} else if (mutant == "mlmvs_p_df") {
+  swap(".sem_mlmvs_record", "df = df_scaled, lower.tail = FALSE", "df = df, lower.tail = FALSE")
+} else if (mutant == "mlmvs_trace_sq") {
+  swap(".sem_mlmvs_record", "trace_ug2 <- sum(ug * t(ug))", "trace_ug2 <- trace_ug^2")
+} else if (mutant == "no_scaling_mlmvs") {
+  swap(".sem_mlmvs_record", "mlmvs$chisq_scaled <- chisq/mlmvs$scaling_factor", "mlmvs$chisq_scaled <- chisq")
 } else if (nzchar(mutant)) {
   stop("unknown MUTANT: ", mutant)
 }
 
 reps <- as.integer(Sys.getenv("REPS", "1000"))
-limits <- c(est = 1e-5, se = 1e-5, factor = 1e-5, scaled = 1e-5, shift = 1e-5, p = 1e-5, invariance = 1e-6,
-            reject = 0.08, separation = 0, refused = 0, ml_neutral = 0)
+limits <- c(est = 1e-5, se = 1e-5, factor = 1e-5, scaled = 1e-5, shift = 1e-5, df_scaled = 1e-5, p = 1e-5,
+            invariance = 1e-6, reject = 0.08, separation = 0, refused = 0, ml_neutral = 0)
 records <- new.env(parent = emptyenv())
 records$rows <- list()
 add <- function(cell, check, value) {
@@ -105,7 +126,7 @@ add <- function(cell, check, value) {
   )
 }
 
-# ---- oracle cells: skewed data, five models, fixed_x TRUE/FALSE, three estimators ----
+# ---- oracle cells: skewed data, five models, fixed_x TRUE/FALSE, four estimators ----
 set.seed(20261125)
 n <- 400
 x <- stats::rexp(n) - 1
@@ -124,7 +145,8 @@ cells <- list(
   equal = list(m = "m1 ~ a*x\nm2 ~ a*x\ny ~ m1 + m2", d = d),
   latent = list(m = "f =~ y1 + y2 + y3\nf ~ x", d = dl)
 )
-# the gaps of one fit to lavaan's fit of the same estimator; the scaled checks only for MLM and MLMV, the shift for MLMV
+# the gaps of one fit to lavaan's fit of the same estimator; the scaled checks only for MLM, MLMV and MLMVS, the shift
+# for MLMV and the scaled df for MLMVS
 family_gap <- function(fit, ref, est) {
   keep <- !duplicated(names(lavaan::coef(ref)))
   est_ref <- lavaan::coef(ref)[keep]
@@ -135,17 +157,19 @@ family_gap <- function(fit, ref, est) {
            se = if (ok) max(abs(unname(sqrt(diag(vcov(fit)))) - unname(se_ref[nm]))) else NA_real_)
   if (est == "MLF") return(out)
   g <- generics::glance(fit)
-  fm <- lavaan::fitMeasures(ref, c("chisq.scaled", "chisq.scaling.factor", "pvalue.scaled"))
+  fm <- lavaan::fitMeasures(ref, c("chisq.scaled", "chisq.scaling.factor", "pvalue.scaled", "df.scaled"))
   out <- c(out, factor = abs(g$scaling_factor - fm[["chisq.scaling.factor"]]),
            scaled = abs(g$chisq_scaled - fm[["chisq.scaled"]]) / max(1, fm[["chisq.scaled"]]),
            p = abs(g$p_value_scaled - fm[["pvalue.scaled"]]))
   if (est == "MLMV") {
     out <- c(out, shift = abs(g$shift_parameter - lavaan::lavInspect(ref, "test")$scaled.shifted$shift.parameter))
   }
+  if (est == "MLMVS") out <- c(out, df_scaled = abs(g$df_scaled - fm[["df.scaled"]]))
   out
 }
 checks_of <- list(MLF = c("est", "se"), MLM = c("est", "se", "factor", "scaled", "p"),
-                  MLMV = c("est", "se", "factor", "scaled", "p", "shift"))
+                  MLMV = c("est", "se", "factor", "scaled", "p", "shift"),
+                  MLMVS = c("est", "se", "factor", "scaled", "p", "df_scaled"))
 for (est in names(checks_of)) {
   for (nm in names(cells)) {
     for (fx in c(TRUE, FALSE)) {
@@ -160,11 +184,12 @@ for (est in names(checks_of)) {
   }
 }
 
-# ---- metamorphic invariance: factor, shift and scaled chi-square (MLM, MLMV), z statistics of the MLF SEs ----
+# ---- metamorphic invariance: factor, shift, scaled df and scaled chi-square (MLM, MLMV, MLMVS), MLF z statistics ----
 mod <- cells$cov$m
 scaled_stats <- function(fit, est) {
   g <- generics::glance(fit)
-  c(factor = g$scaling_factor, scaled = g$chisq_scaled, if (est == "MLMV") c(shift = g$shift_parameter))
+  c(factor = g$scaling_factor, scaled = g$chisq_scaled, if (est == "MLMV") c(shift = g$shift_parameter),
+    if (est == "MLMVS") c(df_scaled = g$df_scaled))
 }
 z_stats <- function(fit) coef(fit) / sqrt(diag(vcov(fit)))
 stat_of <- function(fit, est) if (est == "MLF") z_stats(fit) else scaled_stats(fit, est)
@@ -213,7 +238,8 @@ p <- parallel::mclapply(seq_len(reps), function(s) {
   }
   mlm <- one("MLM")
   mlmv <- one("MLMV")
-  c(mlm[1L], mlm[2L], mlmv[2L])
+  mlmvs <- one("MLMVS")
+  c(mlm[1L], mlm[2L], mlmv[2L], mlmvs[2L])
 }, mc.cores = max(1L, min(12L, parallel::detectCores() - 1L)))
 p <- do.call(rbind, p)
 p <- p[stats::complete.cases(p), , drop = FALSE]
@@ -221,8 +247,10 @@ rej <- colMeans(p < 0.05)
 enough <- nrow(p) >= 0.98 * reps
 add("size:heavy-tail:mlm", "reject", if (enough) rej[[2L]] else NA_real_)
 add("size:heavy-tail:mlmv", "reject", if (enough) rej[[3L]] else NA_real_)
+add("size:heavy-tail:mlmvs", "reject", if (enough) rej[[4L]] else NA_real_)
 add("size:heavy-tail:mlm", "separation", if (enough) max(0, 0.1 - (rej[[1L]] - rej[[2L]])) else NA_real_)
 add("size:heavy-tail:mlmv", "separation", if (enough) max(0, 0.1 - (rej[[1L]] - rej[[3L]])) else NA_real_)
+add("size:heavy-tail:mlmvs", "separation", if (enough) max(0, 0.1 - (rej[[1L]] - rej[[4L]])) else NA_real_)
 
 # ---- fault injection: misuse refused with the right classed error; ML neutrality ----
 caught <- function(expr, cls) inherits(tryCatch(expr, error = function(e) e), cls)
@@ -267,8 +295,11 @@ add("faults:neutral", "ml_neutral", sum(
   vapply(fits, function(a) !identical(a@theta, ml_a@theta) || !identical(a@f, ml_a@f) || !identical(a@df, ml_a@df), NA),
   !identical(generics::glance(fits$MLF), generics::glance(ml_a)),
   !has(fits$MLM, scaled_cols), "shift_parameter" %in% names(generics::glance(fits$MLM)),
-  !has(fits$MLMV, c(scaled_cols, "shift_parameter")),
-  !identical(fits$MLMV@vcov, fits$MLM@vcov), identical(fits$MLM@vcov, ml_a@vcov)
+  !has(fits$MLMV, c(scaled_cols, "shift_parameter")), "df_scaled" %in% names(generics::glance(fits$MLMV)),
+  !has(fits$MLMVS, c(scaled_cols, "df_scaled")), "shift_parameter" %in% names(generics::glance(fits$MLMVS)),
+  any(c("df_scaled", "shift_parameter") %in% names(generics::glance(fits$MLM))),
+  !identical(fits$MLMV@vcov, fits$MLM@vcov), !identical(fits$MLMVS@vcov, fits$MLM@vcov),
+  identical(fits$MLM@vcov, ml_a@vcov)
 ))
 
 results <- do.call(rbind, records$rows)
@@ -281,6 +312,6 @@ out <- if (nzchar(mutant)) {
 }
 utils::write.csv(results, out, row.names = FALSE)
 print(results[!results$pass | grepl("^(size|faults|meta)", results$cell), ])
-cat(sprintf("%d rows, %d pass; size: ML rejects %.4f, MLM %.4f, MLMV %.4f over %d replications\n", nrow(results),
-            sum(results$pass), rej[[1L]], rej[[2L]], rej[[3L]], nrow(p)))
+cat(sprintf("%d rows, %d pass; size: ML rejects %.4f, MLM %.4f, MLMV %.4f, MLMVS %.4f over %d replications\n",
+            nrow(results), sum(results$pass), rej[[1L]], rej[[2L]], rej[[3L]], rej[[4L]], nrow(p)))
 if (!all(results$pass %in% TRUE)) stop("native ML-family gate failed")

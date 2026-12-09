@@ -37,7 +37,7 @@ S7::method(anova, SEMFit) <- function(object, ...) {
     e <- m@diagnostics$estimator
     if (is.null(e)) "ML" else e[[1L]]
   }, character(1))
-  unique(est[est %in% c("MLR", "MLM", "MLMV")])
+  unique(est[est %in% c("MLR", "MLM", "MLMV", "MLMVS")])
 }
 
 # Signal `medfit_warning_robust_difference` when `anova()` or `mbco_sem()` (`what`, with parentheses) was called on a

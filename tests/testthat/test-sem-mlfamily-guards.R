@@ -1,5 +1,6 @@
-# Hosted structural guard for the ML-family estimators (MLF, MLM, MLMV; plan M1 to M3). The numerical oracle tests
-# (test-sem-mlf.R, test-sem-mlm.R, test-sem-mlmv.R and their -qa files) are local-only, so this file keeps the cheap
+# Hosted structural guard for the ML-family estimators (MLF, MLM, MLMV, MLMVS; plan M1 to M3 and grill D8). The
+# numerical oracle tests (test-sem-mlf.R, test-sem-mlm.R, test-sem-mlmv.R, test-sem-mlmvs.R and their -qa files) are
+# local-only, so this file keeps the cheap
 # checks on the hosted smoke subset: every refusal below is raised before any optimization, and the one fit-using test
 # (the D9 warning, two small MLM fits) costs under a second. The class family of each estimator is the contract
 # (medfit_error_<estimator>_<what>, also
@@ -26,7 +27,7 @@ mf_refusals <- function(est) {
 }
 
 test_that("each ML-family estimator refuses what it has no oracle for, with its own classed error", {
-  for (est in c("MLF", "MLM", "MLMV")) {
+  for (est in c("MLF", "MLM", "MLMV", "MLMVS")) {
     for (r in mf_refusals(est)) {
       expect_error(eval(r[[1L]]), class = r[[2L]], info = paste(est, r[[2L]]))
       expect_error(eval(r[[1L]]), class = paste0("medfit_error_", tolower(est)), info = est)
@@ -34,10 +35,10 @@ test_that("each ML-family estimator refuses what it has no oracle for, with its 
   }
 })
 
-test_that("the three refusal families do not overlap and the MLR one is untouched", {
-  for (est in c("MLF", "MLM", "MLMV")) {
+test_that("the refusal families do not overlap and the MLR one is untouched", {
+  for (est in c("MLF", "MLM", "MLMV", "MLMVS")) {
     err <- tryCatch(fit_sem(mf_model, mf_data, estimator = est, weights = rep(1, nrow(mf_data))), error = identity)
-    for (other in setdiff(c("mlr", "mlf", "mlm", "mlmv"), tolower(est))) {
+    for (other in setdiff(c("mlr", "mlf", "mlm", "mlmv", "mlmvs"), tolower(est))) {
       expect_false(inherits(err, paste0("medfit_error_", other)), info = paste(est, other))
     }
   }
@@ -45,8 +46,8 @@ test_that("the three refusal families do not overlap and the MLR one is untouche
                class = "medfit_error_mlr_weights")
 })
 
-test_that("MLM and MLMV refuse a partial fixed_x and a product of an endogenous variable before any fit", {
-  for (est in c("MLM", "MLMV")) {
+test_that("MLM, MLMV and MLMVS refuse a partial fixed_x and an endogenous product before any fit", {
+  for (est in c("MLM", "MLMV", "MLMVS")) {
     cls <- function(what) paste0("medfit_error_", tolower(est), "_", what)
     expect_error(fit_sem("mediator1 ~ treatment + covariate1\noutcome ~ mediator1 + treatment", mf_data,
                          estimator = est, fixed_x = "treatment"), class = cls("fixed_x"))
@@ -55,11 +56,14 @@ test_that("MLM and MLMV refuse a partial fixed_x and a product of an endogenous 
   }
 })
 
-test_that("an unknown estimator is refused and the message lists the five offered values", {
+test_that("an unknown estimator is refused and the message lists the six offered values", {
   err <- tryCatch(fit_sem(mf_model, mf_data, estimator = "WLSMV"), error = identity)
   expect_s3_class(err, "medfit_error_estimator")
-  for (est in c("ML", "MLR", "MLF", "MLM", "MLMV")) expect_match(conditionMessage(err), est, fixed = TRUE)
-  expect_identical(eval(formals(fit_sem)$estimator), c("ML", "MLR", "MLF", "MLM", "MLMV"))
+  for (est in c("ML", "MLR", "MLF", "MLM", "MLMV", "MLMVS")) expect_match(conditionMessage(err), est, fixed = TRUE)
+  expect_identical(eval(formals(fit_sem)$estimator), c("ML", "MLR", "MLF", "MLM", "MLMV", "MLMVS"))
+  for (e in c("GLS", "ULS", "WLS", "DWLS")) {
+    expect_error(fit_sem(mf_model, mf_data, estimator = e), class = "medfit_error_estimator")
+  }
 })
 
 # The `information` the summary reports is the one the standard errors use: first-order for MLF. The S7 slot

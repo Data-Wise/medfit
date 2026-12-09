@@ -53,6 +53,7 @@ test-sem-mlm-qa.R                             # 6 s
 test-sem-mlmv-qa.R                            # 5 s
 test-sem-mlm.R                                # 4 s
 test-sem-mlmv.R                               # 4 s
+test-sem-mlmvs.R                              # 8 s
 test-sem-mlf.R                                # 2 s
 test-sem-mlf-qa.R                             # 2 s
 test-sem-robust-difference.R                  # local

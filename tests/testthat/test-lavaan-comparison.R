@@ -74,11 +74,11 @@ lc_missing_status <- function(evidence) {
 }
 
 # The estimators row compares behavior with lavaan, never the formals: the same overidentified model fitted by the
-# fitter and by lavaan under ML, MLR and one estimator the engine does not offer (MLMVS, lavaan's mean-and-variance
-# adjusted ML test: MLM came with M2 and MLMV with M3, so the probe moved on; if MLMVS is ever offered it needs the next
-# unoffered one), comparing estimates, standard errors and the scaled chi-square with its scaling factor. Injecting a
-# fitter lets a regression plant a wrong number or a silently ignored argument. `other_accepted` is whether that
-# estimator is taken at all; accepted, it must agree.
+# fitter and by lavaan under ML, MLR and one estimator the engine does not offer (GLS, lavaan's generalized least
+# squares: MLM came with M2, MLMV with M3 and MLMVS with the grill-D8 slice, so the probe moved on each time; if GLS is
+# ever offered it needs the next unoffered one), comparing estimates, standard errors and the scaled chi-square with
+# its scaling factor. Injecting a fitter lets a regression plant a wrong number or a silently ignored argument.
+# `other_accepted` is whether that estimator is taken at all; accepted, it must agree.
 lc_estimator_evidence <- function(fitter = fit_sem) {
   d <- medfit::mediation_demo
   model <- "mediator1 ~ treatment\nmediator2 ~ treatment\noutcome ~ mediator1 + mediator2"
@@ -92,17 +92,18 @@ lc_estimator_evidence <- function(fitter = fit_sem) {
     ref <- lv(est)
     g <- generics::glance(f)
     same <- near(coef(f), lavaan::coef(ref)) && near(g$chisq, lavaan::fitMeasures(ref, "chisq")[[1L]])
-    if (est == "ML") return(same)
+    # lavaan's GLS has no scaled statistic to compare, so an estimator that is not even the ML point estimate stops here
+    if (est == "ML" || !same) return(same)
     sc <- lavaan::fitMeasures(ref, c("chisq.scaled", "chisq.scaling.factor"))
     same && near(lc_se(f), lc_se(lv(est))) && !is.null(g$chisq_scaled) && !is.null(g$scaling_factor) &&
       near(c(g$chisq_scaled, g$scaling_factor), unname(sc))
   }
-  other <- run(estimator = "MLMVS")
+  other <- run(estimator = "GLS")
   c(
     ml_agrees = agrees(run(), "ML"),
     mlr_agrees = agrees(run(estimator = "MLR"), "MLR"),
     other_accepted = !is.null(other),
-    other_agrees = agrees(other, "MLMVS")
+    other_agrees = agrees(other, "GLS")
   )
 }
 

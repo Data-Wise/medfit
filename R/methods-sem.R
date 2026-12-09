@@ -82,7 +82,7 @@
 #'   an object of class `"anova"` with columns `Df`,
 #'   `Chisq` (n times the discrepancy), `Chisq diff`, `Df diff` and
 #'   `Pr(>Chisq)`. Name rows by naming the arguments after the first. For fits
-#'   with `estimator = "MLR"`, `"MLM"` or `"MLMV"` it is the plain ML
+#'   with `estimator = "MLR"`, `"MLM"`, `"MLMV"` or `"MLMVS"` it is the plain ML
 #'   chi-square difference test, not a scaled difference test (lavaan's `lavTestLRT()` scales the difference
 #'   for these estimators; medfit does not); [mbco_sem()] likewise uses the plain ML likelihood ratios. Such a
 #'   call raises the classed warning `medfit_warning_robust_difference`, once per call, and returns the same
@@ -108,8 +108,10 @@
 #'   comma-joined (`""` when none). A fit with `estimator = "MLR"` adds `chisq_scaled`, `scaling_factor` and
 #'   `p_value_scaled` after `p_value`: the Yuan-Bentler scaled chi-square; `"MLM"` adds the same three columns with
 #'   the Satorra-Bentler scaled chi-square, and `"MLMV"` adds them with the scaled-and-shifted statistic plus a fourth,
-#'   `shift_parameter` (the shift `b` of \eqn{aT + b}{a T + b}; no other fit has this column). `"MLF"` adds nothing:
-#'   its `glance()` row equals the ML row. The plain `chisq`, `df` and `p_value` stay in every case (see
+#'   `shift_parameter` (the shift `b` of \eqn{aT + b}{a T + b}; no other fit has this column). `"MLMVS"` adds them
+#'   with the mean-and-variance adjusted (Satterthwaite) statistic plus a fourth, `df_scaled` (its fractional degrees
+#'   of freedom, on which `p_value_scaled` is computed; no other fit has this column). `"MLF"` adds nothing: its
+#'   `glance()` row equals the ML row. The plain `chisq`, `df` and `p_value` stay in every case (see
 #'   [fit_sem()]).
 #'   A fit with sampling weights has no likelihood, so its
 #'   `chisq`, `p_value`, `logLik`, `AIC` and `BIC` are `NA`. There is no
@@ -121,8 +123,8 @@
 #'   degrees of freedom, retries, stationarity, optimum status, active bounds and constraints,
 #'   improper-solution flags and the multiplier sign check. The `Information:` line
 #'   and the `information` element of the summary name the information the standard errors use: `observed` or
-#'   `expected`, and `first-order` for `estimator = "MLF"` (`"MLM"` and `"MLMV"` give `expected`). The S7 slot
-#'   `@information` is the information the optimizer's acceptance gate and the refits of `mbco_sem()` and
+#'   `expected`, and `first-order` for `estimator = "MLF"` (`"MLM"`, `"MLMV"` and `"MLMVS"` give `expected`). The S7
+#'   slot `@information` is the information the optimizer's acceptance gate and the refits of `mbco_sem()` and
 #'   `compare_lr()` use, always `"observed"` or `"expected"`: for an MLF fit it stays `"observed"`, whatever the
 #'   standard errors use (`@diagnostics$se_type` is `"firstorder"`).
 #'
@@ -278,6 +280,7 @@ S7::method(print, SEMFit) <- function(x, ...) {
   if (se_type == "firstorder") return("first-order information (MLF)")
   if (se_type == "mlm") return("robust (Satorra-Bentler, MLM)")
   if (se_type == "mlmv") return("robust (Satorra-Bentler, MLMV)")
+  if (se_type == "mlmvs") return("robust (Satorra-Bentler, MLMVS)")
   if (se_type != "sandwich") return("model-based")
   if (is.null(n_clusters)) return("sandwich (robust)")
   sprintf("cluster-robust sandwich (CR0, %d clusters)", n_clusters)
@@ -508,15 +511,20 @@ S7::method(confint, SEMFit) <- function(object, parm = NULL, level = 0.95, ...) 
     AIC = if (weighted) NA_real_ else stats::AIC(ll), BIC = if (weighted) NA_real_ else stats::BIC(ll),
     fixed_x = paste(x@internals$fixed_x, collapse = ", "), stringsAsFactors = FALSE
   )
-  if (any(x@diagnostics$estimator %in% c("MLR", "MLM", "MLMV"))) {
+  if (any(x@diagnostics$estimator %in% c("MLR", "MLM", "MLMV", "MLMVS"))) {
     # estimator = "MLR": the Yuan-Bentler scaled chi-square; "MLM": the Satorra-Bentler one; "MLMV": the scaled-and-
-    # shifted one, with its shift as a fourth column. All follow the plain test (NA wherever the plain one is)
-    mlr <- switch(x@diagnostics$estimator, MLM = x@diagnostics$mlm, MLMV = x@diagnostics$mlmv, x@diagnostics$mlr)
+    # shifted one, with its shift as a fourth column; "MLMVS": the mean-and-variance adjusted one, with its scaled df
+    # as a fourth column. All follow the plain test (NA wherever the plain one is)
+    mlr <- switch(x@diagnostics$estimator, MLM = x@diagnostics$mlm, MLMV = x@diagnostics$mlmv,
+                  MLMVS = x@diagnostics$mlmvs, x@diagnostics$mlr)
     scaled <- data.frame(chisq_scaled = if (invalid) NA_real_ else mlr$chisq_scaled,
                          scaling_factor = if (invalid) NA_real_ else mlr$scaling_factor,
                          p_value_scaled = if (invalid) NA_real_ else mlr$p_value_scaled)
     if (identical(x@diagnostics$estimator, "MLMV")) {
       scaled$shift_parameter <- if (invalid) NA_real_ else mlr$shift_parameter
+    }
+    if (identical(x@diagnostics$estimator, "MLMVS")) {
+      scaled$df_scaled <- if (invalid) NA_real_ else mlr$df_scaled
     }
     at <- match("p_value", names(out))
     out <- cbind(out[seq_len(at)], scaled, out[-seq_len(at)])
