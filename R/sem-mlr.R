@@ -365,44 +365,78 @@
 # squared deviations are constant), Gamma has no variance in the directions U keeps and t1 is zero in exact
 # arithmetic. The computed value is roundoff of either sign (about 1e-16 of the scale in the cases that motivated
 # this, the review of PR #625, finding 1), and the statistic T / (t1 / df), its p-value and the shift are then made
-# of that roundoff (1e15 of either sign, a p-value of 0 or 1, a scaled df of 0.3 to 2.2 at df = 1). lavaan reports NA
-# there; so does this.
+# of that roundoff (1e15 of either sign, a p-value of 0 or 1, a scaled df of 0.3 to 2.2 at df = 1). lavaan returns
+# NA, a very large value or an error there (versions and seeds differ); this returns NA and says which check fired.
+# Four checks, each with its own reason (the `reason` string the warning reports):
+#   "nonfinite"    t1 or tr(W Gamma) is not finite (or tr(W Gamma) is not positive).
+#   "trace_ratio"  t1 <= 1e-10 * tr(W Gamma).
+#   "second_trace" t2 is not finite or not positive (MLMV, MLMVS).
+#   "df_excess"    t1^2 / t2 > df * (1 + 1e-8) (MLMV, MLMVS).
 # Scale and tolerance: the reference scale is tr(W Gamma), the trace of the unprojected product (positive; 4 to 50 in
 # the fits checked). t1 is a sum of m diagonal entries, each with a rounding error of about eps times the entries of
 # W Gamma, so its error is about m * eps * tr(W Gamma): 1e-13 of the scale for m = 500. A genuine small variance was
 # never below 2e-5 of the scale in the fits checked (a 99 / 101 split of a binary predictor, n = 200; ordinary models
-# 0.05 to 0.2), and the degenerate fits sit at 1e-16. The line is 1e-10 times the scale: three orders above the worst
-# roundoff, five below the smallest genuine value. The test is on t1, which is the trace of the symmetric PSD matrix
-# Gamma^(1/2) U Gamma^(1/2) (same eigenvalues as U Gamma), so it does not depend on symmetrizing, and clipping
-# roundoff-negative eigenvalues can only move a negative t1 to 0, which is degenerate already. Two more cases are
-# degenerate: a non-finite trace, and a t2 that violates the exact bound t1^2 / t2 <= rank(U Gamma) <= df (beyond
-# 1e-6 relative slack), which only roundoff in t2 can do; at df = 1 the ratio is 1 up to rounding in every ordinary
-# fit. df = 0 never reaches this (the records handle it first).
+# 0.015 to 0.31), and the degenerate fits sit at 1e-16. The line is 1e-10 times the scale: three orders above the
+# worst roundoff, five below the smallest genuine value. The test is on t1, which is the trace of the symmetric PSD
+# matrix Gamma^(1/2) U Gamma^(1/2) (same eigenvalues as U Gamma), so it does not depend on symmetrizing, and clipping
+# roundoff-negative eigenvalues can only move a negative t1 to 0, which is degenerate already.
+# The df check: U Gamma has at most df nonzero eigenvalues (U has rank df), all nonnegative, so by Cauchy-Schwarz
+# t1^2 <= df * t2, i.e. the effective df t1^2 / t2 is at most df and the MLMV shift b = df - sqrt(df / t2) * t1 =
+# df * (1 - sqrt(t1^2 / (df * t2))) is at least zero. A shift below zero beyond roundoff means the matrix is not
+# numerically a projection of that rank. Measured on 1,512 ordinary fits (MLM, MLMV, MLMVS; seven models, fixed_x
+# TRUE/FALSE, four error laws, n = 40 to 600, variable scales spread by 100) the trace ratio is 0.011 to 0.32 and the
+# worst excess t1^2 / (df * t2) - 1 is 2.9e-14 (at df = 1, where it is zero in exact arithmetic), 3.4e5 times under the
+# tolerance 1e-8. The excess grows as the trace ratio falls (about 1e-16 / ratio^2: 1e-11 at 1e-5, 1e-8 at 1e-8, 1e-6
+# at 1e-10), so the limit of the guard is the
+# near-degenerate range, documented in `?fit_sem`: below a ratio of about 1e-5 the scaled statistic is unreliable and
+# may be suppressed. df = 0 never reaches this (the records handle it first).
 .sem_mlfamily_zero_tol <- 1e-10
+.sem_mlfamily_df_tol <- 1e-8
 
-# TRUE when the scaling is numerically degenerate (see above). `t2` is NULL for MLM, which uses t1 only; `scale` is
-# tr(W Gamma).
+# NULL when the scaling is usable, else the reason it is degenerate (see above). `t2` is NULL for MLM, which uses t1
+# only; `scale` is tr(W Gamma).
 .sem_mlfamily_degenerate <- function(t1, t2, scale, df) {
-  if (!is.finite(t1) || !is.finite(scale) || scale <= 0 || t1 <= .sem_mlfamily_zero_tol * scale) {
-    return(TRUE)
+  if (!is.finite(t1) || !is.finite(scale) || scale <= 0) {
+    return("nonfinite")
   }
-  if (!is.null(t2) && (!is.finite(t2) || t2 <= 0 || t1^2 / t2 > df * (1 + 1e-6))) {
-    return(TRUE)
+  if (t1 <= .sem_mlfamily_zero_tol * scale) {
+    return("trace_ratio")
   }
-  FALSE
+  if (is.null(t2)) {
+    return(NULL)
+  }
+  if (!is.finite(t2) || t2 <= 0) {
+    return("second_trace")
+  }
+  if (t1^2 / (t2 * df) - 1 > .sem_mlfamily_df_tol) {
+    return("df_excess")
+  }
+  NULL
 }
 
 # The one classed warning of a degenerate scaled statistic: `medfit_warning_mlfamily_degenerate` (also
-# `medfit_warning_mlfamily`). The result keeps the plain test, the estimates and the standard errors.
-.sem_mlfamily_warn_degenerate <- function(estimator, t1, scale) {
+# `medfit_warning_mlfamily`). It names the check that fired. The result keeps the plain test, the estimates and the
+# standard errors.
+.sem_mlfamily_warn_degenerate <- function(estimator, reason, t1, t2, scale, df) {
+  fmt <- function(x) format(x, digits = 3)
+  why <- switch(
+    reason,
+    nonfinite = paste0("a trace of the scaling is not finite (tr(U Gamma) = ", fmt(t1), ", tr(W Gamma) = ", fmt(scale),
+                       "), as when the information matrix is singular"),
+    trace_ratio = paste0("tr(U Gamma) = ", fmt(t1), " is at the roundoff level of tr(W Gamma) = ", fmt(scale),
+                         " (ratio at most ", fmt(.sem_mlfamily_zero_tol), "), so the fourth-moment variance of the ",
+                         "restricted moments is numerically zero, as when the restriction is on the variance of a ",
+                         "balanced binary predictor"),
+    second_trace = paste0("the second trace tr((U Gamma)^2) = ", fmt(t2), " is not finite or not positive (tr(U ",
+                          "Gamma) = ", fmt(t1), ")"),
+    df_excess = paste0("the effective df tr(U Gamma)^2 / tr((U Gamma)^2) = ", fmt(t1^2 / t2), " exceeds df = ", df,
+                       " beyond rounding, which would make the shift negative")
+  )
   rlang::warn(
     paste0("estimator = \"", estimator, "\": the scaled statistic is not defined for this fit and is reported as NA ",
            "(chisq_scaled, scaling_factor, p_value_scaled", if (estimator == "MLMV") ", shift_parameter",
-           if (estimator == "MLMVS") ", df_scaled", "). The fourth-moment variance of the restricted moments is ",
-           "numerically zero (tr(U Gamma) = ", format(t1, digits = 3), " against tr(W Gamma) = ",
-           format(scale, digits = 3), "), as when the restriction is on the variance of a balanced binary predictor, ",
-           "so the factor would be built from rounding error. The plain chi-square, the estimates and the standard ",
-           "errors are unchanged."),
+           if (estimator == "MLMVS") ", df_scaled", "). Check that fired: ", why, ". The factor would be built from ",
+           "rounding error. The plain chi-square, the estimates and the standard errors are unchanged."),
     class = c("medfit_warning_mlfamily_degenerate", "medfit_warning_mlfamily")
   )
 }
@@ -422,7 +456,7 @@
   df <- fit@df
   chisq <- .sem_chisq(fit)
   mlm <- list(test = "satorra.bentler", chisq = chisq, chisq_scaled = NA_real_, scaling_factor = NA_real_,
-              p_value_scaled = NA_real_, trace_ug = NA_real_, degenerate = FALSE)
+              p_value_scaled = NA_real_, trace_ug = NA_real_)
   if (is.null(.sem_modeltest_reason(fit)) && df > 0) {
     ram <- fit@internals$ram
     smp <- .sem_sample(fit@data[, ram$obs, drop = FALSE], ram)
@@ -432,9 +466,10 @@
     trace_ug <- sum(pt$w * pt$gamma) - sum(model_fit@vcov * .sem_mlm_meat_of(pt))
     mlm$trace_ug <- trace_ug
     trace_wg <- sum(pt$w * pt$gamma)
-    if (.sem_mlfamily_degenerate(trace_ug, NULL, trace_wg, df)) {
-      mlm$degenerate <- TRUE
-      .sem_mlfamily_warn_degenerate("MLM", trace_ug, trace_wg)
+    reason <- .sem_mlfamily_degenerate(trace_ug, NULL, trace_wg, df)
+    if (!is.null(reason)) {
+      mlm$degenerate <- reason
+      .sem_mlfamily_warn_degenerate("MLM", reason, trace_ug, NULL, trace_wg, df)
     } else {
       mlm$scaling_factor <- trace_ug / df
       mlm$chisq_scaled <- chisq / mlm$scaling_factor
@@ -515,8 +550,7 @@
   df <- fit@df
   chisq <- .sem_chisq(fit)
   mlmv <- list(test = "scaled.shifted", chisq = chisq, chisq_scaled = NA_real_, scaling_factor = NA_real_,
-               shift_parameter = NA_real_, p_value_scaled = NA_real_, trace_ug = NA_real_, trace_ug2 = NA_real_,
-               degenerate = FALSE)
+               shift_parameter = NA_real_, p_value_scaled = NA_real_, trace_ug = NA_real_, trace_ug2 = NA_real_)
   if (is.null(.sem_modeltest_reason(fit)) && df > 0) {
     ram <- fit@internals$ram
     smp <- .sem_sample(fit@data[, ram$obs, drop = FALSE], ram)
@@ -531,9 +565,10 @@
     mlmv$trace_ug <- trace_ug
     mlmv$trace_ug2 <- trace_ug2
     trace_wg <- sum(pt$w * pt$gamma)
-    if (.sem_mlfamily_degenerate(trace_ug, trace_ug2, trace_wg, df)) {
-      mlmv$degenerate <- TRUE
-      .sem_mlfamily_warn_degenerate("MLMV", trace_ug, trace_wg)
+    reason <- .sem_mlfamily_degenerate(trace_ug, trace_ug2, trace_wg, df)
+    if (!is.null(reason)) {
+      mlmv$degenerate <- reason
+      .sem_mlfamily_warn_degenerate("MLMV", reason, trace_ug, trace_ug2, trace_wg, df)
     } else {
       scale <- sqrt(df / trace_ug2)
       shift <- df - scale * trace_ug
@@ -621,8 +656,7 @@
   df <- fit@df
   chisq <- .sem_chisq(fit)
   mlmvs <- list(test = "mean.var.adjusted", chisq = chisq, chisq_scaled = NA_real_, scaling_factor = NA_real_,
-                df_scaled = NA_real_, p_value_scaled = NA_real_, trace_ug = NA_real_, trace_ug2 = NA_real_,
-                degenerate = FALSE)
+                df_scaled = NA_real_, p_value_scaled = NA_real_, trace_ug = NA_real_, trace_ug2 = NA_real_)
   if (is.null(.sem_modeltest_reason(fit)) && df > 0) {
     ram <- fit@internals$ram
     smp <- .sem_sample(fit@data[, ram$obs, drop = FALSE], ram)
@@ -637,9 +671,10 @@
     mlmvs$trace_ug <- trace_ug
     mlmvs$trace_ug2 <- trace_ug2
     trace_wg <- sum(pt$w * pt$gamma)
-    if (.sem_mlfamily_degenerate(trace_ug, trace_ug2, trace_wg, df)) {
-      mlmvs$degenerate <- TRUE
-      .sem_mlfamily_warn_degenerate("MLMVS", trace_ug, trace_wg)
+    reason <- .sem_mlfamily_degenerate(trace_ug, trace_ug2, trace_wg, df)
+    if (!is.null(reason)) {
+      mlmvs$degenerate <- reason
+      .sem_mlfamily_warn_degenerate("MLMVS", reason, trace_ug, trace_ug2, trace_wg, df)
     } else {
       df_scaled <- trace_ug^2 / trace_ug2
       mlmvs$df_scaled <- df_scaled

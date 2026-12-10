@@ -317,6 +317,14 @@ but not all, of the exogenous variables, the unset \code{fixed_x} leaves those f
 \code{"MLMV"} and \code{"MLMVS"} refuse (a statement on the only exogenous variable, or on every one, leaves none fixed and
 runs); \code{fixed_x = TRUE} and a vector naming every exogenous variable fail on the statement, so use \code{fixed_x = FALSE},
 \code{"ML"} or \code{"MLR"}.
+
+The scaled statistic of \code{"MLM"}, \code{"MLMV"} and \code{"MLMVS"} is \code{NA} (one \code{medfit_warning_mlfamily_degenerate} warning
+that names the failed check) when the fourth-moment variance behind the restricted moments is numerically zero, as
+for a restriction only on the variance of a balanced binary predictor; lavaan 0.7-3 returns \code{NA}, \code{NaN}, a very large
+value or fails there. The guard catches only roundoff-level degeneracy: when that variance is tiny but above
+roundoff (the ratio \verb{tr(U Gamma) / tr(W Gamma)} below about \code{1e-5}, for example a nearly balanced binary exogenous
+variable whose variance is fixed with \code{x ~~ v*x}), the scaled statistic and its p-value are unreliable (very large
+values, or a result suppressed near the \code{1e-10} cutoff), and lavaan also fails or returns extreme values.
 }
 
 \section{Defaults changed in 0.15.0}{

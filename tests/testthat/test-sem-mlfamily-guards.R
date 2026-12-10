@@ -227,6 +227,156 @@ test_that("a near-balanced binary predictor with a small but real trace keeps it
   expect_equal(stat[["MLMVS"]], stat[["MLM"]], tolerance = 1e-6)
 })
 
+# The guard itself, on synthetic traces (no fit): each branch of `.sem_mlfamily_degenerate()` and the boundary of each
+# tolerance, so a removed branch or a mistuned constant (1e-12 or 1e-8 for the trace ratio, 1e-6 or 1e-10 for the df
+# excess) turns one of these red on every host. NULL means usable; otherwise the reason string.
+test_that(".sem_mlfamily_degenerate(): the trace-ratio line sits at 1e-10 of tr(W Gamma)", {
+  dg <- medfit:::.sem_mlfamily_degenerate
+  expect_identical(medfit:::.sem_mlfamily_zero_tol, 1e-10)
+  # just below and just above the line, MLM (no second trace), scale 10, df 1
+  expect_identical(dg(0.5e-9, NULL, 10, 1), "trace_ratio")
+  expect_null(dg(2e-9, NULL, 10, 1))
+  expect_identical(dg(0, NULL, 10, 1), "trace_ratio")
+  expect_identical(dg(-3e-16, NULL, 10, 1), "trace_ratio")
+  expect_null(dg(1e-5 * 10, NULL, 10, 1))
+  expect_null(dg(1, NULL, 10, 1))
+  # the same line with a second trace that is consistent (t1^2 / t2 = df)
+  expect_identical(dg(0.5e-9, 0.25e-18, 10, 1), "trace_ratio")
+  expect_null(dg(2e-9, 4e-18, 10, 1))
+  # a larger scale moves the line with it
+  expect_identical(dg(0.5e-8, NULL, 100, 1), "trace_ratio")
+  expect_null(dg(2e-8, NULL, 100, 1))
+})
+
+test_that(".sem_mlfamily_degenerate(): a trace that is not finite, or a scale that is not positive, is degenerate", {
+  dg <- medfit:::.sem_mlfamily_degenerate
+  expect_identical(dg(NaN, NULL, 10, 1), "nonfinite")
+  expect_identical(dg(NA_real_, NULL, 10, 1), "nonfinite")
+  expect_identical(dg(Inf, NULL, 10, 1), "nonfinite")
+  expect_identical(dg(1, NULL, NA_real_, 1), "nonfinite")
+  expect_identical(dg(1, NULL, Inf, 1), "nonfinite")
+  expect_identical(dg(1, NULL, 0, 1), "nonfinite")
+  expect_identical(dg(1, NULL, -2, 1), "nonfinite")
+  expect_identical(dg(NaN, 1, 10, 1), "nonfinite")
+})
+
+test_that(".sem_mlfamily_degenerate(): a second trace that is not positive or not finite is degenerate", {
+  dg <- medfit:::.sem_mlfamily_degenerate
+  expect_null(dg(1, 1, 10, 1))
+  expect_identical(dg(1, 0, 10, 1), "second_trace")
+  expect_identical(dg(1, -1e-3, 10, 1), "second_trace")
+  expect_identical(dg(1, NaN, 10, 1), "second_trace")
+  expect_identical(dg(1, NA_real_, 10, 1), "second_trace")
+  expect_identical(dg(1, Inf, 10, 1), "second_trace")
+  # the second trace is not read for MLM
+  expect_null(dg(1, NULL, 10, 1))
+  # a second trace above t1^2 / df is an effective df below df: usable
+  expect_null(dg(1, 5, 10, 2))
+})
+
+test_that(".sem_mlfamily_degenerate(): an effective df above df beyond 1e-8 is degenerate, rounding below is not", {
+  dg <- medfit:::.sem_mlfamily_degenerate
+  expect_identical(medfit:::.sem_mlfamily_df_tol, 1e-8)
+  # t1^2 / t2 = df * (1 + excess); excess 2e-8 and 9.17e-7 (the review's MLMV case: effective df 1.000000917)
+  for (df in c(1, 3)) {
+    t1 <- df
+    expect_identical(dg(t1, t1^2 / (df * (1 + 2e-8)), 10, df), "df_excess", info = df)
+    expect_identical(dg(t1, t1^2 / (df * (1 + 9.17e-7)), 10, df), "df_excess", info = df)
+    expect_null(dg(t1, t1^2 / (df * (1 + 4e-9)), 10, df))
+    expect_null(dg(t1, t1^2 / (df * (1 + 3e-14)), 10, df))
+    expect_null(dg(t1, t1^2 / df, 10, df))
+    expect_null(dg(t1, t1^2 / (df * (1 - 0.3)), 10, df))
+  }
+  # the excess is relative to df, not absolute: df = 40 with an effective df 40 + 4e-7 (excess 1e-8 is the line)
+  expect_null(dg(40, 1600 / 40.0000002, 1000, 40))
+  expect_identical(dg(40, 1600 / 40.0000008, 1000, 40), "df_excess")
+})
+
+test_that("an effective df above df is a negative MLMV shift: the excess line is a shift of about -5e-9 df", {
+  # b = df - t1 * sqrt(df / t2) = df * (1 - sqrt(t1^2 / (df * t2))). By Cauchy-Schwarz t1^2 <= df * t2 for df
+  # nonnegative eigenvalues, so a shift below zero beyond rounding is not a projection's trace.
+  shift <- function(t1, t2, df) df - t1 * sqrt(df / t2)
+  dg <- medfit:::.sem_mlfamily_degenerate
+  t2_bad <- 1 / (1 + 9.17e-7)
+  expect_lt(shift(1, t2_bad, 1), -4e-7)
+  expect_identical(dg(1, t2_bad, 10, 1), "df_excess")
+  t2_ok <- 1 / (1 + 4e-9)
+  expect_gt(shift(1, t2_ok, 1), -3e-9)
+  expect_null(dg(1, t2_ok, 10, 1))
+  # whatever passes the guard has a shift of at least -5e-9 df; ordinary fits sit at a shift of 0 or above
+  for (excess in c(0, 1e-14, 1e-9, 9e-9)) {
+    expect_null(dg(2, 4 / (2 * (1 + excess)), 10, 2))
+    expect_gt(shift(2, 4 / (2 * (1 + excess)), 2), -1e-8 * 2)
+  }
+})
+
+test_that("the degenerate warning names the check that fired", {
+  warn <- medfit:::.sem_mlfamily_warn_degenerate
+  msg <- function(...) conditionMessage(expect_warning(warn(...), class = "medfit_warning_mlfamily_degenerate"))
+  m1 <- msg("MLM", "trace_ratio", 1e-17, NULL, 10, 1)
+  expect_match(m1, "roundoff level", fixed = TRUE)
+  expect_match(m1, "estimator = \"MLM\"", fixed = TRUE)
+  expect_no_match(m1, "shift", fixed = TRUE)
+  m2 <- msg("MLMV", "second_trace", 1, -1e-20, 10, 1)
+  expect_match(m2, "second trace", fixed = TRUE)
+  expect_match(m2, "not finite or not positive", fixed = TRUE)
+  expect_no_match(m2, "variance of the restricted moments is numerically zero", fixed = TRUE)
+  m3 <- msg("MLMVS", "df_excess", 1, 1 / (1 + 9.17e-7), 10, 1)
+  expect_match(m3, "exceeds df = 1", fixed = TRUE)
+  expect_no_match(m3, "numerically zero", fixed = TRUE)
+  m4 <- msg("MLM", "nonfinite", NA_real_, NULL, 10, 1)
+  expect_match(m4, "is not finite", fixed = TRUE)
+  expect_match(msg("MLMV", "trace_ratio", 1e-17, 1e-34, 10, 1), "shift_parameter", fixed = TRUE)
+  expect_match(msg("MLMVS", "trace_ratio", 1e-17, 1e-34, 10, 1), "df_scaled", fixed = TRUE)
+})
+
+test_that("a real degenerate fit reports the trace-ratio check in its warning", {
+  r <- mf_degenerate("MLMV", 8)
+  expect_identical(r$n, 1L)
+  expect_match(conditionMessage(r$cnd), "roundoff level", fixed = TRUE)
+  expect_identical(r$fit@diagnostics$mlmv$degenerate, "trace_ratio")
+})
+
+# Real fits next to the boundary (the review's near-threshold family): `x ~~ v0*x` with v0 one standard error above the
+# sample variance of a balanced binary x jittered by +-e. The traces are then at 1e-10 to 1e-11 of tr(W Gamma) and
+# their roundoff decides the outcome, which differs by host. The invariant does not: a shift below zero beyond
+# rounding, or an effective df above df beyond rounding, is never reported; the statistic is NA or valid.
+test_that("near-degenerate fits never report a negative shift or an effective df above df", {
+  for (e in c(9e-6, 9.5e-6, 1e-5, 1.077411765e-5, 3e-5, 1e-4)) {
+    set.seed(42)
+    x <- rep(0:1, each = 100)
+    y <- 0.4 * x + stats::rt(200, 3)
+    x <- x + e * rep(c(-1, 1), 100)
+    q <- (x - mean(x))^2
+    v <- mean(q)
+    v0 <- v + 2 * sqrt(mean((q - v)^2) / 200)
+    m <- paste0("y ~ x\nx ~~ ", sprintf("%.17f", v0), "*x")
+    for (est in c("MLMV", "MLMVS")) {
+      info <- paste(est, e)
+      n <- 0L
+      fit <- withCallingHandlers(
+        fit_sem(m, data.frame(x = x, y = y), estimator = est, fixed_x = FALSE, n_starts = 1),
+        warning = function(cnd) {
+          if (inherits(cnd, "medfit_warning_mlfamily_degenerate")) {
+            n <<- n + 1L
+            invokeRestart("muffleWarning")
+          }
+        }
+      )
+      g <- generics::glance(fit)
+      expect_lte(n, 1L)
+      if (is.na(g$chisq_scaled)) {
+        expect_identical(n, 1L, info = info)
+      } else {
+        expect_identical(n, 0L, info = info)
+        expect_true(is.finite(g$chisq_scaled) && g$p_value_scaled >= 0 && g$p_value_scaled <= 1, info = info)
+        if (est == "MLMV") expect_gte(g$shift_parameter, -1e-8, label = info)
+        if (est == "MLMVS") expect_lte(g$df_scaled, g$df * (1 + 1e-8), label = info)
+      }
+    }
+  }
+})
+
 test_that("an ordinary fit is not flagged: the guard's ratio sits orders of magnitude above its tolerance", {
   g <- generics::glance(fit_sem(mf_model, mf_data[1:150, ], estimator = "MLMVS"))
   expect_false(is.na(g$chisq_scaled))

@@ -457,6 +457,16 @@ equals that of MLM and MLMV. With $df = 0$ there is nothing to scale: `df_scaled
 `scaling_factor` and `p_value_scaled` are `NA`, as in lavaan, and `chisq_scaled` equals the plain chi-square, which is zero
 up to rounding (1e-29 to 2.7e-13 in review runs) where lavaan reports exactly 0.
 
+**A degenerate scaling.** The factor of MLM, MLMV and MLMVS is built from $t_1 = \operatorname{tr}(U\Gamma)$ (and $t_2$).
+When $\Gamma$ has no variance in the directions $U$ keeps (for example the only restriction is on the variance of a
+balanced binary predictor, whose squared deviations are constant), $t_1$ is zero in exact arithmetic and its computed value
+is roundoff of either sign. medfit then reports `chisq_scaled`, `scaling_factor`, `p_value_scaled` (and `shift_parameter`,
+`df_scaled`) as `NA`, with one `medfit_warning_mlfamily_degenerate` warning that names the check that fired:
+a trace that is not finite, $t_1 \le 10^{-10}\operatorname{tr}(W\Gamma)$, a $t_2$ that is not positive, or
+$t_1^2/t_2 > df\,(1 + 10^{-8})$ (the effective df of $U\Gamma$, which has at most $df$ nonzero eigenvalues, cannot exceed
+$df$). The plain test, estimates and standard errors are unchanged. Between roundoff and a genuine small variance (a ratio
+$t_1/\operatorname{tr}(W\Gamma)$ below about $10^{-5}$) the statistic is unreliable and may be suppressed.
+
 ## Constraints
 
 Equality and inequality constraints that are linear in the

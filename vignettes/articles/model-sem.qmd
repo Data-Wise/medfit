@@ -345,9 +345,16 @@ sandwich. `"MLM"`, `"MLMV"` and `"MLMVS"` refuse a product of an endogenous vari
 `medfit_error_mlmv_product`, `medfit_error_mlmvs_product`), because their expected-information standard errors are wrong there; use `"MLR"`. They
 also refuse a `fixed_x` character subset that leaves an exogenous variable free (`medfit_error_mlm_fixed_x`,
 `medfit_error_mlmv_fixed_x`, `medfit_error_mlmvs_fixed_x`): use `TRUE`, `FALSE`, a vector naming every exogenous variable, or `"ML"`. When the
-model writes a `~1` or `~~` statement on an exogenous variable (`x ~ 1`, `x ~~ z`), the unset default leaves that
-variable free and is refused as well, and `TRUE` and a full vector fail on the statement: use `fixed_x = FALSE`, or
+model writes a `~1` or `~~` statement on some but not all of the exogenous variables (`x ~ 1`, `x ~~ z`), the unset default
+leaves those free and is refused as well (a statement on the only exogenous variable, or on every one, runs), and `TRUE` and a full vector fail on the statement: use `fixed_x = FALSE`, or
 `"ML"` or `"MLR"`. `"MLF"` fits a `:` product with a warning that recommends `"MLR"`.
+
+When the fourth-moment variance behind the restricted moments is numerically zero (a restriction only on the variance of a
+balanced binary predictor), the scaled statistic of `"MLM"`, `"MLMV"` and `"MLMVS"` is `NA`, with one
+`medfit_warning_mlfamily_degenerate` warning that names the failed check; the plain chi-square, the estimates and the
+standard errors are unchanged. The guard catches only roundoff-level degeneracy: when `tr(U Gamma) / tr(W Gamma)` is
+tiny but above roundoff (below about `1e-5`), the scaled statistic and its p-value are unreliable, and lavaan also fails
+or returns extreme values there.
 
 The other lavaan estimators (`"GLS"`, `"ULS"`, `"WLS"`, `"DWLS"`, `"WLSMV"`) are not offered and stop with
 `medfit_error_estimator`. `anova()` and `mbco_sem()` on an MLR, MLM, MLMV or MLMVS fit use the plain ML chi-square, not a

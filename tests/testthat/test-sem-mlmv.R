@@ -513,6 +513,8 @@ test_that("planted defect: the fixed-set refusal removed lets a partial fixed_x 
   res <- tryCatch(suppressWarnings(fit_sem("m1 ~ x + z\ny ~ m1 + x", d, estimator = "MLMV", fixed_x = "x"),
                                    classes = "medfit_warning_mlfamily_degenerate"), error = identity)
   expect_false(inherits(res, "medfit_error_mlmv_fixed_x"))
+  # the bypass must give a fit, not an unrelated error that the refusal assertion would also accept
+  expect_s3_class(res, "medfit::SEMFit")
 })
 
 test_that("planted defect: the information refusal removed lets MLMV + information through", {

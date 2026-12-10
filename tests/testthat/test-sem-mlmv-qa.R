@@ -343,7 +343,7 @@ test_that("planted defects inside the engine fail the lavaan oracle", {
     max(g[c("se", "factor", "shift", "scaled", "p")])
   }
   expect_lt(gap("chain"), 1e-5)
-  mocked <- function(name, pattern, replacement, cell = "chain") {
+  mocked <- function(name, pattern, replacement, cell = "chain", na_caught = FALSE) {
     fn <- sem_mutate(get(name, envir = asNamespace("medfit")), pattern, replacement)
     out <- NULL
     local({
@@ -351,8 +351,10 @@ test_that("planted defects inside the engine fail the lavaan oracle", {
       out <<- gap(cell)
     })
     # a defect that makes the scaling numerically impossible turns the statistic into NA (the degenerate guard,
-    # `.sem_mlfamily_degenerate()`): the gap to lavaan is then undefined, which is a caught defect
-    if (is.na(out)) Inf else out
+    # `.sem_mlfamily_degenerate()`): the gap to lavaan is then undefined. That counts as caught only where the
+    # caller says so (`na_caught`), against the finite oracle asserted above; every other defect must show a finite
+    # gap, so the real statistic is still compared with lavaan's.
+    if (is.na(out) && na_caught) Inf else out
   }
   rec <- ".sem_mlmv_record"
   stat_old <- "mlmv$chisq_scaled <- scale * chisq + shift"
@@ -373,9 +375,9 @@ test_that("planted defects inside the engine fail the lavaan oracle", {
   expect_gt(mocked(rec, "mlmv$scaling_factor <- 1/scale", "mlmv$scaling_factor <- scale"), 1e-3)
   # (7) the (D'WD)^-1 term of U Gamma left out
   expect_gt(mocked(rec, "ug <- pt$w %*% pt$gamma - wd %*% ((pt$n * model_fit@vcov) %*% crossprod(wd, pt$gamma))",
-                   "ug <- pt$w %*% pt$gamma"), 1e-3)
+                   "ug <- pt$w %*% pt$gamma", na_caught = TRUE), 1e-3)
   # (8) the robust covariance used where the model-based one belongs in U
-  expect_gt(mocked(rec, "(pt$n * model_fit@vcov)", "(pt$n * fit@vcov)"), 1e-3)
+  expect_gt(mocked(rec, "(pt$n * model_fit@vcov)", "(pt$n * fit@vcov)", na_caught = TRUE), 1e-3)
   # (9) the partial fixed_x refusal not applied to MLMV: the subset fits instead of being refused
   d <- qa_mlmv_chain_data(150, 9)
   subset_fit <- function() fit_sem("m1 ~ x + z\nm2 ~ m1 + x\ny ~ m2", d, estimator = "MLMV", fixed_x = "x")

@@ -49,6 +49,17 @@ Development version after 0.22.2.
   `_twolevel`, `_constraints`, `_bounds`, `_fixed_x`, `_product`). It agrees with lavaan 0.7-3 to the tolerances in
   `tests/testthat/test-sem-mlmvs.R` and `test-sem-mlmvs-qa.R`, and the `mlfamily` gate in `tests/sim` now checks it
   and the size of its scaled test. This column name is new public output of an estimator added in this version.
+* **A degenerate scaled statistic is `NA`, with one warning.** When the fourth-moment variance behind the restricted
+  moments is numerically zero (for example a restriction only on the variance of a balanced binary predictor), the factor
+  of `"MLM"`, `"MLMV"` and `"MLMVS"` would be built from rounding error. `chisq_scaled`, `scaling_factor`,
+  `p_value_scaled` (and `shift_parameter` for `"MLMV"`, `df_scaled` for `"MLMVS"`) are then `NA`, with one classed warning
+  `medfit_warning_mlfamily_degenerate` (also `medfit_warning_mlfamily`) per fit that names the check that fired (a trace that
+  is not finite, `tr(U Gamma)` at most `1e-10` of `tr(W Gamma)`, a second trace that is not positive, or an effective df above
+  `df` beyond rounding); the plain `chisq`, `df`, `p_value`, the estimates and the standard errors are unchanged. lavaan 0.7-3
+  returns `NA`, `NaN`, a very large value or fails there. The guard catches only roundoff-level degeneracy: when the ratio
+  `tr(U Gamma) / tr(W Gamma)` is tiny but above roundoff (below about `1e-5`, as for a nearly balanced binary exogenous
+  variable whose variance is fixed with `x ~~ v*x`), the scaled statistic and its p-value are unreliable (very large values,
+  or a result suppressed near the cutoff), and lavaan also fails or returns extreme values.
 * **Refusals are classed conditions.** Each of the four stops with a classed error, as `"MLR"` does, and each family
   has a parent class: `medfit_error_mlf_*` / `medfit_error_mlf`, `medfit_error_mlm_*` / `medfit_error_mlm`,
   `medfit_error_mlmv_*` / `medfit_error_mlmv` and `medfit_error_mlmvs_*` / `medfit_error_mlmvs`. The specific classes are `_information` (an explicit `information`),
@@ -56,9 +67,9 @@ Development version after 0.22.2.
   (`cluster` or `level:` blocks), `_constraints` (inequality or nonlinear constraints) and `_bounds` (an estimate on a
   bound). `"MLM"`, `"MLMV"` and `"MLMVS"` also refuse a `fixed_x` character subset that leaves an exogenous variable free
   (`medfit_error_mlm_fixed_x`, `medfit_error_mlmv_fixed_x`, `medfit_error_mlmvs_fixed_x`: use `TRUE`, `FALSE`, a vector naming every exogenous
-  variable, or `"ML"`; when the model writes a `~1` or `~~` statement on an exogenous variable, the unset default
-  leaves that variable free and is refused too, and `TRUE` and a full vector fail on the statement, so use `FALSE`,
-  `"ML"` or `"MLR"`) and a `:` product term with an endogenous factor (`medfit_error_mlm_product`,
+  variable, or `"ML"`; when the model writes a `~1` or `~~` statement on some but not all of the exogenous variables, the
+  unset default leaves those free and fixes the rest and is refused too (a statement on the only exogenous variable, or on every
+  one, leaves none fixed and runs), and `TRUE` and a full vector fail on the statement, so use `FALSE`, `"ML"` or `"MLR"`) and a `:` product term with an endogenous factor (`medfit_error_mlm_product`,
   `medfit_error_mlmv_product`, `medfit_error_mlmvs_product`: their expected-information standard errors are wrong there; use `"MLR"`). `"MLF"` fits
   such a product with a warning that recommends `"MLR"`.
 * **Estimators that are still not offered.** `"GLS"`, `"ULS"`, `"WLS"`, `"DWLS"`, `"WLSMV"` and the other

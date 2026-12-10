@@ -155,11 +155,18 @@
 #'   The scaled statistic of `"MLM"`, `"MLMV"` and `"MLMVS"` is not defined when the fourth-moment variance of the
 #'   restricted moments is numerically zero, as when the only restriction is on the variance of a balanced binary
 #'   predictor: \eqn{tr(U\Gamma)}{tr(U Gamma)} is then at most `1e-10` times \eqn{tr(W\Gamma)}{tr(W Gamma)}, the
-#'   trace of the unprojected product (roundoff leaves about `1e-16` of it; a genuine small variance, at least about
-#'   `1e-5`). `chisq_scaled`, `scaling_factor` and `p_value_scaled` (and `df_scaled` for `"MLMVS"`,
-#'   `shift_parameter` for `"MLMV"`) are then `NA`, as in lavaan, with one classed warning
-#'   `medfit_warning_mlfamily_degenerate` (parent class `medfit_warning_mlfamily`) per fit; the plain `chisq`, `df`
-#'   and `p_value`, the estimates and the standard errors are unchanged.
+#'   trace of the unprojected product (roundoff leaves about `1e-16` of it), or a second trace or the effective df
+#'   \eqn{tr(U\Gamma)^2 / tr((U\Gamma)^2)}{tr(U Gamma)^2 / tr((U Gamma)^2)} is not numerically valid. `chisq_scaled`,
+#'   `scaling_factor` and `p_value_scaled` (and `df_scaled` for `"MLMVS"`, `shift_parameter` for `"MLMV"`) are then
+#'   `NA`, with one classed warning `medfit_warning_mlfamily_degenerate` (parent class `medfit_warning_mlfamily`) per
+#'   fit that names the check that fired; the plain `chisq`, `df` and `p_value`, the estimates and the standard errors
+#'   are unchanged. lavaan 0.7-3 returns `NA`, `NaN`, a very large or infinite value, or fails there.
+#'
+#'   The guard catches only roundoff-level degeneracy. When the fourth-moment variance behind an exogenous moment is
+#'   tiny but above roundoff (the ratio \eqn{tr(U\Gamma)/tr(W\Gamma)}{tr(U Gamma) / tr(W Gamma)} below about `1e-5`;
+#'   for example a nearly balanced binary exogenous variable whose variance is fixed with `x ~~ v*x`), the scaled
+#'   `"MLM"`, `"MLMV"` and `"MLMVS"` statistic and its p-value are unreliable: very large values, or a result
+#'   suppressed near the `1e-10` cutoff. lavaan also fails or returns extreme values there.
 #'
 #'   Each of `"MLF"`, `"MLM"`, `"MLMV"` and `"MLMVS"` is single level, complete data, no `weights`, linear equality
 #'   constraints only, no estimate on a bound, and takes no explicit `information` and no `se_type = "sandwich"`

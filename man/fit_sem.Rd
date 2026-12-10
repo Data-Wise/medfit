@@ -179,11 +179,18 @@ degree of freedom and a defined test (see below) it equals the \code{"MLM"} and 
 The scaled statistic of \code{"MLM"}, \code{"MLMV"} and \code{"MLMVS"} is not defined when the fourth-moment variance of the
 restricted moments is numerically zero, as when the only restriction is on the variance of a balanced binary
 predictor: \eqn{tr(U\Gamma)}{tr(U Gamma)} is then at most \code{1e-10} times \eqn{tr(W\Gamma)}{tr(W Gamma)}, the
-trace of the unprojected product (roundoff leaves about \code{1e-16} of it; a genuine small variance, at least about
-\code{1e-5}). \code{chisq_scaled}, \code{scaling_factor} and \code{p_value_scaled} (and \code{df_scaled} for \code{"MLMVS"},
-\code{shift_parameter} for \code{"MLMV"}) are then \code{NA}, as in lavaan, with one classed warning
-\code{medfit_warning_mlfamily_degenerate} (parent class \code{medfit_warning_mlfamily}) per fit; the plain \code{chisq}, \code{df}
-and \code{p_value}, the estimates and the standard errors are unchanged.
+trace of the unprojected product (roundoff leaves about \code{1e-16} of it), or a second trace or the effective df
+\eqn{tr(U\Gamma)^2 / tr((U\Gamma)^2)}{tr(U Gamma)^2 / tr((U Gamma)^2)} is not numerically valid. \code{chisq_scaled},
+\code{scaling_factor} and \code{p_value_scaled} (and \code{df_scaled} for \code{"MLMVS"}, \code{shift_parameter} for \code{"MLMV"}) are then
+\code{NA}, with one classed warning \code{medfit_warning_mlfamily_degenerate} (parent class \code{medfit_warning_mlfamily}) per
+fit that names the check that fired; the plain \code{chisq}, \code{df} and \code{p_value}, the estimates and the standard errors
+are unchanged. lavaan 0.7-3 returns \code{NA}, \code{NaN}, a very large or infinite value, or fails there.
+
+The guard catches only roundoff-level degeneracy. When the fourth-moment variance behind an exogenous moment is
+tiny but above roundoff (the ratio \eqn{tr(U\Gamma)/tr(W\Gamma)}{tr(U Gamma) / tr(W Gamma)} below about \code{1e-5};
+for example a nearly balanced binary exogenous variable whose variance is fixed with \code{x ~~ v*x}), the scaled
+\code{"MLM"}, \code{"MLMV"} and \code{"MLMVS"} statistic and its p-value are unreliable: very large values, or a result
+suppressed near the \code{1e-10} cutoff. lavaan also fails or returns extreme values there.
 
 Each of \code{"MLF"}, \code{"MLM"}, \code{"MLMV"} and \code{"MLMVS"} is single level, complete data, no \code{weights}, linear equality
 constraints only, no estimate on a bound, and takes no explicit \code{information} and no \code{se_type = "sandwich"}

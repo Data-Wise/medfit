@@ -303,6 +303,14 @@
 #' runs); `fixed_x = TRUE` and a vector naming every exogenous variable fail on the statement, so use `fixed_x = FALSE`,
 #' `"ML"` or `"MLR"`.
 #'
+#' The scaled statistic of `"MLM"`, `"MLMV"` and `"MLMVS"` is `NA` (one `medfit_warning_mlfamily_degenerate` warning
+#' that names the failed check) when the fourth-moment variance behind the restricted moments is numerically zero, as
+#' for a restriction only on the variance of a balanced binary predictor; lavaan 0.7-3 returns `NA`, `NaN`, a very large
+#' value or fails there. The guard catches only roundoff-level degeneracy: when that variance is tiny but above
+#' roundoff (the ratio `tr(U Gamma) / tr(W Gamma)` below about `1e-5`, for example a nearly balanced binary exogenous
+#' variable whose variance is fixed with `x ~~ v*x`), the scaled statistic and its p-value are unreliable (very large
+#' values, or a result suppressed near the `1e-10` cutoff), and lavaan also fails or returns extreme values.
+#'
 #' @section Defaults changed in 0.15.0:
 #' Since medfit 0.15.0 an unset `fixed_x` means the exogenous observed variables (as lavaan's `fixed.x = TRUE`) and an
 #' unset `meanstructure` means `TRUE`, so every observed intercept is free without a `~1` statement. Against 0.14.x the
