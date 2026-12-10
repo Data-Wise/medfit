@@ -179,19 +179,29 @@ degree of freedom and a defined test (see below) it equals the \code{"MLM"} and 
 The scaled statistic of \code{"MLM"}, \code{"MLMV"} and \code{"MLMVS"} is not defined when the fourth-moment variance of the
 restricted moments is numerically zero, as when the only restriction is on the variance of a balanced binary
 predictor: \eqn{tr(U\Gamma)}{tr(U Gamma)} is then at most \code{1e-10} times \eqn{tr(W\Gamma)}{tr(W Gamma)}, the
-trace of the product before projection (roundoff leaves about \code{1e-16} of it), or a second trace or the effective df
-\eqn{tr(U\Gamma)^2 / tr((U\Gamma)^2)}{tr(U Gamma)^2 / tr((U Gamma)^2)} is not numerically valid. \code{chisq_scaled},
+trace of the product before projection (roundoff leaves about \code{1e-16} of it), or a second trace is not valid, or
+the effective df \eqn{tr(U\Gamma)^2 / tr((U\Gamma)^2)}{tr(U Gamma)^2 / tr((U Gamma)^2)} lies more than \code{1e-8}
+outside its possible range, from 1 to \code{df}. \code{chisq_scaled},
 \code{scaling_factor} and \code{p_value_scaled} (and \code{df_scaled} for \code{"MLMVS"}, \code{shift_parameter} for \code{"MLMV"}) are then
 \code{NA}, with one classed warning \code{medfit_warning_mlfamily_degenerate} (parent class \code{medfit_warning_mlfamily}) per
 fit that names the check that fired; the plain \code{chisq}, \code{df} and \code{p_value}, the estimates and the standard errors
 are unchanged. lavaan 0.7-3 returns \code{NA}, \code{NaN}, a very large or infinite value, or fails there.
 
-The guard catches only roundoff-level degeneracy. When the fourth-moment variance behind an exogenous moment is
-tiny but above roundoff (the ratio \eqn{tr(U\Gamma)/tr(W\Gamma)}{tr(U Gamma) / tr(W Gamma)} below about \code{1e-5};
-for example a nearly balanced binary exogenous variable whose variance is fixed with \code{x ~~ v*x}), the scaled
-\code{"MLM"}, \code{"MLMV"} and \code{"MLMVS"} statistic and its p-value are unreliable: very large values, or a result
-suppressed at ratios from about \code{1e-10} to \code{1e-9} (the effective df check can also fire there). lavaan also
-fails or returns extreme values there.
+Above the \code{1e-10} cutoff the roundoff in \eqn{tr(U\Gamma)}{tr(U Gamma)} (about \code{1e-16} of
+\eqn{tr(W\Gamma)}{tr(W Gamma)}) still shows: when the fourth-moment variance behind an exogenous moment is tiny
+(the ratio \eqn{tr(U\Gamma)/tr(W\Gamma)}{tr(U Gamma) / tr(W Gamma)} below about \code{1e-6}; for example a nearly
+balanced binary exogenous variable whose variance is fixed with \code{x ~~ v*x}), the relative error of the scaled
+statistic is about \code{1e-16} divided by the ratio (\code{1e-6} at a ratio of \code{1e-10}, \code{1e-8} at \code{1e-8}). \code{"MLMV"} and
+\code{"MLMVS"} return \code{NA} with the warning from \code{1e-10} up to a ratio of about \code{1e-8} (every fit up to \code{3e-9} in the
+cases measured, some to \code{1.3e-8}, none from \code{1e-7}), through the effective df check; \code{"MLM"} has no second trace
+and is reported with that error. The statistic is large there because the scaling factor is small. lavaan also
+fails or returns extreme values.
+
+The scaled statistics of \code{"MLM"}, \code{"MLMV"} and \code{"MLMVS"} also lose accuracy when a variable's mean is more than
+about \code{1e5} times its standard deviation, because the fourth moments are formed from the raw data (the plain
+\code{chisq} does not change). On an over-identified chain model (\code{n = 300}, \code{df = 1}) \code{"MLM"} changed by a relative
+\code{1e-6} at a mean of \code{1e5} times the standard deviation, \code{6e-5} at \code{1e6} and \code{2e-3} at \code{1e7}; \code{"MLMV"} and
+\code{"MLMVS"} return \code{NA} with the effective df warning from about \code{1e4}. Center such variables first.
 
 Each of \code{"MLF"}, \code{"MLM"}, \code{"MLMV"} and \code{"MLMVS"} is single level, complete data, no \code{weights}, linear equality
 constraints only, no estimate on a bound, and takes no explicit \code{information} and no \code{se_type = "sandwich"}

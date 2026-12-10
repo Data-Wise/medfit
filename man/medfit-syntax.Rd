@@ -321,11 +321,18 @@ runs); \code{fixed_x = TRUE} and a vector naming every exogenous variable fail o
 The scaled statistic of \code{"MLM"}, \code{"MLMV"} and \code{"MLMVS"} is \code{NA} (one \code{medfit_warning_mlfamily_degenerate} warning
 that names the failed check) when the fourth-moment variance behind the restricted moments is numerically zero, as
 for a restriction only on the variance of a balanced binary predictor; lavaan 0.7-3 returns \code{NA}, \code{NaN}, a very large
-value or fails there. The guard catches only roundoff-level degeneracy: when that variance is tiny but above
-roundoff (the ratio \verb{tr(U Gamma) / tr(W Gamma)} below about \code{1e-5}, for example a nearly balanced binary exogenous
-variable whose variance is fixed with \code{x ~~ v*x}), the scaled statistic and its p-value are unreliable (very large
-values, or a result suppressed at ratios from about \code{1e-10} to \code{1e-9}), and lavaan also fails or returns extreme
-values.
+value or fails there. Above the \code{1e-10} cutoff the roundoff in \verb{tr(U Gamma)} (about \code{1e-16} of \verb{tr(W Gamma)}) still
+shows: when the ratio \verb{tr(U Gamma) / tr(W Gamma)} is below about \code{1e-6} (for example a nearly balanced binary
+exogenous variable whose variance is fixed with \code{x ~~ v*x}), the relative error of the scaled statistic is about
+\code{1e-16} divided by the ratio (\code{1e-6} at \code{1e-10}, \code{1e-8} at \code{1e-8}). \code{"MLMV"} and \code{"MLMVS"} return \code{NA} with the
+warning from \code{1e-10} up to a ratio of about \code{1e-8} (every fit up to \code{3e-9} in the cases measured, some to \code{1.3e-8},
+none from \code{1e-7}), through the effective df check; \code{"MLM"} is reported with that error. The statistic is large there
+because the scaling factor is small. lavaan also fails or returns extreme values.
+
+The scaled statistics of the three also lose accuracy when a variable's mean is more than about \code{1e5} times its
+standard deviation, because the fourth moments are formed from the raw data (the plain \code{chisq} does not change):
+\code{"MLM"} changed by a relative \code{1e-6} at \code{1e5} and \code{6e-5} at \code{1e6} on one over-identified chain model, and \code{"MLMV"}
+and \code{"MLMVS"} return \code{NA} with the effective df warning from about \code{1e4}. Center such variables first.
 }
 
 \section{Defaults changed in 0.15.0}{

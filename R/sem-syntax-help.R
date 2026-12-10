@@ -306,11 +306,18 @@
 #' The scaled statistic of `"MLM"`, `"MLMV"` and `"MLMVS"` is `NA` (one `medfit_warning_mlfamily_degenerate` warning
 #' that names the failed check) when the fourth-moment variance behind the restricted moments is numerically zero, as
 #' for a restriction only on the variance of a balanced binary predictor; lavaan 0.7-3 returns `NA`, `NaN`, a very large
-#' value or fails there. The guard catches only roundoff-level degeneracy: when that variance is tiny but above
-#' roundoff (the ratio `tr(U Gamma) / tr(W Gamma)` below about `1e-5`, for example a nearly balanced binary exogenous
-#' variable whose variance is fixed with `x ~~ v*x`), the scaled statistic and its p-value are unreliable (very large
-#' values, or a result suppressed at ratios from about `1e-10` to `1e-9`), and lavaan also fails or returns extreme
-#' values.
+#' value or fails there. Above the `1e-10` cutoff the roundoff in `tr(U Gamma)` (about `1e-16` of `tr(W Gamma)`) still
+#' shows: when the ratio `tr(U Gamma) / tr(W Gamma)` is below about `1e-6` (for example a nearly balanced binary
+#' exogenous variable whose variance is fixed with `x ~~ v*x`), the relative error of the scaled statistic is about
+#' `1e-16` divided by the ratio (`1e-6` at `1e-10`, `1e-8` at `1e-8`). `"MLMV"` and `"MLMVS"` return `NA` with the
+#' warning from `1e-10` up to a ratio of about `1e-8` (every fit up to `3e-9` in the cases measured, some to `1.3e-8`,
+#' none from `1e-7`), through the effective df check; `"MLM"` is reported with that error. The statistic is large there
+#' because the scaling factor is small. lavaan also fails or returns extreme values.
+#'
+#' The scaled statistics of the three also lose accuracy when a variable's mean is more than about `1e5` times its
+#' standard deviation, because the fourth moments are formed from the raw data (the plain `chisq` does not change):
+#' `"MLM"` changed by a relative `1e-6` at `1e5` and `6e-5` at `1e6` on one over-identified chain model, and `"MLMV"`
+#' and `"MLMVS"` return `NA` with the effective df warning from about `1e4`. Center such variables first.
 #'
 #' @section Defaults changed in 0.15.0:
 #' Since medfit 0.15.0 an unset `fixed_x` means the exogenous observed variables (as lavaan's `fixed.x = TRUE`) and an

@@ -1,8 +1,9 @@
 # Hosted structural guard for the ML-family estimators (MLF, MLM, MLMV, MLMVS; plan M1 to M3 and grill D8). The
 # numerical oracle tests (test-sem-mlf.R, test-sem-mlm.R, test-sem-mlmv.R, test-sem-mlmvs.R and their -qa files) are
-# local-only, so this file keeps the cheap checks on the hosted smoke subset: every refusal below is raised before any
-# optimization, and the fit-using tests (the D9 warning, two small MLM fits, and one MLMVS fit against lavaan's
-# numbers) cost about a second. The class family of each estimator is the contract
+# local-only, so this file keeps the cheap checks on the hosted smoke subset: the refusals below are raised before any
+# optimization, and the fit-using tests (the D9 warning, the degenerate-scaling guard on real near-degenerate fits, one
+# MLMVS fit against lavaan's numbers) run about 50 small fits, about 2.7 s in hosted mode (CI=true NOT_CRAN=true,
+# measured 2026-12-10). The class family of each estimator is the contract
 # (medfit_error_<estimator>_<what>, also medfit_error_<estimator>), and the families do not overlap.
 
 mf_data <- medfit::mediation_demo
@@ -278,7 +279,7 @@ test_that(".sem_mlfamily_degenerate(): a second trace that is not positive or no
   # the second trace is not read for MLM
   expect_null(dg(1, NULL, 10, 1))
   # a second trace above t1^2 / df is an effective df below df: usable
-  expect_null(dg(1, 5, 10, 2))
+  expect_null(dg(1, 0.5, 10, 2))
 })
 
 test_that(".sem_mlfamily_degenerate(): an effective df above df beyond 1e-8 is degenerate, rounding below is not", {
@@ -287,16 +288,49 @@ test_that(".sem_mlfamily_degenerate(): an effective df above df beyond 1e-8 is d
   # t1^2 / t2 = df * (1 + excess); excess 2e-8 and 9.17e-7 (the review's MLMV case: effective df 1.000000917)
   for (df in c(1, 3)) {
     t1 <- df
-    expect_identical(dg(t1, t1^2 / (df * (1 + 2e-8)), 10, df), "df_excess", info = df)
-    expect_identical(dg(t1, t1^2 / (df * (1 + 9.17e-7)), 10, df), "df_excess", info = df)
+    expect_identical(dg(t1, t1^2 / (df * (1 + 2e-8)), 10, df), "df_excess", info = paste("df =", df))
+    expect_identical(dg(t1, t1^2 / (df * (1 + 9.17e-7)), 10, df), "df_excess", info = paste("df =", df))
     expect_null(dg(t1, t1^2 / (df * (1 + 4e-9)), 10, df))
     expect_null(dg(t1, t1^2 / (df * (1 + 3e-14)), 10, df))
     expect_null(dg(t1, t1^2 / df, 10, df))
-    expect_null(dg(t1, t1^2 / (df * (1 - 0.3)), 10, df))
   }
+  # an effective df between 1 and df is fine (df = 3: t1^2 / t2 = 2.1); the same ratio at df = 1 is below 1, see the
+  # df_low test
+  expect_null(dg(3, 9 / 2.1, 10, 3))
   # the excess is relative to df, not absolute: df = 40 with an effective df 40 + 4e-7 (excess 1e-8 is the line)
   expect_null(dg(40, 1600 / 40.0000002, 1000, 40))
   expect_identical(dg(40, 1600 / 40.0000008, 1000, 40), "df_excess")
+})
+
+test_that(".sem_mlfamily_degenerate(): an effective df below 1 beyond 1e-8 is degenerate (df_low), rounding is not", {
+  # Cauchy-Schwarz the other way: for nonnegative eigenvalues with a positive trace t2 <= t1^2, so t1^2 / t2 >= 1. The
+  # review's case, t1 = 1, t2 = 5, df = 2 (effective df 0.2), was accepted before this check existed.
+  dg <- medfit:::.sem_mlfamily_degenerate
+  expect_identical(dg(1, 5, 10, 2), "df_low")
+  expect_identical(dg(1, 5, 10, 1), "df_low")
+  for (df in c(1, 2)) {
+    # t1^2 / t2 = 1 - gap, tolerance line at a gap of 1e-8 (absolute: the bound is 1 at every df)
+    expect_identical(dg(1, 1 / (1 - 2e-8), 10, df), "df_low", info = paste("df =", df))
+    expect_identical(dg(1, 1 / (1 - 1e-6), 10, df), "df_low", info = paste("df =", df))
+    expect_identical(dg(1, 1 / (1 - 0.3), 10, df), "df_low", info = paste("df =", df))
+    expect_null(dg(1, 1 / (1 - 4e-9), 10, df))
+    expect_null(dg(1, 1 / (1 - 3.5e-14), 10, df))
+    expect_null(dg(1, 1, 10, df))
+  }
+  # the scale of t1 does not matter, only the ratio t1^2 / t2
+  expect_identical(dg(7, 49 / 0.9, 1000, 2), "df_low")
+  expect_null(dg(7, 49 / 1.5, 1000, 2))
+  # the upper side is unchanged and the sides do not overlap: df = 1 sits between them
+  expect_identical(dg(1, 1 / (1 + 2e-8), 10, 1), "df_excess")
+  expect_null(dg(1, 1 / (1 + 4e-9), 10, 1))
+  # MLM has no second trace and is not affected
+  expect_null(dg(1, NULL, 10, 2))
+  # the warning names it, and says what it is
+  m <- conditionMessage(expect_warning(medfit:::.sem_mlfamily_warn_degenerate("MLMV", "df_low", 1, 5, 10, 2),
+                                       class = "medfit_warning_mlfamily_degenerate"))
+  expect_match(m, "is below 1 beyond rounding", fixed = TRUE)
+  expect_match(m, "= 0.2", fixed = TRUE)
+  expect_no_match(m, "exceeds df", fixed = TRUE)
 })
 
 test_that("an effective df above df is a negative MLMV shift: the excess line is a shift of about -5e-9 df", {
@@ -322,6 +356,9 @@ test_that("the degenerate warning names the check that fired", {
   msg <- function(...) conditionMessage(expect_warning(warn(...), class = "medfit_warning_mlfamily_degenerate"))
   m1 <- msg("MLM", "trace_ratio", 1e-17, NULL, 10, 1)
   expect_match(m1, "roundoff level", fixed = TRUE)
+  expect_match(m1, "at or below 1e-10 times tr(W Gamma)", fixed = TRUE)
+  expect_match(m1, "cannot be told from rounding error or is too small to scale reliably", fixed = TRUE)
+  expect_no_match(m1, "built from rounding error", fixed = TRUE)
   expect_match(m1, "estimator = \"MLM\"", fixed = TRUE)
   expect_no_match(m1, "shift", fixed = TRUE)
   m2 <- msg("MLMV", "second_trace", 1, -1e-20, 10, 1)
@@ -331,6 +368,9 @@ test_that("the degenerate warning names the check that fired", {
   m3 <- msg("MLMVS", "df_excess", 1, 1 / (1 + 9.17e-7), 10, 1)
   expect_match(m3, "exceeds df = 1", fixed = TRUE)
   expect_no_match(m3, "numerically zero", fixed = TRUE)
+  m3b <- msg("MLMV", "df_low", 1, 5, 10, 2)
+  expect_match(m3b, "below 1", fixed = TRUE)
+  expect_no_match(m3b, "numerically zero", fixed = TRUE)
   m4 <- msg("MLM", "nonfinite", NA_real_, NULL, 10, 1)
   expect_match(m4, "is not finite", fixed = TRUE)
   expect_match(msg("MLMV", "trace_ratio", 1e-17, 1e-34, 10, 1), "shift_parameter", fixed = TRUE)
@@ -392,8 +432,8 @@ test_that("a jittered balanced predictor with tr(U Gamma) above 1e-10 but under 
   }
 })
 
-test_that("near-degenerate fits never report a negative shift or an effective df above df", {
-  for (e in c(9e-6, 9.5e-6, 1e-5, 1.077411765e-5, 3e-5, 1e-4)) {
+test_that("near-degenerate fits never report a negative shift or an effective df outside [1, df]", {
+  for (e in c(9e-6, 9.5e-6, 1e-5, 1.077411765e-5, 1.5e-5, 3e-5, 1e-4)) {
     set.seed(42)
     x <- rep(0:1, each = 100)
     y <- 0.4 * x + stats::rt(200, 3)
@@ -418,11 +458,21 @@ test_that("near-degenerate fits never report a negative shift or an effective df
       expect_lte(n, 1L)
       if (is.na(g$chisq_scaled)) {
         expect_identical(n, 1L, info = info)
+        reason <- fit@diagnostics[[tolower(est)]]$degenerate
+        expect_true(reason %in% c("trace_ratio", "df_excess", "df_low"), info = info)
       } else {
         expect_identical(n, 0L, info = info)
         expect_true(is.finite(g$chisq_scaled) && g$p_value_scaled >= 0 && g$p_value_scaled <= 1, info = info)
-        if (est == "MLMV") expect_gte(g$shift_parameter, -1e-8, label = info)
-        if (est == "MLMVS") expect_lte(g$df_scaled, g$df * (1 + 1e-8), label = info)
+        # df = 1 here: the effective df t1^2 / t2 is within 1e-8 of 1 on either side (the roundoff sign differs by
+        # host, so which of df_excess and df_low fires does too)
+        if (est == "MLMV") {
+          expect_gte(g$shift_parameter, -1e-8, label = info)
+          expect_lte(g$shift_parameter, 1e-8, label = info)
+        }
+        if (est == "MLMVS") {
+          expect_lte(g$df_scaled, g$df * (1 + 1e-8), label = info)
+          expect_gte(g$df_scaled, 1 - 1e-8, label = info)
+        }
       }
     }
   }

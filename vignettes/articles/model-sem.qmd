@@ -352,9 +352,13 @@ leaves those free and is refused as well (a statement on the only exogenous vari
 When the fourth-moment variance behind the restricted moments is numerically zero (a restriction only on the variance of a
 balanced binary predictor), the scaled statistic of `"MLM"`, `"MLMV"` and `"MLMVS"` is `NA`, with one
 `medfit_warning_mlfamily_degenerate` warning that names the failed check; the plain chi-square, the estimates and the
-standard errors are unchanged. The guard catches only roundoff-level degeneracy: when `tr(U Gamma) / tr(W Gamma)` is
-tiny but above roundoff (below about `1e-5`), the scaled statistic and its p-value are unreliable (and a result at ratios
-from about `1e-10` to `1e-9` may be suppressed), and lavaan also fails or returns extreme values there.
+standard errors are unchanged. Above the `1e-10` cutoff the roundoff in `tr(U Gamma)` (about `1e-16` of `tr(W Gamma)`)
+still shows: when `tr(U Gamma) / tr(W Gamma)` is below about `1e-6`, the relative error of the scaled statistic is about
+`1e-16` divided by the ratio (`1e-6` at `1e-10`, `1e-8` at `1e-8`), and `"MLMV"` and `"MLMVS"` return `NA` with the warning
+from `1e-10` up to a ratio of about `1e-8` (every fit up to `3e-9` in the cases measured, some to `1.3e-8`, none from
+`1e-7`); `"MLM"` is reported with that error. lavaan also fails or returns extreme values there. The scaled statistics of
+the three also lose accuracy when a variable's mean is more than about `1e5` times its standard deviation (the fourth
+moments are formed from the raw data; `"MLMV"` and `"MLMVS"` return `NA` from about `1e4`), so center such variables first.
 
 The other lavaan estimators (`"GLS"`, `"ULS"`, `"WLS"`, `"DWLS"`, `"WLSMV"`) are not offered and stop with
 `medfit_error_estimator`. `anova()` and `mbco_sem()` on an MLR, MLM, MLMV or MLMVS fit use the plain ML chi-square, not a

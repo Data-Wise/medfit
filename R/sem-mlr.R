@@ -367,11 +367,12 @@
 # this, the review of PR #625, finding 1), and the statistic T / (t1 / df), its p-value and the shift are then made
 # of that roundoff (1e15 of either sign, a p-value of 0 or 1, a scaled df of 0.3 to 2.2 at df = 1). lavaan returns
 # NA, a very large value or an error there (versions and seeds differ); this returns NA and says which check fired.
-# Four checks, each with its own reason (the `reason` string the warning reports):
+# Five checks, each with its own reason (the `reason` string the warning reports):
 #   "nonfinite"    t1 or tr(W Gamma) is not finite (or tr(W Gamma) is not positive).
 #   "trace_ratio"  t1 <= 1e-10 * tr(W Gamma).
 #   "second_trace" t2 is not finite or not positive (MLMV, MLMVS).
 #   "df_excess"    t1^2 / t2 > df * (1 + 1e-8) (MLMV, MLMVS).
+#   "df_low"       t1^2 / t2 < 1 - 1e-8 (MLMV, MLMVS).
 # Scale and tolerance: the reference scale is tr(W Gamma), the trace of the unprojected product (positive; 4 to 50 in
 # the fits checked). t1 is a sum of m diagonal entries, each with a rounding error of about eps times the entries of
 # W Gamma, so its error is about m * eps * tr(W Gamma): 1e-13 of the scale for m = 500. A genuine small variance was
@@ -380,16 +381,25 @@
 # worst roundoff, five below the smallest genuine value. The test is on t1, which is the trace of the symmetric PSD
 # matrix Gamma^(1/2) U Gamma^(1/2) (same eigenvalues as U Gamma), so it does not depend on symmetrizing, and clipping
 # roundoff-negative eigenvalues can only move a negative t1 to 0, which is degenerate already.
-# The df check: U Gamma has at most df nonzero eigenvalues (U has rank df), all nonnegative, so by Cauchy-Schwarz
-# t1^2 <= df * t2, i.e. the effective df t1^2 / t2 is at most df and the MLMV shift b = df - sqrt(df / t2) * t1 =
-# df * (1 - sqrt(t1^2 / (df * t2))) is at least zero. A shift below zero beyond roundoff means the matrix is not
-# numerically a projection of that rank. Measured on 1,512 ordinary fits (MLM, MLMV, MLMVS; seven models, fixed_x
-# TRUE/FALSE, four error laws, n = 40 to 600, variable scales spread by 100) the trace ratio is 0.011 to 0.32 and the
-# worst excess t1^2 / (df * t2) - 1 is 2.9e-14 (at df = 1, where it is zero in exact arithmetic), 3.4e5 times under the
-# tolerance 1e-8. The excess grows as the trace ratio falls (about 1e-16 / ratio^2: 1e-11 at 1e-5, 1e-8 at 1e-8, 1e-6
-# at 1e-10), so the limit of the guard is the
-# near-degenerate range, documented in `?fit_sem`: below a ratio of about 1e-5 the scaled statistic is unreliable and
-# may be suppressed. df = 0 never reaches this (the records handle it first).
+# The df checks: U Gamma has at most df nonzero eigenvalues (U has rank df), all nonnegative, and a positive trace. For
+# k nonzero eigenvalues Cauchy-Schwarz gives t1^2 <= k * t2 <= df * t2, and (sum of lambda)^2 >= sum of lambda^2 gives
+# t2 <= t1^2, so the effective df t1^2 / t2 lies in [1, df]. Above df, the MLMV shift b = df - sqrt(df / t2) * t1 =
+# df * (1 - sqrt(t1^2 / (df * t2))) is below zero. Below 1 (reachable only through roundoff or a t2 that is too large)
+# the matrix has no valid spectrum at all, and the shift is positive (Codex review of PR #625, major: t1 = 1,
+# t2 = 5 at df = 2 was accepted). Either way the matrix is not numerically what the formula
+# needs. Measured on 1,512 ordinary fits (MLM, MLMV, MLMVS; seven models, fixed_x TRUE/FALSE, four error laws, n = 40
+# to 600, variable scales spread by 100) the trace ratio is 0.011 to 0.32 and the worst excess t1^2 / (df * t2) - 1 is
+# 2.9e-14 (at df = 1, where it is zero in exact arithmetic), 3.4e5 times under the tolerance 1e-8. The lower side, on
+# 480 further ordinary MLMV and MLMVS fits (six models, df 1 to 3, the same factors; 288 at df = 1): the smallest
+# t1^2 / t2 - 1 is -3.5e-14 at df = 1 (0.54 at df 2, 0.92 at df 3, far from the line), 2.9e5 times under the same
+# tolerance, so the lower line reuses 1e-8. Near the degenerate range the excess is of either sign and about
+# 1e-16 / ratio times a factor of 0.4 to 4 (measured on a jittered balanced binary predictor, df = 1, variable scale 1
+# and 100, 72 fits at ratios 1e-13 to 1e-6; it is 1 / ratio, not 1 / ratio^2: 1e-8 at a ratio of 1e-8, 1e-6 at 1e-10,
+# 1e-4 at 1e-12). With the two checks together a fit is suppressed when |excess| > 1e-8: every fit at ratios 1.1e-10
+# to 3.3e-9 (both scales), some at 1.1e-8 to 1.3e-8, none from 1e-7; before the lower check only the positive sign
+# fired, so a fit at 1.3e-10 to 1.1e-8 was reported or suppressed by the sign of the roundoff. The relative
+# error of the scaling factor (and so of the scaled statistic) is of the same size, 1e-16 / ratio: at most 3.4e-9 in the
+# usable fits above (1e-9 from a ratio of 1e-7). df = 0 never reaches this (the records handle it first).
 .sem_mlfamily_zero_tol <- 1e-10
 .sem_mlfamily_df_tol <- 1e-8
 
@@ -411,6 +421,9 @@
   if (t1^2 / (t2 * df) - 1 > .sem_mlfamily_df_tol) {
     return("df_excess")
   }
+  if (1 - t1^2 / t2 > .sem_mlfamily_df_tol) {
+    return("df_low")
+  }
   NULL
 }
 
@@ -423,20 +436,24 @@
     reason,
     nonfinite = paste0("a trace of the scaling is not finite (tr(U Gamma) = ", fmt(t1), ", tr(W Gamma) = ", fmt(scale),
                        "), as when the information matrix is singular"),
-    trace_ratio = paste0("tr(U Gamma) = ", fmt(t1), " is at the roundoff level of tr(W Gamma) = ", fmt(scale),
-                         " (ratio at most ", fmt(.sem_mlfamily_zero_tol), "), so the fourth-moment variance of the ",
+    trace_ratio = paste0("tr(U Gamma) = ", fmt(t1), " is at or below ", fmt(.sem_mlfamily_zero_tol),
+                         " times tr(W Gamma) = ", fmt(scale), " (the cutoff, the roundoff level), where it cannot be ",
+                         "told from rounding error ",
+                         "or is too small to scale reliably; this happens when the fourth-moment variance of the ",
                          "restricted moments is numerically zero, as when the restriction is on the variance of a ",
                          "balanced binary predictor"),
     second_trace = paste0("the second trace tr((U Gamma)^2) = ", fmt(t2), " is not finite or not positive (tr(U ",
                           "Gamma) = ", fmt(t1), ")"),
     df_excess = paste0("the effective df tr(U Gamma)^2 / tr((U Gamma)^2) = ", fmt(t1^2 / t2), " exceeds df = ", df,
-                       " beyond rounding, which would make the shift negative")
+                       " beyond rounding, which would make the shift negative"),
+    df_low = paste0("the effective df tr(U Gamma)^2 / tr((U Gamma)^2) = ", fmt(t1^2 / t2), " is below 1 beyond ",
+                    "rounding, which is not possible for nonnegative eigenvalues with a positive trace")
   )
   rlang::warn(
     paste0("estimator = \"", estimator, "\": the scaled statistic is not defined for this fit and is reported as NA ",
            "(chisq_scaled, scaling_factor, p_value_scaled", if (estimator == "MLMV") ", shift_parameter",
-           if (estimator == "MLMVS") ", df_scaled", "). Check that fired: ", why, ". The factor would be built from ",
-           "rounding error. The plain chi-square, the estimates and the standard errors are unchanged."),
+           if (estimator == "MLMVS") ", df_scaled", "). Check that fired: ", why, ". The plain chi-square, ",
+           "the estimates and the standard errors are unchanged."),
     class = c("medfit_warning_mlfamily_degenerate", "medfit_warning_mlfamily")
   )
 }

@@ -51,15 +51,19 @@ Development version after 0.22.2.
   and the size of its scaled test. This column name is new public output of an estimator added in this version.
 * **A degenerate scaled statistic is `NA`, with one warning.** When the fourth-moment variance behind the restricted
   moments is numerically zero (for example a restriction only on the variance of a balanced binary predictor), the factor
-  of `"MLM"`, `"MLMV"` and `"MLMVS"` would be built from rounding error. `chisq_scaled`, `scaling_factor`,
+  of `"MLM"`, `"MLMV"` and `"MLMVS"` is `NA` instead of a number made of rounding error. `chisq_scaled`, `scaling_factor`,
   `p_value_scaled` (and `shift_parameter` for `"MLMV"`, `df_scaled` for `"MLMVS"`) are then `NA`, with one classed warning
-  `medfit_warning_mlfamily_degenerate` (also `medfit_warning_mlfamily`) per fit that names the check that fired (a trace that
-  is not finite, `tr(U Gamma)` at most `1e-10` of `tr(W Gamma)`, a second trace that is not positive, or an effective df above
-  `df` beyond rounding); the plain `chisq`, `df`, `p_value`, the estimates and the standard errors are unchanged. lavaan 0.7-3
-  returns `NA`, `NaN`, a very large value or fails there. The guard catches only roundoff-level degeneracy: when the ratio
-  `tr(U Gamma) / tr(W Gamma)` is tiny but above roundoff (below about `1e-5`, as for a nearly balanced binary exogenous
-  variable whose variance is fixed with `x ~~ v*x`), the scaled statistic and its p-value are unreliable (very large values,
-  or a result suppressed at ratios from about `1e-10` to `1e-9`), and lavaan also fails or returns extreme values.
+  `medfit_warning_mlfamily_degenerate` (also `medfit_warning_mlfamily`) per fit that names the check that fired (five
+  checks: a trace that is not finite, `tr(U Gamma)` at most `1e-10` of `tr(W Gamma)`, a second trace that is not
+  positive, an effective df above `df` beyond rounding, or an effective df below 1 beyond rounding); the plain `chisq`,
+  `df`, `p_value`, the estimates and the standard errors are unchanged. lavaan 0.7-3 returns `NA`, `NaN`, a very large
+  value or fails there. Above the `1e-10` cutoff the roundoff in `tr(U Gamma)` (about `1e-16` of `tr(W Gamma)`) still
+  shows: when the ratio `tr(U Gamma) / tr(W Gamma)` is below about `1e-6` (as for a nearly balanced binary exogenous
+  variable whose variance is fixed with `x ~~ v*x`), the relative error of the scaled statistic is about `1e-16` divided
+  by the ratio (`1e-6` at `1e-10`, `1e-8` at `1e-8`), and `"MLMV"` and `"MLMVS"` return `NA` with the warning from
+  `1e-10` up to a ratio of about `1e-8` (every fit up to `3e-9` in the cases measured, some to `1.3e-8`, none from
+  `1e-7`) through the effective df checks; `"MLM"` has no second trace and is reported with that error. lavaan also fails
+  or returns extreme values there.
 * **Refusals are classed conditions.** Each of the four stops with a classed error, as `"MLR"` does, and each family
   has a parent class: `medfit_error_mlf_*` / `medfit_error_mlf`, `medfit_error_mlm_*` / `medfit_error_mlm`,
   `medfit_error_mlmv_*` / `medfit_error_mlmv` and `medfit_error_mlmvs_*` / `medfit_error_mlmvs`. The specific classes are `_information` (an explicit `information`),
@@ -83,6 +87,11 @@ Development version after 0.22.2.
 * `"MLM"`, `"MLMV"` and `"MLMVS"` build the sample fourth-moment matrix of the `p + p(p + 1) / 2` moments, so their time and memory
   grow with the square of that count. A 60-variable model with 1,000 rows fitted in about 1.5 times the ML time; larger
   models were not measured.
+* The scaled statistics of `"MLM"`, `"MLMV"` and `"MLMVS"` lose accuracy when a variable's mean is more than about `1e5`
+  times its standard deviation, because the fourth moments are formed from the raw data (the plain `chisq` does not
+  change). On an over-identified chain model (`n = 300`, `df = 1`) `"MLM"` changed by a relative `1e-6` at a mean of `1e5`
+  times the standard deviation, `6e-5` at `1e6` and `2e-3` at `1e7`, and `"MLMV"` and `"MLMVS"` return `NA` with the
+  effective df warning from about `1e4`. Center such variables first.
 * Scaled fit indices are still not provided.
 
 # medfit 0.22.2
