@@ -353,8 +353,8 @@ When the fourth-moment variance behind the restricted moments is numerically zer
 balanced binary predictor), the scaled statistic of `"MLM"`, `"MLMV"` and `"MLMVS"` is `NA`, with one
 `medfit_warning_mlfamily_degenerate` warning that names the failed check; the plain chi-square, the estimates and the
 standard errors are unchanged. The guard catches only roundoff-level degeneracy: when `tr(U Gamma) / tr(W Gamma)` is
-tiny but above roundoff (below about `1e-5`), the scaled statistic and its p-value are unreliable, and lavaan also fails
-or returns extreme values there.
+tiny but above roundoff (below about `1e-5`), the scaled statistic and its p-value are unreliable (and a result at ratios
+from about `1e-10` to `1e-9` may be suppressed), and lavaan also fails or returns extreme values there.
 
 The other lavaan estimators (`"GLS"`, `"ULS"`, `"WLS"`, `"DWLS"`, `"WLSMV"`) are not offered and stop with
 `medfit_error_estimator`. `anova()` and `mbco_sem()` on an MLR, MLM, MLMV or MLMVS fit use the plain ML chi-square, not a

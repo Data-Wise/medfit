@@ -179,7 +179,7 @@ degree of freedom and a defined test (see below) it equals the \code{"MLM"} and 
 The scaled statistic of \code{"MLM"}, \code{"MLMV"} and \code{"MLMVS"} is not defined when the fourth-moment variance of the
 restricted moments is numerically zero, as when the only restriction is on the variance of a balanced binary
 predictor: \eqn{tr(U\Gamma)}{tr(U Gamma)} is then at most \code{1e-10} times \eqn{tr(W\Gamma)}{tr(W Gamma)}, the
-trace of the unprojected product (roundoff leaves about \code{1e-16} of it), or a second trace or the effective df
+trace of the product before projection (roundoff leaves about \code{1e-16} of it), or a second trace or the effective df
 \eqn{tr(U\Gamma)^2 / tr((U\Gamma)^2)}{tr(U Gamma)^2 / tr((U Gamma)^2)} is not numerically valid. \code{chisq_scaled},
 \code{scaling_factor} and \code{p_value_scaled} (and \code{df_scaled} for \code{"MLMVS"}, \code{shift_parameter} for \code{"MLMV"}) are then
 \code{NA}, with one classed warning \code{medfit_warning_mlfamily_degenerate} (parent class \code{medfit_warning_mlfamily}) per

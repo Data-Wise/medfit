@@ -155,7 +155,7 @@
 #'   The scaled statistic of `"MLM"`, `"MLMV"` and `"MLMVS"` is not defined when the fourth-moment variance of the
 #'   restricted moments is numerically zero, as when the only restriction is on the variance of a balanced binary
 #'   predictor: \eqn{tr(U\Gamma)}{tr(U Gamma)} is then at most `1e-10` times \eqn{tr(W\Gamma)}{tr(W Gamma)}, the
-#'   trace of the unprojected product (roundoff leaves about `1e-16` of it), or a second trace or the effective df
+#'   trace of the product before projection (roundoff leaves about `1e-16` of it), or a second trace or the effective df
 #'   \eqn{tr(U\Gamma)^2 / tr((U\Gamma)^2)}{tr(U Gamma)^2 / tr((U Gamma)^2)} is not numerically valid. `chisq_scaled`,
 #'   `scaling_factor` and `p_value_scaled` (and `df_scaled` for `"MLMVS"`, `shift_parameter` for `"MLMV"`) are then
 #'   `NA`, with one classed warning `medfit_warning_mlfamily_degenerate` (parent class `medfit_warning_mlfamily`) per
