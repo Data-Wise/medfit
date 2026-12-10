@@ -1,8 +1,9 @@
 # The classed warning `medfit_warning_robust_difference` (plan D9,
 # planning/PLAN-partial-rows-in-scope-parity-2026-12-07.md section 9 item 1; decision D9 in
 # planning/specs/GRILL-open-items-after-623-2026-12-08.md). `anova()` and `mbco_sem()` return the plain (unscaled)
-# maximum-likelihood likelihood-ratio difference; lavaan's `lavTestLRT()` scales it for the estimators "MLR", "MLM" and
-# "MLMV". The warning makes that visible at run time. It adds no number: every result is the one the ML path gives.
+# maximum-likelihood likelihood-ratio difference; lavaan's `lavTestLRT()` scales it for the estimators "MLR", "MLM",
+# "MLMV" and "MLMVS". The warning makes that visible at run time. It adds no number: every result is the one the ML
+# path gives.
 # "ML" and "MLF" use the plain test by definition, so they do not warn.
 #
 # The hosted guard (one MLM fit, one ML fit) is in test-sem-mlfamily-guards.R; this file is not in the smoke subset
@@ -20,7 +21,7 @@ rd_paths <- "mediator1 ~ a*treatment\noutcome ~ b*mediator1 + treatment"
 # Fit once per estimator; every test reuses them.
 rd_fits <- local({
   out <- list()
-  for (est in c("ML", "MLR", "MLF", "MLM", "MLMV")) {
+  for (est in c("ML", "MLR", "MLF", "MLM", "MLMV", "MLMVS")) {
     out[[est]] <- list(
       full = fit_sem(rd_full, mediation_demo, estimator = est),
       restricted = fit_sem(rd_restricted, mediation_demo, estimator = est),
@@ -53,8 +54,8 @@ rd_anova <- function(est) {
 
 rd_mbco <- function(est) rd_catch(mbco_sem(rd_fits[[est]]$paths, a = "a", b = "b"))
 
-test_that("anova() warns once, with the class and a message that names the estimator, for MLR, MLM and MLMV", {
-  for (est in c("MLR", "MLM", "MLMV")) {
+test_that("anova() warns once, with the class and a message naming the estimator, for MLR, MLM, MLMV and MLMVS", {
+  for (est in c("MLR", "MLM", "MLMV", "MLMVS")) {
     res <- rd_anova(est)
     expect_length(res$warnings, 1L)
     w <- res$warnings[[1L]]
@@ -67,8 +68,8 @@ test_that("anova() warns once, with the class and a message that names the estim
   }
 })
 
-test_that("mbco_sem() warns once, with the class and a message that names the estimator, for MLR, MLM and MLMV", {
-  for (est in c("MLR", "MLM", "MLMV")) {
+test_that("mbco_sem() warns once, with the class and a message naming the estimator, for MLR, MLM, MLMV, MLMVS", {
+  for (est in c("MLR", "MLM", "MLMV", "MLMVS")) {
     res <- rd_mbco(est)
     expect_length(res$warnings, 1L)
     w <- res$warnings[[1L]]
@@ -128,7 +129,7 @@ test_that("the warning does not fire where a refusal comes first", {
 })
 
 test_that("the internal caller compare_lr() does not raise it, and its reference is unchanged", {
-  for (est in c("MLR", "MLM", "MLMV")) {
+  for (est in c("MLR", "MLM", "MLMV", "MLMVS")) {
     res <- rd_catch(medfit:::.lr_reference(rd_fits[[est]]$paths, c("a", "b")))
     expect_length(res$warnings, 0L)
     ref <- medfit:::.lr_reference(rd_fits$ML$paths, c("a", "b"))
@@ -143,7 +144,7 @@ test_that("the returned numbers are the ML ones, with and without the warning", 
   num <- function(a) unname(as.matrix(as.data.frame(a)))
   ref <- anova(rd_fits$ML$restricted, rd_fits$ML$full)
   ref_mbco <- mbco_sem(rd_fits$ML$paths, a = "a", b = "b")
-  for (est in c("MLR", "MLM", "MLMV", "MLF")) {
+  for (est in c("MLR", "MLM", "MLMV", "MLMVS", "MLF")) {
     f <- rd_fits[[est]]
     quiet <- suppressWarnings(anova(f$restricted, f$full), classes = rd_class)
     expect_equal(num(quiet), num(ref), tolerance = 1e-12, info = est)
@@ -180,8 +181,8 @@ test_that("the warning is suppressible by class, as the other medfit warnings ar
 rd_properties <- function() {
   n_warn <- function(fn, est) length(fn(est)$warnings)
   c(
-    anova_robust = all(vapply(c("MLR", "MLM", "MLMV"), function(e) n_warn(rd_anova, e) == 1L, NA)),
-    mbco_robust = all(vapply(c("MLR", "MLM", "MLMV"), function(e) n_warn(rd_mbco, e) == 1L, NA)),
+    anova_robust = all(vapply(c("MLR", "MLM", "MLMV", "MLMVS"), function(e) n_warn(rd_anova, e) == 1L, NA)),
+    mbco_robust = all(vapply(c("MLR", "MLM", "MLMV", "MLMVS"), function(e) n_warn(rd_mbco, e) == 1L, NA)),
     ml_silent = n_warn(rd_anova, "ML") == 0L && n_warn(rd_mbco, "ML") == 0L,
     mlf_silent = n_warn(rd_anova, "MLF") == 0L && n_warn(rd_mbco, "MLF") == 0L
   )
@@ -202,7 +203,7 @@ test_that("planted defect: the condition on the estimator inverted is caught", {
   testthat::local_mocked_bindings(
     .sem_robust_difference_estimators = function(models) {
       est <- vapply(models, rd_est, character(1))
-      unique(est[!(est %in% c("MLR", "MLM", "MLMV"))])
+      unique(est[!(est %in% c("MLR", "MLM", "MLMV", "MLMVS"))])
     },
     .package = "medfit"
   )
@@ -215,7 +216,7 @@ test_that("planted defect: a warning for ML or MLF is caught", {
   testthat::local_mocked_bindings(
     .sem_robust_difference_estimators = function(models) {
       est <- vapply(models, rd_est, character(1))
-      unique(est[est %in% c("ML", "MLF", "MLR", "MLM", "MLMV")])
+      unique(est[est %in% c("ML", "MLF", "MLR", "MLM", "MLMV", "MLMVS")])
     },
     .package = "medfit"
   )

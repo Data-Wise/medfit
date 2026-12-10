@@ -83,11 +83,12 @@
 #' Bounded FIML fits are refused before any constrained refit; their model tests
 #' and MBCO inference are not supported. See [fit_sem()] for the bounded limits.
 #'
-#' A fit made with `estimator = "MLR"`, `"MLM"` or `"MLMV"` is tested with the plain ML likelihood ratios; no scaled
-#' difference test is computed (see [fit_sem()]), although lavaan's `lavTestLRT()` scales the difference for these
-#' estimators. The call then raises the classed warning `medfit_warning_robust_difference`, once per call, after the
-#' result is resolved; the statistic and p-value are the ones returned without it. A fit made with `"ML"` or `"MLF"`
-#' does not raise it. Suppress it with `suppressWarnings(expr, classes = "medfit_warning_robust_difference")`.
+#' A fit made with `estimator = "MLR"`, `"MLM"`, `"MLMV"` or `"MLMVS"` is tested with the plain ML likelihood ratios;
+#' no scaled difference test is computed (see [fit_sem()]), although lavaan's `lavTestLRT()` scales the difference for
+#' these estimators. The call then raises the classed warning `medfit_warning_robust_difference`, once per call,
+#' after the result is resolved; the statistic and p-value are the ones returned without it. A fit made with `"ML"`
+#' or `"MLF"` does not raise it. Suppress it with
+#' `suppressWarnings(expr, classes = "medfit_warning_robust_difference")`.
 #'
 #' A fit made with `weights` is refused: the weighted discrepancy is
 #' not a likelihood, so its difference is not chi-square. So is a fit that did

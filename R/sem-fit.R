@@ -10,7 +10,7 @@
 # replays them after the ledger is built, a failure keeps its class and carries them in the ledger and the message.
 .sem_fit_syntax <- function(model, data, information = c("observed", "expected"), n_starts = 5L,
                             control = list(), weights = NULL,
-                            se_type = c("model", "sandwich", "firstorder", "mlm", "mlmv"),
+                            se_type = c("model", "sandwich", "firstorder", "mlm", "mlmv", "mlmvs"),
                             parsed = NULL, meanstructure = NULL, fixed_x = FALSE, factors = NULL,
                             covariance_transport = FALSE, cluster = NULL) {
   context <- .sem_outcome_context(model, parsed, data, information, weights, meanstructure, fixed_x,
@@ -78,7 +78,7 @@
                               meanstructure, fixed_x, factors, cluster = NULL) {
   checkmate::assert_data_frame(data, min.rows = 1L, .var.name = "data")
   information <- match.arg(information, c("observed", "expected"))
-  se_type <- match.arg(se_type, c("model", "sandwich", "firstorder", "mlm", "mlmv"))
+  se_type <- match.arg(se_type, c("model", "sandwich", "firstorder", "mlm", "mlmv", "mlmvs"))
   if (!is.null(cluster)) {
     # `fit_sem()` sends a two-level model here only after `.sem_twolevel_guard()` has refused every unsupported input
     return(.sem_fit_twolevel(data, information, n_starts, control, parsed, cluster, se_type))
@@ -230,10 +230,10 @@
   # Definition values and gradients are checked before the covariance, so an invalid definition is not hidden by a
   # covariance-stage error; the standard errors follow the covariance.
   .sem_defined(parsed$constraints, fit$theta, NULL)
-  # estimator = "MLM" / "MLMV" (same covariance; only the statistic differs): the Satorra-Bentler meat goes to
-  # `.sem_vcov()` as an extra argument. Every other fit keeps the call below exactly as it was.
+  # estimator = "MLM" / "MLMV" / "MLMVS" (same covariance; only the statistic differs): the Satorra-Bentler meat goes
+  # to `.sem_vcov()` as an extra argument. Every other fit keeps the call below exactly as it was.
   vc <- tryCatch({
-    if (se_type %in% c("mlm", "mlmv")) {
+    if (se_type %in% c("mlm", "mlmv", "mlmvs")) {
       fx <- match(fixed_set, ram$obs)
       meat <- .sem_mlm_meat(fit$theta, ram, smp, fx[!is.na(fx)])
       .sem_vcov(fit$theta, ram, smp, information, cons, lb, ub, "mlm", meat)
@@ -380,8 +380,9 @@
 #    observed information with the sandwich is the safe route (amendment section 2a);
 #  * one warning when the model test is unavailable, and one when a product is fitted without `se_type = "sandwich"`.
 .sem_product_refuse <- function(modeltest, information, se_type = "model") {
-  if (length(modeltest$endogenous) && se_type %in% c("mlm", "mlmv")) {
-    # estimator = "MLM" / "MLMV" runs on the expected information without the caller asking for it: name the estimator
+  if (length(modeltest$endogenous) && se_type %in% c("mlm", "mlmv", "mlmvs")) {
+    # estimator = "MLM" / "MLMV" / "MLMVS" runs on the expected information without the caller asking for it: name
+    # the estimator
     est <- toupper(se_type)
     stop(.product_condition(paste0(
       "estimator = \"", est, "\" is not available for a model with a product of an endogenous variable (",
@@ -415,7 +416,7 @@
   mlf <- identical(se_type, "firstorder")
   # estimator = "MLM" (internal se_type "mlm"): robust standard errors, so there is no normality caveat to give; an
   # endogenous product is refused before the fit, so a model that reaches this point has only a restricted block
-  mlm <- se_type %in% c("mlm", "mlmv")
+  mlm <- se_type %in% c("mlm", "mlmv", "mlmvs")
   if (!is.null(reasons)) {
     warning(.product_condition(paste0(
       "the model test is not valid for this model: ", reasons,

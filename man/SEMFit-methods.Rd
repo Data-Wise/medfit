@@ -84,7 +84,7 @@ rows drops the attribute. Returns
 an object of class \code{"anova"} with columns \code{Df},
 \code{Chisq} (n times the discrepancy), \verb{Chisq diff}, \verb{Df diff} and
 \verb{Pr(>Chisq)}. Name rows by naming the arguments after the first. For fits
-with \code{estimator = "MLR"}, \code{"MLM"} or \code{"MLMV"} it is the plain ML
+with \code{estimator = "MLR"}, \code{"MLM"}, \code{"MLMV"} or \code{"MLMVS"} it is the plain ML
 chi-square difference test, not a scaled difference test (lavaan's \code{lavTestLRT()} scales the difference
 for these estimators; medfit does not); \code{\link[=mbco_sem]{mbco_sem()}} likewise uses the plain ML likelihood ratios. Such a
 call raises the classed warning \code{medfit_warning_robust_difference}, once per call, and returns the same
@@ -110,8 +110,10 @@ defines them) and \code{fixed_x}, the names the fit holds at their sample moment
 comma-joined (\code{""} when none). A fit with \code{estimator = "MLR"} adds \code{chisq_scaled}, \code{scaling_factor} and
 \code{p_value_scaled} after \code{p_value}: the Yuan-Bentler scaled chi-square; \code{"MLM"} adds the same three columns with
 the Satorra-Bentler scaled chi-square, and \code{"MLMV"} adds them with the scaled-and-shifted statistic plus a fourth,
-\code{shift_parameter} (the shift \code{b} of \eqn{aT + b}{a T + b}; no other fit has this column). \code{"MLF"} adds nothing:
-its \code{glance()} row equals the ML row. The plain \code{chisq}, \code{df} and \code{p_value} stay in every case (see
+\code{shift_parameter} (the shift \code{b} of \eqn{aT + b}{a T + b}; no other fit has this column). \code{"MLMVS"} adds them
+with the mean-and-variance adjusted (Satterthwaite) statistic plus a fourth, \code{df_scaled} (its fractional degrees
+of freedom, on which \code{p_value_scaled} is computed; no other fit has this column). \code{"MLF"} adds nothing: its
+\code{glance()} row equals the ML row. The plain \code{chisq}, \code{df} and \code{p_value} stay in every case (see
 \code{\link[=fit_sem]{fit_sem()}}).
 A fit with sampling weights has no likelihood, so its
 \code{chisq}, \code{p_value}, \code{logLik}, \code{AIC} and \code{BIC} are \code{NA}. There is no
@@ -123,8 +125,8 @@ defined parameters, and the diagnostics: rows dropped, information type,
 degrees of freedom, retries, stationarity, optimum status, active bounds and constraints,
 improper-solution flags and the multiplier sign check. The \verb{Information:} line
 and the \code{information} element of the summary name the information the standard errors use: \code{observed} or
-\code{expected}, and \code{first-order} for \code{estimator = "MLF"} (\code{"MLM"} and \code{"MLMV"} give \code{expected}). The S7 slot
-\verb{@information} is the information the optimizer's acceptance gate and the refits of \code{mbco_sem()} and
+\code{expected}, and \code{first-order} for \code{estimator = "MLF"} (\code{"MLM"}, \code{"MLMV"} and \code{"MLMVS"} give \code{expected}). The S7
+slot \verb{@information} is the information the optimizer's acceptance gate and the refits of \code{mbco_sem()} and
 \code{compare_lr()} use, always \code{"observed"} or \code{"expected"}: for an MLF fit it stays \code{"observed"}, whatever the
 standard errors use (\verb{@diagnostics$se_type} is \code{"firstorder"}).
 }

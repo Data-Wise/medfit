@@ -19,7 +19,7 @@ formulas of each model class, the delta method and the bootstrap are in
 
 ::: {.callout-note title="At a glance"}
 **Use this when:** you need the likelihood, the standard errors, the constraints or the tests behind a fit from the sem engine.\
-**You get:** the discrepancy function, bounded FIML, the mean structure, products, standard errors, the ML-family estimators (MLR, MLF, MLM, MLMV), constraints, starts, MBCO and `anova()`.\
+**You get:** the discrepancy function, bounded FIML, the mean structure, products, standard errors, the ML-family estimators (MLR, MLF, MLM, MLMV, MLMVS), constraints, starts, MBCO and `anova()`.\
 **Reading time:** 27 min
 :::
 
@@ -383,10 +383,10 @@ factor (`"MLM"`) uses the sample fourth moments and is a different number; it is
 `glance()` reports $\hat c$ as `scaling_factor`, $T_{scaled}$ as `chisq_scaled` and its chi-square($df$) p-value as
 `p_value_scaled`.
 
-## MLF, MLM and MLMV {#ml-family-scaled}
+## MLF, MLM, MLMV and MLMVS {#ml-family-scaled}
 
-All three keep $\hat\theta$ and $T = n \hat F_{ML}$ and change the covariance of $\hat\theta$ (all three) and
-the reported statistic (`"MLM"`, `"MLMV"`). Let $g_i$ be the moment vector of case $i$, the means and the lower
+All four keep $\hat\theta$ and $T = n \hat F_{ML}$ and change the covariance of $\hat\theta$ (all four) and
+the reported statistic (`"MLM"`, `"MLMV"`, `"MLMVS"`). Let $g_i$ be the moment vector of case $i$, the means and the lower
 triangle of the centered cross products,
 
 $$
@@ -440,6 +440,32 @@ referred to a chi-square($df$) distribution. `glance()` reports $1/a$ as `scalin
 `chisq_scaled` and $b$ as `shift_parameter`. With $df = 1$, $\operatorname{tr}((U\Gamma)^2) = \operatorname{tr}(U\Gamma)^2$,
 so $b = 0$ and the statistic equals that of MLM. The trace of $(U\Gamma)^2$ is not the square of the trace in general; the
 eigenvalues of $U\Gamma$ give both.
+
+**MLMVS.** The covariance is the one of MLM. The statistic is the mean-and-variance adjusted (Satterthwaite) one:
+with $t_1 = \operatorname{tr}(U\Gamma)$ and $t_2 = \operatorname{tr}\big((U\Gamma)^2\big)$, the sums of the eigenvalues
+$\lambda_k$ of $U\Gamma$ and of their squares,
+
+$$
+df^* = \frac{t_1^2}{t_2}, \qquad \hat c = \frac{t_1}{df^*} = \frac{t_2}{t_1}, \qquad T_{scaled} = T / \hat c,
+$$
+
+referred to a chi-square distribution with $df^*$ degrees of freedom, which is fractional in general, so
+$p = \Pr(\chi^2_{df^*} > T_{scaled})$. `glance()` reports $\hat c$ as `scaling_factor`, $T_{scaled}$ as `chisq_scaled`,
+$df^*$ as `df_scaled` and $p$ as `p_value_scaled`; there is no shift. The statistic has the first two moments of a
+chi-square($df^*$) variable. With $df = 1$ there is one eigenvalue, so $df^* = 1$, $\hat c = t_1$ and the statistic
+equals that of MLM and MLMV. With $df = 0$ there is nothing to scale: `df_scaled` is 0 and
+`scaling_factor` and `p_value_scaled` are `NA`, as in lavaan, and `chisq_scaled` equals the plain chi-square, which is zero
+up to rounding (1e-29 to 2.7e-13 in review runs) where lavaan reports exactly 0.
+
+**A degenerate scaling.** The factor of MLM, MLMV and MLMVS is built from $t_1 = \operatorname{tr}(U\Gamma)$ (and $t_2$).
+When $\Gamma$ has no variance in the directions $U$ keeps (for example the only restriction is on the variance of a
+balanced binary predictor, whose squared deviations are constant), $t_1$ is zero in exact arithmetic and its computed value
+is roundoff of either sign. medfit then reports `chisq_scaled`, `scaling_factor`, `p_value_scaled` (and `shift_parameter`,
+`df_scaled`) as `NA`, with one `medfit_warning_mlfamily_degenerate` warning that names the check that fired:
+a trace that is not finite, $t_1 \le 10^{-10}\operatorname{tr}(W\Gamma)$, a $t_2$ that is not positive, or
+$t_1^2/t_2 > df\,(1 + 10^{-8})$ (the effective df of $U\Gamma$, which has at most $df$ nonzero eigenvalues, cannot exceed
+$df$). The plain test, estimates and standard errors are unchanged. Between roundoff and a genuine small variance (a ratio
+$t_1/\operatorname{tr}(W\Gamma)$ below about $10^{-5}$) the statistic is unreliable and may be suppressed.
 
 ## Constraints
 

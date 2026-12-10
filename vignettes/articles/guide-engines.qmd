@@ -92,8 +92,8 @@ The estimator is what the engine minimizes. Within the sem engine, the
 Both are the same engine; only the objective changes, and so do the estimates.
 
 A separate argument, `estimator = "MLR"`, leaves the estimates alone and changes the standard errors (sandwich) and
-the model test (Yuan-Bentler scaled chi-square); see [the sem engine page](model-sem.html#mlr). `"MLF"`, `"MLM"` and
-`"MLMV"` do the same with other standard errors and scaled tests, and `"MLMVS"` and the least-squares estimators are not
+the model test (Yuan-Bentler scaled chi-square); see [the sem engine page](model-sem.html#mlr). `"MLF"`, `"MLM"`,
+`"MLMV"` and `"MLMVS"` do the same with other standard errors and scaled tests, and the least-squares estimators are not
 offered ([the ML family](model-sem.html#ml-family)).
 
 ## Optimizer

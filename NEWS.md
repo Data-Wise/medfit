@@ -4,11 +4,12 @@ Development version after 0.22.2.
 
 ## New features
 
-* **Warning when `anova()` or `mbco_sem()` is called on an MLR, MLM or MLMV fit.** Both functions return the plain
+* **Warning when `anova()` or `mbco_sem()` is called on an MLR, MLM, MLMV or MLMVS fit.** Both functions return the plain
   (unscaled) maximum-likelihood likelihood-ratio difference, where lavaan's `lavTestLRT()` scales the difference for
   these estimators; this was documented, and is now also signaled at run time by the classed warning
   `medfit_warning_robust_difference`, once per call. No result changes: every number from `"ML"`, `"MLR"`,
-  `"MLF"`, `"MLM"` and `"MLMV"` fits is bit-identical to before, and `"ML"` and `"MLF"` fits raise nothing.
+  `"MLF"`, `"MLM"` and `"MLMV"` fits is bit-identical to before, and `"ML"` and `"MLF"` fits raise nothing. An
+  `"MLMVS"` fit (below) raises it too.
   `compare_lr()` does not raise it. Suppress it with
   `suppressWarnings(expr, classes = "medfit_warning_robust_difference")`.
 * **MLF, MLM and MLMV estimators (sem engine).** `fit_sem(estimator = )` and `fit_mediation(engine = "sem", engine_args = list(estimator = ))` now
@@ -33,27 +34,53 @@ Development version after 0.22.2.
   `test-sem-mlmv.R`, and the `mlfamily` gate in `tests/sim` checks them and the size of the scaled tests. Normal data
   give `"MLR"`, `"MLM"` and `"MLMV"` factors near 1; the scaled statistics matter for skewed or heavy-tailed data. The
   formulas are in the Methods and Formulas article for the sem engine.
-* **Refusals are classed conditions.** Each of the three stops with a classed error, as `"MLR"` does, and each family
-  has a parent class: `medfit_error_mlf_*` / `medfit_error_mlf`, `medfit_error_mlm_*` / `medfit_error_mlm` and
-  `medfit_error_mlmv_*` / `medfit_error_mlmv`. The specific classes are `_information` (an explicit `information`),
+* **MLMVS estimator (sem engine).** `fit_sem(estimator = "MLMVS")` and `fit_mediation(engine = "sem", engine_args =
+  list(estimator = "MLMVS"))` are lavaan's `estimator = "MLMVS"`: the mean-and-variance adjusted test (Satterthwaite
+  degrees of freedom) with the robust (`robust.sem`) standard errors of `"MLM"`. The ML estimates (identical to
+  `estimator = "ML"` to the last bit), the standard errors of `"MLM"` and the plain `chisq`, `df`, `p_value`, `logLik`,
+  `AIC` and `BIC` are unchanged. With t1 the trace of U Gamma and t2 the trace of its square (the matrices of the
+  Methods and Formulas article), the scaled statistic is T / c with c = t1 / df* and df* = t1^2 / t2, referred to a
+  chi-square distribution with the fractional df* degrees of freedom. `glance()`
+  adds `chisq_scaled`, `scaling_factor` and `p_value_scaled` as for `"MLM"`, and a new column, `df_scaled` (df*),
+  which only an MLMVS fit has (there is no `shift_parameter`). At `df = 0`, `df_scaled` is 0 and
+  `scaling_factor` and `p_value_scaled` are `NA`, as in lavaan; `chisq_scaled` equals the plain chi-square, which is zero
+  up to rounding (1e-29 to 2.7e-13 in review runs) where lavaan reports exactly 0. The refusals are those of `"MLM"` and `"MLMV"`,
+  classed `medfit_error_mlmvs_*` (each also `medfit_error_mlmvs`: `_information`, `_se_type`, `_weights`, `_missing`,
+  `_twolevel`, `_constraints`, `_bounds`, `_fixed_x`, `_product`). It agrees with lavaan 0.7-3 to the tolerances in
+  `tests/testthat/test-sem-mlmvs.R` and `test-sem-mlmvs-qa.R`, and the `mlfamily` gate in `tests/sim` now checks it
+  and the size of its scaled test. This column name is new public output of an estimator added in this version.
+* **A degenerate scaled statistic is `NA`, with one warning.** When the fourth-moment variance behind the restricted
+  moments is numerically zero (for example a restriction only on the variance of a balanced binary predictor), the factor
+  of `"MLM"`, `"MLMV"` and `"MLMVS"` would be built from rounding error. `chisq_scaled`, `scaling_factor`,
+  `p_value_scaled` (and `shift_parameter` for `"MLMV"`, `df_scaled` for `"MLMVS"`) are then `NA`, with one classed warning
+  `medfit_warning_mlfamily_degenerate` (also `medfit_warning_mlfamily`) per fit that names the check that fired (a trace that
+  is not finite, `tr(U Gamma)` at most `1e-10` of `tr(W Gamma)`, a second trace that is not positive, or an effective df above
+  `df` beyond rounding); the plain `chisq`, `df`, `p_value`, the estimates and the standard errors are unchanged. lavaan 0.7-3
+  returns `NA`, `NaN`, a very large value or fails there. The guard catches only roundoff-level degeneracy: when the ratio
+  `tr(U Gamma) / tr(W Gamma)` is tiny but above roundoff (below about `1e-5`, as for a nearly balanced binary exogenous
+  variable whose variance is fixed with `x ~~ v*x`), the scaled statistic and its p-value are unreliable (very large values,
+  or a result suppressed at ratios from about `1e-10` to `1e-9`), and lavaan also fails or returns extreme values.
+* **Refusals are classed conditions.** Each of the four stops with a classed error, as `"MLR"` does, and each family
+  has a parent class: `medfit_error_mlf_*` / `medfit_error_mlf`, `medfit_error_mlm_*` / `medfit_error_mlm`,
+  `medfit_error_mlmv_*` / `medfit_error_mlmv` and `medfit_error_mlmvs_*` / `medfit_error_mlmvs`. The specific classes are `_information` (an explicit `information`),
   `_se_type` (`se_type = "sandwich"`: use `estimator = "MLR"`), `_weights`, `_missing` (`missing = "fiml"`), `_twolevel`
   (`cluster` or `level:` blocks), `_constraints` (inequality or nonlinear constraints) and `_bounds` (an estimate on a
-  bound). `"MLM"` and `"MLMV"` also refuse a `fixed_x` character subset that leaves an exogenous variable free
-  (`medfit_error_mlm_fixed_x`, `medfit_error_mlmv_fixed_x`: use `TRUE`, `FALSE`, a vector naming every exogenous
-  variable, or `"ML"`; when the model writes a `~1` or `~~` statement on an exogenous variable, the unset default
-  leaves that variable free and is refused too, and `TRUE` and a full vector fail on the statement, so use `FALSE`,
-  `"ML"` or `"MLR"`) and a `:` product term with an endogenous factor (`medfit_error_mlm_product`,
-  `medfit_error_mlmv_product`: their expected-information standard errors are wrong there; use `"MLR"`). `"MLF"` fits
+  bound). `"MLM"`, `"MLMV"` and `"MLMVS"` also refuse a `fixed_x` character subset that leaves an exogenous variable free
+  (`medfit_error_mlm_fixed_x`, `medfit_error_mlmv_fixed_x`, `medfit_error_mlmvs_fixed_x`: use `TRUE`, `FALSE`, a vector naming every exogenous
+  variable, or `"ML"`; when the model writes a `~1` or `~~` statement on some but not all of the exogenous variables, the
+  unset default leaves those free and fixes the rest and is refused too (a statement on the only exogenous variable, or on every
+  one, leaves none fixed and runs), and `TRUE` and a full vector fail on the statement, so use `FALSE`, `"ML"` or `"MLR"`) and a `:` product term with an endogenous factor (`medfit_error_mlm_product`,
+  `medfit_error_mlmv_product`, `medfit_error_mlmvs_product`: their expected-information standard errors are wrong there; use `"MLR"`). `"MLF"` fits
   such a product with a warning that recommends `"MLR"`.
-* **Estimators that are still not offered.** `"MLMVS"`, `"GLS"`, `"ULS"`, `"WLS"`, `"DWLS"`, `"WLSMV"` and the other
-  lavaan estimators stop with `medfit_error_estimator`; its message now lists the five offered values.
+* **Estimators that are still not offered.** `"GLS"`, `"ULS"`, `"WLS"`, `"DWLS"`, `"WLSMV"` and the other
+  lavaan estimators stop with `medfit_error_estimator`; its message lists the six offered values.
 
 ## Known limits
 
-* `anova()` and `mbco_sem()` on an `"MLR"`, `"MLM"` or `"MLMV"` fit use the plain ML chi-square; there is no scaled
+* `anova()` and `mbco_sem()` on an `"MLR"`, `"MLM"`, `"MLMV"` or `"MLMVS"` fit use the plain ML chi-square; there is no scaled
   difference test, while lavaan's `lavTestLRT()` scales the difference for these estimators (a documented difference,
   unchanged for `"MLR"` since it was released).
-* `"MLM"` and `"MLMV"` build the sample fourth-moment matrix of the `p + p(p + 1) / 2` moments, so their time and memory
+* `"MLM"`, `"MLMV"` and `"MLMVS"` build the sample fourth-moment matrix of the `p + p(p + 1) / 2` moments, so their time and memory
   grow with the square of that count. A 60-variable model with 1,000 rows fitted in about 1.5 times the ML time; larger
   models were not measured.
 * Scaled fit indices are still not provided.
