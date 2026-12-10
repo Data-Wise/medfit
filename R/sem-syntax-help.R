@@ -317,7 +317,8 @@
 #' The scaled statistics of the three also lose accuracy when a variable's mean is more than about `1e5` times its
 #' standard deviation, because the fourth moments are formed from the raw data (the plain `chisq` does not change):
 #' `"MLM"` changed by a relative `1e-6` at `1e5` and `6e-5` at `1e6` on one over-identified chain model, and `"MLMV"`
-#' and `"MLMVS"` return `NA` with the effective df warning from about `1e4`. Center such variables first.
+#' and `"MLMVS"` return `NA` with the effective df warning from about `1e4` on that model (`df = 1`; at a larger `df` the check
+#' may not fire and only the loss of accuracy remains). Center such variables first.
 #'
 #' @section Defaults changed in 0.15.0:
 #' Since medfit 0.15.0 an unset `fixed_x` means the exogenous observed variables (as lavaan's `fixed.x = TRUE`) and an

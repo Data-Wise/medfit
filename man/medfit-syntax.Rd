@@ -332,7 +332,8 @@ because the scaling factor is small. lavaan also fails or returns extreme values
 The scaled statistics of the three also lose accuracy when a variable's mean is more than about \code{1e5} times its
 standard deviation, because the fourth moments are formed from the raw data (the plain \code{chisq} does not change):
 \code{"MLM"} changed by a relative \code{1e-6} at \code{1e5} and \code{6e-5} at \code{1e6} on one over-identified chain model, and \code{"MLMV"}
-and \code{"MLMVS"} return \code{NA} with the effective df warning from about \code{1e4}. Center such variables first.
+and \code{"MLMVS"} return \code{NA} with the effective df warning from about \code{1e4} on that model (\code{df = 1}; at a larger \code{df} the check
+may not fire and only the loss of accuracy remains). Center such variables first.
 }
 
 \section{Defaults changed in 0.15.0}{
