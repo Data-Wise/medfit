@@ -59,7 +59,7 @@ Development version after 0.22.2.
   returns `NA`, `NaN`, a very large value or fails there. The guard catches only roundoff-level degeneracy: when the ratio
   `tr(U Gamma) / tr(W Gamma)` is tiny but above roundoff (below about `1e-5`, as for a nearly balanced binary exogenous
   variable whose variance is fixed with `x ~~ v*x`), the scaled statistic and its p-value are unreliable (very large values,
-  or a result suppressed near the cutoff), and lavaan also fails or returns extreme values.
+  or a result suppressed at ratios from about `1e-10` to `1e-9`), and lavaan also fails or returns extreme values.
 * **Refusals are classed conditions.** Each of the four stops with a classed error, as `"MLR"` does, and each family
   has a parent class: `medfit_error_mlf_*` / `medfit_error_mlf`, `medfit_error_mlm_*` / `medfit_error_mlm`,
   `medfit_error_mlmv_*` / `medfit_error_mlmv` and `medfit_error_mlmvs_*` / `medfit_error_mlmvs`. The specific classes are `_information` (an explicit `information`),

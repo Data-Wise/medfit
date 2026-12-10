@@ -309,7 +309,8 @@
 #' value or fails there. The guard catches only roundoff-level degeneracy: when that variance is tiny but above
 #' roundoff (the ratio `tr(U Gamma) / tr(W Gamma)` below about `1e-5`, for example a nearly balanced binary exogenous
 #' variable whose variance is fixed with `x ~~ v*x`), the scaled statistic and its p-value are unreliable (very large
-#' values, or a result suppressed near the `1e-10` cutoff), and lavaan also fails or returns extreme values.
+#' values, or a result suppressed at ratios from about `1e-10` to `1e-9`), and lavaan also fails or returns extreme
+#' values.
 #'
 #' @section Defaults changed in 0.15.0:
 #' Since medfit 0.15.0 an unset `fixed_x` means the exogenous observed variables (as lavaan's `fixed.x = TRUE`) and an

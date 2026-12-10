@@ -324,7 +324,8 @@ for a restriction only on the variance of a balanced binary predictor; lavaan 0.
 value or fails there. The guard catches only roundoff-level degeneracy: when that variance is tiny but above
 roundoff (the ratio \verb{tr(U Gamma) / tr(W Gamma)} below about \code{1e-5}, for example a nearly balanced binary exogenous
 variable whose variance is fixed with \code{x ~~ v*x}), the scaled statistic and its p-value are unreliable (very large
-values, or a result suppressed near the \code{1e-10} cutoff), and lavaan also fails or returns extreme values.
+values, or a result suppressed at ratios from about \code{1e-10} to \code{1e-9}), and lavaan also fails or returns extreme
+values.
 }
 
 \section{Defaults changed in 0.15.0}{

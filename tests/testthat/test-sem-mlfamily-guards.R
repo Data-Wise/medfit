@@ -200,6 +200,8 @@ test_that("a degenerate fourth-moment projection gives NA scaled fields and one 
       expect_true(is.na(g$p_value_scaled), info = info)
       if (est == "MLMV") expect_true(is.na(g$shift_parameter), info = info)
       if (est == "MLMVS") expect_true(is.na(g$df_scaled), info = info)
+      # the fit records which check fired, for every estimator
+      expect_identical(r$fit@diagnostics[[tolower(est)]]$degenerate, "trace_ratio", info = info)
       # the plain test, the estimates and the standard errors are untouched
       ml <- fit_sem("y ~ x\nx ~~ 0.3*x", r$fit@data, estimator = "ML", fixed_x = FALSE, n_starts = 1)
       expect_equal(g$chisq, generics::glance(ml)$chisq, tolerance = 1e-8, info = info)
@@ -215,6 +217,7 @@ test_that("a near-balanced binary predictor with a small but real trace keeps it
   for (est in c("MLM", "MLMV", "MLMVS")) {
     r <- mf_degenerate(est, 1, n0 = 99L)
     expect_identical(r$n, 0L, info = est)
+    expect_null(r$fit@diagnostics[[tolower(est)]]$degenerate, info = est)
     g <- r$g
     expect_true(is.finite(g$chisq_scaled) && g$chisq_scaled > 1e3, info = est)
     expect_true(is.finite(g$scaling_factor) && g$scaling_factor > 0 && g$scaling_factor < 0.01, info = est)
@@ -238,6 +241,10 @@ test_that(".sem_mlfamily_degenerate(): the trace-ratio line sits at 1e-10 of tr(
   expect_null(dg(2e-9, NULL, 10, 1))
   expect_identical(dg(0, NULL, 10, 1), "trace_ratio")
   expect_identical(dg(-3e-16, NULL, 10, 1), "trace_ratio")
+  # a clearly negative t1 (not roundoff: an impossible state for a PSD trace) is degenerate too, never usable
+  expect_identical(dg(-1, NULL, 10, 1), "trace_ratio")
+  expect_identical(dg(-1, 1, 10, 1), "trace_ratio")
+  expect_identical(dg(-5, 25, 10, 1), "trace_ratio")
   expect_null(dg(1e-5 * 10, NULL, 10, 1))
   expect_null(dg(1, NULL, 10, 1))
   # the same line with a second trace that is consistent (t1^2 / t2 = df)
@@ -341,6 +348,50 @@ test_that("a real degenerate fit reports the trace-ratio check in its warning", 
 # sample variance of a balanced binary x jittered by +-e. The traces are then at 1e-10 to 1e-11 of tr(W Gamma) and
 # their roundoff decides the outcome, which differs by host. The invariant does not: a shift below zero beyond
 # rounding, or an effective df above df beyond rounding, is never reported; the statistic is NA or valid.
+# The trace-ratio line is relative to tr(W Gamma) (about 4 here), not absolute. A balanced binary x jittered by +-e has
+# tr(U Gamma) of about 2e-10 (e = 5e-6) and 2.9e-10 (e = 6e-6): above 1e-10 in absolute terms, so a guard that forgot
+# the scale would keep a scaled statistic made of rounding error, yet under 1e-10 of tr(W Gamma), so the right guard
+# flags it. Roundoff (1e-16) is three orders under tr(U Gamma) here, so the outcome does not depend on the host.
+test_that("a jittered balanced predictor with tr(U Gamma) above 1e-10 but under 1e-10 of tr(W Gamma) is flagged", {
+  for (seed in c(42, 7)) {
+    for (e in c(5e-6, 6e-6)) {
+      set.seed(seed)
+      x <- rep(0:1, each = 100)
+      y <- 0.4 * x + stats::rt(200, 3)
+      x <- x + e * rep(c(-1, 1), 100)
+      q <- (x - mean(x))^2
+      v <- mean(q)
+      v0 <- v + 2 * sqrt(mean((q - v)^2) / 200)
+      m <- paste0("y ~ x\nx ~~ ", sprintf("%.17f", v0), "*x")
+      for (est in c("MLM", "MLMV", "MLMVS")) {
+        info <- paste(est, "seed", seed, "e", e)
+        n <- 0L
+        fit <- withCallingHandlers(
+          fit_sem(m, data.frame(x = x, y = y), estimator = est, fixed_x = FALSE, n_starts = 1),
+          warning = function(cnd) {
+            if (inherits(cnd, "medfit_warning_mlfamily_degenerate")) {
+              n <<- n + 1L
+              invokeRestart("muffleWarning")
+            }
+          }
+        )
+        dg <- fit@diagnostics[[tolower(est)]]
+        # where the fit sits: tr(U Gamma) in (1e-10, 4e-10), under 1e-10 of tr(W Gamma) (4 to 6)
+        expect_gt(dg$trace_ug, 1e-10, label = info)
+        expect_lt(dg$trace_ug, 4e-10, label = info)
+        expect_identical(dg$degenerate, "trace_ratio", info = info)
+        expect_identical(n, 1L, info = info)
+        g <- generics::glance(fit)
+        expect_true(is.na(g$chisq_scaled), info = info)
+        expect_true(is.na(g$scaling_factor), info = info)
+        expect_true(is.na(g$p_value_scaled), info = info)
+        if (est == "MLMV") expect_true(is.na(g$shift_parameter), info = info)
+        if (est == "MLMVS") expect_true(is.na(g$df_scaled), info = info)
+      }
+    }
+  }
+})
+
 test_that("near-degenerate fits never report a negative shift or an effective df above df", {
   for (e in c(9e-6, 9.5e-6, 1e-5, 1.077411765e-5, 3e-5, 1e-4)) {
     set.seed(42)
@@ -378,9 +429,13 @@ test_that("near-degenerate fits never report a negative shift or an effective df
 })
 
 test_that("an ordinary fit is not flagged: the guard's ratio sits orders of magnitude above its tolerance", {
-  g <- generics::glance(fit_sem(mf_model, mf_data[1:150, ], estimator = "MLMVS"))
+  fit <- fit_sem(mf_model, mf_data[1:150, ], estimator = "MLMVS")
+  g <- generics::glance(fit)
   expect_false(is.na(g$chisq_scaled))
   expect_false(is.na(g$df_scaled))
+  expect_null(fit@diagnostics$mlmvs$degenerate)
+  fit_mlm <- fit_sem(mf_model, mf_data[1:150, ], estimator = "MLM")
+  expect_null(fit_mlm@diagnostics$mlm$degenerate)
   expect_silent(fit_sem(mf_model, mf_data[1:150, ], estimator = "MLM"))
 })
 

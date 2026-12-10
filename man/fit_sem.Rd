@@ -190,7 +190,8 @@ The guard catches only roundoff-level degeneracy. When the fourth-moment varianc
 tiny but above roundoff (the ratio \eqn{tr(U\Gamma)/tr(W\Gamma)}{tr(U Gamma) / tr(W Gamma)} below about \code{1e-5};
 for example a nearly balanced binary exogenous variable whose variance is fixed with \code{x ~~ v*x}), the scaled
 \code{"MLM"}, \code{"MLMV"} and \code{"MLMVS"} statistic and its p-value are unreliable: very large values, or a result
-suppressed near the \code{1e-10} cutoff. lavaan also fails or returns extreme values there.
+suppressed at ratios from about \code{1e-10} to \code{1e-9} (the effective df check can also fire there). lavaan also
+fails or returns extreme values there.
 
 Each of \code{"MLF"}, \code{"MLM"}, \code{"MLMV"} and \code{"MLMVS"} is single level, complete data, no \code{weights}, linear equality
 constraints only, no estimate on a bound, and takes no explicit \code{information} and no \code{se_type = "sandwich"}

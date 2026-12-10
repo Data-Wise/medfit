@@ -166,7 +166,8 @@
 #'   tiny but above roundoff (the ratio \eqn{tr(U\Gamma)/tr(W\Gamma)}{tr(U Gamma) / tr(W Gamma)} below about `1e-5`;
 #'   for example a nearly balanced binary exogenous variable whose variance is fixed with `x ~~ v*x`), the scaled
 #'   `"MLM"`, `"MLMV"` and `"MLMVS"` statistic and its p-value are unreliable: very large values, or a result
-#'   suppressed near the `1e-10` cutoff. lavaan also fails or returns extreme values there.
+#'   suppressed at ratios from about `1e-10` to `1e-9` (the effective df check can also fire there). lavaan also
+#'   fails or returns extreme values there.
 #'
 #'   Each of `"MLF"`, `"MLM"`, `"MLMV"` and `"MLMVS"` is single level, complete data, no `weights`, linear equality
 #'   constraints only, no estimate on a bound, and takes no explicit `information` and no `se_type = "sandwich"`
