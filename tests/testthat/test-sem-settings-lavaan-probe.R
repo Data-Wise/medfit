@@ -119,12 +119,12 @@ lp_cases <- function() {
          # leaves that column out of the fixed-set comparison
          drop_x = "M:X", medfit = list(se_type = "sandwich"),
          lav_same = list(se = "robust.huber.white", information = "observed", meanstructure = TRUE)),
-    list(name = "sampling weights, sandwich", model = lp_m, data = wd, medfit = list(se_type = "sandwich",
-                                                                                      weights = wd$w0),
+    list(name = "sampling weights, sandwich", model = lp_m, data = wd,
+         medfit = list(se_type = "sandwich", weights = wd$w0),
          lav_same = list(sampling.weights = "w0", meanstructure = TRUE)),
     list(name = "factor predictor", model = "M ~ g + C\nY ~ M + g + C", data = lp_factor_data(),
-         lav_model = "M ~ g_b + g_c + C\nY ~ M + g_b + g_c + C", lav_data = lp_factor_lav_data(), medfit = list(information = "expected",
-                                                                          meanstructure = FALSE),
+         lav_model = "M ~ g_b + g_c + C\nY ~ M + g_b + g_c + C", lav_data = lp_factor_lav_data(),
+         medfit = list(information = "expected", meanstructure = FALSE),
          lav_same = list(information = "expected", meanstructure = FALSE)),
     list(name = "two-level", model = ss_model_twolevel, data = tl, medfit = list(cluster = "cluster"),
          lav_same = list(cluster = "cluster", fixed.x = FALSE, information = "observed"))

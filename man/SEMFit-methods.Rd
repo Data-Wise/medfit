@@ -132,16 +132,18 @@ slot \verb{@information} is the information the optimizer's acceptance gate and 
 standard errors use (\verb{@diagnostics$se_type} is \code{"firstorder"}).
 \item \strong{Settings that differ from lavaan.} \code{print()} and \code{summary()} take \code{settings}, one of \code{"auto"}, \code{"all"} and
 \code{"none"}. Its default is \code{getOption("medfit.show_settings")}; when that option is unset the default is \code{"auto"} for
-both. An invalid option value warns once and the default applies; \code{settings = NULL} means the default; any other
-value of the argument stops. \code{summary()} keeps the choice on the object it returns, and printing that summary
-uses it unless \code{print(summary(fit), settings = )} gives another.
+both. An invalid option value raises the classed warning \code{medfit_warning_show_settings} once per session and
+the default applies; \code{settings = NULL} means the default; any other value of the argument stops. \code{summary()}
+keeps the choice on the object it returns, and printing that summary uses it unless
+\code{print(summary(fit), settings = )} gives another. A summary made with \code{"none"} holds no table, so printing it with
+\code{"auto"} or \code{"all"} raises the classed warning \code{medfit_warning_no_settings_table} and prints without the table;
+make it again with \code{summary(fit, settings = "all")}.
 \itemize{
 \item \code{summary()} with \code{"auto"} or \code{"all"} adds a \verb{Settings:} table with one row for each of eight settings:
 \code{estimator}, \verb{test statistic}, \verb{std. errors}, \code{information}, \code{fixed_x}, \verb{mean structure}, \verb{missing data} and
 \verb{logLik basis}. The columns are the setting, the value this fit used, the value \code{lavaan::sem()} uses by default
 for the same model, and a note. Every row is listed, whether or not it differs. A note reading
-\verb{no effect on reported numbers} marks a difference that cannot change any number the fit prints, \verb{adds
-intercepts only} a saturated mean structure (it adds intercept rows and counts them in the free parameters, and
+\verb{no effect on reported numbers} marks a difference that cannot change any number the fit prints, \verb{adds intercepts only} a saturated mean structure (it adds intercept rows and counts them in the free parameters, and
 changes no estimate, standard error, test or likelihood), and \verb{not measured} a difference whose effect could not
 be computed for this fit (never named in the line).
 \item The line under the table names the settings most likely to change results. A differing setting is a
@@ -163,12 +165,12 @@ both functions, the text from before the table existed, byte for byte.
 fixed table, checked against \code{lavaan::lavInspect(fit, "options")} by the package tests for lavaan version 0.7-3.
 Limits: the \code{information} setting is compared with the engine's own observed and expected information
 matrices, with a scale-free criterion, for every single-level fit whose expected information the engine allows
-(a model with a product of exogenous variables included). A model with a product of an endogenous variable
-refuses expected information, FIML on complete rows and an object without an engine record cannot be compared:
-the row reads \verb{not measured}, is never named in the line, and the table does not say it has no effect. A
-fit with \code{missing = "fiml"} and missing values counts \code{information} as a candidate; a two-level fit never
-differs in it. The comparison runs once per fit content (it is cached) and only when \code{settings} is not
-\code{"none"}; \code{settings = "none"} computes nothing.
+(a model with a product of exogenous variables included). Three cases cannot be compared: a model with a product
+of an endogenous variable (the engine refuses expected information there), FIML on complete rows, and an object
+without an engine record. For these the row reads \verb{not measured}, is never named in the line, and is not
+called harmless; the note under the table then ends with \verb{The effect of <setting> on reported numbers was not measured.} A fit with \code{missing = "fiml"} and missing values counts \code{information} as a candidate; a two-level
+fit never differs in it. The comparison is cached per fit content and runs only when \code{settings} is not
+\code{"none"}; \code{settings = "none"} builds nothing.
 }
 }
 }

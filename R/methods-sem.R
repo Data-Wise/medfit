@@ -130,9 +130,12 @@
 #'   standard errors use (`@diagnostics$se_type` is `"firstorder"`).
 #' * **Settings that differ from lavaan.** `print()` and `summary()` take `settings`, one of `"auto"`, `"all"` and
 #'   `"none"`. Its default is `getOption("medfit.show_settings")`; when that option is unset the default is `"auto"` for
-#'   both. An invalid option value warns once and the default applies; `settings = NULL` means the default; any other
-#'   value of the argument stops. `summary()` keeps the choice on the object it returns, and printing that summary
-#'   uses it unless `print(summary(fit), settings = )` gives another.
+#'   both. An invalid option value raises the classed warning `medfit_warning_show_settings` once per session and
+#'   the default applies; `settings = NULL` means the default; any other value of the argument stops. `summary()`
+#'   keeps the choice on the object it returns, and printing that summary uses it unless
+#'   `print(summary(fit), settings = )` gives another. A summary made with `"none"` holds no table, so printing it with
+#'   `"auto"` or `"all"` raises the classed warning `medfit_warning_no_settings_table` and prints without the table;
+#'   make it again with `summary(fit, settings = "all")`.
 #'   * `summary()` with `"auto"` or `"all"` adds a `Settings:` table with one row for each of eight settings:
 #'     `estimator`, `test statistic`, `std. errors`, `information`, `fixed_x`, `mean structure`, `missing data` and
 #'     `logLik basis`. The columns are the setting, the value this fit used, the value `lavaan::sem()` uses by default
@@ -163,12 +166,13 @@
 #'     fixed table, checked against `lavaan::lavInspect(fit, "options")` by the package tests for lavaan version 0.7-3.
 #'     Limits: the `information` setting is compared with the engine's own observed and expected information
 #'     matrices, with a scale-free criterion, for every single-level fit whose expected information the engine allows
-#'     (a model with a product of exogenous variables included). A model with a product of an endogenous variable
-#'     refuses expected information, FIML on complete rows and an object without an engine record cannot be compared:
-#'     the row reads `not measured`, is never named in the line, and the table does not say it has no effect. A
-#'     fit with `missing = "fiml"` and missing values counts `information` as a candidate; a two-level fit never
-#'     differs in it. The comparison runs once per fit content (it is cached) and only when `settings` is not
-#'     `"none"`; `settings = "none"` computes nothing.
+#'     (a model with a product of exogenous variables included). Three cases cannot be compared: a model with a product
+#'     of an endogenous variable (the engine refuses expected information there), FIML on complete rows, and an object
+#'     without an engine record. For these the row reads `not measured`, is never named in the line, and is not
+#'     called harmless; the note under the table then ends with `The effect of <setting> on reported numbers was not
+#'     measured.` A fit with `missing = "fiml"` and missing values counts `information` as a candidate; a two-level
+#'     fit never differs in it. The comparison is cached per fit content and runs only when `settings` is not
+#'     `"none"`; `settings = "none"` builds nothing.
 #'
 #' @return `coef()` a named numeric vector; `vcov()` a matrix; `nobs()` an
 #'   integer; `logLik()` an object of class `"logLik"`; `summary()` an object of
