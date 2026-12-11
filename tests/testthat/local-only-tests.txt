@@ -59,4 +59,4 @@ test-sem-mlf.R                                # 2 s
 test-sem-mlf-qa.R                             # 2 s
 test-sem-robust-difference.R                  # local
 test-sem-robust-difference-qa.R               # local
-test-sem-partial-fixed-x-oracle.R             # 70 s (D1 acceptance matrix: 20 seeds, six configurations, four estimators; hosted coverage is test-sem-mlfamily-partial-fixed-x.R, about 8 s)
+test-sem-partial-fixed-x-oracle.R             # 70 s (D1 acceptance matrix: 20 seeds, six configurations, four estimators; hosted coverage is test-sem-mlfamily-partial-fixed-x.R, 2.3 s)
