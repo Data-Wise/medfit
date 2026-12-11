@@ -87,9 +87,9 @@ lc_missing_status <- function(evidence) {
 # matches lavaan's estimates and chi-square (TRUE when none is), `oos_refused` whether every one is refused. A taken
 # estimator that disagrees is a silently wrong number (Unsupported); one that agrees leaves the status, and
 # `oos_refused` goes FALSE so the cell's "refused" is visibly stale.
-# Each in-scope estimator is "agrees", "refused" (a `medfit_error*` condition) or "wrong" (a number that is not lavaan's, or
-# a crash); `lc_estimator_status()` turns that into Supported, Partial or Unsupported. Injecting a fitter lets a regression plant a wrong
-# number, a silently ignored argument or a refusal.
+# Each in-scope estimator is "agrees", "refused" (a `medfit_error*` condition) or "wrong" (a number that is not
+# lavaan's, or a crash); `lc_estimator_status()` turns that into Supported, Partial or Unsupported. Injecting a fitter
+# lets a regression plant a wrong number, a silently ignored argument or a refusal.
 lc_ml_family <- c("ML", "MLR", "MLF", "MLM", "MLMV", "MLMVS")
 lc_out_of_scope <- c("GLS", "ULS", "WLS", "DWLS")
 lc_estimator_model <- "m1 ~ x\nm2 ~ x\ny ~ m1 + m2"
@@ -107,7 +107,8 @@ lc_estimator_evidence <- function(fitter = fit_sem) {
   lv <- function(est, ...) {
     suppressWarnings(lavaan::sem(lc_estimator_model, d, fixed.x = TRUE, meanstructure = TRUE, estimator = est, ...))
   }
-  # an error of a `medfit_error*` class is a refusal; any other error is a crash and counts as a wrong result, never as a refusal
+  # an error of a `medfit_error*` class is a refusal; any other error is a crash and counts as a wrong result, never as
+  # a refusal
   run <- function(...) {
     tryCatch(
       list(fit = suppressMessages(suppressWarnings(fitter(lc_estimator_model, d, ...))), refused = FALSE),
@@ -481,7 +482,9 @@ test_that("the estimators row is probed per ML-family estimator and reads Suppor
 test_that("the estimator probe sees a discriminating case: the scaled quantities differ from the plain ones", {
   skip_if_not_installed("lavaan")
   d <- lc_estimator_data()
-  fit <- function(est) generics::glance(suppressMessages(suppressWarnings(fit_sem(lc_estimator_model, d, estimator = est))))
+  fit <- function(est) {
+    generics::glance(suppressMessages(suppressWarnings(fit_sem(lc_estimator_model, d, estimator = est))))
+  }
   g <- lapply(c("MLR", "MLM", "MLMV", "MLMVS"), fit)
   # the plain chi-square is far from every scaled one, the scaled ones differ across estimators, and the
   # p-values are not at 0 or 1, so a wrong factor, a wrong shift or wrong degrees of freedom moves a compared number
@@ -526,11 +529,13 @@ test_that("planted defects: a wrong number is Unsupported, a refusal is Partial,
       f
     }
   }
-  diag_set <- function(field, value) function(f, e) {
-    d <- f@diagnostics
-    d[[tolower(e)]][[field]] <- value
-    f@diagnostics <- d
-    f
+  diag_set <- function(field, value) {
+    function(f, e) {
+      d <- f@diagnostics
+      d[[tolower(e)]][[field]] <- value
+      f@diagnostics <- d
+      f
+    }
   }
   scale_wrong <- function(f, e) {
     d <- f@diagnostics
@@ -566,7 +571,9 @@ test_that("planted defects: a wrong number is Unsupported, a refusal is Partial,
   expect_wrong(lc_estimator_evidence(with_estimator("MLMV", diag_set("shift_parameter", 0.5))), "MLMV")
   expect_wrong(lc_estimator_evidence(with_estimator("MLMVS", diag_set("df_scaled", 2))), "MLMVS")
   # standard errors: an engine that gives MLF the plain-ML (observed-information) standard errors
-  mlf_as_ml <- function(..., estimator = "ML") fit_sem(..., estimator = if (identical(estimator, "MLF")) "ML" else estimator)
+  mlf_as_ml <- function(..., estimator = "ML") {
+    fit_sem(..., estimator = if (identical(estimator, "MLF")) "ML" else estimator)
+  }
   expect_wrong(lc_estimator_evidence(mlf_as_ml), "MLF")
   # an `estimator` argument that is silently ignored: every non-ML estimator and every out-of-scope one is a wrong
   # number, never a refusal
