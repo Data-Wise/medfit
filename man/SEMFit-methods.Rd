@@ -14,7 +14,8 @@ Accessors and display for a \link{SEMFit} returned by \code{\link[=fit_sem]{fit_
 \details{
 These are S7 methods for the base generics, so there is no separate usage
 section; each takes the \link{SEMFit} object as its first argument (\code{object}, or
-\code{x} for \code{print()}) and ignores further arguments in \code{...}.
+\code{x} for \code{print()}) and ignores further arguments in \code{...}, except that
+\code{print()} and \code{summary()} also take \code{settings} (see the last bullet).
 \itemize{
 \item \code{coef()} returns the free-parameter estimates, named as lavaan names its
 coefficients: the label when the row has one, else \verb{lhs op rhs} without
@@ -129,6 +130,37 @@ and the \code{information} element of the summary name the information the stand
 slot \verb{@information} is the information the optimizer's acceptance gate and the refits of \code{mbco_sem()} and
 \code{compare_lr()} use, always \code{"observed"} or \code{"expected"}: for an MLF fit it stays \code{"observed"}, whatever the
 standard errors use (\verb{@diagnostics$se_type} is \code{"firstorder"}).
+\item \strong{Settings that differ from lavaan.} \code{print()} and \code{summary()} take \code{settings}, one of \code{"auto"}, \code{"all"} and
+\code{"none"}. Its default is \code{getOption("medfit.show_settings")}; when that option is unset the default is \code{"auto"} for
+both. Any other value stops. \code{summary()} keeps the choice on the object it returns, and printing that summary
+uses it unless \code{print(summary(fit), settings = )} gives another.
+\itemize{
+\item \code{summary()} with \code{"auto"} or \code{"all"} adds a \verb{Settings:} table with one row for each of eight settings:
+\code{estimator}, \verb{test statistic}, \verb{std. errors}, \code{information}, \code{fixed_x}, \verb{mean structure}, \verb{missing data} and
+\verb{logLik basis}. The columns are the setting, the value this fit used, the value \code{lavaan::sem()} uses by default
+for the same model, and a note. Every row is listed, whether or not it differs. A note reading
+\verb{no effect on reported numbers} marks a difference that cannot change any number the fit prints.
+\item The line under the table names the settings most likely to change results. A differing setting is a
+candidate only if it can change a printed number for this fit: for example, a different \code{information} counts
+only when the observed and the expected information matrices differ at the estimate (a recursive path model
+has the same standard errors under either), a different \verb{mean structure} only when some intercept is
+restricted, and a different \verb{missing data} rule only when rows have missing values. The candidates are
+ranked in two tiers. Tier 1, inference: \code{estimator}, \verb{std. errors}, \code{information}, \verb{test statistic},
+\verb{missing data} and \verb{mean structure}. Tier 2, fit and likelihood: \code{fixed_x} and \verb{logLik basis}. The line
+names every candidate of the lowest tier that has one, as \verb{Most likely to change results: <setting> (<used> vs <lavaan>)}, with one sentence on what a tier changes. Two cases do not follow the tier list:
+\code{fixed_x} is tier 1 for a fit with missing exogenous values under \code{missing = "fiml"} and for a two-level fit,
+where lavaan's fixed exogenous variables change a between-level standard error. When no difference
+qualifies the line reads \verb{Differs from lavaan only in settings that do not change reported numbers.}, and when
+nothing differs, \verb{Matches lavaan defaults for this model.}
+\item \code{print()} with \code{"auto"} adds one line, \verb{Differs from lavaan (most likely to change results): ...; see summary() for all settings.}, only when a candidate exists; a fit without one prints the text it always printed.
+\code{"all"} prints the table and the line after the status lines, as \code{summary()} does. \code{"none"} prints, for
+both functions, the text from before the table existed, byte for byte.
+\item Nothing is computed from lavaan when the text is printed, and no model is refitted. The lavaan column is a
+fixed table, checked against \code{lavaan::lavInspect(fit, "options")} by the package tests for lavaan version 0.7-3.
+Limits: a model with a product term skips the comparison of the \code{information} setting, because the engine
+refuses expected information there and lavaan cannot fit a product; for a fit with \code{missing = "fiml"} or a
+two-level fit, \code{information} counts only with robust standard errors or incomplete data.
+}
 }
 }
 \examples{

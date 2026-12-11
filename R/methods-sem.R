@@ -12,7 +12,8 @@
 #' @details
 #' These are S7 methods for the base generics, so there is no separate usage
 #' section; each takes the [SEMFit] object as its first argument (`object`, or
-#' `x` for `print()`) and ignores further arguments in `...`.
+#' `x` for `print()`) and ignores further arguments in `...`, except that
+#' `print()` and `summary()` also take `settings` (see the last bullet).
 #'
 #' * `coef()` returns the free-parameter estimates, named as lavaan names its
 #'   coefficients: the label when the row has one, else `lhs op rhs` without
@@ -127,6 +128,37 @@
 #'   slot `@information` is the information the optimizer's acceptance gate and the refits of `mbco_sem()` and
 #'   `compare_lr()` use, always `"observed"` or `"expected"`: for an MLF fit it stays `"observed"`, whatever the
 #'   standard errors use (`@diagnostics$se_type` is `"firstorder"`).
+#' * **Settings that differ from lavaan.** `print()` and `summary()` take `settings`, one of `"auto"`, `"all"` and
+#'   `"none"`. Its default is `getOption("medfit.show_settings")`; when that option is unset the default is `"auto"` for
+#'   both. Any other value stops. `summary()` keeps the choice on the object it returns, and printing that summary
+#'   uses it unless `print(summary(fit), settings = )` gives another.
+#'   * `summary()` with `"auto"` or `"all"` adds a `Settings:` table with one row for each of eight settings:
+#'     `estimator`, `test statistic`, `std. errors`, `information`, `fixed_x`, `mean structure`, `missing data` and
+#'     `logLik basis`. The columns are the setting, the value this fit used, the value `lavaan::sem()` uses by default
+#'     for the same model, and a note. Every row is listed, whether or not it differs. A note reading
+#'     `no effect on reported numbers` marks a difference that cannot change any number the fit prints.
+#'   * The line under the table names the settings most likely to change results. A differing setting is a
+#'     candidate only if it can change a printed number for this fit: for example, a different `information` counts
+#'     only when the observed and the expected information matrices differ at the estimate (a recursive path model
+#'     has the same standard errors under either), a different `mean structure` only when some intercept is
+#'     restricted, and a different `missing data` rule only when rows have missing values. The candidates are
+#'     ranked in two tiers. Tier 1, inference: `estimator`, `std. errors`, `information`, `test statistic`,
+#'     `missing data` and `mean structure`. Tier 2, fit and likelihood: `fixed_x` and `logLik basis`. The line
+#'     names every candidate of the lowest tier that has one, as `Most likely to change results: <setting>
+#'     (<used> vs <lavaan>)`, with one sentence on what a tier changes. Two cases do not follow the tier list:
+#'     `fixed_x` is tier 1 for a fit with missing exogenous values under `missing = "fiml"` and for a two-level fit,
+#'     where lavaan's fixed exogenous variables change a between-level standard error. When no difference
+#'     qualifies the line reads `Differs from lavaan only in settings that do not change reported numbers.`, and when
+#'     nothing differs, `Matches lavaan defaults for this model.`
+#'   * `print()` with `"auto"` adds one line, `Differs from lavaan (most likely to change results): ...; see summary()
+#'     for all settings.`, only when a candidate exists; a fit without one prints the text it always printed.
+#'     `"all"` prints the table and the line after the status lines, as `summary()` does. `"none"` prints, for
+#'     both functions, the text from before the table existed, byte for byte.
+#'   * Nothing is computed from lavaan when the text is printed, and no model is refitted. The lavaan column is a
+#'     fixed table, checked against `lavaan::lavInspect(fit, "options")` by the package tests for lavaan version 0.7-3.
+#'     Limits: a model with a product term skips the comparison of the `information` setting, because the engine
+#'     refuses expected information there and lavaan cannot fit a product; for a fit with `missing = "fiml"` or a
+#'     two-level fit, `information` counts only with robust standard errors or incomplete data.
 #'
 #' @return `coef()` a named numeric vector; `vcov()` a matrix; `nobs()` an
 #'   integer; `logLik()` an object of class `"logLik"`; `summary()` an object of

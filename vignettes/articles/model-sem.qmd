@@ -66,7 +66,8 @@ fit
 fit@defined
 ```
 
-`summary(fit)` prints the full parameter table and the optimizer diagnostics.
+`summary(fit)` prints the full parameter table, the optimizer diagnostics and a table of the settings the fit used
+against lavaan's defaults ([below](#settings-vs-lavaan)).
 
 ## Get the usual objects
 
@@ -369,6 +370,53 @@ use the plain test, do not raise it), and the numbers are the ones the call retu
 `"MLM"`, `"MLMV"` and `"MLMVS"` build the sample fourth-moment matrix of the $p + p(p+1)/2$ moments of $p$
 observed variables, so their time and memory grow with the square of that count: a 60-variable model with 1,000 rows
 fitted in about 1.5 times the ML time, and larger models were not measured.
+
+## Settings compared with lavaan {#settings-vs-lavaan}
+
+medfit's defaults are not always lavaan's. `summary()` of a `SEMFit` lists eight settings: the value the fit used, the
+value `lavaan::sem()` uses by default for the same model, and a note.
+
+```{r}
+#| label: settings-all
+print(fit, settings = "all")
+```
+
+Every row is listed, but a difference is only worth a reader's attention when it can change a number the fit prints.
+This fit differs from lavaan in `information` (observed against expected) and in `mean structure`, and the note says
+neither changes a reported number: in a recursive path model the two information matrices give the same standard errors,
+and a saturated mean structure leaves the estimates, standard errors, chi-square and degrees of freedom as they are. So the
+line under the table says the differences do not change reported numbers, and `print(fit)` adds nothing to its usual text.
+
+A fit that departs from lavaan where it matters gets a line:
+
+```{r}
+#| label: settings-mlr
+fit_mlr <- fit_sem(syntax, mediation_demo, estimator = "MLR")
+fit_mlr
+```
+
+The line names the qualifying settings of the lowest tier that has one, so it never lists everything that differs:
+
+- **Tier 1, inference:** estimator, std. errors, information, test statistic, missing data, mean structure. These can
+  move estimates, standard errors or test statistics.
+- **Tier 2, fit and likelihood:** `fixed_x` and the logLik basis. These move `logLik()`, `AIC()`, `BIC()` and the degrees of
+  freedom, not the paths or their standard errors.
+
+Two settings change tier with the fit. `fixed_x` is tier 1 when `missing = "fiml"` meets missing values in an exogenous
+variable (lavaan's default drops those rows) and in a two-level fit (the fixed exogenous variables change a between-level
+standard error). A setting also has to differ in effect: `information` qualifies only when the observed and expected
+information matrices differ at the estimate (a latent-variable model, for example), `mean structure` only when an
+intercept is fixed or constrained, and `missing data` only when rows have missing values.
+
+`settings` controls the output of `print()` and `summary()`: `"auto"` (the default) shows the one-line note in `print()`
+only when a qualifying difference exists and the table with the note in `summary()`; `"all"` shows the table and the note
+in both; `"none"` prints the text from before the table existed, byte for byte. Set `options(medfit.show_settings = )` to
+one of the three to change the default for the session. See `?SEMFit-methods`.
+
+The lavaan column is a fixed table, not a call to lavaan at print time, so it describes the lavaan release the package
+tests were run against; the tests compare it with `lavaan::lavInspect(fit, "options")`. The `information` comparison is
+skipped for a model with a product term (the engine refuses expected information there, and lavaan cannot fit a
+product), and for FIML and two-level fits it counts only with robust standard errors or incomplete data.
 
 ## Limits
 
