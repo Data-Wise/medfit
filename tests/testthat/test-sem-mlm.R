@@ -561,20 +561,30 @@ test_that("planted defects: each guard removed lets its refused call through, wh
   }
 })
 
-# A fixed_x subset that leaves an exogenous variable free fixes x ~~ z and counts it out of df, but the Gamma of the
-# scaled statistic would keep that moment (the engine drops only moments where both variables are fixed), so the factor
-# is wrong (QA: 1.635 against lavaan's 0.692). The request is refused instead.
-test_that("MLM refuses a fixed_x subset that leaves an exogenous variable free, and only that", {
+# A fixed_x subset that leaves an exogenous variable free fixes the moments of the chosen variables at sample values.
+# The covariances between a fixed and a free variable are estimated nuisance quantities: the scaled statistic of an
+# observed-variable recursive model accounts for them (one extra Jacobian column each) and equals lavaan's recast model
+# (test-sem-mlfamily-partial-fixed-x.R). Before the fix the factor was wrong (QA: 1.635 against lavaan's 0.692) and the
+# request was refused. A latent variable or a nonrecursive path is still refused, before any fit.
+test_that("MLM runs a recursive fixed_x subset and refuses a latent or nonrecursive one", {
   d <- mlm_data()
   m <- "m1 ~ x + z\ny ~ m1 + x"
-  expect_error(fit_sem(m, d, estimator = "MLM", fixed_x = "x"), class = "medfit_error_mlm_fixed_x")
-  expect_error(fit_sem(m, d, estimator = "MLM", fixed_x = "x"), class = "medfit_error_mlm")
-  err <- tryCatch(fit_sem(m, d, estimator = "MLM", fixed_x = "x"), error = identity)
-  expect_match(conditionMessage(err), "fixed_x", fixed = TRUE)
-  expect_match(conditionMessage(err), "estimator = \"ML\"", fixed = TRUE)
-  expect_match(conditionMessage(err), "z", fixed = TRUE)
+  expect_true(is.finite(generics::glance(fit_sem(m, d, estimator = "MLM", fixed_x = "x"))$scaling_factor))
   # the unset default is also a proper subset when the model writes a statement on one exogenous variable
-  expect_error(suppressMessages(fit_sem("m1 ~ x + z\ny ~ m1\nz ~~ z", d, estimator = "MLM")),
+  stated <- suppressMessages(fit_sem("m1 ~ x + z\ny ~ m1\nz ~~ z", d, estimator = "MLM"))
+  expect_true(is.finite(generics::glance(stated)$scaling_factor))
+  pd <- pfx_data()
+  for (model in c(pfx_latent, pfx_nonrec)) {
+    expect_error(fit_sem(model, pd, estimator = "MLM", fixed_x = "x"), class = "medfit_error_mlm_fixed_x")
+    expect_error(fit_sem(model, pd, estimator = "MLM", fixed_x = "x"), class = "medfit_error_mlm")
+    err <- tryCatch(fit_sem(model, pd, estimator = "MLM", fixed_x = "x"), error = identity)
+    expect_match(conditionMessage(err), "fixed_x", fixed = TRUE)
+    expect_match(conditionMessage(err), "estimator = \"ML\"", fixed = TRUE)
+    expect_match(conditionMessage(err), "observed-variable recursive", fixed = TRUE)
+    expect_match(conditionMessage(err), "w, z", fixed = TRUE)
+  }
+  # the unset default is also a proper subset when a latent model writes a statement on one exogenous variable
+  expect_error(suppressMessages(fit_sem(paste0(pfx_latent, "\nz ~~ z"), pd, estimator = "MLM")),
                class = "medfit_error_mlm_fixed_x")
   # a full set (in any order), TRUE and FALSE are accepted, as is a model with a single exogenous variable
   for (fx in list(TRUE, FALSE, c("x", "z"), c("z", "x"))) {
@@ -582,17 +592,21 @@ test_that("MLM refuses a fixed_x subset that leaves an exogenous variable free, 
     expect_true(is.finite(generics::glance(fit)$scaling_factor), info = paste(fx, collapse = ","))
   }
   expect_true(is.finite(generics::glance(fit_sem(mlm_models$over, d, estimator = "MLM", fixed_x = "x"))$scaling_factor))
-  # ML and MLR keep accepting the subset (their behavior is unchanged)
+  # ML keeps accepting the subset; MLR reports the scaled statistic as NA with a classed warning on a latent model
   expect_true(S7::S7_inherits(fit_sem(m, d, fixed_x = "x"), SEMFit))
   expect_true(S7::S7_inherits(fit_sem(m, d, estimator = "MLR", fixed_x = "x"), SEMFit))
 })
 
-test_that("planted defect: the fixed_x refusal removed lets the subset through, which the refusal test catches", {
-  d <- mlm_data()
-  bad <- sem_mutate(medfit:::.sem_mlm_check_fixed_x, "length(fixed_set) &&", "FALSE &&")
+test_that("planted defect: the fixed_x refusal removed lets the latent subset past the pre-fit check", {
+  orig <- medfit:::.sem_mlm_check_fixed_x
+  bad <- sem_mutate(orig, "length(fixed_set) &&", "FALSE &&")
   testthat::local_mocked_bindings(.sem_mlm_check_fixed_x = bad)
-  res <- tryCatch(fit_sem("m1 ~ x + z\ny ~ m1 + x", d, estimator = "MLM", fixed_x = "x"), error = identity)
-  expect_false(inherits(res, "medfit_error_mlm_fixed_x"))
+  # the pre-fit check is skipped; the post-fit check of the record still refuses the shape, with the same class
+  res <- tryCatch(fit_sem(pfx_latent, pfx_data(), estimator = "MLM", fixed_x = "x"), error = identity)
+  expect_true(inherits(res, "medfit_error_mlm_fixed_x"))
+  tab <- pfx_tab()
+  expect_no_error(bad(tab, c("x", "w"), "mlm"))
+  expect_error(orig(tab, c("x", "w"), "mlm"), class = "medfit_error_mlm_fixed_x")
 })
 
 # The covariance call of every estimator but MLM and MLMV keeps its original eight-argument shape (the meat is passed
@@ -612,14 +626,10 @@ test_that("ML, MLR and MLF call .sem_vcov() with the eight original arguments", 
 
 # The refusal advice must name only options that work on the same model. With the unset default and a statement on an
 # exogenous variable (`x ~ 1`, `x ~~ z`), `fixed_x = TRUE` and a full vector error ("the model has a statement on
-# them"), so only `fixed_x = FALSE` (or ML / MLR) is advice that works.
+# them"), so only `fixed_x = FALSE` (or ML) is advice that works. A latent model, since a recursive one runs.
 test_that("the partial-fixed_x refusal recommends only options that fit on the same model", {
-  set.seed(1)
-  n <- 200
-  d <- data.frame(x = stats::rexp(n) - 1, w = stats::rnorm(n), z = stats::rnorm(n))
-  d$m <- 0.5 * d$x + 0.3 * d$w + stats::rexp(n) - 1
-  d$y <- 0.4 * d$m + stats::rexp(n) - 1
-  models <- c("m ~ x + w\ny ~ m\nx ~ 1", "m ~ x + w + z\ny ~ m\nx ~~ z", "m ~ x + w\ny ~ m\nx ~~ 1*x")
+  d <- pfx_data()
+  models <- paste0(pfx_latent, c("\nx ~ 1", "\nx ~~ z", "\nx ~~ 1*x"))
   for (m in models) {
     for (est in c("MLM", "MLMV", "MLMVS")) {
       err <- tryCatch(suppressMessages(fit_sem(m, d, estimator = est)), error = identity)
@@ -632,34 +642,35 @@ test_that("the partial-fixed_x refusal recommends only options that fit on the s
       # every option the message names fits, and the options it does not name are the ones that error
       expect_no_error(suppressMessages(fit_sem(m, d, estimator = est, fixed_x = FALSE)))
       expect_no_error(suppressMessages(fit_sem(m, d)))
-      expect_no_error(suppressMessages(fit_sem(m, d, estimator = "MLR")))
       expect_error(suppressMessages(fit_sem(m, d, estimator = est, fixed_x = TRUE)), "statement on them")
     }
   }
   # an explicit subset on a model with no statement: TRUE, FALSE and a full vector all fit, and the message says so
-  m <- "m ~ x + w\ny ~ m"
-  err <- tryCatch(fit_sem(m, d, estimator = "MLM", fixed_x = "x"), error = identity)
+  err <- tryCatch(fit_sem(pfx_latent, d, estimator = "MLM", fixed_x = "x"), error = identity)
   expect_match(conditionMessage(err), "`fixed_x = TRUE`", fixed = TRUE)
   expect_match(conditionMessage(err), "vector naming every exogenous variable", fixed = TRUE)
-  for (fx in list(TRUE, FALSE, c("x", "w"))) {
-    expect_no_error(fit_sem(m, d, estimator = "MLM", fixed_x = fx))
+  for (fx in list(TRUE, FALSE, c("x", "w", "z"))) {
+    expect_no_error(fit_sem(pfx_latent, d, estimator = "MLM", fixed_x = fx))
   }
 })
 
-# A product column (`w:x`) is an observed exogenous variable: a fixed_x vector that names x and w but not the product
-# leaves it free and is refused, the message says the product column belongs in a full vector, and TRUE and the full
-# vector (with the engine's name `w:x`) fit.
+# A product column (`w:x`) is an observed exogenous variable: in a latent model a fixed_x vector that names x and w but
+# not the product leaves it free and is refused, and the message says the product column belongs in a full vector. In an
+# observed-variable recursive model the same subset runs (the product column is a free exogenous variable whose
+# covariances with the fixed ones are nuisance quantities; the value is checked against lavaan's recast model in
+# test-sem-mlfamily-partial-fixed-x.R), as do TRUE and the full vector (with the engine's name `w:x`).
 test_that("a product column counts as an exogenous variable in the fixed_x subset check", {
+  err <- tryCatch(medfit:::.sem_mlm_check_fixed_x(pfx_tab(), c("x", "w"), "mlm"), error = identity)
+  expect_s3_class(err, "medfit_error_mlm_fixed_x")
+  expect_match(conditionMessage(err), "w:x free", fixed = TRUE)
+  expect_match(conditionMessage(err), "product column", fixed = TRUE)
   set.seed(3)
   n <- 250
   d <- data.frame(x = stats::rnorm(n), w = stats::rnorm(n))
   d$m <- 0.4 * d$x + 0.3 * d$w + stats::rexp(n) - 1
   d$y <- 0.4 * d$m + 0.2 * d$x * d$w + stats::rexp(n) - 1
   m <- "m ~ x + w\ny ~ m + x + w + x:w"
-  err <- tryCatch(fit_sem(m, d, estimator = "MLM", fixed_x = c("x", "w")), error = identity)
-  expect_s3_class(err, "medfit_error_mlm_fixed_x")
-  expect_match(conditionMessage(err), "w:x free", fixed = TRUE)
-  expect_match(conditionMessage(err), "product column", fixed = TRUE)
+  expect_no_error(fit_sem(m, d, estimator = "MLM", fixed_x = c("x", "w")))
   expect_no_error(fit_sem(m, d, estimator = "MLM", fixed_x = TRUE))
   expect_no_error(fit_sem(m, d, estimator = "MLM", fixed_x = c("x", "w", "w:x")))
 })

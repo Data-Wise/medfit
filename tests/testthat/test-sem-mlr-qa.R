@@ -68,10 +68,13 @@ test_that("QA planted defects inside the engine fail the lavaan comparison", {
   f3 <- sem_mutate(medfit:::.sem_mlr_record, "model_fit@vcov", "fit@vcov")
   # (4) the factor divided by df + 1
   f4 <- sem_mutate(medfit:::.sem_mlr_record, "sfac <- (h1 - h0)/df", "sfac <- (h1 - h0)/(df + 1)")
-  expect_gt(gap_with(".sem_mlr_trace_h1", f1), 1e-4)
-  expect_gt(gap_with(".sem_mlr_trace_h1", f2), 1e-4)
-  expect_gt(gap_with(".sem_mlr_record", f3), 1e-4)
-  expect_gt(gap_with(".sem_mlr_record", f4), 1e-4)
+  # a defect that makes the numerator of the factor nonpositive is reported as NA by the degenerate-trace guard: caught
+  caught <- function(g) is.na(g) || g > 1e-4
+  degenerate <- "medfit_warning_mlfamily_degenerate"
+  expect_true(suppressWarnings(caught(gap_with(".sem_mlr_trace_h1", f1)), classes = degenerate))
+  expect_true(suppressWarnings(caught(gap_with(".sem_mlr_trace_h1", f2)), classes = degenerate))
+  expect_true(suppressWarnings(caught(gap_with(".sem_mlr_record", f3)), classes = degenerate))
+  expect_true(suppressWarnings(caught(gap_with(".sem_mlr_record", f4)), classes = degenerate))
 })
 
 test_that("QA: a linear inequality row is refused with the constraints class; an inactive single bound is not", {

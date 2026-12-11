@@ -113,8 +113,11 @@ test_that("planted defect: a normal-theory saturated trace inside the engine fai
       (if (has_mean) p - k else 0) + p * (p + 1) / 2 - k * (k + 1) / 2
     }
   )
-  planted <- fit_sem(mlr_models$over, d, estimator = "MLR")
-  expect_false(mlr_agrees(planted, ref))
+  # the planted trace makes tr(A1^-1 B1) - tr(E^-1 B0) negative, which the degenerate-trace guard reports as NA with a
+  # classed warning (open question 8 of the ledger); either way the oracle comparison does not pass
+  planted <- suppressWarnings(fit_sem(mlr_models$over, d, estimator = "MLR"),
+                              classes = "medfit_warning_mlfamily_degenerate")
+  expect_false(isTRUE(mlr_agrees(planted, ref)))
 })
 
 test_that("estimator = 'ML' is the default and adds nothing to the fit, glance() or tidy()", {

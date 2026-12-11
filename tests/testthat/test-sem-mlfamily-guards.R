@@ -46,11 +46,14 @@ test_that("the refusal families do not overlap and the MLR one is untouched", {
                class = "medfit_error_mlr_weights")
 })
 
-test_that("MLM, MLMV and MLMVS refuse a partial fixed_x and an endogenous product before any fit", {
+test_that("MLM, MLMV and MLMVS refuse a latent or nonrecursive partial fixed_x and an endogenous product", {
   for (est in c("MLM", "MLMV", "MLMVS")) {
     cls <- function(what) paste0("medfit_error_", tolower(est), "_", what)
-    expect_error(fit_sem("mediator1 ~ treatment + covariate1\noutcome ~ mediator1 + treatment", mf_data,
-                         estimator = est, fixed_x = "treatment"), class = cls("fixed_x"))
+    expect_error(fit_sem(pfx_latent, pfx_data(), estimator = est, fixed_x = "x"), class = cls("fixed_x"))
+    expect_error(fit_sem(pfx_nonrec, pfx_data(), estimator = est, fixed_x = "w"), class = cls("fixed_x"))
+    # a recursive observed-variable subset runs (nuisance covariances, test-sem-mlfamily-partial-fixed-x.R)
+    expect_no_error(fit_sem("mediator1 ~ treatment + covariate1\noutcome ~ mediator1 + treatment", mf_data,
+                            estimator = est, fixed_x = "treatment"))
     expect_error(fit_sem("mediator1 ~ treatment\noutcome ~ mediator1 + treatment + treatment:mediator1", mf_data,
                          estimator = est), class = cls("product"))
   }
