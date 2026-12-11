@@ -116,6 +116,11 @@ Each stub carries `# TODO(author): delete if not contract-bearing` until you con
    for differences that change inference? Proposal: all differences, since the note is one line.
 3. Slice: ship the registry and tables first, the lavaan-probe test with it (D6 requires it), or note-only first?
 
+## Grill decisions (2026-12-11, maintainer)
+
+- **B4:** No HC0/HC3 side-by-side SE column in D5/D6. Revisit as an opt-in after D4 defines HC3 (computing it is cheap: no refit, leverage 0.4 ms per equation at n = 2000, one extra meat sum; the cost is the definition, not the arithmetic).
+- **B5:** `print()` default is `"auto"` with a measured fallback: the probe measures how often a default fit differs from lavaan; if most do, `print()` defaults to quiet and the note stays in `summary()` and `settings = "all"`. Report the measured rate in the PR.
+
 ## Defaults assumed for the open questions (2026-12-11, the maintainer confirmed B3 only; revisit in the PR)
 
 1. Severity order as proposed. 2. The note covers all differences. 3. `"all"` lists every row, matching or not. 4. One slice: registry, tables, `settings` argument and the lavaan probe together (D6 requires the probe).
