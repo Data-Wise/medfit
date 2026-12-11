@@ -151,4 +151,15 @@ Not yet done: the full suite (it reruns in the final gates) and the OpenBLAS pla
 
 The Estimators row of `vignettes/articles/lavaan-comparison.qmd` stays Partial: its live probe reports Supported only when every lavaan estimator it tries agrees, and it still tries GLS, which is out of scope (D8) and refused. The cell now states the ML-family scope (ML, MLR, MLF, MLM, MLMV, MLMVS). Reading Supported needs a scope-aware probe first; the parity-table counts are unchanged (10 Supported, 5 Partial, 5 Unsupported, 1 Different by design).
 
-**Next: D1** (the scaled statistic for a partial `fixed_x` subset), then D5/D6, in the order of section 9.
+**Next: D1** (the scaled statistic for a partial `fixed_x` subset), then D5/D6, in the order of section 9. D1 is done: see section 12.
+
+## 12. D1 result (2026-12-11, branch `feature/mlr-partial-fixed-x`, not merged)
+
+The scaled statistic with a partial `fixed_x` subset is fixed: each covariance between a fixed and a free exogenous variable is an estimated nuisance parameter, one extra Jacobian column (`R/sem-fixedx-nuisance.R`; formulas in `vignettes/articles/methods-sem.qmd#partial-fixed-scaled`). Criterion D2 (1) is met exactly, so the NA fallback is not used for the supported case.
+
+- **Released `"MLR"` (0.21.0 to 0.22.2) was wrong there** (factors 1.608 and 1.920 where lavaan's recast model gives 0.934 and 0.812; 2x too large on the ledger repro); now equal to the recast model and a hand derivation to about 1e-6. Estimates, SEs and the plain chi-square were right and are unchanged; `fixed_x = TRUE`, `FALSE` and a full vector are bit-identical (360 fits).
+- **`"MLM"`, `"MLMV"`, `"MLMVS"`** accept a recursive observed-variable partial subset (refused before); latent and nonrecursive partial subsets are still refused before any fit (`medfit_error_mlm_fixed_x` and siblings), and `"MLR"` reports `NA` there with `medfit_warning_mlr_fixed_x` (parent `medfit_warning_mlr`). `"MLR"` also has the degenerate-numerator guard (Open Question 8).
+- **Evidence:** 1,344 QA cells against the recast model; QA's own hand derivation; planted defects M1 to M13 (the constraint-projection survivor M4 fixed in `2a479fe2`); gate `mlr-partial` (164 rows) and `sem-mlr-partial-calibration.R`; independent oracle QA PASS.
+- **Calibration (criterion 3, accepted by the maintainer 2026-12-11):** `"MLM"` and `"MLMV"` contain 0.05 in every QA cell; `"MLR"` rejects 0.054 to 0.077 (0.077, 0.060, 0.057 at n = 500, 2000, 10000), identical in decision to lavaan's `"MLR"` on the recast model in 8,000 of 8,000 paired datasets. Cite that equivalence, not the gate's MLR band (set after seeing 0.088).
+- **Documented, not refused:** a free exogenous variable's own mean SE equals the recast conditional value (5 to 10 percent below marginal), its variance SE is up to 16 percent below the marginal one (ML up to 17 percent, pre-existing).
+- **Docs:** NEWS Behavior change (release 0.23.0, GitHub-only first; DESCRIPTION not bumped), `?fit_sem`, `?"medfit-syntax"`, `model-sem.qmd`, `methods-sem.qmd`, `guide-changes.qmd`, CLAUDE.md. Next: D5/D6.

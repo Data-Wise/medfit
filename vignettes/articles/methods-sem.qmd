@@ -475,6 +475,24 @@ Because the fourth moments are formed from the raw data, the three scaled statis
 mean is more than about $10^{5}$ times its standard deviation (MLMV and MLMVS are suppressed from about $10^{4}$); center
 such variables first.
 
+### A partial fixed set {#partial-fixed-scaled}
+
+Let $F$ be the fixed exogenous variables and $E$ the free ones. The engine fixes the means and variances of $F$ and the
+covariances among $F$ at their sample values, as above, and also the covariance $\sigma_{ef}$ of each pair $e \in E$,
+$f \in F$ at its sample value $s_{ef}$, which is its maximum likelihood estimate. Those pairs are estimated, not known,
+so the scaled statistic treats each as a nuisance parameter $\nu_{ef}$ appended to $\theta$. The Jacobian gains one
+column $\Delta_\nu = \partial (\mu, \mathrm{vech}\,\Sigma) / \partial \nu_{ef}$ (not a unit vector: the covariance
+passes through every descendant of $e$), computed on a copy of the model in which the entry is a free parameter. The
+model-based covariance is that of the augmented parameter vector $(\theta, \nu)$, so for the MLM family
+$U = W - W \Delta^* (\Delta^{*\top} W \Delta^*)^{-1} \Delta^{*\top} W$ uses $\Delta^* = [\Delta, \Delta_\nu]$, and for
+MLR the trace $\operatorname{tr}(E^{-1} B_0)$ is the sum of the elementwise product of the augmented model-based
+covariance and the augmented $B_0$. $W$, $\Gamma$, the kept moments, $df$ and the saturated trace
+$\operatorname{tr}(A_1^{-1} B_1)$ do not change. This equals lavaan's recast model (each $e$ regressed on $F$, with
+`fixed.x = TRUE`). It holds for observed variables with a recursive structure, and only if the nuisance values are
+stationary for the augmented likelihood (gradient at most `1e-6`, a check run on every fit); otherwise the MLM family
+refuses and MLR reports `NA`. A covariance of $e$ and $f$ that the model fixes at 0 (a statement on $e$ with `~~`) is a
+restriction, a kept moment counted in $df$ and in the traces, as in lavaan.
+
 ## Constraints
 
 Equality and inequality constraints that are linear in the

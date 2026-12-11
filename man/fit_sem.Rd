@@ -203,6 +203,42 @@ about \code{1e5} times its standard deviation, because the fourth moments are fo
 \code{1e-6} at a mean of \code{1e5} times the standard deviation, \code{6e-5} at \code{1e6} and \code{2e-3} at \code{1e7}; \code{"MLMV"} and
 \code{"MLMVS"} return \code{NA} with the effective df warning from about \code{1e4}. Center such variables first.
 
+With \code{fixed_x} naming only some of the exogenous observed variables (a partial subset; an unset \code{fixed_x} resolves
+to one when the model writes \code{~1} or \verb{~~} on some, not all, of them), each covariance between a fixed and a free
+exogenous variable is held at its sample value, which is its maximum likelihood estimate, so it is an estimated
+quantity and not a constant. The scaled statistic of \code{"MLR"}, \code{"MLM"}, \code{"MLMV"} and \code{"MLMVS"} counts each as one
+nuisance parameter (one extra Jacobian column; the formulas are in the Methods and Formulas article for the sem
+engine). In an observed-variable recursive model the factor, \code{chisq_scaled} and \code{p_value_scaled} then equal
+lavaan's recast model (each free exogenous variable regressed on the fixed ones, with \code{fixed.x = TRUE}; lavaan has
+no partial \code{fixed.x}) and an independent hand derivation, to about \code{1e-6}. In a model with a latent variable or a
+nonrecursive path \code{"MLR"} reports \code{chisq_scaled}, \code{scaling_factor} and \code{p_value_scaled} as \code{NA} with the classed
+warning \code{medfit_warning_mlr_fixed_x} (parent class \code{medfit_warning_mlr}); the plain \code{chisq}, \code{df}, \code{p_value}, the
+estimates and the standard errors are unchanged, and \code{fit@diagnostics$mlr$unsupported} names the reason. The other
+three refuse before any fit (see below). Releases 0.21.0 to 0.22.2 returned a wrong \code{"MLR"} scaled statistic for a
+partial subset (see \code{NEWS.md}).
+
+Calibration with a partial subset, measured on a mediation model with two fixed and two free exogenous variables
+(1,000 replications per cell, 300 at \code{n = 10000}; two-sided Wilson 95\% intervals; \code{alpha = 0.05}; errors from a
+lognormal scale mixture, t(3), a skewed chi-square or heteroskedastic): at \code{n = 500} and \code{2000} the null
+rejection rate of \code{"MLR"} was 0.054 to 0.077 over eight cells, the interval excluding 0.05 in four of them (0.068
+to 0.077); it fell with \code{n} (0.077, 0.060 and 0.057 at \code{n = 500}, \code{2000} and \code{10000} for the mixture). That is
+lavaan's own Yuan-Bentler behavior and not a property of the partial subset: the \code{"MLR"} decision equaled lavaan's
+\code{"MLR"} on the recast model in 8,000 of 8,000 paired datasets (0 discordant), and equaled medfit's \code{"MLR"} with every
+exogenous variable fixed. A second, harsher study (kurtosis about 36, \code{n = 500} and \code{2000}, 500 replications) gave
+0.082 to 0.127, again identical to \code{"MLR"} with every exogenous variable fixed. \code{"MLM"} and \code{"MLMV"} contained 0.05
+in every cell of the first study (and equaled lavaan's); in the second study the intervals of \code{"MLM"}, \code{"MLMV"}
+and \code{"MLMVS"} contained 0.05 in 16 of 18 cells, the other two (\code{"MLMV"} and \code{"MLMVS"}, \code{n = 500}, kurtosis about
+36) being conservative (0.026). The plain ML test rejected 0.11 to 0.20 there. Power against an omitted path of
+0.15 at \code{n = 2000} was 0.83 to 0.97 for the scaled tests, equal to lavaan's.
+
+With a partial subset the standard errors of the paths, of the endogenous intercepts and of the residual variances
+are those of lavaan's recast model. The standard error of a free exogenous variable's own mean or variance is
+conditional on the fixed covariances, which the engine holds as known, and so on the fixed variables: its mean
+standard error equals the conditional (recast) value exactly, about 5 to 10 percent below the marginal one in the
+cases measured, and its variance standard error was up to 16 percent below the marginal value (up to 17 percent for
+\code{"ML"}, which behaved this way in earlier releases). \code{"MLM"}, \code{"MLMV"} and \code{"MLMVS"} now report these standard
+errors for a partial subset; use \code{fixed_x = FALSE} for the marginal ones.
+
 Each of \code{"MLF"}, \code{"MLM"}, \code{"MLMV"} and \code{"MLMVS"} is single level, complete data, no \code{weights}, linear equality
 constraints only, no estimate on a bound, and takes no explicit \code{information} and no \code{se_type = "sandwich"}
 (leave \code{se_type} unset, or \code{"model"}; \code{estimator = "MLR"} gives the sandwich); \code{"MLR"} has the same shape
@@ -212,12 +248,12 @@ limits and accepts \code{information}. A refusal is a classed error of the famil
 \code{medfit_error_mlr}, \code{medfit_error_mlf}, \code{medfit_error_mlm}, \code{medfit_error_mlmv} or \code{medfit_error_mlmvs}.
 \code{"MLM"}, \code{"MLMV"} and \code{"MLMVS"} also refuse a product of an endogenous variable (\code{medfit_error_mlm_product},
 \code{medfit_error_mlmv_product}, \code{medfit_error_mlmvs_product}: their expected-information standard errors are wrong
-there; use \code{"MLR"}) and a \code{fixed_x} that fixes only some of the exogenous variables (\code{medfit_error_mlm_fixed_x},
-\code{medfit_error_mlmv_fixed_x}, \code{medfit_error_mlmvs_fixed_x}: use \code{TRUE}, \code{FALSE}, a vector naming every exogenous
-variable, or \code{"ML"}; when the model writes a \code{~1} or \verb{~~} statement on some, but not all, of the exogenous
-variables, the unset default leaves those free and fixes the rest, so it refuses too (a statement on the only
-exogenous variable, or on every one, leaves none fixed and runs), and \code{TRUE} and a full vector fail on the
-statement, so use \code{FALSE}, \code{"ML"} or \code{"MLR"}). \code{"MLF"} warns for a \code{:} product and recommends \code{"MLR"}. Any other
+there; use \code{"MLR"}) and a \code{fixed_x} subset in a model with a latent variable or a nonrecursive path
+(\code{medfit_error_mlm_fixed_x}, \code{medfit_error_mlmv_fixed_x}, \code{medfit_error_mlmvs_fixed_x}, raised before any fit: use
+\code{TRUE}, \code{FALSE}, a vector naming every exogenous variable, or \code{"ML"}; when the model writes a \code{~1} or \verb{~~}
+statement on some, but not all, of the exogenous variables, the unset default leaves those free and fixes the rest,
+so in such a model it refuses too, and \code{TRUE} and a full vector fail on the statement, so use \code{FALSE}, \code{"ML"} or
+\code{"MLR"}). \code{"MLF"} warns for a \code{:} product and recommends \code{"MLR"}. Any other
 estimator (\code{"GLS"}, \code{"ULS"}, \code{"WLS"}, \code{"DWLS"}, \code{"WLSMV"}, ...) stops with \code{medfit_error_estimator}. A product
 term that makes the model test invalid leaves the scaled statistic \code{NA} too. \code{"MLM"}, \code{"MLMV"} and \code{"MLMVS"}
 build the sample fourth-moment matrix of the \code{p + p(p + 1) / 2} moments of \code{p} observed variables, so their time

@@ -179,6 +179,42 @@
 #'   `1e-6` at a mean of `1e5` times the standard deviation, `6e-5` at `1e6` and `2e-3` at `1e7`; `"MLMV"` and
 #'   `"MLMVS"` return `NA` with the effective df warning from about `1e4`. Center such variables first.
 #'
+#'   With `fixed_x` naming only some of the exogenous observed variables (a partial subset; an unset `fixed_x` resolves
+#'   to one when the model writes `~1` or `~~` on some, not all, of them), each covariance between a fixed and a free
+#'   exogenous variable is held at its sample value, which is its maximum likelihood estimate, so it is an estimated
+#'   quantity and not a constant. The scaled statistic of `"MLR"`, `"MLM"`, `"MLMV"` and `"MLMVS"` counts each as one
+#'   nuisance parameter (one extra Jacobian column; the formulas are in the Methods and Formulas article for the sem
+#'   engine). In an observed-variable recursive model the factor, `chisq_scaled` and `p_value_scaled` then equal
+#'   lavaan's recast model (each free exogenous variable regressed on the fixed ones, with `fixed.x = TRUE`; lavaan has
+#'   no partial `fixed.x`) and an independent hand derivation, to about `1e-6`. In a model with a latent variable or a
+#'   nonrecursive path `"MLR"` reports `chisq_scaled`, `scaling_factor` and `p_value_scaled` as `NA` with the classed
+#'   warning `medfit_warning_mlr_fixed_x` (parent class `medfit_warning_mlr`); the plain `chisq`, `df`, `p_value`, the
+#'   estimates and the standard errors are unchanged, and `fit@diagnostics$mlr$unsupported` names the reason. The other
+#'   three refuse before any fit (see below). Releases 0.21.0 to 0.22.2 returned a wrong `"MLR"` scaled statistic for a
+#'   partial subset (see `NEWS.md`).
+#'
+#'   Calibration with a partial subset, measured on a mediation model with two fixed and two free exogenous variables
+#'   (1,000 replications per cell, 300 at `n = 10000`; two-sided Wilson 95% intervals; `alpha = 0.05`; errors from a
+#'   lognormal scale mixture, t(3), a skewed chi-square or heteroskedastic): at `n = 500` and `2000` the null
+#'   rejection rate of `"MLR"` was 0.054 to 0.077 over eight cells, the interval excluding 0.05 in four of them (0.068
+#'   to 0.077); it fell with `n` (0.077, 0.060 and 0.057 at `n = 500`, `2000` and `10000` for the mixture). That is
+#'   lavaan's own Yuan-Bentler behavior and not a property of the partial subset: the `"MLR"` decision equaled lavaan's
+#'   `"MLR"` on the recast model in 8,000 of 8,000 paired datasets (0 discordant), and equaled medfit's `"MLR"` with every
+#'   exogenous variable fixed. A second, harsher study (kurtosis about 36, `n = 500` and `2000`, 500 replications) gave
+#'   0.082 to 0.127, again identical to `"MLR"` with every exogenous variable fixed. `"MLM"` and `"MLMV"` contained 0.05
+#'   in every cell of the first study (and equaled lavaan's); in the second study the intervals of `"MLM"`, `"MLMV"`
+#'   and `"MLMVS"` contained 0.05 in 16 of 18 cells, the other two (`"MLMV"` and `"MLMVS"`, `n = 500`, kurtosis about
+#'   36) being conservative (0.026). The plain ML test rejected 0.11 to 0.20 there. Power against an omitted path of
+#'   0.15 at `n = 2000` was 0.83 to 0.97 for the scaled tests, equal to lavaan's.
+#'
+#'   With a partial subset the standard errors of the paths, of the endogenous intercepts and of the residual variances
+#'   are those of lavaan's recast model. The standard error of a free exogenous variable's own mean or variance is
+#'   conditional on the fixed covariances, which the engine holds as known, and so on the fixed variables: its mean
+#'   standard error equals the conditional (recast) value exactly, about 5 to 10 percent below the marginal one in the
+#'   cases measured, and its variance standard error was up to 16 percent below the marginal value (up to 17 percent for
+#'   `"ML"`, which behaved this way in earlier releases). `"MLM"`, `"MLMV"` and `"MLMVS"` now report these standard
+#'   errors for a partial subset; use `fixed_x = FALSE` for the marginal ones.
+#'
 #'   Each of `"MLF"`, `"MLM"`, `"MLMV"` and `"MLMVS"` is single level, complete data, no `weights`, linear equality
 #'   constraints only, no estimate on a bound, and takes no explicit `information` and no `se_type = "sandwich"`
 #'   (leave `se_type` unset, or `"model"`; `estimator = "MLR"` gives the sandwich); `"MLR"` has the same shape
@@ -188,12 +224,12 @@
 #'   `medfit_error_mlr`, `medfit_error_mlf`, `medfit_error_mlm`, `medfit_error_mlmv` or `medfit_error_mlmvs`.
 #'   `"MLM"`, `"MLMV"` and `"MLMVS"` also refuse a product of an endogenous variable (`medfit_error_mlm_product`,
 #'   `medfit_error_mlmv_product`, `medfit_error_mlmvs_product`: their expected-information standard errors are wrong
-#'   there; use `"MLR"`) and a `fixed_x` that fixes only some of the exogenous variables (`medfit_error_mlm_fixed_x`,
-#'   `medfit_error_mlmv_fixed_x`, `medfit_error_mlmvs_fixed_x`: use `TRUE`, `FALSE`, a vector naming every exogenous
-#'   variable, or `"ML"`; when the model writes a `~1` or `~~` statement on some, but not all, of the exogenous
-#'   variables, the unset default leaves those free and fixes the rest, so it refuses too (a statement on the only
-#'   exogenous variable, or on every one, leaves none fixed and runs), and `TRUE` and a full vector fail on the
-#'   statement, so use `FALSE`, `"ML"` or `"MLR"`). `"MLF"` warns for a `:` product and recommends `"MLR"`. Any other
+#'   there; use `"MLR"`) and a `fixed_x` subset in a model with a latent variable or a nonrecursive path
+#'   (`medfit_error_mlm_fixed_x`, `medfit_error_mlmv_fixed_x`, `medfit_error_mlmvs_fixed_x`, raised before any fit: use
+#'   `TRUE`, `FALSE`, a vector naming every exogenous variable, or `"ML"`; when the model writes a `~1` or `~~`
+#'   statement on some, but not all, of the exogenous variables, the unset default leaves those free and fixes the rest,
+#'   so in such a model it refuses too, and `TRUE` and a full vector fail on the statement, so use `FALSE`, `"ML"` or
+#'   `"MLR"`). `"MLF"` warns for a `:` product and recommends `"MLR"`. Any other
 #'   estimator (`"GLS"`, `"ULS"`, `"WLS"`, `"DWLS"`, `"WLSMV"`, ...) stops with `medfit_error_estimator`. A product
 #'   term that makes the model test invalid leaves the scaled statistic `NA` too. `"MLM"`, `"MLMV"` and `"MLMVS"`
 #'   build the sample fourth-moment matrix of the `p + p(p + 1) / 2` moments of `p` observed variables, so their time

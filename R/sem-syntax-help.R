@@ -292,16 +292,22 @@
 #' | `medfit_error_<est>_twolevel` | `cluster` or `level:` blocks |
 #' | `medfit_error_<est>_constraints` | an inequality or nonlinear constraint |
 #' | `medfit_error_<est>_bounds` | an estimate on a bound |
-#' | `medfit_error_mlm_fixed_x`, `medfit_error_mlmv_fixed_x` | a `fixed_x` subset that leaves a variable free |
+#' | `medfit_error_mlm_fixed_x`, `medfit_error_mlmv_fixed_x` | a `fixed_x` subset that leaves a variable free, in a model with a latent variable or a nonrecursive path |
 #' | `medfit_error_mlmvs_fixed_x` | the same, for `"MLMVS"` |
 #' | `medfit_error_mlm_product`, `medfit_error_mlmv_product` | a `:` product with an endogenous factor (use `"MLR"`) |
 #' | `medfit_error_mlmvs_product` | the same, for `"MLMVS"` |
 #'
-#' `"MLF"` fits a `:` product with a warning that recommends `"MLR"`. When the model writes `x ~ 1` or `x ~~ z` on some,
-#' but not all, of the exogenous variables, the unset `fixed_x` leaves those free and fixes the rest, and `"MLM"`,
-#' `"MLMV"` and `"MLMVS"` refuse (a statement on the only exogenous variable, or on every one, leaves none fixed and
-#' runs); `fixed_x = TRUE` and a vector naming every exogenous variable fail on the statement, so use `fixed_x = FALSE`,
-#' `"ML"` or `"MLR"`.
+#' `"MLF"` fits a `:` product with a warning that recommends `"MLR"`. A `fixed_x` subset that fixes only some of the
+#' exogenous variables runs for `"MLR"`, `"MLM"`, `"MLMV"` and `"MLMVS"` in an observed-variable recursive model: the
+#' covariances between a fixed and a free exogenous variable are estimated nuisance parameters of the scaled statistic
+#' (see [fit_sem()], argument `estimator`, for the statement of the result, its calibration and the standard errors of
+#' the free exogenous variables). With a latent variable or a nonrecursive path in the model, `"MLM"`, `"MLMV"` and
+#' `"MLMVS"` refuse the subset before any fit, and `"MLR"` reports `chisq_scaled`, `scaling_factor` and
+#' `p_value_scaled` as `NA` with the classed warning `medfit_warning_mlr_fixed_x` (parent `medfit_warning_mlr`). When
+#' the model writes `x ~ 1` or `x ~~ z` on some, but not all, of the exogenous variables, the unset `fixed_x` leaves
+#' those free and fixes the rest (a partial subset; a statement on the only exogenous variable, or on every one, leaves
+#' none fixed and runs); `fixed_x = TRUE` and a vector naming every exogenous variable fail on the statement, so use
+#' `fixed_x = FALSE`, `"ML"` or `"MLR"` there.
 #'
 #' The scaled statistic of `"MLM"`, `"MLMV"` and `"MLMVS"` is `NA` (one `medfit_warning_mlfamily_degenerate` warning
 #' that names the failed check) when the fourth-moment variance behind the restricted moments is numerically zero, as
