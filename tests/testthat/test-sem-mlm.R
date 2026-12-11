@@ -581,7 +581,7 @@ test_that("MLM runs a recursive fixed_x subset and refuses a latent or nonrecurs
     expect_match(conditionMessage(err), "fixed_x", fixed = TRUE)
     expect_match(conditionMessage(err), "estimator = \"ML\"", fixed = TRUE)
     expect_match(conditionMessage(err), "observed-variable recursive", fixed = TRUE)
-    expect_match(conditionMessage(err), "w, z", fixed = TRUE)
+    expect_match(conditionMessage(err), "x fixed", fixed = TRUE)
   }
   # the unset default is also a proper subset when a latent model writes a statement on one exogenous variable
   expect_error(suppressMessages(fit_sem(paste0(pfx_latent, "\nz ~~ z"), pd, estimator = "MLM")),

@@ -12,8 +12,19 @@ pfx_data <- function(n = 250, seed = 41) {
              y3 = 1.1 * f + stats::rexp(n) - 1)
 }
 pfx_latent <- "f =~ y1 + y2 + y3\nf ~ x + w + z"
-# a feedback loop between y1 and y2 (refused before any fit, so identification does not matter)
-pfx_nonrec <- "y1 ~ x + y2\ny2 ~ y1 + w + z"
+# a feedback loop between y1 and y2, each with an exogenous variable the other lacks (identified); pfx_nonrec_data() has
+# a true loop, so the maximum likelihood fit converges (MLR then reports NA with a classed warning)
+pfx_nonrec <- "y1 ~ x + y2\ny2 ~ y1 + w"
+pfx_nonrec_data <- function(n = 400, seed = 17) {
+  set.seed(seed)
+  x <- stats::rexp(n) - 1
+  w <- stats::rnorm(n)
+  e1 <- stats::rnorm(n)
+  e2 <- stats::rnorm(n)
+  b <- matrix(c(0, 0.3, 0.2, 0), 2, 2)
+  y <- t(solve(diag(2) - b, rbind(0.6 * x + e1, 0.5 * w + e2)))
+  data.frame(x = x, w = w, y1 = y[, 1L], y2 = y[, 2L], z = stats::rnorm(n))
+}
 # the completed-table columns `.sem_mlm_check_fixed_x()` reads, for a latent model with exogenous x, w and the product
 # column w:x
 pfx_tab <- function() {

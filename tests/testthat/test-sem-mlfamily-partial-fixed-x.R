@@ -147,6 +147,16 @@ test_that("a latent or nonrecursive partial subset: MLM-family refusal, MLR repo
   expect_identical(fit@diagnostics$mlr$unsupported, "fixed_x")
   # full TRUE keeps the scaled statistic on the same model
   expect_true(is.finite(generics::glance(fit_sem(pfx_latent, pd, estimator = "MLR", fixed_x = TRUE))$scaling_factor))
+  # a nonrecursive model (a true feedback loop, so the fit converges): the same NA and warning for MLR, a classed error
+  # before any fit for the MLM family
+  pn <- pfx_nonrec_data()
+  expect_warning(nr <- fit_sem(pfx_nonrec, pn, estimator = "MLR", fixed_x = "x"), class = "medfit_warning_mlr_fixed_x")
+  expect_true(is.na(generics::glance(nr)$scaling_factor))
+  expect_true(is.finite(generics::glance(fit_sem(pfx_nonrec, pn, estimator = "MLR", fixed_x = TRUE))$scaling_factor))
+  for (est in c("MLM", "MLMV", "MLMVS")) {
+    expect_error(fit_sem(pfx_nonrec, pn, estimator = est, fixed_x = "x"),
+                 class = paste0("medfit_error_", tolower(est), "_fixed_x"))
+  }
 })
 
 test_that("a failed stationarity certificate refuses (MLM family) or reports NA (MLR)", {
@@ -245,4 +255,24 @@ test_that("planted defects in the nuisance augmentation fail the oracle", {
   # (4) the model-based covariance of the non-augmented model (the dimensions then disagree: the fit errors)
   expect_gt(gap_with(".sem_mlfamily_parts", "v = .sem_nuisance_vcov(aug, smp, \"expected\")", "v = model_fit@vcov"),
             1e-3)
+})
+
+# Metamorphic invariance, independent of any oracle: the Yuan-Bentler factor of MLR does not depend on which saturated
+# exogenous moments are fixed (every nuisance and exogenous parameter adds the same amount to both traces), so a partial
+# subset must give the factor of fixed_x = TRUE and of fixed_x = FALSE (they agree to 2e-8, the solver's tolerance, over
+# 5 seeds, both mean structures, five subsets). The defective trace gave 2.3 where this gives 0.89. MLM, MLMV and MLMVS
+# have no such invariance (their Gamma changes with the fixed set), which is why they need the lavaan recast.
+test_that("the MLR factor is the same for every fixed_x subset of a saturated exogenous block", {
+  for (seed in 1:2) {
+    d <- nz_data(seed)
+    for (ms in c(TRUE, FALSE)) {
+      f <- function(fx) {
+        generics::glance(fit_sem(nzp_syntax, d, estimator = "MLR", fixed_x = fx, meanstructure = ms))$scaling_factor
+      }
+      base <- f(TRUE)
+      for (fx in list(FALSE, c("x", "w"), "x", c("w", "cv"))) {
+        expect_equal(f(fx), base, tolerance = 1e-6, info = paste(seed, ms, paste(fx, collapse = ",")))
+      }
+    }
+  }
 })
