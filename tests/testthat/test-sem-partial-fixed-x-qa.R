@@ -1,10 +1,10 @@
 # D1 oracle QA additions (independent of the implementer's helpers on the oracle side; local-only).
 # Two gaps found by planting defects in the nuisance augmentation (QA report _agents_workspace/D1/qa.md):
-#  1. The "equality constraint" configuration of the acceptance matrix ties a path by a shared LABEL (`a*x` twice), which the
-#     engine merges into one parameter: no constraint row exists, so dropping the constraint projection from the
-#     augmented model-based covariance (`.sem_nuisance_vcov()`: `aug$cons` replaced by NULL) survived every test. A real
-#     `==` row is a constraint row. Here a linear `a == b` constraint is compared with lavaan's recast model, and the
-#     dropped projection must move the scaling factor far past the tolerance.
+#  1. The "equality constraint" configuration of the acceptance matrix ties a path by a shared LABEL (`a*x` twice),
+#     which the engine merges into one parameter: no constraint row exists, so dropping the constraint projection
+#     from the augmented model-based covariance (`.sem_nuisance_vcov()`: `aug$cons` replaced by NULL) survived every
+#     test. A real `==` row is a constraint row. Here a linear `a == b` constraint is compared with lavaan's recast
+#     model, and the dropped projection must move the scaling factor far past the tolerance.
 #  2. MLM, MLMV and MLMVS refuse a latent or nonrecursive partial subset before any fit (a classed error at the
 #     syntax stage); the post-fit certificate raises the same class, so nothing pinned the "before any fit" claim. The
 #     optimizer is replaced by a function that fails if reached.
@@ -28,7 +28,8 @@ qa_gap <- function(syntax, data, fixed, free, estimator) {
   g <- generics::glance(suppressWarnings(fit_sem(syntax, data, estimator = estimator, fixed_x = fixed)))
   r <- qa_recast(syntax, data, fixed, free, estimator)
   max(abs(g$scaling_factor - r$factor), abs(g$chisq_scaled - r$scaled) / max(1, r$scaled),
-      if (estimator == "MLMV") abs(g$shift_parameter - r$shift), if (estimator == "MLMVS") abs(g$df_scaled - r$df_scaled))
+      if (estimator == "MLMV") abs(g$shift_parameter - r$shift),
+      if (estimator == "MLMVS") abs(g$df_scaled - r$df_scaled))
 }
 
 qa_syntax_eq <- "m ~ a*x + b*cv + w\ny ~ m + x + c2\na == b"
@@ -71,9 +72,13 @@ qa_refusal_models <- function() {
   d$u1 <- d$m + stats::rnorm(nrow(d))
   d$u2 <- 0.8 * d$m + stats::rnorm(nrow(d))
   d$u3 <- 0.7 * d$m + stats::rnorm(nrow(d))
-  list(data = d, models = list(
-    latent = list(syntax = "L =~ u1 + u2 + u3\nL ~ x + cv\ny ~ L + w + c2", fixed = "x"),
-    nonrecursive = list(syntax = "m ~ y + x + cv\ny ~ m + w + c2", fixed = "x")))
+  list(
+    data = d,
+    models = list(
+      latent = list(syntax = "L =~ u1 + u2 + u3\nL ~ x + cv\ny ~ L + w + c2", fixed = "x"),
+      nonrecursive = list(syntax = "m ~ y + x + cv\ny ~ m + w + c2", fixed = "x")
+    )
+  )
 }
 
 test_that("a latent or nonrecursive partial subset is refused by MLM, MLMV and MLMVS before the optimizer runs", {
