@@ -30,6 +30,21 @@
       Information: observed
       Converged: Yes
       
+      Settings:
+        setting        used                lavaan default      note
+        estimator      ML                  ML                  -
+        test statistic standard            standard            -
+        std. errors    model-based         model-based         -
+        information    observed            expected            differs
+        fixed_x        none                X                   fixed set differs
+        mean structure no                  no                  -
+        missing data   listwise            listwise            -
+        logLik basis   all variables       conditional on X    not comparable
+      
+      Largest difference from lavaan: information (observed vs expected). The
+      information matrix behind the standard errors differs from lavaan's default, so
+      standard errors differ slightly; the estimates do not.
+      
       Parameters:
          name est     se       z      p
             a 0.5 0.0500 10.0000 <1e-04

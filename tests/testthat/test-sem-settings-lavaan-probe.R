@@ -1,0 +1,192 @@
+skip_unless_local() # local tier: about two dozen lavaan fits; tests/testthat/local-only-tests.txt
+skip_if_not_installed("lavaan")
+
+# D6: the registry's lavaan column (R/sem-settings.R, static, no lavaan call at print time) must equal what lavaan
+# itself resolves. For each case this fits the model in medfit and in lavaan and compares, field by field:
+#   - the "default" column: `.sem_lavaan_defaults()` against `lavaan::sem(model, data)` with no option set;
+#   - the "used" keys: what the registry reports for the medfit fit against a lavaan fit configured the same way
+#     (estimator, fixed.x, meanstructure, information, missing, cluster), which checks the mapping of medfit's settings
+#     onto lavaan's vocabulary.
+# Fields: estimator (lavaan keeps the call in `Options$estimator.orig`), test, se, information, fixed.x as the set of
+# exogenous variables lavaan actually fixes (parameter-table `exo`), meanstructure, missing. Planted defect: flipping
+# one registry default must make the probe report a mismatch.
+
+lp_keys <- function(fit) {
+  o <- lavaan::lavInspect(fit, "options")
+  scaled <- setdiff(o$test, c("standard", "browne.residual.nt.model", "browne.residual.nt"))
+  orig <- fit@Options$estimator.orig
+  pt <- lavaan::parTable(fit)
+  list(
+    estimator = if (is.null(orig) || identical(orig, "default")) "ML" else orig,
+    test = if (length(scaled)) scaled[1L] else "standard", se = o$se, information = o$information[1L],
+    fixed_x = sort(unique(pt$lhs[pt$exo == 1L]), method = "radix"), meanstructure = o$meanstructure,
+    missing = o$missing
+  )
+}
+
+lp_data <- function() ss_data()
+lp_na_data <- function() {
+  d <- ss_data()
+  d$M[c(5, 40, 90)] <- NA
+  d$Y[c(12, 60)] <- NA
+  d
+}
+lp_m <- "M ~ X + C\nY ~ M + X + C"
+
+# case: name, model, data, medfit args, lavaan args for "the same configuration", lavaan args for "the defaults"
+lp_cases <- function() {
+  d <- lp_data()
+  tl <- ss_data_twolevel()
+  list(
+    list(name = "default ML", model = lp_m, data = d, medfit = list(), lav_same = list(information = "observed",
+                                                                                       meanstructure = TRUE)),
+    list(name = "MLR", model = lp_m, data = d, medfit = list(estimator = "MLR"),
+         lav_same = list(estimator = "MLR", meanstructure = TRUE)),
+    list(name = "MLM", model = lp_m, data = d, medfit = list(estimator = "MLM"),
+         lav_same = list(estimator = "MLM", meanstructure = TRUE)),
+    list(name = "MLMV", model = lp_m, data = d, medfit = list(estimator = "MLMV"),
+         lav_same = list(estimator = "MLMV", meanstructure = TRUE)),
+    list(name = "MLMVS", model = lp_m, data = d, medfit = list(estimator = "MLMVS"),
+         lav_same = list(estimator = "MLMVS", meanstructure = TRUE)),
+    list(name = "MLF", model = lp_m, data = d, medfit = list(estimator = "MLF"),
+         lav_same = list(estimator = "MLF", meanstructure = TRUE)),
+    list(name = "lavaan-like ML", model = lp_m, data = d,
+         medfit = list(information = "expected", meanstructure = FALSE, fixed_x = TRUE),
+         lav_same = list(information = "expected", meanstructure = FALSE, fixed.x = TRUE)),
+    list(name = "fixed_x FALSE, no means", model = lp_m, data = d,
+         medfit = list(fixed_x = FALSE, meanstructure = FALSE, information = "expected"),
+         lav_same = list(fixed.x = FALSE, meanstructure = FALSE, information = "expected")),
+    list(name = "meanstructure TRUE, fixed_x FALSE", model = lp_m, data = d,
+         medfit = list(fixed_x = FALSE, meanstructure = TRUE, information = "expected"),
+         lav_same = list(fixed.x = FALSE, meanstructure = TRUE, information = "expected")),
+    list(name = "sandwich SEs under ML", model = lp_m, data = d, medfit = list(se_type = "sandwich"),
+         lav_same = list(se = "robust.huber.white", information = "observed", meanstructure = TRUE)),
+    list(name = "intercept statement", model = paste0(lp_m, "\nM ~ 1"), data = d,
+         medfit = list(fixed_x = TRUE, information = "expected"),
+         lav_same = list(fixed.x = TRUE, information = "expected")),
+    list(name = "variance statement frees an exogenous variable", model = paste0(lp_m, "\nX ~~ X"), data = d,
+         medfit = list(information = "expected", meanstructure = FALSE),
+         lav_same = list(information = "expected", meanstructure = FALSE)),
+    list(name = "covariance statement frees both", model = paste0(lp_m, "\nX ~~ C"), data = d,
+         medfit = list(information = "expected", meanstructure = FALSE),
+         lav_same = list(information = "expected", meanstructure = FALSE)),
+    list(name = "FIML", model = "M ~ X\nY ~ M + X", data = lp_na_data(),
+         medfit = list(missing = "fiml", fixed_x = FALSE),
+         lav_same = list(missing = "fiml", fixed.x = FALSE)),
+    list(name = "two-level", model = ss_model_twolevel, data = tl, medfit = list(cluster = "cluster"),
+         lav_same = list(cluster = "cluster", fixed.x = FALSE, information = "observed"))
+  )
+}
+
+lp_lavaan <- function(model, data, args) {
+  suppressWarnings(suppressMessages(do.call(lavaan::sem, c(list(model, data), args))))
+}
+
+# One data frame of comparisons for a case; `ok` is FALSE where the registry and lavaan disagree.
+lp_probe <- function(case) {
+  fit <- suppressWarnings(suppressMessages(do.call(fit_sem, c(list(case$model, case$data), case$medfit))))
+  f <- medfit:::.sem_settings_features(fit)
+  u <- medfit:::.sem_settings_used(f)
+  d <- medfit:::.sem_lavaan_defaults(f)
+  def_args <- if (!is.null(case$medfit$cluster)) list(cluster = case$medfit$cluster) else list()
+  lav_def <- lp_keys(lp_lavaan(case$model, case$data, def_args))
+  lav_same <- lp_keys(lp_lavaan(case$model, case$data, case$lav_same))
+  set <- function(v) paste(sort(v, method = "radix"), collapse = ",")
+  row <- function(kind, field, registry, lavaan) {
+    data.frame(case = case$name, kind = kind, field = field, registry = as.character(registry),
+               lavaan = as.character(lavaan), ok = identical(as.character(registry), as.character(lavaan)),
+               stringsAsFactors = FALSE)
+  }
+  rbind(
+    row("default", "estimator", d$estimator, lav_def$estimator),
+    row("default", "test", d$test, lav_def$test), row("default", "se", d$se, lav_def$se),
+    row("default", "information", d$information, lav_def$information),
+    row("default", "fixed_x", set(d$fixed_x), set(lav_def$fixed_x)),
+    row("default", "meanstructure", d$meanstructure, lav_def$meanstructure),
+    row("default", "missing", d$missing, lav_def$missing),
+    row("used", "estimator", u$estimator, lav_same$estimator),
+    if (!identical(u$test, "n/a")) row("used", "test", u$test, lav_same$test),
+    row("used", "se", u$se, lav_same$se), row("used", "information", u$information, lav_same$information),
+    row("used", "fixed_x", set(u$fixed_x), set(lav_same$fixed_x)),
+    row("used", "meanstructure", u$meanstructure, lav_same$meanstructure),
+    row("used", "missing", u$missing, switch(lav_same$missing, ml = "ml", lav_same$missing))
+  )
+}
+
+lp_all <- function() do.call(rbind, lapply(lp_cases(), lp_probe))
+
+test_that("the registry's lavaan column and used keys equal lavaan's resolved options", {
+  res <- lp_all()
+  bad <- res[!res$ok, , drop = FALSE]
+  expect_identical(nrow(bad), 0L, info = paste(utils::capture.output(print(bad)), collapse = "\n"))
+  expect_gt(nrow(res), 15L * 10L) # the probe really compared something
+  expect_setequal(unique(res$case), vapply(lp_cases(), `[[`, "", "name"))
+})
+
+# The estimator table against lavaan fitted with each estimator; one row per estimator and field.
+lp_estimator_table <- function() {
+  d <- lp_data()
+  reg_all <- medfit:::.sem_lavaan_estimator_options()
+  do.call(rbind, lapply(names(reg_all), function(e) {
+    k <- lp_keys(lp_lavaan(lp_m, d, list(estimator = e)))
+    reg <- reg_all[[e]]
+    data.frame(estimator = e, field = c("estimator", "test", "se", "information"),
+               registry = c(e, unname(reg[c("test", "se", "information")])),
+               lavaan = c(k$estimator, k$test, k$se, k$information), stringsAsFactors = FALSE)
+  }))
+}
+
+test_that("the estimator table equals what lavaan resolves for each estimator", {
+  res <- lp_estimator_table()
+  expect_identical(res$registry, res$lavaan)
+  expect_setequal(res$estimator, c("ML", "MLR", "MLM", "MLMV", "MLMVS", "MLF"))
+})
+
+test_that("the logLik basis claim holds: a lavaan-like medfit fit has lavaan's logLik", {
+  d <- lp_data()
+  fit <- fit_sem(lp_m, d, information = "expected", meanstructure = FALSE, fixed_x = TRUE)
+  lav <- lp_lavaan(lp_m, d, list())
+  expect_equal(as.numeric(logLik(fit)), as.numeric(lavaan::logLik(lav)), tolerance = 1e-8)
+  tab <- medfit:::.sem_settings_table(fit)
+  expect_identical(tab$used[tab$setting == "logLik basis"], "conditional on X, C")
+  expect_false(tab$differs[tab$setting == "logLik basis"])
+  free <- fit_sem(lp_m, d, information = "expected", meanstructure = FALSE, fixed_x = FALSE)
+  expect_true(medfit:::.sem_settings_table(free)$differs[tab$setting == "logLik basis"])
+  expect_gt(abs(as.numeric(logLik(free)) - as.numeric(lavaan::logLik(lav))), 1)
+})
+
+test_that("planted defect: a wrong registry default makes the probe report a mismatch", {
+  case <- lp_cases()[[1]]
+  expect_true(all(lp_probe(case)$ok))
+  orig <- medfit:::.sem_lavaan_defaults
+  testthat::local_mocked_bindings(
+    .sem_lavaan_defaults = function(f) {
+      out <- orig(f)
+      out$information <- "observed"
+      out
+    },
+    .package = "medfit"
+  )
+  res <- lp_probe(case)
+  expect_identical(res$field[!res$ok], "information")
+  expect_identical(res$kind[!res$ok], "default")
+})
+
+test_that("planted defect: a wrong estimator row makes the probes report a mismatch", {
+  orig <- medfit:::.sem_lavaan_estimator_options
+  testthat::local_mocked_bindings(
+    .sem_lavaan_estimator_options = function() {
+      out <- orig()
+      out$MLR["se"] <- "standard"
+      out$MLR["test"] <- "standard"
+      out
+    },
+    .package = "medfit"
+  )
+  res <- lp_estimator_table()
+  expect_identical(res$field[res$registry != res$lavaan], c("test", "se"))
+  # the used key of a fit takes its test from the same table
+  case <- lp_cases()[[2]]
+  res2 <- lp_probe(case)
+  expect_true(any(!res2$ok & res2$field == "test" & res2$kind == "used"))
+})

@@ -59,6 +59,11 @@ exclusions: list(
     # the cookbook and model-page guards read heading anchors with docs_heading_anchor() of helper-docs-headings.R
     "tests/testthat/test-cookbook-consistency.R" = list(object_usage_linter = Inf),
     "tests/testthat/test-model-pages.R" = list(object_usage_linter = Inf),
+    # D5/D6 settings tests use the ss_* fixtures and hand_semfit() of helper-sem-settings.R, which copies the print code
+    "tests/testthat/helper-sem-settings.R" = list(object_usage_linter = Inf),
+    "tests/testthat/test-sem-settings-registry.R" = list(object_usage_linter = Inf),
+    "tests/testthat/test-sem-settings-output.R" = list(object_usage_linter = Inf),
+    "tests/testthat/test-sem-settings-lavaan-probe.R" = list(object_usage_linter = Inf),
     "tests/testthat/helper-fiml-golden.R" = list(object_usage_linter = Inf),
     "tests/testthat/test-fiml-g1-covariate.R" = list(object_usage_linter = Inf),
     "tests/testthat/test-fiml-g1-two-covariates.R" = list(object_usage_linter = Inf),

@@ -228,7 +228,8 @@ S7::method(logLik, SEMFit) <- function(object, ...) { # nolint: object_name_lint
   ifelse(!is.na(tab$label) & nzchar(tab$label), tab$label, trimws(paste(tab$lhs, tab$op, tab$rhs)))
 }
 
-S7::method(print, SEMFit) <- function(x, ...) {
+S7::method(print, SEMFit) <- function(x, ..., settings = .sem_settings_choices) {
+  mode <- .sem_settings_mode(settings, "print")
   .sem_validate_fit_search(x)
   cat("SEMFit (native maximum likelihood)\n")
   if (.sem_fiml_is(x)) {
@@ -258,6 +259,12 @@ S7::method(print, SEMFit) <- function(x, ...) {
   if (length(act)) cat(sprintf("  Active:        %s\n", paste(act, collapse = ", ")))
   if (length(x@diagnostics$improper)) {
     cat(sprintf("  Improper:      %s\n", paste(x@diagnostics$improper, collapse = "; ")))
+  }
+  if (mode == "auto") {
+    line <- .sem_settings_print_line(.sem_settings_table(x))
+    if (length(line)) cat(line, "\n", sep = "")
+  } else if (mode == "all") {
+    cat("\n", paste(.sem_settings_block(.sem_settings_table(x)), collapse = "\n"), "\n", sep = "")
   }
   if (nrow(x@defined)) {
     cat("\nDefined parameters:\n")
@@ -292,7 +299,8 @@ S7::method(print, SEMFit) <- function(x, ...) {
   length(unique(x@internals$cluster_ids))
 }
 
-S7::method(summary, SEMFit) <- function(object, ...) {
+S7::method(summary, SEMFit) <- function(object, ..., settings = .sem_settings_choices) {
+  mode <- .sem_settings_mode(settings, "summary")
   if (.sem_fiml_is(object)) .sem_fiml_require(object)
   fx <- .sem_fixed_rows(object@table)
   tab <- object@table[object@table$free | fx, , drop = FALSE]
@@ -310,7 +318,8 @@ S7::method(summary, SEMFit) <- function(object, ...) {
       df = if (is.null(reason)) object@df else NA_real_,
       information = .sem_information_label(object@information, object@diagnostics$se_type),
       converged = object@converged, f = object@f,
-      diagnostics = object@diagnostics, n_clusters = .sem_n_clusters(object)
+      diagnostics = object@diagnostics, n_clusters = .sem_n_clusters(object),
+      settings = mode, settings_table = .sem_settings_table(object)
     ),
     class = "summary_SEMFit"
   )
@@ -322,10 +331,17 @@ S7::method(summary, SEMFit) <- function(object, ...) {
 #'
 #' @param x A summary_SEMFit object
 #' @param ... Additional arguments (ignored)
+#' @param settings One of `"auto"`, `"all"` and `"none"`; by default the choice `summary()` kept on the object.
+#'   `"auto"` and `"all"` print the `Settings:` table and the note; `"none"` the text without them.
 #' @return Invisibly returns `x`. Called for its side effect of printing the
 #'   formatted summary to the console.
 #' @noRd
-print_summary_semfit <- function(x, ...) {
+print_summary_semfit <- function(x, ..., settings = .sem_settings_choices) {
+  mode <- if (identical(settings, .sem_settings_choices) && !is.null(x$settings)) {
+    .sem_settings_mode(x$settings, "summary")
+  } else {
+    .sem_settings_mode(settings, "summary")
+  }
   cat("Summary of SEMFit\n")
   fiml <- identical(x$likelihood$method, "fiml")
   if (fiml) cat("FIML, random X; retained partial rows\n")
@@ -350,6 +366,9 @@ print_summary_semfit <- function(x, ...) {
   }
   note <- .sem_fixed_x_note(x$fixed_x)
   if (!is.null(note)) cat(note, "\n", sep = "")
+  if (mode != "none" && !is.null(x$settings_table)) {
+    cat("\n", paste(.sem_settings_block(x$settings_table), collapse = "\n"), "\n", sep = "")
+  }
   cat("\nParameters:\n")
   out <- x$coefficients
   out[c("est", "se", "z")] <- lapply(out[c("est", "se", "z")], function(v) round(v, 4))
