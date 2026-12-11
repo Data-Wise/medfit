@@ -105,13 +105,31 @@
     fixed <- match(fit@internals$fixed_x, ram$obs)
     fixed <- fixed[!is.na(fixed)]
     h1 <- .sem_mlr_trace_h1(smp$x, isTRUE(ram$has_mean), fixed)
-    h0 <- sum(model_fit@vcov * crossprod(.sem_scores(fit@theta, ram, smp)))
-    sfac <- (h1 - h0) / df
-    mlr$trace_h1 <- h1
-    mlr$trace_h0 <- h0
-    mlr$scaling_factor <- sfac
-    mlr$chisq_scaled <- chisq / sfac
-    mlr$p_value_scaled <- stats::pchisq(mlr$chisq_scaled, df = df, lower.tail = FALSE)
+    # a partial `fixed_x` subset: the covariances of the fixed and the free exogenous variables are estimated nuisance
+    # quantities, one extra parameter each (R/sem-fixedx-nuisance.R); `aug` is NULL otherwise and h0 is as before
+    aug <- .sem_nuisance_prepare(fit, smp, "MLR")
+    if (!is.null(aug$unsupported)) {
+      mlr$unsupported <- "fixed_x"
+      .sem_mlr_warn_fixed_x(aug$unsupported)
+    } else {
+      h0 <- if (is.null(aug)) {
+        sum(model_fit@vcov * crossprod(.sem_scores(fit@theta, ram, smp)))
+      } else {
+        sum(.sem_nuisance_vcov(aug, smp, model_fit@information) * crossprod(.sem_scores(aug$theta, aug$ram, smp)))
+      }
+      sfac <- (h1 - h0) / df
+      reason <- .sem_mlfamily_degenerate(h1 - h0, NULL, h1, df)
+      mlr$trace_h1 <- h1
+      mlr$trace_h0 <- h0
+      if (!is.null(reason)) {
+        mlr$degenerate <- reason
+        .sem_mlfamily_warn_degenerate("MLR", reason, h1 - h0, NULL, h1, df)
+      } else {
+        mlr$scaling_factor <- sfac
+        mlr$chisq_scaled <- chisq / sfac
+        mlr$p_value_scaled <- stats::pchisq(mlr$chisq_scaled, df = df, lower.tail = FALSE)
+      }
+    }
   } else if (is.null(.sem_modeltest_reason(fit)) && df == 0) {
     mlr$chisq_scaled <- chisq
   }
@@ -261,6 +279,17 @@
        d = jac[keep, , drop = FALSE], gamma = gam[keep, keep, drop = FALSE], n = smp$n)
 }
 
+# The Satorra-Bentler pieces and the model-based covariance for a record: the plain ones, or, when `fixed_x` fixes a
+# subset and the fit has nuisance covariances, those of the augmented model (`.sem_nuisance_prepare()` refuses a fit
+# where that is not defined).
+.sem_mlfamily_parts <- function(fit, model_fit, smp, estimator, fixed) {
+  aug <- .sem_nuisance_prepare(fit, smp, estimator)
+  if (is.null(aug)) {
+    return(list(pt = .sem_mlm_parts(fit@theta, fit@internals$ram, smp, fixed), v = model_fit@vcov))
+  }
+  list(pt = .sem_mlm_parts(aug$theta, aug$ram, smp, fixed), v = .sem_nuisance_vcov(aug, smp, "expected"))
+}
+
 # The MLM meat n D'W Gamma W D (q x q, theta units), the analog of the cross product of the casewise scores that the
 # sandwich uses; the covariance is bread %*% meat %*% bread with the expected-information bread.
 .sem_mlm_meat <- function(theta, ram, smp, fixed = integer()) {
@@ -313,20 +342,24 @@
   invisible()
 }
 
-# A `fixed_x` set that is a proper, non-empty subset of the exogenous observed variables is refused for MLM, MLMV and
-# MLMVS: the engine fixes the moments of the chosen variables and counts them out of df, but the fourth-moment matrix
-# keeps the moment of a fixed variable with a free one (it drops only the moments where both variables are fixed), so
-# the scaling factor would be silently wrong. `fixed_x = TRUE`, `FALSE` and a vector naming every exogenous variable
-# are unaffected; the unset default resolves to a subset when the model writes a statement on some, but not all, of
-# the exogenous variables (it leaves those free and fixes the rest): refused then. A statement on the only exogenous
-# variable or on every one leaves none fixed, so it runs.
+# A `fixed_x` set that is a proper, non-empty subset of the exogenous observed variables: the engine fixes the moments
+# of the chosen variables at the sample values and counts them out of df. The covariances between a fixed variable and a
+# free one that the engine adds are estimated nuisance quantities, and the scaled statistic accounts for that (one extra
+# Jacobian column each, `R/sem-fixedx-nuisance.R`) for observed-variable recursive models. MLM, MLMV and MLMVS refuse
+# every other shape (a latent variable, a nonrecursive model) before any fit: the augmented statistic is not shown
+# there. (The numeric condition for the nuisance quantities, checked after the fit, is in `.sem_nuisance_prepare()`.)
+# `fixed_x = TRUE`, `FALSE` and a vector naming every exogenous variable are unaffected. The unset default resolves to a
+# subset when the model writes a statement on some, but not all, of the exogenous variables (it leaves those free and
+# fixes the rest); a statement on the only exogenous variable or on every one leaves none fixed, so it runs.
 # `tab` is the completed parameter table and `fixed_set` the resolved fixed variables (`attr(tab, "fixed_x")`).
 .sem_mlm_check_fixed_x <- function(tab, fixed_set, se_type) {
   if (!se_type %in% c("mlm", "mlmv", "mlmvs")) {
     return(invisible())
   }
   free <- setdiff(.sem_roles(tab)$ov_x, fixed_set)
-  if (length(fixed_set) && length(free)) {
+  paths <- tab[tab$op == "~", , drop = FALSE]
+  recursive_observed <- !any(tab$op == "=~") && .sem_acyclic(paths$rhs, paths$lhs)
+  if (length(fixed_set) && length(free) && !recursive_observed) {
     abort <- if (identical(se_type, "mlmvs")) {
       .sem_mlmvs_abort
     } else if (identical(se_type, "mlmv")) {
@@ -353,7 +386,8 @@
     abort(paste0(
       "estimator = \"", toupper(se_type), "\" is not defined when `fixed_x` fixes only some of the exogenous ",
       "observed variables (", paste(fixed_set, collapse = ", "), " fixed, ", paste(free, collapse = ", "),
-      " free): its scaled statistic would be wrong. ", advice
+      " free): its scaled statistic is defined for a partial subset only in an observed-variable recursive model (",
+      "a latent variable or a nonrecursive path is present). ", advice
     ), "fixed_x")
   }
   invisible()
@@ -449,6 +483,11 @@
     df_low = paste0("the effective df tr(U Gamma)^2 / tr((U Gamma)^2) = ", fmt(t1^2 / t2), " is below 1 beyond ",
                     "rounding, which is not possible for nonnegative eigenvalues with a positive trace")
   )
+  if (identical(estimator, "MLR")) {
+    # the Yuan-Bentler factor is (tr(A1^-1 B1) - tr(E^-1 B0)) / df: the same two checks (t2 is NULL) on its numerator
+    why <- gsub("tr(W Gamma)", "tr(A1^-1 B1)", gsub("tr(U Gamma)", "tr(A1^-1 B1) - tr(E^-1 B0)", why, fixed = TRUE),
+                fixed = TRUE)
+  }
   rlang::warn(
     paste0("estimator = \"", estimator, "\": the scaled statistic is not defined for this fit and is reported as NA ",
            "(chisq_scaled, scaling_factor, p_value_scaled", if (estimator == "MLMV") ", shift_parameter",
@@ -479,8 +518,10 @@
     smp <- .sem_sample(fit@data[, ram$obs, drop = FALSE], ram)
     fixed <- match(fit@internals$fixed_x, ram$obs)
     fixed <- fixed[!is.na(fixed)]
-    pt <- .sem_mlm_parts(fit@theta, ram, smp, fixed)
-    trace_ug <- sum(pt$w * pt$gamma) - sum(model_fit@vcov * .sem_mlm_meat_of(pt))
+    parts <- .sem_mlfamily_parts(fit, model_fit, smp, "MLM", fixed)
+    pt <- parts$pt
+    v_model <- parts$v
+    trace_ug <- sum(pt$w * pt$gamma) - sum(v_model * .sem_mlm_meat_of(pt))
     mlm$trace_ug <- trace_ug
     trace_wg <- sum(pt$w * pt$gamma)
     reason <- .sem_mlfamily_degenerate(trace_ug, NULL, trace_wg, df)
@@ -573,10 +614,12 @@
     smp <- .sem_sample(fit@data[, ram$obs, drop = FALSE], ram)
     fixed <- match(fit@internals$fixed_x, ram$obs)
     fixed <- fixed[!is.na(fixed)]
-    pt <- .sem_mlm_parts(fit@theta, ram, smp, fixed)
+    parts <- .sem_mlfamily_parts(fit, model_fit, smp, "MLMV", fixed)
+    pt <- parts$pt
+    v_model <- parts$v
     wd <- pt$w %*% pt$d
     # U Gamma = W Gamma - W D P D' W Gamma with P = n V_model
-    ug <- pt$w %*% pt$gamma - wd %*% ((pt$n * model_fit@vcov) %*% crossprod(wd, pt$gamma))
+    ug <- pt$w %*% pt$gamma - wd %*% ((pt$n * v_model) %*% crossprod(wd, pt$gamma))
     trace_ug <- sum(diag(ug))
     trace_ug2 <- sum(ug * t(ug))
     mlmv$trace_ug <- trace_ug
@@ -679,10 +722,12 @@
     smp <- .sem_sample(fit@data[, ram$obs, drop = FALSE], ram)
     fixed <- match(fit@internals$fixed_x, ram$obs)
     fixed <- fixed[!is.na(fixed)]
-    pt <- .sem_mlm_parts(fit@theta, ram, smp, fixed)
+    parts <- .sem_mlfamily_parts(fit, model_fit, smp, "MLMVS", fixed)
+    pt <- parts$pt
+    v_model <- parts$v
     wd <- pt$w %*% pt$d
     # U Gamma = W Gamma - W D P D' W Gamma with P = n V_model
-    ug <- pt$w %*% pt$gamma - wd %*% ((pt$n * model_fit@vcov) %*% crossprod(wd, pt$gamma))
+    ug <- pt$w %*% pt$gamma - wd %*% ((pt$n * v_model) %*% crossprod(wd, pt$gamma))
     trace_ug <- sum(diag(ug))
     trace_ug2 <- sum(ug * t(ug))
     mlmvs$trace_ug <- trace_ug
