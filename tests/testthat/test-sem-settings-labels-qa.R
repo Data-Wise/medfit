@@ -34,7 +34,7 @@ test_that("each estimator prints its own test-statistic, std. errors and informa
     row <- grep("^  test statistic ", out, value = TRUE)
     expect_match(row, paste0("^  test statistic +", want[[est]][["test"]], " "), info = est)
     if (est %in% c("MLM", "MLMV", "MLMVS")) {
-      line <- paste(utils::capture.output(print(fit)), collapse = "\n")
+      line <- gsub("\\s+", " ", paste(utils::capture.output(print(fit)), collapse = " ")) # the line wraps at 80 columns
       expect_match(line, sprintf("test statistic (%s vs standard)", want[[est]][["test"]]), fixed = TRUE, info = est)
     }
   }

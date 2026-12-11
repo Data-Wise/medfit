@@ -11,7 +11,9 @@
         Information:   observed
         Converged:     Yes
         Active:        M~~M
-        Differs from lavaan (most likely to change results): fixed_x (none vs X); logLik basis (all variables vs conditional on X); see summary() for all settings.
+        Differs from lavaan (most likely to change results): fixed_x (none vs X);
+          logLik basis (all variables vs conditional on X); see summary() for all
+          settings.
       
       Defined parameters:
         ab              0.2000  (SE 0.0316)

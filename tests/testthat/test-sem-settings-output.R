@@ -47,11 +47,16 @@ test_that("print() defaults to auto: an unremarkable fit prints the old text, a 
 test_that('print(settings = "auto") adds one line only when a qualifying setting differs', {
   fit <- ss_cases()$mlr
   out <- cap_print(fit, settings = "auto")
-  line <- grep("Differs from lavaan", out, value = TRUE)
-  expect_identical(line, paste0("  Differs from lavaan (most likely to change results): estimator (MLR vs ML); ",
-                                "std. errors (sandwich (robust) vs model-based); test statistic (Yuan-Bentler vs ",
-                                "standard); see summary() for all settings."))
-  expect_identical(out[out != line], ss_capture(fit)$print)
+  at <- grep("Differs from lavaan", out)
+  expect_length(at, 1L)
+  line <- out[at:(at + 2L)] # wrapped to 80 columns, continuation lines indented by four
+  want <- paste0("Differs from lavaan (most likely to change results): estimator (MLR vs ML); std. errors ",
+                 "(sandwich (robust) vs model-based); test statistic (Yuan-Bentler vs standard); see summary() for ",
+                 "all settings.")
+  expect_identical(paste(trimws(line), collapse = " "), want)
+  expect_lte(max(nchar(line)), 80L)
+  expect_match(line[-1], "^    \\S")
+  expect_identical(out[-(at:(at + 2L))], ss_capture(fit)$print)
   expect_false(any(grepl("Settings:", out)))
   # no-op differences only (information, mean structure), and no difference at all: the old text
   ml <- ss_cases()$ml

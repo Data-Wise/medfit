@@ -75,10 +75,17 @@
   p <- tryCatch(.sem_parse(paste(x@model, collapse = "\n"))$parameters, error = function(e) NULL)
   written <- !is.null(p) && any(p$op == "~1")
   if (is.null(p)) p <- x@table
-  ov_x <- tryCatch(.sem_roles(p)$ov_x, error = function(e) character())
-  named <- unique(c(p$lhs[p$op == "~~"], p$rhs[p$op == "~~"], p$lhs[p$op == "~1"]))
+  # A factor predictor or a factor product is expanded to dummy columns before the fit, and lavaan on those columns
+  # fixes every dummy; the set is built on the expanded table, through the stored factor map, as the fit's own default
+  # does. Without a map (a numeric model, a hand-built object) the expansion is the identity.
+  expanded <- tryCatch(.sem_expand_factors(p, x@data, FALSE, x@internals$factors), error = function(e) NULL)
+  pe <- if (is.null(expanded)) p else expanded$table
+  ov_x <- tryCatch(.sem_roles(pe)$ov_x, error = function(e) character())
+  named <- unique(c(pe$lhs[pe$op == "~~"], pe$rhs[pe$op == "~~"], pe$lhs[pe$op == "~1"]))
+  named <- c(named, unlist(lapply(expanded$map[intersect(names(expanded$map), named)], function(m) m$dummies),
+                           use.names = FALSE))
   ov_x <- setdiff(ov_x, named)
-  ov_x_all <- tryCatch(.sem_roles(p)$ov_x, error = function(e) character())
+  ov_x_all <- tryCatch(.sem_roles(pe)$ov_x, error = function(e) character())
   miss <- .sem_settings_missing(x, fiml, ov_x_all)
   list(
     twolevel = isTRUE(ram$twolevel), fiml = fiml, weighted = !is.null(x@internals$weights),
@@ -108,13 +115,18 @@
 # Whether the observed and the expected information differ at the estimate, which decides if the `information` setting
 # can move a standard error. In a recursive path model with free residual variances they coincide at the maximum
 # (measured: standard errors equal to 1e-10 under either, with ML or MLR); with a latent variable they do not (a
-# measured 11% difference in the matrix, a third in a standard error). Evaluated for single-level listwise unweighted
-# fits; NA elsewhere, where the rule falls back to "robust standard errors or incomplete data".
+# measured 11% difference in the matrix, a third in a standard error). Evaluated for single-level listwise fits, with
+# the sampling weights when there are any; NA for FIML and two-level fits, where the rule falls back to "robust
+# standard errors or incomplete data" (two-level information is observed on both sides and never differs), and for a
+# model with a product term (below).
 .sem_settings_info_differs <- function(x, fiml) {
   ram <- x@internals$ram
-  if (fiml || is.null(ram) || isTRUE(ram$twolevel) || !is.null(x@internals$weights)) return(NA)
+  if (fiml || is.null(ram) || isTRUE(ram$twolevel)) return(NA)
+  # A product term (`x:m`): the engine refuses expected information when a factor of the product is a regression target,
+  # and lavaan cannot fit a product at all, so there is no valid expected-information fit to compare with.
+  if (any(grepl(":", c(x@table$lhs, x@table$rhs), fixed = TRUE))) return(NA)
   tryCatch({
-    smp <- .sem_sample(x@data, ram)
+    smp <- .sem_sample(x@data, ram, x@internals$weights)
     e <- .sem_info_expected(x@theta, ram, smp)
     o <- .sem_info_observed(x@theta, ram, smp)
     max(abs(e - o)) > 1e-6 * max(abs(o))
@@ -211,10 +223,12 @@
   ), .sem_settings_ids)
 }
 
-# The tier of each row for this fit (see the header): fixed_x moves to tier 1 when FIML meets missing exogenous values.
+# The tier of each row for this fit (see the header): fixed_x moves to tier 1 when FIML meets missing exogenous values,
+# and for a two-level fit, where lavaan's fixed exogenous variables move a between-level standard error (a measured 2.5%
+# on one dataset; the logLik does not depend on `fixed.x` there, see `.sem_settings_table()`).
 .sem_settings_tiers <- function(f) {
   tier <- .sem_settings_tier_static
-  if (isTRUE(f$fiml) && isTRUE(f$x_missing)) tier[.sem_settings_ids == "fixed_x"] <- 1L
+  if ((isTRUE(f$fiml) && isTRUE(f$x_missing)) || isTRUE(f$twolevel)) tier[.sem_settings_ids == "fixed_x"] <- 1L
   tier
 }
 
@@ -254,7 +268,9 @@
   l <- .sem_lavaan_defaults(f)
   est_opts <- .sem_lavaan_estimator_options()[[f$estimator]]
   ul <- .sem_settings_loglik(f$fixed_x, f$fiml, f$weighted)
-  ll <- .sem_settings_loglik(l$fixed_x)
+  # lavaan's two-level logl does not depend on `fixed.x` (measured on three datasets: equal under TRUE and FALSE, and
+  # equal to ours), so the two-level logLik basis never differs
+  ll <- if (f$twolevel) ul else .sem_settings_loglik(l$fixed_x)
   keys <- list(
     estimator = c(u$estimator, l$estimator),
     `test statistic` = c(u$test, l$test),
@@ -346,11 +362,12 @@
   c("Settings:", .sem_settings_table_lines(tab), "", strwrap(note, width = 80L))
 }
 
-# The print() line; character(0) when no qualifying setting differs.
+# The print() lines (one sentence wrapped to 80 columns); character(0) when no qualifying setting differs.
 .sem_settings_print_line <- function(tab) {
   flagged <- .sem_settings_flagged(tab)
   if (!nrow(flagged)) return(character())
-  sprintf("  Differs from lavaan (most likely to change results): %s; see summary() for all settings.",
-          paste(vapply(seq_len(nrow(flagged)), function(i) .sem_settings_label(flagged[i, , drop = FALSE]), ""),
-                collapse = "; "))
+  text <- sprintf("Differs from lavaan (most likely to change results): %s; see summary() for all settings.",
+                  paste(vapply(seq_len(nrow(flagged)), function(i) .sem_settings_label(flagged[i, , drop = FALSE]), ""),
+                        collapse = "; "))
+  strwrap(text, width = 80L, indent = 2L, exdent = 4L)
 }

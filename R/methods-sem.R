@@ -262,7 +262,7 @@ S7::method(print, SEMFit) <- function(x, ..., settings = .sem_settings_choices) 
   }
   if (mode == "auto") {
     line <- .sem_settings_print_line(.sem_settings_table(x))
-    if (length(line)) cat(line, "\n", sep = "")
+    if (length(line)) cat(paste0(line, "\n"), sep = "")
   } else if (mode == "all") {
     cat("\n", paste(.sem_settings_block(.sem_settings_table(x)), collapse = "\n"), "\n", sep = "")
   }

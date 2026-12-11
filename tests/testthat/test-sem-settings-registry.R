@@ -98,7 +98,10 @@ test_that("rows that do not apply print n/a, stay out of qualification, and are 
   expect_identical(ss_row(two, "information")$lavaan, "observed")
   expect_identical(ss_row(two, "mean structure")$lavaan, "yes")
   expect_identical(ss_row(two, "fixed_x")$used, "none")
-  expect_identical(ss_flag(two), c("fixed_x", "logLik basis"))
+  # lavaan's two-level logLik does not depend on fixed.x: the basis never differs; fixed_x is a tier-1 item there
+  expect_false(ss_row(two, "logLik basis")$differs)
+  expect_identical(ss_flag(two), "fixed_x")
+  expect_identical(ss_row(two, "fixed_x")$tier, 1L)
   for (nm in names(cs)) expect_false(any(ss_tab(cs[[nm]])$used == ""), info = nm)
 })
 

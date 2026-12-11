@@ -96,7 +96,18 @@ lp_default_cases <- function() {
     mk("demo parallel with covariate", paste0("mediator1 ~ treatment + covariate1\n",
                                               "mediator2 ~ treatment + covariate1\n",
                                               "outcome ~ mediator1 + mediator2 + treatment + covariate1\n",
-                                              "mediator1 ~~ mediator2"))
+                                              "mediator1 ~~ mediator2")),
+    mk("demo serial, three mediators", paste0("mediator1 ~ treatment\nmediator2 ~ mediator1 + treatment\n",
+                                              "mediator3 ~ mediator2 + treatment\n",
+                                              "outcome ~ mediator3 + mediator1 + treatment")),
+    mk("demo over-identified", "mediator1 ~ treatment + covariate1\noutcome ~ mediator1 + covariate2"),
+    mk("demo with an interaction outcome", paste0("mediator1 ~ treatment + covariate1\n",
+                                                  "outcome_int ~ mediator1 + treatment + covariate1")),
+    mk("demo serial with a covariate", paste0("mediator1 ~ treatment + covariate1\n",
+                                              "mediator2 ~ mediator1 + treatment + covariate1\n",
+                                              "outcome ~ mediator2 + treatment + covariate1")),
+    mk("demo parallel, over-identified", paste0("mediator1 ~ treatment\nmediator2 ~ treatment\n",
+                                                "outcome ~ mediator1 + mediator2\nmediator1 ~~ mediator2"))
   )
 }
 
@@ -220,8 +231,9 @@ test_that("planted defect: a wrong estimator row makes the probes report a misma
 
 # B5: how often does a default medfit fit differ from lavaan's own defaults? Measured against lavInspect, not the
 # registry's lavaan column: the fields where what the medfit fit used differs from `lavaan::sem(model, data)`. The old
-# rate (no qualification) is 6 of 6; under qualification (a difference counts only if it can change a printed number)
-# it is 0 of 6, because information and mean structure move nothing in these models (test-sem-settings-qualify.R).
+# rate (no qualification) is 11 of 11; under qualification (a difference counts only if it can change a printed number)
+# it is 2 of 11: the two over-identified fits where the observed and the expected information differ. Saturated
+# models (df 0) never qualify (test-sem-settings-qualify.R, QA cell 3c).
 test_that("every typical default fit differs from lavaan's defaults in information and mean structure only", {
   differing <- 0L
   qualifying <- 0L
@@ -241,5 +253,5 @@ test_that("every typical default fit differs from lavaan's defaults in informati
     qualifying <- qualifying + (nrow(medfit:::.sem_settings_flagged(tab)) > 0L)
   }
   expect_identical(differing, length(lp_default_cases())) # the old rate: every default fit differs
-  expect_identical(qualifying, 0L) # the rate under qualification
+  expect_identical(qualifying, 2L) # the rate under qualification
 })
