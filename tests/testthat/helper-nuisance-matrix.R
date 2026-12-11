@@ -3,7 +3,8 @@
 # errors of the parameters that mean the same thing in both models, the scaling factor, the scaled statistic, and for
 # MLMV the shift, for MLMVS the scaled df), and the maximum absolute gaps.
 nzm_syntax <- "m ~ x + cv + w\ny ~ m + x + c2"
-nzm_syntax_tied <- "m ~ a*x + cv + w\ny ~ m + a*x + c2"
+# a REAL `==` constraint row (a shared label `a*x` twice gives no row at all, so it never exercises the projection)
+nzm_syntax_tied <- "m ~ a*x + cv + w\ny ~ m + b*x + c2\na == b"
 nzm_configs <- list(
   two_fixed = list(syntax = nzm_syntax, fixed = c("x", "w"), free = c("cv", "c2"), mean = TRUE),
   one_fixed = list(syntax = nzm_syntax, fixed = "x", free = c("w", "cv", "c2"), mean = TRUE),

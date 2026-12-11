@@ -31,13 +31,14 @@
 #                 latent and nonrecursive partial subsets (MLM, MLMV, MLMVS refuse with their classed error, MLR reports
 #                 NA with `medfit_warning_mlr_fixed_x`), a failed stationarity certificate, a degenerate MLR numerator;
 #                 and the neutrality count (fixed_x TRUE, FALSE, the full vector have no nuisance setup; the ML
-#                estimates
-#                 do not depend on the estimator), limit 0
+#                 estimates do not depend on the estimator), limit 0
 # MUTANT= names alter production functions in memory only and must fail: nuisance_off (no nuisance pair found, the
 # defective trace of the engine before the fix), nuisance_zero (the nuisance parameters at 0), nuisance_pos (the
 # symmetric position of the entry not set), mlr_plain (the MLR record without the augmentation), no_cert (the
-# stationarity certificate removed), no_structure (the recursive observed-variable condition removed), no_mlr_guard (the
-# degenerate-numerator guard of MLR removed), wrong_df (df of the scaling counted without the nuisance moments).
+# stationarity certificate removed), no_projection (the constraint projection omitted from the augmented
+# covariance; needs the real `==` row of the tied configuration), no_structure (the recursive observed-variable
+# condition removed), no_mlr_guard (the degenerate-numerator guard of MLR removed), wrong_df (df of the scaling
+# counted without the nuisance moments).
 # Run from the package root:  Rscript tests/sim/sem-mlr-partial-gate.R   (REPS=1000 by default; the committed rows
 # need 1000)
 suppressMessages(pkgload::load_all(quiet = TRUE))
@@ -69,6 +70,8 @@ if (mutant == "nuisance_off") {
   swap(".sem_nuisance_refusal", "if (!.sem_ram_recursive_observed(fit@internals$ram)) {", "if (FALSE) {")
 } else if (mutant == "no_mlr_guard") {
   swap(".sem_mlr_record", "reason <- .sem_mlfamily_degenerate(h1 - h0, NULL, h1, df)", "reason <- NULL")
+} else if (mutant == "no_projection") {
+  swap(".sem_nuisance_vcov", "aug$cons, ", "NULL, ")
 } else if (mutant == "wrong_df") {
   swap(".sem_mlm_record", "mlm$scaling_factor <- trace_ug/df", "mlm$scaling_factor <- trace_ug/(df + 1)")
 } else if (nzchar(mutant)) {

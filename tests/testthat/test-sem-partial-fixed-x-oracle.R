@@ -251,3 +251,16 @@ test_that("the MLR factor is the same for every fixed_x subset of a saturated ex
     }
   }
 })
+
+# A real `==` row (the tied configuration) is the only cell where the constraint projection of the augmented covariance
+# matters: a shared label gives no constraint row (QA of D1: the projection omitted survived the earlier files).
+test_that("the tied configuration has a real constraint row, and omitting its projection fails the oracle", {
+  cfg <- nzm_configs$tied
+  d <- nz_data(1)
+  fit <- fit_sem(cfg$syntax, d, estimator = "MLM", fixed_x = cfg$fixed)
+  expect_identical(nrow(fit@internals$constraints[fit@internals$constraints$op == "==", ]), 1L)
+  expect_lt(nzm_gaps(cfg, d, "MLM")[["factor"]], 1e-5)
+  fn <- sem_mutate(medfit:::.sem_nuisance_vcov, "aug$cons, ", "NULL, ")
+  testthat::local_mocked_bindings(.sem_nuisance_vcov = fn)
+  expect_gt(nzm_gaps(cfg, d, "MLM")[["factor"]], 1e-2)
+})
