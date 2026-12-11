@@ -130,13 +130,17 @@
 #'   standard errors use (`@diagnostics$se_type` is `"firstorder"`).
 #' * **Settings that differ from lavaan.** `print()` and `summary()` take `settings`, one of `"auto"`, `"all"` and
 #'   `"none"`. Its default is `getOption("medfit.show_settings")`; when that option is unset the default is `"auto"` for
-#'   both. Any other value stops. `summary()` keeps the choice on the object it returns, and printing that summary
+#'   both. An invalid option value warns once and the default applies; `settings = NULL` means the default; any other
+#'   value of the argument stops. `summary()` keeps the choice on the object it returns, and printing that summary
 #'   uses it unless `print(summary(fit), settings = )` gives another.
 #'   * `summary()` with `"auto"` or `"all"` adds a `Settings:` table with one row for each of eight settings:
 #'     `estimator`, `test statistic`, `std. errors`, `information`, `fixed_x`, `mean structure`, `missing data` and
 #'     `logLik basis`. The columns are the setting, the value this fit used, the value `lavaan::sem()` uses by default
 #'     for the same model, and a note. Every row is listed, whether or not it differs. A note reading
-#'     `no effect on reported numbers` marks a difference that cannot change any number the fit prints.
+#'     `no effect on reported numbers` marks a difference that cannot change any number the fit prints, `adds
+#'     intercepts only` a saturated mean structure (it adds intercept rows and counts them in the free parameters, and
+#'     changes no estimate, standard error, test or likelihood), and `not measured` a difference whose effect could not
+#'     be computed for this fit (never named in the line).
 #'   * The line under the table names the settings most likely to change results. A differing setting is a
 #'     candidate only if it can change a printed number for this fit: for example, a different `information` counts
 #'     only when the observed and the expected information matrices differ at the estimate (a recursive path model
@@ -148,7 +152,8 @@
 #'     (<used> vs <lavaan>)`, with one sentence on what a tier changes. Two cases do not follow the tier list:
 #'     `fixed_x` is tier 1 for a fit with missing exogenous values under `missing = "fiml"` and for a two-level fit,
 #'     where lavaan's fixed exogenous variables change a between-level standard error. When no difference
-#'     qualifies the line reads `Differs from lavaan only in settings that do not change reported numbers.`, and when
+#'     qualifies the line reads `Differs from lavaan only in settings that do not change estimates, standard errors,
+#'     tests or likelihood.`, and when
 #'     nothing differs, `Matches lavaan defaults for this model.`
 #'   * `print()` with `"auto"` adds one line, `Differs from lavaan (most likely to change results): ...; see summary()
 #'     for all settings.`, only when a candidate exists; a fit without one prints the text it always printed.
@@ -156,9 +161,14 @@
 #'     both functions, the text from before the table existed, byte for byte.
 #'   * Nothing is computed from lavaan when the text is printed, and no model is refitted. The lavaan column is a
 #'     fixed table, checked against `lavaan::lavInspect(fit, "options")` by the package tests for lavaan version 0.7-3.
-#'     Limits: a model with a product term skips the comparison of the `information` setting, because the engine
-#'     refuses expected information there and lavaan cannot fit a product; for a fit with `missing = "fiml"` or a
-#'     two-level fit, `information` counts only with robust standard errors or incomplete data.
+#'     Limits: the `information` setting is compared with the engine's own observed and expected information
+#'     matrices, with a scale-free criterion, for every single-level fit whose expected information the engine allows
+#'     (a model with a product of exogenous variables included). A model with a product of an endogenous variable
+#'     refuses expected information, FIML on complete rows and an object without an engine record cannot be compared:
+#'     the row reads `not measured`, is never named in the line, and the table does not say it has no effect. A
+#'     fit with `missing = "fiml"` and missing values counts `information` as a candidate; a two-level fit never
+#'     differs in it. The comparison runs once per fit content (it is cached) and only when `settings` is not
+#'     `"none"`; `settings = "none"` computes nothing.
 #'
 #' @return `coef()` a named numeric vector; `vcov()` a matrix; `nobs()` an
 #'   integer; `logLik()` an object of class `"logLik"`; `summary()` an object of
@@ -351,7 +361,7 @@ S7::method(summary, SEMFit) <- function(object, ..., settings = .sem_settings_ch
       information = .sem_information_label(object@information, object@diagnostics$se_type),
       converged = object@converged, f = object@f,
       diagnostics = object@diagnostics, n_clusters = .sem_n_clusters(object),
-      settings = mode, settings_table = .sem_settings_table(object)
+      settings = mode, settings_table = if (mode != "none") .sem_settings_table(object)
     ),
     class = "summary_SEMFit"
   )
@@ -398,6 +408,11 @@ print_summary_semfit <- function(x, ..., settings = .sem_settings_choices) {
   }
   note <- .sem_fixed_x_note(x$fixed_x)
   if (!is.null(note)) cat(note, "\n", sep = "")
+  if (mode != "none" && is.null(x$settings_table)) {
+    msg <- paste0("this summary was made with `settings = \"none\"` and holds no Settings table; call ",
+                  "`summary(fit, settings = \"", mode, "\")` to get one.")
+    rlang::warn(msg, class = "medfit_warning_no_settings_table")
+  }
   if (mode != "none" && !is.null(x$settings_table)) {
     cat("\n", paste(.sem_settings_block(x$settings_table), collapse = "\n"), "\n", sep = "")
   }

@@ -50,9 +50,9 @@ test_that('print(settings = "auto") adds one line only when a qualifying setting
   at <- grep("Differs from lavaan", out)
   expect_length(at, 1L)
   line <- out[at:(at + 2L)] # wrapped to 80 columns, continuation lines indented by four
+  # the fixture is saturated (0 df): the scaled test statistic has nothing to test and is not named
   want <- paste0("Differs from lavaan (most likely to change results): estimator (MLR vs ML); std. errors ",
-                 "(sandwich (robust) vs model-based); test statistic (Yuan-Bentler vs standard); see summary() for ",
-                 "all settings.")
+                 "(sandwich (robust) vs model-based); see summary() for all settings.")
   expect_identical(paste(trimws(line), collapse = " "), want)
   expect_lte(max(nchar(line)), 80L)
   expect_match(line[-1], "^    \\S")
@@ -75,8 +75,10 @@ test_that('print(settings = "all") shows the whole table and the note, matching 
   expect_true(any(grepl("^Most likely to change results: estimator \\(MLR vs ML\\); std. errors ", out)))
   expect_lt(at, match("Use summary() for the parameter table and diagnostics.", out))
   ml <- cap_print(ss_cases()$ml, settings = "all")
-  expect_true("Differs from lavaan only in settings that do not change reported numbers." %in% ml)
-  expect_length(grep("no effect on reported", ml), 2L)
+  expect_match(paste(ml, collapse = " "), "Differs from lavaan only in settings that do not change estimates",
+               fixed = TRUE)
+  expect_length(grep("no effect on reported", ml), 1L)
+  expect_length(grep("adds intercepts only", ml), 1L)
   same <- fit_sem(ss_model, ss_data(), information = "expected", meanstructure = FALSE, fixed_x = TRUE)
   expect_true("Matches lavaan defaults for this model." %in% cap_print(same, settings = "all"))
 })
@@ -145,16 +147,47 @@ test_that("options(medfit.show_settings) sets the default for both methods", {
   expect_identical(cap_print(fit, settings = "none"), ss_capture(fit)$print)
 })
 
-test_that("an invalid settings value is an error naming the argument or the option", {
+test_that("an invalid settings argument is an error; an invalid option warns and falls back", {
   fit <- ss_cases()$ml
   expect_error(print(fit, settings = "some"), "settings")
   expect_error(summary(fit, settings = "some"), "settings")
   expect_error(print(fit, settings = TRUE), "settings")
   expect_error(print(fit, settings = c("all", "none")), "settings")
   expect_error(print(summary(fit), settings = NA_character_), "settings")
-  withr::local_options(medfit.show_settings = "nope")
-  expect_error(print(fit), "medfit.show_settings")
-  expect_error(summary(fit), "medfit.show_settings")
+  # settings = NULL means "the default"
+  expect_identical(cap_print(fit, settings = NULL), cap_print(fit))
+  withr::local_options(medfit.show_settings = "all")
+  expect_identical(cap_print(fit, settings = NULL), cap_print(fit, settings = "all"))
+  # a bad option (typo, NA) must not break printing: a warning, then the per-method default
+  withr::local_options(rlib_warning_verbosity = "verbose")
+  old <- ss_capture(fit)
+  for (bad in list("nope", NA_character_, 1L)) {
+    withr::local_options(medfit.show_settings = bad)
+    expect_warning(out <- cap_print(fit), class = "medfit_warning_show_settings")
+    expect_identical(out, old$print)
+    expect_warning(sm <- cap_summary(fit), class = "medfit_warning_show_settings")
+    expect_true("Settings:" %in% sm)
+  }
+})
+
+test_that('summary(settings = "none") builds no table and nothing is computed for "none"', {
+  fit <- ss_cases()$mlr
+  old <- ss_capture(fit)
+  expect_null(summary(fit, settings = "none")$settings_table)
+  expect_false(is.null(summary(fit)$settings_table))
+  # a summary without a table says so when asked for one
+  expect_warning(cap(print(summary(fit, settings = "none"), settings = "all")),
+                 class = "medfit_warning_no_settings_table")
+  # "none" never reaches the registry (and so never the information matrices); the positive control does
+  testthat::local_mocked_bindings(
+    .sem_settings_table = function(x) stop("the registry was called"),
+    .sem_info_observed = function(...) stop("the information was computed"),
+    .package = "medfit"
+  )
+  expect_identical(cap_print(fit, settings = "none"), old$print)
+  expect_identical(cap_summary(fit, settings = "none"), old$summary)
+  expect_error(cap_print(fit, settings = "auto"), "the registry was called")
+  expect_error(summary(fit, settings = "auto"), "the registry was called")
 })
 
 test_that("print() and summary() keep their return values", {
@@ -183,7 +216,7 @@ test_that("two-level, FIML and weighted fits print their Settings with n/a rows"
 })
 
 test_that("hand-built SEMFit text is pinned", {
-  fit <- hand_semfit()
+  fit <- hand_semfit(internals = list(fixed_x = character()))
   expect_snapshot(print(fit, settings = "auto"))
   expect_snapshot(print(fit, settings = "all"))
   expect_snapshot(print(summary(fit, settings = "auto")))

@@ -35,17 +35,6 @@ qz_can <- function(fit, setting) {
   tab$can_change[tab$setting == setting]
 }
 
-# one latent variable: the observed and the expected information differ at the estimate
-qz_cfa_data <- function() {
-  withr::local_seed(6)
-  n <- 300L
-  l <- stats::rnorm(n)
-  x <- stats::rnorm(n)
-  data.frame(y1 = l + 0.5 * x + stats::rnorm(n), y2 = 0.8 * l + stats::rnorm(n), y3 = 0.7 * l + stats::rnorm(n),
-             y4 = 0.6 * l + stats::rnorm(n), X = x)
-}
-qz_cfa <- "F =~ y1 + y2 + y3 + y4\nF ~ X"
-
 test_that("mean structure: saturated means move nothing, restricted intercepts move the fit", {
   d <- ss_data()
   expect_identical(qz_moved(qz_fit(ss_model, d, meanstructure = TRUE), qz_fit(ss_model, d, meanstructure = FALSE)),
@@ -61,7 +50,7 @@ test_that("mean structure: saturated means move nothing, restricted intercepts m
   expect_true(all(c("est", "logLik") %in% qz_moved(tied, qz_fit(ss_model, d))))
 })
 
-test_that("information: no-op where the matrices coincide, a real change with a latent variable or first-order", {
+test_that("information: no-op where the matrices coincide, a real change with first-order information", {
   d <- ss_data()
   for (est in c("ML", "MLR")) {
     a <- qz_fit(ss_model, d, estimator = est, information = "observed")
@@ -69,11 +58,6 @@ test_that("information: no-op where the matrices coincide, a real change with a 
     expect_identical(qz_moved(a, b), character(), info = est)
     expect_false(qz_can(a, "information"), info = est)
   }
-  cd <- qz_cfa_data()
-  a <- qz_fit(qz_cfa, cd, information = "observed")
-  b <- qz_fit(qz_cfa, cd, information = "expected")
-  expect_identical(qz_moved(a, b), "se")
-  expect_true(qz_can(a, "information"))
   mlf <- qz_fit(ss_model, d, estimator = "MLF")
   expect_true("se" %in% qz_moved(mlf, qz_fit(ss_model, d)))
   expect_true(qz_can(mlf, "information"))
@@ -85,12 +69,32 @@ test_that("std. errors and test statistic: a robust estimator moves the standard
   mlr <- qz_fit(ss_model, d, estimator = "MLR")
   expect_identical(qz_moved(ml, mlr), "se")
   expect_true(qz_can(mlr, "std. errors"))
+  # a saturated fit (0 df) has no model test: the scaled statistic equals the plain one, so it cannot change a number
+  expect_identical(mlr@df, 0)
   g <- generics::glance(mlr)
-  expect_false(isTRUE(all.equal(g$chisq, g$chisq_scaled)) && g$df > 0) # df 0 here: no test to scale
+  expect_equal(g$chisq_scaled, g$chisq)
+  expect_false(qz_can(mlr, "test statistic"))
   over <- qz_fit("M ~ a*X + C\nY ~ b*M + C + 0*X", d, estimator = "MLR")
   g2 <- generics::glance(over)
+  expect_gt(over@df, 0)
   expect_gt(abs(g2$chisq - g2$chisq_scaled), 1e-6)
   expect_true(qz_can(over, "test statistic"))
+})
+
+test_that("planted defect: a test-statistic rule that ignores the degrees of freedom is caught", {
+  sat <- function() {
+    qz_can(qz_fit(ss_model, ss_data(), estimator = "MLR"), "test statistic")
+  }
+  expect_false(sat())
+  testthat::local_mocked_bindings(
+    .sem_settings_can_change = function(f, u) {
+      out <- stats::setNames(rep(TRUE, 8L), medfit:::.sem_settings_ids)
+      out[["test statistic"]] <- !identical(u$test, "n/a") # the defect: no `df > 0`
+      out
+    },
+    .package = "medfit"
+  )
+  expect_true(sat())
 })
 
 test_that("missing data: FIML on complete rows moves nothing, on incomplete rows it moves the estimates", {
@@ -134,7 +138,9 @@ test_that("fixed_x: a likelihood-tier setting on complete data, an inference-tie
 })
 
 test_that("planted defect: a no-op setting that qualifies puts a note on the default fit", {
-  quiet <- function() nrow(medfit:::.sem_settings_flagged(medfit:::.sem_settings_table(ss_cases()$ml))) == 0L
+  quiet <- function() {
+    nrow(medfit:::.sem_settings_flagged(medfit:::.sem_settings_table(qz_fit(ss_model, ss_data())))) == 0L
+  }
   expect_true(quiet())
   testthat::local_mocked_bindings(
     .sem_settings_can_change = function(f, u) stats::setNames(rep(TRUE, 8L), medfit:::.sem_settings_ids),

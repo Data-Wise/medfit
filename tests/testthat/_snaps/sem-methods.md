@@ -11,9 +11,6 @@
         Information:   observed
         Converged:     Yes
         Active:        M~~M
-        Differs from lavaan (most likely to change results): fixed_x (none vs X);
-          logLik basis (all variables vs conditional on X); see summary() for all
-          settings.
       
       Defined parameters:
         ab              0.2000  (SE 0.0316)
@@ -38,17 +35,13 @@
         estimator      ML                  ML                  -
         test statistic standard            standard            -
         std. errors    model-based         model-based         -
-        information    observed            expected            no effect on reported
-                                                               numbers
-        fixed_x        none                X                   fixed set differs
+        information    observed            expected            not measured
+        fixed_x        n/a                 X                   not reported
         mean structure no                  no                  -
         missing data   listwise            listwise            -
-        logLik basis   all variables       conditional on X    not comparable
+        logLik basis   n/a                 conditional on X    not reported
       
-      Most likely to change results: fixed_x (none vs X); logLik basis (all variables
-      vs conditional on X). logLik, df, AIC and BIC are on a different basis from a
-      default lavaan fit; paths and standard errors are not changed by these
-      settings.
+      The effect of information on reported numbers was not measured.
       
       Parameters:
          name est     se       z      p

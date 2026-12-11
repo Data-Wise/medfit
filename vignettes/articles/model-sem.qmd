@@ -382,10 +382,12 @@ print(fit, settings = "all")
 ```
 
 Every row is listed, but a difference is only worth a reader's attention when it can change a number the fit prints.
-This fit differs from lavaan in `information` (observed against expected) and in `mean structure`, and the note says
-neither changes a reported number: in a recursive path model the two information matrices give the same standard errors,
-and a saturated mean structure leaves the estimates, standard errors, chi-square and degrees of freedom as they are. So the
-line under the table says the differences do not change reported numbers, and `print(fit)` adds nothing to its usual text.
+This fit differs from lavaan in `information` (observed against expected) and in `mean structure`, and the table marks
+both as harmless: in a recursive path model the two information matrices give the same standard errors (the row reads
+`no effect on reported numbers`), and a saturated mean structure only adds intercept parameters (`adds intercepts only`)
+and leaves the estimates, standard errors, chi-square and degrees of freedom as they are. So the line under the table says
+the differences do not change estimates, standard errors, tests or likelihood, and `print(fit)` adds nothing to its usual
+text.
 
 A fit that departs from lavaan where it matters gets a line:
 
@@ -414,9 +416,10 @@ in both; `"none"` prints the text from before the table existed, byte for byte. 
 one of the three to change the default for the session. See `?SEMFit-methods`.
 
 The lavaan column is a fixed table, not a call to lavaan at print time, so it describes the lavaan release the package
-tests were run against; the tests compare it with `lavaan::lavInspect(fit, "options")`. The `information` comparison is
-skipped for a model with a product term (the engine refuses expected information there, and lavaan cannot fit a
-product), and for FIML and two-level fits it counts only with robust standard errors or incomplete data.
+tests were run against; the tests compare it with `lavaan::lavInspect(fit, "options")`. The `information` comparison uses the engine's own observed and expected matrices with a scale-free criterion, including
+a model with a product of exogenous variables; for a model with a product of an endogenous variable (the engine refuses
+expected information there), FIML on complete rows and an object without an engine record the row reads `not measured`
+and is never named in the line.
 
 ## Limits
 

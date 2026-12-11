@@ -154,7 +154,7 @@ ss_capture <- function(fit) {
 }
 
 # A hand-built SEMFit (no optimizer, no platform dependence); the snapshots and the registry tests use it.
-hand_semfit <- function() {
+hand_semfit <- function(internals = list()) {
   theta <- c(a = 0.5, b = 0.4, `Y~X` = 0.2, `M~~M` = 0.8, `Y~~Y` = 0.7, `X~~X` = 1)
   vc <- diag(c(0.0025, 0.0016, 0.0009, 0.01, 0.008, 0.012))
   dimnames(vc) <- list(names(theta), names(theta))
@@ -171,6 +171,6 @@ hand_semfit <- function() {
     data = dat, model = "M ~ a*X\nY ~ b*M + X\nab := a*b",
     diagnostics = list(status = 4L, decrement = 2.5e-8, retries = 0L, active_bounds = "M~~M",
                        active_constraints = character(), improper = character(), sign_check = "ok"),
-    internals = list(), call = NULL
+    internals = internals, call = NULL
   )
 }

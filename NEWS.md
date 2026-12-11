@@ -10,7 +10,7 @@ Development version after 0.22.2.
   model, and a note. Under the table a line names the settings most likely to change results. A differing setting
   is named only when it can change a number this fit prints: observed and expected information give the same standard
   errors in a recursive path model, and a saturated mean structure changes nothing, so a default `fit_sem()` fit of such
-  a model reads `Differs from lavaan only in settings that do not change reported numbers.` The named settings are
+  a model reads `Differs from lavaan only in settings that do not change estimates, standard errors, tests or likelihood.` The named settings are
   the ones of the lowest tier that has a difference: tier 1 (estimator, std. errors, information, test statistic,
   missing data, mean structure), else tier 2 (`fixed_x`, logLik basis). `print()` adds one line,
   `Differs from lavaan (most likely to change results): ...`, only when such a difference exists, for example with
@@ -20,8 +20,9 @@ Development version after 0.22.2.
   `"none"` prints the text of earlier versions byte for byte (set `options(medfit.show_settings = "none")` to keep it
   everywhere). Nothing is computed from lavaan at print time; the lavaan column is a fixed table that the tests
   compare with `lavaan::lavInspect()`. No estimate, standard error or test statistic changes. Limits: the
-  information comparison is skipped for a model with a product term, and for FIML and two-level fits it counts only
-  with robust standard errors or incomplete data ([page](https://data-wise.github.io/medfit/articles/model-sem.html#settings-vs-lavaan)).
+  information comparison uses the engine's own matrices (scale-free), including a product of exogenous variables; it
+  reads `not measured`, and is never named, for a model with a product of an endogenous variable, FIML on complete rows
+  and objects without an engine record; FIML with missing rows counts it ([page](https://data-wise.github.io/medfit/articles/model-sem.html#settings-vs-lavaan)).
 * **Warning when `anova()` or `mbco_sem()` is called on an MLR, MLM, MLMV or MLMVS fit.** Both functions return the plain
   (unscaled) maximum-likelihood likelihood-ratio difference, where lavaan's `lavTestLRT()` scales the difference for
   these estimators; this was documented, and is now also signaled at run time by the classed warning

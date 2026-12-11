@@ -38,7 +38,7 @@ test_that("a default fit differs from lavaan only in settings that change no rep
   expect_identical(ss_row(tab, "fixed_x")$lavaan, "X, C")
   expect_false(any(tab$qualifies))
   expect_identical(nrow(medfit:::.sem_settings_flagged(tab)), 0L)
-  expect_identical(tab$note[tab$differs], rep("no effect on reported numbers", 2L))
+  expect_identical(tab$note[tab$differs], c("no effect on reported numbers", "adds intercepts only"))
 })
 
 test_that("a fit set to lavaan's defaults matches on every row", {
@@ -56,9 +56,13 @@ test_that("the estimator rows carry the lavaan values of the same estimator", {
   expect_identical(ss_row(mlr, "test statistic")$used, "Yuan-Bentler")
   expect_identical(ss_row(mlr, "std. errors")$used, "sandwich (robust)")
   expect_identical(ss_row(mlr, "std. errors")$note, "= lavaan MLR")
-  expect_identical(ss_row(mlr, "test statistic")$note, "= lavaan MLR")
-  # tier 1, in static order: estimator, std. errors, test statistic (information is a no-op in a path model)
-  expect_identical(ss_flag(mlr), c("estimator", "std. errors", "test statistic"))
+  # a saturated fit has no model test: the scaled statistic differs in name only and stays out of the note
+  expect_identical(ss_row(mlr, "test statistic")$note, "no effect on reported numbers")
+  expect_identical(ss_flag(mlr), c("estimator", "std. errors"))
+  # with degrees of freedom the scaled test counts; tier 1 in static order (information is a no-op in a path model)
+  over <- ss_tab(fit_sem("M ~ a*X + C\nY ~ b*M + C + 0*X", ss_data(), estimator = "MLR"))
+  expect_identical(ss_row(over, "test statistic")$note, "= lavaan MLR")
+  expect_identical(ss_flag(over), c("estimator", "std. errors", "test statistic"))
   expect_true(ss_row(mlr, "information")$differs)
   expect_false(ss_row(mlr, "information")$qualifies)
   expect_identical(ss_row(ss_tab(cs$mlm), "test statistic")$used, "Satorra-Bentler")
@@ -133,7 +137,7 @@ test_that("the note names the lowest tier with a qualifying setting, all of it, 
 })
 
 test_that("planted defect: reversing the tiers or letting a no-op qualify changes the note", {
-  tab <- ss_tab(ss_cases()$mlr)
+  tab <- ss_tab(fit_sem("M ~ a*X + C\nY ~ b*M + C + 0*X", ss_data(), estimator = "MLR"))
   tab$qualifies[tab$setting %in% c("fixed_x", "logLik basis")] <- TRUE
   expect_identical(ss_flag(tab), c("estimator", "std. errors", "test statistic"))
   tab$tier <- 3L - tab$tier # the defect: the tiers reversed
@@ -146,11 +150,24 @@ test_that("planted defect: reversing the tiers or letting a no-op qualify change
   expect_identical(ss_flag(ss_tab(ss_cases()$ml)), c("information", "mean structure"))
 })
 
-test_that("a hand-built SEMFit resolves without an engine record", {
+test_that("a hand-built SEMFit resolves without an engine record, and unknown records never qualify", {
   tab <- ss_tab(hand_semfit())
   expect_identical(tab$setting, ss_ids)
   expect_identical(ss_row(tab, "estimator")$used, "ML")
   expect_identical(ss_row(tab, "mean structure")$used, "no")
-  expect_identical(ss_row(tab, "fixed_x")$used, "none")
-  expect_identical(ss_flag(tab), c("fixed_x", "logLik basis"))
+  # no fixed_x record: the fixed set and the logLik basis are unknown (n/a), not "none"
+  expect_identical(ss_row(tab, "fixed_x")$used, "n/a")
+  expect_identical(ss_row(tab, "logLik basis")$used, "n/a")
+  expect_identical(nrow(medfit:::.sem_settings_flagged(tab)), 0L)
+  # no engine record: the information matrices cannot be compared; the row says so and is not called harmless
+  info <- ss_row(tab, "information")
+  expect_false(info$measured)
+  expect_identical(info$note, "not measured")
+  block <- paste(medfit:::.sem_settings_block(tab), collapse = " ")
+  expect_match(block, "The effect of information on reported numbers was not measured.", fixed = TRUE)
+  expect_false(grepl("do not change", block, fixed = TRUE))
+  # a record of "no fixed variables" is known: the sets then differ
+  known <- ss_tab(hand_semfit(internals = list(fixed_x = character())))
+  expect_identical(ss_row(known, "fixed_x")$used, "none")
+  expect_identical(ss_flag(known), c("fixed_x", "logLik basis"))
 })

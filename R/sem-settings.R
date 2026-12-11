@@ -33,19 +33,28 @@
 .sem_settings_print_default <- "auto"
 .sem_settings_summary_default <- "auto"
 
-# Resolve the `settings` argument. An argument left at its default vector, or one equal to nothing, falls back to
+# Resolve the `settings` argument. An argument left at its default vector, or NULL, falls back to
 # `options(medfit.show_settings)`, then to the per-method default above. A supplied value must be one of the choices.
+# An invalid option value (a typo, NA) must not make every print() and summary() fail: it warns once per session and
+# the per-method default applies.
 .sem_settings_mode <- function(settings, kind = c("print", "summary")) {
   kind <- match.arg(kind)
-  from_option <- identical(settings, .sem_settings_choices)
-  if (from_option) {
-    settings <- getOption("medfit.show_settings")
-    if (is.null(settings)) {
-      return(if (kind == "print") .sem_settings_print_default else .sem_settings_summary_default)
+  default <- if (kind == "print") .sem_settings_print_default else .sem_settings_summary_default
+  if (is.null(settings) || identical(settings, .sem_settings_choices)) {
+    opt <- getOption("medfit.show_settings")
+    if (is.null(opt)) return(default)
+    if (!(checkmate::test_string(opt) && opt %in% .sem_settings_choices)) {
+      msg <- sprintf("`options(medfit.show_settings)` must be one of \"auto\", \"all\" and \"none\"; using \"%s\".",
+                     default)
+      rlang::warn(
+        msg,
+        class = "medfit_warning_show_settings", .frequency = "once", .frequency_id = "medfit_show_settings"
+      )
+      return(default)
     }
+    return(opt)
   }
-  checkmate::assert_choice(settings, .sem_settings_choices,
-                           .var.name = if (from_option) "options(medfit.show_settings)" else "settings")
+  checkmate::assert_choice(settings, .sem_settings_choices, .var.name = "settings")
   settings
 }
 
@@ -89,7 +98,8 @@
   miss <- .sem_settings_missing(x, fiml, ov_x_all)
   list(
     twolevel = isTRUE(ram$twolevel), fiml = fiml, weighted = !is.null(x@internals$weights),
-    incomplete = miss$incomplete, x_missing = miss$x_missing, info_differs = .sem_settings_info_differs(x, fiml),
+    incomplete = miss$incomplete, x_missing = miss$x_missing, df = x@df,
+    fixed_x_known = !is.null(x@internals$fixed_x),
     means_unsaturated = .sem_settings_means_unsaturated(x),
     has_mean = fiml || isTRUE(ram$has_mean), intercept_stmt = written,
     fixed_x = as.character(x@internals$fixed_x %||% character()), ov_x = as.character(ov_x),
@@ -113,25 +123,38 @@
 }
 
 # Whether the observed and the expected information differ at the estimate, which decides if the `information` setting
-# can move a standard error. In a recursive path model with free residual variances they coincide at the maximum
-# (measured: standard errors equal to 1e-10 under either, with ML or MLR); with a latent variable they do not (a
-# measured 11% difference in the matrix, a third in a standard error). Evaluated for single-level listwise fits, with
-# the sampling weights when there are any; NA for FIML and two-level fits, where the rule falls back to "robust
-# standard errors or incomplete data" (two-level information is observed on both sides and never differs), and for a
-# model with a product term (below).
-.sem_settings_info_differs <- function(x, fiml) {
+# can move a standard error: "differs", "same", or "unknown" when it cannot be measured. In a recursive path model with
+# free residual variances they coincide at the maximum (measured: standard errors equal to 1e-10 under either, with ML
+# or MLR); with a latent variable or a product of exogenous variables they do not. Measured, with the engine's own
+# matrices, for single-level fits (sampling weights included) whose expected information the engine allows; a model
+# with a product of an endogenous variable refuses expected information, and FIML with complete rows or a fit without
+# an engine record cannot be measured here, so those are "unknown" and never qualify. FIML with missing rows is
+# "differs" (measured against lavaan: the standard errors move); a two-level fit is "same" (observed on both sides).
+# The criterion is scale-free: each entry of the difference is divided by the geometric mean of the two observed
+# diagonal entries, so the units of a parameter (an outcome variance of 1e-6) cannot mask a difference in another block.
+# The result is memoized per fit content, because print() asks on every call.
+.sem_settings_info_status <- function(x, f) {
   ram <- x@internals$ram
-  if (fiml || is.null(ram) || isTRUE(ram$twolevel)) return(NA)
-  # A product term (`x:m`): the engine refuses expected information when a factor of the product is a regression target,
-  # and lavaan cannot fit a product at all, so there is no valid expected-information fit to compare with.
-  if (any(grepl(":", c(x@table$lhs, x@table$rhs), fixed = TRUE))) return(NA)
-  tryCatch({
+  if (isTRUE(f$twolevel)) return("same")
+  if (isTRUE(f$fiml)) return(if (isTRUE(f$incomplete)) "differs" else "unknown")
+  if (is.null(ram)) return("unknown")
+  mt <- tryCatch(.sem_product_modeltest(x@table), error = function(e) NULL)
+  if (length(mt$endogenous)) return("unknown")
+  key <- rlang::hash(list(x@model, x@theta, x@information, x@data, x@internals$weights))
+  hit <- .sem_settings_cache[[key]]
+  if (!is.null(hit)) return(hit)
+  out <- tryCatch({
     smp <- .sem_sample(x@data, ram, x@internals$weights)
     e <- .sem_info_expected(x@theta, ram, smp)
     o <- .sem_info_observed(x@theta, ram, smp)
-    max(abs(e - o)) > 1e-6 * max(abs(o))
-  }, error = function(err) NA)
+    d <- sqrt(pmax(diag(o), .Machine$double.eps))
+    if (max(abs(e - o) / outer(d, d)) > 1e-5) "differs" else "same"
+  }, error = function(err) "unknown")
+  if (length(ls(.sem_settings_cache)) > 32L) rm(list = ls(.sem_settings_cache), envir = .sem_settings_cache)
+  assign(key, out, envir = .sem_settings_cache)
+  out
 }
+.sem_settings_cache <- new.env(parent = emptyenv())
 
 # Whether the intercepts are anything other than saturated (all free, unconstrained): an intercept of an observed,
 # not fixed-x variable that is held at a value (`y ~ 0*1`), or whose label is named in a constraint (`a == b`, `a > 0`).
@@ -205,22 +228,28 @@
 # Whether a difference in the setting can change a number this fit prints, whatever lavaan's value is. Each rule was
 # measured (test-sem-settings-qualify.R refits with the setting flipped):
 #   estimator, std. errors: a robust or first-order estimator moves the standard errors (and the scaled test);
-#   test statistic: a scaled test moves chi-square, unless the fit reports none ("n/a" stays out);
-#   information: when the observed and the expected information differ at the estimate (single-level listwise fits:
-#     computed; a recursive path model gives equal matrices under ML and MLR alike, a latent-variable model does not);
-#     elsewhere (FIML, two-level, weights) only with a robust standard error or on incomplete data; the first-order
-#     information of MLF is a different matrix and always counts;
+#   test statistic: a scaled test moves chi-square, unless the fit reports none ("n/a" stays out) or has no degrees of
+#     freedom (a saturated model has nothing to test: the scaled statistic equals the plain one, zero);
+#   information: when the observed and the expected information differ at the estimate (`f$info_status`, see
+#     `.sem_settings_info_status()`); the first-order information of MLF is a different matrix and always counts;
 #   missing data: only when rows have missing values (FIML on complete data equals the listwise fit);
-#   mean structure: only when the means are not saturated (restricted or constrained intercepts);
-#   fixed_x and logLik basis: always (they move logLik, df, AIC and BIC), unless the fit reports no likelihood.
+#   mean structure: only when the means are not saturated (restricted or constrained intercepts); saturated means only
+#     add intercept parameters to the table;
+#   fixed_x and logLik basis: always (they move logLik, df, AIC and BIC), unless the fit reports no likelihood or does
+#     not record its fixed set.
 .sem_settings_can_change <- function(f, u) {
-  robust <- !identical(u$se, "standard") || identical(u$information, "first.order")
-  info <- identical(u$information, "first.order") ||
-    (if (is.na(f$info_differs)) robust || f$incomplete else f$info_differs)
+  info <- identical(u$information, "first.order") || identical(f$info_status, "differs")
   stats::setNames(c(
-    TRUE, !identical(u$test, "n/a"), TRUE, info, !f$weighted, f$means_unsaturated, f$incomplete,
-    !f$weighted
+    TRUE, !identical(u$test, "n/a") && isTRUE(f$df > 0), TRUE, info, !f$weighted && f$fixed_x_known,
+    f$means_unsaturated, f$incomplete, !f$weighted && f$fixed_x_known
   ), .sem_settings_ids)
+}
+
+# Settings whose effect could not be measured for this fit (information on a model the engine cannot compare): never
+# qualified, and never said to have no effect.
+.sem_settings_unmeasured <- function(f, u) {
+  info <- identical(f$info_status, "unknown") && !identical(u$information, "first.order")
+  stats::setNames(c(FALSE, FALSE, FALSE, info, FALSE, FALSE, FALSE, FALSE), .sem_settings_ids)
 }
 
 # The tier of each row for this fit (see the header): fixed_x moves to tier 1 when FIML meets missing exogenous values,
@@ -245,10 +274,14 @@
 # The short note of the table. `same_est` is TRUE when the fit's value equals what lavaan gives for the same estimator
 # (rows driven by the estimator only), so the note says where a difference from lavaan's default is lavaan's own
 # estimator choice. A difference that cannot change a printed number is marked as such.
-.sem_settings_note <- function(setting, differs, qualifies, used_key, used_label, est, same_est) {
+.sem_settings_note <- function(setting, differs, qualifies, used_key, used_label, est, same_est, measured = TRUE) {
   if (!differs) return("-")
   if (identical(used_label, "n/a")) return("not reported")
-  if (!qualifies) return("no effect on reported numbers")
+  if (!measured) return("not measured")
+  if (!qualifies) {
+    saturated_means <- setting == "mean structure" && identical(used_key, "yes")
+    return(if (saturated_means) "adds intercepts only" else "no effect on reported numbers")
+  }
   if (setting == "estimator") return(paste0("lavaan offers ", est))
   if (isTRUE(same_est)) return(paste0("= lavaan ", est))
   switch(setting, fixed_x = "fixed set differs", `mean structure` = if (identical(used_key, "yes")) {
@@ -266,6 +299,13 @@
   f <- .sem_settings_features(x)
   u <- .sem_settings_used(f)
   l <- .sem_lavaan_defaults(f)
+  # the information matrices are only compared when the setting differs from lavaan's and is not first-order (print()
+  # calls this on every call; the comparison is the one expensive step)
+  f$info_status <- if (!identical(u$information, l$information) && !identical(u$information, "first.order")) {
+    .sem_settings_info_status(x, f)
+  } else {
+    "same"
+  }
   est_opts <- .sem_lavaan_estimator_options()[[f$estimator]]
   ul <- .sem_settings_loglik(f$fixed_x, f$fiml, f$weighted)
   # lavaan's two-level logl does not depend on `fixed.x` (measured on three datasets: equal under TRUE and FALSE, and
@@ -300,16 +340,23 @@
   out$lavaan <- vapply(labels, `[`, "", 2L, USE.NAMES = FALSE)
   out$used_key <- vapply(keys, `[`, "", 1L, USE.NAMES = FALSE)
   out$lavaan_key <- vapply(keys, `[`, "", 2L, USE.NAMES = FALSE)
+  # a fit that does not record its fixed set (a hand-built object) has no known fixed_x or logLik basis: n/a
+  if (!f$fixed_x_known) {
+    unknown <- out$setting %in% c("fixed_x", "logLik basis")
+    out$used[unknown] <- "n/a"
+    out$used_key[unknown] <- "unknown"
+  }
   out$differs <- out$used_key != out$lavaan_key
   # rows that do not apply ("n/a") are kept out of qualification
-  out$can_change <- unname(.sem_settings_can_change(f, u)) & out$used != "n/a"
+  out$measured <- !unname(.sem_settings_unmeasured(f, u))
+  out$can_change <- unname(.sem_settings_can_change(f, u)) & out$used != "n/a" & out$measured
   out$qualifies <- out$differs & out$can_change
   same_est <- vapply(.sem_settings_ids, function(s) {
     !is.null(est_keys[[s]]) && !identical(f$estimator, "ML") && identical(keys[[s]][1L], est_keys[[s]])
   }, NA)
   out$note <- vapply(seq_len(nrow(out)), function(i) {
     .sem_settings_note(out$setting[i], out$differs[i], out$qualifies[i], out$used_key[i], out$used[i], f$estimator,
-                       same_est[[i]])
+                       same_est[[i]], out$measured[i])
   }, "")
   out
 }
@@ -347,17 +394,28 @@
 # "information (observed vs expected)": the setting and both values in full.
 .sem_settings_label <- function(row) sprintf("%s (%s vs %s)", row$setting, row$used, row$lavaan)
 
-# The summary block: the table, a blank line, then the one note, wrapped to 80 columns. No leading blank line.
+# The summary block: the table, a blank line, then the one note, wrapped to 80 columns. No leading blank line. A row
+# that is not reported ("n/a") is not counted as a difference; a setting whose effect could not be measured is named
+# as such, never called harmless.
 .sem_settings_block <- function(tab) {
   flagged <- .sem_settings_flagged(tab)
+  shown <- tab$differs & tab$used != "n/a"
+  unmeasured <- tab$setting[shown & !tab$measured]
+  harmless <- shown & tab$measured & !tab$qualifies
   note <- if (nrow(flagged)) {
     paste0("Most likely to change results: ",
            paste(vapply(seq_len(nrow(flagged)), function(i) .sem_settings_label(flagged[i, , drop = FALSE]), ""),
                  collapse = "; "), ". ", .sem_settings_tier_effect(flagged$tier[1L]))
-  } else if (any(tab$differs)) {
-    "Differs from lavaan only in settings that do not change reported numbers."
-  } else {
+  } else if (any(harmless)) {
+    "Differs from lavaan only in settings that do not change estimates, standard errors, tests or likelihood."
+  } else if (!length(unmeasured)) {
     "Matches lavaan defaults for this model."
+  } else {
+    ""
+  }
+  if (length(unmeasured)) {
+    note <- trimws(paste0(note, " The effect of ", paste(unmeasured, collapse = ", "),
+                          " on reported numbers was not measured."))
   }
   c("Settings:", .sem_settings_table_lines(tab), "", strwrap(note, width = 80L))
 }

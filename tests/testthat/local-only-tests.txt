@@ -62,3 +62,4 @@ test-sem-robust-difference-qa.R               # local
 test-sem-settings-lavaan-probe.R             # local
 test-sem-settings-qa.R                        # local
 test-sem-settings-open-defects-qa.R           # local
+test-sem-settings-information.R           # local

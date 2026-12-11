@@ -39,8 +39,7 @@
         estimator      ML                  ML                  -
         test statistic standard            standard            -
         std. errors    model-based         model-based         -
-        information    observed            expected            no effect on reported
-                                                               numbers
+        information    observed            expected            not measured
         fixed_x        none                X                   fixed set differs
         mean structure no                  no                  -
         missing data   listwise            listwise            -
@@ -49,7 +48,7 @@
       Most likely to change results: fixed_x (none vs X); logLik basis (all variables
       vs conditional on X). logLik, df, AIC and BIC are on a different basis from a
       default lavaan fit; paths and standard errors are not changed by these
-      settings.
+      settings. The effect of information on reported numbers was not measured.
       
       Defined parameters:
         ab              0.2000  (SE 0.0316)
@@ -74,8 +73,7 @@
         estimator      ML                  ML                  -
         test statistic standard            standard            -
         std. errors    model-based         model-based         -
-        information    observed            expected            no effect on reported
-                                                               numbers
+        information    observed            expected            not measured
         fixed_x        none                X                   fixed set differs
         mean structure no                  no                  -
         missing data   listwise            listwise            -
@@ -84,7 +82,7 @@
       Most likely to change results: fixed_x (none vs X); logLik basis (all variables
       vs conditional on X). logLik, df, AIC and BIC are on a different basis from a
       default lavaan fit; paths and standard errors are not changed by these
-      settings.
+      settings. The effect of information on reported numbers was not measured.
       
       Parameters:
          name est     se       z      p
