@@ -12,6 +12,10 @@
 # Run from the package root:  REPS=1000 Rscript tests/sim/sem-mlr-partial-calibration.R
 # Writes tests/sim/results/sem-mlr-partial-calibration-<date>.csv (the study record; not read by run-gates.R).
 suppressMessages(pkgload::load_all(quiet = TRUE))
+# every fit states fixed_x and meanstructure (the 0.15 defaults), so a default change cannot move this study
+fit_pinned <- function(model, data, fixed_x = TRUE, ...) {
+  fit_sem(model, data, fixed_x = fixed_x, meanstructure = TRUE, ...)
+}
 reps <- as.integer(Sys.getenv("REPS", "1000"))
 syn <- "m ~ x + cv + w\ny ~ m + x + c2"
 fixed <- c("x", "w")
@@ -43,16 +47,20 @@ one_cell <- function(n, law, omitted) {
     dat <- gen(n, s, law, omitted)
     out <- rep(NA_real_, 7L)
     for (i in seq_along(estimators)) {
-      g <- tryCatch(suppressWarnings(generics::glance(fit_sem(syn, dat, estimator = estimators[[i]], fixed_x = fixed))),
-                    error = function(e) NULL)
+      g <- tryCatch(
+        suppressWarnings(generics::glance(fit_pinned(syn, dat, estimator = estimators[[i]], fixed_x = fixed))),
+        error = function(e) NULL
+      )
       if (!is.null(g)) {
         out[i] <- g$p_value_scaled
         if (i == 2L) out[5L] <- g$p_value
       }
     }
     for (i in 1:2) {
-      g <- tryCatch(suppressWarnings(generics::glance(fit_sem(syn, dat, estimator = estimators[[i]], fixed_x = TRUE))),
-                    error = function(e) NULL)
+      g <- tryCatch(
+        suppressWarnings(generics::glance(fit_pinned(syn, dat, estimator = estimators[[i]], fixed_x = TRUE))),
+        error = function(e) NULL
+      )
       if (!is.null(g)) out[5L + i] <- g$p_value_scaled
     }
     out

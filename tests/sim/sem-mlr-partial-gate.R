@@ -49,6 +49,10 @@ sys.source("tests/testthat/helper-nuisance-matrix.R", envir = helpers)
 sys.source("tests/testthat/helper-partial-refusal.R", envir = helpers)
 for (nm in ls(helpers, pattern = "^(nz|pfx)")) assign(nm, get(nm, helpers))
 ns <- asNamespace("medfit")
+# every fit states fixed_x and meanstructure (the 0.15 defaults), so a default change cannot move this gate
+fit_pinned <- function(model, data, fixed_x = TRUE, ...) {
+  fit_sem(model, data, fixed_x = fixed_x, meanstructure = TRUE, ...)
+}
 mutant <- Sys.getenv("MUTANT", "")
 swap <- function(name, pattern, replacement) {
   fn <- helpers$sem_mutate(get(name, ns), pattern, replacement)
@@ -152,8 +156,10 @@ dz$y <- 0.4 * dz$m + stats::rexp(n0) - 1
 zero_models <- c(stmt = "m ~ x + w + z\ny ~ m\nx ~~ z", fixedvar = "m ~ x + w\ny ~ m\nx ~~ 1*x")
 for (zn in names(zero_models)) {
   for (est in estimators) {
-    fit <- tryCatch(suppressWarnings(suppressMessages(fit_sem(zero_models[[zn]], dz, estimator = est))),
-                    error = function(e) NULL)
+    fit <- tryCatch(
+      suppressWarnings(suppressMessages(fit_pinned(zero_models[[zn]], dz, estimator = est, fixed_x = "w"))),
+      error = function(e) NULL
+    )
     ref <- tryCatch(suppressWarnings(lavaan::sem(zero_models[[zn]], dz, estimator = est, fixed.x = TRUE,
                                                  meanstructure = TRUE)), error = function(e) NULL)
     gap <- if (is.null(fit) || is.null(ref)) {
@@ -175,9 +181,9 @@ ds$cv <- ds$cv * 0.1
 fixed_set <- c("x", "w")
 set.seed(1)
 variants <- list(
-  rows = function(est) fit_sem(mod, dm[sample(nrow(dm)), ], estimator = est, fixed_x = fixed_set),
-  columns = function(est) fit_sem(reordered, dm[, rev(names(dm))], estimator = est, fixed_x = rev(fixed_set)),
-  rescale = function(est) fit_sem(mod, ds, estimator = est, fixed_x = fixed_set)
+  rows = function(est) fit_pinned(mod, dm[sample(nrow(dm)), ], estimator = est, fixed_x = fixed_set),
+  columns = function(est) fit_pinned(reordered, dm[, rev(names(dm))], estimator = est, fixed_x = rev(fixed_set)),
+  rescale = function(est) fit_pinned(mod, ds, estimator = est, fixed_x = fixed_set)
 )
 stats_of <- function(make) {
   tryCatch({
@@ -186,7 +192,7 @@ stats_of <- function(make) {
   }, error = function(e) c(factor = NA_real_, scaled = NA_real_))
 }
 for (est in estimators) {
-  base <- stats_of(function() fit_sem(mod, dm, estimator = est, fixed_x = fixed_set))
+  base <- stats_of(function() fit_pinned(mod, dm, estimator = est, fixed_x = fixed_set))
   for (v in names(variants)) {
     other <- stats_of(function() variants[[v]](est))
     add(paste0("meta:", tolower(est), ":", v), "invariance", max(abs(other - base) / pmax(1, abs(base))))
@@ -212,7 +218,7 @@ mc <- function(omitted) {
     dat <- gen(2000L, s, omitted)
     out <- rep(NA_real_, 7L)
     one <- function(est, fx) {
-      g <- tryCatch(suppressWarnings(generics::glance(fit_sem(nzm_syntax, dat, estimator = est, fixed_x = fx))),
+      g <- tryCatch(suppressWarnings(generics::glance(fit_pinned(nzm_syntax, dat, estimator = est, fixed_x = fx))),
                     error = function(e) NULL)
       if (is.null(g)) c(NA_real_, NA_real_) else c(g$p_value_scaled, g$p_value)
     }
@@ -262,16 +268,16 @@ caught_warn <- function(expr, cls) {
 refused_ok <- c(
   unlist(lapply(c("MLM", "MLMV", "MLMVS"), function(est) {
     cls <- paste0("medfit_error_", tolower(est), "_fixed_x")
-    c(caught_cls(fit_sem(pfx_latent, pd, estimator = est, fixed_x = "x"), cls),
-      caught_cls(fit_sem(pfx_nonrec, pnr, estimator = est, fixed_x = "x"), cls))
+    c(caught_cls(fit_pinned(pfx_latent, pd, estimator = est, fixed_x = "x"), cls),
+      caught_cls(fit_pinned(pfx_nonrec, pnr, estimator = est, fixed_x = "x"), cls))
   })),
-  caught_warn(fit_sem(pfx_latent, pd, estimator = "MLR", fixed_x = "x"), "medfit_warning_mlr_fixed_x"),
-  caught_warn(fit_sem(pfx_nonrec, pnr, estimator = "MLR", fixed_x = "x"), "medfit_warning_mlr_fixed_x")
+  caught_warn(fit_pinned(pfx_latent, pd, estimator = "MLR", fixed_x = "x"), "medfit_warning_mlr_fixed_x"),
+  caught_warn(fit_pinned(pfx_nonrec, pnr, estimator = "MLR", fixed_x = "x"), "medfit_warning_mlr_fixed_x")
 )
 # a failed stationarity certificate: a nuisance covariance moved off its sample value, as a constraint breaking the
 # saturation would (no syntactic shape of the recursive observed-variable class does)
 cert_ok <- tryCatch({
-  ml_fit <- fit_sem(nzm_syntax, dm, estimator = "ML", fixed_x = fixed_set)
+  ml_fit <- fit_pinned(nzm_syntax, dm, estimator = "ML", fixed_x = fixed_set)
   smp_fit <- medfit:::.sem_sample(ml_fit@data[, ml_fit@internals$ram$obs], ml_fit@internals$ram)
   bent <- medfit:::.sem_nuisance_setup(ml_fit, smp_fit)
   bent$theta[bent$q0 + 1L] <- bent$theta[bent$q0 + 1L] + 0.3
@@ -284,19 +290,20 @@ cert_ok <- tryCatch({
 real_h1 <- get(".sem_mlr_trace_h1", ns)
 if (bindingIsLocked(".sem_mlr_trace_h1", ns)) unlockBinding(".sem_mlr_trace_h1", ns)
 assign(".sem_mlr_trace_h1", function(x, has_mean, fixed = integer()) 1e-3, envir = ns)
-deg_ok <- caught_warn(fit_sem(nzm_syntax, dm, estimator = "MLR", fixed_x = TRUE), "medfit_warning_mlfamily_degenerate")
+deg_ok <- caught_warn(fit_pinned(nzm_syntax, dm, estimator = "MLR", fixed_x = TRUE),
+                      "medfit_warning_mlfamily_degenerate")
 assign(".sem_mlr_trace_h1", real_h1, envir = ns)
 add("faults:structure", "refused", sum(!c(refused_ok, cert_ok, deg_ok)))
 no_nuisance <- vapply(estimators, function(est) {
   tryCatch(all(vapply(list(TRUE, FALSE, c("x", "w", "cv", "c2")), function(fx) {
-    f <- fit_sem(nzm_syntax, dm, estimator = est, fixed_x = fx)
+    f <- fit_pinned(nzm_syntax, dm, estimator = est, fixed_x = fx)
     is.null(medfit:::.sem_nuisance_setup(f, medfit:::.sem_sample(f@data[, f@internals$ram$obs], f@internals$ram)))
   }, NA)), error = function(e) FALSE)
 }, NA)
-ml_sub <- fit_sem(nzm_syntax, dm, estimator = "ML", fixed_x = fixed_set)
+ml_sub <- fit_pinned(nzm_syntax, dm, estimator = "ML", fixed_x = fixed_set)
 same_ml <- vapply(estimators, function(est) {
   tryCatch({
-    f <- suppressWarnings(fit_sem(nzm_syntax, dm, estimator = est, fixed_x = fixed_set))
+    f <- suppressWarnings(fit_pinned(nzm_syntax, dm, estimator = est, fixed_x = fixed_set))
     identical(f@theta, ml_sub@theta) && identical(f@f, ml_sub@f) && identical(f@df, ml_sub@df)
   }, error = function(e) FALSE)
 }, NA)
