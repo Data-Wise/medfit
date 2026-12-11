@@ -63,6 +63,7 @@ exclusions: list(
     "tests/testthat/helper-sem-settings.R" = list(object_usage_linter = Inf),
     "tests/testthat/test-sem-settings-registry.R" = list(object_usage_linter = Inf),
     "tests/testthat/test-sem-settings-output.R" = list(object_usage_linter = Inf),
+    "tests/testthat/test-sem-settings-qualify.R" = list(object_usage_linter = Inf),
     "tests/testthat/test-sem-settings-lavaan-probe.R" = list(object_usage_linter = Inf),
     "tests/testthat/helper-fiml-golden.R" = list(object_usage_linter = Inf),
     "tests/testthat/test-fiml-g1-covariate.R" = list(object_usage_linter = Inf),

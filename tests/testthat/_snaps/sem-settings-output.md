@@ -11,7 +11,7 @@
         Information:   observed
         Converged:     Yes
         Active:        M~~M
-        Differs from lavaan: information (observed vs expected); see summary() for all settings.
+        Differs from lavaan (most likely to change results): fixed_x (none vs X); logLik basis (all variables vs conditional on X); see summary() for all settings.
       
       Defined parameters:
         ab              0.2000  (SE 0.0316)
@@ -37,15 +37,17 @@
         estimator      ML                  ML                  -
         test statistic standard            standard            -
         std. errors    model-based         model-based         -
-        information    observed            expected            differs
+        information    observed            expected            no effect on reported
+                                                               numbers
         fixed_x        none                X                   fixed set differs
         mean structure no                  no                  -
         missing data   listwise            listwise            -
         logLik basis   all variables       conditional on X    not comparable
       
-      Largest difference from lavaan: information (observed vs expected). The
-      information matrix behind the standard errors differs from lavaan's default, so
-      standard errors differ slightly; the estimates do not.
+      Most likely to change results: fixed_x (none vs X); logLik basis (all variables
+      vs conditional on X). logLik, df, AIC and BIC are on a different basis from a
+      default lavaan fit; paths and standard errors are not changed by these
+      settings.
       
       Defined parameters:
         ab              0.2000  (SE 0.0316)
@@ -70,15 +72,17 @@
         estimator      ML                  ML                  -
         test statistic standard            standard            -
         std. errors    model-based         model-based         -
-        information    observed            expected            differs
+        information    observed            expected            no effect on reported
+                                                               numbers
         fixed_x        none                X                   fixed set differs
         mean structure no                  no                  -
         missing data   listwise            listwise            -
         logLik basis   all variables       conditional on X    not comparable
       
-      Largest difference from lavaan: information (observed vs expected). The
-      information matrix behind the standard errors differs from lavaan's default, so
-      standard errors differ slightly; the estimates do not.
+      Most likely to change results: fixed_x (none vs X); logLik basis (all variables
+      vs conditional on X). logLik, df, AIC and BIC are on a different basis from a
+      default lavaan fit; paths and standard errors are not changed by these
+      settings.
       
       Parameters:
          name est     se       z      p

@@ -31,38 +31,47 @@ test_that("the frozen origin/dev capture of real fits equals the 'none' text", {
   }
 })
 
-test_that("print() is quiet by default and summary() shows the table by default", {
-  fit <- ss_cases()$ml
-  expect_identical(cap_print(fit), ss_capture(fit)$print)
-  out <- cap_summary(fit)
+test_that("print() defaults to auto: an unremarkable fit prints the old text, a qualifying one gets a line", {
+  expect_identical(medfit:::.sem_settings_print_default, "auto")
+  expect_identical(medfit:::.sem_settings_summary_default, "auto")
+  ml <- ss_cases()$ml # differs from lavaan only in no-op settings: no line
+  expect_identical(cap_print(ml), ss_capture(ml)$print)
+  mlr <- ss_cases()$mlr
+  expect_identical(cap_print(mlr), cap_print(mlr, settings = "auto"))
+  expect_identical(sum(grepl("Differs from lavaan", cap_print(mlr))), 1L)
+  out <- cap_summary(ml)
   expect_true("Settings:" %in% out)
   expect_lt(match("Settings:", out), match("Parameters:", out))
-  expect_identical(medfit:::.sem_settings_print_default, "none")
-  expect_identical(medfit:::.sem_settings_summary_default, "auto")
 })
 
-test_that('print(settings = "auto") adds one line only when a setting differs', {
-  fit <- ss_cases()$ml
+test_that('print(settings = "auto") adds one line only when a qualifying setting differs', {
+  fit <- ss_cases()$mlr
   out <- cap_print(fit, settings = "auto")
   line <- grep("Differs from lavaan", out, value = TRUE)
-  expect_identical(line, "  Differs from lavaan: information (observed vs expected); see summary() for all settings.")
+  expect_identical(line, paste0("  Differs from lavaan (most likely to change results): estimator (MLR vs ML); ",
+                                "std. errors (sandwich (robust) vs model-based); test statistic (Yuan-Bentler vs ",
+                                "standard); see summary() for all settings."))
   expect_identical(out[out != line], ss_capture(fit)$print)
   expect_false(any(grepl("Settings:", out)))
+  # no-op differences only (information, mean structure), and no difference at all: the old text
+  ml <- ss_cases()$ml
+  expect_identical(cap_print(ml, settings = "auto"), ss_capture(ml)$print)
   same <- fit_sem(ss_model, ss_data(), information = "expected", meanstructure = FALSE, fixed_x = TRUE)
   expect_identical(cap_print(same, settings = "auto"), ss_capture(same)$print)
 })
 
 test_that('print(settings = "all") shows the whole table and the note, matching or not', {
-  fit <- ss_cases()$ml
+  fit <- ss_cases()$mlr
   out <- cap_print(fit, settings = "all")
   at <- match("Settings:", out)
   expect_false(is.na(at))
-  rows <- out[(at + 2):(at + 9)]
-  expect_length(rows, 8L)
   ids <- "estimator|test statistic|std. errors|information|fixed_x|mean structure|missing data|logLik basis"
-  expect_match(rows, paste0("^  (", ids, ") "))
-  expect_true(any(grepl("^Largest difference from lavaan: information \\(observed vs expected\\)\\. ", out)))
+  expect_length(grep(paste0("^  (", ids, ") "), out), 8L)
+  expect_true(any(grepl("^Most likely to change results: estimator \\(MLR vs ML\\); std. errors ", out)))
   expect_lt(at, match("Use summary() for the parameter table and diagnostics.", out))
+  ml <- cap_print(ss_cases()$ml, settings = "all")
+  expect_true("Differs from lavaan only in settings that do not change reported numbers." %in% ml)
+  expect_length(grep("no effect on reported", ml), 2L)
   same <- fit_sem(ss_model, ss_data(), information = "expected", meanstructure = FALSE, fixed_x = TRUE)
   expect_true("Matches lavaan defaults for this model." %in% cap_print(same, settings = "all"))
 })
@@ -74,8 +83,12 @@ test_that("summary() lists the Settings table before Parameters, then the one no
   expect_match(out[at + 1], "^  setting +used +lavaan default +note$")
   expect_match(out[at + 2], "^  estimator +MLR +ML +lavaan offers MLR$")
   expect_match(out[at + 3], "^  test statistic +Yuan-Bentler +standard +")
-  expect_match(out[at + 11], "^Largest difference from lavaan: estimator \\(MLR vs ML\\)\\. ")
-  expect_lt(at + 11, match("Parameters:", out))
+  note <- grep("^Most likely to change results: ", out)
+  expect_length(note, 1L)
+  expect_gt(note, at + 9)
+  expect_lt(note, match("Parameters:", out))
+  # a difference that changes no number is marked in the table, never in the note
+  expect_match(grep("^  information ", out, value = TRUE), " no effect on reported$")
   # the old header lines are all still there, in order
   old <- ss_capture(fit)$summary
   old <- old[nzchar(old)]
@@ -113,7 +126,7 @@ test_that("every line of the Settings block fits in 80 columns", {
 })
 
 test_that("options(medfit.show_settings) sets the default for both methods", {
-  fit <- ss_cases()$ml
+  fit <- ss_cases()$mlr
   withr::local_options(medfit.show_settings = "all")
   expect_true("Settings:" %in% cap_print(fit))
   expect_true("Settings:" %in% cap_summary(fit))
@@ -122,6 +135,7 @@ test_that("options(medfit.show_settings) sets the default for both methods", {
   expect_identical(cap_summary(fit), ss_capture(fit)$summary)
   withr::local_options(medfit.show_settings = "auto")
   expect_true(any(grepl("^  Differs from lavaan", cap_print(fit))))
+  expect_true("Settings:" %in% cap_summary(fit))
   # an argument beats the option
   expect_identical(cap_print(fit, settings = "none"), ss_capture(fit)$print)
 })

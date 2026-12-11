@@ -219,8 +219,12 @@ test_that("planted defect: a wrong estimator row makes the probes report a misma
 })
 
 # B5: how often does a default medfit fit differ from lavaan's own defaults? Measured against lavInspect, not the
-# registry's lavaan column: the fields where what the medfit fit used differs from `lavaan::sem(model, data)`.
+# registry's lavaan column: the fields where what the medfit fit used differs from `lavaan::sem(model, data)`. The old
+# rate (no qualification) is 6 of 6; under qualification (a difference counts only if it can change a printed number)
+# it is 0 of 6, because information and mean structure move nothing in these models (test-sem-settings-qualify.R).
 test_that("every typical default fit differs from lavaan's defaults in information and mean structure only", {
+  differing <- 0L
+  qualifying <- 0L
   for (case in lp_default_cases()) {
     fit <- suppressWarnings(suppressMessages(do.call(fit_sem, c(list(case$model, case$data), case$medfit))))
     u <- medfit:::.sem_settings_used(medfit:::.sem_settings_features(fit))
@@ -233,5 +237,9 @@ test_that("every typical default fit differs from lavaan's defaults in informati
     expect_identical(names(used)[used != ref], c("information", "meanstructure"), info = case$name)
     tab <- medfit:::.sem_settings_table(fit)
     expect_identical(tab$setting[tab$differs], c("information", "mean structure"), info = case$name)
+    differing <- differing + any(tab$differs)
+    qualifying <- qualifying + (nrow(medfit:::.sem_settings_flagged(tab)) > 0L)
   }
+  expect_identical(differing, length(lp_default_cases())) # the old rate: every default fit differs
+  expect_identical(qualifying, 0L) # the rate under qualification
 })
