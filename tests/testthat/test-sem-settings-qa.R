@@ -114,6 +114,24 @@ test_that("information with incomplete data: FIML moves lavaan's standard errors
   expect_false(qa_can(qa_fit(m, d, missing = "fiml", fixed_x = FALSE), "information"))
 })
 
+test_that("information with sampling weights: the registry follows lavaan's weighted standard errors (F5)", {
+  w <- rep(c(1, 2, 0.5), length.out = 300L)
+  cases <- list(
+    list("path", "M ~ X + C\nY ~ M + X", qa_dat(), FALSE),
+    list("SUR with residual covariance", "M1 ~ X\nM2 ~ X + C\nY ~ M1 + M2 + X\nM1 ~~ M2", qa_sur_data(), TRUE)
+  )
+  for (cs in cases) {
+    dw <- cs[[3]]
+    dw$w <- w
+    args <- list(cs[[2]], dw, sampling.weights = "w", se = "robust.huber.white")
+    moved <- qa_moved(qa_q(do.call(lavaan::sem, c(args, list(information = "expected")))),
+                      qa_q(do.call(lavaan::sem, c(args, list(information = "observed")))))
+    expect_identical("se" %in% moved, cs[[4]], info = paste("lavaan:", cs[[1]]))
+    fit <- qa_fit(cs[[2]], cs[[3]], weights = w, se_type = "sandwich")
+    expect_identical(qa_can(fit, "information"), cs[[4]], info = paste("registry:", cs[[1]]))
+  }
+})
+
 test_that("mean structure: saturated means move nothing in lavaan, and the registry never qualifies them", {
   d <- qa_dat()
   for (est in c("ML", "MLR")) {
