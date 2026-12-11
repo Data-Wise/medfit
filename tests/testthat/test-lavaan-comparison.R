@@ -2,7 +2,9 @@
 # computes its status from live behavior, the status in the article equals the probe's, and a planted edit to a
 # row is caught. Skips when the vignettes or lavaan are absent.
 
-skip_on_cran()  # long run: skipped on CRAN to keep the check short; runs in GitHub CI and with NOT_CRAN=true
+# long run: skipped on CRAN to keep the check short; runs with NOT_CRAN=true (the local full run, not the hosted smoke
+# subset)
+skip_on_cran()
 lc_text <- function() {
   p <- testthat::test_path("..", "..", "vignettes", "articles", "lavaan-comparison.qmd")
   testthat::skip_if(!file.exists(p), "vignettes are not available (installed or built package)")
@@ -78,15 +80,17 @@ lc_missing_status <- function(evidence) {
 # data set where the plain and every scaled statistic differ and no p-value sits at 0 or 1, is fitted by the fitter and
 # by lavaan under each of ML, MLR, MLF, MLM, MLMV and MLMVS, comparing what the row claims for that estimator:
 #   all:            estimates, chi-square, df and its p-value
-#   all but ML:     standard errors (ML is left out: medfit's default information is observed and lavaan's expected,
-#                   "Different by design" in the information row; MLF is first-order and so agrees)
+#   all:            standard errors (ML's against lavaan's `information = "observed"`, which is medfit's default;
+#                   lavaan's own default is expected, the information row's "Different by design")
 #   MLR to MLMVS:   chisq_scaled, scaling_factor, p_value_scaled
 #   MLMV:           plus shift_parameter; MLMVS: plus df_scaled (fractional)
-# The out-of-scope estimators (GLS, ULS, WLS, DWLS; WLSMV is categorical and has no continuous reference here) are not
-# parity claims: they must be refused. `oos_accepted` is whether any is taken, `oos_agrees` whether every one taken
-# matches lavaan's estimates and chi-square (TRUE when none is), `oos_refused` whether every one is refused. A taken
-# estimator that disagrees is a silently wrong number (Unsupported); one that agrees leaves the status, and
-# `oos_refused` goes FALSE so the cell's "refused" is visibly stale.
+# The fixture is one unconstrained model; the constraint and FIML restrictions in the cell are not probed here. The
+# out-of-scope estimators (GLS, ULS, WLS, DWLS; WLSMV is categorical and has no continuous reference here, its refusal
+# is tested below) are not parity claims: they must be refused with a classed error. Each is "refused", "agrees"
+# (estimates, standard errors and chi-square match lavaan's) or "wrong" (a number that is not lavaan's, or an unclassed
+# crash). `oos_accepted` is whether any is not refused, `oos_agrees` whether none is wrong, `oos_refused` whether every
+# one is refused. A wrong one is Unsupported; one that agrees leaves the status, and `oos_refused` goes FALSE so the
+# cell's "refused" is visibly stale.
 # Each in-scope estimator is "agrees", "refused" (a `medfit_error*` condition) or "wrong" (a number that is not
 # lavaan's, or a crash); `lc_estimator_status()` turns that into Supported, Partial or Unsupported. Injecting a fitter
 # lets a regression plant a wrong number, a silently ignored argument or a refusal.
@@ -100,7 +104,17 @@ lc_estimator_data <- function(seed = 20261211, n = 400) {
     m2 <- 0.3 * x + (stats::rchisq(n, 2) - 2) / 2
     data.frame(x = x, m1 = m1, m2 = m2,
                y = 0.4 * m1 + 0.3 * m2 + 0.1 * x + (stats::rexp(n) - 1) * (1 + 0.5 * abs(x)))
-  })
+  }, .rng_kind = "Mersenne-Twister", .rng_normal_kind = "Inversion", .rng_sample_kind = "Rejection")
+}
+# Numbers agree within `tol`: same length (and not empty), no NA; when both are named, the names must be the same
+# unique set and are matched by name, so a swapped label fails where a positional comparison would pass.
+lc_near <- function(x, y, tol = 1e-5) {
+  if (length(x) == 0L || length(x) != length(y) || anyNA(c(x, y))) return(FALSE)
+  if (!is.null(names(x)) && !is.null(names(y))) {
+    if (anyDuplicated(names(x)) || !setequal(names(x), names(y))) return(FALSE)
+    y <- y[names(x)]
+  }
+  isTRUE(all(abs(unname(x) - unname(y)) < tol))
 }
 lc_estimator_evidence <- function(fitter = fit_sem) {
   d <- lc_estimator_data()
@@ -115,25 +129,22 @@ lc_estimator_evidence <- function(fitter = fit_sem) {
       error = function(e) list(fit = NULL, refused = any(startsWith(class(e), "medfit_error")))
     )
   }
-  near <- function(x, y, tol = 1e-5) {
-    length(x) == length(y) && !anyNA(c(x, y)) && isTRUE(all(abs(unname(x) - unname(y)) < tol))
-  }
+  near <- lc_near
   # the claims: what lavaan reports for `est`, and what medfit's fit reports, as named numeric vectors to compare
   claims <- function(f, ref, est) {
     g <- generics::glance(f)
     pick <- function(...) unlist(g[c(...)], use.names = FALSE)
-    theirs <- list(coef = unname(lavaan::coef(ref)), chisq = lavaan::fitMeasures(ref, c("chisq", "df", "pvalue")))
-    ours <- list(coef = unname(coef(f)), chisq = pick("chisq", "df", "p_value"))
-    if (est != "ML") {
-      theirs$se <- unname(lc_se(ref))
-      ours$se <- unname(lc_se(f))
-    }
+    theirs <- list(coef = lavaan::coef(ref), chisq = lavaan::fitMeasures(ref, c("chisq", "df", "pvalue")))
+    ours <- list(coef = coef(f), chisq = pick("chisq", "df", "p_value"))
+    theirs$se <- lc_se(if (est == "ML") lv("ML", information = "observed") else ref)
+    ours$se <- lc_se(f)
     if (est %in% c("MLR", "MLM", "MLMV", "MLMVS")) {
       theirs$scaled <- lavaan::fitMeasures(ref, c("chisq.scaled", "chisq.scaling.factor", "pvalue.scaled"))
       ours$scaled <- pick("chisq_scaled", "scaling_factor", "p_value_scaled")
     }
     if (est == "MLMV") {
-      theirs$shift <- lavaan::lavInspect(ref, "test")$scaled.shifted$shift.parameter
+      # `[<- list(...)`, never `$<- NULL`: a lavaan that drops the element must fail the comparison, not skip it
+      theirs["shift"] <- list(lavaan::lavInspect(ref, "test")$scaled.shifted$shift.parameter)
       ours$shift <- pick("shift_parameter")
     }
     if (est == "MLMVS") {
@@ -144,23 +155,27 @@ lc_estimator_evidence <- function(fitter = fit_sem) {
   }
   agrees <- function(f, est) isTRUE(tryCatch(claims(f, lv(est), est), error = function(e) FALSE))
   # "agrees": every claimed quantity matches lavaan; "refused": a classed medfit error; "wrong": anything else
-  state <- function(est) {
-    r <- if (est == "ML") run() else run(estimator = est)
+  one <- function(r, est, check) {
     if (is.null(r$fit)) return(if (r$refused) "refused" else "wrong")
-    if (agrees(r$fit, est)) "agrees" else "wrong"
+    if (isTRUE(tryCatch(check(r$fit, est), error = function(e) FALSE))) "agrees" else "wrong"
   }
-  oos <- lapply(stats::setNames(lc_out_of_scope, lc_out_of_scope), function(e) run(estimator = e)$fit)
-  taken <- !vapply(oos, is.null, logical(1))
-  oos_ok <- vapply(lc_out_of_scope[taken], function(e) {
-    isTRUE(tryCatch({
-      ref <- lv(e, ordered = FALSE) # lavaan asks DWLS for `ordered`; the data here are continuous
-      g <- generics::glance(oos[[e]])
-      near(coef(oos[[e]]), lavaan::coef(ref)) && near(g$chisq, lavaan::fitMeasures(ref, "chisq")[[1L]])
-    }, error = function(e) FALSE))
-  }, logical(1))
+  combine <- function(states) {
+    if (any(states == "wrong")) "wrong" else if (any(states == "refused")) "refused" else "agrees"
+  }
+  # ML is the fit with no `estimator` argument and with `estimator = "ML"`; both must agree
+  state <- function(est) {
+    runs <- if (est == "ML") list(run(), run(estimator = "ML")) else list(run(estimator = est))
+    combine(vapply(runs, one, character(1), est = est, check = agrees))
+  }
+  oos_agrees <- function(f, e) {
+    ref <- lv(e, ordered = FALSE) # lavaan asks DWLS for `ordered`; the data here are continuous
+    near(coef(f), lavaan::coef(ref)) && near(lc_se(f), lc_se(ref)) &&
+      near(generics::glance(f)$chisq, lavaan::fitMeasures(ref, "chisq")[[1L]])
+  }
+  oos <- vapply(lc_out_of_scope, function(e) one(run(estimator = e), e, oos_agrees), character(1))
   list(
     family = vapply(stats::setNames(lc_ml_family, lc_ml_family), state, character(1)),
-    oos_accepted = any(taken), oos_agrees = all(oos_ok), oos_refused = !any(taken)
+    oos_accepted = any(oos != "refused"), oos_agrees = all(oos != "wrong"), oos_refused = all(oos == "refused")
   )
 }
 
@@ -603,9 +618,65 @@ test_that("planted defects: a wrong number is Unsupported, a refusal is Partial,
   }
 })
 
+test_that("the comparison matches by name, rejects empty or missing input, and a dropped lavaan field fails", {
+  expect_true(lc_near(c(a = 1, b = 2), c(b = 2, a = 1)))
+  # a swapped label keeps the numeric order, so a positional comparison would pass
+  expect_false(lc_near(c(b = 1, a = 2), c(a = 1, b = 2)))
+  expect_false(lc_near(c(a = 1), c(b = 1)))
+  expect_false(lc_near(c(a = 1, a = 2), c(a = 1, a = 2)))
+  expect_false(lc_near(numeric(), numeric()))
+  expect_false(lc_near(NULL, 1))
+  expect_false(lc_near(1, NA_real_))
+  expect_true(lc_near(c(1, 2), c(1 + 1e-7, 2)))
+  expect_false(lc_near(c(1, 2), c(1 + 1e-3, 2)))
+  skip_if_not_installed("lavaan")
+  # lavaan no longer reports the shift parameter: MLMV cannot read as agreeing without the comparison
+  testthat::local_mocked_bindings(lavInspect = function(...) list(), .package = "lavaan")
+  ev <- lc_estimator_evidence()
+  expect_identical(ev$family[["MLMV"]], "wrong")
+  expect_identical(lc_estimator_status(ev), "Unsupported")
+})
+
+test_that("planted defects: ML is probed with and without an explicit estimator, each scaled field on its own", {
+  skip_if_not_installed("lavaan")
+  # a fitter that works when `estimator` is omitted and crashes on an explicit "ML"
+  explicit_crash <- function(..., estimator) {
+    if (!missing(estimator)) stop("deliberate crash on an explicit estimator")
+    fit_sem(...)
+  }
+  ev <- lc_estimator_evidence(explicit_crash)
+  expect_identical(ev$family[["ML"]], "wrong")
+  expect_identical(lc_estimator_status(ev), "Unsupported")
+  # one scaled field at a time (the bundled mutants above move the factor and the statistic together)
+  for (e in c("MLR", "MLM", "MLMV", "MLMVS")) {
+    for (field in c("chisq_scaled", "scaling_factor", "p_value_scaled")) {
+      one_field <- function(..., estimator = "ML") {
+        f <- fit_sem(..., estimator = estimator)
+        if (identical(estimator, e)) {
+          d <- f@diagnostics
+          d[[tolower(e)]][[field]] <- d[[tolower(e)]][[field]] * 1.01
+          f@diagnostics <- d
+        }
+        f
+      }
+      ev <- lc_estimator_evidence(one_field)
+      expect_identical(lc_estimator_failing(ev), e, info = paste(e, field))
+      expect_identical(lc_estimator_status(ev), "Unsupported", info = paste(e, field))
+    }
+  }
+  # an out-of-scope estimator that crashes with an unclassed error is not a refusal
+  gls_crash <- function(..., estimator = "ML") {
+    if (identical(estimator, "GLS")) stop("deliberate crash")
+    fit_sem(..., estimator = estimator)
+  }
+  ev <- lc_estimator_evidence(gls_crash)
+  expect_false(ev$oos_refused)
+  expect_identical(lc_estimator_status(ev), "Unsupported")
+})
+
 test_that("the out-of-scope estimators are refused with a classed error, as the row states", {
   d <- lc_estimator_data()
-  for (e in lc_out_of_scope) {
+  for (e in c(lc_out_of_scope, "WLSMV")) { # WLSMV is not probed against lavaan (categorical), only refused
     expect_error(fit_sem(lc_estimator_model, d, estimator = e), class = "medfit_error_estimator", info = e)
   }
 })
