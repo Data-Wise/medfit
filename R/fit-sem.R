@@ -199,13 +199,13 @@
 #'   rejection rate of `"MLR"` was 0.054 to 0.077 over eight cells, the interval excluding 0.05 in four of them (0.068
 #'   to 0.077); it fell with `n` (0.077, 0.060 and 0.057 at `n = 500`, `2000` and `10000` for the mixture). That is
 #'   lavaan's own Yuan-Bentler behavior and not a property of the partial subset: the `"MLR"` decision equaled lavaan's
-#'   `"MLR"` on the recast model in 8,000 of 8,000 paired datasets (0 discordant), and equaled medfit's `"MLR"` with every
-#'   exogenous variable fixed. A second, harsher study (kurtosis about 36, `n = 500` and `2000`, 500 replications) gave
-#'   0.082 to 0.127, again identical to `"MLR"` with every exogenous variable fixed. `"MLM"` and `"MLMV"` contained 0.05
-#'   in every cell of the first study (and equaled lavaan's); in the second study the intervals of `"MLM"`, `"MLMV"`
-#'   and `"MLMVS"` contained 0.05 in 16 of 18 cells, the other two (`"MLMV"` and `"MLMVS"`, `n = 500`, kurtosis about
-#'   36) being conservative (0.026). The plain ML test rejected 0.11 to 0.20 there. Power against an omitted path of
-#'   0.15 at `n = 2000` was 0.83 to 0.97 for the scaled tests, equal to lavaan's.
+#'   `"MLR"` on the recast model in 8,000 of 8,000 paired datasets (0 discordant), and equaled medfit's `"MLR"` with
+#'   every exogenous variable fixed. A second, harsher study (kurtosis about 36, `n = 500` and `2000`, 500 replications)
+#'   gave 0.082 to 0.127, again identical to `"MLR"` with every exogenous variable fixed. `"MLM"` and `"MLMV"` contained
+#'   0.05 in every cell of the first study (and equaled lavaan's); in the second study the intervals of `"MLM"`,
+#'   `"MLMV"` and `"MLMVS"` contained 0.05 in 16 of 18 cells, the other two (`"MLMV"` and `"MLMVS"`, `n = 500`, kurtosis
+#'   about 36) being conservative (0.026). The plain ML test rejected 0.11 to 0.20 there. Power against an omitted path
+#'   of 0.15 at `n = 2000` was 0.83 to 0.97 for the scaled tests, equal to lavaan's.
 #'
 #'   With a partial subset the standard errors of the paths, of the endogenous intercepts and of the residual variances
 #'   are those of lavaan's recast model. The standard error of a free exogenous variable's own mean or variance is

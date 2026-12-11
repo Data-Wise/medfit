@@ -292,7 +292,7 @@
 #' | `medfit_error_<est>_twolevel` | `cluster` or `level:` blocks |
 #' | `medfit_error_<est>_constraints` | an inequality or nonlinear constraint |
 #' | `medfit_error_<est>_bounds` | an estimate on a bound |
-#' | `medfit_error_mlm_fixed_x`, `medfit_error_mlmv_fixed_x` | a `fixed_x` subset that leaves a variable free, in a model with a latent variable or a nonrecursive path |
+#' | `medfit_error_mlm_fixed_x`, `medfit_error_mlmv_fixed_x` | a partial `fixed_x` in a latent or nonrecursive model |
 #' | `medfit_error_mlmvs_fixed_x` | the same, for `"MLMVS"` |
 #' | `medfit_error_mlm_product`, `medfit_error_mlmv_product` | a `:` product with an endogenous factor (use `"MLR"`) |
 #' | `medfit_error_mlmvs_product` | the same, for `"MLMVS"` |

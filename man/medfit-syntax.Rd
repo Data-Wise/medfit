@@ -305,7 +305,7 @@ its estimator (\code{medfit_error_mlr}, \code{medfit_error_mlf}, \code{medfit_er
    \verb{medfit_error_<est>_twolevel} \tab \code{cluster} or \verb{level:} blocks \cr
    \verb{medfit_error_<est>_constraints} \tab an inequality or nonlinear constraint \cr
    \verb{medfit_error_<est>_bounds} \tab an estimate on a bound \cr
-   \code{medfit_error_mlm_fixed_x}, \code{medfit_error_mlmv_fixed_x} \tab a \code{fixed_x} subset that leaves a variable free, in a model with a latent variable or a nonrecursive path \cr
+   \code{medfit_error_mlm_fixed_x}, \code{medfit_error_mlmv_fixed_x} \tab a partial \code{fixed_x} in a latent or nonrecursive model \cr
    \code{medfit_error_mlmvs_fixed_x} \tab the same, for \code{"MLMVS"} \cr
    \code{medfit_error_mlm_product}, \code{medfit_error_mlmv_product} \tab a \code{:} product with an endogenous factor (use \code{"MLR"}) \cr
    \code{medfit_error_mlmvs_product} \tab the same, for \code{"MLMVS"} \cr

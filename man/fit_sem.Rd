@@ -223,13 +223,13 @@ lognormal scale mixture, t(3), a skewed chi-square or heteroskedastic): at \code
 rejection rate of \code{"MLR"} was 0.054 to 0.077 over eight cells, the interval excluding 0.05 in four of them (0.068
 to 0.077); it fell with \code{n} (0.077, 0.060 and 0.057 at \code{n = 500}, \code{2000} and \code{10000} for the mixture). That is
 lavaan's own Yuan-Bentler behavior and not a property of the partial subset: the \code{"MLR"} decision equaled lavaan's
-\code{"MLR"} on the recast model in 8,000 of 8,000 paired datasets (0 discordant), and equaled medfit's \code{"MLR"} with every
-exogenous variable fixed. A second, harsher study (kurtosis about 36, \code{n = 500} and \code{2000}, 500 replications) gave
-0.082 to 0.127, again identical to \code{"MLR"} with every exogenous variable fixed. \code{"MLM"} and \code{"MLMV"} contained 0.05
-in every cell of the first study (and equaled lavaan's); in the second study the intervals of \code{"MLM"}, \code{"MLMV"}
-and \code{"MLMVS"} contained 0.05 in 16 of 18 cells, the other two (\code{"MLMV"} and \code{"MLMVS"}, \code{n = 500}, kurtosis about
-36) being conservative (0.026). The plain ML test rejected 0.11 to 0.20 there. Power against an omitted path of
-0.15 at \code{n = 2000} was 0.83 to 0.97 for the scaled tests, equal to lavaan's.
+\code{"MLR"} on the recast model in 8,000 of 8,000 paired datasets (0 discordant), and equaled medfit's \code{"MLR"} with
+every exogenous variable fixed. A second, harsher study (kurtosis about 36, \code{n = 500} and \code{2000}, 500 replications)
+gave 0.082 to 0.127, again identical to \code{"MLR"} with every exogenous variable fixed. \code{"MLM"} and \code{"MLMV"} contained
+0.05 in every cell of the first study (and equaled lavaan's); in the second study the intervals of \code{"MLM"},
+\code{"MLMV"} and \code{"MLMVS"} contained 0.05 in 16 of 18 cells, the other two (\code{"MLMV"} and \code{"MLMVS"}, \code{n = 500}, kurtosis
+about 36) being conservative (0.026). The plain ML test rejected 0.11 to 0.20 there. Power against an omitted path
+of 0.15 at \code{n = 2000} was 0.83 to 0.97 for the scaled tests, equal to lavaan's.
 
 With a partial subset the standard errors of the paths, of the endogenous intercepts and of the residual variances
 are those of lavaan's recast model. The standard error of a free exogenous variable's own mean or variance is
