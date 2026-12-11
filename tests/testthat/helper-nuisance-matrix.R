@@ -39,3 +39,15 @@ nzm_gaps <- function(config, data, estimator, information = "observed") {
   if (estimator == "MLMVS") out[["df_scaled"]] <- abs(g$df_scaled - rec$df_scaled)
   out
 }
+
+# the engine's scaled quantities in lavaan's convention (factor, shift for MLMV, scaled df for MLMVS), on the model used
+# by test-sem-mlfamily-partial-fixed-x.R and test-sem-partial-fixed-x-oracle.R
+nzp_estimators <- c("MLR", "MLM", "MLMV", "MLMVS")
+nzp_eq <- list(m = c("x", "cv", "w"), y = c("m", "x", "c2"))
+nzp_syntax <- "m ~ x + cv + w\ny ~ m + x + c2"
+nzp_engine <- function(est, data, fixed, syntax = nzp_syntax, ...) {
+  fit <- fit_sem(syntax, data, estimator = est, fixed_x = fixed, ...)
+  g <- generics::glance(fit)
+  list(fit = fit, df = g$df, factor = g$scaling_factor, scaled = g$chisq_scaled,
+       shift = if (est == "MLMV") g$shift_parameter, df_scaled = if (est == "MLMVS") g$df_scaled)
+}
