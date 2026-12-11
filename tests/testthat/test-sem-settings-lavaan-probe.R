@@ -78,6 +78,28 @@ lp_cases <- function() {
   )
 }
 
+# B5 (2026-12-11): typical default fits (`fit_sem()` with default arguments) on the bundled demo data; probed against
+# lavaan's own defaults only, because medfit's defaults are the question. `fit_mediation(engine = "sem")` returns a
+# MediationData and passes these same defaults to `fit_sem()`, so it is not a separate case.
+lp_default_cases <- function() {
+  d <- mediation_demo
+  mk <- function(name, model) list(name = name, model = model, data = d, medfit = list(), default_only = TRUE)
+  list(
+    mk("demo simple mediation", "mediator1 ~ treatment\noutcome ~ mediator1 + treatment"),
+    mk("demo labeled paths", "mediator1 ~ a*treatment\noutcome ~ b*mediator1 + treatment\nab := a*b"),
+    mk("demo with covariates", paste0("mediator1 ~ treatment + covariate1 + covariate2\n",
+                                      "outcome ~ mediator1 + treatment + covariate1 + covariate2")),
+    mk("demo serial", paste0("mediator1 ~ treatment\nmediator2 ~ mediator1 + treatment\n",
+                             "outcome ~ mediator2 + mediator1 + treatment")),
+    mk("demo parallel", paste0("mediator1 ~ treatment\nmediator2 ~ treatment\n",
+                               "outcome ~ mediator1 + mediator2 + treatment\nmediator1 ~~ mediator2")),
+    mk("demo parallel with covariate", paste0("mediator1 ~ treatment + covariate1\n",
+                                              "mediator2 ~ treatment + covariate1\n",
+                                              "outcome ~ mediator1 + mediator2 + treatment + covariate1\n",
+                                              "mediator1 ~~ mediator2"))
+  )
+}
+
 lp_lavaan <- function(model, data, args) {
   suppressWarnings(suppressMessages(do.call(lavaan::sem, c(list(model, data), args))))
 }
@@ -90,20 +112,25 @@ lp_probe <- function(case) {
   d <- medfit:::.sem_lavaan_defaults(f)
   def_args <- if (!is.null(case$medfit$cluster)) list(cluster = case$medfit$cluster) else list()
   lav_def <- lp_keys(lp_lavaan(case$model, case$data, def_args))
-  lav_same <- lp_keys(lp_lavaan(case$model, case$data, case$lav_same))
+  default_only <- isTRUE(case$default_only)
+  lav_same <- if (!default_only) lp_keys(lp_lavaan(case$model, case$data, case$lav_same))
   set <- function(v) paste(sort(v, method = "radix"), collapse = ",")
   row <- function(kind, field, registry, lavaan) {
     data.frame(case = case$name, kind = kind, field = field, registry = as.character(registry),
                lavaan = as.character(lavaan), ok = identical(as.character(registry), as.character(lavaan)),
                stringsAsFactors = FALSE)
   }
-  rbind(
+  out <- rbind(
     row("default", "estimator", d$estimator, lav_def$estimator),
     row("default", "test", d$test, lav_def$test), row("default", "se", d$se, lav_def$se),
     row("default", "information", d$information, lav_def$information),
     row("default", "fixed_x", set(d$fixed_x), set(lav_def$fixed_x)),
     row("default", "meanstructure", d$meanstructure, lav_def$meanstructure),
-    row("default", "missing", d$missing, lav_def$missing),
+    row("default", "missing", d$missing, lav_def$missing)
+  )
+  if (default_only) return(out)
+  rbind(
+    out,
     row("used", "estimator", u$estimator, lav_same$estimator),
     if (!identical(u$test, "n/a")) row("used", "test", u$test, lav_same$test),
     row("used", "se", u$se, lav_same$se), row("used", "information", u$information, lav_same$information),
@@ -113,14 +140,14 @@ lp_probe <- function(case) {
   )
 }
 
-lp_all <- function() do.call(rbind, lapply(lp_cases(), lp_probe))
+lp_all <- function() do.call(rbind, lapply(c(lp_cases(), lp_default_cases()), lp_probe))
 
 test_that("the registry's lavaan column and used keys equal lavaan's resolved options", {
   res <- lp_all()
   bad <- res[!res$ok, , drop = FALSE]
   expect_identical(nrow(bad), 0L, info = paste(utils::capture.output(print(bad)), collapse = "\n"))
   expect_gt(nrow(res), 15L * 10L) # the probe really compared something
-  expect_setequal(unique(res$case), vapply(lp_cases(), `[[`, "", "name"))
+  expect_setequal(unique(res$case), vapply(c(lp_cases(), lp_default_cases()), `[[`, "", "name"))
 })
 
 # The estimator table against lavaan fitted with each estimator; one row per estimator and field.
@@ -189,4 +216,22 @@ test_that("planted defect: a wrong estimator row makes the probes report a misma
   case <- lp_cases()[[2]]
   res2 <- lp_probe(case)
   expect_true(any(!res2$ok & res2$field == "test" & res2$kind == "used"))
+})
+
+# B5: how often does a default medfit fit differ from lavaan's own defaults? Measured against lavInspect, not the
+# registry's lavaan column: the fields where what the medfit fit used differs from `lavaan::sem(model, data)`.
+test_that("every typical default fit differs from lavaan's defaults in information and mean structure only", {
+  for (case in lp_default_cases()) {
+    fit <- suppressWarnings(suppressMessages(do.call(fit_sem, c(list(case$model, case$data), case$medfit))))
+    u <- medfit:::.sem_settings_used(medfit:::.sem_settings_features(fit))
+    lav <- lp_keys(lp_lavaan(case$model, case$data, list()))
+    set <- function(v) paste(sort(v, method = "radix"), collapse = ",")
+    used <- c(estimator = u$estimator, test = u$test, se = u$se, information = u$information,
+              fixed_x = set(u$fixed_x), meanstructure = as.character(u$meanstructure), missing = u$missing)
+    ref <- c(estimator = lav$estimator, test = lav$test, se = lav$se, information = lav$information,
+             fixed_x = set(lav$fixed_x), meanstructure = as.character(lav$meanstructure), missing = lav$missing)
+    expect_identical(names(used)[used != ref], c("information", "meanstructure"), info = case$name)
+    tab <- medfit:::.sem_settings_table(fit)
+    expect_identical(tab$setting[tab$differs], c("information", "mean structure"), info = case$name)
+  }
 })

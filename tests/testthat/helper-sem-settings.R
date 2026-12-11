@@ -123,8 +123,15 @@ ss_data_twolevel <- function(seed = 11L) {
 
 ss_model_twolevel <- "level: 1\n  M ~ X\n  Y ~ M + X\nlevel: 2\n  M ~ X\n  Y ~ M + X\n"
 
-# Fits used by the byte checks: ML, MLR, MLF, MLM, a two-level fit, a FIML fit and a weighted (sandwich) fit.
+# Fits used by the byte checks: ML, MLR, MLF, MLM, a two-level fit, a FIML fit and a weighted (sandwich) fit. Built
+# once per test run: every test of the settings files reads them, and fitting them dominates the cost.
+ss_cache <- new.env(parent = emptyenv())
 ss_cases <- function() {
+  if (is.null(ss_cache$cases)) ss_cache$cases <- ss_build_cases()
+  ss_cache$cases
+}
+
+ss_build_cases <- function() {
   d <- ss_data()
   dm <- d
   dm$M[c(5, 40, 90)] <- NA
