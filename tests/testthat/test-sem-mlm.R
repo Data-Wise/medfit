@@ -621,7 +621,7 @@ test_that("the partial-fixed_x refusal recommends only options that fit on the s
   d$y <- 0.4 * d$m + stats::rexp(n) - 1
   models <- c("m ~ x + w\ny ~ m\nx ~ 1", "m ~ x + w + z\ny ~ m\nx ~~ z", "m ~ x + w\ny ~ m\nx ~~ 1*x")
   for (m in models) {
-    for (est in c("MLM", "MLMV")) {
+    for (est in c("MLM", "MLMV", "MLMVS")) {
       err <- tryCatch(suppressMessages(fit_sem(m, d, estimator = est)), error = identity)
       expect_s3_class(err, paste0("medfit_error_", tolower(est), "_fixed_x"))
       msg <- conditionMessage(err)

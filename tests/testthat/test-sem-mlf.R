@@ -314,6 +314,7 @@ test_that("print() and summary() say first-order information for MLF and keep th
   expect_identical(info("ML", information = "expected")[1:2], c("  Information:   expected", "Information: expected"))
   expect_identical(info("MLM")[1:2], c("  Information:   expected", "Information: expected"))
   expect_identical(info("MLMV")[1:2], c("  Information:   expected", "Information: expected"))
+  expect_identical(info("MLMVS")[1:2], c("  Information:   expected", "Information: expected"))
   # the slot keeps the optimizer gate's information; the summary field names the information of the standard errors
   fit <- fit_sem(model, d, estimator = "MLF")
   expect_identical(fit@information, "observed")

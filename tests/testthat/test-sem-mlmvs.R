@@ -200,6 +200,8 @@ test_that("MLMVS refuses what it has no oracle for, with classed errors that rec
   b <- data.frame(x = stats::rnorm(200))
   b$y <- 0.01 * b$x + stats::rnorm(200)
   expect_error(fit_sem("y ~ x\ny ~~ lower(1.5)*y", b, estimator = "MLMVS"), class = "medfit_error_mlmvs_bounds")
+  expect_error(fit_sem("y ~ x\ny ~~ lower(1.5)*y", b, estimator = "MLMVS"),
+               "estimator = \"MLMVS\" is not defined when an estimate sits on a bound", fixed = TRUE)
   expect_error(fit_sem(m, d, estimator = "WLSMV"), class = "medfit_error_estimator")
   expect_error(fit_sem(m, d, estimator = "mlmvs"), class = "medfit_error_estimator")
   expect_error(fit_sem(m, d, estimator = "GLS"), class = "medfit_error_estimator")

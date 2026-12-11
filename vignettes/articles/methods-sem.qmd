@@ -462,10 +462,18 @@ When $\Gamma$ has no variance in the directions $U$ keeps (for example the only 
 balanced binary predictor, whose squared deviations are constant), $t_1$ is zero in exact arithmetic and its computed value
 is roundoff of either sign. medfit then reports `chisq_scaled`, `scaling_factor`, `p_value_scaled` (and `shift_parameter`,
 `df_scaled`) as `NA`, with one `medfit_warning_mlfamily_degenerate` warning that names the check that fired:
-a trace that is not finite, $t_1 \le 10^{-10}\operatorname{tr}(W\Gamma)$, a $t_2$ that is not positive, or
-$t_1^2/t_2 > df\,(1 + 10^{-8})$ (the effective df of $U\Gamma$, which has at most $df$ nonzero eigenvalues, cannot exceed
-$df$). The plain test, estimates and standard errors are unchanged. Between roundoff and a genuine small variance (a ratio
-$t_1/\operatorname{tr}(W\Gamma)$ below about $10^{-5}$) the statistic is unreliable and may be suppressed.
+a trace that is not finite, $t_1 \le 10^{-10}\operatorname{tr}(W\Gamma)$, a $t_2$ that is not positive, or an effective df
+$t_1^2/t_2$ outside its possible range. $U\Gamma$ has at most $df$ nonzero eigenvalues, all nonnegative, so
+$t_1^2 \le df\,t_2$ (Cauchy-Schwarz) and $t_2 \le t_1^2$, i.e. $1 \le t_1^2/t_2 \le df$; the checks fire at
+$t_1^2/t_2 > df\,(1 + 10^{-8})$ and at $t_1^2/t_2 < 1 - 10^{-8}$. The plain test, estimates and standard errors are
+unchanged. Above the cutoff the roundoff in $t_1$ (about $10^{-16}\operatorname{tr}(W\Gamma)$) still shows: the relative
+error of the scaling factor and of the scaled statistic is about $10^{-16}$ divided by the ratio
+$t_1/\operatorname{tr}(W\Gamma)$ ($10^{-6}$ at a ratio of $10^{-10}$, $10^{-8}$ at $10^{-8}$), and MLMV and MLMVS are
+suppressed by the two df checks from $10^{-10}$ up to a ratio of about $10^{-8}$ (every fit up to $3\times10^{-9}$ in the
+cases measured, some to $1.3\times10^{-8}$, none from $10^{-7}$); MLM has no $t_2$ and is reported with that error.
+Because the fourth moments are formed from the raw data, the three scaled statistics also lose accuracy when a variable's
+mean is more than about $10^{5}$ times its standard deviation (MLMV and MLMVS are suppressed from about $10^{4}$); center
+such variables first.
 
 ## Constraints
 

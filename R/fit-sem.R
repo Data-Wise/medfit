@@ -155,19 +155,29 @@
 #'   The scaled statistic of `"MLM"`, `"MLMV"` and `"MLMVS"` is not defined when the fourth-moment variance of the
 #'   restricted moments is numerically zero, as when the only restriction is on the variance of a balanced binary
 #'   predictor: \eqn{tr(U\Gamma)}{tr(U Gamma)} is then at most `1e-10` times \eqn{tr(W\Gamma)}{tr(W Gamma)}, the
-#'   trace of the product before projection (roundoff leaves about `1e-16` of it), or a second trace or the effective df
-#'   \eqn{tr(U\Gamma)^2 / tr((U\Gamma)^2)}{tr(U Gamma)^2 / tr((U Gamma)^2)} is not numerically valid. `chisq_scaled`,
+#'   trace of the product before projection (roundoff leaves about `1e-16` of it), or a second trace is not valid, or
+#'   the effective df \eqn{tr(U\Gamma)^2 / tr((U\Gamma)^2)}{tr(U Gamma)^2 / tr((U Gamma)^2)} lies more than `1e-8`
+#'   outside its possible range, from 1 to `df`. `chisq_scaled`,
 #'   `scaling_factor` and `p_value_scaled` (and `df_scaled` for `"MLMVS"`, `shift_parameter` for `"MLMV"`) are then
 #'   `NA`, with one classed warning `medfit_warning_mlfamily_degenerate` (parent class `medfit_warning_mlfamily`) per
 #'   fit that names the check that fired; the plain `chisq`, `df` and `p_value`, the estimates and the standard errors
 #'   are unchanged. lavaan 0.7-3 returns `NA`, `NaN`, a very large or infinite value, or fails there.
 #'
-#'   The guard catches only roundoff-level degeneracy. When the fourth-moment variance behind an exogenous moment is
-#'   tiny but above roundoff (the ratio \eqn{tr(U\Gamma)/tr(W\Gamma)}{tr(U Gamma) / tr(W Gamma)} below about `1e-5`;
-#'   for example a nearly balanced binary exogenous variable whose variance is fixed with `x ~~ v*x`), the scaled
-#'   `"MLM"`, `"MLMV"` and `"MLMVS"` statistic and its p-value are unreliable: very large values, or a result
-#'   suppressed at ratios from about `1e-10` to `1e-9` (the effective df check can also fire there). lavaan also
-#'   fails or returns extreme values there.
+#'   Above the `1e-10` cutoff the roundoff in \eqn{tr(U\Gamma)}{tr(U Gamma)} (about `1e-16` of
+#'   \eqn{tr(W\Gamma)}{tr(W Gamma)}) still shows: when the fourth-moment variance behind an exogenous moment is tiny
+#'   (the ratio \eqn{tr(U\Gamma)/tr(W\Gamma)}{tr(U Gamma) / tr(W Gamma)} below about `1e-6`; for example a nearly
+#'   balanced binary exogenous variable whose variance is fixed with `x ~~ v*x`), the relative error of the scaled
+#'   statistic is about `1e-16` divided by the ratio (`1e-6` at a ratio of `1e-10`, `1e-8` at `1e-8`). `"MLMV"` and
+#'   `"MLMVS"` return `NA` with the warning from `1e-10` up to a ratio of about `1e-8` (every fit up to `3e-9` in the
+#'   cases measured, some to `1.3e-8`, none from `1e-7`), through the effective df check; `"MLM"` has no second trace
+#'   and is reported with that error. The statistic is large there because the scaling factor is small. lavaan also
+#'   fails or returns extreme values.
+#'
+#'   The scaled statistics of `"MLM"`, `"MLMV"` and `"MLMVS"` also lose accuracy when a variable's mean is more than
+#'   about `1e5` times its standard deviation, because the fourth moments are formed from the raw data (the plain
+#'   `chisq` does not change). On an over-identified chain model (`n = 300`, `df = 1`) `"MLM"` changed by a relative
+#'   `1e-6` at a mean of `1e5` times the standard deviation, `6e-5` at `1e6` and `2e-3` at `1e7`; `"MLMV"` and
+#'   `"MLMVS"` return `NA` with the effective df warning from about `1e4`. Center such variables first.
 #'
 #'   Each of `"MLF"`, `"MLM"`, `"MLMV"` and `"MLMVS"` is single level, complete data, no `weights`, linear equality
 #'   constraints only, no estimate on a bound, and takes no explicit `information` and no `se_type = "sandwich"`
