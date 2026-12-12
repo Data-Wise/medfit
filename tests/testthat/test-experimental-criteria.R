@@ -11,9 +11,9 @@ skip_if_not(
   "planning/ and tests/sim are not shipped with the installed tests"
 )
 
-# gates that are not native-engine gates (a package-level check, and the bootstrap coverage study): excluded from the C2
-# set comparison
-non_native <- c("s7-lifecycle", "bootstrap-coverage")
+# gates that are not native-engine gates (a package-level check, the bootstrap coverage study, and the monthly watch on
+# lavaan's own behavior): excluded from the C2 set comparison
+non_native <- c("s7-lifecycle", "bootstrap-coverage", "lavaan-drift")
 
 criteria_failures <- function(crit, gates, exports, root) {
   out <- character()
@@ -60,8 +60,8 @@ test_that("planted defects are caught", {
   extra$gate <- "brand-new-gate"
   expect_match(criteria_failures(crit, rbind(gates, extra), exports, root), "not in the criteria: brand-new-gate",
                all = FALSE)
-  # a package-level gate does not need listing
-  expect_identical(non_native, c("s7-lifecycle", "bootstrap-coverage"))
+  # a package-level gate and the lavaan watch do not need listing
+  expect_identical(non_native, c("s7-lifecycle", "bootstrap-coverage", "lavaan-drift"))
   # a missing export
   no_mbco <- setdiff(exports, "mbco_sem")
   expect_match(criteria_failures(crit, gates, no_mbco, root), "not exported: mbco_sem", all = FALSE)
