@@ -109,12 +109,12 @@
   )
 }
 
-# The product columns (`m:x`) that have an endogenous factor: a regression target, a latent variable or an
-# indicator. The engine holds such a column fixed with the exogenous variables, as a data column; lavaan does not: it
-# models the column with a free variance (its parameter table has `m:x ~~ m:x` free and `exo` 0), so lavaan's log likelihood carries the
-# marginal density of the product and ours is conditional on it. Measured on an endogenous product, an exogenous
-# product and no product (test-sem-settings-lavaan-probe.R): the logLik agrees with lavaan's for the last two and not
-# for the first; lavaan on the same product as a plain data column reproduces ours exactly.
+# The product columns (`m:x`) that have an endogenous factor: a regression target, a latent variable or an indicator.
+# The engine holds such a column fixed with the exogenous variables, as a data column; lavaan does not: it models the
+# column with a free variance (its parameter table has `m:x ~~ m:x` free and `exo` 0), so lavaan's log likelihood
+# carries the marginal density of the product and ours is conditional on it. Measured on an endogenous product, an
+# exogenous product and no product (test-sem-settings-lavaan-probe.R): the logLik agrees with lavaan's for the last
+# two and not for the first; lavaan on the same product as a plain data column reproduces ours exactly.
 .sem_settings_endo_products <- function(tab) {
   prods <- unique(tab$rhs[tab$op == "~" & grepl(":", tab$rhs, fixed = TRUE)])
   if (!length(prods)) return(character())
