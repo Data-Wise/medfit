@@ -186,11 +186,27 @@
 #'   nuisance parameter (one extra Jacobian column; the formulas are in the Methods and Formulas article for the sem
 #'   engine). In an observed-variable recursive model the factor, `chisq_scaled` and `p_value_scaled` then equal
 #'   lavaan's recast model (each free exogenous variable regressed on the fixed ones, with `fixed.x = TRUE`; lavaan has
-#'   no partial `fixed.x`) and an independent hand derivation, to about `1e-6`. In a model with a latent variable or a
-#'   nonrecursive path `"MLR"` reports `chisq_scaled`, `scaling_factor` and `p_value_scaled` as `NA` with the classed
-#'   warning `medfit_warning_mlr_fixed_x` (parent class `medfit_warning_mlr`); the plain `chisq`, `df`, `p_value`, the
-#'   estimates and the standard errors are unchanged, and `fit@diagnostics$mlr$unsupported` names the reason. The other
-#'   three refuse before any fit (see below). Releases 0.21.0 to 0.22.2 returned a wrong `"MLR"` scaled statistic for a
+#'   no partial `fixed.x`) and an independent hand derivation, to about `1e-6`. A path fixed at 0 (`0*y`) does not
+#'   count against the recursive structure; a path fixed at a nonzero value does.
+#'
+#'   Three shapes are outside what is shown. (1) A latent variable or a nonrecursive path: `"MLM"`, `"MLMV"` and
+#'   `"MLMVS"` refuse before any fit (the classed errors above). (2) A fixed or tied mean (`z ~ 0*1`, a constant, or a
+#'   label that a constraint or another row uses) of a free exogenous variable that is paired with a fixed one: the
+#'   three refuse after the fit and before any result is returned. This is a scope limit and not a wrong number: the
+#'   engine restricts the marginal mean of `z`, and it equals lavaan's recast model written with the same restriction
+#'   (`z ~ i*1 + g*x` with `i + g * xbar == c`, `xbar` the sample mean of the fixed variable) to about `2e-7` in the few
+#'   cases checked, whereas the recast that fixes the conditional intercept is a different model (for example `"MLR"`
+#'   0.882 against 0.808, `"MLM"` 0.714 against 0.793). The restriction is validated on a handful of cases only, so
+#'   it is not admitted. A free mean that is labeled but used in no constraint runs. (3) A safety check after the fit,
+#'   that the fixed-free covariances at their sample values are stationary for the model that estimates them
+#'   (gradient at most `1e-6`; no real model tripped it, at most `2.5e-9` over 19 shapes), is a third reason to
+#'   refuse. In each of the three shapes `"MLR"` returns `chisq_scaled`, `scaling_factor` and `p_value_scaled` as `NA`,
+#'   with the classed warning `medfit_warning_mlr_fixed_x` (parent class `medfit_warning_mlr`), when the fit has a
+#'   fixed-free covariance; the plain `chisq`, `df`, `p_value`, the estimates and the standard errors are unchanged, and
+#'   `fit@diagnostics$mlr$unsupported` holds the reason text. A latent model whose partial subset has no fixed-free
+#'   covariance (for example a written variance `w ~~ 1*w` on the free variable) runs for `"MLR"` and equals lavaan
+#'   (`3.9e-7` over 6 seeds); the other three still refuse it before the fit, which is conservative (with the check
+#'   bypassed they equal lavaan to `2.5e-6`). Releases 0.21.0 to 0.22.2 returned a wrong `"MLR"` scaled statistic for a
 #'   partial subset (see `NEWS.md`).
 #'
 #'   Calibration with a partial subset, measured on a mediation model with two fixed and two free exogenous variables
@@ -209,11 +225,12 @@
 #'
 #'   With a partial subset the standard errors of the paths, of the endogenous intercepts and of the residual variances
 #'   are those of lavaan's recast model. The standard error of a free exogenous variable's own mean or variance is
-#'   conditional on the fixed covariances, which the engine holds as known, and so on the fixed variables: its mean
-#'   standard error equals the conditional (recast) value exactly, about 5 to 10 percent below the marginal one in the
-#'   cases measured, and its variance standard error was up to 16 percent below the marginal value (up to 17 percent for
-#'   `"ML"`, which behaved this way in earlier releases). `"MLM"`, `"MLMV"` and `"MLMVS"` now report these standard
-#'   errors for a partial subset; use `fixed_x = FALSE` for the marginal ones.
+#'   conditional on the fixed covariances, which the engine holds as known, and so on the fixed variables. The mean
+#'   standard error equals lavaan's standard error of the fitted mean at the sample means of the fixed variables (the
+#'   recast model with centered predictors), not the raw-x intercept standard error (0.988 to 1.013 of it); it is
+#'   0.906 to 0.941 of the marginal one in the cases measured. The variance standard error was up to 16 percent below
+#'   the marginal value (up to 17 percent for `"ML"`, which behaved this way in earlier releases). `"MLM"`, `"MLMV"` and
+#'   `"MLMVS"` now report these standard errors for a partial subset; use `fixed_x = FALSE` for the marginal ones.
 #'
 #'   Each of `"MLF"`, `"MLM"`, `"MLMV"` and `"MLMVS"` is single level, complete data, no `weights`, linear equality
 #'   constraints only, no estimate on a bound, and takes no explicit `information` and no `se_type = "sandwich"`
@@ -224,8 +241,9 @@
 #'   `medfit_error_mlr`, `medfit_error_mlf`, `medfit_error_mlm`, `medfit_error_mlmv` or `medfit_error_mlmvs`.
 #'   `"MLM"`, `"MLMV"` and `"MLMVS"` also refuse a product of an endogenous variable (`medfit_error_mlm_product`,
 #'   `medfit_error_mlmv_product`, `medfit_error_mlmvs_product`: their expected-information standard errors are wrong
-#'   there; use `"MLR"`) and a `fixed_x` subset in a model with a latent variable or a nonrecursive path
-#'   (`medfit_error_mlm_fixed_x`, `medfit_error_mlmv_fixed_x`, `medfit_error_mlmvs_fixed_x`, raised before any fit: use
+#'   there; use `"MLR"`) and a `fixed_x` subset in the shapes listed above (a latent variable or a nonrecursive path,
+#'   a fixed or tied mean beside a fixed exogenous variable; `medfit_error_mlm_fixed_x`, `medfit_error_mlmv_fixed_x`,
+#'   `medfit_error_mlmvs_fixed_x`: use
 #'   `TRUE`, `FALSE`, a vector naming every exogenous variable, or `"ML"`; when the model writes a `~1` or `~~`
 #'   statement on some, but not all, of the exogenous variables, the unset default leaves those free and fixes the rest,
 #'   so in such a model it refuses too, and `TRUE` and a full vector fail on the statement, so use `FALSE`, `"ML"` or

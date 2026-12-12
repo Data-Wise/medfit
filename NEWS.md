@@ -9,8 +9,9 @@ Development version after 0.22.2.
   `fit_mediation(engine = "sem", engine_args = list(estimator = "MLR"))` with a `fixed_x` that fixes only some of the
   exogenous observed variables (a character subset, or the unset default when the model writes `~1` or `~~` on some,
   not all, of them), releases 0.21.0 to 0.22.2 returned a wrong `chisq_scaled`, `scaling_factor` and `p_value_scaled`
-  (factors of 1.608 and 1.920 where lavaan's equivalent model gives 0.934 and 0.812 on two test models, and about twice
-  lavaan's value on a third). The cause: each covariance between a fixed and a free exogenous variable is held at its
+  (on the dataset used to develop the fix, a scaling factor of 2.3 where lavaan's equivalent model gives 0.8947 and an
+  independent hand derivation 0.8947; on 24 review datasets the released factor was 1.57 to 2.36 where lavaan's
+  equivalent model gave 0.96 to 1.30). The cause: each covariance between a fixed and a free exogenous variable is held at its
   sample value, an estimated quantity, and the scaled statistic did not count it as one. The fix counts each as one
   nuisance parameter (formulas in the Methods and Formulas article for the sem engine); the factor, the scaled
   statistic and its p-value now equal lavaan's recast model (each free exogenous variable regressed on the fixed ones,
@@ -27,13 +28,30 @@ Development version after 0.22.2.
   * **`"MLM"`, `"MLMV"` and `"MLMVS"` accept a partial subset in an observed-variable recursive model.** They refused every
     partial subset (`medfit_error_mlm_fixed_x`, `medfit_error_mlmv_fixed_x`, `medfit_error_mlmvs_fixed_x`); the unset
     default that resolves to a partial subset (a `~1` or `~~` statement on some exogenous variables) now runs for them too.
-    Still refused, before any fit and with the same classes: a model with a latent variable or a nonrecursive path
-    (`fixed_x` subset only; `TRUE`, `FALSE` and a full vector are as before). The refusal message now says that the
-    scaled statistic "is defined for a partial subset only in an observed-variable recursive model".
-  * **`"MLR"` outside that case returns `NA`, with a warning.** For a latent variable or a nonrecursive path with a partial
-    `fixed_x` subset, `chisq_scaled`, `scaling_factor` and `p_value_scaled` are `NA` with one classed warning
-    `medfit_warning_mlr_fixed_x` (parent class `medfit_warning_mlr`) and `fit@diagnostics$mlr$unsupported`; the plain
-    `chisq`, the estimates and the standard errors are unchanged. Before, the number was wrong and nothing said so.
+    Still refused with the same classes (`TRUE`, `FALSE` and a full vector are as before):
+    * a partial subset in a model with a latent variable or a nonrecursive path, before any fit. The check ignores a path
+      fixed at 0 (`0*y`), so such a model counts as recursive; a path fixed at a nonzero value still refuses. The refusal
+      message says that the scaled statistic "is defined for a partial subset only in an observed-variable recursive
+      model";
+    * a fixed or tied mean of a free exogenous variable that is paired with a fixed one (`z ~ 0*1`, a constant, or a
+      label that a constraint or another row uses), after the fit and before any result is returned. This is a scope
+      limit, not a wrong number: the engine restricts the marginal mean of `z`, and it equals lavaan's recast model
+      when that is written with the same restriction (`z ~ i*1 + g*x`, `i + g * xbar == c`, `xbar` the sample mean of
+      the fixed variable) to about `2e-7` in the few cases checked, while the naive recast that fixes the conditional
+      intercept is a different model (for example `"MLR"` 0.882 against 0.808, `"MLM"` 0.714 against 0.793). That
+      restriction is validated on a handful of cases only, so it is not admitted; lavaan is not shown to disagree. A
+      free mean that is labeled but used in no constraint runs;
+    * a safety check after the fit, that the fixed-free covariances at their sample values are stationary for the model
+      that estimates them (gradient at most `1e-6`). No real model tripped it (at most `2.5e-9` over 19 shapes).
+  * **`"MLR"` outside that case returns `NA`, with a warning.** When a partial subset has a fixed-free covariance and the
+    model has a latent variable or a nonrecursive path, a fixed or tied mean of a paired free exogenous variable, or
+    fails the stationarity check, `chisq_scaled`, `scaling_factor` and `p_value_scaled` are `NA` with one classed warning
+    `medfit_warning_mlr_fixed_x` (parent class `medfit_warning_mlr`), and `fit@diagnostics$mlr$unsupported` holds the
+    reason text; the plain `chisq`, the estimates and the standard errors are unchanged. Before, the number was wrong
+    and nothing said so. A latent model whose partial subset leaves no fixed-free covariance (for example a written
+    variance `w ~~ 1*w` on the free variable) runs for `"MLR"` and equals lavaan (`3.9e-7` over 6 seeds); `"MLM"`,
+    `"MLMV"` and `"MLMVS"` still refuse that shape before the fit, which is conservative (with the check bypassed they
+    equal lavaan to `2.5e-6`).
   * **A degenerate numerator is `NA` for `"MLR"` too.** `"MLR"` now has the guard `"MLM"`, `"MLMV"` and `"MLMVS"` have: when
     `tr(A1^-1 B1) - tr(E^-1 B0)` is not finite or at roundoff level, the three scaled fields are `NA` with one
     `medfit_warning_mlfamily_degenerate` (also `medfit_warning_mlfamily`) that names the traces, and
@@ -54,8 +72,10 @@ Development version after 0.22.2.
     `"MLMV"` and `"MLMVS"` at `n = 500`, were conservative at 0.026). The plain ML test rejected 0.11 to 0.20 there.
   * **Documented, not refused: a free exogenous variable's own mean and variance standard errors.** With a partial subset
     the engine holds the fixed-free covariances as known, so the standard error of a free exogenous variable's own mean
-    or variance is conditional on the fixed variables. The mean standard error equals the recast model's conditional
-    value exactly (about 5 to 10 percent below the marginal one in the cases measured); the variance standard error was
+    or variance is conditional on the fixed variables. The mean standard error equals lavaan's standard error
+    of the fitted mean at the sample means of the fixed variables (the recast model with centered predictors), not the
+    raw-x intercept standard error (0.988 to 1.013 of it), and is 0.906 to 0.941 of the marginal one in the cases
+    measured; the variance standard error was
     up to 16 percent below the marginal one (up to 17 percent for `"ML"`, which behaved this way before). Paths,
     endogenous intercepts and residual variances are unaffected. `"MLM"`, `"MLMV"` and `"MLMVS"` now report these
     standard errors for a partial subset; use `fixed_x = FALSE` for the marginal values.

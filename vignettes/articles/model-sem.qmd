@@ -345,7 +345,8 @@ sandwich. `"MLM"`, `"MLMV"` and `"MLMVS"` refuse a product of an endogenous vari
 `medfit_error_mlmv_product`, `medfit_error_mlmvs_product`), because their expected-information standard errors are wrong there; use `"MLR"`. They
 also refuse a `fixed_x` character subset that leaves an exogenous variable free when the model has a latent variable or a
 nonrecursive path (`medfit_error_mlm_fixed_x`, `medfit_error_mlmv_fixed_x`, `medfit_error_mlmvs_fixed_x`, raised before any
-fit): use `TRUE`, `FALSE`, a vector naming every exogenous variable, or `"ML"`. In an observed-variable recursive model
+fit; a fixed or tied mean beside a fixed exogenous variable is refused after it, see the partial-subset section below):
+use `TRUE`, `FALSE`, a vector naming every exogenous variable, or `"ML"`. In an observed-variable recursive model
 a partial subset runs for `"MLR"`, `"MLM"`, `"MLMV"` and `"MLMVS"`. When the
 model writes a `~1` or `~~` statement on some but not all of the exogenous variables (`x ~ 1`, `x ~~ z`), the unset default
 leaves those free and fixes the rest (a partial subset; a statement on the only exogenous variable, or on every one, leaves none fixed and runs), and `TRUE` and a full vector fail on the statement: use `fixed_x = FALSE`, or
@@ -371,9 +372,24 @@ engine](methods-sem.html#partial-fixed-scaled)). In an observed-variable recursi
 `p_value_scaled` equal lavaan's recast model (each free exogenous variable regressed on the fixed ones, with
 `fixed.x = TRUE`; lavaan has no partial `fixed.x`) to about `1e-6`, and `df`, the plain chi-square, the estimates and
 the standard errors do not change. Releases 0.21.0 to 0.22.2 returned a wrong `"MLR"` scaled statistic for a partial
-subset (a factor of 1.608 and 1.920 where lavaan's recast gave 0.934 and 0.812 on two test models); `NEWS.md` has the
-details. With a latent variable or a nonrecursive path, `"MLR"` reports the three scaled fields as `NA` with the classed
-warning `medfit_warning_mlr_fixed_x` (parent `medfit_warning_mlr`), and the other three refuse, as above.
+subset (on the dataset used to develop the fix a factor of 2.3 where lavaan's recast gives 0.8947; on 24 review datasets
+1.57 to 2.36 where lavaan's recast gave 0.96 to 1.30); `NEWS.md` has the details. A path fixed at 0 (`0*y`) does not
+count against the recursive structure; a path fixed at a nonzero value does.
+
+Three shapes are outside what is shown. A latent variable or a nonrecursive path: `"MLM"`, `"MLMV"` and `"MLMVS"` refuse
+before any fit. A fixed or tied mean (`z ~ 0*1`, a constant, or a label that a constraint or another row uses) of a
+free exogenous variable that is paired with a fixed one: the three refuse after the fit. That is a scope limit and not a
+wrong number. The engine restricts the marginal mean of `z`, and it equals lavaan's recast model written with the same
+restriction (`z ~ i*1 + g*x` with `i + g * xbar == c`, `xbar` the sample mean of the fixed variable) to about `2e-7` in
+the few cases checked, whereas the recast that fixes the conditional intercept is a different model (`"MLR"` 0.882
+against 0.808, `"MLM"` 0.714 against 0.793, on one dataset). The restriction is validated on a handful of cases only, so
+it is not admitted; a free mean that is labeled but used in no constraint runs. A safety check after the fit, that the
+fixed-free covariances at their sample values are stationary for the model that estimates them, is the third reason;
+no real model tripped it (at most `2.5e-9` over 19 shapes). In these shapes `"MLR"` reports the three scaled fields as
+`NA` with the classed warning `medfit_warning_mlr_fixed_x` (parent `medfit_warning_mlr`) when the fit has a fixed-free
+covariance, and `fit@diagnostics$mlr$unsupported` holds the reason. A latent model whose partial subset has no fixed-free
+covariance (a written `w ~~ 1*w` on the free variable) runs for `"MLR"` and equals lavaan (`3.9e-7` over 6 seeds); the
+other three still refuse it before the fit, conservatively (bypassed, they equal lavaan to `2.5e-6`).
 
 Calibration, with two fixed and two free exogenous variables and heavy-tailed or skewed errors (1,000 replications per
 cell, 300 at `n = 10000`, `alpha = 0.05`): the null rejection rate of `"MLR"` was 0.054 to 0.077 over eight cells at
@@ -388,9 +404,10 @@ cell. A second study with errors of kurtosis about 36 (500 replications, `n = 50
 
 The standard errors of the paths, the endogenous intercepts and the residual variances are those of the recast model. The
 standard error of a free exogenous variable's own mean or variance is conditional on the fixed covariances, which the
-engine holds as known (so conditional on the fixed variables): its mean standard error equals the recast conditional value
-exactly, about 5 to 10 percent below the marginal one in the cases measured, and its variance standard error was up to 16
-percent below the marginal one (up to 17 percent for `"ML"`, as in earlier releases). These are documented, not refused;
+engine holds as known (so conditional on the fixed variables): its mean standard error equals lavaan's standard error of the
+fitted mean at the sample means of the fixed variables (the recast model with centered predictors), not the raw-x
+intercept standard error (0.988 to 1.013 of it), and is 0.906 to 0.941 of the marginal one in the cases measured; its
+variance standard error was up to 16 percent below the marginal one (up to 17 percent for `"ML"`, as in earlier releases). These are documented, not refused;
 `"MLM"`, `"MLMV"` and `"MLMVS"` now report them for a partial subset. Use `fixed_x = FALSE` for the marginal values.
 
 The other lavaan estimators (`"GLS"`, `"ULS"`, `"WLS"`, `"DWLS"`, `"WLSMV"`) are not offered and stop with

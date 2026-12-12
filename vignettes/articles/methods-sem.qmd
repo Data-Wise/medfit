@@ -489,8 +489,10 @@ MLR the trace $\operatorname{tr}(E^{-1} B_0)$ is the sum of the elementwise prod
 covariance and the augmented $B_0$. $W$, $\Gamma$, the kept moments, $df$ and the saturated trace
 $\operatorname{tr}(A_1^{-1} B_1)$ do not change. This equals lavaan's recast model (each $e$ regressed on $F$, with
 `fixed.x = TRUE`). It holds for observed variables with a recursive structure, and only if the nuisance values are
-stationary for the augmented likelihood (gradient at most `1e-6`, a check run on every fit); otherwise the MLM family
-refuses and MLR reports `NA`. A covariance of $e$ and $f$ that the model fixes at 0 (a statement on $e$ with `~~`) is a
+stationary for the augmented likelihood (gradient at most `1e-6`, a check run on every fit; no real model tripped it).
+A fixed or tied mean of $e$ is outside the shape shown (the engine restricts the marginal mean of $e$, a restriction
+checked against the recast model on a few cases only), as are a latent variable and a nonrecursive path; there the MLM
+family refuses and MLR reports `NA`. A covariance of $e$ and $f$ that the model fixes at 0 (a statement on $e$ with `~~`) is a
 restriction, a kept moment counted in $df$ and in the traces, as in lavaan.
 
 ## Constraints
