@@ -1,7 +1,8 @@
 # Called by the publish job of .github/workflows/qc-monthly.yaml.
 #   Rscript tests/sim/qc-collect.R <shard-dir>... --history <csv or none> --out <csv> --alerts <txt> [--planted]
 # Each <shard-dir> holds a `qc-metrics-<shard>.csv` row. Merges them into one row, appends it to the history, writes
-# the new history to --out, and writes one line per alert to --alerts ("gate: <name>" or "env: <key>: <old> -> <new>").
+# the new history to --out, and writes one line per alert to --alerts ("gate: <name>", "env: <key>: <old> -> <new>" or
+# "drift: <item>: recorded <x> -> now <y>", one per item the lavaan-drift gate found moved).
 args <- commandArgs(trailingOnly = TRUE)
 opt <- function(flag) if (flag %in% args) args[which(args == flag) + 1L] else NA_character_
 dirs <- setdiff(args, c("--history", opt("--history"), "--out", opt("--out"), "--alerts", opt("--alerts"), "--planted"))
@@ -20,7 +21,8 @@ utils::write.csv(qc_append(hist, new), opt("--out"), row.names = FALSE, na = "")
 # paste0("gate: ", character(0)) is "gate: ", not character(0): build each prefix only for a non-empty set, or a clean
 # run writes a bare `gate: ` line and the workflow's final `grep -q '^gate: '` fails it.
 lines <- c(if (length(al$gate_failures)) paste0("gate: ", al$gate_failures),
-           if (length(al$env_changes)) paste0("env: ", al$env_changes))
+           if (length(al$env_changes)) paste0("env: ", al$env_changes),
+           if (length(al$drift)) paste0("drift: ", al$drift))
 writeLines(as.character(lines), opt("--alerts"))
-cat(sprintf("qc-collect: %d shard row(s), %d gate failure(s), %d environment change(s)\n",
-            length(rows), length(al$gate_failures), length(al$env_changes)))
+cat(sprintf("qc-collect: %d shard row(s), %d gate failure(s), %d environment change(s), %d lavaan drift item(s)\n",
+            length(rows), length(al$gate_failures), length(al$env_changes), length(al$drift)))
