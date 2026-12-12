@@ -109,7 +109,7 @@
     # quantities, one extra parameter each (R/sem-fixedx-nuisance.R); `aug` is NULL otherwise and h0 is as before
     aug <- .sem_nuisance_prepare(fit, smp, "MLR")
     if (!is.null(aug$unsupported)) {
-      mlr$unsupported <- "fixed_x"
+      mlr$unsupported <- aug$unsupported
       .sem_mlr_warn_fixed_x(aug$unsupported)
     } else {
       h0 <- if (is.null(aug)) {
@@ -357,7 +357,9 @@
     return(invisible())
   }
   free <- setdiff(.sem_roles(tab)$ov_x, fixed_set)
-  paths <- tab[tab$op == "~", , drop = FALSE]
+  # a path fixed at 0 is not an edge (the post-fit check, `.sem_ram_recursive_observed()`, reads nonzero entries only)
+  zero_path <- if ("fixed" %in% names(tab)) tab$fixed %in% 0 else FALSE
+  paths <- tab[tab$op == "~" & !zero_path, , drop = FALSE]
   recursive_observed <- !any(tab$op == "=~") && .sem_acyclic(paths$rhs, paths$lhs)
   if (length(fixed_set) && length(free) && !recursive_observed) {
     abort <- if (identical(se_type, "mlmvs")) {

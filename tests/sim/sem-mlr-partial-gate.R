@@ -37,10 +37,12 @@
 # symmetric position of the entry not set), mlr_plain (the MLR record without the augmentation), no_cert (the
 # stationarity certificate removed), no_projection (the constraint projection omitted from the augmented
 # covariance; needs the real `==` row of the tied configuration), no_structure (the recursive observed-variable
-# condition removed), no_mlr_guard (the degenerate-numerator guard of MLR removed), wrong_df (df of the scaling
+# condition removed), no_mean_refusal (a fixed or tied mean of a free exogenous variable beside a fixed one is not
+# refused), no_mlr_guard (the degenerate-numerator guard of MLR removed), wrong_df (df of the scaling
 # counted without the nuisance moments).
 # Run from the package root:  Rscript tests/sim/sem-mlr-partial-gate.R   (REPS=1000 by default; the committed rows
-# need 1000)
+# need 1000: a run with fewer writes tests/sim/results/smoke/ instead of the baseline file. The Monte Carlo rows also
+# carry attempted, completed, rejected and ref_rejected, from which run-gates.R recomputes the rates and every value)
 suppressMessages(pkgload::load_all(quiet = TRUE))
 helpers <- new.env(parent = globalenv())
 sys.source("tests/testthat/helper-sem.R", envir = helpers)
@@ -76,6 +78,8 @@ if (mutant == "nuisance_off") {
   swap(".sem_mlr_record", "reason <- .sem_mlfamily_degenerate(h1 - h0, NULL, h1, df)", "reason <- NULL")
 } else if (mutant == "no_projection") {
   swap(".sem_nuisance_vcov", "aug$cons, ", "NULL, ")
+} else if (mutant == "no_mean_refusal") {
+  swap(".sem_nuisance_restricted_mean", "rows$lhs[rows$free == 0L | tied]", "character()")
 } else if (mutant == "wrong_df") {
   swap(".sem_mlm_record", "mlm$scaling_factor <- trace_ug/df", "mlm$scaling_factor <- trace_ug/(df + 1)")
 } else if (nzchar(mutant)) {
@@ -88,10 +92,15 @@ limits <- c(coef = 1e-5, se = 1e-5, factor = 1e-5, scaled = 1e-5, shift = 1e-5, 
             ml_neutral = 0)
 records <- new.env(parent = emptyenv())
 records$rows <- list()
-add <- function(cell, check, value) {
+# `counts` (the Monte Carlo rows only): attempted and completed replications and the rejection counts of the row's test
+# and of the reference test it is compared with (plain ML for separation, the same test with fixed_x = TRUE for
+# size_ref), so run-gates.R recomputes the rates, the replication minimum and the value from the file.
+add <- function(cell, check, value, counts = c(attempted = NA, completed = NA, rejected = NA, ref_rejected = NA)) {
   records$rows[[length(records$rows) + 1L]] <- data.frame(
     cell = cell, check = check, value = value, limit = limits[[check]],
-    pass = is.finite(value) && value >= 0 && value <= limits[[check]], stringsAsFactors = FALSE
+    pass = is.finite(value) && value >= 0 && value <= limits[[check]], attempted = counts[["attempted"]],
+    completed = counts[["completed"]], rejected = counts[["rejected"]], ref_rejected = counts[["ref_rejected"]],
+    stringsAsFactors = FALSE
   )
 }
 estimators <- c("MLR", "MLM", "MLMV", "MLMVS")
@@ -233,29 +242,40 @@ mc <- function(omitted) {
   }, mc.cores = max(1L, min(12L, parallel::detectCores() - 1L), na.rm = TRUE))
   p <- do.call(rbind, p)
   p <- p[stats::complete.cases(p), , drop = FALSE]
-  list(n = nrow(p), rej = colMeans(p < 0.05))
+  list(attempted = reps, n = nrow(p), rej = colMeans(p < 0.05), count = colSums(p < 0.05))
 }
 null_run <- mc(0)
 alt_run <- mc(0.15)
+# the production replication count and the completion rate a committed baseline needs; run-gates.R enforces both on the
+# file's counts (a shorter run is a smoke run: it is written to tests/sim/results/smoke/ and never read as the baseline)
+production_reps <- 1000L
 enough <- null_run$n >= 0.98 * reps && alt_run$n >= 0.98 * reps
 upper <- c(MLR = 0.10, MLM = 0.08, MLMV = 0.08, MLMVS = 0.08)
 sep <- c(MLR = 0.05, MLM = 0.10, MLMV = 0.10, MLMVS = 0.10)
+cnt <- function(run, i, ref = NA) {
+  c(attempted = run$attempted, completed = run$n, rejected = run$count[[i]],
+    ref_rejected = if (is.na(ref)) NA_real_ else run$count[[ref]])
+}
 for (i in seq_along(estimators)) {
   est <- estimators[[i]]
   r <- null_run$rej[[i]]
   cell <- paste0("size:heavy-tail:", tolower(est))
-  add(cell, "size", if (enough) max(0, 0.03 - r, r - upper[[est]]) else NA_real_)
-  add(cell, "separation", if (enough) max(0, sep[[est]] - (null_run$rej[[5L]] - r)) else NA_real_)
-  add(paste0("power:omitted-path:", tolower(est)), "power", if (enough) max(0, 0.5 - alt_run$rej[[i]]) else NA_real_)
+  add(cell, "size", if (enough) max(0, 0.03 - r, r - upper[[est]]) else NA_real_, cnt(null_run, i))
+  add(cell, "separation", if (enough) max(0, sep[[est]] - (null_run$rej[[5L]] - r)) else NA_real_,
+      cnt(null_run, i, 5L))
+  add(paste0("power:omitted-path:", tolower(est)), "power", if (enough) max(0, 0.5 - alt_run$rej[[i]]) else NA_real_,
+      cnt(alt_run, i))
 }
 for (i in 1:2) {
   add(paste0("size:heavy-tail:", tolower(estimators[[i]])), "size_ref",
-      if (enough) max(0, abs(null_run$rej[[i]] - null_run$rej[[5L + i]]) - 0.03) else NA_real_)
+      if (enough) max(0, abs(null_run$rej[[i]] - null_run$rej[[5L + i]]) - 0.03) else NA_real_,
+      cnt(null_run, i, 5L + i))
 }
 
 # ---- fault injection: shapes outside the nuisance-saturated recursive case; neutrality ----
 pd <- pfx_data()
 pnr <- pfx_nonrec_data()
+pmd <- pfx_mean_data()
 caught_cls <- function(expr, cls) inherits(tryCatch(expr, error = function(e) e), cls)
 caught_warn <- function(expr, cls) {
   got <- FALSE
@@ -272,7 +292,15 @@ refused_ok <- c(
       caught_cls(fit_pinned(pfx_nonrec, pnr, estimator = est, fixed_x = "x"), cls))
   })),
   caught_warn(fit_pinned(pfx_latent, pd, estimator = "MLR", fixed_x = "x"), "medfit_warning_mlr_fixed_x"),
-  caught_warn(fit_pinned(pfx_nonrec, pnr, estimator = "MLR", fixed_x = "x"), "medfit_warning_mlr_fixed_x")
+  caught_warn(fit_pinned(pfx_nonrec, pnr, estimator = "MLR", fixed_x = "x"), "medfit_warning_mlr_fixed_x"),
+  # a fixed or tied mean of a free exogenous variable beside a fixed one (C1: lavaan's recast restricts the conditional
+  # mean, the engine's the marginal one)
+  unlist(lapply(c(pfx_mean_fixed, pfx_mean_tied), function(mod) {
+    c(unlist(lapply(c("MLM", "MLMV", "MLMVS"), function(est) {
+      cls <- paste0("medfit_error_", tolower(est), "_fixed_x")
+      caught_cls(fit_pinned(mod, pmd, estimator = est, fixed_x = "x"), cls)
+    })), caught_warn(fit_pinned(mod, pmd, estimator = "MLR", fixed_x = "x"), "medfit_warning_mlr_fixed_x"))
+  }))
 )
 # a failed stationarity certificate: a nuisance covariance moved off its sample value, as a constraint breaking the
 # saturation would (no syntactic shape of the recursive observed-variable class does)
@@ -314,6 +342,11 @@ rownames(results) <- NULL
 dir.create("tests/sim/results", recursive = TRUE, showWarnings = FALSE)
 out <- if (nzchar(mutant)) {
   tempfile("mlr-partial-mutant-", fileext = ".csv")
+} else if (reps < production_reps) {
+  # a smoke run (REPS below the production count): a separate, ignored directory, so it can never be read as the
+  # committed baseline
+  dir.create("tests/sim/results/smoke", recursive = TRUE, showWarnings = FALSE)
+  file.path("tests/sim/results/smoke", paste0("sem-mlr-partial-gate-", Sys.Date(), ".csv"))
 } else {
   file.path("tests/sim/results", paste0("sem-mlr-partial-gate-", Sys.Date(), ".csv"))
 }

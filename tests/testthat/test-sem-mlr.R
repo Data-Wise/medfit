@@ -120,6 +120,22 @@ test_that("planted defect: a normal-theory saturated trace inside the engine fai
   expect_false(isTRUE(mlr_agrees(planted, ref)))
 })
 
+test_that("planted defect: a trace that stays positive but is wrong gives a finite wrong factor, caught by value", {
+  skip_if_not_installed("lavaan")
+  d <- mlr_data()
+  ref <- mlr_lavaan(mlr_models$over, d, TRUE, TRUE)
+  real <- medfit:::.sem_mlr_trace_h1
+  # R1: the planted variant above is caught as NA by the degenerate-trace guard; this one scales the trace of the
+  # saturated model by 1.2, so the numerator stays positive and the guard is silent, and only the value gives it away
+  testthat::local_mocked_bindings(
+    .sem_mlr_trace_h1 = function(x, has_mean, fixed = integer()) 1.2 * real(x, has_mean, fixed)
+  )
+  expect_no_warning(planted <- fit_sem(mlr_models$over, d, estimator = "MLR"))
+  g <- generics::glance(planted)
+  expect_true(is.finite(g$scaling_factor))
+  expect_false(isTRUE(mlr_agrees(planted, ref)))
+})
+
 test_that("estimator = 'ML' is the default and adds nothing to the fit, glance() or tidy()", {
   d <- mlr_data()
   default <- fit_sem(mlr_models$over, d, se_type = "sandwich")

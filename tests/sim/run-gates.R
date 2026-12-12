@@ -161,7 +161,7 @@ verdict_gate <- function(gate, d, s) {
     "twolevel-sandwich" = c("cell", "check", "value", "limit", "pass"),
     mlr = c("cell", "check", "value", "limit", "pass"),
     mlfamily = c("cell", "check", "value", "limit", "pass"),
-    "mlr-partial" = c("cell", "check", "value", "limit", "pass"),
+    "mlr-partial" = c("cell", "check", "value", "limit", "pass", "attempted", "completed", "rejected", "ref_rejected"),
     "twolevel-mbco-size" = c("pattern", "J", "level", "reps", "fails", "reject", "ledger", "other", "oracle_gap"),
     "twolevel-equal-size" = c("pattern", "J", "reps", "fails", "reject", "ledger", "other", "oracle_gap"),
     restoration = c("check", "kind", "value", "limit", "pass", "detail"),
@@ -624,6 +624,27 @@ verdict_gate <- function(gate, d, s) {
       limits <- c(coef = 1e-5, se = 1e-5, factor = 1e-5, scaled = 1e-5, shift = 1e-5, df_scaled = 1e-5,
                   hand_mlr = 1e-4, hand = 1e-6, invariance = 1e-6, size = 0, size_ref = 0, separation = 0, power = 0,
                   refused = 0, ml_neutral = 0)
+      # the Monte Carlo rows (size, separation, size_ref, power): the production replication minimum, the completion
+      # rate, and the value recomputed from the recorded counts (the rates are not trusted from the script)
+      mc_rows <- d$check %in% c("size", "separation", "size_ref", "power")
+      m <- d[mc_rows, , drop = FALSE]
+      production_reps <- 1000
+      est_of <- sub("^[^:]+:[^:]+:", "", m$cell)
+      upper <- c(mlr = 0.10, mlm = 0.08, mlmv = 0.08, mlmvs = 0.08)
+      sep <- c(mlr = 0.05, mlm = 0.10, mlmv = 0.10, mlmvs = 0.10)
+      rate <- m$rejected / m$completed
+      ref_rate <- m$ref_rejected / m$completed
+      redo <- rep(NA_real_, nrow(m))
+      for (k in seq_len(nrow(m))) {
+        redo[k] <- switch(m$check[k],
+          size = max(0, 0.03 - rate[k], rate[k] - upper[[est_of[k]]]),
+          separation = max(0, sep[[est_of[k]]] - (ref_rate[k] - rate[k])),
+          power = max(0, 0.5 - rate[k]),
+          size_ref = max(0, abs(rate[k] - ref_rate[k]) - 0.03)
+        )
+      }
+      counts_ok <- nrow(m) > 0L && !anyNA(c(m$attempted, m$completed, m$rejected)) &&
+        all(is.finite(m$ref_rejected[m$check %in% c("separation", "size_ref")]))
       rbind(
         rows_chk(d, s),
         chk("complete cells", identical(sort(keys), sort(expected)),
@@ -631,6 +652,14 @@ verdict_gate <- function(gate, d, s) {
         chk("numerical checks", all(is.finite(d$value) & d$value >= 0 & d$value <= d$limit),
             "every recorded discrepancy satisfies its frozen limit"),
         chk("frozen limits", all(d$limit == limits[d$check]), "limits cannot be widened in results"),
+        chk("replication minimum", counts_ok && all(m$attempted >= production_reps),
+            sprintf("attempted %s, production minimum %d (a shorter run is a smoke run, written to results/smoke/)",
+                    if (nrow(m)) paste(range(m$attempted), collapse = " to ") else "none", production_reps)),
+        chk("completion rate", counts_ok && all(m$completed >= 0.98 * m$attempted & m$completed <= m$attempted),
+            sprintf("completed %s of attempted (limit 98%%)",
+                    if (counts_ok) paste(range(m$completed), collapse = " to ") else "unknown")),
+        chk("rates recomputed", counts_ok && isTRUE(all(abs(redo - m$value) < 1e-9)),
+            "size, separation, size_ref and power recomputed from the recorded counts equal the recorded values"),
         chk("successful checks", all(d$pass %in% TRUE), "no failed or missing checks")
       )
     },
@@ -912,6 +941,21 @@ mutate <- function(gate, kind, d) {
     d$all_converged[1] <- TRUE
   }
   if (kind == "ref_off" && gate == "compare-lr") d$ref_ok[1] <- FALSE
+  if (kind == "short_run" && gate == "mlr-partial") {
+    # a smoke-length run (100 replications, all completed) whose recorded values still pass: only the minimum rejects it
+    mc_rows <- d$check %in% c("size", "separation", "size_ref", "power")
+    d$attempted[mc_rows] <- 100
+    d$completed[mc_rows] <- 100
+  }
+  if (kind == "rates_lie" && gate == "mlr-partial") {
+    # a rejection count that no longer gives the recorded value (the value and the pass column still say fine)
+    first <- which(d$check == "size")[1L]
+    d$rejected[first] <- d$rejected[first] + 100
+  }
+  if (kind == "low_completion" && gate == "mlr-partial") {
+    mc_rows <- d$check %in% c("size", "separation", "size_ref", "power")
+    d$completed[mc_rows] <- d$attempted[mc_rows] * 0.9
+  }
   if (kind == "scale_down" && gate == "stationarity") d$dec <- d$dec * 1e-6
   if (kind == "scale_up" && gate == "stationarity") d$dec <- d$dec * 1e6
   if (kind == "missing") {
@@ -956,6 +1000,7 @@ run_mutants <- function() {
     if (s$gate %in% c("factor", "fixed-x", "mean-constrained")) kinds <- c(kinds, "no_lavaan")
     if (s$gate == "mean-constrained") kinds <- c(kinds, "lavaan_partial")
     if (s$gate == "compare-lr") kinds <- c(kinds, "unresolved_converged", "ref_off")
+    if (s$gate == "mlr-partial") kinds <- c(kinds, "short_run", "rates_lie", "low_completion")
     if (s$gate == "nonlinear-profile") {
       kinds <- c(kinds, "all_flagged", "floor_disproved_silent", "floor_oracle_missing", "floor_note_lies",
                  "floor_refuse_critical", "floor_zero_off", "floor_critical_missing")

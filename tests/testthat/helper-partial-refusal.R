@@ -31,3 +31,16 @@ pfx_tab <- function() {
   data.frame(lhs = c("f", "f", "f", "f", "f"), op = c("=~", "=~", "~", "~", "~"),
              rhs = c("y1", "y2", "x", "w", "w:x"), user = 1L, stringsAsFactors = FALSE)
 }
+# C1: a free exogenous variable z with a fixed or constrained mean beside a fixed exogenous x whose sample mean is not
+# zero. The engine's model (the marginal moments of z fixed or constrained, the covariance with x estimated) and the
+# recast model (z regressed on x, the intercept of z fixed or constrained) impose different restrictions, so the scaled
+# statistic differs from lavaan's recast (MLR 0.882 against 0.808, MLM 0.714 against 0.793 on this data).
+pfx_mean_data <- function(n = 300, seed = 5) {
+  set.seed(seed)
+  x <- stats::rexp(n) + 1
+  z <- 0.4 * x + stats::rexp(n) - 1.2
+  y <- 0.3 * x + 0.4 * z + stats::rexp(n) - 1
+  data.frame(x = x, z = z, y = y)
+}
+pfx_mean_fixed <- "y ~ x + z\nz ~ 0*1"
+pfx_mean_tied <- "y ~ x + z\nz ~ a*1\ny ~ b*1\na == b"

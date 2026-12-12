@@ -129,14 +129,41 @@
 # that ties a parameter of E, or a restriction coupling E to them, moves it far above.
 .sem_nuisance_grad_tol <- 1e-6
 
+# The free exogenous variables paired with a fixed one (the E ends of the nuisance pairs) whose mean is fixed at a value
+# or tied by a constraint: a `~1` row with `free == 0`, or a label that a constraint or another row uses. The recast
+# model of the oracle regresses such a variable on the fixed ones, so its intercept restricts the conditional mean given
+# the fixed variables, whereas the engine's `~1` restricts the marginal mean; the two models differ whenever a fixed
+# variable has a nonzero mean (pfx_mean_data() in the tests: MLR 0.882 against lavaan's 0.808, MLM 0.714 against
+# 0.793). The stationarity certificate does not see it (the means do not enter the nuisance directions), so this is a
+# structural test. A free, unshared mean, written or not, is not a restriction and does not refuse.
+.sem_nuisance_restricted_mean <- function(fit, pairs) {
+  pt <- fit@internals$partable
+  paired <- setdiff(unique(c(pairs$lhs, pairs$rhs)), fit@internals$fixed_x)
+  rows <- pt[pt$op == "~1" & pt$lhs %in% paired, , drop = FALSE]
+  cons <- fit@internals$constraints
+  used <- if (!is.null(cons) && nrow(cons)) {
+    unlist(lapply(c(cons$lhs, cons$rhs), function(e) tryCatch(all.vars(str2lang(e)), error = function(err) e)))
+  }
+  labels <- pt$label[nzchar(pt$label)]
+  tied <- nzchar(rows$label) & (rows$label %in% used | vapply(rows$label, function(l) sum(labels == l) > 1L, NA))
+  rows$lhs[rows$free == 0L | tied]
+}
+
 # Why a fit with nuisance covariances is outside the nuisance-saturated recursive case, or NULL when it is inside. A
-# short phrase for a message: a latent variable or a directed cycle, or nuisance covariances whose sample values are not
-# the maximum likelihood estimate of the augmented model (the gradient check).
+# short phrase for a message: a latent variable or a directed cycle, a fixed or constrained mean of a free exogenous
+# variable that is paired with a fixed one, or nuisance covariances whose sample values are not the maximum likelihood
+# estimate of the augmented model (the gradient check).
 .sem_nuisance_refusal <- function(fit, aug) {
   if (!.sem_ram_recursive_observed(fit@internals$ram)) {
     return(paste0("the model is not an observed-variable recursive model (a latent variable or a nonrecursive path ",
                   "is present), the only shape where the scaled statistic accounts for the estimated covariances of ",
                   "the fixed and the free variables"))
+  }
+  restricted <- .sem_nuisance_restricted_mean(fit, aug$pairs)
+  if (length(restricted)) {
+    return(paste0("the mean of ", paste(restricted, collapse = ", "), " (a free exogenous variable whose covariance ",
+                  "with a fixed variable is estimated) is fixed or constrained, a restriction on its marginal mean ",
+                  "that the conditional-mean model of the fixed and the free variables does not impose"))
   }
   if (!is.finite(aug$grad_nu) || aug$grad_nu > .sem_nuisance_grad_tol) {
     return(paste0("the covariances of the fixed and the free variables are not at their sample values at the ",

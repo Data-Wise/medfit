@@ -75,6 +75,12 @@ test_that("QA planted defects inside the engine fail the lavaan comparison", {
   expect_true(suppressWarnings(caught(gap_with(".sem_mlr_trace_h1", f2)), classes = degenerate))
   expect_true(suppressWarnings(caught(gap_with(".sem_mlr_record", f3)), classes = degenerate))
   expect_true(suppressWarnings(caught(gap_with(".sem_mlr_record", f4)), classes = degenerate))
+  # R1: NA counts as caught above (the sandwich-in-place-of-model variant f3 is one: its numerator goes nonpositive), so
+  # keep one planted variant that must give a FINITE wrong number, caught by value alone: the factor divided by df + 1
+  # is 1 / (df + 1) of the right one (a gap of 0.125 on this model)
+  g4 <- gap_with(".sem_mlr_record", f4)
+  expect_true(is.finite(g4))
+  expect_gt(g4, 1e-4)
 })
 
 test_that("QA: a linear inequality row is refused with the constraints class; an inactive single bound is not", {

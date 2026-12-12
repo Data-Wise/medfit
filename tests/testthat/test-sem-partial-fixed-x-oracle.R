@@ -73,19 +73,38 @@ test_that("a product column left free by the subset equals the recast model with
 
 # Finding, not a gate (unchanged by D1: the standard errors are bit-identical to origin/dev): the engine holds the
 # covariances of the fixed and the free exogenous variables as known, so the standard error of a free exogenous
-# variable's own mean is the one conditional on them, about sqrt(1 - R^2) times the marginal sd / sqrt(n) (R^2 of the
-# variable on the fixed ones), i.e. understated for a free variable that is correlated with the fixed ones (5 percent
-# here: 0.0607 against 0.0640). The paths, intercepts and residual variances of the endogenous variables, which the
-# acceptance matrix compares with the recast, are not affected. Variances and means of the free exogenous variables
-# are not comparable one to one with the recast's (there they are conditional on the fixed variables).
-test_that("the SE of a free exogenous mean is conditional on the fixed covariances (a finding)", {
+# variable's own mean is the one conditional on them. Stated precisely (C3, measured against lavaan on nz_data(1)):
+# the engine's SE of the mean of cv equals the SE that the recast model (cv ~ x + w, fixed.x = TRUE) gives for the
+# fitted mean of cv AT THE SAMPLE MEANS of the fixed variables, which is the intercept of the recast fit with the fixed
+# predictors centered (0.06074009 both, to 1e-6, and sqrt(residual variance of the recast fit / n)). It is NOT the SE
+# of the recast model's
+# intercept with the raw predictors (0.06093985: the intercept at x = 0 carries the extra variance of the slopes times
+# the squared sample means), and it is below the marginal sd / sqrt(n) (0.06399) for a free variable correlated with the
+# fixed ones. The paths, intercepts and residual variances of the endogenous variables, which the acceptance matrix
+# compares with the recast, are not affected. Variances and means of the free exogenous variables are not comparable
+# one to one with the recast's (there they are conditional on the fixed variables).
+test_that("the SE of a free exogenous mean equals lavaan's SE of the fitted mean at the fixed sample means (C3)", {
   d <- nz_data(1)
   fit <- fit_sem(nzm_syntax, d, estimator = "ML", fixed_x = c("x", "w"))
   se_engine <- fit@table$se[fit@table$lhs == "cv" & fit@table$op == "~1"]
-  marginal <- stats::sd(d$cv) / sqrt(nrow(d))
-  r2 <- summary(stats::lm(cv ~ x + w, d))$r.squared
-  expect_lt(se_engine, 0.97 * marginal)
-  expect_equal(se_engine, sqrt(1 - r2) * marginal, tolerance = 0.01)
+  centered <- d
+  centered$x <- d$x - mean(d$x)
+  centered$w <- d$w - mean(d$w)
+  syn <- nz_recast_syntax(nzm_syntax, c("x", "w"), c("cv", "c2"))
+  fit_c <- lavaan::sem(syn, centered, fixed.x = TRUE, meanstructure = TRUE)
+  fit_raw <- lavaan::sem(syn, d, fixed.x = TRUE, meanstructure = TRUE)
+  se_of <- function(f) {
+    pe <- lavaan::parameterEstimates(f)
+    pe$se[pe$lhs == "cv" & pe$op == "~1"]
+  }
+  expect_equal(se_engine, se_of(fit_c), tolerance = 1e-6)
+  pe_c <- lavaan::parameterEstimates(fit_c)
+  expect_equal(se_engine, sqrt(pe_c$est[pe_c$lhs == "cv" & pe_c$op == "~~" & pe_c$rhs == "cv"] / nrow(d)),
+               tolerance = 1e-6)
+  # the raw-predictor intercept differs (a planted control: the test above would pass for the wrong estimand if it did
+  # not), and the marginal sd / sqrt(n) is larger
+  expect_gt(abs(se_of(fit_raw) - se_engine) / se_engine, 1e-3)
+  expect_lt(se_engine, 0.97 * stats::sd(d$cv) / sqrt(nrow(d)))
 })
 
 # ---- moved from the hosted file (2026-12-11, the hosted guard is test-sem-mlfamily-partial-fixed-x.R) ----
@@ -263,4 +282,59 @@ test_that("the tied configuration has a real constraint row, and omitting its pr
   fn <- sem_mutate(medfit:::.sem_nuisance_vcov, "aug$cons, ", "NULL, ")
   testthat::local_mocked_bindings(.sem_nuisance_vcov = fn)
   expect_gt(nzm_gaps(cfg, d, "MLM")[["factor"]], 1e-2)
+})
+
+# ---- loop 2 of the review (C2, R2, R3) ----
+
+test_that("a latent model with no nuisance pair runs the plain MLR trace and equals lavaan's own model (C2)", {
+  # A statement on the free exogenous variable (`w ~~ 1*w`, `w ~~ w`, `z ~~ z`) leaves it unpaired, so a partial subset
+  # has no nuisance covariance and the latent check never runs; the plain trace is then the whole of lavaan's model
+  # (the omitted covariances with the fixed variable are a restriction counted in df, in both). Positive df, so the
+  # factor is not NA: engine and lavaan agree to 1e-5 and no warning is raised. With a nuisance pair (pfx_latent) the
+  # same latent shape is reported as NA with a warning (the hosted guard).
+  d <- pfx_data(400, 41)
+  cases <- list("f =~ y1 + y2 + y3\nf ~ x + w\nw ~~ 1*w", "f =~ y1 + y2 + y3\nf ~ x + w + z\nw ~~ w\nz ~~ z")
+  for (m in cases) {
+    fit <- fit_sem(m, d, estimator = "MLR", fixed_x = "x")
+    expect_null(medfit:::.sem_nuisance_pairs(fit@internals$partable, fit@internals$fixed_x), info = m)
+    expect_no_warning(g <- generics::glance(fit))
+    expect_null(fit@diagnostics$mlr$unsupported)
+    expect_gt(g$df, 0)
+    l <- suppressWarnings(lavaan::sem(m, d, estimator = "MLR", fixed.x = TRUE, meanstructure = TRUE))
+    fm <- lavaan::fitMeasures(l, c("df", "chisq.scaled", "chisq.scaling.factor"))
+    expect_equal(g$df, fm[["df"]], info = m)
+    expect_equal(g$scaling_factor, fm[["chisq.scaling.factor"]], tolerance = 1e-5, info = m)
+    expect_equal(g$chisq_scaled, fm[["chisq.scaled"]], tolerance = 1e-5, info = m)
+  }
+})
+
+test_that("a path fixed at 0 in a partial-subset model equals lavaan's recast model, four estimators (R2)", {
+  d <- nz_data(1)
+  syn <- "m ~ x + cv + w + 0*y\ny ~ m + x + c2"
+  for (est in nzp_estimators) {
+    e <- nzp_engine(est, d, c("x", "w"), syntax = syn)
+    r <- nz_recast(syn, d, c("x", "w"), c("cv", "c2"), est)
+    expect_equal(e$df, r$df, info = est)
+    expect_equal(e$factor, r$factor, tolerance = 1e-5, info = est)
+    expect_equal(e$scaled, r$scaled, tolerance = 1e-5, info = est)
+  }
+})
+
+test_that("the stationarity certificate stays at rounding on real shapes; tied and fixed paths do not trip it (R3)", {
+  # No syntactic shape of the recursive observed-variable class moves it (largest 2.5e-9 over the 7 shapes here and the
+  # 12 of the first loop; the mean restrictions of C1 do not move it either: they are refused by their own check), so
+  # the certificate is a safety net that only a mock can trip (the hosted guard). This pins that real shapes keep the
+  # fit inside the case instead of refusing it spuriously.
+  d <- nz_data(1)
+  d$u <- 0.5 * d$cv + 0.2 * d$x + sin(seq_len(nrow(d)))
+  shapes <- c("m ~ b*x + b*cv + w\ny ~ m + c2", "m ~ x + cv + w\ny ~ 0*m + x + c2", "m ~ x + cv + w\ny ~ 2*m + x + c2",
+              "m ~ a*x + cv + w\ny ~ m + b*x + c2\na == b", "m ~ x + cv + w\ny ~ m + x + c2\nm ~~ 0*y",
+              "m ~ x + cv + w + u\ny ~ m + x + c2", "m ~ x + cv + w\ny ~ m + x + c2\nm ~ 0*1")
+  for (syn in shapes) {
+    fit <- fit_sem(syn, d, estimator = "ML", fixed_x = c("x", "w"))
+    smp <- medfit:::.sem_sample(fit@data[, fit@internals$ram$obs], fit@internals$ram)
+    aug <- medfit:::.sem_nuisance_setup(fit, smp)
+    expect_lt(aug$grad_nu, medfit:::.sem_nuisance_grad_tol, label = gsub("\n", "; ", syn))
+    expect_null(medfit:::.sem_nuisance_refusal(fit, aug), label = gsub("\n", "; ", syn))
+  }
 })

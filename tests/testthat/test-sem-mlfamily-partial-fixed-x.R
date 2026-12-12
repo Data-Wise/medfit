@@ -61,7 +61,8 @@ test_that("a latent or nonrecursive partial subset: MLM-family refusal, MLR repo
   expect_equal(fit@theta, ml@theta, tolerance = 1e-12)
   expect_equal(fit@vcov, ml@vcov, tolerance = 1e-12)
   expect_equal(g$chisq, generics::glance(ml)$chisq, tolerance = 1e-12)
-  expect_identical(fit@diagnostics$mlr$unsupported, "fixed_x")
+  # the diagnostic names the reason (the text of the warning), not a bare tag
+  expect_match(fit@diagnostics$mlr$unsupported, "observed-variable recursive", fixed = TRUE)
   # full TRUE keeps the scaled statistic on the same model
   expect_true(is.finite(generics::glance(fit_sem(pfx_latent, pd, estimator = "MLR", fixed_x = TRUE))$scaling_factor))
   # a nonrecursive model (a true feedback loop, so the fit converges): the same NA and warning for MLR, a classed error
@@ -123,4 +124,69 @@ test_that("MLR reports a degenerate factor numerator as NA with the classed warn
     expect_true(all(is.na(c(g$chisq_scaled, g$scaling_factor, g$p_value_scaled))))
     expect_equal(g$chisq, generics::glance(ok)$chisq, tolerance = 1e-12)
   }
+})
+
+test_that("a fixed or constrained mean of a free exogenous variable beside a fixed one is refused (C1)", {
+  # lavaan's recast model (z ~ x, z ~ 0*1) restricts the conditional mean of z, the engine's model the marginal one: on
+  # this data (x has a nonzero mean) MLR gives 0.882 against 0.808 and MLM 0.714 against 0.793, df 1 in both. The
+  # stationarity certificate does not see it (the mean does not enter the nuisance directions), so the refusal is
+  # structural: a `~1` row of a nuisance-paired free variable that is fixed or tied by a constraint.
+  d <- pfx_mean_data()
+  for (m in c(pfx_mean_fixed, pfx_mean_tied, "y ~ x + z\nz ~ 2*1")) {
+    w <- NULL
+    fit <- withCallingHandlers(fit_sem(m, d, estimator = "MLR", fixed_x = "x"), warning = function(cnd) {
+      w <<- cnd
+      rlang::cnd_muffle(cnd)
+    })
+    expect_s3_class(w, "medfit_warning_mlr_fixed_x")
+    expect_match(conditionMessage(w), "mean of z", fixed = TRUE)
+    expect_match(fit@diagnostics$mlr$unsupported, "mean of z", fixed = TRUE)
+    g <- generics::glance(fit)
+    expect_true(all(is.na(c(g$chisq_scaled, g$scaling_factor, g$p_value_scaled))), info = m)
+    expect_true(is.finite(g$chisq))
+    for (est in c("MLM", "MLMV", "MLMVS")) {
+      err <- tryCatch(fit_sem(m, d, estimator = est, fixed_x = "x"), error = identity)
+      expect_s3_class(err, paste0("medfit_error_", tolower(est), "_fixed_x"))
+      expect_match(conditionMessage(err), "mean of z", fixed = TRUE)
+    }
+  }
+  # a free (and unconstrained) mean of z and a labeled mean that no constraint uses run (a fixed zero path from x gives
+  # the model a degree of freedom)
+  for (m in c("y ~ 0*x + z", "y ~ 0*x + z\nz ~ a*1")) {
+    for (est in c("MLR", "MLM")) {
+      expect_no_warning(fit <- fit_sem(m, d, estimator = est, fixed_x = "x"))
+      expect_true(is.finite(generics::glance(fit)$scaling_factor), info = paste(m, est))
+    }
+  }
+  expect_true(is.finite(generics::glance(fit_sem("y ~ 0*x + z", d, estimator = "MLM", fixed_x = TRUE))$scaling_factor))
+})
+
+test_that("MLMV and MLMVS with a partial subset equal pinned lavaan recast values (R4; lavaan 0.7.3)", {
+  # the recast model values were computed with lavaan on nz_data(1); the engine is compared with the constants, so the
+  # hosted guard needs no lavaan (the local oracle file compares with a live lavaan fit on 20 seeds)
+  d <- nz_data(1)
+  v <- nzp_engine("MLMV", d, c("x", "w"))
+  expect_equal(c(v$df, v$scaled, v$shift), c(3, 0.1811284665, 0.0486402858), tolerance = 1e-6)
+  s <- nzp_engine("MLMVS", d, c("x", "w"))
+  expect_equal(c(s$df, s$scaled, s$df_scaled), c(3, 0.1303400931, 2.9035080542), tolerance = 1e-6)
+})
+
+test_that("a path fixed at 0 is not an edge of the pre-fit recursion check; a fixed nonzero path is (R2)", {
+  d <- nz_data(1)
+  zero <- "m ~ x + cv + w + 0*y\ny ~ m + x + c2"
+  for (est in c("MLM", "MLMV", "MLMVS")) {
+    expect_no_error(e <- nzp_engine(est, d, c("x", "w"), syntax = zero))
+    expect_equal(e$df, 3)
+    expect_true(is.finite(e$factor), info = est)
+  }
+  # the pre-fit check and the post-fit RAM check agree: a fixed nonzero path closes the cycle and refuses before any fit
+  cyc <- "m ~ x + cv + w + 0.3*y\ny ~ m + x + c2"
+  for (est in c("MLM", "MLMV", "MLMVS")) {
+    expect_error(fit_sem(cyc, d, estimator = est, fixed_x = c("x", "w")),
+                 class = paste0("medfit_error_", tolower(est), "_fixed_x"))
+  }
+  # MLR: the zero path leaves the scaled factor equal to lavaan's recast (0.8947005; every estimator against a live
+  # lavaan fit: the local oracle file)
+  expect_no_warning(r <- nzp_engine("MLR", d, c("x", "w"), syntax = zero))
+  expect_equal(r$factor, 0.8947005, tolerance = 1e-6)
 })
