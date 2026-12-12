@@ -260,7 +260,7 @@ test_that("planted defects inside the engine fail the lavaan oracle", {
                    "pinned <- if (se_type == \"mlm\") FALSE else (!all(act$free) || any(act$active_row))",
                    "eqrow"), 1e-4)
   # (2) the model-based covariance term of U (the (D'WD)^-1 term) dropped: the factor is tr(W Gamma) / df
-  expect_gt(mocked(".sem_mlm_record", "trace_ug <- sum(pt$w * pt$gamma) - sum(model_fit@vcov * .sem_mlm_meat_of(pt))",
+  expect_gt(mocked(".sem_mlm_record", "trace_ug <- sum(pt$w * pt$gamma) - sum(v_model * .sem_mlm_meat_of(pt))",
                    "trace_ug <- sum(pt$w * pt$gamma)", "chain"), 1e-3)
   # (3) the scaled p-value computed from the unscaled statistic
   p_old <- "mlm$p_value_scaled <- stats::pchisq(mlm$chisq_scaled, df = df, lower.tail = FALSE)"
@@ -345,7 +345,8 @@ test_that("anova() on MLM fits is the unscaled ML chi-square difference, as for 
   expect_equal(unname(as.matrix(as.data.frame(a_mlm))), unname(as.matrix(as.data.frame(a_ml))), tolerance = 1e-12)
 })
 
-# ---- F2 re-pass: MLM refuses exactly a non-empty proper subset of the exogenous variables as the fixed set ----
+# ---- F2 re-pass, D1: MLM refuses a non-empty proper subset of the exogenous variables as the fixed set only for a
+# latent variable or a nonrecursive path; an observed-variable recursive model runs (nuisance covariances) ----
 qa_mlm_fixed_matrix <- function() {
   set.seed(99)
   n <- 200
@@ -360,6 +361,12 @@ qa_mlm_fixed_matrix <- function() {
     out <- tryCatch(suppressMessages(suppressWarnings(fit_sem(model, d, estimator = "MLM", ...))), error = identity)
     if (inherits(out, "error")) class(out)[1L] else "ok"
   }
+  # latent and nonrecursive shapes need their own data (indicators, a feedback loop)
+  pd <- pfx_data()
+  fit_p <- function(model, ...) {
+    out <- tryCatch(suppressMessages(suppressWarnings(fit_sem(model, pd, estimator = "MLM", ...))), error = identity)
+    if (inherits(out, "error")) class(out)[1L] else "ok"
+  }
   c(true = fit(base, fixed_x = TRUE), free = fit(base, fixed_x = FALSE),
     full_reordered = fit(base, fixed_x = c("z", "x")),
     unset = fit(base), subset_x = fit(base, fixed_x = "x"), subset_z = fit(base, fixed_x = "z"),
@@ -367,7 +374,12 @@ qa_mlm_fixed_matrix <- function() {
     three_proper = fit(three, fixed_x = c("x", "z")), three_full = fit(three, fixed_x = c("w", "z", "x")),
     one_exog_full = fit("m ~ x\ny ~ m", fixed_x = "x"), one_exog_unset = fit("m ~ x\ny ~ m"),
     product_syntax_true = fit("m ~ x + z + x:z\ny ~ m", fixed_x = TRUE),
-    product_syntax_subset = fit("m ~ x + z + x:z\ny ~ m", fixed_x = "x"))
+    product_syntax_subset = fit("m ~ x + z + x:z\ny ~ m", fixed_x = "x"),
+    latent_true = fit_p(pfx_latent, fixed_x = TRUE), latent_free = fit_p(pfx_latent, fixed_x = FALSE),
+    latent_full = fit_p(pfx_latent, fixed_x = c("z", "x", "w")), latent_subset = fit_p(pfx_latent, fixed_x = "x"),
+    latent_subset_two = fit_p(pfx_latent, fixed_x = c("x", "w")),
+    latent_unset_with_statement = fit_p(paste0(pfx_latent, "\nx ~~ z")),
+    nonrec_subset = fit_p(pfx_nonrec, fixed_x = "w"))
 }
 
 mlm_demo_fx <- function() {
@@ -379,16 +391,14 @@ mlm_demo_fx <- function() {
   data.frame(x = x, z = z, m = m, y = 0.4 * m + 0.1 * x + stats::rexp(n) - 1)
 }
 
-test_that("MLM refuses exactly a proper non-empty fixed subset (medfit_error_mlm_fixed_x), never a valid case", {
+test_that("MLM refuses a proper fixed subset only for a latent or nonrecursive model (medfit_error_mlm_fixed_x)", {
   got <- qa_mlm_fixed_matrix()
-  refused <- c("subset_x", "subset_z", "unset_with_statement", "unset_mean_row", "three_proper",
-               "product_syntax_subset")
+  refused <- c("latent_subset", "latent_subset_two", "latent_unset_with_statement", "nonrec_subset")
   expect_identical(unname(got[refused]), rep("medfit_error_mlm_fixed_x", length(refused)))
   expect_true(all(got[setdiff(names(got), refused)] == "ok"))
-  err <- tryCatch(suppressMessages(fit_sem("m ~ x + z\ny ~ m + x", mlm_demo_fx(), estimator = "MLM", fixed_x = "x")),
-                  error = identity)
+  err <- tryCatch(suppressMessages(fit_sem(pfx_latent, pfx_data(), estimator = "MLM", fixed_x = "x")), error = identity)
   expect_s3_class(err, "medfit_error_mlm")
-  # ML, MLR and MLF still accept the subset, with unchanged estimates (the refusal is MLM's)
+  # ML, MLR and MLF accept the subset, with unchanged estimates
   d <- mlm_demo_fx()
   for (est in c("ML", "MLR", "MLF")) {
     expect_no_error(fit_sem("m ~ x + z\ny ~ m + x", d, estimator = est, fixed_x = "x"))
@@ -410,12 +420,17 @@ test_that("planted defects on the fixed-set check change the refusal matrix", {
     out
   }
   # condition inverted: refuses the valid cases, accepts the subsets
-  inverted <- mutate("if (length(fixed_set) && length(free)) {", "if (!(length(fixed_set) && length(free))) {")
+  inverted <- mutate("if (length(fixed_set) && length(free) && !recursive_observed) {",
+                     "if (!(length(fixed_set) && length(free) && !recursive_observed)) {")
   expect_false(identical(inverted, baseline))
   # counting only the exogenous variables that are fixed (nothing is ever free): never refuses
   expect_false(identical(mutate("free <- setdiff(.sem_roles(tab)$ov_x, fixed_set)", "free <- character()"), baseline))
   # the empty fixed set (fixed_x = FALSE) counted as a subset: refuses fixed_x = FALSE
   expect_false(identical(mutate("length(fixed_set) && length(free)", "length(free)"), baseline))
+  # the structural condition dropped (a latent or nonrecursive subset counted as recursive): never refuses
+  expect_false(identical(mutate("&& !recursive_observed", ""), baseline))
+  # the structural condition inverted (a recursive model counted as latent): refuses the recursive subsets
+  expect_false(identical(mutate("&& !recursive_observed", "&& recursive_observed"), baseline))
   # the fixed set ignored (every exogenous variable counted as free): refuses fixed_x = TRUE
   expect_false(identical(mutate("free <- setdiff(.sem_roles(tab)$ov_x, fixed_set)", "free <- .sem_roles(tab)$ov_x"),
                          baseline))

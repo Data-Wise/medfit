@@ -305,18 +305,29 @@ its estimator (\code{medfit_error_mlr}, \code{medfit_error_mlf}, \code{medfit_er
    \verb{medfit_error_<est>_twolevel} \tab \code{cluster} or \verb{level:} blocks \cr
    \verb{medfit_error_<est>_constraints} \tab an inequality or nonlinear constraint \cr
    \verb{medfit_error_<est>_bounds} \tab an estimate on a bound \cr
-   \code{medfit_error_mlm_fixed_x}, \code{medfit_error_mlmv_fixed_x} \tab a \code{fixed_x} subset that leaves a variable free \cr
+   \code{medfit_error_mlm_fixed_x}, \code{medfit_error_mlmv_fixed_x} \tab a partial \code{fixed_x} subset in the shapes named below \cr
    \code{medfit_error_mlmvs_fixed_x} \tab the same, for \code{"MLMVS"} \cr
    \code{medfit_error_mlm_product}, \code{medfit_error_mlmv_product} \tab a \code{:} product with an endogenous factor (use \code{"MLR"}) \cr
    \code{medfit_error_mlmvs_product} \tab the same, for \code{"MLMVS"} \cr
 }
 
 
-\code{"MLF"} fits a \code{:} product with a warning that recommends \code{"MLR"}. When the model writes \code{x ~ 1} or \code{x ~~ z} on some,
-but not all, of the exogenous variables, the unset \code{fixed_x} leaves those free and fixes the rest, and \code{"MLM"},
-\code{"MLMV"} and \code{"MLMVS"} refuse (a statement on the only exogenous variable, or on every one, leaves none fixed and
-runs); \code{fixed_x = TRUE} and a vector naming every exogenous variable fail on the statement, so use \code{fixed_x = FALSE},
-\code{"ML"} or \code{"MLR"}.
+\code{"MLF"} fits a \code{:} product with a warning that recommends \code{"MLR"}. A \code{fixed_x} subset that fixes only some of the
+exogenous variables runs for \code{"MLR"}, \code{"MLM"}, \code{"MLMV"} and \code{"MLMVS"} in an observed-variable recursive model: the
+covariances between a fixed and a free exogenous variable are estimated nuisance parameters of the scaled statistic
+(see \code{\link[=fit_sem]{fit_sem()}}, argument \code{estimator}, for the statement of the result, its calibration and the standard errors of
+the free exogenous variables).
+
+\code{"MLM"}, \code{"MLMV"} and \code{"MLMVS"} refuse the subset with a latent variable or a nonrecursive path before any fit (a
+path fixed at 0 does not count), and, after the fit, with a fixed or tied mean of a free exogenous variable that is
+paired with a fixed one (\code{z ~ 0*1}, a constant, or a label used by a constraint). The second is a scope limit, not a
+wrong number. \code{"MLR"} reports \code{chisq_scaled}, \code{scaling_factor} and \code{p_value_scaled} as \code{NA} with the classed warning
+\code{medfit_warning_mlr_fixed_x} (parent \code{medfit_warning_mlr}) in those shapes when the fit has a fixed-free covariance.
+
+When the model writes \code{x ~ 1} or \code{x ~~ z} on some, but not all, of the exogenous variables, the unset \code{fixed_x}
+leaves those free and fixes the rest (a partial subset; a statement on the only exogenous variable, or on every one,
+leaves none fixed and runs); \code{fixed_x = TRUE} and a vector naming every exogenous variable fail on the statement, so
+use \code{fixed_x = FALSE}, \code{"ML"} or \code{"MLR"} there when the model is latent or nonrecursive.
 
 The scaled statistic of \code{"MLM"}, \code{"MLMV"} and \code{"MLMVS"} is \code{NA} (one \code{medfit_warning_mlfamily_degenerate} warning
 that names the failed check) when the fourth-moment variance behind the restricted moments is numerically zero, as

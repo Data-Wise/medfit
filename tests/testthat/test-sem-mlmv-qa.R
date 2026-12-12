@@ -283,7 +283,7 @@ test_that("MLMV refusals are classed in their own family and the family does not
   reqs <- list(
     information = list(base, information = "expected"), se_type = list(base, se_type = "sandwich"),
     weights = list(base, weights = d$w), constraints = list("m1 ~ a*x\ny ~ b*m1\nab := a*b\nab == 0.1"),
-    bounds = list("m1 ~ x\ny ~ m1 + x\nm1 ~~ lower(5)*m1"), fixed_x = list(base, fixed_x = "x"),
+    bounds = list("m1 ~ x\ny ~ m1 + x\nm1 ~~ lower(5)*m1"), fixed_x = list(pfx_latent, fixed_x = "x"),
     product = list("m1 ~ x\ny ~ m1 + x + x:m1")
   )
   for (nm in names(reqs)) {
@@ -374,17 +374,17 @@ test_that("planted defects inside the engine fail the lavaan oracle", {
   # (6) the factor reported as a, not 1 / a
   expect_gt(mocked(rec, "mlmv$scaling_factor <- 1/scale", "mlmv$scaling_factor <- scale"), 1e-3)
   # (7) the (D'WD)^-1 term of U Gamma left out
-  expect_gt(mocked(rec, "ug <- pt$w %*% pt$gamma - wd %*% ((pt$n * model_fit@vcov) %*% crossprod(wd, pt$gamma))",
+  expect_gt(mocked(rec, "ug <- pt$w %*% pt$gamma - wd %*% ((pt$n * v_model) %*% crossprod(wd, pt$gamma))",
                    "ug <- pt$w %*% pt$gamma", na_caught = TRUE), 1e-3)
   # (8) the robust covariance used where the model-based one belongs in U
-  expect_gt(mocked(rec, "(pt$n * model_fit@vcov)", "(pt$n * fit@vcov)", na_caught = TRUE), 1e-3)
-  # (9) the partial fixed_x refusal not applied to MLMV: the subset fits instead of being refused
-  d <- qa_mlmv_chain_data(150, 9)
-  subset_fit <- function() fit_sem("m1 ~ x + z\nm2 ~ m1 + x\ny ~ m2", d, estimator = "MLMV", fixed_x = "x")
-  expect_s3_class(tryCatch(subset_fit(), error = identity), "medfit_error_mlmv_fixed_x")
+  expect_gt(mocked(rec, "(pt$n * v_model)", "(pt$n * fit@vcov)", na_caught = TRUE), 1e-3)
+  # (9) the partial fixed_x refusal not applied to MLMV: a latent subset is refused before any fit by the original check
+  # and passes the pre-fit check once the MLMV key is dropped from it (the post-fit check still refuses the fit)
+  tab <- pfx_tab()
+  expect_error(medfit:::.sem_mlm_check_fixed_x(tab, c("x", "w"), "mlmv"), class = "medfit_error_mlmv_fixed_x")
   fn <- sem_mutate(medfit:::.sem_mlm_check_fixed_x, "if (!se_type %in% c(\"mlm\", \"mlmv\", \"mlmvs\")) {",
                    "if (!identical(se_type, \"mlm\")) {")
-  testthat::local_mocked_bindings(.sem_mlm_check_fixed_x = fn)
-  # the wrong scaling this lets through may be flagged degenerate (a classed warning); the fit still returns
-  expect_s3_class(suppressWarnings(subset_fit(), classes = "medfit_warning_mlfamily_degenerate"), "medfit::SEMFit")
+  expect_no_error(fn(tab, c("x", "w"), "mlmv"))
+  # and the fit itself is refused by the record's check, with the same class
+  expect_error(fit_sem(pfx_latent, pfx_data(), estimator = "MLMV", fixed_x = "x"), class = "medfit_error_mlmv_fixed_x")
 })

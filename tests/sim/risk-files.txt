@@ -12,3 +12,4 @@ R/sem-se.R
 R/sem-sandwich.R
 R/sem-sandwich-twolevel.R
 R/sem-mlr.R
+R/sem-fixedx-nuisance.R
