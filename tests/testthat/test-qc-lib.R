@@ -731,6 +731,36 @@ test_that("QC-J: the drift gate's own failure opens one generic issue, deduplica
   expect_identical(go(character(), alerts = FALSE)$status, 0L)
 })
 
+test_that("QC-L: the generic drift issue matches the gate lavaan-drift only, not one whose id starts with it", {
+  skip_on_os("windows")
+  skip_if_not(nzchar(Sys.which("bash")))
+  w <- drift_step("drift-issue")
+  run <- step_run(w, "Open a gate issue when the drift gate itself failed (deduplicated)")
+  d <- withr::local_tempdir()
+  dir.create(file.path(d, "bin"))
+  writeLines(c("#!/bin/bash", "echo \"$*\" >> \"$STUB_LOG\"",
+               "if [ \"$2\" = list ]; then exit 0; else echo \"GH-CREATE: $*\"; fi"), file.path(d, "bin", "gh"))
+  Sys.chmod(file.path(d, "bin", "gh"), "755")
+  writeLines(run, file.path(d, "step.sh"))
+  go <- function(lines) {
+    unlink(file.path(d, "gh.log"))
+    writeLines(lines, file.path(d, "alerts.txt"))
+    out <- withr::with_envvar(
+      c(PATH = paste(file.path(d, "bin"), Sys.getenv("PATH"), sep = ":"), STUB_LOG = file.path(d, "gh.log"),
+        GITHUB_SERVER_URL = "https://github.com", GITHUB_REPOSITORY = "Data-Wise/medfit", GITHUB_RUN_ID = "7"),
+      withr::with_dir(d, suppressWarnings(system2("bash", c("-e", "step.sh"), stdout = TRUE, stderr = TRUE)))
+    )
+    any(grepl("GH-CREATE", out, fixed = TRUE))
+  }
+  # both spellings of the gate's own failure open the issue
+  expect_true(go("gate: lavaan-drift"))
+  expect_true(go("gate: lavaan-drift (did not run)"))
+  # another gate whose id merely starts with `lavaan-drift` is publish's business (its filter is an exact match)
+  expect_false(go("gate: lavaan-drift-x"))
+  expect_false(go("gate: lavaan-driftx (did not run)"))
+  expect_false(go("gate: parity"))
+})
+
 # ---- review round on the workflow split (QC-K): stub `gh`, permissions, concurrency, exact graph ----
 
 # a stub `gh` in `d/bin`: logs argv; `issue list` prints STUB_TITLES (or fails when STUB_FAIL is set); `create` echoes
