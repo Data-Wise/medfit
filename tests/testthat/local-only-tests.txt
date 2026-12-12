@@ -65,3 +65,5 @@ test-sem-settings-lavaan-probe.R             # local
 test-sem-settings-qa.R                        # local
 test-sem-settings-open-defects-qa.R           # local
 test-sem-settings-information.R           # local
+test-lavaan-drift.R                           # 1 s (the gate's comparison logic and recorded expectations, on tables)
+test-lavaan-drift-live.R                      # 7 s (the gate's live probes, wrong_fitter, record refusal)

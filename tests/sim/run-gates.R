@@ -41,6 +41,7 @@ max_age <- as.numeric(opt("--max-age", "14"))
 only <- if (!is.null(opt("--only"))) strsplit(opt("--only"), ",", fixed = TRUE)[[1]] else NULL
 source("tests/sim/product-gate-common.R") # pass rules of the product-term and four-way gates (one implementation)
 source("tests/sim/semopy-oracle-lib.R") # the semopy gate's verdict and the monthly-only gate list (ADR D-13)
+source("tests/sim/lavaan-drift-lib.R") # the lavaan-drift gate's verdict (monthly-only, like semopy)
 spec_all <- utils::read.csv("tests/sim/gates.csv", stringsAsFactors = FALSE, na.strings = c("NA", ""))
 spec <- spec_all
 if (!is.null(only)) spec <- spec[spec$gate %in% only, , drop = FALSE]
@@ -166,7 +167,8 @@ verdict_gate <- function(gate, d, s) {
     "twolevel-equal-size" = c("pattern", "J", "reps", "fails", "reject", "ledger", "other", "oracle_gap"),
     restoration = c("check", "kind", "value", "limit", "pass", "detail"),
     "native-defaults" = c("cell", "combo", "quantity", "native", "oracle", "diff", "tol", "status", "reason"),
-    semopy = c("param", "status", "est_gap", "se_rel", "sl_est_gap", "sl_se_rel", "reason")
+    semopy = c("param", "status", "est_gap", "se_rel", "sl_est_gap", "sl_se_rel", "reason"),
+    "lavaan-drift" = c("cell", "check", "value", "limit", "pass", "expected", "observed")
   )
   if (is.null(needs[[gate]])) {
     return(chk("known gate", FALSE, paste("no verdict function for gate", gate)))
@@ -474,6 +476,9 @@ verdict_gate <- function(gate, d, s) {
     # ADR D-13: semopy counts only where it agrees with lavaan; each status is re-derived from the recorded gaps, and
     # a pass floor keeps an all-disputed run from passing. Every row n/a (no uv) is a skip, except in qc-monthly.
     semopy = so_gate_checks(d, s), # nolint: object_usage_linter.
+    # monthly lavaan-drift watch: each pass is re-derived from value and limit, the limits are frozen in the lib (not
+    # the results file or the expectations file), and the checks must be exactly the recorded items
+    "lavaan-drift" = ld_gate_checks(d, s), # nolint: object_usage_linter.
     fiml = {
       checks <- c("estimates", "covariance", "likelihood", "retained", "provenance", "guard")
       cells <- c("271-free", "271-zero", "613-free", "613-zero")
@@ -865,6 +870,7 @@ mutate <- function(gate, kind, d) {
     if (gate == "twolevel-parity") d$value[1L] <- 2 # the estimates limit is 1
     if (gate == "twolevel-sandwich") d$value[1L] <- 1 # the se limit is 1e-3
     if (gate %in% c("mlr", "mlfamily", "mlr-partial")) d$value[1L] <- 1 # the first limit is 1e-5
+    if (gate == "lavaan-drift") d$value[1L] <- 1 # the version item's limit is 0; the pass column still says TRUE
     if (gate == "twolevel-mbco-size") d$reject[1L] <- 0.2 # the pass column still says TRUE
     if (gate == "twolevel-equal-size") d$reject[1L] <- 0.2
     if (gate == "restoration") {
@@ -905,7 +911,7 @@ mutate <- function(gate, kind, d) {
     if (gate == "native-defaults") d$status[1] <- "fail"
     if (gate == "semopy") d$status[1] <- "error"
     if (gate %in% c("restoration", "fiml", "fiml-ext", "twolevel-parity", "twolevel-sandwich", "mlr", "mlfamily",
-                    "mlr-partial")) {
+                    "mlr-partial", "lavaan-drift")) {
       d$pass[1] <- FALSE
     }
     if (gate == "twolevel-mbco-size") d$ledger[1] <- 1 # an aborted test
@@ -965,7 +971,7 @@ mutate <- function(gate, kind, d) {
       names(product_gate_rules), "s7-lifecycle", "nonlinear-profile", "nonlinear-parity", "fixed-x",
       "mean-constrained", "factor", "bootstrap-coverage", "oracle-sweep", "compare-lr", "restoration",
       "native-defaults", "semopy", "fiml", "fiml-ext", "twolevel-parity", "twolevel-sandwich", "twolevel-mbco-size",
-      "twolevel-equal-size", "mlr", "mlfamily", "mlr-partial"
+      "twolevel-equal-size", "mlr", "mlfamily", "mlr-partial", "lavaan-drift"
     )
     # nolint end
     d <- if (new_gate) d[-nrow(d), , drop = FALSE] else d[-(1:7), , drop = FALSE]
@@ -1181,7 +1187,8 @@ scripts <- c(
   "twolevel-equal-size" = "tests/sim/sem-twolevel-equal-size.R",
   restoration = "tests/sim/sem-restoration-gate.R",
   "native-defaults" = "tests/sim/native-defaults-oracle.R",
-  semopy = "tests/sim/semopy-oracle-gate.R"
+  semopy = "tests/sim/semopy-oracle-gate.R",
+  "lavaan-drift" = "tests/sim/lavaan-drift-gate.R"
 )
 
 # ---- main ----

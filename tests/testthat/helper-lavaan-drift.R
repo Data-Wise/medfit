@@ -1,5 +1,6 @@
 # Probe functions shared by the lavaan comparison tests (test-lavaan-comparison.R, test-sem-settings-lavaan-probe.R)
-# and the monthly lavaan-drift gate (tests/sim/lavaan-drift-gate.R), which sources this file after helper-sem-settings.R.
+# and the monthly lavaan-drift gate (tests/sim/lavaan-drift-gate.R), which sources this file after
+# helper-sem-settings.R.
 # Moved out of the two test files unchanged (same names, seeds and results) so that the gate runs the same probes as the
 # tests. Definitions only: nothing here runs at load time and nothing skips, so the gate works with CI=true.
 #   lc_*  the estimators row of the lavaan comparison article: what medfit reports against lavaan for each estimator
