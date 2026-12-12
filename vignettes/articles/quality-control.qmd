@@ -173,10 +173,14 @@ statistics and standard errors on a fixed-seed fixture (statistics within 1e-4 a
 errors within 5e-5, relative; the recording was made on macOS and is compared on the
 Linux runner). It also re-runs medfit against lavaan live: the Estimators status, the six
 ML-family estimators, the registry against lavaan, and the registry's information verdict
-against lavaan's own. When an item moves, the monthly run opens one issue that names each
-item and the lavaan version. If lavaan's new behavior is intended, rerun
-`Rscript tests/sim/lavaan-drift-gate.R --record` and review the diff of the expectations
-file; a new lavaan version is itself an item.
+against lavaan's own. An error raised by a lavaan call counts as drift: the affected items read
+`ERROR: <message>` and fail, so a lavaan release that breaks a probe cannot abort the run silently.
+When an item moves, the monthly run opens one issue that names each item and the lavaan
+version, and it opens no second issue for the same version and the same set of items
+(the key comes from the item names, not their values). If lavaan's new behavior is intended,
+rerun `Rscript tests/sim/lavaan-drift-gate.R --record` and review the diff of the expectations
+file. A new lavaan version is itself an item, and it also triggers the environment-change
+issue described below, so a release can open two issues.
 
 The `qc-monthly` workflow runs the gates on `dev` on the first of each month, appends one row
 to a history on the `qc-results` branch (the environment fingerprint, one
