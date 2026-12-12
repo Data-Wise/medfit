@@ -11,7 +11,8 @@
 # Scheduled workflows run the file on the DEFAULT branch (`main`), so this runs on a schedule only once a release
 # carries it to main; the checkout therefore names its ref explicitly (`dev` unless a manual run says otherwise).
 # GitHub disables scheduled workflows after 60 days without repository activity.
-# A pull request labeled `run-qc` runs the gates on its head and publishes nothing (pulling a run forward, review R-6).
+# A pull request labeled `run-qc` runs the gates on its head and uploads artifacts but opens no issue and pushes no
+# history (pulling a run forward, review R-6).
 # Manual inputs: `ref` (what to run), `plant_alert` (adds a planted gate alert so the issue path is exercised on
 # purpose; close the issue it opens). Not yet run end to end on GitHub: the first manual dispatch is the exercise.
 on:
@@ -140,6 +141,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           mkdir "$RUNNER_TEMP/qc" && cp qc-history.csv "$RUNNER_TEMP/qc/"
+          # an untracked qc-history.csv blocks the checkout of the qc-results branch once it tracks that file
+          rm -f qc-history.csv
           if git ls-remote --exit-code --heads origin qc-results >/dev/null 2>&1; then
             git fetch --depth 1 origin qc-results && git checkout -B qc-results FETCH_HEAD
           else
@@ -172,21 +175,30 @@ jobs:
             fi
           fi
       - name: Open one issue per drift (deduplicated)
+        if: ${{ !cancelled() }}
         run: |
           run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          if [ ! -f alerts.txt ]; then echo "no alerts.txt: the alerts step did not run"; exit 0; fi
           drift=$(grep '^drift: ' alerts.txt | sed 's/^drift: //' || true)
           # shellcheck disable=SC2016
           if [ -n "$drift" ]; then
-            ver=$(Rscript -e 'h <- read.csv("qc-history.csv", colClasses = "character", check.names = FALSE); cat(h$lavaan[nrow(h)])')
+            hist=qc-history.csv
+            if [ ! -f "$hist" ]; then hist="$RUNNER_TEMP/qc/qc-history.csv"; fi
+            ver=$(Rscript -e 'h <- read.csv(commandArgs(TRUE)[1], colClasses = "character", check.names = FALSE); cat(h$lavaan[nrow(h)])' "$hist")
             k=$(printf '%s\n' "$drift" | wc -l | tr -d ' ')
-            key=$(printf '%s' "$drift" | cksum | cut -d' ' -f1)
+            # the key is the lavaan version and the sorted item names, never the values: the same items moving again
+            # (other digits) are the same drift
+            names=$(printf '%s\n' "$drift" | sed 's/: recorded .*$//' | LC_ALL=C sort -u)
+            key=$(printf '%s\n%s\n' "$ver" "$names" | cksum | cut -d' ' -f1)
             title="lavaan drift (lavaan $ver): $k item(s) changed"
-            seen=$(gh issue list --state all --search "lavaan drift (lavaan $ver) in:title" --json body -q '.[].body' | grep -c "Drift key: $key" || true)
+            # a failed lookup fails the step (no `|| true`): it must not read as "no issue yet"
+            bodies=$(gh issue list --limit 200 --state all --search "lavaan drift (lavaan $ver) in:title" --json body -q '.[].body')
+            seen=$(printf '%s\n' "$bodies" | tr -d '\r' | grep -cxF "Drift key: $key" || true)
             if [ "$seen" -gt 0 ]; then
               echo "an issue for this lavaan drift already exists"
             else
               items=$(printf '%s\n' "$drift" | sed 's/^/- /')
-              body=$(printf 'The monthly QC run (%s) found %s item(s) where lavaan %s differs from the recorded expectations:\n\n%s\n\nRecorded in tests/sim/lavaan-drift-expected.csv. If lavaan'"'"'s new behavior is intended, rerun `Rscript tests/sim/lavaan-drift-gate.R --record` and review the diff; otherwise medfit or its parity table needs a fix. A lavaan version change is itself an item. Drift key: %s. Opened by the qc-monthly workflow.' "$run_url" "$k" "$ver" "$items" "$key")
+              body=$(printf 'The monthly QC run (%s) found %s item(s) where lavaan %s differs from the recorded expectations:\n\n%s\n\nRecorded in tests/sim/lavaan-drift-expected.csv. If lavaan'"'"'s new behavior is intended, rerun `Rscript tests/sim/lavaan-drift-gate.R --record` and review the diff; otherwise medfit or its parity table needs a fix. A lavaan version change is itself an item.\n\nDrift key: %s\n\nOpened by the qc-monthly workflow.' "$run_url" "$k" "$ver" "$items" "$key")
               gh issue create --title "$title" --body "$body"
             fi
           fi

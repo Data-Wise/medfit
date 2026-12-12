@@ -9,8 +9,14 @@ dirs <- setdiff(args, c("--history", opt("--history"), "--out", opt("--out"), "-
 file_arg <- grep("^--file=", commandArgs(FALSE), value = TRUE)
 here <- if (length(file_arg)) dirname(sub("^--file=", "", file_arg[1L])) else "tests/sim"
 source(file.path(here, "qc-lib.R"))
-rows <- lapply(unlist(lapply(dirs, list.files, pattern = "^qc-metrics-.*\\.csv$", full.names = TRUE)),
-               utils::read.csv, stringsAsFactors = FALSE, check.names = FALSE)
+# fail closed: every shard directory given must contribute a metrics row, or a missing artifact reads as a clean run
+files <- lapply(dirs, list.files, pattern = "^qc-metrics-.*\\.csv$", full.names = TRUE)
+empty <- dirs[lengths(files) == 0L]
+if (length(empty)) {
+  stop("no qc-metrics-*.csv in the shard director", if (length(empty) > 1L) "ies" else "y", ": ",
+       paste(empty, collapse = ", "), call. = FALSE)
+}
+rows <- lapply(unlist(files), utils::read.csv, stringsAsFactors = FALSE, check.names = FALSE)
 stopifnot(length(rows) > 0L)
 new <- qc_merge(rows)
 hist <- if (!is.na(opt("--history")) && file.exists(opt("--history"))) {
@@ -23,6 +29,6 @@ utils::write.csv(qc_append(hist, new), opt("--out"), row.names = FALSE, na = "")
 lines <- c(if (length(al$gate_failures)) paste0("gate: ", al$gate_failures),
            if (length(al$env_changes)) paste0("env: ", al$env_changes),
            if (length(al$drift)) paste0("drift: ", al$drift))
-writeLines(as.character(lines), opt("--alerts"))
+writeLines(qc_clean(lines), opt("--alerts")) # one line per alert, whatever the values held
 cat(sprintf("qc-collect: %d shard row(s), %d gate failure(s), %d environment change(s), %d lavaan drift item(s)\n",
             length(rows), length(al$gate_failures), length(al$env_changes), length(al$drift)))

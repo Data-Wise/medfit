@@ -161,8 +161,11 @@ test_that("the quality-control article is in the articles index and menu and sou
 drift_lines <- c("lavaan_version: recorded 0.7.4 -> now 0.7.5", "num:MLR:chisq.scaled: recorded 3.2165 -> now 3.2301")
 drift_fixture <- function(...) {
   qc_fixture(`gate_lavaan-drift` = "FAIL", lavaan_drift = paste(drift_lines, collapse = " ; "),
-             lavaan_drift_checks = 95L, ...)
+             lavaan_drift_checks = 95L, lavaan_drift_complete = TRUE, ...)
 }
+# the items the fixture results files are expected to hold (the real list is tests/sim/lavaan-drift-expected.csv)
+drift_expected <- c("lavaan_version", "estimators_status", "num:MLR:chisq.scaled", "se:MLR")
+drift_metrics <- function(d, gates = "lavaan-drift") env$qc_metrics(d, gates = gates, expected_items = drift_expected)
 # a lavaan-drift results file as the gate writes it: one row per item; `moved` rows get value 1 and pass FALSE
 drift_results <- function(dir, moved = character(), date = "2026-12-12") {
   items <- c("lavaan_version", "estimators_status", "num:MLR:chisq.scaled", "se:MLR")
@@ -218,26 +221,29 @@ test_that("a lavaan version change and a drift are independent alerts", {
 
 test_that("qc_metrics reads the drift items from the newest lavaan-drift results file, NA when there is none", {
   d <- withr::local_tempdir()
-  expect_true(is.na(env$qc_metrics(d)$lavaan_drift))
-  expect_true(is.na(env$qc_metrics(d)$lavaan_drift_checks))
+  expect_true(is.na(drift_metrics(d)$lavaan_drift))
+  expect_true(is.na(drift_metrics(d)$lavaan_drift_checks))
   drift_results(d)
-  m <- env$qc_metrics(d)
+  # a shard whose gates summary does not list lavaan-drift never reads the file (it could be the committed baseline)
+  expect_true(is.na(drift_metrics(d, gates = c("parity", "restoration"))$lavaan_drift))
+  expect_true(is.na(drift_metrics(d, gates = character())$lavaan_drift_complete))
+  m <- drift_metrics(d)
   expect_identical(m$lavaan_drift, "")
   expect_identical(m$lavaan_drift_checks, 4L)
   # a newer file wins over an older clean one; every item above its limit, and only those, is a line
   drift_results(d, moved = c("lavaan_version", "se:MLR"), date = "2026-12-13")
-  m2 <- env$qc_metrics(d)
+  m2 <- drift_metrics(d)
   expect_identical(m2$lavaan_drift,
                    "lavaan_version: recorded 0.7.4 -> now 0.7.5 ; se:MLR: recorded b=2 -> now b=3")
   # an edited pass column or a limit-widened row is judged by value and limit as well as by pass
   x <- utils::read.csv(file.path(d, "lavaan-drift-gate-2026-12-13.csv"), colClasses = "character")
   x$pass <- "TRUE"
   utils::write.csv(x, file.path(d, "lavaan-drift-gate-2026-12-14.csv"), row.names = FALSE)
-  expect_match(env$qc_metrics(d)$lavaan_drift, "^lavaan_version: recorded")
+  expect_match(drift_metrics(d)$lavaan_drift, "^lavaan_version: recorded")
   # a row with a non-numeric value counts as moved
   x$value[2L] <- "NA"
   utils::write.csv(x, file.path(d, "lavaan-drift-gate-2026-12-15.csv"), row.names = FALSE)
-  expect_match(env$qc_metrics(d)$lavaan_drift, "estimators_status: recorded Supported -> now Supported", fixed = TRUE)
+  expect_match(drift_metrics(d)$lavaan_drift, "estimators_status: recorded Supported -> now Supported", fixed = TRUE)
 })
 
 test_that("a drift line keeps the item name whole and names the coefficient that moved, however long the vector", {
@@ -249,7 +255,7 @@ test_that("a drift line keeps the item name whole and names the coefficient that
   x <- data.frame(cell = "se", check = c("lavaan_version", item), value = c(0, 0.0833), limit = c(0, 5e-5),
                   pass = c(TRUE, FALSE), expected = c("0.7.4", rec), observed = c("0.7.4", obs))
   utils::write.csv(x, file.path(d, "lavaan-drift-gate-2026-12-12.csv"), row.names = FALSE)
-  line <- env$qc_metrics(d)$lavaan_drift
+  line <- drift_metrics(d)$lavaan_drift
   expect_true(startsWith(line, paste0(item, ": recorded ")))
   expect_match(line, "outcome_08~predictor_08=0.120000", fixed = TRUE) # recorded
   expect_match(line, "outcome_08~predictor_08=0.130000", fixed = TRUE) # now
@@ -257,7 +263,7 @@ test_that("a drift line keeps the item name whole and names the coefficient that
   # a coefficient missing from the new vector is named too
   x$observed[2L] <- sub("|outcome_08~predictor_08=0.130000", "", obs, fixed = TRUE)
   utils::write.csv(x, file.path(d, "lavaan-drift-gate-2026-12-13.csv"), row.names = FALSE)
-  expect_match(env$qc_metrics(d)$lavaan_drift, "outcome_08~predictor_08", fixed = TRUE)
+  expect_match(drift_metrics(d)$lavaan_drift, "outcome_08~predictor_08", fixed = TRUE)
 })
 
 test_that("a drift line's coefficient choice, caps and separator follow the gate's rules (QA re-pass)", {
@@ -278,6 +284,128 @@ test_that("a drift line's coefficient choice, caps and separator follow the gate
   # the item separator never survives inside a value, or one drift would read as two items
   sep <- vals("est=ML ; se=standard", "est=MLR ; se=robust", 0)
   expect_false(any(grepl(" ; ", sep, fixed = TRUE)))
+})
+
+test_that("QC-B: the row reads the drift results only when the shard's summary lists lavaan-drift", {
+  d <- withr::local_tempdir()
+  drift_results(d, moved = "lavaan_version")
+  # a shard that did not run the gate: the summary has no lavaan-drift line, the committed baseline is not read
+  row <- env$qc_row(c("parity        PASS  [y.csv]"), d, "abc", "dev")
+  expect_true(is.na(row$lavaan_drift) && is.na(row$lavaan_drift_checks) && is.na(row$lavaan_drift_complete))
+  row2 <- withr::with_envvar(c(QC_DRIFT_EXPECTED = withr::local_tempfile(fileext = ".csv")), {
+    utils::write.csv(data.frame(item = drift_expected), Sys.getenv("QC_DRIFT_EXPECTED"), row.names = FALSE)
+    env$qc_row(c("lavaan-drift  FAIL  [x.csv]"), d, "abc", "dev")
+  })
+  expect_match(row2$lavaan_drift, "^lavaan_version: recorded")
+  expect_true(row2$lavaan_drift_complete)
+})
+
+test_that("QC-B: the gate leaves gate_failures only for a complete results file with drift items", {
+  d <- withr::local_tempdir()
+  drift_results(d, moved = "lavaan_version")
+  m <- drift_metrics(d)
+  expect_true(m$lavaan_drift_complete)
+  # 94 rows (one recorded item missing) with a real version drift: complete is FALSE ...
+  x <- utils::read.csv(file.path(d, "lavaan-drift-gate-2026-12-12.csv"), colClasses = "character")
+  utils::write.csv(x[-4L, ], file.path(d, "lavaan-drift-gate-2026-12-13.csv"), row.names = FALSE)
+  short <- drift_metrics(d)
+  expect_false(short$lavaan_drift_complete)
+  expect_match(short$lavaan_drift, "^lavaan_version")
+  # ... so the row still raises `gate: lavaan-drift` next to the drift line
+  al <- env$qc_alerts(qc_fixture(`gate_lavaan-drift` = "FAIL", lavaan_drift = short$lavaan_drift,
+                                 lavaan_drift_checks = 3L, lavaan_drift_complete = FALSE), qc_fixture())
+  expect_identical(al$gate_failures, "lavaan-drift")
+  expect_length(al$drift, 1L)
+  # an extra row and a duplicated row are incomplete too
+  padded <- rbind(x, transform(x[1L, ], check = "default_keys:extra"))
+  utils::write.csv(padded, file.path(d, "lavaan-drift-gate-2026-12-14.csv"), row.names = FALSE)
+  expect_false(drift_metrics(d)$lavaan_drift_complete)
+  utils::write.csv(rbind(x[-4L, ], x[1L, ]), file.path(d, "lavaan-drift-gate-2026-12-15.csv"), row.names = FALSE)
+  expect_false(drift_metrics(d)$lavaan_drift_complete)
+  # complete TRUE (and a missing column is read as not complete)
+  al2 <- env$qc_alerts(drift_fixture(), qc_fixture())
+  expect_identical(al2$gate_failures, character())
+  nocol <- drift_fixture()
+  nocol$lavaan_drift_complete <- NULL
+  expect_identical(env$qc_alerts(nocol, qc_fixture())$gate_failures, "lavaan-drift")
+  # a results file without the columns the reader needs is not complete and not drift (NA from qc_safely)
+  utils::write.csv(x[, c("check", "value")], file.path(d, "lavaan-drift-gate-2026-12-16.csv"), row.names = FALSE)
+  expect_true(is.na(drift_metrics(d)$lavaan_drift_complete))
+})
+
+test_that("QC-B: two shards with different drift strings keep both; any incomplete shard makes the row incomplete", {
+  a <- qc_fixture(lavaan_drift = "item_a: recorded 1 -> now 2", lavaan_drift_complete = TRUE)
+  b <- qc_fixture(lavaan_drift = "item_b: recorded x -> now y", lavaan_drift_complete = FALSE)
+  m <- env$qc_merge(list(a, b))
+  expect_identical(m$lavaan_drift, "item_a: recorded 1 -> now 2 ; item_b: recorded x -> now y")
+  expect_false(as.logical(m$lavaan_drift_complete))
+  same <- env$qc_merge(list(a, a))
+  expect_identical(same$lavaan_drift, "item_a: recorded 1 -> now 2")
+  expect_true(as.logical(same$lavaan_drift_complete))
+})
+
+test_that("QC-F: a structured string lists only the changed fields, so the line names what changed", {
+  rec <- "estimator=ML,test=standard,se=standard,information=expected,fixed_x=C+X,meanstructure=FALSE,missing=listwise"
+  obs <- sub("information=expected", "information=observed", rec, fixed = TRUE)
+  obs <- sub("fixed_x=C+X", "fixed_x=X", obs, fixed = TRUE)
+  expect_identical(env$qc_drift_values(rec, obs, 0),
+                   c("information=expected,fixed_x=C+X", "information=observed,fixed_x=X"))
+  # a field added or dropped is named
+  expect_identical(env$qc_drift_values("a=1,b=2", "a=1", 0), c("b=2", "b=<absent>"))
+  # text that is not a key=value list keeps the 120-character cut
+  expect_identical(nchar(env$qc_drift_values(strrep("x", 300L), "y", 0)), c(123L, 1L))
+})
+
+test_that("QC-G: control characters in an alert component cannot start a new alert line", {
+  d <- withr::local_tempdir()
+  x <- data.frame(cell = "default_keys", check = c("lavaan_version", "default_keys:evil\ngate: parity"),
+                  value = c(0, 1), limit = c(0, 0), pass = c(TRUE, FALSE),
+                  expected = c("0.7.4", "a=1"), observed = c("0.7.4", "a=2\r\ngate: parity\n"))
+  utils::write.csv(x, file.path(d, "lavaan-drift-gate-2026-12-12.csv"), row.names = FALSE)
+  m <- env$qc_metrics(d, gates = "lavaan-drift", expected_items = x$check)
+  expect_false(grepl("[[:cntrl:]]", m$lavaan_drift))
+  al <- env$qc_alerts(qc_fixture(`gate_lavaan-drift` = "FAIL", lavaan_drift = m$lavaan_drift,
+                                 lavaan_drift_complete = TRUE, blas = "x\ngate: parity"), qc_fixture())
+  expect_false(any(grepl("[[:cntrl:]]", c(al$drift, al$env_changes, al$gate_failures))))
+  expect_identical(al$gate_failures, character())
+  # through qc-collect.R: no `gate: parity` line is created
+  skip_if_not(nzchar(Sys.which("Rscript")))
+  dd <- withr::local_tempdir()
+  dir.create(file.path(dd, "rest"))
+  utils::write.csv(qc_fixture(`gate_lavaan-drift` = "FAIL", lavaan_drift = "item: recorded 1 -> now 2\ngate: parity",
+                              lavaan_drift_complete = TRUE, blas = "b\ngate: parity"),
+                   file.path(dd, "rest", "qc-metrics-rest.csv"), row.names = FALSE)
+  al_file <- file.path(dd, "alerts.txt")
+  prev <- file.path(dd, "prev.csv")
+  utils::write.csv(qc_fixture(), prev, row.names = FALSE)
+  collect <- file.path(root, "tests", "sim", "qc-collect.R")
+  system2(file.path(R.home("bin"), "Rscript"), c(collect, file.path(dd, "rest"), "--history", prev,
+                                                 "--out", file.path(dd, "o.csv"), "--alerts", al_file),
+          stdout = TRUE, stderr = TRUE)
+  lines <- readLines(al_file)
+  expect_false(any(grepl("^gate: ", lines)))
+  expect_true(any(grepl("^drift: item: recorded", lines)))
+})
+
+test_that("QC-C: qc-collect.R stops when a shard directory contributes no metrics row", {
+  skip_if_not(nzchar(Sys.which("Rscript")))
+  d <- withr::local_tempdir()
+  dir.create(file.path(d, "rest"))
+  dir.create(file.path(d, "reliability")) # the shard's artifact is missing
+  utils::write.csv(qc_fixture(), file.path(d, "rest", "qc-metrics-rest.csv"), row.names = FALSE)
+  out <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"),
+                                  c(file.path(root, "tests", "sim", "qc-collect.R"), file.path(d, "rest"),
+                                    file.path(d, "reliability"), "--out", file.path(d, "o.csv"),
+                                    "--alerts", file.path(d, "a.txt")), stdout = TRUE, stderr = TRUE))
+  expect_gt(attr(out, "status"), 0L)
+  expect_match(paste(out, collapse = " "), "no qc-metrics-*.csv", fixed = TRUE)
+  expect_match(paste(out, collapse = " "), "reliability", fixed = TRUE)
+  # a directory that does not exist is the same failure
+  out2 <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"),
+                                   c(file.path(root, "tests", "sim", "qc-collect.R"), file.path(d, "rest"),
+                                     file.path(d, "nowhere"), "--out", file.path(d, "o.csv"),
+                                     "--alerts", file.path(d, "a.txt")), stdout = TRUE, stderr = TRUE))
+  expect_gt(attr(out2, "status"), 0L)
 })
 
 test_that("a drift string survives the shard merge when another shard has no lavaan-drift results", {
@@ -301,7 +429,10 @@ test_that("qc-metrics.R and qc-collect.R end to end: a drifted shard writes drif
     writeLines(c("", sprintf("lavaan-drift  %s  [x.csv]", if (length(moved)) "FAIL" else "PASS"),
                  "parity        PASS  [y.csv]"), file.path(res, "gates-summary-2026-12-12.txt"))
     metrics <- file.path(root, "tests", "sim", "qc-metrics.R")
-    out <- system2(rscript, c(metrics, "rest", res), stdout = TRUE, stderr = TRUE)
+    exp_file <- file.path(d, "expected.csv")
+    utils::write.csv(data.frame(item = drift_expected), exp_file, row.names = FALSE)
+    out <- system2(rscript, c(metrics, "rest", res), stdout = TRUE, stderr = TRUE,
+                   env = paste0("QC_DRIFT_EXPECTED=", exp_file))
     expect_null(attr(out, "status"))
     shard <- file.path(d, "rest", "metrics")
     dir.create(shard)
@@ -339,9 +470,14 @@ drift_step <- function() {
 test_that("the qc-monthly publish job has one drift issue step and its final step still reads only `gate:` lines", {
   w <- drift_step()
   expect_identical(sum(w$names %in% "Open one issue per drift (deduplicated)", na.rm = TRUE), 1L)
-  run <- w$steps[[which(w$names == "Open one issue per drift (deduplicated)")]]$run
+  st <- w$steps[[which(w$names == "Open one issue per drift (deduplicated)")]]
+  run <- st$run
+  expect_identical(st[["if"]], "${{ !cancelled() }}") # QC-D: also runs after an earlier step failed
   expect_match(run, "lavaan drift (lavaan $ver): $k item(s) changed", fixed = TRUE)
-  expect_match(run, "gh issue list --state all --search", fixed = TRUE)
+  expect_match(run, "gh issue list --limit 200 --state all --search", fixed = TRUE)
+  lookup <- grep("gh issue list", strsplit(run, "\n", fixed = TRUE)[[1L]], value = TRUE)
+  expect_length(lookup, 1L)
+  expect_false(grepl("|| true", lookup, fixed = TRUE)) # a failed lookup fails the step
   expect_match(run, "tests/sim/lavaan-drift-expected.csv", fixed = TRUE)
   expect_match(run, "Rscript tests/sim/lavaan-drift-gate.R --record", fixed = TRUE)
   final <- w$steps[[which(w$names == "Fail the run when a gate failed")]]$run
@@ -349,44 +485,94 @@ test_that("the qc-monthly publish job has one drift issue step and its final ste
   expect_false(grepl("drift", final, fixed = TRUE)) # a drift never turns the whole run red
 })
 
-test_that("the drift step opens one issue for a drift, none for the same drift twice, none without drift lines", {
+test_that("QC-D: the history step removes the workspace copy before checking out qc-results", {
+  w <- drift_step()
+  run <- w$steps[[which(w$names == "Publish the history to qc-results")]]$run
+  expect_true(regexpr("cp qc-history.csv \"$RUNNER_TEMP/qc/\"", run, fixed = TRUE) <
+                regexpr("rm -f qc-history.csv", run, fixed = TRUE))
+  rm_at <- regexpr("rm -f qc-history.csv", run, fixed = TRUE)
+  expect_true(rm_at < regexpr("git checkout -B qc-results", run, fixed = TRUE))
+  expect_true(rm_at < regexpr("git checkout --orphan", run, fixed = TRUE))
+})
+
+test_that("QC-D: the workflow header says what a labeled pull-request run does", {
+  wf <- file.path(root, ".github", "workflows", "qc-monthly.yaml")
+  testthat::skip_if_not(file.exists(wf), "workflows are not shipped with the installed tests")
+  txt <- gsub("\n# ", " ", paste(readLines(wf), collapse = "\n"), fixed = TRUE)
+  expect_false(grepl("publishes nothing", txt, fixed = TRUE))
+  expect_match(txt, "uploads artifacts but opens no issue and pushes no history", fixed = TRUE)
+})
+
+test_that("the drift step: one issue per drift, exact-key dedupe, a failed lookup fails, a missing file is quiet", {
   skip_on_os("windows")
   skip_if_not(nzchar(Sys.which("bash")))
   w <- drift_step()
   run <- w$steps[[which(w$names == "Open one issue per drift (deduplicated)")]]$run
   d <- withr::local_tempdir()
   dir.create(file.path(d, "bin"))
-  stub <- c("#!/bin/bash",
-            "if [ \"$2\" = list ]; then printf '%s\\n' \"$STUB_BODIES\"; else echo \"GH-CREATE: $*\"; fi")
+  stub <- c("#!/bin/bash", "echo \"$*\" >> \"$STUB_LOG\"",
+            "if [ \"$2\" = list ]; then",
+            "  if [ -n \"$STUB_FAIL\" ]; then echo 'gh: lookup failed' >&2; exit 1; fi",
+            "  printf '%s\\n' \"$STUB_BODIES\"",
+            "else echo \"GH-CREATE: $*\"; fi")
   writeLines(stub, file.path(d, "bin", "gh"))
   Sys.chmod(file.path(d, "bin", "gh"), "755")
   writeLines(run, file.path(d, "step.sh"))
   writeLines(c("lavaan", "\"0.7.5\""), file.path(d, "qc-history.csv"))
   drift <- c("drift: lavaan_version: recorded 0.7.4 -> now 0.7.5",
              "drift: num:MLR:chisq.scaled: recorded 3.2 -> now 3.3")
-  go <- function(lines, bodies = "") {
-    writeLines(lines, file.path(d, "alerts.txt"))
-    withr::with_envvar(
-      c(PATH = paste(file.path(d, "bin"), Sys.getenv("PATH"), sep = ":"), STUB_BODIES = bodies,
-        GITHUB_SERVER_URL = "https://github.com", GITHUB_REPOSITORY = "Data-Wise/medfit", GITHUB_RUN_ID = "7"),
+  go <- function(lines, bodies = "", fail = "", alerts = TRUE) {
+    unlink(file.path(d, c("alerts.txt", "gh.log")))
+    if (alerts) writeLines(lines, file.path(d, "alerts.txt"))
+    out <- withr::with_envvar(
+      c(PATH = paste(file.path(d, "bin"), Sys.getenv("PATH"), sep = ":"), STUB_BODIES = bodies, STUB_FAIL = fail,
+        STUB_LOG = file.path(d, "gh.log"), GITHUB_SERVER_URL = "https://github.com",
+        GITHUB_REPOSITORY = "Data-Wise/medfit", GITHUB_RUN_ID = "7"),
       withr::with_dir(d, suppressWarnings(system2("bash", c("-e", "step.sh"), stdout = TRUE, stderr = TRUE)))
     )
+    list(out = out, status = if (is.null(attr(out, "status"))) 0L else attr(out, "status"),
+         created = any(grepl("GH-CREATE", out, fixed = TRUE)),
+         log = if (file.exists(file.path(d, "gh.log"))) readLines(file.path(d, "gh.log")) else character())
   }
-  out <- go(c("gate: parity", drift, "env: lavaan: 0.7.4 -> 0.7.5")) # other alert lines are not drift items
-  expect_null(attr(out, "status"))
-  expect_match(out[1L], "GH-CREATE: issue create --title lavaan drift (lavaan 0.7.5): 2 item(s) changed --body",
+  first <- go(c("gate: parity", drift, "env: lavaan: 0.7.4 -> 0.7.5")) # other alert lines are not drift items
+  expect_identical(first$status, 0L)
+  expect_true(first$created)
+  expect_match(first$out[1L], "GH-CREATE: issue create --title lavaan drift (lavaan 0.7.5): 2 item(s) changed --body",
                fixed = TRUE)
-  body <- paste(out, collapse = "\n")
+  # the exact lookup: limit, state, search text, JSON field and jq filter
+  expect_identical(first$log[1L], paste("issue list --limit 200 --state all --search",
+                                        "lavaan drift (lavaan 0.7.5) in:title --json body -q .[].body"))
+  body <- paste(first$out, collapse = "\n")
   expect_match(body, "- lavaan_version: recorded 0.7.4 -> now 0.7.5", fixed = TRUE)
   expect_match(body, "- num:MLR:chisq.scaled: recorded 3.2 -> now 3.3", fixed = TRUE)
   expect_false(grepl("gate: parity", body, fixed = TRUE))
-  key <- sub(".*Drift key: ([0-9]+)\\..*", "\\1", paste(out, collapse = " "))
-  expect_match(key, "^[0-9]+$")
-  again <- go(drift, bodies = paste("an earlier body. Drift key:", key, "Opened"))
-  expect_false(any(grepl("GH-CREATE", again, fixed = TRUE)))
-  other <- go(drift, bodies = "an issue with another key. Drift key: 1. Opened") # a different drift is a new issue
-  expect_true(any(grepl("GH-CREATE", other, fixed = TRUE)))
+  expect_match(body, "\nDrift key: [0-9]+\n", perl = TRUE) # the marker is a line of its own
+  key <- sub(".*\nDrift key: ([0-9]+)\n.*", "\\1", body)
+  # the same drift again: no issue
+  again <- go(drift, bodies = paste0("an earlier body.\nDrift key: ", key, "\nOpened by the workflow."))
+  expect_identical(again$status, 0L)
+  expect_false(again$created)
+  # the value digits do not change the key: the same items with other numbers are the same drift
+  digits <- go(c("drift: lavaan_version: recorded 0.7.4 -> now 0.7.5",
+                 "drift: num:MLR:chisq.scaled: recorded 9.9 -> now 8.8"),
+               bodies = paste0("Drift key: ", key, "\n"))
+  expect_false(digits$created)
+  # a key that only shares a prefix (or extends it) is a different drift
+  for (other in c(paste0(key, "9"), substr(key, 1L, nchar(key) - 1L), paste0("9", key))) {
+    r <- go(drift, bodies = paste0("Drift key: ", other, "\nmore"))
+    expect_true(r$created, info = other)
+  }
+  # another item moving is a new drift
+  more <- go(c(drift, "drift: se:MLR: recorded b=2 -> now b=3"), bodies = paste0("Drift key: ", key, "\n"))
+  expect_true(more$created)
+  # a failed lookup fails the step and opens nothing
+  fail <- go(drift, fail = "1")
+  expect_gt(fail$status, 0L)
+  expect_false(fail$created)
+  # no alerts.txt, or no drift lines: quiet success
+  expect_identical(go(character(), alerts = FALSE)$status, 0L)
   none <- go(c("gate: parity", "env: lavaan: 0.7.4 -> 0.7.5"))
-  expect_null(attr(none, "status"))
-  expect_false(any(grepl("GH-CREATE", none, fixed = TRUE)))
+  expect_identical(none$status, 0L)
+  expect_false(none$created)
+  expect_length(none$log, 0L) # without drift lines gh is never called
 })
