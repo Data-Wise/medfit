@@ -471,17 +471,71 @@ test_that("qc-metrics.R and qc-collect.R end to end: a drifted shard writes drif
   expect_identical(clean$history$`gate_lavaan-drift`, "PASS")
 })
 
-# the publish job's drift step, run against a stub `gh`: one issue per drift, deduplicated by a key of the drift lines
-drift_step <- function() {
+# the steps of one job of the qc-monthly workflow; the drift issue steps live in the `drift-issue` job and are run
+# against a stub `gh`: one issue per drift, deduplicated by a key of the item names
+drift_step <- function(job = "drift-issue") {
   wf <- file.path(root, ".github", "workflows", "qc-monthly.yaml")
   testthat::skip_if_not(file.exists(wf), "workflows are not shipped with the installed tests")
   testthat::skip_if_not_installed("yaml")
-  steps <- yaml::read_yaml(wf)$jobs$publish$steps
+  jobs <- yaml::read_yaml(wf)$jobs
+  steps <- jobs[[job]]$steps
   names <- vapply(steps, function(s) if (is.null(s$name)) NA_character_ else s$name, "")
-  list(names = names, steps = steps)
+  list(names = names, steps = steps, job = jobs[[job]], jobs = jobs)
 }
+step_run <- function(w, name) w$steps[[which(w$names == name)]]$run
 
-test_that("the qc-monthly publish job has one drift issue step and its final step still reads only `gate:` lines", {
+test_that("QC-J: lavaan-drift has its own job; the rest shard does not run it, so a rest timeout cannot hide it", {
+  w <- drift_step("gates")
+  rest <- step_run(w, "Run the gates of this shard (--sim)")
+  expect_match(rest, "setdiff(ids, c(\"reliability\", \"lavaan-drift\"))", fixed = TRUE)
+  expect_match(rest, "--only \"$only\" --monthly --local-only", fixed = TRUE)
+  expect_true(w$jobs$drift$`if` == w$jobs$gates$`if`) # runs on schedule, dispatch and a run-qc PR, like gates
+  d <- drift_step("drift")
+  runs <- unlist(lapply(d$steps, function(x) x$run))
+  expect_identical(grep("run-gates.R", runs, value = TRUE),
+                   "Rscript tests/sim/run-gates.R --sim --only lavaan-drift --monthly --local-only")
+  expect_true(any(grepl("Rscript tests/sim/qc-metrics.R drift", runs, fixed = TRUE)))
+  expect_false(any(grepl("setup-uv", vapply(d$steps, function(x) if (is.null(x$uses)) "" else x$uses, ""))))
+  expect_identical(d$job[["runs-on"]], "ubuntu-24.04")
+  expect_lte(d$job[["timeout-minutes"]], 30)
+  expect_identical(d$job$env$NOT_CRAN, "true")
+  up <- Filter(function(x) !is.null(x$uses) && startsWith(x$uses, "actions/upload-artifact@"), d$steps)
+  expect_length(up, 1L)
+  expect_identical(up[[1L]]$with$name, "qc-drift")
+  expect_identical(up[[1L]][["if"]], "always()")
+  expect_true(isTRUE(d$steps[[which(d$names == "Run the lavaan-drift gate (--sim)")]][["continue-on-error"]]))
+  expect_match(step_run(d, "Fail PR run when the drift gate failed"), "steps.gate.outcome", fixed = TRUE)
+})
+
+test_that("QC-J: drift-issue reads the drift artifact, never pushes history, and fails closed", {
+  w <- drift_step("drift-issue")
+  expect_identical(w$job$needs, "drift")
+  expect_identical(w$job$permissions$issues, "write")
+  all_runs <- paste(unlist(lapply(w$steps, function(x) x$run)), collapse = "\n")
+  expect_false(grepl("qc-results", all_runs, fixed = TRUE))
+  expect_false(grepl("git push|git checkout|git commit", all_runs))
+  dl <- Filter(function(x) !is.null(x$uses) && startsWith(x$uses, "actions/download-artifact@"), w$steps)
+  expect_identical(dl[[1L]]$with$name, "qc-drift") # a missing artifact fails the download, and so the job
+  collect <- step_run(w, "Compute the drift alerts")
+  expect_match(collect, "qc-collect.R shards/qc-drift --history none", fixed = TRUE)
+  expect_match(w$job[["if"]], "needs.drift.result != 'skipped'", fixed = TRUE)
+  expect_match(w$job[["if"]], "github.event_name != 'pull_request'", fixed = TRUE)
+})
+
+test_that("QC-J: publish needs gates and drift, collects all three shards, and opens no drift issue", {
+  w <- drift_step("publish")
+  expect_setequal(unlist(w$job$needs), c("gates", "drift"))
+  expect_false("Open one issue per drift (deduplicated)" %in% w$names)
+  all_runs <- paste(unlist(lapply(w$steps, function(x) x$run)), collapse = "\n")
+  expect_false(grepl("lavaan drift (lavaan", all_runs, fixed = TRUE))
+  expect_match(step_run(w, "Merge the shards, append, and compute alerts"),
+               "qc-collect.R shards/qc-rest shards/qc-reliability shards/qc-drift", fixed = TRUE)
+  # the drift gate's own failure is the drift-issue job's: publish's generic gate issue leaves it out
+  issues <- step_run(w, "Open issues for alerts (one per cause, deduplicated)")
+  expect_match(issues, "grep -vxF 'lavaan-drift'", fixed = TRUE)
+})
+
+test_that("the qc-monthly drift-issue job has one drift issue step and publish's final step reads only `gate:` lines", {
   w <- drift_step()
   expect_identical(sum(w$names %in% "Open one issue per drift (deduplicated)", na.rm = TRUE), 1L)
   st <- w$steps[[which(w$names == "Open one issue per drift (deduplicated)")]]
@@ -494,13 +548,13 @@ test_that("the qc-monthly publish job has one drift issue step and its final ste
   expect_false(grepl("|| true", lookup, fixed = TRUE)) # a failed lookup fails the step
   expect_match(run, "tests/sim/lavaan-drift-expected.csv", fixed = TRUE)
   expect_match(run, "Rscript tests/sim/lavaan-drift-gate.R --record", fixed = TRUE)
-  final <- w$steps[[which(w$names == "Fail the run when a gate failed")]]$run
+  final <- step_run(drift_step("publish"), "Fail the run when a gate failed")
   expect_match(final, "grep -q '^gate: ' alerts.txt", fixed = TRUE)
   expect_false(grepl("drift", final, fixed = TRUE)) # a drift never turns the whole run red
 })
 
 test_that("QC-D: the history step removes the workspace copy before checking out qc-results", {
-  w <- drift_step()
+  w <- drift_step("publish")
   run <- w$steps[[which(w$names == "Publish the history to qc-results")]]$run
   expect_true(regexpr("cp qc-history.csv \"$RUNNER_TEMP/qc/\"", run, fixed = TRUE) <
                 regexpr("rm -f qc-history.csv", run, fixed = TRUE))
@@ -532,7 +586,7 @@ test_that("the drift step: one issue per drift, exact-key dedupe, a failed looku
   writeLines(stub, file.path(d, "bin", "gh"))
   Sys.chmod(file.path(d, "bin", "gh"), "755")
   writeLines(run, file.path(d, "step.sh"))
-  writeLines(c("lavaan", "\"0.7.5\""), file.path(d, "qc-history.csv"))
+  writeLines(c("lavaan", "\"0.7.5\""), file.path(d, "drift-row.csv"))
   drift <- c("drift: lavaan_version: recorded 0.7.4 -> now 0.7.5",
              "drift: num:MLR:chisq.scaled: recorded 3.2 -> now 3.3")
   go <- function(lines, bodies = "", fail = "", alerts = TRUE) {
@@ -589,4 +643,55 @@ test_that("the drift step: one issue per drift, exact-key dedupe, a failed looku
   expect_identical(none$status, 0L)
   expect_false(none$created)
   expect_length(none$log, 0L) # without drift lines gh is never called
+})
+
+test_that("QC-J: the drift gate's own failure opens one generic issue, deduplicated on its exact title", {
+  skip_on_os("windows")
+  skip_if_not(nzchar(Sys.which("bash")))
+  w <- drift_step("drift-issue")
+  run <- step_run(w, "Open a gate issue when the drift gate itself failed (deduplicated)")
+  step_name <- "Open a gate issue when the drift gate itself failed (deduplicated)"
+  expect_identical(w$steps[[which(w$names == step_name)]][["if"]], "${{ !cancelled() }}")
+  d <- withr::local_tempdir()
+  dir.create(file.path(d, "bin"))
+  stub <- c("#!/bin/bash", "echo \"$*\" >> \"$STUB_LOG\"",
+            "if [ \"$2\" = list ]; then",
+            "  if [ -n \"$STUB_FAIL\" ]; then echo 'gh: lookup failed' >&2; exit 1; fi",
+            "  printf '%s\\n' \"$STUB_TITLES\"",
+            "else echo \"GH-CREATE: $*\"; fi")
+  writeLines(stub, file.path(d, "bin", "gh"))
+  Sys.chmod(file.path(d, "bin", "gh"), "755")
+  writeLines(run, file.path(d, "step.sh"))
+  go <- function(lines, titles = "", fail = "", alerts = TRUE) {
+    unlink(file.path(d, c("alerts.txt", "gh.log")))
+    if (alerts) writeLines(lines, file.path(d, "alerts.txt"))
+    out <- withr::with_envvar(
+      c(PATH = paste(file.path(d, "bin"), Sys.getenv("PATH"), sep = ":"), STUB_TITLES = titles, STUB_FAIL = fail,
+        STUB_LOG = file.path(d, "gh.log"), GITHUB_SERVER_URL = "https://github.com",
+        GITHUB_REPOSITORY = "Data-Wise/medfit", GITHUB_RUN_ID = "7"),
+      withr::with_dir(d, suppressWarnings(system2("bash", c("-e", "step.sh"), stdout = TRUE, stderr = TRUE)))
+    )
+    list(status = if (is.null(attr(out, "status"))) 0L else attr(out, "status"),
+         created = any(grepl("GH-CREATE", out, fixed = TRUE)), out = out,
+         log = if (file.exists(file.path(d, "gh.log"))) readLines(file.path(d, "gh.log")) else character())
+  }
+  title <- "QC gate failing on dev: lavaan-drift"
+  first <- go(c("drift: lavaan_version: recorded 0.7.4 -> now 0.7.5", "gate: lavaan-drift"))
+  expect_identical(first$status, 0L)
+  expect_true(first$created)
+  expect_match(first$out[1L], paste0("GH-CREATE: issue create --title ", title, " --body"), fixed = TRUE)
+  expect_identical(first$log[1L], paste("issue list --limit 200 --state open --search",
+                                        "QC gate failing on dev: lavaan-drift in:title --json title -q .[].title"))
+  # an open issue with exactly this title: nothing new; one that only contains it is a different issue
+  expect_false(go("gate: lavaan-drift", titles = title)$created)
+  expect_true(go("gate: lavaan-drift", titles = paste0(title, ",restoration"))$created)
+  # a failed lookup fails the step and opens nothing
+  fail <- go("gate: lavaan-drift", fail = "1")
+  expect_gt(fail$status, 0L)
+  expect_false(fail$created)
+  # other gates' lines are not this job's business; no alerts file is a quiet exit
+  other <- go(c("gate: parity", "env: lavaan: 0.7.4 -> 0.7.5"))
+  expect_false(other$created)
+  expect_length(other$log, 0L)
+  expect_identical(go(character(), alerts = FALSE)$status, 0L)
 })
