@@ -479,7 +479,9 @@ A product with an endogenous factor is a special case: the engine holds the prod
 variables, and lavaan models it with a free variance, so lavaan's log likelihood includes the product's own density and
 ours is conditional on it. For an unweighted fit with such a product (a weighted fit has no log likelihood) the `fixed_x` and
 `logLik basis` rows differ from lavaan's, the `logLik basis` note reads `not comparable`, and the note under the table says
-that `logLik`, `AIC`, `BIC` and likelihood-ratio tests cannot be compared with a lavaan fit of the same model. A factor of
+that `logLik`, `AIC`, `BIC` and likelihood-ratio tests cannot be compared with a lavaan fit of the same model. When the note names these two rows (no tier-1 setting qualifies, as in a
+default ML fit), its tier-2 sentence also says the estimates are not changed and the standard errors are not changed under
+observed information, the only information the engine allows for such a model. A factor of
 the product counts as endogenous when it is a regression target; an indicator of a latent variable does so only if the model
 also regresses it on something. A model with no product, or with exogenous products only, has the same `logLik` as lavaan
 with a single outcome; with several outcomes in a product model the engine fixes the residual covariance between outcomes at

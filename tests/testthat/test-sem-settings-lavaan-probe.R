@@ -418,10 +418,11 @@ test_that("endogenous product: estimates and observed-information SEs equal lava
   }
 })
 
-# Two limits of the endogenous-product statement, measured so the documentation says no more than is true: (1) an indicator
-# that is also a regression target counts as endogenous, a measurement-only indicator does not; (2) a product of exogenous
-# variables with SEVERAL outcomes: the engine fixes the auto-added residual covariance between outcomes at zero (lavaan frees
-# it), so the log likelihoods differ slightly; with a single outcome they agree. The settings note does not flag (2).
+# Two limits of the endogenous-product statement, measured so the documentation says no more than is true:
+# (1) an indicator that is also a regression target counts as endogenous, a measurement-only indicator does not;
+# (2) a product of exogenous variables with SEVERAL outcomes: the engine fixes the auto-added residual covariance
+# between outcomes at zero (lavaan frees it), so the log likelihoods differ slightly; with a single outcome they agree.
+# The settings note does not flag (2).
 test_that("indicator targets and multi-outcome exogenous products: what is flagged and what is documented as a limit", {
   d <- lp_prod_data()
   d$W <- 0.3 * d$X + stats::rnorm(nrow(d))

@@ -180,7 +180,9 @@ counts only if the model also regresses it on something (\code{i1 ~ x}); an indi
 does not, because lavaan keeps that product fixed. Like every setting, the two rows are named in the line only
 when no tier-1 setting qualifies (a robust estimator or sandwich standard errors puts tier 1 first), but the
 note under the table adds, whenever the \verb{logLik basis} row qualifies, that \code{logLik}, \code{AIC}, \code{BIC} and
-likelihood-ratio tests cannot be compared with a lavaan fit of the same model. A model with no product, and
+likelihood-ratio tests cannot be compared with a lavaan fit of the same model; when the note names the two rows
+(tier 2), its tier sentence says the estimates are not changed and the standard errors are not changed under
+observed information (the only information the engine allows for this model). A model with no product, and
 one whose products have exogenous factors only, has the same \code{logLik} as lavaan with a single outcome; with
 several outcomes in a model with a product the engine fixes the residual covariance between outcomes at zero
 (lavaan frees it), so the values can differ slightly, and the settings note does not mention it.

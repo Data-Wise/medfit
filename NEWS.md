@@ -110,7 +110,9 @@ Development version after 0.22.2.
   regresses it; the engine refuses a product with a latent variable itself), `summary()` and `print()` of a `SEMFit` now
   mark `fixed_x` and `logLik basis` as differing from lavaan, mark the `logLik basis` row `not comparable`, and add to the
   note that `logLik`, `AIC`, `BIC` and likelihood-ratio tests cannot be compared with a lavaan fit of the same model: lavaan
-  models the product column (free variance) where the engine holds it fixed. The two rows are named in the `print()` line
+  models the product column (free variance) where the engine holds it fixed; when the note names the two rows, its
+  sentence adds that the estimates are not changed and the standard errors are not changed under observed information, the
+  only information the engine allows for such a model. The two rows are named in the `print()` line
   only when no tier-1 setting qualifies. A model without a product gets no such mention, and neither does one with only
   exogenous products, whose `logLik` equals lavaan's for a single outcome (with several outcomes in a product model the
   engine fixes the residual covariance between outcomes at zero and lavaan frees it, so the values can differ slightly;
