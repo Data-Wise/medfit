@@ -112,3 +112,24 @@ test_that("QA-3: a product with a latent-variable indicator (not a regression ta
   expect_true(tab3$qualifies[tab3$setting == "logLik basis"])
   expect_true(tab3$qualifies[tab3$setting == "fixed_x"])
 })
+
+test_that("QA-4: an endogenous product the fit models itself still has a logLik that differs from lavaan's", {
+  withr::local_seed(3)
+  n <- 350L
+  d <- data.frame(X = stats::rnorm(n))
+  d$M <- 0.4 * d$X + stats::rnorm(n)
+  d$Y <- 0.4 * d$M + 0.2 * d$X + 0.2 * d$M * d$X + stats::rnorm(n)
+  mod <- "M ~ X\nY ~ M + X + M:X"
+  fit <- qd_q(fit_sem(mod, d, fixed_x = "X")) # the product is modeled, as lavaan models it
+  lav <- qd_q(lavaan::sem(mod, d, fixed.x = TRUE, meanstructure = TRUE))
+  pt <- lavaan::parTable(lav)
+  # oracle: lavaan's fixed set is X too, but it has no covariance between X and the free product column; ours does, so
+  # the log likelihoods differ (3.4 here, 2.2 and 0.01 on two other seeds)
+  expect_identical(unique(pt$lhs[pt$exo == 1L]), "X")
+  cov_row <- pt$op == "~~" & ((pt$lhs == "X" & pt$rhs == "M:X") | (pt$lhs == "M:X" & pt$rhs == "X"))
+  expect_false(any(cov_row))
+  gap <- c(stats::logLik(fit)) - lavaan::fitMeasures(lav, "logl")[[1]]
+  expect_gt(abs(gap), 1)
+  tab <- medfit:::.sem_settings_table(fit)
+  expect_true(tab$qualifies[tab$setting == "logLik basis"])
+})
