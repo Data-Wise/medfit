@@ -100,6 +100,22 @@ Development version after 0.22.2.
 * **Estimators that are still not offered.** `"GLS"`, `"ULS"`, `"WLS"`, `"DWLS"`, `"WLSMV"` and the other
   lavaan estimators stop with `medfit_error_estimator`; its message lists the six offered values.
 
+## Documentation
+
+* **The Estimators row of the lavaan comparison article now reads Supported, with its scope stated in the cell.** No
+  behavior change in the package. The row ("Estimators other than ML") said Partial because its live probe also tried
+  GLS and could not report Supported while an estimator disagreed or was refused. The scope is the ML family (`"ML"`,
+  `"MLR"`, `"MLF"`, `"MLM"`, `"MLMV"` and `"MLMVS"`); `"GLS"`, `"ULS"`, `"WLS"`, `"DWLS"` and `"WLSMV"` are out of
+  scope and refused. The probe in `tests/testthat/test-lavaan-comparison.R` now fits each in-scope estimator against
+  the installed lavaan on one unconstrained complete-data model with a skewed seeded dataset and compares estimates
+  (by name), chi-square, df and p-value, standard errors (`"ML"`'s against lavaan's observed information, medfit's
+  default) and the scaled quantities (`shift_parameter` for `"MLMV"`, `df_scaled` for `"MLMVS"`) at 1e-5; `"ML"` is
+  fitted both without and with `estimator = "ML"`. `"GLS"`, `"ULS"`, `"WLS"` and `"DWLS"` are probed only as refused
+  and `"WLSMV"` is checked as refused in its own test. Status rule: all six agree, Supported; an in-scope estimator that returns a wrong number or
+  crashes, `"ML"` failing, or an out-of-scope estimator that is accepted and wrong, Unsupported; a classed
+  `medfit_error*` refusal of an in-scope estimator, Partial. The parity table is now 11 Supported, 4 Partial, 5
+  Unsupported and 1 Different by design.
+
 ## Known limits
 
 * `anova()` and `mbco_sem()` on an `"MLR"`, `"MLM"`, `"MLMV"` or `"MLMVS"` fit use the plain ML chi-square; there is no scaled
