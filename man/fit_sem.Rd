@@ -221,7 +221,8 @@ engine restricts the marginal mean of \code{z}, and it equals lavaan's recast mo
 (\code{z ~ i*1 + g*x} with \code{i + g * xbar == c}, \code{xbar} the sample mean of the fixed variable) to about \code{2e-7} in the few
 cases checked, whereas the recast that fixes the conditional intercept is a different model (for example \code{"MLR"}
 0.882 against 0.808, \code{"MLM"} 0.714 against 0.793). The restriction is validated on a handful of cases only, so
-it is not admitted. A free mean that is labeled but used in no constraint runs. (3) A safety check after the fit,
+it is not admitted (the message says to leave the mean free). A free mean that is labeled but used in no
+constraint runs. (3) A safety check after the fit,
 that the fixed-free covariances at their sample values are stationary for the model that estimates them
 (gradient at most \code{1e-6}; no real model tripped it, at most \code{2.5e-9} over 19 shapes), is a third reason to
 refuse. In each of the three shapes \code{"MLR"} returns \code{chisq_scaled}, \code{scaling_factor} and \code{p_value_scaled} as \code{NA},

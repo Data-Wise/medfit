@@ -383,7 +383,8 @@ wrong number. The engine restricts the marginal mean of `z`, and it equals lavaa
 restriction (`z ~ i*1 + g*x` with `i + g * xbar == c`, `xbar` the sample mean of the fixed variable) to about `2e-7` in
 the few cases checked, whereas the recast that fixes the conditional intercept is a different model (`"MLR"` 0.882
 against 0.808, `"MLM"` 0.714 against 0.793, on one dataset). The restriction is validated on a handful of cases only, so
-it is not admitted; a free mean that is labeled but used in no constraint runs. A safety check after the fit, that the
+it is not admitted (the message says the mean "is outside the validated case" and to leave it free); a free mean that
+is labeled but used in no constraint runs. A safety check after the fit, that the
 fixed-free covariances at their sample values are stationary for the model that estimates them, is the third reason;
 no real model tripped it (at most `2.5e-9` over 19 shapes). In these shapes `"MLR"` reports the three scaled fields as
 `NA` with the classed warning `medfit_warning_mlr_fixed_x` (parent `medfit_warning_mlr`) when the fit has a fixed-free
