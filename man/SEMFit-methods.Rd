@@ -14,7 +14,8 @@ Accessors and display for a \link{SEMFit} returned by \code{\link[=fit_sem]{fit_
 \details{
 These are S7 methods for the base generics, so there is no separate usage
 section; each takes the \link{SEMFit} object as its first argument (\code{object}, or
-\code{x} for \code{print()}) and ignores further arguments in \code{...}.
+\code{x} for \code{print()}) and ignores further arguments in \code{...}, except that
+\code{print()} and \code{summary()} also take \code{settings} (see the last bullet).
 \itemize{
 \item \code{coef()} returns the free-parameter estimates, named as lavaan names its
 coefficients: the label when the row has one, else \verb{lhs op rhs} without
@@ -129,6 +130,48 @@ and the \code{information} element of the summary name the information the stand
 slot \verb{@information} is the information the optimizer's acceptance gate and the refits of \code{mbco_sem()} and
 \code{compare_lr()} use, always \code{"observed"} or \code{"expected"}: for an MLF fit it stays \code{"observed"}, whatever the
 standard errors use (\verb{@diagnostics$se_type} is \code{"firstorder"}).
+\item \strong{Settings that differ from lavaan.} \code{print()} and \code{summary()} take \code{settings}, one of \code{"auto"}, \code{"all"} and
+\code{"none"}. Its default is \code{getOption("medfit.show_settings")}; when that option is unset the default is \code{"auto"} for
+both. An invalid option value raises the classed warning \code{medfit_warning_show_settings} once per session and
+the default applies; \code{settings = NULL} means the default; any other value of the argument stops. \code{summary()}
+keeps the choice on the object it returns, and printing that summary uses it unless
+\code{print(summary(fit), settings = )} gives another. A summary made with \code{"none"} holds no table, so printing it with
+\code{"auto"} or \code{"all"} raises the classed warning \code{medfit_warning_no_settings_table} and prints without the table;
+make it again with \code{summary(fit, settings = "all")}.
+\itemize{
+\item \code{summary()} with \code{"auto"} or \code{"all"} adds a \verb{Settings:} table with one row for each of eight settings:
+\code{estimator}, \verb{test statistic}, \verb{std. errors}, \code{information}, \code{fixed_x}, \verb{mean structure}, \verb{missing data} and
+\verb{logLik basis}. The columns are the setting, the value this fit used, the value \code{lavaan::sem()} uses by default
+for the same model, and a note. Every row is listed, whether or not it differs. A note reading
+\verb{no effect on reported numbers} marks a difference that cannot change any number the fit prints, \verb{adds intercepts only} a saturated mean structure (it adds intercept rows and counts them in the free parameters, and
+changes no estimate, standard error, test or likelihood), and \verb{not measured} a difference whose effect could not
+be computed for this fit (never named in the line).
+\item The line under the table names the settings most likely to change results. A differing setting is a
+candidate only if it can change a printed number for this fit: for example, a different \code{information} counts
+only when the observed and the expected information matrices differ at the estimate (a recursive path model
+has the same standard errors under either), a different \verb{mean structure} only when some intercept is
+restricted, and a different \verb{missing data} rule only when rows have missing values. The candidates are
+ranked in two tiers. Tier 1, inference: \code{estimator}, \verb{std. errors}, \code{information}, \verb{test statistic},
+\verb{missing data} and \verb{mean structure}. Tier 2, fit and likelihood: \code{fixed_x} and \verb{logLik basis}. The line
+names every candidate of the lowest tier that has one, as \verb{Most likely to change results: <setting> (<used> vs <lavaan>)}, with one sentence on what a tier changes. Two cases do not follow the tier list:
+\code{fixed_x} is tier 1 for a fit with missing exogenous values under \code{missing = "fiml"} and for a two-level fit,
+where lavaan's fixed exogenous variables change a between-level standard error. When no difference
+qualifies the line reads \verb{Differs from lavaan only in settings that do not change estimates, standard errors, tests or likelihood.}, and when
+nothing differs, \verb{Matches lavaan defaults for this model.}
+\item \code{print()} with \code{"auto"} adds one line, \verb{Differs from lavaan (most likely to change results): ...; see summary() for all settings.}, only when a candidate exists; a fit without one prints the text it always printed.
+\code{"all"} prints the table and the line after the status lines, as \code{summary()} does. \code{"none"} prints, for
+both functions, the text from before the table existed, byte for byte.
+\item Nothing is computed from lavaan when the text is printed, and no model is refitted. The lavaan column is a
+fixed table, checked against \code{lavaan::lavInspect(fit, "options")} by the package tests for lavaan version 0.7-3.
+Limits: the \code{information} setting is compared with the engine's own observed and expected information
+matrices, with a scale-free criterion, for every single-level fit whose expected information the engine allows
+(a model with a product of exogenous variables included). Three cases cannot be compared: a model with a product
+of an endogenous variable (the engine refuses expected information there), FIML on complete rows, and an object
+without an engine record. For these the row reads \verb{not measured}, is never named in the line, and is not
+called harmless; the note under the table then ends with \verb{The effect of <setting> on reported numbers was not measured.} A fit with \code{missing = "fiml"} and missing values counts \code{information} as a candidate; a two-level
+fit never differs in it. The comparison is cached per fit content and runs only when \code{settings} is not
+\code{"none"}; \code{settings = "none"} builds nothing.
+}
 }
 }
 \examples{
