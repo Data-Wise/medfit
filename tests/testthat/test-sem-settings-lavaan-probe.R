@@ -376,7 +376,7 @@ test_that("logLik against lavaan: equal without a product and with an exogenous 
   # the cause: lavaan frees the variance of the product column; as a plain data column it is fixed and the values agree
   pt <- lavaan::parTable(lp_lavaan(endo, d, list(information = "observed", meanstructure = TRUE)))
   expect_false("M:X" %in% pt$lhs[pt$exo == 1L])
-  expect_true(any(pt$lhs == "M:X" & pt$op == "~~" & pt$free > 0))
+  expect_true(any(pt$lhs == "M:X" & pt$op == "~~" & pt$rhs == "M:X" & pt$free > 0))
   expect_equal(logl(endo), lav_logl("M ~ X\nY ~ M + X + MX"), tolerance = 1e-6)
   # the registry says exactly this much
   expect_false(flagged(none))
@@ -416,4 +416,39 @@ test_that("endogenous product: estimates and observed-information SEs equal lava
     tab <- medfit:::.sem_settings_table(fit)
     expect_true(tab$qualifies[tab$setting == "logLik basis"])
   }
+})
+
+# Two limits of the endogenous-product statement, measured so the documentation says no more than is true: (1) an indicator
+# that is also a regression target counts as endogenous, a measurement-only indicator does not; (2) a product of exogenous
+# variables with SEVERAL outcomes: the engine fixes the auto-added residual covariance between outcomes at zero (lavaan frees
+# it), so the log likelihoods differ slightly; with a single outcome they agree. The settings note does not flag (2).
+test_that("indicator targets and multi-outcome exogenous products: what is flagged and what is documented as a limit", {
+  d <- lp_prod_data()
+  d$W <- 0.3 * d$X + stats::rnorm(nrow(d))
+  d$y1 <- d$y1 + 0.4 * d$X
+  lav_logl <- function(model) lavaan::fitMeasures(lp_lavaan(model, d, list(meanstructure = TRUE)), "logl")[[1]]
+  fit <- function(model) suppressWarnings(suppressMessages(fit_sem(model, d)))
+  flagged <- function(f) {
+    tab <- medfit:::.sem_settings_table(f)
+    tab$qualifies[tab$setting == "logLik basis"]
+  }
+  exo <- function(model, col) {
+    pt <- lavaan::parTable(lp_lavaan(model, d, list(meanstructure = TRUE)))
+    pt$exo[pt$lhs == col & pt$op == "~~" & pt$rhs == col]
+  }
+  meas <- "F =~ y1 + y2 + y3 + y4\nF ~ X\nY ~ F + X + y2:X"
+  both <- "F =~ y1 + y2 + y3 + y4\nF ~ X\ny2 ~ X\nY ~ F + X + y2:X"
+  expect_identical(exo(meas, "y2:X"), 1L)
+  expect_equal(as.numeric(stats::logLik(fit(meas))), lav_logl(meas), tolerance = 1e-6)
+  expect_false(flagged(fit(meas)))
+  expect_identical(exo(both, "y2:X"), 0L)
+  expect_gt(abs(as.numeric(stats::logLik(fit(both))) - lav_logl(both)), 10)
+  expect_true(flagged(fit(both)))
+  one <- "Y ~ X + Z + X:Z"
+  two <- "Y ~ X + Z + X:Z\nW ~ X"
+  expect_equal(as.numeric(stats::logLik(fit(one))), lav_logl(one), tolerance = 1e-8)
+  gap <- abs(as.numeric(stats::logLik(fit(two))) - lav_logl(two))
+  expect_gt(gap, 1e-6)
+  expect_lt(gap, 0.1)
+  expect_false(flagged(fit(two)))
 })

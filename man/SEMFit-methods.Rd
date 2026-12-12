@@ -173,12 +173,17 @@ fit never differs in it. The comparison is cached per fit content and runs only 
 \code{"none"}; \code{settings = "none"} builds nothing.
 \item \strong{A product with an endogenous factor.} The engine holds the product column fixed with the exogenous
 variables. lavaan does not: it models the column with a free variance, so its log likelihood includes the
-product's own density and ours is conditional on it. For such a fit (the product has a regression target among
-its factors; an indicator of a latent variable does not count, lavaan keeps that
-product fixed) the \code{fixed_x} and \verb{logLik basis} rows differ from lavaan's, both are named in the note, the
-\verb{logLik basis} note reads \verb{not comparable}, and the line under the table adds that \code{logLik}, \code{AIC}, \code{BIC} and
-likelihood-ratio tests cannot be compared with a lavaan fit of the same model. A product of exogenous
-variables (and a model with no product) has the same \code{logLik} as lavaan and gets no such mention.
+product's own density and ours is conditional on it. For an unweighted fit (a weighted fit has no log
+likelihood) whose product has a regression target among its factors, the \code{fixed_x} and \verb{logLik basis} rows
+differ from lavaan's and the \verb{logLik basis} note reads \verb{not comparable}. An indicator of a latent variable
+counts only if the model also regresses it on something (\code{i1 ~ x}); an indicator that is only a measurement
+does not, because lavaan keeps that product fixed. Like every setting, the two rows are named in the line only
+when no tier-1 setting qualifies (a robust estimator or sandwich standard errors puts tier 1 first), but the
+note under the table adds, whenever the \verb{logLik basis} row qualifies, that \code{logLik}, \code{AIC}, \code{BIC} and
+likelihood-ratio tests cannot be compared with a lavaan fit of the same model. A model with no product, and
+one whose products have exogenous factors only, has the same \code{logLik} as lavaan with a single outcome; with
+several outcomes in a model with a product the engine fixes the residual covariance between outcomes at zero
+(lavaan frees it), so the values can differ slightly, and the settings note does not mention it.
 }
 }
 }

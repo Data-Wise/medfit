@@ -477,10 +477,13 @@ and prints no table.
 
 A product with an endogenous factor is a special case: the engine holds the product column fixed with the exogenous
 variables, and lavaan models it with a free variance, so lavaan's log likelihood includes the product's own density and
-ours is conditional on it. For such a fit the `fixed_x` and `logLik basis` rows differ from lavaan's, the `logLik basis` note
-reads `not comparable`, and the note under the table says that `logLik`, `AIC`, `BIC` and likelihood-ratio tests cannot be
-compared with a lavaan fit of the same model. A product of exogenous variables has the same `logLik` as lavaan and gets no
-such mention.
+ours is conditional on it. For an unweighted fit with such a product (a weighted fit has no log likelihood) the `fixed_x` and
+`logLik basis` rows differ from lavaan's, the `logLik basis` note reads `not comparable`, and the note under the table says
+that `logLik`, `AIC`, `BIC` and likelihood-ratio tests cannot be compared with a lavaan fit of the same model. A factor of
+the product counts as endogenous when it is a regression target; an indicator of a latent variable does so only if the model
+also regresses it on something. A model with no product, or with exogenous products only, has the same `logLik` as lavaan
+with a single outcome; with several outcomes in a product model the engine fixes the residual covariance between outcomes at
+zero, where lavaan frees it, so the values can differ slightly, and the note does not mention that.
 
 The four-way fit of the product section is such a fit. It uses sandwich standard errors, so `print()` names
 `std. errors` (tier 1); the table and the note under it show the product's effect on `logLik`:

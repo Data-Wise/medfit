@@ -109,9 +109,10 @@
   )
 }
 
-# The product columns (`m:x`) that have an endogenous factor: a regression target. (A product with a latent variable
-# itself is refused by the fit, so none reaches here; an indicator of a latent variable is not an endogenous factor:
-# lavaan keeps an indicator product fixed, `exo` 1, and the log likelihoods agree.)
+# The product columns (`m:x`) that have an endogenous factor: a regression target, whatever else it is. (A product with
+# a latent variable itself is refused by the fit, so none reaches here. An indicator of a latent variable is endogenous
+# only if the model also regresses it on something, `i1 ~ x`; one that is only a measurement is not: lavaan keeps its
+# product fixed, `exo` 1, and the log likelihoods agree, measured.)
 # The engine holds such a column fixed with the exogenous variables, as a data column; lavaan does not: it models the
 # column with a free variance (its parameter table has `m:x ~~ m:x` free and `exo` 0), so lavaan's log likelihood
 # carries the marginal density of the product and ours is conditional on it. Measured on an endogenous product, an
@@ -120,9 +121,7 @@
 .sem_settings_endo_products <- function(tab) {
   prods <- unique(tab$rhs[tab$op == "~" & grepl(":", tab$rhs, fixed = TRUE)])
   if (!length(prods)) return(character())
-  r <- tryCatch(.sem_roles(tab), error = function(e) NULL)
-  if (is.null(r)) return(character())
-  endo <- r$ov_y
+  endo <- unique(tab$lhs[tab$op == "~"])
   prods[vapply(strsplit(prods, ":", fixed = TRUE), function(v) any(v %in% endo), NA)]
 }
 
@@ -402,6 +401,17 @@
 
 # --- text -------------------------------------------------------------------------------------------------------
 
+# strwrap() cannot break a word, and a product token of two 40-character names is 81 columns. A word longer than 70
+# characters is clipped in the middle ("...") so the wrapped text never exceeds the width; the table clips its values
+# the same way.
+.sem_settings_wrap <- function(text, width = 80L, indent = 0L, exdent = 0L) {
+  words <- strsplit(text, " ", fixed = TRUE)[[1L]]
+  long <- nchar(words) > 70L
+  w <- words[long]
+  words[long] <- paste0(substr(w, 1L, 33L), "...", substr(w, nchar(w) - 33L, nchar(w)))
+  strwrap(paste(words, collapse = " "), width = width, indent = indent, exdent = exdent)
+}
+
 # Clip a displayed value to `width` columns with "..."; the notes below carry the full value.
 .sem_settings_clip <- function(s, width) {
   ifelse(nchar(s) > width, paste0(substr(s, 1L, width - 3L), "..."), s)
@@ -453,7 +463,7 @@
     note <- trimws(paste0(note, " The effect of ", paste(unmeasured, collapse = ", "),
                           " on reported numbers was not measured."))
   }
-  c("Settings:", .sem_settings_table_lines(tab), "", strwrap(note, width = 80L))
+  c("Settings:", .sem_settings_table_lines(tab), "", .sem_settings_wrap(note, 80L))
 }
 
 # The print() lines (one sentence wrapped to 80 columns); character(0) when no qualifying setting differs.
@@ -463,5 +473,5 @@
   text <- sprintf("Differs from lavaan (most likely to change results): %s; see summary() for all settings.",
                   paste(vapply(seq_len(nrow(flagged)), function(i) .sem_settings_label(flagged[i, , drop = FALSE]), ""),
                         collapse = "; "))
-  strwrap(text, width = 80L, indent = 2L, exdent = 4L)
+  .sem_settings_wrap(text, 80L, indent = 2L, exdent = 4L)
 }

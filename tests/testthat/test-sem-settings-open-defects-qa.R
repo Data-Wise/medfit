@@ -81,7 +81,9 @@ test_that("QA-3: a product with a latent-variable indicator (not a regression ta
   lav <- qd_q(lavaan::sem(mod, d, fixed.x = TRUE, meanstructure = TRUE))
   pt <- lavaan::parTable(lav)
   # oracle: lavaan holds this product fixed (an indicator is not a regression target) and the log likelihoods are equal
-  expect_true(all(pt$exo[pt$lhs == "m1:X" & pt$op == "~~" & pt$rhs == "m1:X"] == 1L))
+  rows <- pt$exo[pt$lhs == "m1:X" & pt$op == "~~" & pt$rhs == "m1:X"]
+  expect_length(rows, 1L) # the row exists (all() of nothing would pass)
+  expect_true(all(rows == 1L))
   expect_equal(c(stats::logLik(fit)), lavaan::fitMeasures(lav, "logl")[[1]], tolerance = 1e-6)
   tab <- medfit:::.sem_settings_table(fit)
   expect_false(tab$qualifies[tab$setting == "logLik basis"])
@@ -95,4 +97,18 @@ test_that("QA-3: a product with a latent-variable indicator (not a regression ta
   expect_gt(abs(c(stats::logLik(fit2)) - lavaan::fitMeasures(lav2, "logl")[[1]]), 10)
   tab2 <- medfit:::.sem_settings_table(fit2)
   expect_true(tab2$qualifies[tab2$setting == "logLik basis"])
+  # an indicator that is ALSO a regression target (i ~ X) is endogenous: lavaan models its product with X, and the
+  # log likelihoods differ, where the measurement-only indicator above is fixed and equal
+  d$m1 <- d$m1 + 0.4 * d$X
+  mod3 <- "eta =~ m1 + m2 + m3\neta ~ X\nm1 ~ X\nY ~ eta + X + m1:X"
+  fit3 <- qd_q(fit_sem(mod3, d))
+  lav3 <- qd_q(lavaan::sem(mod3, d, fixed.x = TRUE, meanstructure = TRUE))
+  pt3 <- lavaan::parTable(lav3)
+  rows3 <- pt3$exo[pt3$lhs == "m1:X" & pt3$op == "~~" & pt3$rhs == "m1:X"]
+  expect_length(rows3, 1L)
+  expect_identical(rows3, 0L)
+  expect_gt(abs(c(stats::logLik(fit3)) - lavaan::fitMeasures(lav3, "logl")[[1]]), 10)
+  tab3 <- medfit:::.sem_settings_table(fit3)
+  expect_true(tab3$qualifies[tab3$setting == "logLik basis"])
+  expect_true(tab3$qualifies[tab3$setting == "fixed_x"])
 })

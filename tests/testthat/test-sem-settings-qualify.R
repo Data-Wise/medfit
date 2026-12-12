@@ -226,3 +226,47 @@ test_that("the product sentence and the standard-error wording follow the fit", 
   expect_match(plain$text, "paths and standard errors are not changed by these settings", fixed = TRUE)
   expect_false(grepl("under observed information", plain$text, fixed = TRUE))
 })
+
+test_that("an indicator that is also a regression target is endogenous; a measurement-only one is not", {
+  withr::local_seed(5)
+  n <- 300L
+  x <- stats::rnorm(n)
+  eta <- 0.6 * x + stats::rnorm(n)
+  d <- data.frame(X = x, i1 = eta + 0.4 * x + stats::rnorm(n, sd = 0.7), i2 = 0.8 * eta + stats::rnorm(n, sd = 0.6),
+                  i3 = 1.1 * eta + stats::rnorm(n, sd = 0.8))
+  d$Y <- 0.5 * eta + 0.1 * x + stats::rnorm(n)
+  endo <- function(model) attr(medfit:::.sem_settings_table(qz_fit(model, d)), "endo_products")
+  expect_identical(endo("F =~ i1 + i2 + i3\nF ~ X\nY ~ F + X + i1:X"), character())
+  expect_identical(endo("F =~ i1 + i2 + i3\nF ~ X\ni1 ~ X\nY ~ F + X + i1:X"), "X:i1")
+  tab <- medfit:::.sem_settings_table(qz_fit("F =~ i1 + i2 + i3\nF ~ X\ni1 ~ X\nY ~ F + X + i1:X", d))
+  expect_true(all(tab$qualifies[tab$setting %in% c("fixed_x", "logLik basis")]))
+  expect_identical(tab$lavaan[tab$setting == "fixed_x"], "X")
+})
+
+test_that("a weighted fit gets neither row nor the product sentence", {
+  d <- ss_data()
+  w <- rep(c(1, 2), length.out = nrow(d))
+  tab <- medfit:::.sem_settings_table(qz_fit("M ~ X\nY ~ M + X + C + M:X", d, weights = w, se_type = "sandwich"))
+  expect_false(any(tab$qualifies[tab$setting %in% c("fixed_x", "logLik basis")]))
+  text <- paste(medfit:::.sem_settings_block(tab), collapse = " ")
+  expect_false(grepl("instead of holding it fixed", text, fixed = TRUE))
+})
+
+test_that("the settings text stays within 80 columns for the longest product names", {
+  d <- ss_data()
+  x <- strrep("x", 40L)
+  m <- strrep("m", 40L)
+  names(d)[names(d) == "X"] <- x
+  names(d)[names(d) == "M"] <- m
+  fit <- qz_fit(paste0(m, " ~ ", x, "\nY ~ ", m, " + ", x, " + ", m, ":", x), d)
+  expect_gte(nchar(paste0(m, ":", x)), 81L)
+  tab <- medfit:::.sem_settings_table(fit)
+  expect_true(all(tab$qualifies[tab$setting %in% c("fixed_x", "logLik basis")]))
+  lines <- c(medfit:::.sem_settings_block(tab), medfit:::.sem_settings_print_line(tab))
+  expect_lte(max(nchar(lines)), 80L)
+  out <- utils::capture.output(print(summary(fit)))
+  block <- out[seq(match("Settings:", out), match("Parameters:", out) - 1L)]
+  expect_lte(max(nchar(block)), 80L)
+  at <- grep("Differs from lavaan", utils::capture.output(print(fit)))
+  expect_length(at, 1L)
+})
