@@ -171,7 +171,7 @@ lavaan version, its resolved default settings for each probe case and each estim
 whether its standard errors move with the information, and its chi-square, scaled
 statistics and standard errors on a fixed-seed fixture (statistics within 1e-4 and standard
 errors within 5e-5, relative; the recording was made on macOS and is compared on the
-ubuntu runner). It also re-runs medfit against lavaan live: the Estimators status, the six
+Linux runner). It also re-runs medfit against lavaan live: the Estimators status, the six
 ML-family estimators, the registry against lavaan, and the registry's information verdict
 against lavaan's own. When an item moves, the monthly run opens one issue that names each
 item and the lavaan version. If lavaan's new behavior is intended, rerun
