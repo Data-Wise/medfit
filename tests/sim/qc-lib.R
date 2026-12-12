@@ -35,10 +35,34 @@ qc_safely <- function(expr) tryCatch(expr, error = function(e) NA)
 
 qc_drift_gate <- "lavaan-drift"
 qc_drift_sep <- " ; "
-# one drifted item of the lavaan-drift results file, as "<item>: recorded <x> -> now <y>"; long vectors are cut
-qc_drift_cut <- function(x, n = 70L) {
-  x <- gsub(qc_drift_sep, " ", as.character(x), fixed = TRUE)
-  ifelse(nchar(x) > n, paste0(substr(x, 1L, n), "..."), x)
+# The recorded and observed text of one drifted item. The item name is never cut. A coefficient vector ("a=1|b=2",
+# the `se:` items) shows only the coefficients that moved beyond the limit or are missing on one side, so the line
+# names which coefficient changed however long the vector; any other text is cut at 120 characters.
+qc_drift_values <- function(expected, observed, limit) {
+  cut <- function(x, n = 120L) {
+    x <- gsub(qc_drift_sep, " ", as.character(x), fixed = TRUE)
+    if (!is.na(x) && nchar(x) > n) paste0(substr(x, 1L, n), "...") else x
+  }
+  parse <- function(x) {
+    if (is.na(x) || !grepl("|", x, fixed = TRUE)) return(NULL)
+    p <- strsplit(x, "|", fixed = TRUE)[[1L]]
+    at <- vapply(gregexpr("=[^=]*$", p), `[`, 1L, 1L)
+    if (anyNA(at) || any(at < 2L)) return(NULL)
+    stats::setNames(substring(p, at + 1L), substr(p, 1L, at - 1L))
+  }
+  e <- parse(expected)
+  o <- parse(observed)
+  if (is.null(e) || is.null(o)) return(c(cut(expected), cut(observed)))
+  both <- intersect(names(e), names(o))
+  gap <- abs(suppressWarnings(as.numeric(o[both])) - suppressWarnings(as.numeric(e[both]))) /
+    pmax(abs(suppressWarnings(as.numeric(e[both]))), 1e-12)
+  moved <- c(both[is.na(gap) | gap > limit], setdiff(names(e), names(o)), setdiff(names(o), names(e)))
+  if (!length(moved)) moved <- names(e)
+  show <- function(v) {
+    txt <- ifelse(moved %in% names(v), paste0(moved, "=", v[moved]), paste0(moved, "=<absent>"))
+    cut(paste(txt, collapse = "|"), 200L)
+  }
+  c(show(e), show(o))
 }
 # the results file of the gate (columns check, value, limit, pass, expected, observed): the items above their limit
 qc_drift_read <- function(dir) {
@@ -47,9 +71,11 @@ qc_drift_read <- function(dir) {
   value <- suppressWarnings(as.numeric(x$value))
   limit <- suppressWarnings(as.numeric(x$limit))
   moved <- !(is.finite(value) & is.finite(limit) & value >= 0 & value <= limit) | !(x$pass %in% c("TRUE", "true"))
+  shown <- lapply(which(moved), function(i) qc_drift_values(x$expected[i], x$observed[i], limit[i]))
   list(n = nrow(x),
-       lines = sprintf("%s: recorded %s -> now %s", x$check[moved], qc_drift_cut(x$expected[moved]),
-                       qc_drift_cut(x$observed[moved])))
+       lines = vapply(seq_along(shown), function(j) {
+         sprintf("%s: recorded %s -> now %s", x$check[which(moved)[j]], shown[[j]][1L], shown[[j]][2L])
+       }, ""))
 }
 
 # the metrics of one shard's results directory; a metric whose file is absent is NA, never an error

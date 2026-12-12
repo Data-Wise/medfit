@@ -22,7 +22,14 @@
 # rerun the gate and commit its results file, which run-gates.R --mutants uses as the control):
 #   Rscript tests/sim/lavaan-drift-gate.R --record
 # --record refuses to run with MUTANT set, and refuses when a claim item is not met live (it never records a broken
-# claim).
+# claim). It prints a reminder when expected_rows in gates.csv no longer equals the item count; the unit test
+# (test-lavaan-drift.R) fails until that number is edited.
+#
+# Known limits, by design: (1) the driver re-derives each pass from value and limit but takes `value` as written, so a
+# results file whose value column was edited by hand passes (the gate script is the source of the numbers; the file is
+# not an audit trail). (2) A lavaan version bump is itself a drift item and also fires the environment-change issue of
+# qc-monthly (the `lavaan` fingerprint key), so a new release can open two issues: one for the environment, one naming
+# the moved items.
 #
 # Planted defects (each must exit 1 and name its item):
 #   MUTANT=perturb_number  lavaan's MLR scaled chi-square moved by twice its tolerance
@@ -59,6 +66,14 @@ if (record) {
   }
   utils::write.csv(rec$expected, ld_expected_path, row.names = FALSE)
   cat(sprintf("recorded %d items for lavaan %s: %s\n", nrow(rec$expected), observed$observed[1L], ld_expected_path))
+  # expected_rows in gates.csv must equal the item count (test-lavaan-drift.R fails otherwise): say so, never edit it
+  listed <- utils::read.csv("tests/sim/gates.csv", stringsAsFactors = FALSE)
+  listed <- listed$expected_rows[listed$gate == "lavaan-drift"]
+  if (!identical(as.integer(listed), nrow(rec$expected))) {
+    cat(sprintf("REMINDER: set expected_rows to %d in the lavaan-drift row of tests/sim/gates.csv (it says %s)\n",
+                nrow(rec$expected), paste(listed, collapse = ",")))
+  }
+  cat("REMINDER: rerun the gate and commit tests/sim/results/lavaan-drift-gate-<date>.csv (the --mutants control)\n")
   quit(status = 0)
 }
 

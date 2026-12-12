@@ -228,7 +228,7 @@ test_that("qc_metrics reads the drift items from the newest lavaan-drift results
   drift_results(d, moved = c("lavaan_version", "se:MLR"), date = "2026-12-13")
   m2 <- env$qc_metrics(d)
   expect_identical(m2$lavaan_drift,
-                   "lavaan_version: recorded 0.7.4 -> now 0.7.5 ; se:MLR: recorded a=1|b=2 -> now a=1|b=3")
+                   "lavaan_version: recorded 0.7.4 -> now 0.7.5 ; se:MLR: recorded b=2 -> now b=3")
   # an edited pass column or a limit-widened row is judged by value and limit as well as by pass
   x <- utils::read.csv(file.path(d, "lavaan-drift-gate-2026-12-13.csv"), colClasses = "character")
   x$pass <- "TRUE"
@@ -238,6 +238,26 @@ test_that("qc_metrics reads the drift items from the newest lavaan-drift results
   x$value[2L] <- "NA"
   utils::write.csv(x, file.path(d, "lavaan-drift-gate-2026-12-15.csv"), row.names = FALSE)
   expect_match(env$qc_metrics(d)$lavaan_drift, "estimators_status: recorded Supported -> now Supported", fixed = TRUE)
+})
+
+test_that("a drift line keeps the item name whole and names the coefficient that moved, however long the vector", {
+  d <- withr::local_tempdir()
+  item <- "se:MLMVS-with-a-very-long-estimator-and-fixture-label-that-exceeds-the-old-cut"
+  coefs <- sprintf("outcome_%02d~predictor_%02d", 1:8, 1:8)
+  rec <- paste(sprintf("%s=%.6f", coefs, seq(0.05, 0.12, length.out = 8)), collapse = "|")
+  obs <- sub("outcome_08~predictor_08=0.120000", "outcome_08~predictor_08=0.130000", rec, fixed = TRUE)
+  x <- data.frame(cell = "se", check = c("lavaan_version", item), value = c(0, 0.0833), limit = c(0, 5e-5),
+                  pass = c(TRUE, FALSE), expected = c("0.7.4", rec), observed = c("0.7.4", obs))
+  utils::write.csv(x, file.path(d, "lavaan-drift-gate-2026-12-12.csv"), row.names = FALSE)
+  line <- env$qc_metrics(d)$lavaan_drift
+  expect_true(startsWith(line, paste0(item, ": recorded ")))
+  expect_match(line, "outcome_08~predictor_08=0.120000", fixed = TRUE) # recorded
+  expect_match(line, "outcome_08~predictor_08=0.130000", fixed = TRUE) # now
+  expect_false(grepl("outcome_01~predictor_01", line, fixed = TRUE)) # the unmoved coefficients are not listed
+  # a coefficient missing from the new vector is named too
+  x$observed[2L] <- sub("|outcome_08~predictor_08=0.130000", "", obs, fixed = TRUE)
+  utils::write.csv(x, file.path(d, "lavaan-drift-gate-2026-12-13.csv"), row.names = FALSE)
+  expect_match(env$qc_metrics(d)$lavaan_drift, "outcome_08~predictor_08", fixed = TRUE)
 })
 
 test_that("a drift string survives the shard merge when another shard has no lavaan-drift results", {
