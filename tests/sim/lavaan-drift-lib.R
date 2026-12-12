@@ -22,9 +22,10 @@
 #   num:<E>:<quantity>                lavaan's own statistics on the fixed-seed estimator fixture, 1e-4
 #   se:<E>                            lavaan's SE vector on that fixture, 5e-5
 # Frozen limits (they cannot be widened in the results or in the expectations file): exact items 0, num: 1e-4 of
-# max(1, |recorded|), se: 5e-5 of max(1, |recorded|). The recorded numbers come from macOS and are compared on the
-# ubuntu-24.04 runner; lavaan stops about 1e-6 short of the optimum, which moves a statistic near 24 by about 2e-5, so
-# 1e-6 would alert on the first run. The "claim" items (status, family, oos, mismatches, registry agreement) are fixed
+# max(1, |recorded|), se: 5e-5 of |recorded| (per coefficient, the worst one counts). The recorded numbers come from
+# macOS and are compared on the ubuntu-24.04
+# runner; lavaan stops about 1e-6 short of the optimum, which moves a statistic near 24 by about 2e-5, so 1e-6 would
+# alert on the first run. The "claim" items (status, family, oos, mismatches, registry agreement) are fixed
 # contract values: `--record` refuses to write them when the live probe does not already meet them.
 
 ld_limits <- c(exact = 0, stat = 1e-4, se = 5e-5)
@@ -67,7 +68,8 @@ ld_keys <- function(k) {
   paste(names(k), vapply(k, function(v) paste(as.character(v), collapse = "+"), ""), sep = "=", collapse = ",")
 }
 
-# relative gap, against max(1, |recorded|) as the mlfamily gate does for its statistics; 1 when not comparable
+# relative gap; 1 when not comparable. Statistics: against max(1, |recorded|), as the mlfamily gate does. SE vectors:
+# against |recorded| itself (a standard error of 0.05 compared with max(1, .) would be 20 times too lenient).
 ld_gap <- function(kind, expected, observed) {
   rel <- function(e, o) abs(o - e) / max(1, abs(e))
   if (is.na(observed) || is.na(expected)) return(1)
@@ -80,7 +82,7 @@ ld_gap <- function(kind, expected, observed) {
     e <- ld_parse_vec(expected)
     o <- ld_parse_vec(observed)
     if (is.null(e) || is.null(o) || anyDuplicated(names(e)) || !setequal(names(e), names(o))) return(1)
-    return(max(abs(o[names(e)] - e) / pmax(1, abs(e))))
+    return(max(abs(o[names(e)] - e) / pmax(abs(e), 1e-12))) # SEs are small: relative to |recorded|, not max(1, .)
   }
   if (identical(as.character(expected), as.character(observed))) 0 else 1
 }

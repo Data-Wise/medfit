@@ -120,7 +120,7 @@ test_that("numbers: the tolerance edge, a vector's worst element, mismatched nam
   expect_equal(gap("number", "0.001", "0.00105"), 5e-5)
   v <- "a=1|b=2|c=0.5"
   expect_equal(gap("numvec", v, "a=1|b=2|c=0.5"), 0)
-  expect_equal(gap("numvec", v, "c=0.50003|b=2|a=1"), 3e-5) # matched by name, not position
+  expect_equal(gap("numvec", v, "c=0.50001|b=2|a=1"), 2e-5) # matched by name, not position; relative to |recorded|
   expect_gt(gap("numvec", v, "a=1|b=2.0003|c=0.5"), 5e-5)
   expect_equal(gap("numvec", v, "a=1|b=2"), 1)
   expect_equal(gap("numvec", v, "a=1|b=2|d=0.5"), 1)
@@ -128,6 +128,21 @@ test_that("numbers: the tolerance edge, a vector's worst element, mismatched nam
   expect_equal(gap("number", "24.5", "NA"), 1)
   expect_equal(gap("string", "a", NA_character_), 1)
   expect_equal(gap("bool", "TRUE", "FALSE"), 1)
+})
+
+test_that("SE vectors are compared relative to |recorded|: a 1e-3 relative change is caught, 1e-6 is not", {
+  # SEs are small (about 0.05), so a gap relative to max(1, |recorded|) would be 20 times too lenient
+  se <- "a=0.05|b=0.08|c=0.12"
+  moved <- function(rel) sprintf("a=%.12g|b=0.08|c=0.12", 0.05 * (1 + rel))
+  expect_equal(ld_env$ld_gap("numvec", se, moved(1e-3)), 1e-3, tolerance = 1e-6)
+  expect_gt(ld_env$ld_gap("numvec", se, moved(1e-3)), ld_env$ld_limit("se:MLR"))
+  expect_lt(ld_env$ld_gap("numvec", se, moved(1e-6)), ld_env$ld_limit("se:MLR"))
+  exp <- data.frame(item = "se:MLR", kind = "numvec", expected = se, tol = 5e-5)
+  res <- function(rel) ld_env$ld_compare(exp, data.frame(item = "se:MLR", kind = "numvec", observed = moved(rel)))
+  expect_false(res(1e-3)$pass)
+  expect_true(res(1e-6)$pass)
+  # statistics keep max(1, |recorded|): a p-value of 0.04 moving by 5e-5 absolute is within 1e-4
+  expect_equal(ld_env$ld_gap("number", "0.04", "0.04005"), 5e-5)
 })
 
 test_that("limits cannot be widened: an inflated limit, an edited pass column or a dropped row is rejected", {
