@@ -173,6 +173,25 @@
 #'     measured.` A fit with `missing = "fiml"` and missing values counts `information` as a candidate; a two-level
 #'     fit never differs in it. The comparison is cached per fit content and runs only when `settings` is not
 #'     `"none"`; `settings = "none"` builds nothing.
+#'   * **A product with an endogenous factor.** lavaan models the product column with a free variance and no covariance
+#'     to the fixed exogenous variables, so its log likelihood is not the engine's, which is conditional on the product
+#'     (held fixed) or carries a covariance term to it (modeled). For an unweighted fit (a weighted fit has no log
+#'     likelihood) whose product has a regression target among its factors, the `logLik basis` row differs from
+#'     lavaan's and its note reads `not comparable`, whatever `fixed_x` is (measured against lavaan on the default
+#'     fit, a `fixed_x` subset that leaves the product modeled, `fixed_x = FALSE` and a model with a covariate). The
+#'     `fixed_x` row differs too when the engine holds the product fixed, which lavaan does not. An indicator of a
+#'     latent variable counts only if the model also regresses it on something (`i1 ~ x`); an indicator that is only a
+#'     measurement does not, because lavaan keeps that product fixed. Like every setting, the rows are named in the
+#'     line only when no tier-1 setting qualifies (a robust estimator or sandwich standard errors puts tier 1 first),
+#'     but the note under the table adds, whenever the `logLik basis` row qualifies, that `logLik`, `AIC`, `BIC` and
+#'     likelihood-ratio tests cannot be compared with a lavaan fit of the same model: because lavaan models the
+#'     product instead of holding it fixed, or, when the engine models the product too, because lavaan has no
+#'     covariance between the fixed exogenous variables and the product column. When the note names the rows (tier
+#'     2), its tier sentence says the estimates are not changed and the standard errors are not changed under
+#'     observed information (the only information the engine allows for this model). A model with no product, and
+#'     one whose products have exogenous factors only, has the same `logLik` as lavaan with a single outcome; with
+#'     several outcomes in a model with a product the engine fixes the residual covariance between outcomes at zero
+#'     (lavaan frees it), so the values can differ slightly, and the settings note does not mention it.
 #'
 #' @return `coef()` a named numeric vector; `vcov()` a matrix; `nobs()` an
 #'   integer; `logLik()` an object of class `"logLik"`; `summary()` an object of
