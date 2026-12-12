@@ -260,6 +260,26 @@ test_that("a drift line keeps the item name whole and names the coefficient that
   expect_match(env$qc_metrics(d)$lavaan_drift, "outcome_08~predictor_08", fixed = TRUE)
 })
 
+test_that("a drift line's coefficient choice, caps and separator follow the gate's rules (QA re-pass)", {
+  vals <- env$qc_drift_values
+  # relative to the recorded value, as the gate: b moved 1.5e-4 relative (7.5e-6 absolute), c only 3e-5 relative
+  both <- vals("a=0.05|b=0.05|c=0.05", "a=0.05|b=0.0500075|c=0.050001500", 5e-5)
+  expect_identical(both, c("b=0.05", "b=0.0500075"))
+  # a vector longer than the cap: every coefficient moved, each side cut at 200 characters plus "..."
+  n <- 25L
+  rec <- paste(sprintf("coefficient_%02d~predictor=%.4f", seq_len(n), 0.05 + seq_len(n) / 1000), collapse = "|")
+  obs <- paste(sprintf("coefficient_%02d~predictor=%.4f", seq_len(n), 0.06 + seq_len(n) / 1000), collapse = "|")
+  long <- vals(rec, obs, 5e-5)
+  expect_identical(nchar(long), c(203L, 203L))
+  expect_true(all(endsWith(long, "...")))
+  # any other text is cut at 120 characters
+  txt <- vals(strrep("x", 300L), strrep("y", 300L), 0)
+  expect_identical(nchar(txt), c(123L, 123L))
+  # the item separator never survives inside a value, or one drift would read as two items
+  sep <- vals("est=ML ; se=standard", "est=MLR ; se=robust", 0)
+  expect_false(any(grepl(" ; ", sep, fixed = TRUE)))
+})
+
 test_that("a drift string survives the shard merge when another shard has no lavaan-drift results", {
   rest <- qc_fixture(lavaan_drift = paste(drift_lines, collapse = " ; "), lavaan_drift_checks = 95L)
   rel <- qc_fixture(lavaan_drift = NA_character_, lavaan_drift_checks = NA_integer_)
