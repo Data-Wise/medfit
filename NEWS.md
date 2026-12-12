@@ -106,7 +106,7 @@ Development version after 0.22.2.
   reads `not measured`, is never named and is not called harmless, for a model with a product of an endogenous variable,
   FIML on complete rows and objects without an engine record; FIML with missing rows counts it ([page](https://data-wise.github.io/medfit/articles/model-sem.html#settings-vs-lavaan)).
 * **The settings note says when a product makes `logLik` incomparable with lavaan.** For a fit whose `:` product term has an
-  endogenous factor (a regression target or a latent variable; an indicator of a latent variable does not count), `summary()` and `print()` of a `SEMFit` now
+  endogenous factor (a regression target; the engine refuses a product with a latent variable itself, and an indicator of a latent variable does not count), `summary()` and `print()` of a `SEMFit` now
   name `fixed_x` and `logLik basis` as differing from lavaan, mark the `logLik basis` row `not comparable`, and add that
   `logLik`, `AIC`, `BIC` and likelihood-ratio tests cannot be compared with a lavaan fit of the same model: lavaan models
   the product column (free variance) where the engine holds it fixed. A product of exogenous variables, and a model

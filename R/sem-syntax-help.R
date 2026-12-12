@@ -205,7 +205,7 @@
 #' an endogenous product; `logLik()`, AIC and BIC stay defined, but those of a fit with a
 #' product are not comparable with those of a fit without one, so `AIC(fit_a, fit_b)`, `BIC()`, `anova()` and
 #' [mbco_sem()] refuse such a pair. They are also not comparable with lavaan's when a factor of the product is a
-#' regression target or a latent variable (lavaan models the product column; the engine holds it fixed), and
+#' regression target (lavaan models the product column; the engine holds it fixed), and
 #' `print()` and `summary()` of the fit say so in their settings note ([SEMFit-methods]). A product of
 #' exogenous variables with the block free keeps the ordinary test.
 #'

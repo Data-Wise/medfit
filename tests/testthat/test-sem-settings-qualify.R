@@ -195,3 +195,34 @@ test_that("planted defect: a flag that shows for an exogenous product, or vanish
   testthat::local_mocked_bindings(.sem_settings_endo_products = function(tab) character(), .package = "medfit")
   expect_false(qz_ll_flags()[["endogenous", "logLik"]]) # the defect: the endogenous product is not seen
 })
+
+# The wording follows the case. The product sentence ("lavaan models the product ... instead of holding it fixed")
+# is true only when our fit holds the product fixed; a fit that models it too (a fixed_x subset without the product,
+# or fixed_x = FALSE) still differs from lavaan's default in the fixed set and the logLik basis, and the table says
+# so, without that sentence. The tier-2 sentence about standard errors is "unchanged under observed information"
+# with an endogenous product (lavaan's default, expected, information gives other ones there) and the plain claim
+# otherwise.
+test_that("the product sentence and the standard-error wording follow the fit", {
+  d <- ss_data()
+  block <- function(model, ...) {
+    tab <- medfit:::.sem_settings_table(qz_fit(model, d, ...))
+    list(tab = tab, text = gsub("\\s+", " ", paste(medfit:::.sem_settings_block(tab), collapse = " ")))
+  }
+  m4 <- "M ~ X + C\nY ~ M + X + C + M:X"
+  fixed <- block(m4)
+  expect_match(fixed$text, "lavaan models the product M:X instead of holding it fixed", fixed = TRUE)
+  expect_match(fixed$text, "the standard errors are not changed under observed information", fixed = TRUE)
+  expect_false(grepl("paths and standard errors are not changed", fixed$text, fixed = TRUE))
+  for (args in list(list(fixed_x = "X"), list(fixed_x = FALSE))) {
+    b <- do.call(block, c(list(m4), args))
+    # the rows stay truthful: our likelihood differs from lavaan's default (other variables are fixed there) ...
+    expect_true(all(b$tab$qualifies[b$tab$setting %in% c("fixed_x", "logLik basis")]))
+    # ... but the product is not held fixed here, so the sentence about lavaan modeling it instead is not said
+    expect_false(grepl("instead of holding it fixed", b$text, fixed = TRUE))
+    expect_match(b$text, "the standard errors are not changed under observed information", fixed = TRUE)
+  }
+  # no product: the plain tier-2 sentence
+  plain <- block("M ~ X + C\nY ~ M + X + C", fixed_x = FALSE)
+  expect_match(plain$text, "paths and standard errors are not changed by these settings", fixed = TRUE)
+  expect_false(grepl("under observed information", plain$text, fixed = TRUE))
+})

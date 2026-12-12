@@ -383,3 +383,37 @@ test_that("logLik against lavaan: equal without a product and with an exogenous 
   expect_false(flagged(exo))
   expect_true(flagged(endo))
 })
+
+# The standard-error claim of the endogenous-product wording, measured: the estimates equal lavaan's, the standard
+# errors equal lavaan's under observed information, and differ from lavaan's default (expected) information, so
+# "unchanged under observed information" is the true statement. The same holds when our fit models the product too
+# (fixed_x subset, fixed_x = FALSE), where our logLik differs from lavaan's default.
+test_that("endogenous product: estimates and observed-information SEs equal lavaan's, expected-information SEs do not", {
+  withr::local_seed(1)
+  n <- 400L
+  x <- stats::rbinom(n, 1, 0.5)
+  cv <- stats::rnorm(n)
+  m <- 0.5 * x + 0.3 * cv + stats::rnorm(n)
+  d <- data.frame(X = x, C = cv, M = m, Y = 0.3 * x + 0.4 * m + 0.2 * x * m + 0.2 * cv + stats::rnorm(n))
+  model <- "M ~ X + C\nY ~ M + X + C + M:X"
+  reg <- function(f) {
+    p <- lavaan::parameterEstimates(f)
+    p <- p[p$op == "~", ]
+    list(est = stats::setNames(p$est, paste0(p$lhs, "~", p$rhs)), se = stats::setNames(p$se, paste0(p$lhs, "~", p$rhs)))
+  }
+  lav_obs <- reg(lp_lavaan(model, d, list(information = "observed", meanstructure = TRUE)))
+  lav_def <- reg(lp_lavaan(model, d, list(meanstructure = TRUE)))
+  lav_ll <- lavaan::fitMeasures(lp_lavaan(model, d, list(meanstructure = TRUE)), "logl")[[1]]
+  for (args in list(list(), list(fixed_x = "X"), list(fixed_x = FALSE))) {
+    fit <- suppressWarnings(suppressMessages(do.call(fit_sem, c(list(model, d), args))))
+    nm <- names(lav_obs$est)
+    se <- sqrt(diag(vcov(fit)))[nm]
+    expect_lt(max(abs(coef(fit)[nm] - lav_obs$est)), 1e-8)
+    expect_lt(max(abs(se - lav_obs$se)), 1e-8)
+    expect_gt(max(abs(se - lav_def$se)), 1e-3)
+    # our logLik is not lavaan's default one in any of the three, so the rows are right to differ
+    expect_gt(abs(as.numeric(stats::logLik(fit)) - lav_ll), 1)
+    tab <- medfit:::.sem_settings_table(fit)
+    expect_true(tab$qualifies[tab$setting == "logLik basis"])
+  }
+})

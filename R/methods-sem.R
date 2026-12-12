@@ -175,8 +175,8 @@
 #'     `"none"`; `settings = "none"` builds nothing.
 #'   * **A product with an endogenous factor.** The engine holds the product column fixed with the exogenous
 #'     variables. lavaan does not: it models the column with a free variance, so its log likelihood includes the
-#'     product's own density and ours is conditional on it. For such a fit (the product has a regression target or a
-#'     latent variable among its factors; an indicator of a latent variable does not count, lavaan keeps that
+#'     product's own density and ours is conditional on it. For such a fit (the product has a regression target among
+#'     its factors; an indicator of a latent variable does not count, lavaan keeps that
 #'     product fixed) the `fixed_x` and `logLik basis` rows differ from lavaan's, both are named in the note, the
 #'     `logLik basis` note reads `not comparable`, and the line under the table adds that `logLik`, `AIC`, `BIC` and
 #'     likelihood-ratio tests cannot be compared with a lavaan fit of the same model. A product of exogenous

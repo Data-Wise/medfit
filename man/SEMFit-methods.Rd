@@ -173,8 +173,8 @@ fit never differs in it. The comparison is cached per fit content and runs only 
 \code{"none"}; \code{settings = "none"} builds nothing.
 \item \strong{A product with an endogenous factor.} The engine holds the product column fixed with the exogenous
 variables. lavaan does not: it models the column with a free variance, so its log likelihood includes the
-product's own density and ours is conditional on it. For such a fit (the product has a regression target or a
-latent variable among its factors; an indicator of a latent variable does not count, lavaan keeps that
+product's own density and ours is conditional on it. For such a fit (the product has a regression target among
+its factors; an indicator of a latent variable does not count, lavaan keeps that
 product fixed) the \code{fixed_x} and \verb{logLik basis} rows differ from lavaan's, both are named in the note, the
 \verb{logLik basis} note reads \verb{not comparable}, and the line under the table adds that \code{logLik}, \code{AIC}, \code{BIC} and
 likelihood-ratio tests cannot be compared with a lavaan fit of the same model. A product of exogenous
