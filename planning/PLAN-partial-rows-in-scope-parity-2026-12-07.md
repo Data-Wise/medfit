@@ -149,7 +149,13 @@ Out-of-scope observation from that QA, not examined against lavaan: `estimator =
 
 Not yet done: the full suite (it reruns in the final gates) and the OpenBLAS platform run (the latter waits for the release PR to `main`).
 
-The Estimators row of `vignettes/articles/lavaan-comparison.qmd` stays Partial: its live probe reports Supported only when every lavaan estimator it tries agrees, and it still tries GLS, which is out of scope (D8) and refused. The cell now states the ML-family scope (ML, MLR, MLF, MLM, MLMV, MLMVS). Reading Supported needs a scope-aware probe first; the parity-table counts are unchanged (10 Supported, 5 Partial, 5 Unsupported, 1 Different by design).
+The Estimators row of `vignettes/articles/lavaan-comparison.qmd` stayed Partial while PR #625 was open: its live probe reported Supported only when every lavaan estimator it tried agreed, and it still tried GLS, which is out of scope (D8) and refused. The cell states the ML-family scope (ML, MLR, MLF, MLM, MLMV, MLMVS). The row flipped to Supported once the probe became scope-aware (section 12).
+
+**Next: D1** (the scaled statistic for a partial `fixed_x` subset), then D5/D6, in the order of section 9.
+
+## 12. Estimators row flipped to Supported (2026-12-11)
+
+PR #625 (MLMVS, `20e51e68`) and its follow-up #626 (`df_low`, `c6215370`) are merged into `dev`. Grill D8 left one step: a probe that knows the scope. Branch `feature/estimators-row-scope-aware` (test and docs only; no `R/` change) makes `lc_estimator_status(lc_estimator_evidence())` in `tests/testthat/test-lavaan-comparison.R` scope-aware: it fits each ML-family estimator (ML, MLR, MLF, MLM, MLMV, MLMVS) against the installed lavaan on a skewed seeded dataset and compares estimates, chi-square, df and p-value, standard errors (ML's against lavaan's observed information, medfit's default) and the scaled quantities (`shift_parameter` for MLMV, `df_scaled` for MLMVS) at 1e-5; GLS, ULS, WLS and DWLS are probed only as refused. Status rule (maintainer, 2026-12-11): all six agree, Supported; an in-scope estimator that returns a wrong number or crashes, ML failing, or an out-of-scope estimator that is accepted and wrong, Unsupported; a classed `medfit_error*` refusal of an in-scope estimator, Partial. `lc_estimator_failing()` names the failing estimators. Planted defects in the test cover each outcome. The row in the article now reads Supported with the scope and the refusal of GLS, ULS, WLS, DWLS and WLSMV in its cell. Parity table (counted with `lc_rows()` on the article): 11 Supported, 4 Partial, 5 Unsupported, 1 Different by design (was 10, 5, 5, 1).
 
 **Next: D1** (the scaled statistic for a partial `fixed_x` subset), then D5/D6, in the order of section 9. D1 is done: see section 12.
 

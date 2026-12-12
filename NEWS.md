@@ -83,6 +83,27 @@ Development version after 0.22.2.
 
 ## New features
 
+* **`summary()` and `print()` of a `SEMFit` show the settings that differ from lavaan's defaults.** `summary()` gains a
+  `Settings:` table with one row per setting (estimator, test statistic, std. errors, information, `fixed_x`, mean
+  structure, missing data and the logLik basis): the value the fit used, the value `lavaan::sem()` uses for the same
+  model, and a note. Under the table a line names the settings most likely to change results. A differing setting
+  is named only when it can change a number this fit prints: observed and expected information give the same standard
+  errors in a recursive path model, and a saturated mean structure changes nothing, so a default `fit_sem()` fit of such
+  a model reads `Differs from lavaan only in settings that do not change estimates, standard errors, tests or
+  likelihood.` The named settings are the ones of the lowest tier that has a difference: tier 1 (estimator, std. errors, information, test statistic,
+  missing data, mean structure), else tier 2 (`fixed_x`, logLik basis). `print()` adds one line,
+  `Differs from lavaan (most likely to change results): ...`, only when such a difference exists, for example with
+  `estimator = "MLR"`, `fixed_x = FALSE`, `missing = "fiml"` with incomplete rows, sampling weights or a two-level
+  fit; the text of a fit without one does not change. Both functions take `settings = c("auto", "all", "none")`,
+  with the default read from `options(medfit.show_settings)` (`NULL` means the default; an invalid option value raises the
+  classed warning `medfit_warning_show_settings` once per session and the default applies; printing a summary made with `"none"` under another choice raises
+  `medfit_warning_no_settings_table` and prints no table): `"all"` prints the table and the line in `print()`, and `"none"` prints the text of
+  earlier versions byte for byte and builds nothing (set `options(medfit.show_settings = "none")` to keep it
+  everywhere). Nothing is computed from lavaan at print time; the lavaan column is a fixed table that the tests
+  compare with `lavaan::lavInspect()`. No estimate, standard error or test statistic changes. Limits: the
+  information comparison uses the engine's own matrices (scale-free), including a product of exogenous variables; it
+  reads `not measured`, is never named and is not called harmless, for a model with a product of an endogenous variable,
+  FIML on complete rows and objects without an engine record; FIML with missing rows counts it ([page](https://data-wise.github.io/medfit/articles/model-sem.html#settings-vs-lavaan)).
 * **Warning when `anova()` or `mbco_sem()` is called on an MLR, MLM, MLMV or MLMVS fit.** Both functions return the plain
   (unscaled) maximum-likelihood likelihood-ratio difference, where lavaan's `lavTestLRT()` scales the difference for
   these estimators; this was documented, and is now also signaled at run time by the classed warning
@@ -158,6 +179,22 @@ Development version after 0.22.2.
   such a product with a warning that recommends `"MLR"`.
 * **Estimators that are still not offered.** `"GLS"`, `"ULS"`, `"WLS"`, `"DWLS"`, `"WLSMV"` and the other
   lavaan estimators stop with `medfit_error_estimator`; its message lists the six offered values.
+
+## Documentation
+
+* **The Estimators row of the lavaan comparison article now reads Supported, with its scope stated in the cell.** No
+  behavior change in the package. The row ("Estimators other than ML") said Partial because its live probe also tried
+  GLS and could not report Supported while an estimator disagreed or was refused. The scope is the ML family (`"ML"`,
+  `"MLR"`, `"MLF"`, `"MLM"`, `"MLMV"` and `"MLMVS"`); `"GLS"`, `"ULS"`, `"WLS"`, `"DWLS"` and `"WLSMV"` are out of
+  scope and refused. The probe in `tests/testthat/test-lavaan-comparison.R` now fits each in-scope estimator against
+  the installed lavaan on one unconstrained complete-data model with a skewed seeded dataset and compares estimates
+  (by name), chi-square, df and p-value, standard errors (`"ML"`'s against lavaan's observed information, medfit's
+  default) and the scaled quantities (`shift_parameter` for `"MLMV"`, `df_scaled` for `"MLMVS"`) at 1e-5; `"ML"` is
+  fitted both without and with `estimator = "ML"`. `"GLS"`, `"ULS"`, `"WLS"` and `"DWLS"` are probed only as refused
+  and `"WLSMV"` is checked as refused in its own test. Status rule: all six agree, Supported; an in-scope estimator that returns a wrong number or
+  crashes, `"ML"` failing, or an out-of-scope estimator that is accepted and wrong, Unsupported; a classed
+  `medfit_error*` refusal of an in-scope estimator, Partial. The parity table is now 11 Supported, 4 Partial, 5
+  Unsupported and 1 Different by design.
 
 ## Known limits
 

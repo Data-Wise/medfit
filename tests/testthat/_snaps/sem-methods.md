@@ -30,6 +30,19 @@
       Information: observed
       Converged: Yes
       
+      Settings:
+        setting        used                lavaan default      note
+        estimator      ML                  ML                  -
+        test statistic standard            standard            -
+        std. errors    model-based         model-based         -
+        information    observed            expected            not measured
+        fixed_x        n/a                 X                   not reported
+        mean structure no                  no                  -
+        missing data   listwise            listwise            -
+        logLik basis   n/a                 conditional on X    not reported
+      
+      The effect of information on reported numbers was not measured.
+      
       Parameters:
          name est     se       z      p
             a 0.5 0.0500 10.0000 <1e-04

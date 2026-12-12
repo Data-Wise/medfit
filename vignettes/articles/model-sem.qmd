@@ -66,7 +66,8 @@ fit
 fit@defined
 ```
 
-`summary(fit)` prints the full parameter table and the optimizer diagnostics.
+`summary(fit)` prints the full parameter table, the optimizer diagnostics and a table of the settings the fit used
+against lavaan's defaults ([below](#settings-vs-lavaan)).
 
 ## Get the usual objects
 
@@ -274,7 +275,7 @@ the ML estimates (identical to `estimator = "ML"` to the last bit) and the plain
 | `"ML"` | model-based | none | |
 | `"MLR"` | sandwich | Yuan-Bentler: `chisq_scaled`, `scaling_factor`, `p_value_scaled` | the shape limits below |
 | `"MLF"` | first-order information | none | the shape limits, an explicit `information`, `se_type = "sandwich"` |
-| `"MLM"` | robust (`robust.sem`: expected information, sample fourth moments) | Satorra-Bentler: the same three columns | as `"MLF"`, a `fixed_x` subset that leaves an exogenous variable free, a `:` product with an endogenous factor |
+| `"MLM"` | robust (`robust.sem`: expected information, sample fourth moments) | Satorra-Bentler: the same three columns | as `"MLF"`, a partial `fixed_x` subset when the model has a latent variable, a nonrecursive path or a fixed or tied mean of a free exogenous variable (see [a partial subset](#partial-fixed-x-scaled)), a `:` product with an endogenous factor |
 | `"MLMV"` | as `"MLM"` | scaled and shifted: the same three columns and `shift_parameter` | as `"MLM"` |
 | `"MLMVS"` | as `"MLM"` | mean and variance adjusted (Satterthwaite): the same three columns and `df_scaled` | as `"MLM"` |
 
@@ -420,6 +421,59 @@ use the plain test, do not raise it), and the numbers are the ones the call retu
 `"MLM"`, `"MLMV"` and `"MLMVS"` build the sample fourth-moment matrix of the $p + p(p+1)/2$ moments of $p$
 observed variables, so their time and memory grow with the square of that count: a 60-variable model with 1,000 rows
 fitted in about 1.5 times the ML time, and larger models were not measured.
+
+## Settings compared with lavaan {#settings-vs-lavaan}
+
+medfit's defaults are not always lavaan's. `summary()` of a `SEMFit` lists eight settings: the value the fit used, the
+value `lavaan::sem()` uses by default for the same model, and a note.
+
+```{r}
+#| label: settings-all
+print(fit, settings = "all")
+```
+
+Every row is listed, but a difference is only worth a reader's attention when it can change a number the fit prints.
+This fit differs from lavaan in `information` (observed against expected) and in `mean structure`, and the table marks
+both as harmless: in a recursive path model the two information matrices give the same standard errors (the row reads
+`no effect on reported numbers`), and a saturated mean structure only adds intercept parameters (`adds intercepts only`)
+and leaves the estimates, standard errors, chi-square and degrees of freedom as they are. So the line under the table says
+the differences do not change estimates, standard errors, tests or likelihood, and `print(fit)` adds nothing to its usual
+text.
+
+A fit that departs from lavaan where it matters gets a line:
+
+```{r}
+#| label: settings-mlr
+fit_mlr <- fit_sem(syntax, mediation_demo, estimator = "MLR")
+fit_mlr
+```
+
+The line names the qualifying settings of the lowest tier that has one, so it never lists everything that differs:
+
+- **Tier 1, inference:** estimator, std. errors, information, test statistic, missing data, mean structure. These can
+  move estimates, standard errors or test statistics.
+- **Tier 2, fit and likelihood:** `fixed_x` and the logLik basis. These move `logLik()`, `AIC()`, `BIC()` and the degrees of
+  freedom, not the paths or their standard errors.
+
+Two settings change tier with the fit. `fixed_x` is tier 1 when `missing = "fiml"` meets missing values in an exogenous
+variable (lavaan's default drops those rows) and in a two-level fit (the fixed exogenous variables change a between-level
+standard error). A setting also has to differ in effect: `information` qualifies only when the observed and expected
+information matrices differ at the estimate (a latent-variable model, for example), `mean structure` only when an
+intercept is fixed or constrained, and `missing data` only when rows have missing values.
+
+`settings` controls the output of `print()` and `summary()`: `"auto"` (the default) shows the one-line note in `print()`
+only when a qualifying difference exists and the table with the note in `summary()`; `"all"` shows the table and the note
+in both; `"none"` prints the text from before the table existed, byte for byte. Set `options(medfit.show_settings = )` to
+one of the three to change the default for the session. See `?SEMFit-methods`.
+
+The lavaan column is a fixed table, not a call to lavaan at print time, so it describes the lavaan release the package
+tests were run against; the tests compare it with `lavaan::lavInspect(fit, "options")`. The `information` comparison uses the engine's own observed and expected matrices with a scale-free criterion, including
+a model with a product of exogenous variables; for a model with a product of an endogenous variable (the engine refuses
+expected information there), FIML on complete rows and an object without an engine record the row reads `not measured`
+and is never named in the line or called harmless; the note under the table then says the effect of that setting was not
+measured. An invalid `options(medfit.show_settings)` raises the classed warning `medfit_warning_show_settings` once per session and the default applies; `settings = "none"` builds
+nothing, so printing such a summary with `settings = "all"` raises the classed warning `medfit_warning_no_settings_table`
+and prints no table.
 
 ## Limits
 
