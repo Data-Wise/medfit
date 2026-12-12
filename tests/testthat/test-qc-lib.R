@@ -333,6 +333,20 @@ test_that("QC-B: the gate leaves gate_failures only for a complete results file 
   expect_true(is.na(drift_metrics(d)$lavaan_drift_complete))
 })
 
+test_that("QC-B: a results file of the right size whose item set differs from the recorded one is not complete", {
+  d <- withr::local_tempdir()
+  drift_results(d, moved = "lavaan_version")
+  x <- utils::read.csv(file.path(d, "lavaan-drift-gate-2026-12-12.csv"), colClasses = "character")
+  # same row count, no duplicate, but one recorded item replaced by an unrecorded name: only the set comparison sees it
+  x$check[x$check == "estimators_status"] <- "estimators_status_renamed"
+  utils::write.csv(x, file.path(d, "lavaan-drift-gate-2026-12-13.csv"), row.names = FALSE)
+  m <- drift_metrics(d)
+  expect_identical(nrow(x), length(drift_expected))
+  expect_false(anyDuplicated(x$check) > 0L)
+  expect_false(m$lavaan_drift_complete)
+  expect_match(m$lavaan_drift, "^lavaan_version")
+})
+
 test_that("QC-B: two shards with different drift strings keep both; any incomplete shard makes the row incomplete", {
   a <- qc_fixture(lavaan_drift = "item_a: recorded 1 -> now 2", lavaan_drift_complete = TRUE)
   b <- qc_fixture(lavaan_drift = "item_b: recorded x -> now y", lavaan_drift_complete = FALSE)
