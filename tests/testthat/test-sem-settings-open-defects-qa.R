@@ -66,3 +66,33 @@ test_that("QA-2: a default fit with a factor predictor does not differ from lava
   expect_identical(strsplit(tab2$lavaan[tab2$setting == "fixed_x"], ", ", fixed = TRUE)[[1]],
                    setdiff(fit2@internals$fixed_x, prods))
 })
+
+test_that("QA-3: a product with a latent-variable indicator (not a regression target) is not flagged as incomparable", {
+  withr::local_seed(5)
+  n <- 350L
+  d <- data.frame(X = stats::rnorm(n))
+  eta <- 0.6 * d$X + stats::rnorm(n)
+  d$m1 <- eta + stats::rnorm(n, sd = 0.7)
+  d$m2 <- 0.8 * eta + stats::rnorm(n, sd = 0.6)
+  d$m3 <- 1.1 * eta + stats::rnorm(n, sd = 0.8)
+  d$Y <- 0.5 * eta + 0.1 * d$X + stats::rnorm(n)
+  mod <- "eta =~ m1 + m2 + m3\neta ~ X\nY ~ eta + X + m1:X"
+  fit <- qd_q(fit_sem(mod, d))
+  lav <- qd_q(lavaan::sem(mod, d, fixed.x = TRUE, meanstructure = TRUE))
+  pt <- lavaan::parTable(lav)
+  # oracle: lavaan holds this product fixed (an indicator is not a regression target) and the log likelihoods are equal
+  expect_true(all(pt$exo[pt$lhs == "m1:X" & pt$op == "~~" & pt$rhs == "m1:X"] == 1L))
+  expect_equal(c(stats::logLik(fit)), lavaan::fitMeasures(lav, "logl")[[1]], tolerance = 1e-6)
+  tab <- medfit:::.sem_settings_table(fit)
+  expect_false(tab$qualifies[tab$setting == "logLik basis"])
+  expect_false(tab$qualifies[tab$setting == "fixed_x"])
+  # the contrasting case in the same kind of model: a regression target M in the product is modeled by lavaan
+  d$M <- 0.5 * eta + stats::rnorm(n)
+  d$Y2 <- 0.4 * d$M + 0.2 * d$X + 0.2 * d$M * d$X + stats::rnorm(n)
+  mod2 <- "eta =~ m1 + m2 + m3\neta ~ X\nM ~ eta\nY2 ~ M + X + M:X"
+  fit2 <- qd_q(fit_sem(mod2, d))
+  lav2 <- qd_q(lavaan::sem(mod2, d, fixed.x = TRUE, meanstructure = TRUE))
+  expect_gt(abs(c(stats::logLik(fit2)) - lavaan::fitMeasures(lav2, "logl")[[1]]), 10)
+  tab2 <- medfit:::.sem_settings_table(fit2)
+  expect_true(tab2$qualifies[tab2$setting == "logLik basis"])
+})
