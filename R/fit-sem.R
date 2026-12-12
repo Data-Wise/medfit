@@ -204,11 +204,12 @@
 #'   refuse. In each of the three shapes `"MLR"` returns `chisq_scaled`, `scaling_factor` and `p_value_scaled` as `NA`,
 #'   with the classed warning `medfit_warning_mlr_fixed_x` (parent class `medfit_warning_mlr`), when the fit has a
 #'   fixed-free covariance; the plain `chisq`, `df`, `p_value`, the estimates and the standard errors are unchanged, and
-#'   `fit@diagnostics$mlr$unsupported` holds the reason text. A latent model whose partial subset has no fixed-free
-#'   covariance (for example a written variance `w ~~ 1*w` on the free variable) runs for `"MLR"` and equals lavaan
-#'   (`3.9e-7` over 6 seeds); the other three still refuse it before the fit, which is conservative (with the check
-#'   bypassed they equal lavaan to `2.5e-6`). Releases 0.21.0 to 0.22.2 returned a wrong `"MLR"` scaled statistic for a
-#'   partial subset (see `NEWS.md`).
+#'   `fit@diagnostics$mlr$unsupported` holds the reason text (the settings table of `summary()` still names the
+#'   Yuan-Bentler test for such a fit; the `NA` is reported only by the warning). A latent model whose partial subset
+#'   has no fixed-free covariance (for example a written variance `w ~~ 1*w` on the free variable) runs for `"MLR"`
+#'   and equals lavaan (`3.9e-7` over 6 seeds); the other three still refuse it before the fit, which is conservative
+#'   (with the check bypassed they equal lavaan to `2.5e-6`). Releases 0.21.0 to 0.22.2 returned a wrong `"MLR"` scaled
+#'   statistic for a partial subset (see `NEWS.md`).
 #'
 #'   Calibration with a partial subset, measured on a mediation model with two fixed and two free exogenous variables
 #'   (1,000 replications per cell, 300 at `n = 10000`; two-sided Wilson 95% intervals; `alpha = 0.05`; errors from a

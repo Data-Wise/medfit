@@ -273,7 +273,7 @@ the ML estimates (identical to `estimator = "ML"` to the last bit) and the plain
 | `estimator` | Standard errors | Scaled statistic added to `glance()` | Refuses |
 |:--|:--|:--|:--|
 | `"ML"` | model-based | none | |
-| `"MLR"` | sandwich | Yuan-Bentler: `chisq_scaled`, `scaling_factor`, `p_value_scaled` | the shape limits below |
+| `"MLR"` | sandwich | Yuan-Bentler: `chisq_scaled`, `scaling_factor`, `p_value_scaled` | the shape limits below; `NA` scaled fields with a warning in the partial-subset shapes |
 | `"MLF"` | first-order information | none | the shape limits, an explicit `information`, `se_type = "sandwich"` |
 | `"MLM"` | robust (`robust.sem`: expected information, sample fourth moments) | Satorra-Bentler: the same three columns | as `"MLF"`, a partial `fixed_x` subset when the model has a latent variable, a nonrecursive path or a fixed or tied mean of a free exogenous variable (see [a partial subset](#partial-fixed-x-scaled)), a `:` product with an endogenous factor |
 | `"MLMV"` | as `"MLM"` | scaled and shifted: the same three columns and `shift_parameter` | as `"MLM"` |

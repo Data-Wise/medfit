@@ -52,4 +52,4 @@ Evidence labels: **read** = from this repo or the archived QA reports, **inferen
 
 ## Handoff
 
-Order of work: D9, MLMVS, D1, D5/D6 (D11); D4 research and a calibration study before D3; each through the medfit orchestrator pipeline in its own feature worktree on the maintainer's word. Improvement suggestions S1 to S13 above are parked, not scheduled. Done by 2026-12-11: D9, MLMVS, D1 (D2 criterion 3 accepted).
+Order of work: D9, MLMVS, D1, D5/D6 (D11); D4 research and a calibration study before D3; each through the medfit orchestrator pipeline in its own feature worktree on the maintainer's word. Improvement suggestions S1 to S13 above are parked, not scheduled. Done by 2026-12-11: D9, MLMVS, D8 (scope-aware Estimators probe), D5/D6 (settings table and line; both merged into dev, see NEWS) and D1 (D2 criterion 3 accepted on this branch). D3 stays gated.

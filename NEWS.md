@@ -49,7 +49,8 @@ Development version after 0.22.2.
     fails the stationarity check, `chisq_scaled`, `scaling_factor` and `p_value_scaled` are `NA` with one classed warning
     `medfit_warning_mlr_fixed_x` (parent class `medfit_warning_mlr`), and `fit@diagnostics$mlr$unsupported` holds the
     reason text; the plain `chisq`, the estimates and the standard errors are unchanged. Before, the number was wrong
-    and nothing said so. A latent model whose partial subset leaves no fixed-free covariance (for example a written
+    and nothing said so. The `Settings:` table of `summary()` and the `print()` line still name the Yuan-Bentler test
+    for such a fit; the `NA` is reported only by this warning. A latent model whose partial subset leaves no fixed-free covariance (for example a written
     variance `w ~~ 1*w` on the free variable) runs for `"MLR"` and equals lavaan (`3.9e-7` over 6 seeds); `"MLM"`,
     `"MLMV"` and `"MLMVS"` still refuse that shape before the fit, which is conservative (with the check bypassed they
     equal lavaan to `2.5e-6`).
