@@ -26,16 +26,17 @@
 #                 does nothing fails both rows on its own
 #   faults        injected misuse, per estimator, refused with the right classed error (an explicit `information`,
 #                 `se_type = "sandwich"`, weights, fiml, cluster, a nonlinear equality, an inequality, an estimate on a
-#                 bound; for MLM, MLMV and MLMVS also a partial `fixed_x` and a product of an endogenous variable): the
-#                 number not refused, limit 0; and the ML neutrality count (the ML estimates, f and df identical across
-#                 the estimators, MLMV and MLMVS covariance identical to MLM's, the scaled columns only where they
-#                 belong), limit 0
+#                 bound; for MLM, MLMV and MLMVS also a partial `fixed_x` in a nonrecursive model and a product of an
+#                 endogenous variable): the number not refused, limit 0; and the ML neutrality count (the ML
+#                 estimates, f and df identical across the estimators, MLMV and MLMVS covariance identical to MLM's,
+#                 the scaled columns only where they belong), limit 0
 # MUTANT= names alter production functions in memory only and must fail the gate: gamma_normal (a normal-theory Gamma,
 # factor exactly 1), gamma_nofx (fixed.x handled by dropping rows of the plain Gamma), sfac_df1 (MLM factor divided by
 # df + 1), mlr_factor (the MLR factor in place of the Satorra-Bentler one), ab_swap (a and b swapped in a T + b),
 # shift_sign (the sign of the shift b), shift_omitted (b dropped), p_df (the p-value on df * a), trace_sq
 # (tr(U Gamma)^2 in place of tr((U Gamma)^2)), mlf_model_info (the model information in place of the outer
-# product), no_fixed_refusal (the partial fixed_x refusal removed), no_scaling_mlm and no_scaling_mlmv (the scaled
+# product), no_fixed_refusal (the partial fixed_x refusal of a nonrecursive model removed, before and after the fit),
+# no_scaling_mlm and no_scaling_mlmv (the scaled
 # statistic left at the plain chi-square: the size cell rejects these on its own, besides the oracle cells). MLMVS:
 # mlmvs_shift_form (the MLMV form a T + b in place of T / factor), mlmvs_sb_factor (df* = df, so the Satorra-Bentler
 # factor and the integer df: the MLM statistic reported as MLMVS), mlmvs_round_df (df* rounded to an integer),
@@ -93,6 +94,8 @@ if (mutant == "gamma_normal") {
        "info <- .sem_info_observed(theta, ram, smp)")
 } else if (mutant == "no_fixed_refusal") {
   swap(".sem_mlm_check_fixed_x", "length(fixed_set) &&", "FALSE &&")
+  # the record's own check of the nuisance-saturated recursive case, which would refuse the same shape after the fit
+  swap(".sem_nuisance_refusal", "if (!.sem_ram_recursive_observed(fit@internals$ram)) {", "if (FALSE) {")
 } else if (mutant == "no_scaling_mlm") {
   swap(".sem_mlm_record", "mlm$chisq_scaled <- chisq/mlm$scaling_factor", "mlm$chisq_scaled <- chisq")
 } else if (mutant == "no_scaling_mlmv") {
@@ -273,7 +276,8 @@ refusals <- function(est) {
   )
   if (est != "MLF") {
     r <- c(r,
-           caught(fit_pinned("m1 ~ x + z\ny ~ m1 + x", d, estimator = est, fixed_x = "x"), cls("fixed_x")),
+           caught(suppressWarnings(fit_pinned("m1 ~ x + m2\nm2 ~ m1 + z", d, estimator = est, fixed_x = "x")),
+                  cls("fixed_x")),
            caught(suppressWarnings(fit_pinned("m1 ~ x\ny ~ m1 + x + x:m1", d, estimator = est)), cls("product")))
   }
   r

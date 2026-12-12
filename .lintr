@@ -16,6 +16,12 @@ exclusions: list(
                                    object_name_linter = Inf),
     # FIML helpers (gk_*, fo_*) are defined in other helper files, which object_usage_linter cannot see
     "tests/testthat/helper-fiml-generic.R" = list(object_usage_linter = Inf),
+    # the acceptance-matrix helper calls nz_recast() from helper-nuisance-oracle.R
+    "tests/testthat/helper-nuisance-matrix.R" = list(object_usage_linter = Inf),
+    # D1 partial fixed_x tests and gate use the pfx_*, nz_* and nzm_* helpers of tests/testthat/helper-*.R
+    "tests/testthat/test-sem-mlm-qa.R" = list(object_usage_linter = Inf),
+    "tests/testthat/test-sem-partial-fixed-x-qa.R" = list(object_usage_linter = Inf),
+    "tests/sim/sem-mlr-partial-gate.R" = list(object_usage_linter = Inf),
     # two-level effect helpers use tl_* fixtures defined in helper-twolevel.R
     "tests/testthat/helper-twolevel-effects.R" = list(object_usage_linter = Inf),
     "tests/testthat/test-twolevel-docs.R" = list(object_usage_linter = Inf),

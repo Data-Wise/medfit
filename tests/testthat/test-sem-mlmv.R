@@ -203,16 +203,20 @@ test_that("each refusal belongs to its own estimator's class family and no other
   }
 })
 
-test_that("MLMV refuses a fixed_x subset that leaves an exogenous variable free, and only that", {
+test_that("MLMV runs a recursive fixed_x subset and refuses a latent or nonrecursive one", {
   d <- mv_data()
   m <- "m1 ~ x + z\ny ~ m1 + x"
-  expect_error(fit_sem(m, d, estimator = "MLMV", fixed_x = "x"), class = "medfit_error_mlmv_fixed_x")
-  expect_error(fit_sem(m, d, estimator = "MLMV", fixed_x = "x"), class = "medfit_error_mlmv")
-  err <- tryCatch(fit_sem(m, d, estimator = "MLMV", fixed_x = "x"), error = identity)
-  expect_match(conditionMessage(err), "estimator = \"MLMV\"", fixed = TRUE)
-  expect_match(conditionMessage(err), "estimator = \"ML\"", fixed = TRUE)
-  expect_false(inherits(err, "medfit_error_mlm"))
-  expect_error(suppressMessages(fit_sem("m1 ~ x + z\ny ~ m1\nz ~~ z", d, estimator = "MLMV")),
+  expect_true(is.finite(generics::glance(fit_sem(m, d, estimator = "MLMV", fixed_x = "x"))$scaling_factor))
+  pd <- pfx_data()
+  for (model in c(pfx_latent, pfx_nonrec)) {
+    expect_error(fit_sem(model, pd, estimator = "MLMV", fixed_x = "x"), class = "medfit_error_mlmv_fixed_x")
+    expect_error(fit_sem(model, pd, estimator = "MLMV", fixed_x = "x"), class = "medfit_error_mlmv")
+    err <- tryCatch(fit_sem(model, pd, estimator = "MLMV", fixed_x = "x"), error = identity)
+    expect_match(conditionMessage(err), "estimator = \"MLMV\"", fixed = TRUE)
+    expect_match(conditionMessage(err), "estimator = \"ML\"", fixed = TRUE)
+    expect_false(inherits(err, "medfit_error_mlm"))
+  }
+  expect_error(suppressMessages(fit_sem(paste0(pfx_latent, "\nz ~~ z"), pd, estimator = "MLMV")),
                class = "medfit_error_mlmv_fixed_x")
   for (fx in list(TRUE, FALSE, c("x", "z"), c("z", "x"))) {
     fit <- fit_sem(m, d, estimator = "MLMV", fixed_x = fx)
