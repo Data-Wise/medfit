@@ -431,6 +431,14 @@ reads `not comparable`, and the note under the table says that `logLik`, `AIC`, 
 compared with a lavaan fit of the same model. A product of exogenous variables has the same `logLik` as lavaan and gets no
 such mention.
 
+The four-way fit of the product section is such a fit. It uses sandwich standard errors, so `print()` names
+`std. errors` (tier 1); the table and the note under it show the product's effect on `logLik`:
+
+```{r}
+#| label: settings-product
+print(four, settings = "all")
+```
+
 ## Limits
 
 - **Observed means only.** A free latent mean or intercept stops with "latent means are
