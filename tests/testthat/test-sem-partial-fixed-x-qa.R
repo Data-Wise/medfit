@@ -106,3 +106,47 @@ test_that("planted defect: a check that lets a nonrecursive model through is cau
   expect_false("medfit_error_mlm_fixed_x" %in% got)
   expect_true("simpleError" %in% got)
 })
+
+# QA loop 3 (HEAD 406ef879) ------------------------------------------------------------------------------------------
+
+test_that("a fixed nonzero path is refused by MLM, MLMV and MLMVS before the optimizer runs; the planted check that ignores it is caught", {
+  d <- nz_data(307)
+  syntax <- "m ~ 0.3*y + x + cv\ny ~ m + w + c2"
+  testthat::local_mocked_bindings(.package = "medfit", .sem_optimize = function(...) stop("the optimizer was reached"))
+  for (est in c("MLM", "MLMV", "MLMVS")) {
+    expect_error(fit_sem(syntax, d, estimator = est, fixed_x = "x"), class = paste0("medfit_error_", tolower(est), "_fixed_x"),
+                 info = est)
+  }
+  # the pre-fit check treats every fixed path as no edge: the model reaches the optimizer instead of being refused
+  fn <- sem_mutate(medfit:::.sem_mlm_check_fixed_x, "& !zero_path,", "& !(zero_path | !is.na(tab$fixed)),")
+  testthat::local_mocked_bindings(.package = "medfit", .sem_mlm_check_fixed_x = fn)
+  got <- tryCatch(fit_sem(syntax, d, estimator = "MLM", fixed_x = "x"), error = function(e) class(e))
+  expect_false("medfit_error_mlm_fixed_x" %in% got)
+})
+
+test_that("evidence: a fixed or tied mean of a nuisance-paired variable gives the engine's number, equal to lavaan's exact marginal-mean recast", {
+  # The shipped code refuses these fits (`.sem_nuisance_restricted_mean()`). This test bypasses the refusal to show what
+  # it would return: the augmented trace equals lavaan's recast model with the SAME restriction written exactly
+  # (`i + g * xbar == c`, a nonlinear equality on the conditional intercept and the slope, xbar the fixed sample mean of
+  # the fixed variable), to 1e-5 for the four estimators. The naive recast with the conditional intercept fixed (`z ~ 0*1`)
+  # is a different model, which is the comparison the refusal rests on.
+  d <- nz_data(308)
+  d$x <- d$x + 2
+  xb <- format(mean(d$x), digits = 15)
+  body <- "m ~ x + cv + w\ny ~ m + x + c2"
+  testthat::local_mocked_bindings(.package = "medfit", .sem_nuisance_restricted_mean = function(fit, pairs) character(0))
+  free <- c("cv", "w", "c2")
+  recast <- function(restriction) {
+    reg <- vapply(free, function(z) if (z == "cv") "cv ~ i*1 + g*x" else paste0(z, " ~ x"), "")
+    paste(c(body, reg, utils::combn(free, 2L, function(p) paste0(p[1L], " ~~ ", p[2L])), restriction), collapse = "\n")
+  }
+  for (est in c("MLR", "MLM", "MLMV", "MLMVS")) {
+    for (case in list(list("cv ~ 0*1", paste0("i + g*", xb, " == 0")),
+                      list("cv ~ a*1\na == 0.3", paste0("i + g*", xb, " == 0.3")))) {
+      g <- generics::glance(suppressWarnings(fit_sem(paste(body, case[[1L]], sep = "\n"), d, estimator = est, fixed_x = "x")))
+      ex <- suppressWarnings(lavaan::sem(recast(case[[2L]]), d, estimator = est, fixed.x = TRUE, meanstructure = TRUE))
+      expect_lt(abs(g$scaling_factor - lavaan::fitMeasures(ex, "chisq.scaling.factor")), 1e-5, label = paste(est, case[[1L]]))
+      expect_lt(abs(g$chisq - lavaan::fitMeasures(ex, "chisq")), 1e-6, label = paste("chisq", est, case[[1L]]))
+    }
+  }
+})
