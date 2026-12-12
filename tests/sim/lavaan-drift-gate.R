@@ -35,9 +35,14 @@
 #   MUTANT=perturb_number  lavaan's MLR scaled chi-square moved by twice its tolerance
 #   MUTANT=flip_default    lavaan's resolved information in the "default ML" case flipped
 #   MUTANT=bump_version    the observed lavaan version string changed
+#   MUTANT=lavaan_error    every lavaan call of the probes throws: the items read "ERROR: ..." and fail, the results
+#                          file is still complete (a lavaan error is drift, never an aborted run)
 #   MUTANT=wrong_fitter    a fitter whose MLR scaling factor is 1% off, injected through
 #                          lc_estimator_evidence(fitter =): the MLR family goes "wrong" and the Estimators status
 #                          Unsupported
+# A lavaan error in any probe is not an aborted run: the affected items read "ERROR: <message>", fail, and the results
+# file stays complete. Provenance: the qc-monthly job installs the current CRAN lavaan through setup-r-dependencies;
+# the lavaan_version item records which release that was.
 # Run from the package root:  Rscript tests/sim/lavaan-drift-gate.R
 # Results: tests/sim/results/lavaan-drift-gate-<date>.csv (cell, check, value, limit, pass, expected, observed; one
 # row per recorded item); a mutant run writes to the temporary directory.
@@ -53,6 +58,11 @@ record <- "--record" %in% args
 mutant <- Sys.getenv("MUTANT", "")
 if (nzchar(mutant) && !mutant %in% ld_mutants) stop("unknown mutant '", mutant, "'", call. = FALSE)
 if (record && nzchar(mutant)) stop("--record refuses to run with MUTANT set", call. = FALSE)
+if (identical(mutant, "lavaan_error")) {
+  # planted defect: every lavaan call of the probes throws; the gate must still write a complete results file, with
+  # the ERROR text in the affected items, and fail
+  lp_lavaan <- ld_sem <- function(...) stop("planted lavaan error: sem() is unavailable", call. = FALSE)
+}
 set.seed(1) # lp_cases() draws sampling weights from the session RNG; only keys are recorded, never those numbers
 
 t0 <- Sys.time()
@@ -60,7 +70,8 @@ observed <- ld_observe(if (identical(mutant, "wrong_fitter")) ld_wrong_fitter el
 if (record) {
   rec <- ld_record(observed)
   if (length(rec$unmet)) {
-    cat("REFUSED: these claims are not met by the live probe, so nothing is recorded:\n")
+    cat("REFUSED: these items are not met or not valid (a broken claim, or a fact that is NA, empty or an ERROR),",
+        "so nothing is recorded:\n")
     cat(paste0("  ", rec$unmet, " (observed ", observed$observed[match(rec$unmet, observed$item)], ")\n"), sep = "")
     quit(status = 1)
   }

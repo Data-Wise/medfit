@@ -145,6 +145,82 @@ test_that("SE vectors are compared relative to |recorded|: a 1e-3 relative chang
   expect_equal(ld_env$ld_gap("number", "0.04", "0.04005"), 5e-5)
 })
 
+test_that("E: an ERROR, NA, empty or missing text value never passes, on any kind", {
+  gap <- ld_env$ld_gap
+  for (kind in c("string", "bool", "status")) {
+    expect_equal(gap(kind, "agrees", "ERROR: boom"), 1, info = kind)
+    expect_equal(gap(kind, "agrees", "NA"), 1, info = kind)
+    expect_equal(gap(kind, "agrees", ""), 1, info = kind)
+    expect_equal(gap(kind, "agrees", NA_character_), 1, info = kind)
+    expect_equal(gap(kind, "agrees", "agrees"), 0, info = kind)
+  }
+  # even a recorded "NA" observed as "NA" is not a pass (a fact that was NA when recorded is not a baseline)
+  expect_equal(gap("string", "NA", "NA"), 1)
+  expect_equal(gap("number", "6.2", "ERROR: boom"), 1)
+  expect_equal(gap("numvec", "a=1|b=2", "ERROR: boom"), 1)
+  exp <- data.frame(item = c("lavaan_version", "default_keys:x"), kind = "string", expected = c("0.7.4", "a=1"),
+                    tol = 0)
+  res <- ld_env$ld_compare(exp, data.frame(item = exp$item, kind = "string",
+                                           observed = c("ERROR: lavaan::sem failed", "NA")))
+  expect_identical(res$check[!res$pass], exp$item)
+})
+
+test_that("E: duplicate names and unequal lengths are rejected on both sides of a vector comparison", {
+  gap <- ld_env$ld_gap
+  expect_equal(gap("numvec", "a=1|b=2", "a=1|b=2|b=2"), 1) # duplicated observed name, unequal length
+  expect_equal(gap("numvec", "a=1|b=2", "a=1|a=1"), 1) # duplicated observed name, same length, a set mismatch
+  expect_equal(gap("numvec", "a=1|a=1|b=2", "a=1|a=1|b=2"), 1) # duplicated recorded name
+  expect_equal(gap("numvec", "a=1|b=2", "a=1|b=2|c=3"), 1) # extra observed coefficient
+  expect_equal(gap("numvec", "a=1|b=2|c=3", "a=1|b=2"), 1) # missing observed coefficient
+  expect_equal(gap("numvec", "a=1|b=2", "b=2|a=1"), 0) # order does not matter
+})
+
+test_that("E: a duplicated observed item id is a failing item", {
+  exp <- ld_read_expected()
+  obs <- ld_same(exp)
+  dup <- rbind(obs, obs[obs$item == "estimators_status", ])
+  res <- ld_env$ld_compare(exp, dup)
+  expect_identical(ld_failed(res), "estimators_status")
+  expect_identical(res$observed[res$check == "estimators_status"], "<duplicate>")
+  # a duplicated item that was never recorded fails once
+  extra <- data.frame(item = rep("default_keys:new", 2L), kind = "string", observed = "x")
+  res2 <- ld_env$ld_compare(exp, rbind(obs, extra))
+  expect_identical(sum(res2$check == "default_keys:new"), 1L)
+  expect_false(all(ld_env$ld_gate_checks(res, ld_spec(exp), exp)$pass))
+})
+
+test_that("E and A: --record refuses NA, empty and ERROR facts, not only broken claims", {
+  obs <- data.frame(item = c("lavaan_version", "default_keys:a", "default_keys:b", "num:ML:chisq", "se:ML",
+                             "info_moved:x"),
+                    kind = c("string", "string", "string", "number", "numvec", "bool"),
+                    observed = c("0.7.4", "ERROR: sem failed", "", "NA", "NA", NA_character_), stringsAsFactors = FALSE)
+  rec <- ld_env$ld_record(obs)
+  expect_setequal(rec$unmet, c("default_keys:a", "default_keys:b", "num:ML:chisq", "se:ML", "info_moved:x"))
+  ok <- obs[1L, ]
+  expect_length(ld_env$ld_record(ok)$unmet, 0L)
+})
+
+test_that("A: a probe error becomes an ERROR text (message cleaned and cut), never an exception", {
+  v <- ld_env$ld_try(stop("lavaan broke\nbadly\r\n", strrep("x", 400L)))
+  expect_match(v, "^ERROR: lavaan broke badly")
+  expect_false(grepl("[[:cntrl:]]", v))
+  expect_lte(nchar(v), 210L)
+  expect_identical(ld_env$ld_try("fine"), "fine")
+  expect_true("lavaan_error" %in% ld_env$ld_mutants)
+})
+
+test_that("H: the key string carries the effective estimator and the full test and information vectors", {
+  k <- ld_env$ld_keys(list(estimator = "ML", test = "standard", se = "standard", information = "expected",
+                           fixed_x = "X", meanstructure = TRUE, missing = "listwise", estimator_effective = "ML",
+                           test_all = "standard", information_all = "expected+expected"))
+  expect_match(k, "estimator_effective=ML", fixed = TRUE)
+  expect_match(k, "information_all=expected+expected", fixed = TRUE)
+  exp <- ld_read_expected()
+  keyed <- exp$expected[startsWith(exp$item, "default_keys:") | startsWith(exp$item, "estimator_keys:")]
+  expect_true(all(grepl("estimator_effective=", keyed, fixed = TRUE)))
+  expect_true(all(grepl("test_all=", keyed, fixed = TRUE)) && all(grepl("information_all=", keyed, fixed = TRUE)))
+})
+
 test_that("limits cannot be widened: an inflated limit, an edited pass column or a dropped row is rejected", {
   exp <- ld_read_expected()
   spec <- ld_spec(exp)

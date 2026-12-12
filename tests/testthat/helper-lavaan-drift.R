@@ -141,7 +141,12 @@ lp_keys <- function(fit) {
     estimator = if (is.null(orig) || identical(orig, "default")) "ML" else orig,
     test = if (length(scaled)) scaled[1L] else "standard", se = o$se, information = o$information[1L],
     fixed_x = sort(unique(pt$lhs[pt$exo == 1L]), method = "radix"), meanstructure = o$meanstructure,
-    missing = o$missing
+    missing = o$missing,
+    # additive, for the lavaan-drift gate: the estimator lavaan resolved (`estimator` above reports the call and says
+    # "ML" for the default), and the full `test` and `information` vectors (`test` and `information` above keep their
+    # first element, which the registry probe compares)
+    estimator_effective = o$estimator, test_all = paste(o$test, collapse = "+"),
+    information_all = paste(o$information, collapse = "+")
   )
 }
 

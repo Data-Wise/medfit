@@ -25,6 +25,23 @@ test_that("the live observation has exactly the recorded items and kinds, and no
   expect_true(all(ld_env$ld_compare(rec, obs)$pass))
 })
 
+test_that("A: a lavaan error in every probe is observed as ERROR items; the table stays complete", {
+  testthat::local_mocked_bindings(sem = function(...) stop("planted lavaan error\n(sem unavailable)"),
+                                  .package = "lavaan")
+  obs <- ld_env$ld_observe()
+  expect_setequal(obs$item, ld_expected$item) # nothing aborted, no item lost
+  err <- startsWith(obs$observed, "ERROR: ")
+  probes <- startsWith(obs$item, "default_keys:") | startsWith(obs$item, "estimator_keys:") |
+    startsWith(obs$item, "num:") | startsWith(obs$item, "se:") | startsWith(obs$item, "info_")
+  expect_true(all(err[probes]))
+  expect_true(all(err[startsWith(obs$item, "registry_mismatches:")]))
+  expect_false(any(grepl("[[:cntrl:]]", obs$observed)))
+  res <- ld_env$ld_compare(ld_expected, obs)
+  expect_true(all(res$check[err] %in% res$check[!res$pass]))
+  expect_false(all(ld_env$ld_gate_checks(res, data.frame(expected_rows = nrow(ld_expected)), ld_expected)$pass))
+  expect_true(all(obs$item[err] %in% ld_env$ld_record(obs)$unmet)) # --record would refuse every one of them
+})
+
 test_that("planted defect wrong_fitter: a wrong MLR scaling factor makes MLR wrong and the status Unsupported", {
   good <- lc_estimator_evidence(fitter = ld_env$ld_fitter)
   expect_identical(lc_estimator_status(good), "Supported")
