@@ -490,6 +490,11 @@ test_that("QC-J: lavaan-drift has its own job; the rest shard does not run it, s
   expect_match(rest, "setdiff(ids, c(\"reliability\", \"lavaan-drift\"))", fixed = TRUE)
   expect_match(rest, "--only \"$only\" --monthly --local-only", fixed = TRUE)
   expect_true(w$jobs$drift$`if` == w$jobs$gates$`if`) # runs on schedule, dispatch and a run-qc PR, like gates
+  # the semopy oracle gate stays in the rest shard, with uv and the fail-instead-of-skip switch
+  uv <- Filter(function(x) !is.null(x$uses) && grepl("setup-uv", x$uses), w$steps)
+  expect_length(uv, 1L)
+  expect_identical(uv[[1L]][["if"]], "matrix.shard == 'rest'")
+  expect_identical(w$job$env$MEDFIT_SEMOPY_REQUIRED, "true")
   d <- drift_step("drift")
   runs <- unlist(lapply(d$steps, function(x) x$run))
   expect_identical(grep("run-gates.R", runs, value = TRUE),
@@ -520,6 +525,34 @@ test_that("QC-J: drift-issue reads the drift artifact, never pushes history, and
   expect_match(collect, "qc-collect.R shards/qc-drift --history none", fixed = TRUE)
   expect_match(w$job[["if"]], "needs.drift.result != 'skipped'", fixed = TRUE)
   expect_match(w$job[["if"]], "github.event_name != 'pull_request'", fixed = TRUE)
+})
+
+test_that("QC-J: job conditions per trigger: always() downstream, no issue or history on a pull request, same ref", {
+  jobs <- drift_step()$jobs
+  # drift-issue and publish run after a failed or cancelled upstream job (always()), never on a pull_request run
+  for (j in c("drift-issue", "publish")) {
+    expect_match(jobs[[j]][["if"]], "^always\\(\\) && github\\.event_name != 'pull_request' && ")
+  }
+  expect_match(jobs[["drift-issue"]][["if"]], "needs.drift.result != 'skipped'", fixed = TRUE)
+  expect_match(jobs$publish[["if"]], "needs.gates.result != 'skipped'", fixed = TRUE)
+  # the gates and the drift job run on the label that pulls a run forward; no other job may
+  expect_match(jobs$gates[["if"]], "github.event.label.name == 'run-qc'", fixed = TRUE)
+  expect_false(grepl("run-qc", jobs[["drift-issue"]][["if"]], fixed = TRUE))
+  expect_false(grepl("run-qc", jobs$publish[["if"]], fixed = TRUE))
+  # the jobs that read the repository's scripts check out the ref the run is about, not a fixed branch
+  for (j in c("drift-issue", "publish")) {
+    co <- Filter(function(x) !is.null(x$uses) && startsWith(x$uses, "actions/checkout@"), jobs[[j]]$steps)
+    expect_identical(co[[1L]]$with$ref, "${{ inputs.ref || 'dev' }}")
+  }
+  # the compute step writes the two files the issue steps read; a rename would make them exit quietly (no alerts.txt)
+  w <- drift_step("drift-issue")
+  collect <- step_run(w, "Compute the drift alerts")
+  expect_match(collect, "--out drift-row.csv --alerts alerts.txt", fixed = TRUE)
+  for (nm in c("Open one issue per drift (deduplicated)",
+               "Open a gate issue when the drift gate itself failed (deduplicated)")) {
+    expect_match(step_run(w, nm), "[ ! -f alerts.txt ]", fixed = TRUE)
+  }
+  expect_match(step_run(w, "Open one issue per drift (deduplicated)"), "drift-row.csv", fixed = TRUE)
 })
 
 test_that("QC-J: publish needs gates and drift, collects all three shards, and opens no drift issue", {
