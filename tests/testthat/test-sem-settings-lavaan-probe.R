@@ -388,7 +388,7 @@ test_that("logLik against lavaan: equal without a product and with an exogenous 
 # errors equal lavaan's under observed information, and differ from lavaan's default (expected) information, so
 # "unchanged under observed information" is the true statement. The same holds when our fit models the product too
 # (fixed_x subset, fixed_x = FALSE), where our logLik differs from lavaan's default.
-test_that("endogenous product: estimates and observed-information SEs equal lavaan's, expected-information SEs do not", {
+test_that("endogenous product: estimates and observed-information SEs equal lavaan's, expected ones do not", {
   withr::local_seed(1)
   n <- 400L
   x <- stats::rbinom(n, 1, 0.5)
