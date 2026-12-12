@@ -14,7 +14,14 @@
 # (needs gates and drift: one history row with the drift columns, the environment and generic gate issues).
 # Known issue, not fixed here: the `rest` shard with --local-only has timed out at 75 min on a hosted run (run-qc run
 # 49018848051: twolevel-equal-size and the other long gates). `publish` fails closed when a shard has no metrics row, so a
-# timed-out `rest` shard blocks the history row, but not the drift issue.
+# timed-out `rest` shard blocks the history row, but not the drift issue (a follow-up, not part of the drift split).
+# A cancelled drift job fails drift-issue loudly through the missing qc-drift artifact (the download step fails, no issue
+# is created), and a missing qc-drift artifact blocks the history row of publish: the new `drift` dependency is
+# fail-closed like the other shards. A drift job that never ran the gate (no `gate_lavaan-drift` column, or a failed job)
+# still produces the generic `QC gate failing on dev: lavaan-drift` issue.
+# Permissions: read-only by default and for the producer jobs (gates, drift: a run-qc pull request never gets a write
+# token); drift-issue writes issues; publish writes contents (the qc-results push) and issues. Runs of the same kind do
+# not overlap (the concurrency group), so two dispatches cannot race on issue creation or the qc-results push.
 #
 # Scheduled workflows run the file on the DEFAULT branch (`main`), so this runs on a schedule only once a release
 # carries it to main; the checkout therefore names its ref explicitly (`dev` unless a manual run says otherwise).
@@ -43,13 +50,19 @@ on:
 name: qc-monthly
 
 permissions:
-  contents: write
-  issues: write
+  contents: read
+
+# scheduled and dispatched runs share one group (queued, never cancelled); a pull-request run has a group of its own
+concurrency:
+  group: qc-monthly-${{ github.event_name == 'pull_request' && github.run_id || 'publish' }}
+  cancel-in-progress: false
 
 jobs:
   gates:
     if: github.event_name != 'pull_request' || github.event.label.name == 'run-qc'
     name: qc gates (${{ matrix.shard }})
+    permissions:
+      contents: read
     # Pinned to ubuntu-24.04: the full gates job timed out at 75 min on ubuntu-26.04 (PR #307 runs 40053057744 attempts
     # 1-2, 40053008246, 40051687109) and passed on 24.04 for the same tree (run 40109489583: reliability 22 min, rest
     # 28 min). A single gate run alone on 26.04 was fast (run 40059864450), so the cause is not yet known.
@@ -113,6 +126,8 @@ jobs:
     # the lavaan-drift gate alone (see the header): it runs even when the `rest` shard times out
     if: github.event_name != 'pull_request' || github.event.label.name == 'run-qc'
     name: qc lavaan drift
+    permissions:
+      contents: read
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -178,6 +193,12 @@ jobs:
       - name: Compute the drift alerts
         run: |
           Rscript tests/sim/qc-collect.R shards/qc-drift --history none --out drift-row.csv --alerts alerts.txt
+          # a drift job that never ran the gate leaves no gate column (qc-metrics.R still writes a row), and a failed job
+          # is not a clean run: either is a failure of the drift gate, never silence
+          ran=$(Rscript -e 'h <- read.csv("drift-row.csv", check.names = FALSE); cat("gate_lavaan-drift" %in% names(h))')
+          if [ "$ran" != "TRUE" ] || [ "${{ needs.drift.result }}" = failure ]; then
+            echo 'gate: lavaan-drift (did not run)' >> alerts.txt
+          fi
           cat alerts.txt
       - name: Open one issue per drift (deduplicated)
         if: ${{ !cancelled() }}
@@ -195,7 +216,7 @@ jobs:
             key=$(printf '%s\n%s\n' "$ver" "$names" | cksum | cut -d' ' -f1)
             title="lavaan drift (lavaan $ver): $k item(s) changed"
             # a failed lookup fails the step (no `|| true`): it must not read as "no issue yet"
-            bodies=$(gh issue list --limit 200 --state all --search "lavaan drift (lavaan $ver) in:title" --json body -q '.[].body')
+            bodies=$(gh issue list --limit 1000 --state all --search "lavaan drift (lavaan $ver) in:title" --json body -q '.[].body')
             seen=$(printf '%s\n' "$bodies" | tr -d '\r' | grep -cxF "Drift key: $key" || true)
             if [ "$seen" -gt 0 ]; then
               echo "an issue for this lavaan drift already exists"
@@ -210,11 +231,11 @@ jobs:
         run: |
           run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           if [ ! -f alerts.txt ]; then echo "no alerts.txt: the alerts step did not run"; exit 0; fi
-          failed=$(grep -cxF 'gate: lavaan-drift' alerts.txt || true)
+          failed=$(grep -cE '^gate: lavaan-drift( |$)' alerts.txt || true)
           if [ "$failed" -gt 0 ]; then
             title="QC gate failing on dev: lavaan-drift"
             # a failed lookup fails the step (no `|| true`)
-            titles=$(gh issue list --limit 200 --state open --search "QC gate failing on dev: lavaan-drift in:title" --json title -q '.[].title')
+            titles=$(gh issue list --limit 1000 --state open --search "QC gate failing on dev: lavaan-drift in:title" --json title -q '.[].title')
             seen=$(printf '%s\n' "$titles" | tr -d '\r' | grep -cxF "$title" || true)
             if [ "$seen" -gt 0 ]; then
               echo "a lavaan-drift gate issue is already open"
@@ -228,6 +249,9 @@ jobs:
     if: always() && github.event_name != 'pull_request' && needs.gates.result != 'skipped'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: write
+      issues: write
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
@@ -281,7 +305,10 @@ jobs:
           gate=$(grep '^gate: ' alerts.txt | sed 's/^gate: //' | grep -vxF 'lavaan-drift' | paste -sd, - || true)
           if [ -n "$gate" ]; then
             title="QC gate failing on dev: $gate"
-            if [ -n "$(gh issue list --state open --search "QC gate failing on dev in:title" --json number -q '.[].number')" ]; then
+            # a failed lookup fails the step (no create); the drift job's own issue title does not count here
+            titles=$(gh issue list --limit 1000 --state open --search "QC gate failing on dev in:title" --json title -q '.[].title')
+            others=$(printf '%s\n' "$titles" | tr -d '\r' | grep -vxF 'QC gate failing on dev: lavaan-drift' | grep -c . || true)
+            if [ "$others" -gt 0 ]; then
               echo "a QC gate issue is already open"
             else
               gh issue create --title "$title" --body "The monthly QC run failed: $gate (run: $run_url). Triage with tests/sim/run-gates.R and the gate's script; history on the qc-results branch. A planted alert (a manual run with plant_alert) opens this issue on purpose: close it. Opened by the qc-monthly workflow."
@@ -291,7 +318,9 @@ jobs:
           if [ -n "$env_changes" ]; then
             key=$(printf '%s' "$env_changes" | cksum | cut -d' ' -f1)
             title="QC environment changed ($key): $env_changes"
-            if [ -n "$(gh issue list --state all --search "QC environment changed ($key) in:title" --json number -q '.[].number')" ]; then
+            titles=$(gh issue list --limit 1000 --state all --search "QC environment changed ($key) in:title" --json title -q '.[].title')
+            seen=$(printf '%s\n' "$titles" | tr -d '\r' | grep -cxF "$title" || true)
+            if [ "$seen" -gt 0 ]; then
               echo "an issue for this environment change already exists"
             else
               gh issue create --title "$title" --body "The monthly QC run saw a different environment (run: $run_url): $env_changes. Compare the metrics rows on qc-results before and after; the gates were calibrated on the previous environment. Opened by the qc-monthly workflow."

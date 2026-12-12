@@ -111,7 +111,8 @@ qc_drift_read <- function(dir, expected_items = NULL) {
 # the metrics of one shard's results directory; a metric whose file is absent is NA, never an error. The drift
 # results are read only when `gates` (the gates this shard's summary lists) includes lavaan-drift: a shard that did not
 # run the gate gives NA and never reads the committed baseline file.
-qc_metrics <- function(dir, gates = character(), expected_items = qc_safely(qc_drift_expected_items())) {
+qc_metrics <- function(dir, gates = character(),
+                       expected_items = qc_safely(suppressWarnings(qc_drift_expected_items()))) {
   rho <- qc_safely({
     x <- utils::read.csv(qc_latest(dir, "sem-restoration-gate"), stringsAsFactors = FALSE)
     as.numeric(x$value[startsWith(x$check, "separation:") & x$kind == "observed"][1L])
