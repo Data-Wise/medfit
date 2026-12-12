@@ -56,9 +56,9 @@ test_that("QA-2: a default fit with a factor predictor does not differ from lava
   expect_false(any(tab$qualifies))
   expect_identical(tab$lavaan[tab$setting == "fixed_x"], tab$used[tab$setting == "fixed_x"])
   expect_false(any(grepl("Differs from lavaan", utils::capture.output(print(fit)))))
-  # a factor times a mediator: the product columns carry the dummy names too. The product has an endogenous factor (M), which
-  # lavaan models instead of fixing, so the fixed set and the logLik basis differ (measured in the lavaan probe); the dummy
-  # columns themselves must match lavaan's.
+  # a factor times a mediator: the product columns carry the dummy names too. The product has an endogenous factor (M),
+  # which lavaan models instead of fixing, so the fixed set and the logLik basis differ (measured in the lavaan probe);
+  # the dummy columns themselves must match lavaan's.
   fit2 <- qd_q(fit_sem("M ~ X + g\nY ~ M + X + g + g:M", d))
   tab2 <- medfit:::.sem_settings_table(fit2)
   expect_identical(tab2$setting[tab2$qualifies], c("fixed_x", "logLik basis"))

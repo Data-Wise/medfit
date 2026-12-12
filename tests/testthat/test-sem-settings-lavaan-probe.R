@@ -341,11 +341,11 @@ test_that("information on product models: the registry's verdict equals lavaan's
   expect_identical(row$note, "not measured")
 })
 
-# The logLik of a fit with a product term against lavaan's, measured: where the product has only exogenous factors (or there
-# is no product) lavaan fixes the product column like the engine does and the two log likelihoods are equal; with an
-# endogenous factor lavaan models the product column (free variance, `exo` 0) and the log likelihoods differ. lavaan on the
-# same product as a plain data column holds it fixed and reproduces ours, which isolates the cause. The registry flags the
-# logLik basis for the last kind only.
+# The logLik of a fit with a product term against lavaan's, measured: where the product has only exogenous factors
+# (or there is no product) lavaan fixes the product column like the engine does and the two log likelihoods are
+# equal; with an endogenous factor lavaan models the product column (free variance, `exo` 0) and the log likelihoods
+# differ. lavaan on the same product as a plain data column holds it fixed and reproduces ours, which isolates the
+# cause. The registry flags the logLik basis for the last kind only.
 test_that("logLik against lavaan: equal without a product and with an exogenous product, not with an endogenous one", {
   d <- lp_prod_data()
   d$MX <- d$M * d$X
@@ -366,6 +366,12 @@ test_that("logLik against lavaan: equal without a product and with an exogenous 
   endo <- "M ~ X\nY ~ M + X + M:X"
   expect_equal(logl(none), lav_logl(none), tolerance = 1e-6)
   expect_equal(logl(exo), lav_logl(exo), tolerance = 1e-6)
+  # a latent outcome with an exogenous product, and a product with a latent-variable indicator: lavaan fixes both
+  expect_equal(logl(lp_lat), lav_logl(lp_lat), tolerance = 1e-6)
+  ind <- "F =~ y1 + y2 + y3 + y4\nF ~ X\nY ~ F + X + y1:X"
+  expect_equal(logl(ind), lav_logl(ind), tolerance = 1e-6)
+  expect_false(flagged(lp_lat))
+  expect_false(flagged(ind))
   expect_gt(abs(logl(endo) - lav_logl(endo)), 10)
   # the cause: lavaan frees the variance of the product column; as a plain data column it is fixed and the values agree
   pt <- lavaan::parTable(lp_lavaan(endo, d, list(information = "observed", meanstructure = TRUE)))

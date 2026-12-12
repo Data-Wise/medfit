@@ -109,7 +109,8 @@
   )
 }
 
-# The product columns (`m:x`) that have an endogenous factor: a regression target, a latent variable or an indicator.
+# The product columns (`m:x`) that have an endogenous factor: a regression target or a latent variable. An indicator
+# of a latent variable is not one: lavaan keeps an indicator product fixed (`exo` 1) and the log likelihoods agree.
 # The engine holds such a column fixed with the exogenous variables, as a data column; lavaan does not: it models the
 # column with a free variance (its parameter table has `m:x ~~ m:x` free and `exo` 0), so lavaan's log likelihood
 # carries the marginal density of the product and ours is conditional on it. Measured on an endogenous product, an
@@ -120,7 +121,7 @@
   if (!length(prods)) return(character())
   r <- tryCatch(.sem_roles(tab), error = function(e) NULL)
   if (is.null(r)) return(character())
-  endo <- c(r$ov_y, r$lv_y, r$ind)
+  endo <- c(r$ov_y, r$lv_y)
   prods[vapply(strsplit(prods, ":", fixed = TRUE), function(v) any(v %in% endo), NA)]
 }
 
