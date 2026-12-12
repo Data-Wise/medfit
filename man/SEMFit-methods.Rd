@@ -171,17 +171,21 @@ without an engine record. For these the row reads \verb{not measured}, is never 
 called harmless; the note under the table then ends with \verb{The effect of <setting> on reported numbers was not measured.} A fit with \code{missing = "fiml"} and missing values counts \code{information} as a candidate; a two-level
 fit never differs in it. The comparison is cached per fit content and runs only when \code{settings} is not
 \code{"none"}; \code{settings = "none"} builds nothing.
-\item \strong{A product with an endogenous factor.} The engine holds the product column fixed with the exogenous
-variables. lavaan does not: it models the column with a free variance, so its log likelihood includes the
-product's own density and ours is conditional on it. For an unweighted fit (a weighted fit has no log
-likelihood) whose product has a regression target among its factors, the \code{fixed_x} and \verb{logLik basis} rows
-differ from lavaan's and the \verb{logLik basis} note reads \verb{not comparable}. An indicator of a latent variable
-counts only if the model also regresses it on something (\code{i1 ~ x}); an indicator that is only a measurement
-does not, because lavaan keeps that product fixed. Like every setting, the two rows are named in the line only
-when no tier-1 setting qualifies (a robust estimator or sandwich standard errors puts tier 1 first), but the
-note under the table adds, whenever the \verb{logLik basis} row qualifies, that \code{logLik}, \code{AIC}, \code{BIC} and
-likelihood-ratio tests cannot be compared with a lavaan fit of the same model; when the note names the two rows
-(tier 2), its tier sentence says the estimates are not changed and the standard errors are not changed under
+\item \strong{A product with an endogenous factor.} lavaan models the product column with a free variance and no covariance
+to the fixed exogenous variables, so its log likelihood is not the engine's, which is conditional on the product
+(held fixed) or carries a covariance term to it (modeled). For an unweighted fit (a weighted fit has no log
+likelihood) whose product has a regression target among its factors, the \verb{logLik basis} row differs from
+lavaan's and its note reads \verb{not comparable}, whatever \code{fixed_x} is (measured against lavaan on the default
+fit, a \code{fixed_x} subset that leaves the product modeled, \code{fixed_x = FALSE} and a model with a covariate). The
+\code{fixed_x} row differs too when the engine holds the product fixed, which lavaan does not. An indicator of a
+latent variable counts only if the model also regresses it on something (\code{i1 ~ x}); an indicator that is only a
+measurement does not, because lavaan keeps that product fixed. Like every setting, the rows are named in the
+line only when no tier-1 setting qualifies (a robust estimator or sandwich standard errors puts tier 1 first),
+but the note under the table adds, whenever the \verb{logLik basis} row qualifies, that \code{logLik}, \code{AIC}, \code{BIC} and
+likelihood-ratio tests cannot be compared with a lavaan fit of the same model: because lavaan models the
+product instead of holding it fixed, or, when the engine models the product too, because lavaan has no
+covariance between the fixed exogenous variables and the product column. When the note names the rows (tier
+2), its tier sentence says the estimates are not changed and the standard errors are not changed under
 observed information (the only information the engine allows for this model). A model with no product, and
 one whose products have exogenous factors only, has the same \code{logLik} as lavaan with a single outcome; with
 several outcomes in a model with a product the engine fixes the residual covariance between outcomes at zero

@@ -425,7 +425,6 @@ test_that("endogenous product: estimates and observed-information SEs equal lava
 # The settings note does not flag (2).
 test_that("indicator targets and multi-outcome exogenous products: what is flagged and what is documented as a limit", {
   d <- lp_prod_data()
-  d$W <- 0.3 * d$X + stats::rnorm(nrow(d))
   d$y1 <- d$y1 + 0.4 * d$X
   lav_logl <- function(model) lavaan::fitMeasures(lp_lavaan(model, d, list(meanstructure = TRUE)), "logl")[[1]]
   fit <- function(model) suppressWarnings(suppressMessages(fit_sem(model, d)))
@@ -448,8 +447,50 @@ test_that("indicator targets and multi-outcome exogenous products: what is flagg
   one <- "Y ~ X + Z + X:Z"
   two <- "Y ~ X + Z + X:Z\nW ~ X"
   expect_equal(as.numeric(stats::logLik(fit(one))), lav_logl(one), tolerance = 1e-8)
-  gap <- abs(as.numeric(stats::logLik(fit(two))) - lav_logl(two))
-  expect_gt(gap, 1e-6)
-  expect_lt(gap, 0.1)
-  expect_false(flagged(fit(two)))
+  # the gap depends on the draw of the second outcome: seeded, five draws, bounded relative to the log likelihood
+  # (measured over twelve seeds: 1e-5 to 3.5e-3 of |logLik|)
+  for (seed in 1:5) {
+    d$W <- withr::with_seed(100L + seed, 0.3 * d$X + stats::rnorm(nrow(d)))
+    ll <- as.numeric(stats::logLik(fit(two)))
+    gap <- abs(ll - lav_logl(two)) / abs(ll)
+    expect_gt(gap, 1e-8)
+    expect_lt(gap, 1e-2)
+    expect_false(flagged(fit(two)))
+  }
+})
+
+# A product with an endogenous factor that the fit models itself (a fixed_x subset without it, or fixed_x = FALSE)
+# has a log likelihood that still differs from lavaan's: lavaan's product column has no covariance to the fixed
+# exogenous variables and the engine's likelihood carries one. Measured on three draws and four configurations; the
+# logLik basis is flagged for every one of them, and an exogenous product stays unflagged.
+test_that("a modeled endogenous product still differs from lavaan's logLik and is flagged; exogenous ones not", {
+  for (seed in c(3L, 88L, 19L)) {
+    d <- withr::with_seed(seed, {
+      n <- 350L
+      x <- stats::rnorm(n)
+      cv <- stats::rnorm(n)
+      m <- 0.4 * x + 0.2 * cv + stats::rnorm(n)
+      data.frame(X = x, C = cv, M = m, Y = 0.4 * m + 0.2 * x + 0.2 * cv + 0.2 * m * x + stats::rnorm(n))
+    })
+    cases <- list(
+      list("M ~ X\nY ~ M + X + M:X", list(), list()),
+      list("M ~ X\nY ~ M + X + M:X", list(fixed_x = "X"), list()),
+      list("M ~ X\nY ~ M + X + M:X", list(fixed_x = FALSE), list(fixed.x = FALSE)),
+      list("M ~ X + C\nY ~ M + X + C + M:X", list(fixed_x = c("X", "C")), list())
+    )
+    for (cs in cases) {
+      fit <- suppressWarnings(suppressMessages(do.call(fit_sem, c(list(cs[[1]], d), cs[[2]]))))
+      lav <- lp_lavaan(cs[[1]], d, c(list(meanstructure = TRUE), cs[[3]]))
+      gap <- abs(as.numeric(stats::logLik(fit)) - lavaan::fitMeasures(lav, "logl")[[1]])
+      tab <- medfit:::.sem_settings_table(fit)
+      info <- paste(seed, cs[[1]], paste(names(cs[[2]]), collapse = ","))
+      expect_gt(gap, 1e-3, label = info)
+      expect_true(tab$qualifies[tab$setting == "logLik basis"], info = info)
+    }
+    exo <- "M ~ X\nY ~ M + X + C + X:C"
+    fit <- suppressWarnings(suppressMessages(fit_sem(exo, d)))
+    expect_equal(as.numeric(stats::logLik(fit)),
+                 lavaan::fitMeasures(lp_lavaan(exo, d, list(meanstructure = TRUE)), "logl")[[1]], tolerance = 1e-8)
+    expect_false(any(medfit:::.sem_settings_table(fit)$qualifies[medfit:::.sem_settings_ids == "logLik basis"]))
+  }
 })

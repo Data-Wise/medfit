@@ -217,8 +217,10 @@ test_that("the product sentence and the standard-error wording follow the fit", 
     b <- do.call(block, c(list(m4), args))
     # the rows stay truthful: our likelihood differs from lavaan's default (other variables are fixed there) ...
     expect_true(all(b$tab$qualifies[b$tab$setting %in% c("fixed_x", "logLik basis")]))
-    # ... but the product is not held fixed here, so the sentence about lavaan modeling it instead is not said
+    # ... but the product is not held fixed here, so the sentence about lavaan modeling it instead is not said; the
+    # likelihoods still differ (lavaan has no covariance between the fixed exogenous variables and the product column)
     expect_false(grepl("instead of holding it fixed", b$text, fixed = TRUE))
+    expect_match(b$text, "without a covariance to the fixed exogenous variables", fixed = TRUE)
     expect_match(b$text, "the standard errors are not changed under observed information", fixed = TRUE)
   }
   # no product: the plain tier-2 sentence

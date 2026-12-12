@@ -108,15 +108,17 @@ Development version after 0.22.2.
 * **The settings note says when a product makes `logLik` incomparable with lavaan.** For an unweighted fit whose `:` product
   term has an endogenous factor (a regression target, an indicator of a latent variable counting only when the model also
   regresses it; the engine refuses a product with a latent variable itself), `summary()` and `print()` of a `SEMFit` now
-  mark `fixed_x` and `logLik basis` as differing from lavaan, mark the `logLik basis` row `not comparable`, and add to the
-  note that `logLik`, `AIC`, `BIC` and likelihood-ratio tests cannot be compared with a lavaan fit of the same model: lavaan
-  models the product column (free variance) where the engine holds it fixed; when the note names the two rows, its
-  sentence adds that the estimates are not changed and the standard errors are not changed under observed information, the
-  only information the engine allows for such a model. The two rows are named in the `print()` line
-  only when no tier-1 setting qualifies. A model without a product gets no such mention, and neither does one with only
-  exogenous products, whose `logLik` equals lavaan's for a single outcome (with several outcomes in a product model the
-  engine fixes the residual covariance between outcomes at zero and lavaan frees it, so the values can differ slightly;
-  this is not mentioned in the note). Output text only: no estimate, standard error, test statistic or `logLik` changes.
+  mark the `logLik basis` row `not comparable`, whatever `fixed_x` is, and mark `fixed_x` as differing when the engine
+  holds the product fixed, which lavaan does not. The note adds that `logLik`, `AIC`, `BIC` and likelihood-ratio tests
+  cannot be compared with a lavaan fit of the same model: lavaan models the product column (free variance) where the engine
+  holds it fixed, or, when the engine models the product too (a `fixed_x` subset without it, `fixed_x = FALSE`), lavaan has no
+  covariance between the fixed exogenous variables and the product column. When the note names the rows (tier 2), its sentence
+  adds that the estimates are not changed and the standard errors are not changed under observed information, the only
+  information the engine allows for such a model. The rows are named in the `print()` line only when no tier-1 setting
+  qualifies. A model without a product gets no such mention, and neither does one with only exogenous products, whose `logLik`
+  equals lavaan's for a single outcome (with several outcomes in a product model the engine fixes the residual covariance
+  between outcomes at zero and lavaan frees it, so the values can differ slightly; this is not mentioned in the note).
+  Output text only: no estimate, standard error, test statistic or `logLik` changes.
 * **Warning when `anova()` or `mbco_sem()` is called on an MLR, MLM, MLMV or MLMVS fit.** Both functions return the plain
   (unscaled) maximum-likelihood likelihood-ratio difference, where lavaan's `lavTestLRT()` scales the difference for
   these estimators; this was documented, and is now also signaled at run time by the classed warning

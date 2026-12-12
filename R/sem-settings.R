@@ -335,6 +335,15 @@
   # lavaan's two-level logl does not depend on `fixed.x` (measured on three datasets: equal under TRUE and FALSE, and
   # equal to ours), so the two-level logLik basis never differs
   ll <- if (f$twolevel) ul else .sem_settings_loglik(l$fixed_x)
+  # With a product that has an endogenous factor the log likelihoods differ whatever the fixed sets are: lavaan
+  # models the product column (a free variance) with no covariance to the fixed exogenous variables, and the
+  # engine's likelihood carries one (held at its sample value when the product is fixed, estimated when it is
+  # modeled). Measured against lavaan on the default four-way fit, a fixed_x subset that leaves the product modeled,
+  # fixed_x = FALSE, and with a covariate: always unequal. So the basis of lavaan's logLik is never ours there.
+  if (length(f$endo_products) && !f$weighted) {
+    ll <- list(key = paste0(ll$key, "; ", paste(f$endo_products, collapse = ", "), " modeled"),
+               label = paste0(ll$label, "; ", paste(f$endo_products, collapse = ", "), " modeled"))
+  }
   keys <- list(
     estimator = c(u$estimator, l$estimator),
     `test statistic` = c(u$test, l$test),
@@ -387,6 +396,7 @@
   # case)
   attr(out, "endo_products") <- f$endo_products
   attr(out, "endo_fixed") <- intersect(f$endo_products, f$fixed_x)
+  attr(out, "endo_modeled") <- setdiff(f$endo_products, f$fixed_x)
   out
 }
 
@@ -451,6 +461,12 @@
              paste0(" lavaan models the product ", paste(attr(tab, "endo_fixed"), collapse = ", "),
                     " instead of holding it fixed, so logLik, AIC, BIC and likelihood-ratio tests cannot be compared ",
                     "with a lavaan fit of the same model.")
+           },
+           if (length(attr(tab, "endo_modeled")) && any(tab$qualifies[tab$setting == "logLik basis"])) {
+             paste0(" lavaan models the product ", paste(attr(tab, "endo_modeled"), collapse = ", "),
+                    " without a covariance to the fixed exogenous variables, which the engine's likelihood includes, ",
+                    "so logLik, AIC, BIC and likelihood-ratio tests cannot be compared with a lavaan fit of the same ",
+                    "model.")
            })
   } else if (any(harmless)) {
     "Differs from lavaan only in settings that do not change estimates, standard errors, tests or likelihood."
