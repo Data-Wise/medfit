@@ -173,6 +173,13 @@
 #'     measured.` A fit with `missing = "fiml"` and missing values counts `information` as a candidate; a two-level
 #'     fit never differs in it. The comparison is cached per fit content and runs only when `settings` is not
 #'     `"none"`; `settings = "none"` builds nothing.
+#'   * **A product with an endogenous factor.** The engine holds the product column fixed with the exogenous variables.
+#'     lavaan does not: it models the column with a free variance, so its log likelihood includes the product's own
+#'     density and ours is conditional on it. For such a fit (the product has a regression target, a latent variable or
+#'     an indicator among its factors) the `fixed_x` and `logLik basis` rows differ from lavaan's, both are named in
+#'     the note, the `logLik basis` note reads `not comparable`, and the line under the table adds that `logLik`,
+#'     `AIC`, `BIC` and likelihood-ratio tests cannot be compared with a lavaan fit of the same model. A product of
+#'     exogenous variables (and a model with no product) has the same `logLik` as lavaan and gets no such mention.
 #'
 #' @return `coef()` a named numeric vector; `vcov()` a matrix; `nobs()` an
 #'   integer; `logLik()` an object of class `"logLik"`; `summary()` an object of

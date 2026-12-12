@@ -424,6 +424,13 @@ measured. An invalid `options(medfit.show_settings)` raises the classed warning 
 nothing, so printing such a summary with `settings = "all"` raises the classed warning `medfit_warning_no_settings_table`
 and prints no table.
 
+A product with an endogenous factor is a special case: the engine holds the product column fixed with the exogenous
+variables, and lavaan models it with a free variance, so lavaan's log likelihood includes the product's own density and
+ours is conditional on it. For such a fit the `fixed_x` and `logLik basis` rows differ from lavaan's, the `logLik basis` note
+reads `not comparable`, and the note under the table says that `logLik`, `AIC`, `BIC` and likelihood-ratio tests cannot be
+compared with a lavaan fit of the same model. A product of exogenous variables has the same `logLik` as lavaan and gets no
+such mention.
+
 ## Limits
 
 - **Observed means only.** A free latent mean or intercept stops with "latent means are

@@ -115,8 +115,9 @@ lp_cases <- function() {
          medfit = list(information = "observed"), lav_same = list(information = "observed", meanstructure = TRUE)),
     list(name = "product of an endogenous variable, sandwich", model = "M ~ X\nY ~ M + X + M:X", data = lp_prod_data(),
          # lavaan does not fix a product column with an endogenous factor (its exo set is X only), while the engine
-         # holds it fixed with X; the likelihoods of the two are not comparable (the engine says so), so the probe
-         # leaves that column out of the fixed-set comparison
+         # holds it fixed with X, so the "used" fixed sets cannot be configured alike: the probe leaves that column out
+         # of the "used" comparison; the "default" column (X only) is compared as it is, and the logLik claim has
+         # its own oracle below
          drop_x = "M:X", medfit = list(se_type = "sandwich"),
          lav_same = list(se = "robust.huber.white", information = "observed", meanstructure = TRUE)),
     list(name = "sampling weights, sandwich", model = lp_m, data = wd,
@@ -181,6 +182,7 @@ lp_probe <- function(case) {
   default_only <- isTRUE(case$default_only)
   lav_same <- if (!default_only) lp_keys(lp_lavaan(lav_model, lav_data, case$lav_same))
   set <- function(v) paste(sort(setdiff(v, case$drop_x), method = "radix"), collapse = ",")
+  set_all <- function(v) paste(sort(v, method = "radix"), collapse = ",")
   row <- function(kind, field, registry, lavaan) {
     data.frame(case = case$name, kind = kind, field = field, registry = as.character(registry),
                lavaan = as.character(lavaan), ok = identical(as.character(registry), as.character(lavaan)),
@@ -190,7 +192,7 @@ lp_probe <- function(case) {
     row("default", "estimator", d$estimator, lav_def$estimator),
     row("default", "test", d$test, lav_def$test), row("default", "se", d$se, lav_def$se),
     row("default", "information", d$information, lav_def$information),
-    row("default", "fixed_x", set(d$fixed_x), set(lav_def$fixed_x)),
+    row("default", "fixed_x", set_all(d$fixed_x), set_all(lav_def$fixed_x)),
     row("default", "meanstructure", d$meanstructure, lav_def$meanstructure),
     row("default", "missing", d$missing, lav_def$missing)
   )
@@ -337,4 +339,41 @@ test_that("information on product models: the registry's verdict equals lavaan's
   expect_false(row$measured)
   expect_false(row$qualifies)
   expect_identical(row$note, "not measured")
+})
+
+# The logLik of a fit with a product term against lavaan's, measured: where the product has only exogenous factors (or there
+# is no product) lavaan fixes the product column like the engine does and the two log likelihoods are equal; with an
+# endogenous factor lavaan models the product column (free variance, `exo` 0) and the log likelihoods differ. lavaan on the
+# same product as a plain data column holds it fixed and reproduces ours, which isolates the cause. The registry flags the
+# logLik basis for the last kind only.
+test_that("logLik against lavaan: equal without a product and with an exogenous product, not with an endogenous one", {
+  d <- lp_prod_data()
+  d$MX <- d$M * d$X
+  lav_logl <- function(model, data = d) {
+    f <- lp_lavaan(model, data, list(information = "observed", meanstructure = TRUE))
+    lavaan::fitMeasures(f, "logl")[[1]]
+  }
+  logl <- function(model) {
+    as.numeric(stats::logLik(suppressWarnings(suppressMessages(fit_sem(model, d, se_type = "sandwich")))))
+  }
+  flagged <- function(model) {
+    fit <- suppressWarnings(suppressMessages(fit_sem(model, d, se_type = "sandwich")))
+    tab <- medfit:::.sem_settings_table(fit)
+    tab$qualifies[tab$setting == "logLik basis"]
+  }
+  none <- "M ~ X\nY ~ M + X + Z"
+  exo <- "M ~ X\nY ~ M + X + Z + X:Z"
+  endo <- "M ~ X\nY ~ M + X + M:X"
+  expect_equal(logl(none), lav_logl(none), tolerance = 1e-6)
+  expect_equal(logl(exo), lav_logl(exo), tolerance = 1e-6)
+  expect_gt(abs(logl(endo) - lav_logl(endo)), 10)
+  # the cause: lavaan frees the variance of the product column; as a plain data column it is fixed and the values agree
+  pt <- lavaan::parTable(lp_lavaan(endo, d, list(information = "observed", meanstructure = TRUE)))
+  expect_false("M:X" %in% pt$lhs[pt$exo == 1L])
+  expect_true(any(pt$lhs == "M:X" & pt$op == "~~" & pt$free > 0))
+  expect_equal(logl(endo), lav_logl("M ~ X\nY ~ M + X + MX"), tolerance = 1e-6)
+  # the registry says exactly this much
+  expect_false(flagged(none))
+  expect_false(flagged(exo))
+  expect_true(flagged(endo))
 })

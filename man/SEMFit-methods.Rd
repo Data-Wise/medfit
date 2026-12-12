@@ -171,6 +171,13 @@ without an engine record. For these the row reads \verb{not measured}, is never 
 called harmless; the note under the table then ends with \verb{The effect of <setting> on reported numbers was not measured.} A fit with \code{missing = "fiml"} and missing values counts \code{information} as a candidate; a two-level
 fit never differs in it. The comparison is cached per fit content and runs only when \code{settings} is not
 \code{"none"}; \code{settings = "none"} builds nothing.
+\item \strong{A product with an endogenous factor.} The engine holds the product column fixed with the exogenous variables.
+lavaan does not: it models the column with a free variance, so its log likelihood includes the product's own
+density and ours is conditional on it. For such a fit (the product has a regression target, a latent variable or
+an indicator among its factors) the \code{fixed_x} and \code{logLik basis} rows differ from lavaan's, both are named in
+the note, the \code{logLik basis} note reads \verb{not comparable}, and the line under the table adds that \code{logLik},
+\code{AIC}, \code{BIC} and likelihood-ratio tests cannot be compared with a lavaan fit of the same model. A product of
+exogenous variables (and a model with no product) has the same \code{logLik} as lavaan and gets no such mention.
 }
 }
 }

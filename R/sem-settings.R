@@ -95,17 +95,33 @@
                            use.names = FALSE))
   ov_x <- setdiff(ov_x, named)
   ov_x_all <- tryCatch(.sem_roles(pe)$ov_x, error = function(e) character())
+  endo_products <- .sem_settings_endo_products(pe)
   miss <- .sem_settings_missing(x, fiml, ov_x_all)
   list(
     twolevel = isTRUE(ram$twolevel), fiml = fiml, weighted = !is.null(x@internals$weights),
     incomplete = miss$incomplete, x_missing = miss$x_missing, df = x@df,
-    fixed_x_known = !is.null(x@internals$fixed_x),
+    fixed_x_known = !is.null(x@internals$fixed_x), endo_products = endo_products,
     means_unsaturated = .sem_settings_means_unsaturated(x),
     has_mean = fiml || isTRUE(ram$has_mean), intercept_stmt = written,
     fixed_x = as.character(x@internals$fixed_x %||% character()), ov_x = as.character(ov_x),
     estimator = x@diagnostics$estimator %||% "ML", se_type = x@diagnostics$se_type %||% "model",
     information = x@information, test_na = !is.null(.sem_modeltest_reason(x))
   )
+}
+
+# The product columns (`m:x`) that have an endogenous factor: a regression target, a latent variable or an
+# indicator. The engine holds such a column fixed with the exogenous variables, as a data column; lavaan does not: it
+# models the column with a free variance (its parameter table has `m:x ~~ m:x` free and `exo` 0), so lavaan's log likelihood carries the
+# marginal density of the product and ours is conditional on it. Measured on an endogenous product, an exogenous
+# product and no product (test-sem-settings-lavaan-probe.R): the logLik agrees with lavaan's for the last two and not
+# for the first; lavaan on the same product as a plain data column reproduces ours exactly.
+.sem_settings_endo_products <- function(tab) {
+  prods <- unique(tab$rhs[tab$op == "~" & grepl(":", tab$rhs, fixed = TRUE)])
+  if (!length(prods)) return(character())
+  r <- tryCatch(.sem_roles(tab), error = function(e) NULL)
+  if (is.null(r)) return(character())
+  endo <- c(r$ov_y, r$lv_y, r$ind)
+  prods[vapply(strsplit(prods, ":", fixed = TRUE), function(v) any(v %in% endo), NA)]
 }
 
 # Whether FIML has rows with missing values, and whether an exogenous variable is among the missing ones. Read from the
@@ -176,13 +192,14 @@
 # lavaan's defaults for the same model, as keys comparable with `lavInspect(fit, "options")`: `lavaan::sem(model,
 # data)` with no option set. `missing` stays listwise (a missing-data method is a choice, not part of the model), a
 # `level:` model has observed information and a mean structure, a model that writes an intercept (`~1`) has one too,
-# and `fixed.x` is TRUE, which fixes the exogenous observed variables.
+# and `fixed.x` is TRUE, which fixes the exogenous observed variables, but not a product column with an endogenous
+# factor (lavaan models it), so a fit with one differs from lavaan in the fixed set and the logLik basis.
 .sem_lavaan_defaults <- function(f) {
   base <- .sem_lavaan_estimator_options()$ML
   list(
     estimator = "ML", test = unname(base["test"]), se = unname(base["se"]),
     information = if (f$twolevel) "observed" else unname(base["information"]),
-    fixed_x = f$ov_x, meanstructure = f$twolevel || f$intercept_stmt, missing = "listwise"
+    fixed_x = setdiff(f$ov_x, f$endo_products), meanstructure = f$twolevel || f$intercept_stmt, missing = "listwise"
   )
 }
 
@@ -358,6 +375,7 @@
     .sem_settings_note(out$setting[i], out$differs[i], out$qualifies[i], out$used_key[i], out$used[i], f$estimator,
                        same_est[[i]], out$measured[i])
   }, "")
+  attr(out, "endo_products") <- f$endo_products
   out
 }
 
@@ -405,7 +423,12 @@
   note <- if (nrow(flagged)) {
     paste0("Most likely to change results: ",
            paste(vapply(seq_len(nrow(flagged)), function(i) .sem_settings_label(flagged[i, , drop = FALSE]), ""),
-                 collapse = "; "), ". ", .sem_settings_tier_effect(flagged$tier[1L]))
+                 collapse = "; "), ". ", .sem_settings_tier_effect(flagged$tier[1L]),
+           if (length(attr(tab, "endo_products")) && any(tab$qualifies[tab$setting == "logLik basis"])) {
+             paste0(" lavaan models the product ", paste(attr(tab, "endo_products"), collapse = ", "),
+                    " instead of holding it fixed, so logLik, AIC, BIC and likelihood-ratio tests cannot be compared ",
+                    "with a lavaan fit of the same model.")
+           })
   } else if (any(harmless)) {
     "Differs from lavaan only in settings that do not change estimates, standard errors, tests or likelihood."
   } else if (!length(unmeasured)) {

@@ -148,3 +148,50 @@ test_that("planted defect: a no-op setting that qualifies puts a note on the def
   )
   expect_false(quiet())
 })
+
+# A product with an endogenous factor: lavaan models the product column (free variance) instead of holding it fixed, so
+# its log likelihood is not comparable with ours (measured against lavaan in test-sem-settings-lavaan-probe.R). The
+# registry flags the logLik basis and the fixed set for that kind of fit only.
+qz_ll_flags <- function() {
+  d <- ss_data()
+  fit <- function(model) {
+    tab <- medfit:::.sem_settings_table(qz_fit(model, d, se_type = "sandwich"))
+    c(fixed_x = tab$qualifies[tab$setting == "fixed_x"], logLik = tab$qualifies[tab$setting == "logLik basis"])
+  }
+  rbind(none = fit("M ~ X\nY ~ M + X + C"), exogenous = fit("M ~ X\nY ~ M + X + C + X:C"),
+        endogenous = fit("M ~ X\nY ~ M + X + C + M:X"))
+}
+
+test_that("logLik comparability: flagged for a product with an endogenous factor, never for the other fits", {
+  flags <- qz_ll_flags()
+  expect_identical(flags[, "logLik"], c(none = FALSE, exogenous = FALSE, endogenous = TRUE))
+  expect_identical(flags[, "fixed_x"], c(none = FALSE, exogenous = FALSE, endogenous = TRUE))
+  fit <- qz_fit("M ~ X\nY ~ M + X + C + M:X", ss_data(), se_type = "sandwich")
+  tab <- medfit:::.sem_settings_table(fit)
+  expect_identical(tab$tier[tab$setting %in% c("fixed_x", "logLik basis")], c(2L, 2L))
+  expect_identical(tab$lavaan[tab$setting == "fixed_x"], "X, C") # lavaan does not fix the product column M:X
+  expect_identical(tab$used[tab$setting == "fixed_x"], "X, C, M:X")
+  expect_identical(tab$note[tab$setting == "logLik basis"], "not comparable")
+  expect_match(gsub("\\s+", " ", paste(medfit:::.sem_settings_block(tab), collapse = " ")),
+               paste("lavaan models the product M:X instead of holding it fixed, so logLik, AIC, BIC and",
+                     "likelihood-ratio tests"),
+               fixed = TRUE)
+  # the same fit without the product, and the exogenous product, say nothing about it
+  for (m in c("M ~ X\nY ~ M + X + C", "M ~ X\nY ~ M + X + C + X:C")) {
+    tab0 <- medfit:::.sem_settings_table(qz_fit(m, ss_data(), se_type = "sandwich"))
+    block <- paste(medfit:::.sem_settings_block(tab0), collapse = " ")
+    expect_false(grepl("lavaan models the product", block, fixed = TRUE), info = m)
+  }
+})
+
+test_that("planted defect: a flag that shows for an exogenous product, or vanishes for an endogenous one, is caught", {
+  want <- qz_ll_flags()[, "logLik"]
+  expect_identical(want, c(none = FALSE, exogenous = FALSE, endogenous = TRUE))
+  testthat::local_mocked_bindings(
+    .sem_settings_endo_products = function(tab) unique(tab$rhs[tab$op == "~" & grepl(":", tab$rhs, fixed = TRUE)]),
+    .package = "medfit"
+  )
+  expect_true(qz_ll_flags()[["exogenous", "logLik"]]) # the defect: every product counts as endogenous
+  testthat::local_mocked_bindings(.sem_settings_endo_products = function(tab) character(), .package = "medfit")
+  expect_false(qz_ll_flags()[["endogenous", "logLik"]]) # the defect: the endogenous product is not seen
+})
