@@ -140,6 +140,8 @@ test_that("a fixed or constrained mean of a free exogenous variable beside a fix
     })
     expect_s3_class(w, "medfit_warning_mlr_fixed_x")
     expect_match(conditionMessage(w), "mean of z", fixed = TRUE)
+    expect_match(conditionMessage(w), "outside the validated case (leave the mean free)", fixed = TRUE)
+    expect_no_match(conditionMessage(w), "does not impose", fixed = TRUE)
     expect_match(fit@diagnostics$mlr$unsupported, "mean of z", fixed = TRUE)
     g <- generics::glance(fit)
     expect_true(all(is.na(c(g$chisq_scaled, g$scaling_factor, g$p_value_scaled))), info = m)

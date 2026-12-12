@@ -161,9 +161,9 @@
   }
   restricted <- .sem_nuisance_restricted_mean(fit, aug$pairs)
   if (length(restricted)) {
-    return(paste0("the mean of ", paste(restricted, collapse = ", "), " (a free exogenous variable whose covariance ",
-                  "with a fixed variable is estimated) is fixed or constrained, a restriction on its marginal mean ",
-                  "that the conditional-mean model of the fixed and the free variables does not impose"))
+    return(paste0("the mean of ", paste(restricted, collapse = ", "), " (a free exogenous variable beside a fixed ",
+                  "exogenous variable) is fixed or constrained, which is outside the validated case (leave the mean ",
+                  "free)"))
   }
   if (!is.finite(aug$grad_nu) || aug$grad_nu > .sem_nuisance_grad_tol) {
     return(paste0("the covariances of the fixed and the free variables are not at their sample values at the ",
