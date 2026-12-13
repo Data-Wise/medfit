@@ -1094,12 +1094,26 @@ test_that("QC-S: a metric is read only from the shard that ran its gate, never f
   utils::write.csv(data.frame(check = "separation:x", kind = "observed", value = 0.5),
                    file.path(d, "sem-restoration-gate-2026-10-23.csv"), row.names = FALSE)
   utils::write.csv(data.frame(outcome = c("A", "A", "B")), file.path(d, "sem-oracle-sweep.csv"), row.names = FALSE)
+  utils::write.csv(data.frame(algo = "SLSQP", precond = TRUE, mode = "retry", match = TRUE),
+                   file.path(d, "sem-reliability-2026-10-17.csv"), row.names = FALSE)
   other <- env$qc_metrics(d, gates = "twolevel-equal-size", expected_items = NULL)
   expect_true(is.na(other$restoration_max_rho))
   expect_true(is.na(other$oracle_sweep_outcomes))
-  owner <- env$qc_metrics(d, gates = c("restoration", "oracle-sweep"), expected_items = NULL)
+  expect_true(is.na(other$reliability_match))
+  owner <- env$qc_metrics(d, gates = c("restoration", "oracle-sweep", "reliability"), expected_items = NULL)
   expect_identical(owner$restoration_max_rho, 0.5)
   expect_identical(owner$oracle_sweep_outcomes, "A=2;B=1")
+  expect_identical(owner$reliability_match, 1)
+  # each guard on its own: a shard that ran only one of the three gates reads only that metric
+  for (g in c("restoration", "oracle-sweep", "reliability")) {
+    one <- env$qc_metrics(d, gates = g, expected_items = NULL)
+    got <- c(restoration = "restoration_max_rho", `oracle-sweep` = "oracle_sweep_outcomes",
+             reliability = "reliability_match")
+    expect_identical(names(Filter(Negate(is.na), one[unname(got)])), unname(got[g]), info = g)
+  }
+  # the real path: qc_row() reads the shard's summary lines, so a shard listing only another gate has no metric
+  row <- env$qc_row("twolevel-equal-size PASS  [x.csv]", d, "sha", "dev")
+  expect_true(is.na(row$restoration_max_rho) && is.na(row$reliability_match) && is.na(row$oracle_sweep_outcomes))
   # five shard rows with a stale baseline in rest-1 and fresh values elsewhere: the merge keeps the fresh values
   rows <- list(data.frame(date = "d", restoration_max_rho = NA_real_, oracle_sweep_outcomes = NA_character_),
                data.frame(date = "d", restoration_max_rho = 0.2, oracle_sweep_outcomes = "A=9"))
