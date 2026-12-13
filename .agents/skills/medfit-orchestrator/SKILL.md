@@ -74,6 +74,14 @@ stales `docs.md` (see "Source revision"), so docs and final gates rerun in turn;
 to the user. Skip this phase only when no docs changed.
 
 ## Phase 5: integrate
+Run the offline advisory comparison from the worktree root before any network action.
+`Rscript --vanilla scripts/check-agent-reports.R TASK implementation yes HEAD_SHA` takes the task directory
+name, run kind (`implementation` or `docs-only`), docs applicability (`yes` or `no`) and full expected HEAD.
+Use one full commit ID per Source field. Reserve Mode for gates. Compare with the manual rules below.
+Record SHA, kind, both decisions, discrepancies and resolution in the ignored task workspace. Archive
+sanitized pilot rows in the harness plan before cleanup. Existing manual checks remain mandatory.
+Inspect actual command results, receipt modes, dependencies and CI IDs. A report cannot prove execution.
+
 Enter only when every report required for the run type states PASS: implementation runs need implementer, QA, docs
 (when applicable) and final gates; docs-only runs need `docs.md` and final `gates.md`. Any other state stops here and
 goes to the user.

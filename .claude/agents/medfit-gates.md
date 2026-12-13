@@ -36,7 +36,7 @@ pass), and the PR number if one exists.
 ## Output
 `_agents_workspace/<task>/gates.md`: risk tier and changed risk files, the checklist text, suite counts, lint result,
 and a drafted PR body (summary, evidence, checklist, the generated-with footer).
-State the mode in the report. End the report with a `Source: <git sha>` line (`git rev-parse HEAD`, `git status --short`
+Write exactly one standalone `Mode: final` or `Mode: pre-docs` line. Use the full commit ID. End the report with a `Source: <git sha>` line (`git rev-parse HEAD`, `git status --short`
 empty) on the line immediately before the verdict line, naming the tree the checks ran on; if you fix lint or CI
 breakage, commit, then rerun the checks on the fixed tree, so `Source:` names the tree you judged. State in the report
 which earlier reports the fix invalidated: a change to code or `tests/` makes `qa.md` stale, and any change makes
