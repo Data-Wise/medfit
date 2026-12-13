@@ -22,15 +22,15 @@ test_that("native estimates, SEs, df and chi-square equal lavaan's on every form
       tag <- paste(form, variant)
       if (form == "latent" && variant == "constrained") {
         # lavaan 0.7.3 stops at a degenerate point here (a = 0, b = -742, chi-square 184.165447); the native optimum is
-        # lower and feasible, so the comparison is "not worse and feasible". lavaan 0.7.4 finds the true optimum
-        # (45.620240; 45.620239633 with rel.tol 1e-14); the native solver stops 1.5e-5 above it (45.620255, F 4e-8 per
-        # observation at n = 400, below the engine's 1e-6 resolution in F; its Newton decrement reads 5e-16 there, so the
-        # acceptance gate does not see the shortfall on this flat ridge), so "not worse" holds to the 1e-4 relative
-        # tolerance every other chi-square in this file uses, not to 1e-6. The pinned value is the version-independent
-        # oracle: it fails for the degenerate point lavaan 0.7.3 returned.
+        # lower and feasible, so the comparison is "not worse and feasible". lavaan 0.7.4 returns 45.620240
+        # (45.620239633 at rel.tol 1e-14) but leaves the constraint violated, cp - a*b = -4.35e-7 (the tight run does
+        # too), which is why it sits 1.5e-5 below the native 45.620255. An independent minimization with cp = a*b
+        # enforced exactly gives 45.620254761 (four starts), the native value to 10 decimals; perturbing cp by -4.35e-7
+        # reproduces lavaan's 45.620239634. So "not worse" holds to an absolute 1e-4 (not 1e-6), and the pinned feasible
+        # optimum is the version-independent oracle: it fails for the degenerate point lavaan 0.7.3 returned.
         chisq_native <- unname(fit@f * fit@n_obs)
-        expect_lte(chisq_native, unname(lavaan::fitMeasures(ref, "chisq")) * (1 + 1e-4))
-        expect_equal(chisq_native, 45.620239633, tolerance = 1e-5)
+        expect_lte(chisq_native, unname(lavaan::fitMeasures(ref, "chisq")) + 1e-4)
+        expect_equal(chisq_native, 45.620254761, tolerance = 1e-6)
         expect_equal(unname(fit@theta["cp"]), unname(fit@theta["a"] * fit@theta["b"]), tolerance = 1e-6)
         next
       }
