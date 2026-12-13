@@ -190,6 +190,17 @@ Commit any changes before recording each stage’s source, then check again.
 Never edit a `Source:` line to pass. The manual Phase 5 checks remain
 mandatory.
 
+If the manual and advisory QA checks disagree, investigate before proceeding.
+For example, a docs commit might edit `man/fit_mediation.Rd` after QA.
+The manual QA diff omits `man/`, but the checker reports “QA inputs changed”
+because Rd examples can run code.
+
+Use `git diff --no-renames QA_SHA HEAD` with the commit from `qa.md` and
+inspect the affected examples and test logs. Record the SHA, both decisions,
+the discrepancy and its resolution in the ignored task workspace. If QA
+is stale, rerun QA and all later applicable stages. Manual checks remain
+binding during the advisory pilot.
+
 For implementation tasks, editing this guide (`scripts/README.md`) in place
 preserves QA if both versions are regular files with Git mode `100644`
 and contain valid UTF-8 without NUL bytes, up to 16 MiB each. The checker
