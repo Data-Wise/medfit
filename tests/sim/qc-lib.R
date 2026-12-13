@@ -110,19 +110,22 @@ qc_drift_read <- function(dir, expected_items = NULL) {
 
 # the metrics of one shard's results directory; a metric whose file is absent is NA, never an error. The drift
 # results are read only when `gates` (the gates this shard's summary lists) includes lavaan-drift: a shard that did not
-# run the gate gives NA and never reads the committed baseline file.
-qc_metrics <- function(dir, gates = character(),
+# run the gate gives NA and never reads the committed baseline file. The same holds for the other three metrics when
+# `gates` is given: each is read only from the shard that ran its gate (restoration, reliability, oracle-sweep), so a
+# shard that did not run it never reports the committed baseline file as a fresh value; `gates = NULL` reads all three.
+qc_metrics <- function(dir, gates = NULL,
                        expected_items = qc_safely(suppressWarnings(qc_drift_expected_items()))) {
-  rho <- qc_safely({
+  owns <- function(g) is.null(gates) || g %in% gates
+  rho <- if (!owns("restoration")) NA else qc_safely({
     x <- utils::read.csv(qc_latest(dir, "sem-restoration-gate"), stringsAsFactors = FALSE)
     as.numeric(x$value[startsWith(x$check, "separation:") & x$kind == "observed"][1L])
   })
-  rel <- qc_safely({
+  rel <- if (!owns("reliability")) NA else qc_safely({
     x <- utils::read.csv(qc_latest(dir, "sem-reliability"), stringsAsFactors = FALSE)
     ship <- x$algo == "SLSQP" & x$precond %in% TRUE & x$mode == "retry"
     mean(as.logical(x$match[ship]))
   })
-  sweep <- qc_safely({
+  sweep <- if (!owns("oracle-sweep")) NA else qc_safely({
     x <- utils::read.csv(qc_latest(dir, "sem-oracle-sweep"), stringsAsFactors = FALSE)
     paste(names(table(x$outcome)), as.integer(table(x$outcome)), sep = "=", collapse = ";")
   })

@@ -5,7 +5,7 @@
 # after about 8 rows (about eight months at this cadence; a manual dispatch adds a row sooner). Pieces: tests/sim/qc-lib.R, qc-metrics.R, qc-collect.R (tested in test-qc-lib.R).
 # The monthly-only `lavaan-drift` gate (tests/sim/lavaan-drift-gate.R) compares what the current CRAN lavaan resolves and
 # computes with tests/sim/lavaan-drift-expected.csv. It runs in its own job (`drift`, about 10 s of gate), not in the
-# `rest` shard, so a `rest` shard that times out cannot keep it from running; the `drift-issue` job turns the moved items
+# `rest` shard, so a rest shard that times out cannot keep it from running; the `drift-issue` job turns the moved items
 # into ONE issue naming each item and the lavaan version ("lavaan drift (lavaan <version>): <k> item(s) changed",
 # deduplicated; no drift, no issue) and opens a generic issue only when the gate itself failed without usable drift
 # items (a crash, a stale or incomplete results file). It does not push history and does not make the run red. A lavaan
@@ -18,7 +18,7 @@
 # took 74 min on the scheduled run of 2026-12-02 (46802911584, 28 gates) and timed out at 75 min on the run-qc run
 # 49018848051 (30 gates): twolevel-equal-size alone is 35 min (28 to 53), twolevel-mbco-size 10, four-way-kat 7. Now the
 # longest shard is the one holding twolevel-equal-size alone (about 36 min, 53 at worst), so `timeout-minutes: 90` (the
-# cap the PR gates shards use) covers it. SHARDS must equal the matrix size; a test checks that reliability, the three
+# cap the PR gates shards use) covers it. REST_SHARDS must equal the matrix size; a test checks that reliability, the three
 # rest shards and drift together run every gate of tests/sim/gates.csv exactly once. `publish` still fails closed when
 # a shard has no metrics row (it names every shard artifact), so a timed-out shard blocks the history row, not the drift issue.
 # A cancelled drift job fails drift-issue loudly through the missing qc-drift artifact (the download step fails, no issue
@@ -81,7 +81,9 @@ jobs:
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       NOT_CRAN: "true"
-      SHARDS: "3" # the number of rest-<i> shards in the matrix; tests/testthat/test-qc-lib.R pins it
+      # the number of rest-<i> shards in the matrix; tests/testthat/test-qc-lib.R pins it. Not named SHARDS: the reliability
+      # gate (tests/sim/sem-reliability.R) reads SHARDS and SHARD as its own partition count
+      REST_SHARDS: "3"
       # the semopy oracle gate (ADR D-13, monthly-only) fails here instead of skipping when uv or semopy is missing
       MEDFIT_SEMOPY_REQUIRED: "true"
       QC_REF: ${{ github.event.pull_request.head.sha || inputs.ref || 'dev' }}
@@ -108,10 +110,10 @@ jobs:
             only="reliability"
           else
             shard_name="${{ matrix.shard }}"
-            only=$(Rscript scripts/gate-shards.R select "${shard_name#rest-}" "$SHARDS" --local-only --without=lavaan-drift)
+            only=$(Rscript scripts/gate-shards.R select "${shard_name#rest-}" "$REST_SHARDS" --local-only --without=lavaan-drift)
             echo "gates of ${{ matrix.shard }}: $only"
           fi
-          # an empty list (a failed select) must stop here: run-gates.R --only "" would not mean "no gate"
+          # an empty list (a failed select) must stop here: run-gates.R --only "" selects zero gates and would pass vacuously
           if [ -z "$only" ]; then echo "::error::no gates selected for shard ${{ matrix.shard }}"; exit 1; fi
           # --monthly: run the monthly-only gates (tests/sim/gates-monthly.txt) that the PR gates shards skip
           # --local-only: also run the local-only gates (tests/sim/gates-local-only.txt); the monthly record keeps them
@@ -134,7 +136,7 @@ jobs:
           if [ "${{ steps.gate.outcome }}" = failure ]; then exit 1; fi
 
   drift:
-    # the lavaan-drift gate alone (see the header): it runs even when the `rest` shard times out
+    # the lavaan-drift gate alone (see the header): it runs even when a rest shard times out
     if: github.event_name != 'pull_request' || github.event.label.name == 'run-qc'
     name: qc lavaan drift
     permissions:
