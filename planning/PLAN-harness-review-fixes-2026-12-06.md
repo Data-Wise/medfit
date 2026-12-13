@@ -7,6 +7,8 @@ review the same day (see "Review log"). Task state lives in this file, per `CLAU
 and `tasks/todo.md` are the closed `fixed_x` plan and are not touched. Every claim below was read from `origin/dev`
 (`d9bd85e1` and later); a worktree checked out at an older commit shows older text.
 
+**Routing update, 2026-12-13.** Use Sonnet High for code and tests. Use Opus for math, statistical methods, architecture decisions and planning. Split mixed reviews by responsibility. The proposal preserves independent Opus review and the math-proof skill for proofs. Runtime changes remain proposed.
+
 ## Overview
 
 The harness (4 agents, 3 skills, `references/tools.md`, plus a tracked Codex copy under `.agents/skills/`) is wired

@@ -9,11 +9,14 @@ Active tasks, implementation plan, and progress tracking.
 Development snapshot `94f7a0ec` (0.22.2.9000). See the [roadmap](medfit-roadmap.md) for package work and the [reconciled proposal](PROPOSAL-harness-evidence-2026-12-13.md) for acceptance criteria. The maintainer decision comes first. These items do not authorize implementation.
 
 - [x] Compare the runtime contracts, reproduce the empty-commit and rename gaps and reconcile six Sonnet findings.
-- [ ] Decide whether to adopt the proposed sequence and assign owners.
+- [x] Record the maintainer’s model policy. Use Sonnet High for code and tests. Use Opus for math, statistical methods, architecture decisions and planning. Split mixed reviews by responsibility.
+- [ ] Decide whether to adopt H1–H4, assign owners and confirm the scope of Claude’s existing merge exception. Codex requires explicit approval.
 - [ ] H1 — Bind approval and live checks to the reviewed revision. Obtain separate approval for any disposable PR trial.
 - [ ] H2 — Verify local report structure, stage mode and source identity.
 - [ ] H3 — Detect QA input changes and pilot both checks on ten tasks before enforcement.
 - [ ] H4 — Align runtime placement and role selection and test shared-policy parity.
+
+- [ ] H4 acceptance — Test code-only, decision-only, mixed and unavailable-reviewer routing. Preserve proof and approval requirements.
 
 ## Historical focus · November 2026
 
