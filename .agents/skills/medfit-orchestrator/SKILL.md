@@ -16,9 +16,9 @@ read the matching role file in full and include the complete contract in its pro
 
 <!-- launch:end -->
 ## Phase 0: intake and triage
-Record merge mode for this task. Default to manual. Only the user's selection of `auto` for this task
-(including a user-selected auto session covering it) enables auto. Never infer it from tool approval settings,
-CI, a file, earlier task or standing permission. A later restriction wins. Mode expires at task end.
+Record merge mode for this task. Default to manual. Only an explicit user request for `auto` integration
+on this task enables it. Claude Code permission mode, tool approvals, CI, files and earlier tasks never
+select merge mode. A later restriction wins. Mode expires at task end.
 
 1. A question, a read-only explanation, a status check or a one-line edit: answer it directly and stop. Do not spin
    up agents for trivia.
@@ -38,6 +38,8 @@ CI, a file, earlier task or standing permission. A later restriction wins. Mode 
    ambiguous.
 
 ## Phase 1: prepare
+For auto eligibility use a feature branch under `feature/`, `codex/`, `claude/` or `fix/`.
+Host placement rules take priority. Other names, releases and hotfixes require manual approval.
 <!-- placement:start -->
 - Create a branch and worktree only on explicit task request. Follow host placement, branch naming and
   attachment requirements. Reuse the task worktree on reruns. If no host location is configured, use
@@ -134,7 +136,7 @@ file the reports cite; otherwise commit or investigate first.
    revision"), then verify the reviewed revision. Record the repository, PR, source and target branch,
    full reviewed head and base IDs and expected merge tree from the reviewed comparison. Recheck required
    contexts and expected jobs from branch rules and workflow triggers. Include all expected names, even if
-   absent from the rollup. Resolve every thread and finding. Rerun stale stages and the final leak scan.
+   absent from the rollup. Only unrelated skipped jobs are informational. Resolve every thread and finding. Rerun stale stages and the final leak scan.
    Stop on missing evidence, changed scope, failing gates or conflicting authority in either mode.
 
    **Merge authority.** In `auto` mode, skip the separate merge approval prompt only for this run's own

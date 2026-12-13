@@ -295,7 +295,8 @@ The CI maintainer would own two separate steps.
 1. **Correct the baseline first.** The current name-only diff can lose the
    old name of a renamed risk file. Disable rename detection and collect
    NUL-delimited paths for both sides with `git diff --no-renames --name-only -z`.
-   Confirm the event base matches the fetched base and merge parent and
+   Confirm the event base is on the fetched target and is the first
+   merge parent. Confirm
    the second parent matches the event head. Use that base and merge commit
    for one three-dot diff. Stop on stale refs or incomplete input. Preserve
    path bytes through classification and reject unsupported encodings.

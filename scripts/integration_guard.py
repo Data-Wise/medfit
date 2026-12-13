@@ -102,7 +102,11 @@ def validate(a, p, checks):
         and tip["commit"]["statusCheckRollup"]["state"] == "SUCCESS"
         and checks
         and set(a.check) <= {c["name"] for c in checks}
-        and all(c["state"] == "SUCCESS" for c in checks),
+        and all(
+            c["state"] == "SUCCESS"
+            or (c["state"] == "SKIPPED" and c["name"] not in a.check)
+            for c in checks
+        ),
         "missing or unsuccessful checks",
     )
     verify_tree(p["potentialMergeCommit"], [a.base, a.head], a.tree)

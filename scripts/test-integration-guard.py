@@ -72,6 +72,14 @@ class Guard(unittest.TestCase):
         with self.assertRaises(ValueError):
             guard.validate(self.a, self.p, self.checks)
 
+    def test_skipped_job(self):
+        skipped = {"name": "unrelated", "state": "SKIPPED"}
+        guard.validate(self.a, self.p, [*self.checks, skipped])
+        for check in self.a.check:
+            skipped["name"] = check
+            with self.assertRaises(ValueError):
+                guard.validate(self.a, self.p, [*self.checks, skipped])
+
     def test_live(self):
         import json
 

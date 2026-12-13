@@ -2,7 +2,8 @@
 # Run from a checkout of the PR merge ref. Never evaluate event text as shell.
 set -eu
 case "$BASE_REF" in dev|main) ;; *) echo "Unknown target" >&2; exit 1 ;; esac
-if [ "$(git rev-parse "refs/remotes/origin/$BASE_REF")" != "$BASE_SHA" ] ||
+# A rerun may see a newer target. Classify only the original event merge.
+if ! git merge-base --is-ancestor "$BASE_SHA" "refs/remotes/origin/$BASE_REF" ||
    [ "$(git show -s --format=%P HEAD)" != "$BASE_SHA $HEAD_SHA" ]; then
   echo "Stale base or unexpected merge parents. Trigger a new PR event after refreshing the branch." >&2
   exit 1

@@ -46,4 +46,9 @@ tree=$(git write-tree)
 HEAD_SHA=$(git commit-tree "$tree" -p "$BASE_SHA" -m dropped)
 git update-ref HEAD "$(git commit-tree "$tree" -p "$BASE_SHA" -p "$HEAD_SHA" -m merge)"
 reject 'HIGH risk'
+advanced=$(git commit-tree "$tree" -p "$BASE_SHA" -m advanced)
+git update-ref refs/remotes/origin/dev "$advanced"
+reject 'HIGH risk'
+git update-ref refs/remotes/origin/dev "$(git commit-tree "$tree" -m unrelated)"
+reject 'Stale base'
 echo "Risk workflow fixtures passed"
