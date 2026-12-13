@@ -48,7 +48,8 @@ and unavailable-reviewer cases before enforcing routing in either runtime.
 
 ## Implementation record
 
-H1 is local. Both runtimes use the read-only state guard, manual approval
+PR #638 merged into dev at `53d699ac`.
+H1 is active. Both runtimes use the read-only state guard, manual approval
 by default and the task-scoped auto rule below. H2 and H3 are advisory.
 H4 compares runtime policy in lint and checks review records locally.
 H5 uses both manifests and verifies merge parents and repository IDs.
@@ -75,9 +76,27 @@ have not had another independent review.
 
 ### Advisory pilot
 
-Archive sanitized results here before cleanup. No qualifying tasks recorded
-yet. Include the commit, task kind, partial rerun flag, manual outcome,
-validator outcome, discrepancy, resolution and evidence of review.
+**1 of 10 real tasks** across Codex and Claude Code. One implementation,
+zero docs-only tasks and zero partial reruns. Count each task once across
+runtimes. Manual checks remain mandatory. Acceptance is pending.
+
+**01 · PR #638 · December 13, 2026.** Codex led harness integration at
+`b5fdb0aa56ecc4917a437bd85ff38e8aec04aa87` (implementation, docs required,
+no partial rerun). Codex checked the four PASS reports before integration.
+Claude Code replayed the review with medfit-gates on Sonnet High at the
+same clean head. Both manual reviews found matching source stamps and a
+final gates report. Both validator runs agreed (current, exit 0). Claude
+corrected a stray argument before obtaining a verdict. No discrepancy
+remained. The validator checks freshness only. Test logs are separate.
+
+For the next nine tasks, aim for a Claude Code lead on the next docs-only
+task. Include at least two more implementations, three docs-only tasks and
+two genuine partial reruns within the sample. Follow Phase 5 in either
+orchestrator. Record the manual decision first, then run the checker on
+the same head. Save the task kind, SHA, lead, rerun scope, both decisions,
+differences, resolution and review evidence in the ignored task workspace.
+Append a sanitized entry here before cleanup. Track routing evidence
+separately. A replay adds evidence to the original task.
 
 ## Findings at the original development snapshot
 

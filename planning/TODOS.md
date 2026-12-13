@@ -6,7 +6,7 @@ Active tasks, implementation plan, and progress tracking.
 
 ## Harness follow-up · December 13, 2026
 
-Development snapshot `94f7a0ec` (0.22.2.9000). See the [roadmap](medfit-roadmap.md) for package work and the [reconciled proposal](PROPOSAL-harness-evidence-2026-12-13.md) for acceptance criteria. Implementation approved. Integration and pilot enforcement are separate decisions.
+Development snapshot `53d699ac` (0.22.2.9000). See the [roadmap](medfit-roadmap.md) for package work and the [reconciled proposal](PROPOSAL-harness-evidence-2026-12-13.md) for acceptance criteria. PR #638 merged. The shared pilot is advisory.
 
 - [x] Compare the runtime contracts, reproduce the empty-commit and rename gaps and reconcile six Sonnet findings.
 - [x] Record the maintainer’s model policy. Use Sonnet High for code and tests. Use Opus for math, statistical methods, architecture decisions and planning. Split mixed reviews by responsibility.
@@ -14,7 +14,7 @@ Development snapshot `94f7a0ec` (0.22.2.9000). See the [roadmap](medfit-roadmap.
 - [x] Interim fix and H1 — Guard both heads, read live state and verify parent and tree. Manual requires approval. User-selected auto skips only the eligible merge prompt.
 - [ ] Decide strict dev protection and the disposable hosted guard trial separately.
 - [x] H2 and H3 — Compare report structure, exact commits, mode, QA inputs, whole roxygen blocks and Rd changes locally.
-- [ ] Archive ten real advisory tasks and obtain maintainer acceptance before enforcement.
+- [ ] Archive the remaining nine [pilot tasks](PROPOSAL-harness-evidence-2026-12-13.md#advisory-pilot) across Codex and Claude Code. Include two more implementations, three docs-only tasks and two partial reruns. Obtain maintainer acceptance before enforcement.
 - [x] H4a — Prefer host placement and typed roles. Compare shared policy and pinned runtime exceptions.
 - [x] H4b — Add advisory routing receipts for code, decisions, mixed tasks, proofs and unavailable reviewers.
 - [ ] Exercise both real launch paths and verify provider records during the pilot.
