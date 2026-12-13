@@ -76,8 +76,8 @@ have not had another independent review.
 
 ### Advisory pilot
 
-**5 of 10 real tasks** across Codex and Claude Code. Three implementations,
-two docs-only tasks and one partial rerun. Count each task once across
+**6 of 10 real tasks** across Codex and Claude Code. Three implementations,
+three docs-only tasks and one partial rerun. Count each task once across
 runtimes. Manual checks remain mandatory. Acceptance is pending.
 
 **01 · PR #638 · December 13, 2026.** Codex led harness integration at
@@ -144,8 +144,19 @@ NOTE. The example took 6.910 seconds during the check and 1.577 seconds
 alone. Both reports passed at the exact commit with final mode on gates
 only. Manual review and the validator agreed (current, exit 0).
 
-Within the remaining five tasks, include at least one docs-only task
-and one partial rerun. Follow Phase 5 in either
+**06 · Implementation report guide · December 13, 2026.** Claude Code
+(Sonnet High) authored and reviewed the guide at
+`b6d248cc3b30233a876a4be06b6cc08d3bb0e1ba` (docs-only, no partial
+rerun). Codex ran the example against task 04’s original reports in
+a disposable checkout. The checker accepted the reports, requested
+docs and gates after Codex substituted a stale docs report, and accepted
+the no-docs variant with that report absent. These probes count only
+as verification. For task 06 both reports passed at the exact revision
+with final mode on gates alone. Manual review and the validator agreed
+(current, exit 0). Full and quick passed 29,987 and 7,325 assertions.
+
+Include at least one genuine partial rerun in the remaining four tasks.
+Follow Phase 5 in either
 orchestrator. Record the manual decision first, then run the checker on
 the same head. Save the task kind, SHA, lead, rerun scope, both decisions,
 differences, resolution and review evidence in the ignored task workspace.
