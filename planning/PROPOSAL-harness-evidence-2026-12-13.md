@@ -76,8 +76,8 @@ have not had another independent review.
 
 ### Advisory pilot
 
-**4 of 10 real tasks** across Codex and Claude Code. Three implementations,
-one docs-only task and one partial rerun. Count each task once across
+**5 of 10 real tasks** across Codex and Claude Code. Three implementations,
+two docs-only tasks and one partial rerun. Count each task once across
 runtimes. Manual checks remain mandatory. Acceptance is pending.
 
 **01 · PR #638 · December 13, 2026.** Codex led harness integration at
@@ -133,7 +133,18 @@ and the validator agreed (current, exit 0). Count one implementation
 with docs. The correction during development was part of initial QA.
 No separate partial rerun was needed.
 
-Within the remaining six tasks, include at least two docs-only tasks
+**05 · Local full-suite guide · December 13, 2026.** Claude Code
+(Sonnet High) authored and signed off on the guide at
+`bc5b1aaf46223d7f4151af7c8da14c8c1446c791` (docs-only, no partial
+rerun). Codex tested the documented subshell with inherited `CI=true`.
+The parent kept that setting. The full suite passed 29,987 assertions
+with five skips and no CI skips. Quick passed 7,325 assertions. The
+strict check recorded the development version and an example timing
+NOTE. The example took 6.910 seconds during the check and 1.577 seconds
+alone. Both reports passed at the exact commit with final mode on gates
+only. Manual review and the validator agreed (current, exit 0).
+
+Within the remaining five tasks, include at least one docs-only task
 and one partial rerun. Follow Phase 5 in either
 orchestrator. Record the manual decision first, then run the checker on
 the same head. Save the task kind, SHA, lead, rerun scope, both decisions,
