@@ -1,3 +1,5 @@
+# 2026-12-13 MST (dev 0.22.2.9000). Advisory pilot 4/10. Claude Code led the scripts guide QA fix. At aaece359 Codex confirmed the guide edit preserved QA and executable edits still require QA. Task 03 replay passed. Manual checks remain mandatory.
+
 # 2026-12-13 MST (dev 0.22.2.9000). Advisory pilot 3/10. Claude Code led the quick runner fix. Codex verified unchanged snapshots and clean full and quick receipts at 81a5a91b. A guide edit triggered a partial QA rerun under the advisory scripts rule. Manual checks remain mandatory.
 
 # 2026-12-13 MST (dev 0.22.2.9000). Shared advisory pilot 2/10. Claude Code led the docs-only scripts guide at 616872c2. Codex verified both reports and the example. Manual checks remain mandatory.

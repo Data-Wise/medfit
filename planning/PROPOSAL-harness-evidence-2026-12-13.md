@@ -76,7 +76,7 @@ have not had another independent review.
 
 ### Advisory pilot
 
-**3 of 10 real tasks** across Codex and Claude Code. Two implementations,
+**4 of 10 real tasks** across Codex and Claude Code. Three implementations,
 one docs-only task and one partial rerun. Count each task once across
 runtimes. Manual checks remain mandatory. Acceptance is pending.
 
@@ -116,10 +116,25 @@ Manual review found all reports current. The validator rejected QA
 broader scripts rule. Only documentation had changed. A partial rerun
 covered targeted QA, docs and a final review of the same revision’s
 gate evidence. Manual and validator outcomes then agreed (current,
-exit 0). Count this explained difference once. The policy is unchanged.
+exit 0). Count this explained difference once. Task 04 addresses this.
 
-Within the remaining seven tasks, include at least one implementation,
-two docs-only tasks and one partial rerun. Follow Phase 5 in either
+**04 · Scripts guide QA · December 13, 2026.** Claude Code (Sonnet High)
+led implementation. Codex QA caught two false accepts in fixtures when
+Git classified binary changes as text. The corrected checker reads both
+blobs directly. Both failures now trigger QA, as do executable edits,
+mode changes, symlinks, renames and mixed guide and script changes.
+Replaying task 03 with its original reports preserved QA.
+
+The implementation and QA reports at
+`cc79aa1f9c92bad097da866ddd92477480ee2392` remained current after
+the guide edit at `aaece359ac55d8fd1ea98aa1f55f57c3c448f063`.
+Docs and final gates passed on the latter commit. Codex manual review
+and the validator agreed (current, exit 0). Count one implementation
+with docs. The correction during development was part of initial QA.
+No separate partial rerun was needed.
+
+Within the remaining six tasks, include at least two docs-only tasks
+and one partial rerun. Follow Phase 5 in either
 orchestrator. Record the manual decision first, then run the checker on
 the same head. Save the task kind, SHA, lead, rerun scope, both decisions,
 differences, resolution and review evidence in the ignored task workspace.
@@ -256,7 +271,10 @@ QA source and HEAD. Include `R/`, `src/`, `data/`, `tests/`, `scripts/`,
 `.github/workflows/`, `.github/actions/`, `DESCRIPTION` (including Collate),
 `NAMESPACE`, `.Rprofile`, `.Renviron`, `renv.lock`, `configure*` and Makevars
 files. Include `inst/`, `.Rbuildignore` and `vignettes/`. Path, mode and binary
-changes invalidate QA. Only inspect content for modified text files in `R/`.
+changes invalidate QA. An in-place edit to `scripts/README.md` preserves
+QA only if both versions have mode `100644` and each contains at most
+16 MiB of valid UTF-8 without NUL bytes. Check all other paths as usual.
+For `R/`, only inspect content for modified text files.
 Compare complete roxygen blocks before and after the edit. Only plain
 description prose outside tagged sections can preserve QA. Invalidate on
 inline R, any changed directive or its continuation, including `@examples`,
