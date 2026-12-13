@@ -21,9 +21,16 @@ test_that("native estimates, SEs, df and chi-square equal lavaan's on every form
       ref <- suppressWarnings(lavaan::sem(syn, d, meanstructure = TRUE, fixed.x = FALSE))
       tag <- paste(form, variant)
       if (form == "latent" && variant == "constrained") {
-        # lavaan stops at a degenerate point here (a = 0, b = -742, chi-square 184); the native optimum is lower
-        # and feasible, so the comparison is "not worse and feasible" instead of equality
-        expect_lte(unname(fit@f * fit@n_obs), unname(lavaan::fitMeasures(ref, "chisq")) + 1e-6)
+        # lavaan 0.7.3 stops at a degenerate point here (a = 0, b = -742, chi-square 184.165447); the native optimum is
+        # lower and feasible, so the comparison is "not worse and feasible". lavaan 0.7.4 returns 45.620240
+        # (45.620239633 at rel.tol 1e-14) but leaves the constraint violated, cp - a*b = -4.35e-7 (the tight run does
+        # too), which is why it sits 1.5e-5 below the native 45.620255. An independent minimization with cp = a*b
+        # enforced exactly gives 45.620254761 (four starts), the native value to 10 decimals; perturbing cp by -4.35e-7
+        # reproduces lavaan's 45.620239634. So "not worse" holds to an absolute 1e-4 (not 1e-6), and the pinned feasible
+        # optimum is the version-independent oracle: it fails for the degenerate point lavaan 0.7.3 returned.
+        chisq_native <- unname(fit@f * fit@n_obs)
+        expect_lte(chisq_native, unname(lavaan::fitMeasures(ref, "chisq")) + 1e-4)
+        expect_equal(chisq_native, 45.620254761, tolerance = 1e-6)
         expect_equal(unname(fit@theta["cp"]), unname(fit@theta["a"] * fit@theta["b"]), tolerance = 1e-6)
         next
       }
