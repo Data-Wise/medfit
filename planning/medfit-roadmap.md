@@ -1,4 +1,6 @@
-> **Current checkpoint (2026-11-01):** FI-B1/FI-B2 merged into dev through PR #379 at `0bd99134`; local numerical QA and verification passed before integration. Statistical admission is deferred. Next-release planning targets covariate, parallel and serial FIML; implementation activation, admission gates, pilots, studies and release remain deferred. Earlier local-only and blocked-status statements below are historical.
+> [December 13 harness proposal](PROPOSAL-harness-evidence-2026-12-13.md) · [Current task index](TODOS.md)
+>
+> **Historical checkpoint (2026-11-01):** FI-B1/FI-B2 merged into dev through PR #379 at `0bd99134`; local numerical QA and verification passed before integration. Statistical admission is deferred. Next-release planning targets covariate, parallel and serial FIML; implementation activation, admission gates, pilots, studies and release remain deferred. Earlier local-only and blocked-status statements below are historical.
 > Earlier status statements below are historical where inconsistent with this checkpoint.
 >
 > **Adversarial review (2026-11-07):** `dev` (`ecbfb19f`) exposes the unadmitted
@@ -1872,6 +1874,8 @@ Integration is successful when:
 ---
 
 ## Current board
+
+**Harness review, 2026-12-13 · proposed.** [H1–H4](PROPOSAL-harness-evidence-2026-12-13.md) follow #620 and #621. First bind integration to the reviewed commit and current authorization. Then validate stage reports locally, cover QA input changes and align runtime behavior. The [task list](TODOS.md) tracks the decision. Implementation and the live guard trial remain pending. No release or submission decision changed.
 
 **Reconciliation 2026-12-11 (supersedes the 2026-12-08 entry on the Estimators row, MLMVS, the MLR partial-`fixed_x` defect and the "Open" list).** Evidence: `git log origin/dev`, PRs #624 to #630.
 - **Merged to `dev`, unreleased:** #624 (robust-difference warning, grill D9), #625 and #626 (`estimator = "MLMVS"` and its degenerate-scaling guard), #627 (ledger: the HC3-type native SE default is back to gated, D3), #628 (`settings =` argument and the lavaan-difference note in `print()` and `summary()` of `SEMFit`, D5/D6), #629 (the lavaan-comparison Estimators row is scope-aware and reads Supported, D8), #630 (D1: MLR scaled statistic with a partial `fixed_x` subset now equals lavaan's recast; MLM, MLMV and MLMVS run recursive partial subsets; latent, nonrecursive and fixed-or-tied-mean cases stay refused as a scope limit).

@@ -4,7 +4,20 @@ Active tasks, implementation plan, and progress tracking.
 
 ---
 
-## 🎯 Current Focus: two-level mediation (#394) and docs completion
+## Harness follow-up · December 13, 2026
+
+Development snapshot `94f7a0ec` (0.22.2.9000). See the [roadmap](medfit-roadmap.md) for package work and the [reconciled proposal](PROPOSAL-harness-evidence-2026-12-13.md) for acceptance criteria. The maintainer decision comes first. These items do not authorize implementation.
+
+- [x] Compare the runtime contracts, reproduce the empty-commit and rename gaps and reconcile six Sonnet findings.
+- [ ] Decide whether to adopt the proposed sequence and assign owners.
+- [ ] H1 — Bind approval and live checks to the reviewed revision. Obtain separate approval for any disposable PR trial.
+- [ ] H2 — Verify local report structure, stage mode and source identity.
+- [ ] H3 — Detect QA input changes and pilot both checks on ten tasks before enforcement.
+- [ ] H4 — Align runtime placement and role selection and test shared-policy parity.
+
+## Historical focus · November 2026
+
+### Previous focus — two-level mediation (#394) and docs completion
 
 **Status:** 0.3.2 on CRAN (2026-07-23); **0.16.0 on main/GitHub** (tag `v0.16.0`, GitHub-only, CRAN held); `dev` carries bounded FIML for covariates, parallel and serial forms (not statistically admitted) and the two-level `lavaan` adapter (#396, #397)
 **Next:** two-level effects and bootstrap (#394, other sessions); the docs-completion plan (draft, 2026-11-10). Live task lists are the `planning/PLAN-*.md` files named in `CLAUDE.md`; the sections below are 0.8.0-era history
@@ -16,7 +29,7 @@ Active tasks, implementation plan, and progress tracking.
 
 ---
 
-## 🔥 Active Tasks (This Sprint)
+## Historical sprint tasks
 
 ### High Priority 🔴
 
