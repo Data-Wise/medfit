@@ -75,6 +75,13 @@ docs-consistency tests over the docs edits; a docs-caused failure goes back to `
 stales `docs.md` (see "Source revision"), so docs and final gates rerun in turn; after two such cycles stop and report
 to the user. Skip this phase only when no docs changed.
 
+## Review routing
+Use Sonnet High for code and tests. Use Opus for math, statistics, architecture and planning.
+For mixed work collect separate reviews. Give the reviewer the diff and evidence independently.
+Require Opus and evidence of math-proof:solo or math-proof:siege invocation for proofs.
+Hold affected actions on unavailable reviewers or unresolved findings. Never substitute a model.
+Compare receipts in advisory mode using scripts/README.md. Verify actual provider results manually.
+
 ## Phase 5: integrate
 Run the offline advisory comparison from the worktree root before any network action.
 `Rscript --vanilla scripts/check-agent-reports.R TASK implementation yes HEAD_SHA` takes the task directory

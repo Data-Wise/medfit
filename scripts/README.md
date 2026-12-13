@@ -124,3 +124,25 @@ Run `sh scripts/dev-preflight.sh` at the start of a session. It fetches, then re
 how far local `dev` is behind or ahead, uncommitted changes and the worktree count. A stale local `dev` prints a
 STALE line: branch from `origin/dev`, because the safe delete refuses squash-merged branches off a stale base. It moves
 no branch and checks nothing out. `sh scripts/test-dev-preflight.sh` checks it against a disposable clone.
+
+## Harness checks
+
+Run from the repository root. The existing lint job checks runtime parity and
+mock integration decisions. For the local pilot run `sh scripts/test-agent-reports.sh`
+and `python3 -B scripts/test-harness-receipts.py`. Use the Phase 5 instructions
+for live reads and report comparisons. Never use a synthetic fixture as a review.
+
+For each reviewed subject, keep two JSON objects in the ignored task workspace.
+Key receipts by scope and independently transcribed provider results by job ID.
+Each receipt contains `id`, `implementer` and the following fields shared with
+the provider record. Use `scope`, `subject` (full commit or `sha256:` plan digest),
+`requested` (sonnet or opus), `effective` (versioned model), `effort`, `reviewer`
+and `outcome` (only pass completes a review). Proofs also need `skill` and
+`evidence` of invocation. Compare to original provider logs independently.
+Select required scopes from the actual task. Split subjects across invocations.
+
+```sh
+python3 scripts/harness_receipts.py "$REVIEWED_SHA" "$RECEIPTS" "$PROVIDER" code architecture
+```
+
+Advisory results neither prove execution nor authorize integration.
