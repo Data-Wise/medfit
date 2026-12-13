@@ -20,6 +20,10 @@ and its verdict is `PASS` or `FAIL`; a missing or empty report is a failed stage
 <!-- codex-only:end -->
 
 ## Phase 0: intake and triage
+Record merge mode for this task. Default to manual. Only the user's selection of `auto` for this task
+(including a user-selected auto session covering it) enables auto. Never infer it from tool approval settings,
+CI, a file, earlier task or standing permission. A later restriction wins. Mode expires at task end.
+
 1. A question, a read-only explanation, a status check or a one-line edit: answer it directly and stop. Do not spin
    up agents for trivia.
 2. Out of domain (another repo, release engineering, CRAN submission): say so and stop. Release work follows the
@@ -91,16 +95,29 @@ file the reports cite; otherwise commit or investigate first.
    and open the PR to `dev` with the gates' body: `gh pr create --base dev --body-file <file>`.
 3. Watch CI through the app's PR status (`gh pr checks <n>`), run an adversarial review of the PR (an independent
    reviewer that gets the diff, not your verdict; fix its findings and rerun the stages they stale, per "Source
-   revision"), then stop unless authorized. Codex requires explicit approval for every merge, naming the repository, PR and target.
-   For an authorized feature PR to dev only, use
-   `gh pr merge "$PR" --repo Data-Wise/medfit --squash --match-head-commit "$REVIEWED_SHA"`
-   with the full independently reviewed head SHA. Never use admin or branch deletion. Require all of the following:
-   every hosted check is green, verified directly with `gh pr checks` (pending, failing or never run: wait and
-   re-check, do not merge); the PR is mergeable (not behind, no conflicts); every required report still passes the
-   "Source revision" check against the tip; the leak scan of the final diff is clean; the review's findings are fixed.
-   Anything else stops and goes to the user. Not covered: a PR to `main` or a release PR, a PR this orchestrator did
-   not open, and any merge that needs `--admin`; ask each time. Announce the outcome after the merge (MERGED, or
-   MERGE-BLOCKED, CI-RED, LEAK-BLOCKED with the reason); never merge silently.
+   revision"), then verify the reviewed revision. Record the repository, PR, source and target branch,
+   full reviewed head and base IDs and expected merge tree from the reviewed comparison. Recheck required
+   contexts and expected jobs from branch rules and workflow triggers. Include all expected names, even if
+   absent from the rollup. Resolve every thread and finding. Rerun stale stages and the final leak scan.
+   Stop on missing evidence, changed scope, failing gates or conflicting authority in either mode.
+
+   **Merge authority.** In `auto` mode, skip the separate merge approval prompt only for this run's own
+   same-repository, non-release feature PR to `Data-Wise/medfit` branch `dev` (including `codex/` features).
+   Verify ownership from this run's creation result. Otherwise require explicit merge approval naming the
+   repository, PR and target. No approval means stop. Never extend auto to main, releases, another run's PR,
+   admin bypass, branch deletion, push or PR creation. Keep step 2 unchanged.
+
+   Immediately before an authorized feature squash, run the read-only guard from the clean reviewed checkout.
+   Repeat `--check` for each expected job. A successful guard verifies state only. Recheck after any wait.
+   A changed head or base requires fresh review and checks. Never substitute a newly fetched SHA.
+   `python3 scripts/integration_guard.py pre "$PR" "$REVIEWED_SHA" "$BASE_SHA" "$TREE" --branch "$BRANCH" --check lint --check risk-tier`
+   Only after all conditions pass, use
+   `gh pr merge "$PR" --repo Data-Wise/medfit --squash --match-head-commit "$REVIEWED_SHA"`.
+   Do not queue or retry a rejected merge. Verify the actual merged commit in a clean checkout with
+   `python3 scripts/integration_guard.py post "$PR" "$REVIEWED_SHA" "$BASE_SHA" "$TREE"`.
+   The head guard cannot freeze the base. Verify required target checks on the merge SHA and run local
+   final gates there for dev. Block downstream work on missing evidence. Report MERGE-DRIFT on parent,
+   tree or check mismatch and never roll back automatically. Announce MERGED only after verification.
 4. Tick the task in the plan file only when the plan lives on the same branch or after the PR merges; otherwise note
    it in the report.
 5. GitHub Issues: if the task or the PR names an issue, link it in the PR body (`Refs #<n>`); otherwise do not touch
@@ -153,7 +170,7 @@ Agents refer to tools by role; the registry is `references/tools.md`.
 
 ## Test scenarios
 - "Start T4b" → triage in-domain → worktree → implement → QA → gates → docs → final gates → leak scan → ask → push →
-  PR → watch CI → adversarial review → verify checks → confirm merge authority → guarded merge.
+  PR → watch CI → adversarial review → verify checks → apply task merge mode → guarded merge.
 - "Lint failed on #317" → follow-up → gates only, in the existing worktree; when the fix changed code or `tests/`, QA
   reruns, then docs when applicable and final gates → leak scan → ask → push.
 - "What does `.sem_vcov()` do?" → answered directly, no agents.
