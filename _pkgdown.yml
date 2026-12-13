@@ -28,10 +28,6 @@ home:
     structure: [links, license, community, citation, authors, dev]
     components:
   links:
-  - text: "Source Code"
-    href: https://github.com/data-wise/medfit
-  - text: "Report Issues"
-    href: https://github.com/data-wise/medfit/issues
   - text: "Request Feature"
     href: https://github.com/data-wise/medfit/issues/new
 
@@ -41,7 +37,7 @@ home:
 logo:
   image: man/figures/logo.png
   align: right
-  width: 350px
+  width: 155px
 
 navbar:
   structure:
@@ -372,7 +368,6 @@ development:
 authors:
   Davood Tofighi:
     href: "https://orcid.org/0000-0001-8523-7776"
-    html: "<img src='https://orcid.org/sites/default/files/images/orcid_16x16.png' height='16' width='16' alt='ORCID iD icon'> Davood Tofighi"
 
 footer:
   structure:

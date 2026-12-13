@@ -898,3 +898,19 @@ test_that("the estimator docs name every offered estimator, and the ones they ca
                  class = "medfit_error_estimator")
   }
 })
+
+test_that("the site keeps the README anchors, model routes and example before installation", {
+  skip_if_not(have_tree() && file.exists(root_path("pkgdown", "extra.scss")), "pkgdown sources unavailable")
+  idx <- read_lines("pkgdown", "index.md")
+  h2 <- grep("^## ", idx, value = TRUE)
+  expect_setequal(h2, grep("^## ", read_lines("README.md"), value = TRUE))
+  expect_lt(match("## Start here in 60 seconds", h2), match("## Install", h2))
+  targets <- c("(articles/start-here.html)", "(reference/index.html)", "(#install)", "not statistically admitted")
+  for (target in targets) {
+    expect_true(any(grepl(target, idx, fixed = TRUE)), info = target)
+  }
+  expect_identical(model_grid_problems(idx, by = 70L), character())
+  arts <- sub("\\.qmd$", "", list.files(root_path("vignettes", "articles"), "\\.qmd$"))
+  rel <- unlist(regmatches(idx, gregexpr("(?<=\\]\\(articles/)[a-z0-9-]+(?=\\.html)", idx, perl = TRUE)))
+  expect_length(setdiff(rel, arts), 0L)
+})

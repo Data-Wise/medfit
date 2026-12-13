@@ -59,15 +59,39 @@ h1, .h1, h2, .h2, h3, .h3, h4, .h4, h5, .h5, h6, .h6 { font-family: Montserrat, 
 }
 .template-home main details { margin-bottom: 0.4rem; }
 .template-home main details > summary { padding: 0.15rem 0; }
-/* Home-page hero band (home-page audit batch C, 2026-11-29). The README wraps the tagline and a plain "Where to start"
-   link in <div class="home-hero">; GitHub drops the class and shows a paragraph and a link. The band replaces the old
-   intro and "In one line" paragraphs, so it adds no height; flow-root keeps the tint clear of the floated logo. */
-.template-home .home-hero { display: flow-root; background: #f4f7fb; border-radius: 8px; padding: 0.75rem 1rem;
-  margin: 0 0 1rem; }
+/* Keep the introduction clear of the floated package logo. */
+.template-home .home-hero { display: flow-root; background: #fbf7ec; border-radius: 8px; padding: 0.75rem 1rem;
+  margin: 0 0 1rem; min-width: 24rem; border-left: 4px solid #0b5d5e; }
 .template-home .home-hero p { margin-bottom: 0.5rem; }
-.template-home .home-hero p:last-child { margin-bottom: 0; }
-.template-home .home-hero p:last-child > a:only-child { display: inline-block; background: #0054AD; color: #fff;
-  padding: 0.3rem 0.9rem; border-radius: 6px; text-decoration: none; font-weight: 600; }
-.template-home .home-hero p:last-child > a:only-child:hover,
-.template-home .home-hero p:last-child > a:only-child:focus { background: #003f82; color: #fff; }
+.template-home .home-hero p:first-child { color: #1D1946; font-size: 1.15rem; }
+/* Quick links in the hero of pkgdown/index.md: a plain list inside <div class="hero-links"> (Where to start, All
+   functions, Install). The first link is the filled button, the others are outlined. */
+.template-home .home-hero .hero-links ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap;
+  gap: 0.5rem; }
+.template-home .home-hero .hero-links li { margin: 0; }
+.template-home .home-hero .hero-links a { display: inline-block; min-height: 24px; padding: 0.35rem 0.65rem; border-radius: 6px;
+  background: transparent; color: #1D1946; border: 1px solid #1D1946; text-decoration: none; font-weight: 600; }
+.template-home .home-hero .hero-links li:first-child a { background: #0b5d5e; color: #fff; border-color: #0b5d5e; }
+.template-home .home-hero .hero-links a:hover,
+.template-home .home-hero .hero-links a:focus { background: #1D1946; color: #fff; }
+/* Logo beside the h1 (Yazd windcatcher, square, transparent): about 155px on desktop, 110px on phones. The hero needs
+   24rem, so where the float leaves less room it drops below the logo instead of forming a narrow column beside it; on
+   phones it always clears the logo. Every h2 clears the float, so no section starts beside it. */
+.template-home .page-header { border-bottom: 0; min-height: 0; padding-bottom: 0; margin-bottom: 1rem; }
+.template-home img.logo { float: right; width: 155px; max-width: 155px; height: auto; margin: 0 0 0.5rem 1rem; }
+.template-home main h2 { clear: right; }
+.template-home main h1, .template-home main h2 { color: #1D1946; }
+@media (max-width: 767.98px) {
+  .template-home img.logo { width: 110px; max-width: 110px; }
+  .template-home .page-header { display: flex; flex-direction: row-reverse; justify-content: space-between;
+    align-items: center; margin-bottom: 0.5rem; }
+  .template-home .home-hero { clear: both; min-width: 0; padding: 0.75rem; }
+  .template-home .home-hero .hero-links ul { gap: 0.4rem; }
+  .template-home .home-hero .hero-links a { font-size: 0.875rem; padding: 0.45rem 0.5rem; }
+}
+@media (max-width: 359px) {
+  .template-home .home-hero .hero-links ul { display: grid; grid-template-columns: 1fr 1fr; }
+  .template-home .home-hero .hero-links li:first-child { grid-column: 1 / -1; }
+  .template-home .home-hero .hero-links a { width: 100%; text-align: center; }
+}
 .next-action { border-left: 4px solid #0054AD; padding: 0.4rem 0.8rem; margin: 1.5rem 0; background: #f4f7fb; }
