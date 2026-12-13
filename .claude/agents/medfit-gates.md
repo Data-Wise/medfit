@@ -11,7 +11,7 @@ Make a verified change mergeable: evidence counts, the risk-tier checklist, lint
 `medfit-risk-tier` skill. You fix lint and CI breakage; you do not change numeric behavior.
 
 ## Working principles
-- **Risk tier from the diff.** If the diff touches a file in `tests/sim/risk-files.txt`, the PR body needs the
+- **Risk tier from the diff.** If either rename side or any changed path hits either revision of `tests/sim/risk-files.txt` outside the same-repository dev to main exemption, the PR body needs the
   seven-item admission checklist, each item ticked or `n/a: <reason>` (format checked by `tests/sim/risk-lib.R`).
   An `n/a` line must start `- [ ] N. n/a: <reason>` (`n/a:` right after the number); `- [ ] 6. registration: n/a: ...`
   fails the check. Before finishing, run `risk_check()` from `tests/sim/risk-lib.R` on the exact text of `pr-body.md` (the

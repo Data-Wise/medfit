@@ -22,8 +22,31 @@ risk_checked <- function(body) {
 }
 
 # list(high = logical, files = changed risk files, missing = admission items without a tick or an n/a reason)
-risk_check <- function(changed, risk_files, body, head_ref = "") {
+risk_check <- function(changed, risk_files, body, head_ref = "", base_ref = "", head_id = "", base_id = "") {
   files <- risk_changed(changed, risk_files)
-  if (identical(head_ref, "dev") || !length(files)) return(list(high = FALSE, files = character(), missing = integer()))
+  release <- identical(head_ref, "dev") && identical(base_ref, "main") &&
+    grepl("^[1-9][0-9]*$", head_id) && identical(head_id, base_id)
+  if (release || !length(files)) return(list(high = FALSE, files = character(), missing = integer()))
   list(high = TRUE, files = files, missing = setdiff(seq_along(risk_items), risk_checked(body)))
+}
+
+risk_paths <- function(path) {
+  bytes <- readBin(path, "raw", n = file.size(path))
+  if (!length(bytes)) return(character())
+  ends <- which(bytes == as.raw(0))
+  if (!length(ends) || ends[length(ends)] != length(bytes)) stop("truncated path list")
+  starts <- c(1L, utils::head(ends, -1L) + 1L)
+  if (any(ends <= starts)) stop("empty path")
+  paths <- vapply(seq_along(ends), function(i) rawToChar(bytes[starts[i]:(ends[i] - 1L)]), "")
+  if (any(!validUTF8(paths))) stop("invalid path encoding")
+  Encoding(paths) <- "UTF-8"
+  paths
+}
+
+risk_manifest <- function(path) {
+  files <- readLines(path, encoding = "UTF-8")
+  if (!length(files) || anyDuplicated(files) || any(!validUTF8(files)) ||
+        any(!grepl("^[[:alnum:]_.-]+(/[[:alnum:]_.-]+)*$", files)) ||
+        any(grepl("(^|/)[.]{1,2}(/|$)", files))) stop("invalid risk manifest")
+  files
 }
