@@ -414,7 +414,7 @@ defect the test must catch; the SE tests use this pattern throughout.
 ### Optimizer quality control (new model classes)
 
 A change that alters the objective, the parameter vector, the constraint set, the bounds or the solver path
-(`tests/sim/risk-files.txt`) is high-risk: its PR body carries the seven-item admission checklist, each item ticked or
+(base and proposed `tests/sim/risk-files.txt`, including both rename sides) is high-risk outside same-repository dev to main: its PR body carries the seven-item admission checklist, each item ticked or
 `n/a: <reason>` (the `risk-tier` workflow checks it): independent oracle, reliability cell, planted defect,
 metamorphic invariance, fault injection, registration (`gates.csv` row with `oracle` and `mutants`, a row in
 `tests/sim/structures.csv`), platform run on the OpenBLAS runner. Every new structure needs at least an oracle, a
@@ -669,22 +669,24 @@ Agents are in `.claude/agents/` (`medfit-implementer`, `medfit-oracle-qa`, `medf
 `.claude/skills/` (`medfit-orchestrator`, `medfit-oracle-check`, `medfit-risk-tier`). Task state lives in the plan
 file; GitHub Issues are only linked from PRs. Agents' reports go to `_agents_workspace/` (git- and Rbuild-ignored).
 Each report ends with `Source: <git sha>` before its `Verdict:` line; the orchestrator refuses a stale one.
+Claude Code runs the four operational roles on Sonnet High. The orchestrator routes decisions about
+math, statistics, architecture and planning separately to Opus. Keep the role frontmatter and
+`scripts/harness_parity.py` synchronized. Verify effective model and effort in the provider record.
 The Claude Code orchestrator pushes the feature branch it created and opens the PR to `dev` after every required report
-passes and a leak scan of the diff and PR body is clean (the 2026-11-22 standing authorization). It then runs an
-adversarial review of the PR, fixes the findings and squash-merges the PR it opened to `dev` once every hosted check is
-green and verified, the PR is mergeable and the reports still match the tip (the 2026-12-09 standing authorization; this
-overrides the global "always ask before merging" rule for these PRs only). It still asks before merging a PR to `main`, a
-release PR, a PR it did not open or any merge that needs `--admin`, and before any push for a branch it did not create.
-Codex asks before every push, because its runtime routes each push through the app approval prompt; the merge rule is
-the same in both copies.
+passes and a leak scan of the diff and PR body is clean (the 2026-11-22 standing authorization). Both runtimes require
+independent review, green checks and a merge guarded by `--match-head-commit` on the reviewed SHA.
+Manual mode requires explicit merge approval. User-selected `auto` skips the merge prompt only for
+this run's own same-repository non-release feature PR to dev. Both runtimes use the same Phase 5 live
+guard and post-merge checks. Missing evidence blocks both modes. Codex still requires app approval
+per push and permission to open a PR. This supersedes the December 9 standing merge exception.
 
 **Source of truth for the Codex copy (decided 2026-12-06).** `.agents/skills/` is the Codex copy of the skills. Its
 orchestrator must match `.claude/skills/medfit-orchestrator/SKILL.md` on the phases, the verdict and `Source:` contract
-(including "Source revision" and the Phase 5 check) and the gate rules. It differs by design only in the "Launching a
-stage (Codex)" block (between the `codex-only` comment markers), the worktree location in Phase 1, `Launch` for
-`Spawn` in Phase 2, and the push rule in Phase 5 (the authority paragraph and step 2: Codex asks before every push)
-with the test scenarios that state it; the merge rule (step 3) is identical in both. To check: delete the marked block and the `description:` line from both files and run `diff -u`; only those
-differences may remain. No script enforces this yet.
+(including "Source revision" and the Phase 5 check) and the gate rules. The shared merge rule applies to both. The lint job runs
+`python3 scripts/harness_parity.py` to compare common text and check description, launch, placement,
+roles, authority, push and examples against `scripts/harness-pins.json`. Review each changed block
+before updating its SHA-256. Keep the two tool registries aligned. Test host typed roles and fallback
+with the same inputs and stage contract.
 
 | Date | Change | Target | Reason |
 |---|---|---|---|
@@ -699,6 +701,8 @@ differences may remain. No script enforces this yet.
 | 2026-12-06 | Re-confirm the tools registry and referenced paths (#619, `63ef5da9`) | `.claude/skills/medfit-orchestrator/references/tools.md`, `.agents/skills/medfit-orchestrator/references/tools.md` | The registry was dated 2026-10-24 and its paths had not been re-resolved |
 | 2026-12-06 | Standing push authorization for the Claude Code orchestrator, `.agents/` brought into step, this table and the source-of-truth policy (#621, `65d5be05`) | `.claude/skills/medfit-orchestrator/`, `.agents/skills/medfit-orchestrator/`, `CLAUDE.md` | Phase 5 asked before every push against the 2026-11-22 preference; the Codex copy had drifted; five harness commits had no row |
 | 2026-12-09 | Standing merge authorization: adversarial review, then squash-merge of the orchestrator's own PR to `dev` on green checks (both copies, same text) | `.claude/skills/medfit-orchestrator/`, `.agents/skills/medfit-orchestrator/`, `CLAUDE.md` | The maintainer authorized the orchestrator to open and merge its PRs; Phase 5 step 3 asked before every merge |
+| 2026-12-13 | Supersede shared merge permission | Both orchestrators and CLAUDE.md | Codex requires explicit approval per integration. Both guard the reviewed head. |
+| 2026-12-13 | H1 and task-scoped auto mode | Both orchestrators, scripts/integration_guard.py | User-selected auto removes only the eligible merge prompt. Manual stays explicit. |
 
 ---
 
@@ -709,7 +713,9 @@ differences may remain. No script enforces this yet.
 **Package:** `planning/medfit-roadmap.md`
 **FIML (2026-11-11):** bounded inference (#379) and the covariate, parallel and serial fitting slices (#383 to #392) are merged into dev; statistical admission, studies, release and CRAN stay unauthorized. Contract: `planning/DECISION-FI-B0-existing-model-inference-2026-10-31.md`; the roadmap's current board owns the queue.
 
-**Active plan:** none open (2026-12-06), so the harness orchestrator's Phase 0 step 3 asks which task to take. Plans live under `planning/`; `.STATUS` and the roadmap's board own the queue.
+**Active plan:** none open. Ask for a task if none was named.
+
+**Harness pilot:** `planning/PROPOSAL-harness-evidence-2026-12-13.md` applies only to harness work. Track the advisory pilot and separate decisions in `planning/TODOS.md`. For unrelated work use the named task, .STATUS and roadmap.
 **Historical plan record (2026-11-24 snapshot; none of it is an active plan pointer):** `planning/PLAN-lavaan-parity-0.21.0-2026-11-24.md` (lavaan parity for 0.21.0: P1a MLR (#542) and P2(c) product conditions (#540) are done and shipped in 0.21.0 (tag `v0.21.0`); 0.22.0 then closed P2(b) by retaining the `NA` global test for product models with an endogenous factor (population argument in the plan; a replacement test is optional future research) and deferred the P3 two-level refusal lifts, so the plan holds no open implementation task; supersedes the 2026-11-17 plan's release grouping). Previous plan: `planning/PLAN-multilevel-remainder-2026-11-18.md` (multilevel remainder: U1, U3, U2, S4; no release until T6/U4). S4a (native two-level core, `planning/PLAN-S4a-native-twolevel-core-2026-11-18.md`) is done (#489, #491-#493, #495); IG2 cluster-robust SEs is done (#499, `planning/specs/SCOPE-IG2-cluster-robust-se-2026-11-19.md`); IG3 two-level tests are done (T-A #501, T-B #502, `planning/specs/SCOPE-IG3-twolevel-tests-2026-11-19.md`). The release gate (few-clusters T8, #520) is met and the 0.20.0 release is in prep (R1 done on `feature/release-0.20.0`, no tag yet; T7 dropped, M2); S4b is next cycle (the plan's "Release gate" section). Parallel: `planning/PLAN-lavaan-parity-2026-11-17.md` (lavaan parity, T0-T6; nothing implemented yet).
 **Latest FIML plan:** `planning/PLAN-FIML-bounded-inference-implementation-2026-11-01.md` (merged into dev via PR #379, `0bd99134`; statistical admission deferred). Completed: `planning/PLAN-0.16.0-GitHub-release-2026-10-30.md` (v0.16.0 published at c37c7ee8; main CI/tagged install/live site verified, release branches/worktrees cleaned; CRAN hold). Historical previous snapshots: Completed locally: `planning/PLAN-FIML-docs-audit-2026-10-30.md` (docs and final gates PASS at d29421a5; 10 HTML artifacts content/link inspected, 1,785 tests/9,796 passed assertions, lint clean, built check OK; no runtime changes, push or PR; main-only coverage unchanged). Previous: Completed: `planning/PLAN-FIML-native-guide-fixture-2026-10-30.md` (PR #371 squash-merged into dev as `04b7ac8c`; exact reviewed head `a1f03ddf` passed lint/pkgdown/risk-tier, merged tree identical; docs/local gates/user visual PASS; local and remote feature branch/worktree absent, 423 evidence files archived and hash-verified; metadata reconciliation local only; main-only coverage unchanged). Completed: the Chapter 8 plan archived in the private medfit-book repository (Chapter 8 merged into dev via PR #368, `e2f028f9`; six exact-head fast checks PASS; local numerical/docs/render/USER-visual gates PASS; feature branch/worktree removed, 805 evidence files archived and verified; duplicate post-merge coverage run 41155534928 cancelled at user request; reviewed PR coverage and Codecov PASS; no release/main merge/expensive CI). `planning/PLAN-FIML-regression-oracles-2026-10-30.md` (regression oracles and minibook support clarification merged via PR #367, `fb879fac`; post-merge coverage run 41147354533 and Codecov PASS; merged branch/worktree removed with 200 evidence files archived and verified). `planning/PLAN-FIML-bounded-integration-2026-10-29.md` (bounded FIML merged into dev via PR #364, `a894e45e`; post-merge fast coverage and Codecov PASS; included in planned 0.16 (unreleased; see `planning/SCOPE-0.16-FIML-2026-10-30.md`); 23,086 local evidence entries archived and verified; merged branch/worktree removed). `planning/PLAN-360-boundary-regression-2026-10-29.md` (issue #360 boundary regression; local implementation, independent QA and gates PASS; PR #363 to dev, namespace lint repair awaiting hosted CI). `planning/PLAN-357-first-milestone-2026-10-29.md` (issue #357 reduced milestone; merged into dev via PR #361, `446cf12d`; post-merge coverage PASS, cleanup verified); `planning/PLAN-d4-covariance-correction-2026-10-28.md` (merged into dev via PR #358, `b9af937a`). Previous: `planning/PLAN-0.15.0-native-defaults-flip-2026-10-26.md` (released); `planning/PLAN-missingmed-evidence-D1-D4-2026-10-24.md` (P0-P4 merged; Checkpoint 2 recorded in `.STATUS`). Keep plans under `planning/`; `tasks/plan.md` and `tasks/todo.md` are the closed `fixed_x` plan.
 **Content of 0.17.0 (2026-11-11):** the lavaan two-level (1-1-1) adapter and its hardening (#412), the contrast rule (#415: the contrast is `NA` only when both a and b are equated across levels), the multilevel literature review (#413, `planning/specs/LIT-multilevel-sem-gaps-2026-11-11.md`; S4 and S5 stay NO-GO), CI on ubuntu-24.04 (#411) and a 35-minute lint timeout (#414). These shipped in 0.17.0 (see below); per-PR detail in `.STATUS`.
@@ -769,8 +775,9 @@ differences may remain. No script enforces this yet.
   deprecated: use `rhub::rhub_check()` or `gh workflow run rhub.yaml -f config=<platforms>`, and `usethis::use_release_issue()`.
 - **When GitHub Actions is down, run the local equivalents and say so** (2026-12-02 outage; an empty commit does not restart runs).
   `lint.yaml` is `lintr::lint_package()` on an isolated install of the tree (check that a fresh R resolves it);
-  `risk-tier.yaml` is `Rscript tests/sim/risk-tier.R <changed-files> <pr-body> <branch>`; add the docs tests. Post the evidence on
-  the PR and merge only on the maintainer's word.
+  `risk-tier.yaml` runs `sh scripts/risk-tier.sh` on the event merge ref with the workflow environment.
+  Without that ref use the risk skill for a local comparison and report missing hosted evidence. Add docs tests.
+  Missing CI blocks auto mode.
 - **`.Rbuildignore` is independent of `.gitignore`** — a directory git-ignores (e.g. the
   `.remember/` session-memory scratch dir used across the mediationverse repos) still gets
   swept into the tarball by `R CMD build` unless it's *also* in `.Rbuildignore`. `git status`

@@ -54,7 +54,18 @@ result serves its own gate.
 
 The full suite runs the semopy fixture through `uv` when available. If the
 default uv cache is outside the writable area, set `UV_CACHE_DIR` to a
-writable directory before running the suite.
+writable directory before running the suite. When uv is present, inspect
+`uv cache dir` from the checkout and verify write access to that directory
+or its nearest existing parent. If uncertain, use a fresh writable
+`UV_CACHE_DIR` and record the changed environment before starting tests.
+
+For each pilot task record the ordered command inventory in its ignored
+workspace. Count the quick source suite inside the default package check.
+Keep separate entries for distinct revisions, dependencies, filters, seeds,
+worker counts, environments and isolation. Log elapsed seconds and receipt
+locations. Mark missing inputs unknown. Only complete matching evidence can
+count toward the proposed ten-task measurement. Keep the advisory inventory
+separate from the later H6 acceptance sample. No automatic caching is active.
 
 ### Assessing under another R or library
 
@@ -124,3 +135,26 @@ Run `sh scripts/dev-preflight.sh` at the start of a session. It fetches, then re
 how far local `dev` is behind or ahead, uncommitted changes and the worktree count. A stale local `dev` prints a
 STALE line: branch from `origin/dev`, because the safe delete refuses squash-merged branches off a stale base. It moves
 no branch and checks nothing out. `sh scripts/test-dev-preflight.sh` checks it against a disposable clone.
+
+## Harness checks
+
+Run from the repository root. The existing lint job checks runtime parity and
+mock integration decisions. The report fixtures stay local during the ten-task pilot. Run `sh scripts/test-agent-reports.sh`
+for local report tests. Lint already covers receipt routing. Use the Phase 5 instructions
+for live reads and report comparisons. Never use a synthetic fixture as a review.
+
+For each reviewed subject, keep two JSON objects in the ignored task workspace.
+Key receipts by scope and independently transcribed provider results by job ID.
+Each receipt contains `id`, `implementer` and the following fields shared with
+the provider record. Use `scope`, `subject` (full commit or `sha256:` plan digest),
+`requested` (sonnet or opus), `effective` (versioned model), `effort`, `reviewer`
+and `outcome` (only pass completes a review). Sonnet requires high effort.
+Opus effort is recorded without a user-specified floor. Proofs also need `skill` and
+`evidence` of invocation. Compare to original provider logs independently.
+Select required scopes from the actual task. Split subjects across invocations.
+
+```sh
+python3 scripts/harness_receipts.py "$REVIEWED_SHA" "$RECEIPTS" "$PROVIDER" code architecture
+```
+
+Advisory results neither prove execution nor authorize integration.

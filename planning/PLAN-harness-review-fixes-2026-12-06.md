@@ -1,9 +1,13 @@
 # Implementation Plan: medfit harness review fixes
 
+**Follow-up, 2026-12-13.** #620 and #621 established the source and runtime contracts. The [reconciled proposal](PROPOSAL-harness-evidence-2026-12-13.md) documents two reproduced gaps in T1 and follow-ups to T2 and T9. The [decision queue](TODOS.md) is separate from the December 6 decisions. No new authority is granted.
+
 Source: the read-only harness review of 2026-12-06 (`agentic-harness:harness-review`), revised after a Codex adversarial
 review the same day (see "Review log"). Task state lives in this file, per `CLAUDE.md` ("Agent Harness"); `tasks/plan.md`
 and `tasks/todo.md` are the closed `fixed_x` plan and are not touched. Every claim below was read from `origin/dev`
 (`d9bd85e1` and later); a worktree checked out at an older commit shows older text.
+
+**Routing update, 2026-12-13.** Use Sonnet High for code and tests. Use Opus for math, statistical methods, architecture decisions and planning. Split mixed reviews by responsibility. The proposal preserves independent Opus review and the math-proof skill for proofs. Runtime changes remain proposed.
 
 ## Overview
 

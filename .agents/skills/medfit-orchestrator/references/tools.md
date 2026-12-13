@@ -1,6 +1,6 @@
 # medfit harness tools registry
 
-Agents and skills name a **role**; this table says which tool fills it. Status as of 2026-12-06; no tool was
+Agents and skills name a **role**; this table says which tool fills it. Status as of 2026-12-13; no tool was
 installed for the harness (tool discovery was declined), so every row is an existing tool.
 
 | Role | Preferred tool | Alternative | Status |
@@ -11,6 +11,9 @@ installed for the harness (tool discovery was declined), so every row is an exis
 | Test runner | `devtools::test()` / `testthat::test_file()` | `R CMD check` | available |
 | Local gate for `dev` | `scripts/check-local.sh` | `devtools::check()` | available |
 | Lint | `lintr::lint_package()` | — | available |
+| Review routing | Sonnet High for code and tests, Opus for math, architecture and planning | Hold if unavailable | `scripts/harness_receipts.py` advisory |
+| Integration state | `scripts/integration_guard.py` (Python 3 and gh) | Stop if unavailable | read-only |
+| Report comparison | `scripts/check-agent-reports.R` | Manual checks remain mandatory | advisory |
 | GitHub (PRs, checks, logs) | `gh` CLI | GitHub web | available |
 | R package workflow helpers | rforge plugin (`/rforge:*`) | devtools directly | available |
 | Adversarial design review | Codex (`/codex:adversarial-review`) | a fresh `general-purpose` reviewer agent | available |

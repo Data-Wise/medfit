@@ -6,7 +6,9 @@ description: How to make a medfit branch mergeable - decide the risk tier from t
 # medfit risk tier and CI
 
 ## 1. Risk tier
-`git diff --name-only origin/dev...HEAD` against `tests/sim/risk-files.txt`. Any hit makes the PR high-risk: the
+Compare `git diff --no-renames --name-only -z origin/dev...HEAD` as NUL-delimited paths against
+the union of base and proposed `tests/sim/risk-files.txt`. Use the actual target for other bases.
+Count both sides of a rename. Only same-repository dev to main is exempt. On any other hit the
 `risk-tier` workflow (`tests/sim/risk-tier.R`, rules in `tests/sim/risk-lib.R`) requires one body line per item,
 ticked `- [x] N. ...` or `- [ ] N. n/a: <reason>`:
 

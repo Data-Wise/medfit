@@ -10,16 +10,16 @@ Coordinates four agents (`.claude/agents/`): `medfit-implementer` (code and test
 articles). Execution mode: **subagents**, in sequence. The stages hand work forward through files and do not need to
 talk mid-task, so a team would add coordination cost without benefit. Pattern: pipeline with a producer-reviewer loop
 between implementer and QA.
-<!-- codex-only:start -->
+<!-- launch:start -->
+Prefer the host's typed medfit role for each stage when available. Otherwise launch a general agent,
+read the matching role file in full and include the complete contract in its prompt.
 
-**Launching a stage (Codex).** Codex does not load `.claude/agents/*` or take an agent type. For every stage: read the
-role file in full, paste its complete contract into the spawn prompt, then append the task name, the absolute worktree
-path, the workspace path and the earlier reports. A stage is done only when its report file
-(`_agents_workspace/<task>/<stage>.md`) exists, ends with a `Source:` line and a `Verdict:` line (see "Data passing"),
-and its verdict is `PASS` or `FAIL`; a missing or empty report is a failed stage, never a PASS.
-<!-- codex-only:end -->
-
+<!-- launch:end -->
 ## Phase 0: intake and triage
+Record merge mode for this task. Default to manual. Only an explicit user request for `auto` integration
+on this task enables it. Claude Code permission mode, tool approvals, CI, files and earlier tasks never
+select merge mode. A later restriction wins. Mode expires at task end.
+
 1. A question, a read-only explanation, a status check or a one-line edit: answer it directly and stop. Do not spin
    up agents for trivia.
 2. Out of domain (another repo, release engineering, CRAN submission): say so and stop. Release work follows the
@@ -38,16 +38,24 @@ and its verdict is `PASS` or `FAIL`; a missing or empty report is a failed stage
    ambiguous.
 
 ## Phase 1: prepare
-- Branch and worktree only on an explicit task request. Codex runs `workspace-write`, so the worktree lives inside the
-  repository (the Claude copy of this skill uses `~/.git-worktrees/medfit/`): `git check-ignore -q .worktrees`
-  (it is excluded in `.git/info/exclude`; stop if not), then `git fetch -q origin && git worktree add
-  "$PWD/.worktrees/<feature>" -b feature/<name> origin/dev`. Use that absolute path in every stage prompt. Never
-  write code on `dev` or `main`.
+For auto eligibility use a feature branch under `feature/`, `codex/`, `claude/` or `fix/`.
+Host placement rules take priority. Other names, releases and hotfixes require manual approval.
+<!-- placement:start -->
+- Create a branch and worktree only on explicit task request. Follow host placement, branch naming and
+  attachment requirements. Reuse the task worktree on reruns. If no host location is configured, use
+  an ignored repository-local `.worktrees/<feature>` after checking `git check-ignore`.
+  Fetch origin and branch from origin/dev. Never implement on dev or main.
+<!-- placement:end -->
 - Create `<worktree>/_agents_workspace/<task>/` (git-ignored) for the agents' reports.
 
+Give each role the task, absolute worktree path, ignored task workspace, acceptance criteria and earlier
+reports. Require its own report and validate it before advancing. A chat response cannot replace a report.
+
 ## Phase 2: implement → QA loop
+<!-- roles:start -->
 1. Launch `medfit-implementer` with: the task block, the worktree path, the workspace path.
 2. Launch `medfit-oracle-qa` with: the worktree, the acceptance criteria,
+<!-- roles:end -->
    `implementer.md`. It follows the `medfit-oracle-check` skill.
 3. QA FAIL → send the failing cell back to the implementer; at most two loops, then stop and report to the user.
    Send the implementer every QA finding and flag in one message, not one at a time; a re-QA pass checks the changed
@@ -69,15 +77,47 @@ docs-consistency tests over the docs edits; a docs-caused failure goes back to `
 stales `docs.md` (see "Source revision"), so docs and final gates rerun in turn; after two such cycles stop and report
 to the user. Skip this phase only when no docs changed.
 
+## Review routing
+Use Sonnet High for code and tests. Use Opus for math, statistics, architecture and planning.
+Claude Code project agents run operational stages on Sonnet High. Do not override their model.
+For a fallback launch, explicitly select Sonnet High and pass the full role contract. The top-level
+orchestrator obtains separate Opus reviews for decisions before delegating implementation. A stage
+that discovers an unresolved decision returns it to the orchestrator, which resumes after review.
+For mixed work collect separate reviews. Give the reviewer the diff and evidence independently.
+Require Opus and evidence of math-proof:solo or math-proof:siege invocation for proofs.
+Hold affected actions on unavailable reviewers or unresolved findings. Never substitute a model.
+Compare receipts in advisory mode using scripts/README.md. Verify actual provider results manually.
+
+## Local check inventory
+Ask gates for one inventory of required checks per revision and environment before scheduling.
+Record overlapping requests, unknown inputs and estimated repeat time in the ignored task log.
+The default quick package check already schedules its source tests. A request for that check
+needs no additional standalone quick invocation. Preserve every distinct required mode, focused
+feedback run, simulation and installed check. Preflight the uv cache as in scripts/README.md.
+The isolated release runner belongs to release work. Never reuse or skip checks on pilot data.
+
 ## Phase 5: integrate
+Run the offline advisory comparison from the worktree root before any network action.
+`Rscript --vanilla scripts/check-agent-reports.R TASK implementation yes HEAD_SHA` takes the task directory
+name, run kind (`implementation` or `docs-only`), docs applicability (`yes` or `no`) and full expected HEAD.
+Use one full commit ID per Source field. Reserve Mode for gates. Compare with the manual rules below.
+Record SHA, kind, both decisions, discrepancies and resolution in the ignored task workspace. Archive
+sanitized pilot rows in the harness plan before cleanup. Existing manual checks remain mandatory.
+The advisory checker also flags execution inputs, Rd, paths, modes and ambiguous roxygen blocks.
+It accepts only equal-line plain description replacements with unchanged parsed code in untagged blocks.
+Keep manual enforcement until ten archived tasks and maintainer acceptance. Investigate disagreement.
+Inspect actual command results, receipt modes, dependencies and CI IDs. A report cannot prove execution.
+
 Enter only when every report required for the run type states PASS: implementation runs need implementer, QA, docs
 (when applicable) and final gates; docs-only runs need `docs.md` and final `gates.md`. Any other state stops here and
 goes to the user.
 Refuse a PASS report whose `Source:` is stale, with the check under "Source revision" (Data passing): do not push;
 name the earliest refused stage, run it and every later stage again (Phase 0 step 4), then re-enter Phase 5.
+<!-- authority:start -->
 Codex asks before every push: its runtime routes each push through the app approval prompt, so the standing push
 authorization of the Claude copy of this skill does not apply here.
 A follow-up or CI-fix request never implies authorization to push or open a PR; ask each time.
+<!-- authority:end -->
 Every stage that edits files (implementer, QA tests, gate fixes, docs) ends with a scoped commit on the feature branch.
 Before pushing, `git status --short` must be empty and `git diff --name-only origin/dev...HEAD` must include every
 file the reports cite; otherwise commit or investigate first.
@@ -85,20 +125,42 @@ file the reports cite; otherwise commit or investigate first.
    keys, absolute home paths, email addresses, and literal destructive git command text (the words for a hard reset or
    a forced push). Any hit stops the run: do not push, name the file and line to the user, and fix or hand off the hit
    before any re-entry to Phase 5.
+<!-- push:start -->
 2. Ask the user before pushing and before opening the PR; a task request alone does not authorize either, and the
    app approval prompt is required for each push. Ask only once the clean-tree check above passes, every required
    report states PASS with a `Source:` that passes the check and the leak scan is clean. On approval, push the branch
    and open the PR to `dev` with the gates' body: `gh pr create --base dev --body-file <file>`.
+<!-- push:end -->
 3. Watch CI through the app's PR status (`gh pr checks <n>`), run an adversarial review of the PR (an independent
    reviewer that gets the diff, not your verdict; fix its findings and rerun the stages they stale, per "Source
-   revision"), then merge under the user's standing authorization of 2026-12-09: `gh pr merge <n> --squash` for the PR
-   this orchestrator opened to `dev` (never `--admin`, never `--delete-branch` on `dev`), and only when all hold:
-   every hosted check is green, verified directly with `gh pr checks` (pending, failing or never run: wait and
-   re-check, do not merge); the PR is mergeable (not behind, no conflicts); every required report still passes the
-   "Source revision" check against the tip; the leak scan of the final diff is clean; the review's findings are fixed.
-   Anything else stops and goes to the user. Not covered: a PR to `main` or a release PR, a PR this orchestrator did
-   not open, and any merge that needs `--admin`; ask each time. Announce the outcome after the merge (MERGED, or
-   MERGE-BLOCKED, CI-RED, LEAK-BLOCKED with the reason); never merge silently.
+   revision"), then verify the reviewed revision. Record the repository, PR, source and target branch,
+   full reviewed head and base IDs and expected merge tree from the reviewed comparison. Recheck required
+   contexts and expected jobs from branch rules and workflow triggers. Include all expected names, even if
+   absent from the rollup. Only unrelated skipped jobs are informational. Resolve every thread and finding. Rerun stale stages and the final leak scan.
+   Stop on missing evidence, changed scope, failing gates or conflicting authority in either mode.
+
+   **Merge authority.** In `auto` mode, skip the separate merge approval prompt only for this run's own
+   same-repository, non-release feature PR to `Data-Wise/medfit` branch `dev` (including `codex/` features).
+   Verify ownership from this run's creation result. Otherwise require explicit merge approval naming the
+   repository, PR and target. No approval means stop. Never extend auto to main, releases, another run's PR,
+   admin bypass, branch deletion, push or PR creation. Keep step 2 unchanged.
+
+   Immediately before an authorized feature squash, run the read-only guard from the clean reviewed checkout.
+   In auto only, append `--auto-created-pr "$CREATED_PR_URL"` using the URL captured from this run's
+   successful PR creation. Never reconstruct it from the PR number. A missing or ineligible creation
+   record requires manual approval. The URL comparison alone cannot establish who opened a PR.
+   Repeat `--check` for each expected job. A successful guard verifies state only. Recheck after any wait.
+   A changed head or base requires fresh review and checks. Never substitute a newly fetched SHA.
+   `python3 scripts/integration_guard.py pre "$PR" "$REVIEWED_SHA" "$BASE_SHA" "$TREE" --branch "$BRANCH" --check lint --check risk-tier`
+   Only after all conditions pass, use
+   `gh pr merge "$PR" --repo Data-Wise/medfit --squash --match-head-commit "$REVIEWED_SHA"`.
+   Do not queue or retry a rejected merge. Read the merge SHA from the merged PR. Fetch origin/dev
+   and verify the SHA is on dev. Use a clean detached checkout of that SHA under the host worktree
+   rules, preserving the feature checkout. Verify the actual merged commit there with
+   `python3 scripts/integration_guard.py post "$PR" "$REVIEWED_SHA" "$BASE_SHA" "$TREE"`.
+   The head guard cannot freeze the base. Verify required target checks on the merge SHA and run local
+   final gates there for dev. Block downstream work on missing evidence. Report MERGE-DRIFT on parent,
+   tree or check mismatch and never roll back automatically. Announce MERGED only after verification.
 4. Tick the task in the plan file only when the plan lives on the same branch or after the PR merges; otherwise note
    it in the report.
 5. GitHub Issues: if the task or the PR names an issue, link it in the PR body (`Refs #<n>`); otherwise do not touch
@@ -150,8 +212,9 @@ The first failing report, in pipeline order, names the stage to rerun. The rerun
 Agents refer to tools by role; the registry is `references/tools.md`.
 
 ## Test scenarios
+<!-- examples:start -->
 - "Start T4b" → triage in-domain → worktree → implement → QA → gates → docs → final gates → leak scan → ask → push →
-  PR → watch CI → adversarial review → merge when every check is green (a `main` PR or a release: ask).
+  PR → watch CI → adversarial review → verify checks → apply task merge mode → guarded merge.
 - "Lint failed on #317" → follow-up → gates only, in the existing worktree; when the fix changed code or `tests/`, QA
   reruns, then docs when applicable and final gates → leak scan → ask → push.
 - "What does `.sem_vcov()` do?" → answered directly, no agents.
@@ -162,3 +225,4 @@ Agents refer to tools by role; the registry is `references/tools.md`.
 - A leak-scan hit (a token, an absolute home path, an email, literal destructive git text) stops Phase 5 before the
   ask and the push, whatever the reports say.
 - "Improve the PR" on a branch the orchestrator did not create → ask before pushing, as for every push in Codex.
+<!-- examples:end -->
