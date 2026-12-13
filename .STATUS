@@ -1,3 +1,5 @@
+# 2026-12-13 MST (dev 0.22.2.9000). Advisory pilot 3/10. Claude Code led the quick runner fix. Codex verified unchanged snapshots and clean full and quick receipts at 81a5a91b. A guide edit triggered a partial QA rerun under the advisory scripts rule. Manual checks remain mandatory.
+
 # 2026-12-13 MST (dev 0.22.2.9000). Shared advisory pilot 2/10. Claude Code led the docs-only scripts guide at 616872c2. Codex verified both reports and the example. Manual checks remain mandatory.
 
 # 2026-12-13 MST (dev 0.22.2.9000). PR #638 merged at 53d699ac. H2 and H3 advisory pilot 1/10. Codex led #638 and Claude Code replayed the same review. Both agreed on report freshness. Manual checks remain mandatory. See the advisory pilot in planning/PROPOSAL-harness-evidence-2026-12-13.md.

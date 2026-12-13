@@ -76,8 +76,8 @@ have not had another independent review.
 
 ### Advisory pilot
 
-**2 of 10 real tasks** across Codex and Claude Code. One implementation,
-one docs-only task and zero partial reruns. Count each task once across
+**3 of 10 real tasks** across Codex and Claude Code. Two implementations,
+one docs-only task and one partial rerun. Count each task once across
 runtimes. Manual checks remain mandatory. Acceptance is pending.
 
 **01 · PR #638 · December 13, 2026.** Codex led harness integration at
@@ -99,8 +99,27 @@ The full suite passed 29,987 assertions after clearing the inherited CI
 flag. The quick check passed but removed two skipped snapshots. Codex
 restored both and excluded that receipt from reuse.
 
-Within the remaining eight tasks, include at least two implementations,
-two docs-only tasks and two genuine partial reruns. Follow Phase 5 in either
+**03 · Quick snapshot preservation · December 13, 2026.** Claude Code
+(Sonnet High) led implementation and docs. Codex integrated and verified
+the fix at `924a83f6bde56e456491d1f73198d1ad166bed3b`. The old quick
+runner deleted the fixture snapshot. The new runner preserved it and
+full mode rejected a planted mismatch. Codex QA caught four defects
+in disposable copies.
+
+At `81a5a91bee71f6cc87d9bde1a1392bda14134f2e` all four tracked
+snapshot hashes matched before and after both clean runs. Quick passed
+7,325 assertions in 215 files, excluding exactly 60 guarded files.
+Full passed 29,987 assertions in all 275 files.
+
+Manual review found all reports current. The validator rejected QA
+(exit 1) because the guide edit under `scripts/README.md` matched the
+broader scripts rule. Only documentation had changed. A partial rerun
+covered targeted QA, docs and a final review of the same revision’s
+gate evidence. Manual and validator outcomes then agreed (current,
+exit 0). Count this explained difference once. The policy is unchanged.
+
+Within the remaining seven tasks, include at least one implementation,
+two docs-only tasks and one partial rerun. Follow Phase 5 in either
 orchestrator. Record the manual decision first, then run the checker on
 the same head. Save the task kind, SHA, lead, rerun scope, both decisions,
 differences, resolution and review evidence in the ignored task workspace.
