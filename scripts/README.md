@@ -54,7 +54,18 @@ result serves its own gate.
 
 The full suite runs the semopy fixture through `uv` when available. If the
 default uv cache is outside the writable area, set `UV_CACHE_DIR` to a
-writable directory before running the suite.
+writable directory before running the suite. When uv is present, inspect
+`uv cache dir` from the checkout and verify write access to that directory
+or its nearest existing parent. If uncertain, use a fresh writable
+`UV_CACHE_DIR` and record the changed environment before starting tests.
+
+For each pilot task record the ordered command inventory in its ignored
+workspace. Count the quick source suite inside the default package check.
+Keep separate entries for distinct revisions, dependencies, filters, seeds,
+worker counts, environments and isolation. Log elapsed seconds and receipt
+locations. Mark missing inputs unknown. Only complete matching evidence can
+count toward the proposed ten-task measurement. Keep the advisory inventory
+separate from the later H6 acceptance sample. No automatic caching is active.
 
 ### Assessing under another R or library
 

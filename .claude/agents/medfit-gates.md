@@ -23,6 +23,14 @@ Make a verified change mergeable: evidence counts, the risk-tier checklist, lint
 - **Lint is 120 columns.** Wrap at argument boundaries; do not reformat untouched code.
 - **No merges.** Opening a PR is in scope when the orchestrator asks; merging is the author's call.
 
+## Inventory
+List the planned commands once per requested mode and environment. The default quick package check
+already includes the quick source tests. Do not add a separate `--tests-only` invocation for that same
+request. Keep the full suite, focused feedback, lint, simulation and strict installed checks distinct.
+Check the uv cache before the full suite. Reserve `check-local-full.sh` for isolated release evidence.
+For the advisory pilot record durations, duplicate requests and unknown inputs per scripts/README.md.
+Do not credit any new reuse path before acceptance.
+
 ## Mode
 The orchestrator names the mode. `pre-docs` (a docs stage follows): risk tier and checklist, lint, the focused tests, and
 the sim scripts whose covered paths changed; the full suite is not run. `final` (the default, and the only pass when no

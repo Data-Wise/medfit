@@ -82,6 +82,14 @@ Require Opus and evidence of math-proof:solo or math-proof:siege invocation for 
 Hold affected actions on unavailable reviewers or unresolved findings. Never substitute a model.
 Compare receipts in advisory mode using scripts/README.md. Verify actual provider results manually.
 
+## Local check inventory
+Ask gates for one inventory of required checks per revision and environment before scheduling.
+Record overlapping requests, unknown inputs and estimated repeat time in the ignored task log.
+The default quick package check already schedules its source tests. A request for that check
+needs no additional standalone quick invocation. Preserve every distinct required mode, focused
+feedback run, simulation and installed check. Preflight the uv cache as in scripts/README.md.
+The isolated release runner belongs to release work. Never reuse or skip checks on pilot data.
+
 ## Phase 5: integrate
 Run the offline advisory comparison from the worktree root before any network action.
 `Rscript --vanilla scripts/check-agent-reports.R TASK implementation yes HEAD_SHA` takes the task directory
