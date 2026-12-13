@@ -10,11 +10,17 @@
 # deduplicated; no drift, no issue) and opens a generic issue only when the gate itself failed without usable drift
 # items (a crash, a stale or incomplete results file). It does not push history and does not make the run red. A lavaan
 # version change also fires the environment issue of the `publish` job.
-# Jobs: `gates` (shards reliability and rest), `drift` (lavaan-drift alone), `drift-issue` (needs drift), `publish`
+# Jobs: `gates` (shards reliability, rest-1, rest-2 and rest-3), `drift` (lavaan-drift alone), `drift-issue` (needs drift), `publish`
 # (needs gates and drift: one history row with the drift columns, the environment and generic gate issues).
-# Known issue, not fixed here: the `rest` shard with --local-only has timed out at 75 min on a hosted run (run-qc run
-# 49018848051: twolevel-equal-size and the other long gates). `publish` fails closed when a shard has no metrics row, so a
-# timed-out `rest` shard blocks the history row, but not the drift issue (a follow-up, not part of the drift split).
+# The `rest` gates (everything but reliability and lavaan-drift, with --local-only) run in three time-balanced shards,
+# `rest-1` to `rest-3`, chosen by `scripts/gate-shards.R select <i> 3 --local-only --without=lavaan-drift` from the
+# measured seconds in tests/sim/gate-seconds.csv (the partition the PR gates workflow uses). One unsharded `rest` shard
+# took 74 min on the scheduled run of 2026-12-02 (46802911584, 28 gates) and timed out at 75 min on the run-qc run
+# 49018848051 (30 gates): twolevel-equal-size alone is 35 min (28 to 53), twolevel-mbco-size 10, four-way-kat 7. Now the
+# longest shard is the one holding twolevel-equal-size alone (about 36 min, 53 at worst), so `timeout-minutes: 90` (the
+# cap the PR gates shards use) covers it. SHARDS must equal the matrix size; a test checks that reliability, the three
+# rest shards and drift together run every gate of tests/sim/gates.csv exactly once. `publish` still fails closed when
+# a shard has no metrics row (it names every shard artifact), so a timed-out shard blocks the history row, not the drift issue.
 # A cancelled drift job fails drift-issue loudly through the missing qc-drift artifact (the download step fails, no issue
 # is created), and a missing qc-drift artifact blocks the history row of publish: the new `drift` dependency is
 # fail-closed like the other shards. A drift job that never ran the gate (no `gate_lavaan-drift` column, or a failed job)
@@ -67,14 +73,15 @@ jobs:
     # 1-2, 40053008246, 40051687109) and passed on 24.04 for the same tree (run 40109489583: reliability 22 min, rest
     # 28 min). A single gate run alone on 26.04 was fast (run 40059864450), so the cause is not yet known.
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        shard: [reliability, rest]
+        shard: [reliability, rest-1, rest-2, rest-3]
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       NOT_CRAN: "true"
+      SHARDS: "3" # the number of rest-<i> shards in the matrix; tests/testthat/test-qc-lib.R pins it
       # the semopy oracle gate (ADR D-13, monthly-only) fails here instead of skipping when uv or semopy is missing
       MEDFIT_SEMOPY_REQUIRED: "true"
       QC_REF: ${{ github.event.pull_request.head.sha || inputs.ref || 'dev' }}
@@ -90,7 +97,7 @@ jobs:
           dependencies: '"all"'
           extra-packages: any::remotes, any::devtools
       - name: Install uv for the semopy oracle gate (ADR D-13)
-        if: matrix.shard == 'rest'
+        if: startsWith(matrix.shard, 'rest-')
         uses: astral-sh/setup-uv@v7
       - name: Run the gates of this shard (--sim)
         id: gate
@@ -100,8 +107,12 @@ jobs:
           if [ "${{ matrix.shard }}" = "reliability" ]; then
             only="reliability"
           else
-            only=$(Rscript -e 'ids <- read.csv("tests/sim/gates.csv", stringsAsFactors = FALSE)$gate; cat(setdiff(ids, c("reliability", "lavaan-drift")), sep = ",")')
+            shard_name="${{ matrix.shard }}"
+            only=$(Rscript scripts/gate-shards.R select "${shard_name#rest-}" "$SHARDS" --local-only --without=lavaan-drift)
+            echo "gates of ${{ matrix.shard }}: $only"
           fi
+          # an empty list (a failed select) must stop here: run-gates.R --only "" would not mean "no gate"
+          if [ -z "$only" ]; then echo "::error::no gates selected for shard ${{ matrix.shard }}"; exit 1; fi
           # --monthly: run the monthly-only gates (tests/sim/gates-monthly.txt) that the PR gates shards skip
           # --local-only: also run the local-only gates (tests/sim/gates-local-only.txt); the monthly record keeps them
           Rscript tests/sim/run-gates.R --sim --only "$only" --monthly --local-only
@@ -277,7 +288,7 @@ jobs:
         run: |
           flag=""
           if [ "${{ inputs.plant_alert }}" = "true" ]; then flag="--planted"; fi
-          Rscript tests/sim/qc-collect.R shards/qc-rest shards/qc-reliability shards/qc-drift \
+          Rscript tests/sim/qc-collect.R shards/qc-rest-1 shards/qc-rest-2 shards/qc-rest-3 shards/qc-reliability shards/qc-drift \
             --history prev.csv --out qc-history.csv --alerts alerts.txt $flag
           cat alerts.txt
       - name: Publish the history to qc-results
