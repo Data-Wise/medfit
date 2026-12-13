@@ -1,3 +1,5 @@
+# 2026-12-13 MST (dev 0.22.2.9000). Advisory pilot 7/10. Claude Code led the guide follow-up on conflicting QA decisions. Codex verified a docs and final gates rerun at a595f835 with unchanged implementation and QA reports. Manual checks remain mandatory.
+
 # 2026-12-13 MST (dev 0.22.2.9000). Advisory pilot 6/10. Claude Code led the implementation report guide at b6d248cc. Codex verified the examples and both task reports. The sample needs one more partial rerun. Manual checks remain mandatory.
 
 # 2026-12-13 MST (dev 0.22.2.9000). Advisory pilot 5/10. Claude Code led the docs-only local verification guide. At bc5b1aaf Codex confirmed the documented subshell ran without CI skips and preserved the parent environment. Manual checks remain mandatory.

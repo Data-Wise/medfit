@@ -76,8 +76,9 @@ have not had another independent review.
 
 ### Advisory pilot
 
-**6 of 10 real tasks** across Codex and Claude Code. Three implementations,
-three docs-only tasks and one partial rerun. Count each task once across
+**7 of 10 real tasks** across Codex and Claude Code. Three initial
+implementations, three docs-only tasks and one implementation follow-up.
+Tasks 03 and 07 included partial reruns. Count each task once across
 runtimes. Manual checks remain mandatory. Acceptance is pending.
 
 **01 · PR #638 · December 13, 2026.** Codex led harness integration at
@@ -155,8 +156,24 @@ as verification. For task 06 both reports passed at the exact revision
 with final mode on gates alone. Manual review and the validator agreed
 (current, exit 0). Full and quick passed 29,987 and 7,325 assertions.
 
-Include at least one genuine partial rerun in the remaining four tasks.
-Follow Phase 5 in either
+**07 · Resolving QA disagreements · December 13, 2026.** Claude Code
+(Sonnet High) led a follow-up to the implementation checker. The guide
+now explains how to investigate a checker warning when the manual QA
+diff omits a path. Codex reproduced the disagreement with a disposable
+Rd edit. That probe does not count as a task.
+
+At `d7ee1871`, intervening guide edits had invalidated docs and gates.
+Manual review and the validator agreed on that scope (exit 1). Codex
+confirmed that the implementation and QA reports from `cc79aa1f`
+remained byte-for-byte unchanged. The previous final gates were at
+`aaece359`, correcting a reference to the earlier pre-docs run.
+Only docs and final gates reran for this implementation follow-up at
+`a595f83550507cd31e9174c4cb41f59bddeddfda`. Full and quick passed
+29,987 and 7,325 assertions. Manual review and the validator agreed
+that all four reports were current (exit 0).
+
+All task mix minimums are met. For the remaining three tasks, follow
+Phase 5 in either
 orchestrator. Record the manual decision first, then run the checker on
 the same head. Save the task kind, SHA, lead, rerun scope, both decisions,
 differences, resolution and review evidence in the ignored task workspace.
