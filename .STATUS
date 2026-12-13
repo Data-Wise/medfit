@@ -1,3 +1,13 @@
+# 2026-12-13 MST · GitHub-first 0.23.0 scope
+
+Target the estimator, partial fixed_x and settings changes plus internal
+maintenance. Next is a maintenance PR to dev with hosted QC verification
+before integration. Freeze only after integration and version updates.
+See planning/PLAN-partial-rows-in-scope-parity-2026-12-07.md and planning/TODOS.md.
+Robust difference tests move to a separate 0.24.0 design track. HC3 remains
+gated. No version bump or release action taken. The 0.22.2 CRAN upload
+and #635 stay on hold. Harness pilot parked at 7/10.
+
 # 2026-12-13 MST · Monthly QC metric freshness
 
 The simulation driver names the result files it accepted for the current

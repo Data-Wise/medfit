@@ -1878,8 +1878,16 @@ Integration is successful when:
 ### Package work · December 13, 2026
 
 GitHub release **0.22.2** is on main. Development is **0.22.2.9000**
-(`53d699ac`). No implementation plan is active. The [task list](TODOS.md)
-tracks the remaining work.
+(`53d699ac`). The next target is **0.23.0 on GitHub**.
+See the [release plan](PLAN-partial-rows-in-scope-parity-2026-12-07.md#release-plan-for-0230)
+and [task list](TODOS.md).
+
+**Before the candidate freeze.** Integrate the local QC and harness fixes
+and S7 evidence through a reviewed maintenance PR to `dev`. Verify hosted
+QC on that PR, sync docs and version references, then freeze the release
+candidate. Require full local and hosted checks, independent review and
+numerical checks of RMediation, probmed and missingmed on the frozen
+candidate. The 0.22.2 CRAN upload remains separately on hold.
 
 **Merged on dev, unreleased.** The ML-family updates include MLMVS,
 fit settings and comparisons, the robust comparison warning and the D1
@@ -1901,17 +1909,14 @@ by the simulation driver for this run. A crash before writing leaves a
 blank metric and a failed verdict. A fresh result still supplies diagnostics
 when a gate fails. Hosted verification of this fix remains pending.
 
-**Statistical and release decisions**
+**Beyond 0.23.0**
 
-- Scaled difference tests remain open for `anova()` and `mbco_sem()` under
+- **0.24.0 design target.** Scope scaled tests for `anova()` and `mbco_sem()` under
   MLR, MLM, MLMV and MLMVS. Comparisons currently warn and use the plain ML
   difference. D1 corrected the single-model statistic.
 - D3/D4 remain gated. Define HC3 for recursive observed models, check it
   independently against `sandwich::vcovHC(type = "HC3")` and calibrate
   before considering a default change.
-- The maintainer decides whether to group the estimator work for a
-  GitHub-first 0.23.0. The 0.22.2 CRAN upload remains on hold pending
-  correspondence. No release or submission is scheduled here.
 
 **Deferred.** Keep #635 on hold. Revisit #512 only with a counterexample.
 Advanced multilevel work (#394, S4/S5), FIML statistical admission and

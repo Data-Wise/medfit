@@ -4,19 +4,30 @@ Active tasks, implementation plan, and progress tracking.
 
 ---
 
-## Package backlog · December 13, 2026
+## GitHub-first 0.23.0 · December 13, 2026
 
-See the [current board](medfit-roadmap.md#current-board) for evidence and
-holds. No implementation plan is active.
+See the [release plan](PLAN-partial-rows-in-scope-parity-2026-12-07.md#release-plan-for-0230)
+and [current board](medfit-roadmap.md#current-board). CRAN remains on hold.
 
 - [x] #622 — [S7 1.0.1 suite and registry checks](PLAN-s7-1.0-readiness-2026-10-17.md)
   completed locally. The version marker is current. GitHub closeout remains.
 - [x] Monthly QC — Exclude stale metrics after a gate crashes. Verify locally
   with a baseline present and a control that writes results before failing.
-- [ ] Check the shard CSVs and gate summaries on a hosted `run-qc` trial.
-- [ ] Decide the scope of scaled difference tests for robust ML comparisons.
-- [ ] Keep the HC3 default unchanged pending definition, checks and calibration.
-- [ ] Maintainer decision on the 0.23.0 candidate bundle. Keep CRAN on hold.
+- [ ] Prepare the maintenance PR with the local QC and harness fixes and
+  S7 evidence. Run the required checks before opening it.
+- [ ] Verify all five hosted `run-qc` jobs and compare the shard CSVs with
+  their summaries on the reviewed PR head before integration into `dev`.
+- [ ] Sync docs, site, DESCRIPTION and NEWS, then freeze the candidate SHA.
+- [ ] Record independent review, full checks, the local full-run receipt
+  and numerical results for RMediation, probmed and missingmed on that SHA.
+- [ ] After release approval, verify release PR and main CI, candidate
+  tree identity and tag target before GitHub publication.
+
+### Later work
+
+- [ ] Scope robust scaled difference tests for 0.24.0 separately.
+- Keep HC3 unchanged pending definition, independent checks, calibration
+  and a maintainer decision. No release target is assigned.
 
 ## Harness follow-up · December 13, 2026
 

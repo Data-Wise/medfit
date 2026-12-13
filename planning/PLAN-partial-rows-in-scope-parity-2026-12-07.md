@@ -1,6 +1,10 @@
 # PLAN: in-scope parity for the four Partial rows, starting with the ML-family estimators (2026-12-07)
 
-Status: **slice 1 (M0 to M5) merged as PR #623 (`9a729eaa`, 2026-12-08); slices 2 to 4 not started.** Nothing beyond slice 1 is authorized beyond what section 1 records. Evidence labels: **measured**
+**December 13, 2026.** The [release plan for 0.23.0](#release-plan-for-0230)
+governs the next GitHub release. Earlier work orders and dated next steps
+below describe the state at the time. Slices 2–4 remain outside this release.
+
+**December 7–8 status.** **Slice 1 (M0 to M5) merged as PR #623 (`9a729eaa`, 2026-12-08); slices 2 to 4 not started.** Nothing beyond slice 1 is authorized beyond what section 1 records. Evidence labels: **measured**
 (ran it this session), **read** (read from a file or page), **inference** (my estimate, not run). Task state lives in this
 file, per `CLAUDE.md` ("Agent Harness"). Source for the table: `vignettes/articles/lavaan-comparison.qmd`.
 Predecessor: `PLAN-lavaan-parity-0.21.0-2026-11-24.md`, which holds no open implementation task and postponed fit indices.
@@ -115,7 +119,65 @@ Findings that shaped the result: the Satorra-Bentler factor uses the sample four
 
 Open after slice 1, in this order of value: MLMVS (then the Estimators row may read Supported with its scope stated, D1); the scaled difference test; the MLR partial-`fixed_x` defect at `origin/dev` (not fixed here); then slices 2 to 4 of section 2. The live probe in `tests/testthat/test-lavaan-comparison.R` uses MLMVS as the unoffered estimator and must move when MLMVS lands.
 
-## 9. Work order for 0.23.0 (grill 2026-12-08, revised after two adversarial reviews)
+## Release plan for 0.23.0
+
+**Target · GitHub first, December 13 planning decision.** The current
+GitHub release is 0.22.2. Development stays at 0.22.2.9000 until release
+preparation. The separate 0.22.2 CRAN upload remains on hold. This plan
+does not authorize a push, merge, tag, publication or submission.
+
+### Candidate scope
+
+- **Estimator and reporting changes on dev.** Include MLF, MLM, MLMV
+  and MLMVS, the D1 partial `fixed_x` correction, D5/D6 fit settings,
+  comparison guidance and the `logLik` note. Keep the D9 warning for
+  `anova()` and `mbco_sem()`. They still use the plain ML difference.
+  Describe D1 as a single-model correction. Retain its calibration
+  caveat in the D1 results below.
+- **Internal maintenance.** Include the monthly QC split and drift
+  watch, the local fix for stale metrics after crashes, and the harness
+  fixes for tracked snapshots and guide-only edits. Keep executable
+  script checks and manual review. The advisory pilot stays parked
+  at 7/10 with no enforcement or check reuse.
+- **Compatibility evidence.** Carry forward the
+  [S7 1.0.1 results](PLAN-s7-1.0-readiness-2026-10-17.md) without
+  changing the dependency floor. These results predate the candidate.
+
+### Release sequence
+
+1. **Integrate maintenance.** Review the local changes against `dev`.
+   Run the required pre-PR checks. On the maintenance PR, use `run-qc`
+   on the reviewed head. Require green drift, reliability and three
+   rest jobs. Compare each shard CSV with its summary and the accepted
+   result files. PR trials skip publishing and issue creation. Keep the
+   local crash regression as evidence for the failure path. Merge into
+   `dev` after review, green checks and authorization.
+2. **Freeze the candidate.** Sync documentation, website and version
+   references. Set DESCRIPTION and the NEWS heading to 0.23.0 during
+   preparation. Record the exact candidate SHA after these changes.
+3. **Verify that SHA.** Require independent release review, the full
+   test suite, lint, package checks, documentation and site checks,
+   applicable numerical gates and a green `scripts/check-local-full.sh`
+   receipt. Run the numerical suites of RMediation, probmed and
+   missingmed against that candidate. The interface contract test alone
+   cannot establish numerical compatibility. Revalidate any revised
+   candidate before proceeding.
+4. **Release with authorization.** Review the `dev` to `main` release PR
+   and verify CI. After the authorized merge commit, confirm the tree
+   matches the verified candidate and main CI passes. Verify the release
+   tag points to that merge before publishing on GitHub.
+
+### Separate follow-ups
+
+- **0.24.0 design target.** Scope robust scaled difference tests for
+  MLR, MLM, MLMV and MLMVS separately. Require independent mathematical
+  review and numerical validation before adoption. This work does not
+  block 0.23.0.
+- **HC3 has no release target.** Keep the current default until D4
+  defines the covariance for recursive observed models, independent
+  checks and calibration are complete, and the maintainer revisits D3.
+
+## 9. Historical work order for 0.23.0 (December 8)
 
 Decisions and consequences: `planning/specs/GRILL-open-items-after-623-2026-12-08.md` (D1 to D11, nine open questions, engineering suggestions). The two independent reviews (Opus and Codex) found blockers in D1, D2 and D4 and a weak evidence base for D3; the corrected derivations and the open research are kept private (the private book repository, `research/medfit-estimators-inference/`).
 
@@ -125,7 +187,7 @@ Decisions and consequences: `planning/specs/GRILL-open-items-after-623-2026-12-0
 - *Decided, to implement:* D9 (a warning), MLMVS, D1 (the exact fix for the nuisance-saturated recursive case), D5/D6 (settings output).
 - *Research, not a task:* the open inference and derivation questions (including the definition of an HC3-type covariance for SEM, which gates D3). They are kept private and are not plan tasks.
 
-Order: (1) **done 2026-12-08, #624 (`1d327a5a`):** D9 a classed warning (`medfit_warning_robust_difference`) from `anova()` and `mbco_sem()` on MLR, MLM and MLMV fits; (2) MLMVS so the Estimators row can read Supported with the ML-family scope stated (D8); (3) D1 the scaled statistic for a partial `fixed_x` subset, by treating each covariance fixed at its sample value as an estimated nuisance (one Jacobian column per covariance), checked against lavaan's recast model (`z ~ x`, `fixed.x = TRUE`) on many seeds and with two-sided calibration; fall back to `NA` plus a warning after two implementer and QA loops (D2); (4) D5/D6 settings in `print()` and `summary()` with a "Differs from lavaan" line and a live-lavaan probe test; (5) before any change to the default sandwich: the D4 derivation, a calibration study, and a maintainer re-decision of D3. Released as 0.23.0, GitHub-only first, with the dependents' numerical suites run against an immutable candidate commit before the tag; the 0.22.2 CRAN upload is unchanged (D10).
+Order: (1) **done 2026-12-08, #624 (`1d327a5a`):** D9 a classed warning (`medfit_warning_robust_difference`) from `anova()` and `mbco_sem()` on MLR, MLM and MLMV fits; (2) MLMVS so the Estimators row can read Supported with the ML-family scope stated (D8); (3) D1 the scaled statistic for a partial `fixed_x` subset, by treating each covariance fixed at its sample value as an estimated nuisance (one Jacobian column per covariance), checked against lavaan's recast model (`z ~ x`, `fixed.x = TRUE`) on many seeds and with two-sided calibration; fall back to `NA` plus a warning after two implementer and QA loops (D2); (4) D5/D6 settings in `print()` and `summary()` with a "Differs from lavaan" line and a live-lavaan probe test; (5) before any change to the default sandwich: the D4 derivation, a calibration study, and a maintainer re-decision of D3. The proposed release was 0.23.0, GitHub-only first, with the dependents' numerical suites run against an immutable candidate commit before the tag; the 0.22.2 CRAN upload is unchanged (D10).
 
 ## 10. D9 result and the next step (2026-12-08)
 
@@ -157,9 +219,9 @@ The Estimators row of `vignettes/articles/lavaan-comparison.qmd` stayed Partial 
 
 PR #625 (MLMVS, `20e51e68`) and its follow-up #626 (`df_low`, `c6215370`) are merged into `dev`. Grill D8 left one step: a probe that knows the scope. Branch `feature/estimators-row-scope-aware` (test and docs only; no `R/` change) makes `lc_estimator_status(lc_estimator_evidence())` in `tests/testthat/test-lavaan-comparison.R` scope-aware: it fits each ML-family estimator (ML, MLR, MLF, MLM, MLMV, MLMVS) against the installed lavaan on a skewed seeded dataset and compares estimates, chi-square, df and p-value, standard errors (ML's against lavaan's observed information, medfit's default) and the scaled quantities (`shift_parameter` for MLMV, `df_scaled` for MLMVS) at 1e-5; GLS, ULS, WLS and DWLS are probed only as refused. Status rule (maintainer, 2026-12-11): all six agree, Supported; an in-scope estimator that returns a wrong number or crashes, ML failing, or an out-of-scope estimator that is accepted and wrong, Unsupported; a classed `medfit_error*` refusal of an in-scope estimator, Partial. `lc_estimator_failing()` names the failing estimators. Planted defects in the test cover each outcome. The row in the article now reads Supported with the scope and the refusal of GLS, ULS, WLS, DWLS and WLSMV in its cell. Parity table (counted with `lc_rows()` on the article): 11 Supported, 4 Partial, 5 Unsupported, 1 Different by design (was 10, 5, 5, 1).
 
-**Next: D1** (the scaled statistic for a partial `fixed_x` subset), then D5/D6, in the order of section 9. D1 is done: see section 12; D5/D6 and the D8 probe are on dev (NEWS).
+**Next: D1** (the scaled statistic for a partial `fixed_x` subset), then D5/D6, in the order of section 9. D1 is done: see section 13; D5/D6 and the D8 probe are on dev (NEWS).
 
-## 12. D1 result (2026-12-11, branch `feature/mlr-partial-fixed-x`, not merged)
+## 13. D1 result (December 11, subsequently merged in #630)
 
 The scaled statistic with a partial `fixed_x` subset is fixed: each covariance between a fixed and a free exogenous variable is an estimated nuisance parameter, one extra Jacobian column (`R/sem-fixedx-nuisance.R`; formulas in `vignettes/articles/methods-sem.qmd#partial-fixed-scaled`). Criterion D2 (1) is met exactly, so the NA fallback is not used for the supported case.
 
@@ -168,4 +230,4 @@ The scaled statistic with a partial `fixed_x` subset is fixed: each covariance b
 - **Evidence:** 1,344 QA cells against the recast model; QA's own hand derivation; planted defects M1 to M13 (the constraint-projection survivor M4 fixed in `2a479fe2`); gate `mlr-partial` (164 rows) and `sem-mlr-partial-calibration.R`; independent oracle QA PASS.
 - **Calibration (criterion 3, accepted by the maintainer 2026-12-11 on the lavaan-equivalence evidence; `"MLR"`'s own interval excludes 0.05 in some cells, so the criterion as written is not met for MLR):** `"MLM"` and `"MLMV"` contain 0.05 in every QA cell; `"MLR"` rejects 0.054 to 0.077 (0.077, 0.060, 0.057 at n = 500, 2000, 10000), identical in decision to lavaan's `"MLR"` on the recast model in 8,000 of 8,000 paired datasets. Cite that equivalence, not the gate's MLR band (set after seeing 0.088).
 - **Documented, not refused:** a free exogenous variable's own mean SE equals lavaan's SE of the fitted mean at the fixed sample means (0.988 to 1.013 of the raw-x intercept SE, 0.906 to 0.941 of the marginal SE), its variance SE is up to 16 percent below the marginal one (ML up to 17 percent, pre-existing).
-- **Docs:** NEWS Behavior change (release 0.23.0, GitHub-only first; DESCRIPTION not bumped), `?fit_sem`, `?"medfit-syntax"`, `model-sem.qmd`, `methods-sem.qmd`, `guide-changes.qmd`, CLAUDE.md. Next: D5/D6.
+- **Docs:** NEWS Behavior change (release 0.23.0, GitHub-only first; DESCRIPTION not bumped), `?fit_sem`, `?"medfit-syntax"`, `model-sem.qmd`, `methods-sem.qmd`, `guide-changes.qmd`, CLAUDE.md. D5/D6 merged in #628 and the D8 probe in #629.
