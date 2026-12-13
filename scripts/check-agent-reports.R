@@ -56,6 +56,13 @@ qa_stale <- function(source, head) {
   for (i in seq.int(1L, length(end), 2L)) {
     path <- field(i + 1L)
     if (!validUTF8(path) || grepl("[[:cntrl:]]", path)) return(TRUE)
+    # Skip only in-place text edits to the guide. Keep scanning mixed diffs.
+    if (identical(path, "scripts/README.md") &&
+          grepl("^:100644 100644 [[:xdigit:]]+ [[:xdigit:]]+ M$", field(i))) {
+      stat <- git("--literal-pathspecs", "diff", "--no-ext-diff", "--no-textconv", "--no-renames",
+                  "--numstat", source, head, "--", path)
+      if (length(stat) == 1L && grepl("^[0-9]+\t[0-9]+\t", stat)) next
+    }
     if (grepl("^(R|src|data|tests|scripts|inst|man|vignettes|[.]github|renv)/", path) ||
           path %in% c("DESCRIPTION", "NAMESPACE", ".Rprofile", ".Renviron", "renv.lock", ".Rbuildignore") ||
           grepl("(^|/)(configure|Makevars)", path)) {

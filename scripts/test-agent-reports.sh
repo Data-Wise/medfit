@@ -61,6 +61,69 @@ commit
 report docs "$(git rev-parse HEAD)"
 report gates "$(git rev-parse HEAD)"
 run
+# Only in-place text edits to the non-executable guide preserve QA.
+reject_qa() { commit; reject 'qa: QA inputs changed'; }
+readme=scripts/README.md
+mkdir -p scripts
+echo '#!/bin/sh' > scripts/run-tool
+chmod +x scripts/run-tool
+commit
+report qa "$(git rev-parse HEAD)"
+echo one > "$readme"
+reject_qa
+report qa "$(git rev-parse HEAD)"
+echo two >> "$readme"
+commit
+reject 'docs: exact HEAD'
+report docs "$(git rev-parse HEAD)"
+reject 'gates: exact HEAD'
+report gates "$(git rev-parse HEAD)"
+run
+for other in scripts/A.sh scripts/run-tool scripts/z.sh DESCRIPTION; do
+  echo "$other" >> "$readme"
+  echo x >> "$other"
+  reject_qa
+  git revert --no-edit HEAD >/dev/null
+done
+for other in scripts/sub/README.md scripts/README.md.orig scripts/README.txt; do
+  mkdir -p "$(dirname "$other")"
+  echo x > "$other"
+  reject_qa
+  git revert --no-edit HEAD >/dev/null
+done
+printf 'binary\000content\n' > "$readme"
+reject_qa
+git revert --no-edit HEAD >/dev/null
+chmod +x "$readme"
+reject_qa
+report qa "$(git rev-parse HEAD)"
+echo executable >> "$readme"
+reject_qa
+chmod -x "$readme"
+reject_qa
+report qa "$(git rev-parse HEAD)"
+git rm -q "$readme"
+reject_qa
+report qa "$(git rev-parse HEAD)"
+echo again > "$readme"
+reject_qa
+report qa "$(git rev-parse HEAD)"
+git mv "$readme" scripts/OLD.md
+reject_qa
+git mv scripts/OLD.md "$readme"
+commit
+report qa "$(git rev-parse HEAD)"
+rm "$readme"
+ln -s target "$readme"
+reject_qa
+report qa "$(git rev-parse HEAD)"
+ln -sf other "$readme"
+reject_qa
+rm "$readme"
+echo regular > "$readme"
+reject_qa
+report qa "$(git rev-parse HEAD)"
+
 for path in tests/helper.R scripts/run.sh man/example.Rd .Renviron .github/actions/a.yml; do
   mkdir -p "$(dirname "$path")"
   echo x > "$path"
