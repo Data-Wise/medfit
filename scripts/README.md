@@ -166,6 +166,30 @@ mock integration decisions. The report fixtures stay local during the ten-task p
 for local report tests. Lint already covers receipt routing. Use the Phase 5 instructions
 for live reads and report comparisons. Never use a synthetic fixture as a review.
 
+### Implementation report comparison
+
+Record the manual decision first. Run this from a clean worktree root.
+
+```sh
+HEAD_SHA=$(git rev-parse HEAD)
+Rscript --vanilla scripts/check-agent-reports.R TASK implementation yes \
+  "$HEAD_SHA"
+```
+
+Replace TASK with the directory name under `_agents_workspace`. Use `yes`
+when the task has a docs stage and `no` when it has none. Required reports
+are `implementer.md`, `qa.md`, `docs.md` (only for `yes`) and `gates.md`.
+
+Every required report must end with `Source: <full commit ID>` followed
+by `Verdict: PASS`. Only `gates.md` carries a standalone `Mode: final` line.
+Implementer and QA sources must be HEAD or an ancestor. QA also goes stale
+when checked inputs change. Docs and gates must match HEAD exactly.
+
+If a report is stale, rerun that stage and every later applicable stage.
+Commit any changes before recording each stage’s source, then check again.
+Never edit a `Source:` line to pass. The manual Phase 5 checks remain
+mandatory.
+
 For implementation tasks, editing this guide (`scripts/README.md`) in place
 preserves QA if both versions are regular files with Git mode `100644`
 and contain valid UTF-8 without NUL bytes, up to 16 MiB each. The checker
