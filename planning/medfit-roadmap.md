@@ -1889,11 +1889,11 @@ split (#637) also merged.
 
 **Maintenance**
 
-- [S7 readiness #622](https://github.com/Data-Wise/medfit/issues/622).
-  The watch recorded 1.0.1 at `553c1e74`. The local pilot suite used 0.2.2.
-  Locate S1 suite and S3b registry results for released 1.0.1, run any
-  missing checks and record the compatibility decision. The earlier
-  CRAN recheck (#523) is closed.
+**[S7 1.0.1 readiness](PLAN-s7-1.0-readiness-2026-10-17.md) verified locally.**
+All 190 registry pairs matched S7 0.2.2 before and after reload. No S7
+compatibility patch is indicated. [#622](https://github.com/Data-Wise/medfit/issues/622)
+remains open for closeout.
+
 - Monthly QC. The [#637 branch run](https://github.com/Data-Wise/medfit/actions/runs/49071579201)
   passed drift, reliability and all three rest shards. Publishing and issue
   creation were skipped. A crash before a gate writes its result can still

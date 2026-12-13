@@ -1,3 +1,13 @@
+# 2026-12-13 MST · S7 1.0.1 readiness (#622)
+
+Keep the current medfit line. No S7 compatibility patch is indicated.
+Installed 0.22.2.9000 at d57fefb9 passed 29,987 checks across 275 files
+after targeted reruns, with zero failures or errors, one baseline help
+warning and five skips. All 190 registry pairs matched S7 0.2.2 before
+and after reload. See planning/PLAN-s7-1.0-readiness-2026-10-17.md.
+GitHub closeout remains. Next maintenance item is stale monthly QC
+metrics after crashes. CRAN and #635 remain on hold. Pilot parked at 7/10.
+
 # 2026-12-13 MST (dev 0.22.2.9000 at 53d699ac). Package roadmap
 
 The local advisory pilot is parked at 7/10. Tasks 08–10 are unscheduled.

@@ -9,8 +9,8 @@ Active tasks, implementation plan, and progress tracking.
 See the [current board](medfit-roadmap.md#current-board) for evidence and
 holds. No implementation plan is active.
 
-- [ ] #622 — Find S1 and S3b evidence for S7 1.0.1. Run missing checks
-  and document readiness. The version marker is already current.
+- [x] #622 — [S7 1.0.1 suite and registry checks](PLAN-s7-1.0-readiness-2026-10-17.md)
+  completed locally. The version marker is current. GitHub closeout remains.
 - [ ] Monthly QC — Prevent stale metrics after a gate crashes. Test with a
   baseline present and verify the corrected report on a hosted run.
 - [ ] Decide the scope of scaled difference tests for robust ML comparisons.
