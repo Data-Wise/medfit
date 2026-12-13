@@ -670,20 +670,18 @@ Agents are in `.claude/agents/` (`medfit-implementer`, `medfit-oracle-qa`, `medf
 file; GitHub Issues are only linked from PRs. Agents' reports go to `_agents_workspace/` (git- and Rbuild-ignored).
 Each report ends with `Source: <git sha>` before its `Verdict:` line; the orchestrator refuses a stale one.
 The Claude Code orchestrator pushes the feature branch it created and opens the PR to `dev` after every required report
-passes and a leak scan of the diff and PR body is clean (the 2026-11-22 standing authorization). It then runs an
-adversarial review of the PR, fixes the findings and squash-merges the PR it opened to `dev` once every hosted check is
-green and verified, the PR is mergeable and the reports still match the tip (the 2026-12-09 standing authorization; this
-overrides the global "always ask before merging" rule for these PRs only). It still asks before merging a PR to `main`, a
-release PR, a PR it did not open or any merge that needs `--admin`, and before any push for a branch it did not create.
-Codex asks before every push, because its runtime routes each push through the app approval prompt; the merge rule is
-the same in both copies.
+passes and a leak scan of the diff and PR body is clean (the 2026-11-22 standing authorization). Both runtimes require
+independent review, green checks and a merge guarded by `--match-head-commit` on the reviewed SHA.
+Claude must confirm the December 9 exception for its own dev PRs before relying on it. Otherwise ask.
+Codex requires app approval per push, approval to open a PR and explicit approval for every merge.
+Stop on conflicts. Never infer merge permission from implementation approval.
 
 **Source of truth for the Codex copy (decided 2026-12-06).** `.agents/skills/` is the Codex copy of the skills. Its
 orchestrator must match `.claude/skills/medfit-orchestrator/SKILL.md` on the phases, the verdict and `Source:` contract
 (including "Source revision" and the Phase 5 check) and the gate rules. It differs by design only in the "Launching a
 stage (Codex)" block (between the `codex-only` comment markers), the worktree location in Phase 1, `Launch` for
 `Spawn` in Phase 2, and the push rule in Phase 5 (the authority paragraph and step 2: Codex asks before every push)
-with the test scenarios that state it; the merge rule (step 3) is identical in both. To check: delete the marked block and the `description:` line from both files and run `diff -u`; only those
+with the test scenarios that state it; step 3 differs only in approval authority. To check: delete the marked block and the `description:` line from both files and run `diff -u`; only those
 differences may remain. No script enforces this yet.
 
 | Date | Change | Target | Reason |
@@ -699,6 +697,7 @@ differences may remain. No script enforces this yet.
 | 2026-12-06 | Re-confirm the tools registry and referenced paths (#619, `63ef5da9`) | `.claude/skills/medfit-orchestrator/references/tools.md`, `.agents/skills/medfit-orchestrator/references/tools.md` | The registry was dated 2026-10-24 and its paths had not been re-resolved |
 | 2026-12-06 | Standing push authorization for the Claude Code orchestrator, `.agents/` brought into step, this table and the source-of-truth policy (#621, `65d5be05`) | `.claude/skills/medfit-orchestrator/`, `.agents/skills/medfit-orchestrator/`, `CLAUDE.md` | Phase 5 asked before every push against the 2026-11-22 preference; the Codex copy had drifted; five harness commits had no row |
 | 2026-12-09 | Standing merge authorization: adversarial review, then squash-merge of the orchestrator's own PR to `dev` on green checks (both copies, same text) | `.claude/skills/medfit-orchestrator/`, `.agents/skills/medfit-orchestrator/`, `CLAUDE.md` | The maintainer authorized the orchestrator to open and merge its PRs; Phase 5 step 3 asked before every merge |
+| 2026-12-13 | Supersede shared merge permission | Both orchestrators and CLAUDE.md | Codex requires explicit approval per integration. Both guard the reviewed head. |
 
 ---
 

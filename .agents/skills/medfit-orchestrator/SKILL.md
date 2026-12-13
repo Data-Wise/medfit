@@ -91,8 +91,10 @@ file the reports cite; otherwise commit or investigate first.
    and open the PR to `dev` with the gates' body: `gh pr create --base dev --body-file <file>`.
 3. Watch CI through the app's PR status (`gh pr checks <n>`), run an adversarial review of the PR (an independent
    reviewer that gets the diff, not your verdict; fix its findings and rerun the stages they stale, per "Source
-   revision"), then merge under the user's standing authorization of 2026-12-09: `gh pr merge <n> --squash` for the PR
-   this orchestrator opened to `dev` (never `--admin`, never `--delete-branch` on `dev`), and only when all hold:
+   revision"), then stop unless authorized. Codex requires explicit approval for every merge, naming the repository, PR and target.
+   For an authorized feature PR to dev only, use
+   `gh pr merge "$PR" --repo Data-Wise/medfit --squash --match-head-commit "$REVIEWED_SHA"`
+   with the full independently reviewed head SHA. Never use admin or branch deletion. Require all of the following:
    every hosted check is green, verified directly with `gh pr checks` (pending, failing or never run: wait and
    re-check, do not merge); the PR is mergeable (not behind, no conflicts); every required report still passes the
    "Source revision" check against the tip; the leak scan of the final diff is clean; the review's findings are fixed.
@@ -151,7 +153,7 @@ Agents refer to tools by role; the registry is `references/tools.md`.
 
 ## Test scenarios
 - "Start T4b" → triage in-domain → worktree → implement → QA → gates → docs → final gates → leak scan → ask → push →
-  PR → watch CI → adversarial review → merge when every check is green (a `main` PR or a release: ask).
+  PR → watch CI → adversarial review → verify checks → confirm merge authority → guarded merge.
 - "Lint failed on #317" → follow-up → gates only, in the existing worktree; when the fix changed code or `tests/`, QA
   reruns, then docs when applicable and final gates → leak scan → ask → push.
 - "What does `.sem_vcov()` do?" → answered directly, no agents.
