@@ -76,8 +76,8 @@ have not had another independent review.
 
 ### Advisory pilot
 
-**1 of 10 real tasks** across Codex and Claude Code. One implementation,
-zero docs-only tasks and zero partial reruns. Count each task once across
+**2 of 10 real tasks** across Codex and Claude Code. One implementation,
+one docs-only task and zero partial reruns. Count each task once across
 runtimes. Manual checks remain mandatory. Acceptance is pending.
 
 **01 · PR #638 · December 13, 2026.** Codex led harness integration at
@@ -89,9 +89,18 @@ final gates report. Both validator runs agreed (current, exit 0). Claude
 corrected a stray argument before obtaining a verdict. No discrepancy
 remained. The validator checks freshness only. Test logs are separate.
 
-For the next nine tasks, aim for a Claude Code lead on the next docs-only
-task. Include at least two more implementations, three docs-only tasks and
-two genuine partial reruns within the sample. Follow Phase 5 in either
+**02 · Docs-only report guide · December 13, 2026.** Claude Code
+(medfit-docs, Sonnet High) authored and reviewed the scripts guide at
+`616872c2c1b9ef183794b2627a19ac68dee78a6a` (docs-only, no partial
+stage rerun). Codex checked the example against the script and reviewed
+the logs. Both PASS reports matched HEAD with final mode on gates alone.
+Manual and validator decisions agreed (current, exit 0). No discrepancy.
+The full suite passed 29,987 assertions after clearing the inherited CI
+flag. The quick check passed but removed two skipped snapshots. Codex
+restored both and excluded that receipt from reuse.
+
+Within the remaining eight tasks, include at least two implementations,
+two docs-only tasks and two genuine partial reruns. Follow Phase 5 in either
 orchestrator. Record the manual decision first, then run the checker on
 the same head. Save the task kind, SHA, lead, rerun scope, both decisions,
 differences, resolution and review evidence in the ignored task workspace.
