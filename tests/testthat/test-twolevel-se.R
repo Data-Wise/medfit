@@ -282,7 +282,7 @@ test_that("the extractor reports a negative between variance with the classed wa
       V[i, i] <- -0.01
       V
     },
-    .twolevel_is_pd = function(M) TRUE,     # let the bad block reach the standard-error step
+    .twolevel_is_pd = function(M, ...) TRUE,     # let the bad block reach the standard-error step
     .package = "medfit"
   )
   res <- tl_collect_warnings(try(extract_mediation(fit, "X", "M", "Y"), silent = TRUE))

@@ -144,6 +144,13 @@
     var_d <= .twolevel_option("equal_var") * (V[1L, 1L] + V[2L, 2L])
 }
 
+# Row indices (in `key` order, which is the row order of V6) of the between-level paths that the numeric criterion
+# finds equated to their within-level path; `integer(0)` without a key.
+.twolevel_numeric_equal_rows <- function(key, V) {
+  if (is.null(key) || is.null(V)) return(integer(0))
+  match(paste0(.twolevel_numeric_equal(key, V), "_between"), key$path)
+}
+
 # Paths equated across the levels by the numeric criterion, among the free rows (a fixed row has no variance).
 .twolevel_numeric_equal <- function(key, V) {
   equal <- vapply(.twolevel_key_stems(key), function(p) {
@@ -202,22 +209,25 @@
   c(icc, stats::setNames(rep(1, length(between_only)), between_only))
 }
 
-# TRUE when the symmetric matrix is positive definite after dropping fixed (zero) rows and rows repeated by
-# an equality constraint; tolerance 1e-10 scaled by the largest eigenvalue. Two rows count as repeated when they
-# agree to 1e-4 of their own largest entry (not the matrix's: a global scale would let a small block of unrelated
-# parameters hide a singular pair). lavaan 0.7.4 meets `a^2 - a2^2 == 0` only to about 6e-7 in the estimates, so the
-# rows of its covariance matrix agree to about 1e-6 (0.7.3: 1e-8, the old tolerance). Rows of distinct parameters
-# that agree to 1e-4 in every entry are an equality in all but name.
-.twolevel_is_pd <- function(M) {
+# TRUE when the symmetric matrix is positive definite after dropping fixed (zero) rows, rows repeated exactly by an
+# equality constraint (a shared index or label; tolerance 1e-8 of the rows' own largest entry, never the matrix's)
+# and the rows in `drop`;
+# tolerance 1e-10 scaled by the largest eigenvalue. `drop` holds the row indices of paths that the numeric criterion
+# `.twolevel_pair_equal()` found equated: lavaan 0.7.4 meets `a^2 - a2^2 == 0` only to about 1e-6 in the estimates,
+# so the two rows agree to about 1e-6, not 1e-8 (#635). Only a pair that passed that criterion is merged: a
+# tolerance on the rows alone cannot tell an equality from a near-singular covariance (mixed scales, zeros in
+# different places, a negative variance).
+.twolevel_is_pd <- function(M, drop = integer(0)) {
   if (length(M) == 0L) return(TRUE)
   if (anyNA(M) || any(!is.finite(M))) return(FALSE)
   keep <- diag(M) != 0
+  keep[drop] <- FALSE
   M <- M[keep, keep, drop = FALSE]
   if (nrow(M) == 0L) return(TRUE)
   kept <- integer(0)
   for (i in seq_len(nrow(M))) {
     dup <- any(vapply(kept, function(j) {
-      all(abs(M[i, ] - M[j, ]) <= 1e-4 * max(abs(M[i, ]), abs(M[j, ])))
+      all(abs(M[i, ] - M[j, ]) <= 1e-8 * max(abs(M[i, ]), abs(M[j, ])))
     }, logical(1)))
     if (!dup) kept <- c(kept, i)
   }
@@ -232,7 +242,8 @@
 # only reported (a near-zero outcome ICC shows up as a Heywood case and as `admissible`). `post.check` alone
 # is not used: a between SD of 0.05 passes it with a between SE far above 0.7.
 # `icc` defaults to the lavaan fit's h1 ICCs; the native route (`fit = NULL`) passes its own h1 ICCs.
-.twolevel_identification <- function(fit, treatment, mediator, outcome, converged, V6, icc = .twolevel_icc(fit)) {
+.twolevel_identification <- function(fit, treatment, mediator, outcome, converged, V6, icc = .twolevel_icc(fit),
+                                     key = NULL) {
   icc_error <- .twolevel_option("icc_error")
   icc_warn <- .twolevel_option("icc_warn")
   icc_x <- icc[[treatment]]
@@ -250,7 +261,7 @@
   between <- if (is.null(V6)) integer(0) else seq_len(nrow(V6))[-seq_len(nrow(V6) / 2)]
   if (is.null(V6) || any(!is.finite(V6[between, between]))) {
     reasons <- c(reasons, "a between-level covariance entry is not finite")
-  } else if (!.twolevel_is_pd(V6)) {
+  } else if (!.twolevel_is_pd(V6, drop = .twolevel_numeric_equal_rows(key, V6))) {
     reasons <- c(reasons, "the joint covariance of the paths is not positive definite")
   }
   if (!isTRUE(converged)) reasons <- c(reasons, "the fit did not converge")
@@ -400,7 +411,7 @@
   V6 <- if (is.null(V)) NULL else .twolevel_subvcov(V, key)
   converged <- .twolevel_converged(object)
   .twolevel_check_within(key, V6, converged)
-  ident <- .twolevel_identification(object, treatment, mediator, outcome, converged, V6)
+  ident <- .twolevel_identification(object, treatment, mediator, outcome, converged, V6, key = key)
   opts <- lavaan::lavInspect(object, "options")
   version <- .twolevel_fit_version(object)
   .twolevel_assemble(
