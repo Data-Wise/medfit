@@ -47,7 +47,7 @@ report docs "$(git rev-parse HEAD)"
 reject "gates: exact HEAD"
 report gates "$(git rev-parse HEAD)"
 run
-other=$(git commit-tree HEAD^{tree} -m other)
+other=$(git commit-tree 'HEAD^{tree}' -m other)
 report qa "$other"
 reject "qa: Git failed"
 report qa "$base"
@@ -56,4 +56,32 @@ commit
 reject "qa: QA inputs changed"
 git revert --no-edit HEAD >/dev/null
 reject "docs: exact HEAD"
+printf "%s\n" "#' Revised prose" "f <- function() 1" > R/a.R
+commit
+report docs "$(git rev-parse HEAD)"
+report gates "$(git rev-parse HEAD)"
+run
+for path in tests/helper.R scripts/run.sh man/example.Rd .Renviron .github/actions/a.yml; do
+  mkdir -p "$(dirname "$path")"
+  echo x > "$path"
+  commit
+  reject 'qa: QA inputs changed'
+  report qa "$(git rev-parse HEAD)"
+done
+for tag in examples importFrom evalRd; do
+  printf "%s\n" "#' @$tag" "#' Before" "f <- function() 1" > R/a.R
+  commit
+  report qa "$(git rev-parse HEAD)"
+  printf "%s\n" "#' @$tag" "#' After" "f <- function() 1" > R/a.R
+  commit
+  reject 'qa: QA inputs changed'
+done
+report qa "$(git rev-parse HEAD)"
+chmod +x R/a.R
+commit
+reject 'qa: QA inputs changed'
+report qa "$(git rev-parse HEAD)"
+mv R/a.R elsewhere
+commit
+reject 'qa: QA inputs changed'
 echo 'Report fixtures passed'

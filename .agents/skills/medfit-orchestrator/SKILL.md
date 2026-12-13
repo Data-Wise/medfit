@@ -80,6 +80,9 @@ name, run kind (`implementation` or `docs-only`), docs applicability (`yes` or `
 Use one full commit ID per Source field. Reserve Mode for gates. Compare with the manual rules below.
 Record SHA, kind, both decisions, discrepancies and resolution in the ignored task workspace. Archive
 sanitized pilot rows in the harness plan before cleanup. Existing manual checks remain mandatory.
+The advisory checker also flags execution inputs, Rd, paths, modes and ambiguous roxygen blocks.
+It accepts only equal-line plain description replacements with unchanged parsed code in untagged blocks.
+Keep manual enforcement until ten archived tasks and maintainer acceptance. Investigate disagreement.
 Inspect actual command results, receipt modes, dependencies and CI IDs. A report cannot prove execution.
 
 Enter only when every report required for the run type states PASS: implementation runs need implementer, QA, docs

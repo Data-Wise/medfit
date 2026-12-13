@@ -23,9 +23,48 @@ clean <- function() {
         nzchar(paste(git("rev-parse", "--show-prefix"), collapse = ""))) fail("Wrong HEAD, dirty tree or wrong root")
 }
 
+# Only equal-length replacements of plain descriptions can preserve QA.
+plain_edit <- function(source, head, path) {
+  before <- git("cat-file", "blob", paste0(source, ":", path))
+  after <- git("cat-file", "blob", paste0(head, ":", path))
+  if (length(before) != length(after)) return(FALSE)
+  changed <- which(before != after)
+  if (!length(changed)) return(FALSE)
+  plain <- function(x) {
+    roxy <- grepl("^\\s*#'", x)
+    group <- cumsum(c(TRUE, diff(roxy) != 0))
+    all(roxy[changed]) &&
+      all(grepl("^\\s*#' +[[:alnum:]][[:alnum:] .,()-]*$", x[changed])) &&
+      !any(grepl("[@\\\\\x60]", x[group %in% group[changed]]))
+  }
+  plain(before) && plain(after) &&
+    identical(parse(text = before, keep.source = FALSE), parse(text = after, keep.source = FALSE))
+}
+
 qa_stale <- function(source, head) {
-  length(git("diff", "--no-renames", "--name-only", source, head, "--",
-             "R", "src", "data", "tests", "DESCRIPTION", "NAMESPACE")) > 0L
+  # Both arguments are validated full commit IDs. Keep raw paths until split.
+  cmd <- paste("git diff --no-ext-diff --no-renames --raw -z", source, head, "--")
+  con <- pipe(cmd, "rb")
+  bytes <- readBin(con, "raw", 16L * 1024L * 1024L)
+  status <- close(con)
+  if (!is.null(status) && status != 0L) fail("diff failed")
+  if (!length(bytes)) return(FALSE)
+  end <- which(bytes == as.raw(0))
+  if (length(bytes) >= 16777216L || length(end) %% 2L != 0L || utils::tail(end, 1L) != length(bytes)) fail("bad diff")
+  start <- c(1L, end[-length(end)] + 1L)
+  field <- function(i) rawToChar(bytes[start[i]:(end[i] - 1L)])
+  for (i in seq.int(1L, length(end), 2L)) {
+    path <- field(i + 1L)
+    if (!validUTF8(path) || grepl("[[:cntrl:]]", path)) return(TRUE)
+    if (grepl("^(R|src|data|tests|scripts|inst|man|vignettes|[.]github|renv)/", path) ||
+          path %in% c("DESCRIPTION", "NAMESPACE", ".Rprofile", ".Renviron", "renv.lock", ".Rbuildignore") ||
+          grepl("(^|/)(configure|Makevars)", path)) {
+      if (!grepl("^R/[^/]+[.][Rr]$", path) ||
+            !grepl("^:100644 100644 [[:xdigit:]]+ [[:xdigit:]]+ M$", field(i)) ||
+            !plain_edit(source, head, path)) return(TRUE)
+    }
+  }
+  FALSE
 }
 
 stages <- c(if (kind == "implementation") c("implementer", "qa"), if (docs == "yes") "docs", "gates")
