@@ -1,3 +1,13 @@
+# 2026-12-13 MST (dev 0.22.2.9000 at 53d699ac). Package roadmap
+
+The local advisory pilot is parked at 7/10. Tasks 08–10 are unscheduled.
+Manual checks continue. The harness baseline merged in #638.
+See planning/medfit-roadmap.md (Current board) and planning/TODOS.md.
+Open maintenance covers S7 1.0.1 readiness (#622) and stale QC metrics
+after gate crashes. All five QC jobs passed on the #637 branch (49071579201).
+D1 merged in #630. Release grouping is undecided. CRAN and #635 remain
+on hold. No implementation plan is active.
+
 # 2026-12-13 MST (dev 0.22.2.9000). Advisory pilot 7/10. Claude Code led the guide follow-up on conflicting QA decisions. Codex verified a docs and final gates rerun at a595f835 with unchanged implementation and QA reports. Manual checks remain mandatory.
 
 # 2026-12-13 MST (dev 0.22.2.9000). Advisory pilot 6/10. Claude Code led the implementation report guide at b6d248cc. Codex verified the examples and both task reports. The sample needs one more partial rerun. Manual checks remain mandatory.

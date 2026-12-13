@@ -76,6 +76,10 @@ have not had another independent review.
 
 ### Advisory pilot
 
+**Parked December 13, 2026.** Tasks 08–10 are unscheduled. Resume only on
+maintainer request. Keep manual checks in both runtimes. No enforcement
+or check reuse has been approved.
+
 **7 of 10 real tasks** across Codex and Claude Code. Three initial
 implementations, three docs-only tasks and one implementation follow-up.
 Tasks 03 and 07 included partial reruns. Count each task once across
@@ -172,8 +176,7 @@ Only docs and final gates reran for this implementation follow-up at
 29,987 and 7,325 assertions. Manual review and the validator agreed
 that all four reports were current (exit 0).
 
-All task mix minimums are met. For the remaining three tasks, follow
-Phase 5 in either
+All task mix minimums are met. If resumed, follow Phase 5 in either
 orchestrator. Record the manual decision first, then run the checker on
 the same head. Save the task kind, SHA, lead, rerun scope, both decisions,
 differences, resolution and review evidence in the ignored task workspace.

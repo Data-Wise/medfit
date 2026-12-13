@@ -4,9 +4,22 @@ Active tasks, implementation plan, and progress tracking.
 
 ---
 
+## Package backlog · December 13, 2026
+
+See the [current board](medfit-roadmap.md#current-board) for evidence and
+holds. No implementation plan is active.
+
+- [ ] #622 — Find S1 and S3b evidence for S7 1.0.1. Run missing checks
+  and document readiness. The version marker is already current.
+- [ ] Monthly QC — Prevent stale metrics after a gate crashes. Test with a
+  baseline present and verify the corrected report on a hosted run.
+- [ ] Decide the scope of scaled difference tests for robust ML comparisons.
+- [ ] Keep the HC3 default unchanged pending definition, checks and calibration.
+- [ ] Maintainer decision on the 0.23.0 candidate bundle. Keep CRAN on hold.
+
 ## Harness follow-up · December 13, 2026
 
-Development snapshot `53d699ac` (0.22.2.9000). See the [roadmap](medfit-roadmap.md) for package work and the [reconciled proposal](PROPOSAL-harness-evidence-2026-12-13.md) for acceptance criteria. PR #638 merged. The shared pilot is advisory.
+Development snapshot `53d699ac` (0.22.2.9000). See the [roadmap](medfit-roadmap.md) for package work and the [reconciled proposal](PROPOSAL-harness-evidence-2026-12-13.md) for acceptance criteria. PR #638 merged. The local pilot is parked at 7/10. Manual checks remain mandatory.
 
 - [x] Compare the runtime contracts, reproduce the empty-commit and rename gaps and reconcile six Sonnet findings.
 - [x] Record the maintainer’s model policy. Use Sonnet High for code and tests. Use Opus for math, statistical methods, architecture decisions and planning. Split mixed reviews by responsibility.
@@ -14,7 +27,7 @@ Development snapshot `53d699ac` (0.22.2.9000). See the [roadmap](medfit-roadmap.
 - [x] Interim fix and H1 — Guard both heads, read live state and verify parent and tree. Manual requires approval. User-selected auto skips only the eligible merge prompt.
 - [ ] Decide strict dev protection and the disposable hosted guard trial separately.
 - [x] H2 and H3 — Compare report structure, exact commits, mode, QA inputs, whole roxygen blocks and Rd changes locally.
-- [ ] Archive the remaining three [pilot tasks](PROPOSAL-harness-evidence-2026-12-13.md#advisory-pilot) across Codex and Claude Code. The sample includes two partial reruns. Obtain maintainer acceptance before enforcement.
+- **Parked** — Three remaining [pilot tasks](PROPOSAL-harness-evidence-2026-12-13.md#advisory-pilot) across Codex and Claude Code. The sample includes two partial reruns. Obtain maintainer acceptance before enforcement.
 - [x] H4a — Prefer host placement and typed roles. Compare shared policy and pinned runtime exceptions.
 - [x] H4b — Add advisory routing receipts for code, decisions, mixed tasks, proofs and unavailable reviewers.
 - [ ] Exercise both real launch paths and verify provider records during the pilot.
