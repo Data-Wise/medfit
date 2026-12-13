@@ -206,7 +206,7 @@ test_that("planted defect: a difference tolerance of 1e-2 is caught", {
 })
 
 test_that("the tolerances are documented defaults and can be read through options", {
-  expect_equal(.twolevel_option("equal_diff"), 1e-5)
+  expect_equal(.twolevel_option("equal_diff"), 1e-6)
   expect_equal(.twolevel_option("equal_var"), 1e-10)
   withr::local_options(medfit.twolevel_equal_diff = 1e-2)
   expect_equal(.twolevel_option("equal_diff"), 1e-2)
@@ -280,32 +280,40 @@ test_that("paths tied by a nonzero offset (a2 == a + 0.01, b2 == b + 0.01) are n
 })
 
 # --- lavaan 0.7.4: `a^2 - a2^2 == 0` is met to about 6e-7 in the estimates (0.7.3: 9e-9), so the two rows of the
-# --- covariance matrix agree to about 2e-6 of its largest entry, not 1e-8 (the #635 diagnosis).
+# --- covariance matrix agree to about 1e-6 of their size, not 1e-8 (the #635 diagnosis).
+
+# A valid singular covariance: T B T' where row 4 of T repeats row 2 of T, scaled by 1 + eps (eps = 0 is an exact copy).
+tl_dup_cov <- function(eps) {
+  B <- matrix(c(4, 1, 1,  1, 3, 1,  1, 1, 2), 3) * 1e-3
+  Tm <- rbind(diag(3), c(0, 1 + eps, 0))
+  Tm %*% B %*% t(Tm)
+}
 
 test_that("the positive-definite check drops rows repeated by an equality that the solver met only to 1e-6", {
-  m <- matrix(c(4, 1, 1, 1,  1, 3, 1, 0,  1, 1, 2, 0.5,  1, 0, 0.5, 1), 4) * 1e-3
-  m[4, ] <- m[2, ]                                                # row 4 repeats row 2 exactly
-  m[, 4] <- m[, 2]
-  expect_true(.twolevel_is_pd(m))
-  noisy <- m
-  noisy[4, ] <- noisy[4, ] * (1 + 2e-6)   # 0.7.4-sized disagreement (relative 2e-6)
-  noisy[, 4] <- noisy[4, ]
-  noisy <- (noisy + t(noisy)) / 2
-  expect_true(.twolevel_is_pd(noisy))
-  # planted defects: collinear rows that are NOT an equality (1e-2 apart) and a real negative eigenvalue stay rejected
-  far <- m
-  far[4, ] <- far[4, ] * (1 + 1e-2)
-  far[, 4] <- far[4, ]
-  far <- (far + t(far)) / 2
-  expect_false(.twolevel_is_pd(far))
-  neg <- m
+  expect_true(.twolevel_is_pd(tl_dup_cov(0)))
+  expect_true(.twolevel_is_pd(tl_dup_cov(2e-6)))              # 0.7.4-sized disagreement
+  expect_false(.twolevel_is_pd(tl_dup_cov(1e-2)))             # planted: collinear but 1% apart is not an equality
+  neg <- tl_dup_cov(0)
   neg[1, 1] <- -1e-3
-  expect_false(.twolevel_is_pd(neg))
+  expect_false(.twolevel_is_pd(neg))                          # planted: a real negative variance
+})
+
+test_that("rows on a small scale are judged on their own scale, not the matrix's (singular and negative cases)", {
+  # block-diagonal: a unit-scale block and a 1e-5-scale block whose rows are proportional (corr 1, b = 2a: singular)
+  sing <- matrix(0, 3, 3)
+  sing[1, 1] <- 1
+  sing[2:3, 2:3] <- 1e-5 * matrix(c(1, 2, 2, 4), 2)
+  expect_false(.twolevel_is_pd(sing))
+  negv <- diag(c(1, 1e-5, -2e-6, 1e-5))
+  expect_false(.twolevel_is_pd(negv))
+  expect_true(.twolevel_is_pd(diag(c(1, 1e-5, 2e-6, 1e-5))))
 })
 
 test_that("an algebraic equality met to 1e-6 keeps the between level identified and is detected as equated", {
   skip_if_not_installed("lavaan")
-  td <- tl_extract(tl_fixture("nl_a"))
+  fit <- tl_fixture("nl_a")
+  td <- tl_extract(fit)
+  key <- .twolevel_key_rows(lavaan::parTable(fit), "X", "M", "Y")
   V <- td@vcov
   i <- match(c("a_within", "a_between"), rownames(V))
   V[i[2], ] <- V[i[1], ] * (1 + 1.5e-6)   # what lavaan 0.7.4 returns
@@ -313,5 +321,7 @@ test_that("an algebraic equality met to 1e-6 keeps the between level identified 
   V <- (V + t(V)) / 2
   id <- .twolevel_identification(NULL, "X", "M", "Y", TRUE, V, icc = c(X = 0.4, M = 0.4, Y = 0.4))
   expect_true(id$identified, info = paste(id$reasons, collapse = "; "))
+  key$est[key$path == "a_between"] <- key$est[key$path == "a_within"] + 6e-7
+  expect_identical(.twolevel_numeric_equal(key, V), "a")
   expect_identical(td@cross_level_equal, "a")
 })

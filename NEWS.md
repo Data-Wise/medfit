@@ -88,10 +88,9 @@ Development version after 0.22.2.
   its covariance matrix agree to about `2e-6` of their size and medfit's positive-definiteness check, which dropped
   repeated rows at `1e-8`, called the joint block singular. The fit was returned as a within-only object
   (`medfit_between_unidentified`), `cross_level_equal` came back empty and `nie(level = "contrast")` raised
-  instead of returning the contrast (or `NA` when both `a` and `b` are equated). Repeated rows are now recognized at `1e-4`
-  of the largest entry, and the default `medfit.twolevel_equal_diff` is `1e-5` (was `1e-6`). A pair that is not
-  equated is unaffected (its differences in the tests are 0.3 and larger, 1e-3 at the smallest). Results under lavaan 0.7.3
-  are unchanged.
+  instead of returning the contrast (or `NA` when both `a` and `b` are equated). Repeated rows are now recognized when
+  they agree to `1e-4` of their own largest entry (rows of different scale are never merged). The numeric equality
+  tolerances are unchanged (the lavaan 0.7.4 difference, about `6e-7`, is inside the `1e-6` default).
 
 ## New features
 

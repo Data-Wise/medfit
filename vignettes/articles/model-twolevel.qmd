@@ -267,8 +267,8 @@ estimates one parameter for both. The object lists the equated paths in `cross_l
 equated path three ways: a shared free parameter or label, an `==` row between the two labels, and a numeric
 check of the fit itself. The numeric check records a path as equated when the estimated difference of its two
 level estimates and the variance of that difference are both effectively zero:
-$|\hat\theta_w - \hat\theta_b| \le 10^{-5} \max(1, |\hat\theta_w|, |\hat\theta_b|)$ and
-$\operatorname{Var}(\hat\theta_w - \hat\theta_b) \le 10^{-10} (V_{ww} + V_{bb})$. Those two defaults (the difference one is $10^{-5}$ because lavaan 0.7.4 meets an algebraic equality only to about $6 \times 10^{-7}$, where 0.7.3 met it to $10^{-8}$) are the
+$|\hat\theta_w - \hat\theta_b| \le 10^{-6} \max(1, |\hat\theta_w|, |\hat\theta_b|)$ and
+$\operatorname{Var}(\hat\theta_w - \hat\theta_b) \le 10^{-10} (V_{ww} + V_{bb})$. Those two defaults are the
 options `medfit.twolevel_equal_diff` and `medfit.twolevel_equal_var`. The check finds an algebraic equality that
 lavaan keeps as two parameters (for example `a^2 - a2^2 == 0`). A constant offset between the two levels (`a2 == a + 0.01`) is a constraint but not an equality, so it is not
 flagged unless it is smaller than the tolerance, where the paths are equal to that precision. It never uses the correlation of the two

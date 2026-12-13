@@ -157,5 +157,7 @@ test_that("under the 0.15.0 defaults the lavaan product-null LR above medfit's m
     # The statistic must be the reference one, not merely unflagged.
     expect_false("medfit_warning_engine_statistic_above_max" %in% classes)
     expect_equal(res$runs$lr, rep(res$reference$lr, 2L), tolerance = 1e-3)
+    expect_identical(res$runs$status, c("agree", "agree"))   # feasible, not merely unflagged
+    expect_true(all(res$runs$residual < 1e-6))
   }
 })

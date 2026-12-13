@@ -127,7 +127,9 @@ test_that("planted defect: the run tolerance still rejects a dropped constraint 
   out <- compare_lr(fit, paths = c("a", "b"), engine = "lavaan")
   truth <- out$reference$lr
   fs_expect_run(out, truth)
-  expect_gt(abs(truth * (1 + 1e-3) - truth) / truth, fs_run_tol)       # a 1e-3 relative error is far outside
+  slightly <- out
+  slightly$runs$lr[slightly$runs$start == "default"] <- truth * (1 + 1e-3)
+  expect_false(fs_run_ok(slightly, truth))                              # a 1e-3 relative error is far outside
   bad <- out
   bad$runs$lr[bad$runs$start == "default"] <- truth + 0.05              # a run stuck on another point
   expect_false(fs_run_ok(bad, truth))
