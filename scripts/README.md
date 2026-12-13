@@ -143,6 +143,32 @@ mock integration decisions. The report fixtures stay local during the ten-task p
 for local report tests. Lint already covers receipt routing. Use the Phase 5 instructions
 for live reads and report comparisons. Never use a synthetic fixture as a review.
 
+### Docs-only report comparison
+
+Record the manual decision first. Run this from a clean worktree root.
+
+```sh
+HEAD_SHA=$(git rev-parse HEAD)
+Rscript --vanilla scripts/check-agent-reports.R TASK docs-only yes "$HEAD_SHA"
+```
+
+Replace TASK with the directory name under `_agents_workspace`. It needs
+`docs.md` and `gates.md` there, each ending with `Source: <full HEAD SHA>`
+immediately followed by `Verdict: PASS`. Only gates carries a standalone
+`Mode: final` line above those lines. Use regular files and directories
+without symlinks.
+
+The check is advisory and offline. It does not prove tests ran or authorize a
+push.
+
+If it names a stale stage, rerun that stage and every later one at the current
+HEAD, then run the check again.
+
+Record SHA, kind, both decisions, discrepancies and resolution in the ignored
+task workspace. Archive sanitized pilot rows in the harness plan before cleanup.
+
+### Review receipts
+
 For each reviewed subject, keep two JSON objects in the ignored task workspace.
 Key receipts by scope and independently transcribed provider results by job ID.
 Each receipt contains `id`, `implementer` and the following fields shared with
