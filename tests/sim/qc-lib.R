@@ -5,6 +5,11 @@
 # tracked metrics. Alerts fire on a failing gate and on a changed fingerprint (R, BLAS, nloptr, lavaan, OpenMx); the
 # runner image is recorded and never alerts. Drift bands are not set: they need about 8 rows (Q-5; eight months at
 # the monthly cadence).
+# The `lavaan-drift` gate (tests/sim/lavaan-drift-gate.R) is the exception to "a failing gate is an alert": when it
+# fails because lavaan moved, the row carries the moved items (`lavaan_drift`, one string of "<item>: recorded <x> ->
+# now <y>" entries joined by " ; ") and qc_alerts() reports them as `drift`, one lavaan issue naming each item, not
+# the generic gate issue. A failure with no drift items (a crash, a stale or malformed results file) is still a
+# gate failure.
 
 qc_alert_keys <- c("r_version", "blas", "nloptr", "lavaan", "openmx")
 
@@ -28,8 +33,86 @@ qc_latest <- function(dir, prefix) {
 }
 qc_safely <- function(expr) tryCatch(expr, error = function(e) NA)
 
-# the metrics of one shard's results directory; a metric whose file is absent is NA, never an error
-qc_metrics <- function(dir) {
+qc_drift_gate <- "lavaan-drift"
+qc_drift_sep <- " ; "
+# control characters (CR, LF, tab, ...) become a space in every alert component and metric string, so a value read
+# from a results file or the environment can never start a new alert line (`gate: ...`) in alerts.txt
+qc_clean <- function(x) gsub("[[:cntrl:]]", " ", as.character(x))
+# the item ids the lavaan-drift results must hold exactly (QC_DRIFT_EXPECTED overrides the path, for the tests)
+qc_drift_expected_items <- function(path = Sys.getenv("QC_DRIFT_EXPECTED", file.path("tests", "sim",
+                                                                                     "lavaan-drift-expected.csv"))) {
+  utils::read.csv(path, stringsAsFactors = FALSE, na.strings = character())$item
+}
+# The recorded and observed text of one drifted item. The item name is never cut. A coefficient vector ("a=1|b=2", the
+# `se:` items) shows only the coefficients that moved beyond the limit or are missing on one side, and a key=value
+# list ("a=1,b=2", the `default_keys:` and `estimator_keys:` items) only the fields that changed, so the line names
+# what changed however long the string; any other text is cut at 120 characters.
+qc_drift_values <- function(expected, observed, limit) {
+  cut <- function(x, n = 120L) {
+    x <- qc_clean(gsub(qc_drift_sep, " ", as.character(x), fixed = TRUE))
+    if (!is.na(x) && nchar(x) > n) paste0(substr(x, 1L, n), "...") else x
+  }
+  parse <- function(x, sep, single = FALSE) {
+    if (is.na(x) || !(single || grepl(sep, x, fixed = TRUE))) return(NULL)
+    p <- strsplit(x, sep, fixed = TRUE)[[1L]]
+    at <- vapply(gregexpr("=[^=]*$", p), `[`, 1L, 1L)
+    if (anyNA(at) || any(at < 2L)) return(NULL)
+    stats::setNames(substring(p, at + 1L), substr(p, 1L, at - 1L))
+  }
+  # a "|" vector is numeric (relative gap against the limit); a "," list is text (any difference)
+  e <- parse(expected, "|")
+  o <- parse(observed, "|")
+  numeric_vec <- !is.null(e) && !is.null(o)
+  sep <- "|"
+  if (!numeric_vec) {
+    sep <- ","
+    e <- parse(expected, ",", single = TRUE)
+    o <- parse(observed, ",", single = TRUE)
+  }
+  if (is.null(e) || is.null(o) || anyDuplicated(names(e)) || anyDuplicated(names(o))) {
+    return(c(cut(expected), cut(observed)))
+  }
+  both <- intersect(names(e), names(o))
+  if (numeric_vec) {
+    ev <- suppressWarnings(as.numeric(e[both]))
+    gap <- abs(suppressWarnings(as.numeric(o[both])) - ev) / pmax(abs(ev), 1e-12)
+    changed <- is.na(gap) | gap > limit
+  } else {
+    changed <- e[both] != o[both]
+  }
+  moved <- c(both[changed], setdiff(names(e), names(o)), setdiff(names(o), names(e)))
+  if (!length(moved)) moved <- names(e)
+  show <- function(v) {
+    txt <- ifelse(moved %in% names(v), paste0(moved, "=", v[moved]), paste0(moved, "=<absent>"))
+    cut(paste(txt, collapse = sep), 200L)
+  }
+  c(show(e), show(o))
+}
+# the results file of the gate (columns check, value, limit, pass, expected, observed): the items above their limit,
+# and whether the file is complete: exactly the recorded items, each once, so a short, padded or duplicated file is
+# never trusted as the whole story
+qc_drift_read <- function(dir, expected_items = NULL) {
+  x <- utils::read.csv(qc_latest(dir, "lavaan-drift-gate"), stringsAsFactors = FALSE, colClasses = "character",
+                       na.strings = character())
+  stopifnot(all(c("check", "value", "limit", "pass", "expected", "observed") %in% names(x)))
+  value <- suppressWarnings(as.numeric(x$value))
+  limit <- suppressWarnings(as.numeric(x$limit))
+  moved <- !(is.finite(value) & is.finite(limit) & value >= 0 & value <= limit) | !(x$pass %in% c("TRUE", "true"))
+  shown <- lapply(which(moved), function(i) qc_drift_values(x$expected[i], x$observed[i], limit[i]))
+  complete <- is.character(expected_items) && length(expected_items) > 0L && !anyDuplicated(x$check) &&
+    nrow(x) == length(expected_items) && setequal(x$check, expected_items) && all(nzchar(x$check[moved]))
+  list(n = nrow(x), complete = isTRUE(complete),
+       lines = vapply(seq_along(shown), function(j) {
+         sprintf("%s: recorded %s -> now %s", qc_clean(gsub(qc_drift_sep, " ", x$check[which(moved)[j]], fixed = TRUE)),
+                 shown[[j]][1L], shown[[j]][2L])
+       }, ""))
+}
+
+# the metrics of one shard's results directory; a metric whose file is absent is NA, never an error. The drift
+# results are read only when `gates` (the gates this shard's summary lists) includes lavaan-drift: a shard that did not
+# run the gate gives NA and never reads the committed baseline file.
+qc_metrics <- function(dir, gates = character(),
+                       expected_items = qc_safely(suppressWarnings(qc_drift_expected_items()))) {
   rho <- qc_safely({
     x <- utils::read.csv(qc_latest(dir, "sem-restoration-gate"), stringsAsFactors = FALSE)
     as.numeric(x$value[startsWith(x$check, "separation:") & x$kind == "observed"][1L])
@@ -43,14 +126,20 @@ qc_metrics <- function(dir) {
     x <- utils::read.csv(qc_latest(dir, "sem-oracle-sweep"), stringsAsFactors = FALSE)
     paste(names(table(x$outcome)), as.integer(table(x$outcome)), sep = "=", collapse = ";")
   })
-  list(restoration_max_rho = rho, reliability_match = rel, oracle_sweep_outcomes = sweep)
+  if (!is.character(expected_items)) expected_items <- NULL
+  drift <- if (qc_drift_gate %in% gates) qc_safely(qc_drift_read(dir, expected_items)) else NA
+  list(restoration_max_rho = rho, reliability_match = rel, oracle_sweep_outcomes = sweep,
+       lavaan_drift = if (is.list(drift)) paste(drift$lines, collapse = qc_drift_sep) else NA_character_,
+       lavaan_drift_checks = if (is.list(drift)) drift$n else NA_integer_,
+       lavaan_drift_complete = if (is.list(drift)) drift$complete else NA)
 }
 
 # one shard's history row: identity, fingerprint, gate status columns (gate_<name>), metrics
 qc_row <- function(summary_lines, dir, sha, ref, date = format(Sys.Date())) {
   st <- qc_gate_status(summary_lines)
   g <- as.list(stats::setNames(unname(st), paste0("gate_", names(st))))
-  as.data.frame(c(list(date = date, sha = sha, ref = ref), qc_env_fingerprint(), g, qc_metrics(dir)),
+  as.data.frame(c(list(date = date, sha = sha, ref = ref), qc_env_fingerprint(), g,
+                  qc_metrics(dir, gates = names(st))),
                 stringsAsFactors = FALSE, check.names = FALSE)
 }
 
@@ -65,6 +154,12 @@ qc_merge <- function(rows) {
       NA
     } else if (startsWith(cn, "gate_") && any(v %in% "FAIL")) {
       "FAIL"
+    } else if (cn == "lavaan_drift" && any(!is.na(v) & nzchar(v))) {
+      # a shard without the gate's results (or an empty cell read back from a CSV) must not hide the moved items, and
+      # two shards that disagree keep both
+      paste(unique(v[!is.na(v) & nzchar(v)]), collapse = qc_drift_sep)
+    } else if (cn == "lavaan_drift_complete" && any(as.character(v) %in% c("FALSE", "false"))) {
+      FALSE
     } else {
       v[!is.na(v)][1L]
     }
@@ -83,10 +178,20 @@ qc_append <- function(history, row) {
   rbind(fill(history), fill(row))
 }
 
-# alerts for a new row against the previous one: failing gates, and fingerprint keys whose value changed
+# alerts for a new row against the previous one: failing gates, fingerprint keys whose value changed, and the items
+# the lavaan-drift gate found moved (`drift`; the gate is then not also a generic gate failure)
 qc_alerts <- function(new, prev = NULL, planted = FALSE) {
   st <- unlist(new[grep("^gate_", names(new))])
   failing <- sub("^gate_", "", names(st)[st %in% "FAIL"])
+  drift <- character()
+  if ("lavaan_drift" %in% names(new)) {
+    d <- as.character(new$lavaan_drift)[1L]
+    if (!is.na(d) && nzchar(d)) drift <- strsplit(d, qc_drift_sep, fixed = TRUE)[[1L]]
+  }
+  # the gate is not also a generic failure only when drift items exist AND its results file was complete; a short,
+  # padded or duplicated file (or a row without the flag) keeps `gate: lavaan-drift` next to the drift lines
+  complete <- "lavaan_drift_complete" %in% names(new) && isTRUE(as.logical(as.character(new$lavaan_drift_complete)[1L]))
+  if (length(drift) && complete) failing <- setdiff(failing, qc_drift_gate)
   if (planted) failing <- c(failing, "planted-test")
   changed <- character()
   if (!is.null(prev) && nrow(prev)) {
@@ -97,7 +202,7 @@ qc_alerts <- function(new, prev = NULL, planted = FALSE) {
       if (!identical(a, b) && !(is.na(a) && is.na(b))) changed <- c(changed, sprintf("%s: %s -> %s", k, b, a))
     }
   }
-  list(gate_failures = failing, env_changes = changed)
+  list(gate_failures = qc_clean(failing), env_changes = qc_clean(changed), drift = qc_clean(drift))
 }
 
 # ---- the QC article (vignettes/articles/quality-control.qmd) renders these at site build, so it cannot drift ----

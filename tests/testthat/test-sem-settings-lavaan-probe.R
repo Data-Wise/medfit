@@ -11,204 +11,8 @@ skip_if_not_installed("lavaan")
 # exogenous variables lavaan actually fixes (parameter-table `exo`), meanstructure, missing. Planted defect: flipping
 # one registry default must make the probe report a mismatch.
 
-lp_keys <- function(fit) {
-  o <- lavaan::lavInspect(fit, "options")
-  scaled <- setdiff(o$test, c("standard", "browne.residual.nt.model", "browne.residual.nt"))
-  orig <- fit@Options$estimator.orig
-  pt <- lavaan::parTable(fit)
-  list(
-    estimator = if (is.null(orig) || identical(orig, "default")) "ML" else orig,
-    test = if (length(scaled)) scaled[1L] else "standard", se = o$se, information = o$information[1L],
-    fixed_x = sort(unique(pt$lhs[pt$exo == 1L]), method = "radix"), meanstructure = o$meanstructure,
-    missing = o$missing
-  )
-}
-
-lp_data <- function() ss_data()
-lp_na_data <- function() {
-  d <- ss_data()
-  d$M[c(5, 40, 90)] <- NA
-  d$Y[c(12, 60)] <- NA
-  d
-}
-lp_m <- "M ~ X + C\nY ~ M + X + C"
-
-# products, a latent outcome, sampling weights and a factor predictor (lavaan fits all four; the factor is given to
-# lavaan as its dummy columns)
-lp_prod_data <- function() {
-  withr::local_seed(8)
-  n <- 300L
-  x <- stats::rnorm(n)
-  z <- stats::rnorm(n)
-  l <- 0.5 * x + 0.3 * z + 0.3 * x * z + stats::rnorm(n)
-  d <- data.frame(y1 = l + stats::rnorm(n), y2 = 0.8 * l + stats::rnorm(n), y3 = 0.7 * l + stats::rnorm(n),
-                  y4 = 0.6 * l + stats::rnorm(n), X = x, Z = z, M = 0.4 * x + stats::rnorm(n))
-  d$Y <- 0.3 * d$M + 0.2 * x + 0.2 * z + 0.25 * x * z + stats::rnorm(n)
-  d$w0 <- stats::runif(n, 0.5, 2)
-  d
-}
-lp_factor_data <- function() {
-  withr::local_seed(12)
-  n <- 300L
-  d <- data.frame(X = stats::rnorm(n), C = stats::rnorm(n))
-  d$M <- 0.45 * d$X + stats::rnorm(n)
-  d$Y <- 0.35 * d$M + 0.2 * d$C + stats::rnorm(n)
-  d$g <- factor(sample(c("a", "b", "c"), n, TRUE))
-  d
-}
-lp_factor_lav_data <- function() {
-  d <- lp_factor_data()
-  mm <- stats::model.matrix(~g, d)
-  d$g_b <- mm[, "gb"]
-  d$g_c <- mm[, "gc"]
-  d
-}
-lp_lat <- "F =~ y1 + y2 + y3 + y4\nF ~ X + Z + X:Z"
-
-# case: name, model, data, medfit args, lavaan args for "the same configuration", lavaan args for "the defaults"
-lp_cases <- function() {
-  d <- lp_data()
-  wd <- lp_data()
-  wd$w0 <- stats::runif(nrow(wd), 0.5, 2)
-  tl <- ss_data_twolevel()
-  list(
-    list(name = "default ML", model = lp_m, data = d, medfit = list(), lav_same = list(information = "observed",
-                                                                                       meanstructure = TRUE)),
-    list(name = "MLR", model = lp_m, data = d, medfit = list(estimator = "MLR"),
-         lav_same = list(estimator = "MLR", meanstructure = TRUE)),
-    list(name = "MLM", model = lp_m, data = d, medfit = list(estimator = "MLM"),
-         lav_same = list(estimator = "MLM", meanstructure = TRUE)),
-    list(name = "MLMV", model = lp_m, data = d, medfit = list(estimator = "MLMV"),
-         lav_same = list(estimator = "MLMV", meanstructure = TRUE)),
-    list(name = "MLMVS", model = lp_m, data = d, medfit = list(estimator = "MLMVS"),
-         lav_same = list(estimator = "MLMVS", meanstructure = TRUE)),
-    list(name = "MLF", model = lp_m, data = d, medfit = list(estimator = "MLF"),
-         lav_same = list(estimator = "MLF", meanstructure = TRUE)),
-    list(name = "lavaan-like ML", model = lp_m, data = d,
-         medfit = list(information = "expected", meanstructure = FALSE, fixed_x = TRUE),
-         lav_same = list(information = "expected", meanstructure = FALSE, fixed.x = TRUE)),
-    list(name = "fixed_x FALSE, no means", model = lp_m, data = d,
-         medfit = list(fixed_x = FALSE, meanstructure = FALSE, information = "expected"),
-         lav_same = list(fixed.x = FALSE, meanstructure = FALSE, information = "expected")),
-    list(name = "meanstructure TRUE, fixed_x FALSE", model = lp_m, data = d,
-         medfit = list(fixed_x = FALSE, meanstructure = TRUE, information = "expected"),
-         lav_same = list(fixed.x = FALSE, meanstructure = TRUE, information = "expected")),
-    list(name = "sandwich SEs under ML", model = lp_m, data = d, medfit = list(se_type = "sandwich"),
-         lav_same = list(se = "robust.huber.white", information = "observed", meanstructure = TRUE)),
-    list(name = "intercept statement", model = paste0(lp_m, "\nM ~ 1"), data = d,
-         medfit = list(fixed_x = TRUE, information = "expected"),
-         lav_same = list(fixed.x = TRUE, information = "expected")),
-    list(name = "variance statement frees an exogenous variable", model = paste0(lp_m, "\nX ~~ X"), data = d,
-         medfit = list(information = "expected", meanstructure = FALSE),
-         lav_same = list(information = "expected", meanstructure = FALSE)),
-    list(name = "covariance statement frees both", model = paste0(lp_m, "\nX ~~ C"), data = d,
-         medfit = list(information = "expected", meanstructure = FALSE),
-         lav_same = list(information = "expected", meanstructure = FALSE)),
-    list(name = "FIML", model = "M ~ X\nY ~ M + X", data = lp_na_data(),
-         medfit = list(missing = "fiml", fixed_x = FALSE),
-         lav_same = list(missing = "fiml", fixed.x = FALSE)),
-    list(name = "product of exogenous variables, ML", model = "Y ~ M + X + Z + X:Z\nM ~ X", data = lp_prod_data(),
-         medfit = list(information = "observed"), lav_same = list(information = "observed", meanstructure = TRUE)),
-    list(name = "product of exogenous variables, MLR", model = "Y ~ M + X + Z + X:Z\nM ~ X", data = lp_prod_data(),
-         medfit = list(estimator = "MLR"), lav_same = list(estimator = "MLR", meanstructure = TRUE)),
-    list(name = "latent outcome with a product, ML", model = lp_lat, data = lp_prod_data(),
-         medfit = list(information = "observed"), lav_same = list(information = "observed", meanstructure = TRUE)),
-    list(name = "product of an endogenous variable, sandwich", model = "M ~ X\nY ~ M + X + M:X", data = lp_prod_data(),
-         # lavaan does not fix a product column with an endogenous factor (its exo set is X only), while the engine
-         # holds it fixed with X, so the "used" fixed sets cannot be configured alike: the probe leaves that column out
-         # of the "used" comparison; the "default" column (X only) is compared as it is, and the logLik claim has
-         # its own oracle below
-         drop_x = "M:X", medfit = list(se_type = "sandwich"),
-         lav_same = list(se = "robust.huber.white", information = "observed", meanstructure = TRUE)),
-    list(name = "sampling weights, sandwich", model = lp_m, data = wd,
-         medfit = list(se_type = "sandwich", weights = wd$w0),
-         lav_same = list(sampling.weights = "w0", meanstructure = TRUE)),
-    list(name = "factor predictor", model = "M ~ g + C\nY ~ M + g + C", data = lp_factor_data(),
-         lav_model = "M ~ g_b + g_c + C\nY ~ M + g_b + g_c + C", lav_data = lp_factor_lav_data(),
-         medfit = list(information = "expected", meanstructure = FALSE),
-         lav_same = list(information = "expected", meanstructure = FALSE)),
-    list(name = "two-level", model = ss_model_twolevel, data = tl, medfit = list(cluster = "cluster"),
-         lav_same = list(cluster = "cluster", fixed.x = FALSE, information = "observed"))
-  )
-}
-
-# B5 (2026-12-11): typical default fits (`fit_sem()` with default arguments) on the bundled demo data; probed against
-# lavaan's own defaults only, because medfit's defaults are the question. `fit_mediation(engine = "sem")` returns a
-# MediationData and passes these same defaults to `fit_sem()`, so it is not a separate case.
-lp_default_cases <- function() {
-  d <- mediation_demo
-  mk <- function(name, model) list(name = name, model = model, data = d, medfit = list(), default_only = TRUE)
-  list(
-    mk("demo simple mediation", "mediator1 ~ treatment\noutcome ~ mediator1 + treatment"),
-    mk("demo labeled paths", "mediator1 ~ a*treatment\noutcome ~ b*mediator1 + treatment\nab := a*b"),
-    mk("demo with covariates", paste0("mediator1 ~ treatment + covariate1 + covariate2\n",
-                                      "outcome ~ mediator1 + treatment + covariate1 + covariate2")),
-    mk("demo serial", paste0("mediator1 ~ treatment\nmediator2 ~ mediator1 + treatment\n",
-                             "outcome ~ mediator2 + mediator1 + treatment")),
-    mk("demo parallel", paste0("mediator1 ~ treatment\nmediator2 ~ treatment\n",
-                               "outcome ~ mediator1 + mediator2 + treatment\nmediator1 ~~ mediator2")),
-    mk("demo parallel with covariate", paste0("mediator1 ~ treatment + covariate1\n",
-                                              "mediator2 ~ treatment + covariate1\n",
-                                              "outcome ~ mediator1 + mediator2 + treatment + covariate1\n",
-                                              "mediator1 ~~ mediator2")),
-    mk("demo serial, three mediators", paste0("mediator1 ~ treatment\nmediator2 ~ mediator1 + treatment\n",
-                                              "mediator3 ~ mediator2 + treatment\n",
-                                              "outcome ~ mediator3 + mediator1 + treatment")),
-    mk("demo over-identified", "mediator1 ~ treatment + covariate1\noutcome ~ mediator1 + covariate2"),
-    mk("demo with an interaction outcome", paste0("mediator1 ~ treatment + covariate1\n",
-                                                  "outcome_int ~ mediator1 + treatment + covariate1")),
-    mk("demo serial with a covariate", paste0("mediator1 ~ treatment + covariate1\n",
-                                              "mediator2 ~ mediator1 + treatment + covariate1\n",
-                                              "outcome ~ mediator2 + treatment + covariate1")),
-    mk("demo parallel, over-identified", paste0("mediator1 ~ treatment\nmediator2 ~ treatment\n",
-                                                "outcome ~ mediator1 + mediator2\nmediator1 ~~ mediator2"))
-  )
-}
-
-lp_lavaan <- function(model, data, args) {
-  suppressWarnings(suppressMessages(do.call(lavaan::sem, c(list(model, data), args))))
-}
-
-# One data frame of comparisons for a case; `ok` is FALSE where the registry and lavaan disagree.
-lp_probe <- function(case) {
-  fit <- suppressWarnings(suppressMessages(do.call(fit_sem, c(list(case$model, case$data), case$medfit))))
-  f <- medfit:::.sem_settings_features(fit)
-  u <- medfit:::.sem_settings_used(f)
-  d <- medfit:::.sem_lavaan_defaults(f)
-  def_args <- if (!is.null(case$medfit$cluster)) list(cluster = case$medfit$cluster) else list()
-  lav_model <- if (is.null(case$lav_model)) case$model else case$lav_model
-  lav_data <- if (is.null(case$lav_data)) case$data else case$lav_data
-  lav_def <- lp_keys(lp_lavaan(lav_model, lav_data, def_args))
-  default_only <- isTRUE(case$default_only)
-  lav_same <- if (!default_only) lp_keys(lp_lavaan(lav_model, lav_data, case$lav_same))
-  set <- function(v) paste(sort(setdiff(v, case$drop_x), method = "radix"), collapse = ",")
-  set_all <- function(v) paste(sort(v, method = "radix"), collapse = ",")
-  row <- function(kind, field, registry, lavaan) {
-    data.frame(case = case$name, kind = kind, field = field, registry = as.character(registry),
-               lavaan = as.character(lavaan), ok = identical(as.character(registry), as.character(lavaan)),
-               stringsAsFactors = FALSE)
-  }
-  out <- rbind(
-    row("default", "estimator", d$estimator, lav_def$estimator),
-    row("default", "test", d$test, lav_def$test), row("default", "se", d$se, lav_def$se),
-    row("default", "information", d$information, lav_def$information),
-    row("default", "fixed_x", set_all(d$fixed_x), set_all(lav_def$fixed_x)),
-    row("default", "meanstructure", d$meanstructure, lav_def$meanstructure),
-    row("default", "missing", d$missing, lav_def$missing)
-  )
-  if (default_only) return(out)
-  rbind(
-    out,
-    row("used", "estimator", u$estimator, lav_same$estimator),
-    if (!identical(u$test, "n/a")) row("used", "test", u$test, lav_same$test),
-    row("used", "se", u$se, lav_same$se), row("used", "information", u$information, lav_same$information),
-    row("used", "fixed_x", set(u$fixed_x), set(lav_same$fixed_x)),
-    row("used", "meanstructure", u$meanstructure, lav_same$meanstructure),
-    row("used", "missing", u$missing, switch(lav_same$missing, ml = "ml", lav_same$missing))
-  )
-}
-
-lp_all <- function() do.call(rbind, lapply(c(lp_cases(), lp_default_cases()), lp_probe))
+# lp_keys(), the case lists, lp_lavaan(), lp_probe(), lp_all(), lp_estimator_table() and lp_information_flip() live in
+# helper-lavaan-drift.R, where the monthly lavaan-drift gate (tests/sim/lavaan-drift-gate.R) runs them too.
 
 test_that("the registry's lavaan column and used keys equal lavaan's resolved options", {
   res <- lp_all()
@@ -217,19 +21,6 @@ test_that("the registry's lavaan column and used keys equal lavaan's resolved op
   expect_gt(nrow(res), 15L * 10L) # the probe really compared something
   expect_setequal(unique(res$case), vapply(c(lp_cases(), lp_default_cases()), `[[`, "", "name"))
 })
-
-# The estimator table against lavaan fitted with each estimator; one row per estimator and field.
-lp_estimator_table <- function() {
-  d <- lp_data()
-  reg_all <- medfit:::.sem_lavaan_estimator_options()
-  do.call(rbind, lapply(names(reg_all), function(e) {
-    k <- lp_keys(lp_lavaan(lp_m, d, list(estimator = e)))
-    reg <- reg_all[[e]]
-    data.frame(estimator = e, field = c("estimator", "test", "se", "information"),
-               registry = c(e, unname(reg[c("test", "se", "information")])),
-               lavaan = c(k$estimator, k$test, k$se, k$information), stringsAsFactors = FALSE)
-  }))
-}
 
 test_that("the estimator table equals what lavaan resolves for each estimator", {
   res <- lp_estimator_table()
@@ -318,20 +109,11 @@ test_that("every typical default fit differs from lavaan's defaults in informati
 # information goes from observed to expected; where the engine refuses expected information the row is "not measured".
 test_that("information on product models: the registry's verdict equals lavaan's flip, or the row is not measured", {
   d <- lp_prod_data()
-  models <- c(exo = "Y ~ M + X + Z + X:Z\nM ~ X", latent = lp_lat)
-  for (nm in names(models)) {
-    for (est in c("ML", "MLR")) {
-      se <- function(info) {
-        f <- lp_lavaan(models[[nm]], d, list(estimator = est, information = info))
-        lavaan::parameterEstimates(f)$se
-      }
-      moved <- max(abs(se("observed") - se("expected")), na.rm = TRUE) > 1e-6
-      fit <- suppressWarnings(suppressMessages(fit_sem(models[[nm]], d, estimator = est)))
-      tab <- medfit:::.sem_settings_table(fit)
-      row <- tab[tab$setting == "information", ]
-      expect_true(row$measured, info = paste(nm, est))
-      expect_identical(row$can_change, moved, info = paste(nm, est))
-    }
+  flip <- lp_information_flip()
+  for (i in seq_len(nrow(flip))) {
+    info <- paste(flip$model[i], flip$estimator[i])
+    expect_true(flip$registry_measured[i], info = info)
+    expect_identical(flip$registry_can_change[i], flip$lavaan_moved[i], info = info)
   }
   endo <- suppressWarnings(suppressMessages(fit_sem("M ~ X\nY ~ M + X + M:X", d, se_type = "sandwich")))
   row <- medfit:::.sem_settings_table(endo)

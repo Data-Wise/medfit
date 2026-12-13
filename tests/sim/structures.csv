@@ -30,3 +30,4 @@ MLM estimator (Satorra-Bentler scaled chi-square),syntax,mlfamily,model-sem
 MLMV estimator (scaled-and-shifted chi-square),syntax,mlfamily,model-sem
 MLMVS estimator (mean-and-variance adjusted chi-square),syntax,mlfamily,model-sem
 Partial fixed_x scaled statistic (nuisance covariances),syntax,mlr-partial,model-sem
+lavaan drift watch (monthly),infrastructure,lavaan-drift,model-sem
