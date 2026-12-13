@@ -36,7 +36,7 @@ fs_run_ok <- function(out, truth) {
   run <- out$runs[out$runs$start == "default", ]
   isTRUE(run$residual < 1e-6) && isTRUE(all.equal(run$lr, truth, tolerance = fs_run_tol))
 }
-fs_expect_run <- function(out, truth) expect_true(fs_run_ok(out, truth))
+fs_expect_run <- function(out, truth) testthat::expect_true(fs_run_ok(out, truth))
 
 fs_cells <- list(
   "fixed_x = TRUE" = list(model = fs_base, fixed_x = TRUE, ms = NULL),
