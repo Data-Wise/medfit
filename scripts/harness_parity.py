@@ -53,7 +53,20 @@ def check(texts, pins):
         shared = common
 
 
+def check_agents():
+    for role in ("implementer", "oracle-qa", "gates", "docs"):
+        name = "medfit-" + role
+        path = ROOT / ".claude" / "agents" / (name + ".md")
+        header = path.read_text().split("---\n", 2)
+        if len(header) != 3 or header[0]:
+            raise ValueError(f"invalid frontmatter: {name}")
+        for key, value in (("name", name), ("model", "sonnet"), ("effort", "high")):
+            if re.findall(rf"^{key}: *(.*)$", header[1], re.MULTILINE) != [value]:
+                raise ValueError(f"{name}: expected {key} {value}")
+
+
 if __name__ == "__main__":
+    check_agents()
     texts = {
         d: (ROOT / d / "skills/medfit-orchestrator/SKILL.md").read_text()
         for d in (".agents", ".claude")

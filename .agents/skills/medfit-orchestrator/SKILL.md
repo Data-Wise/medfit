@@ -77,6 +77,10 @@ to the user. Skip this phase only when no docs changed.
 
 ## Review routing
 Use Sonnet High for code and tests. Use Opus for math, statistics, architecture and planning.
+Claude Code project agents run operational stages on Sonnet High. Do not override their model.
+For a fallback launch, explicitly select Sonnet High and pass the full role contract. The top-level
+orchestrator obtains separate Opus reviews for decisions before delegating implementation. A stage
+that discovers an unresolved decision returns it to the orchestrator, which resumes after review.
 For mixed work collect separate reviews. Give the reviewer the diff and evidence independently.
 Require Opus and evidence of math-proof:solo or math-proof:siege invocation for proofs.
 Hold affected actions on unavailable reviewers or unresolved findings. Never substitute a model.

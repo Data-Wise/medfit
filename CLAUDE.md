@@ -669,6 +669,9 @@ Agents are in `.claude/agents/` (`medfit-implementer`, `medfit-oracle-qa`, `medf
 `.claude/skills/` (`medfit-orchestrator`, `medfit-oracle-check`, `medfit-risk-tier`). Task state lives in the plan
 file; GitHub Issues are only linked from PRs. Agents' reports go to `_agents_workspace/` (git- and Rbuild-ignored).
 Each report ends with `Source: <git sha>` before its `Verdict:` line; the orchestrator refuses a stale one.
+Claude Code runs the four operational roles on Sonnet High. The orchestrator routes decisions about
+math, statistics, architecture and planning separately to Opus. Keep the role frontmatter and
+`scripts/harness_parity.py` synchronized. Verify effective model and effort in the provider record.
 The Claude Code orchestrator pushes the feature branch it created and opens the PR to `dev` after every required report
 passes and a leak scan of the diff and PR body is clean (the 2026-11-22 standing authorization). Both runtimes require
 independent review, green checks and a merge guarded by `--match-head-commit` on the reviewed SHA.

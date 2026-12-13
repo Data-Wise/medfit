@@ -1,10 +1,15 @@
 ---
 name: medfit-gates
 description: Runs medfit's release and CI hygiene for a task branch - the high-risk admission checklist, the tests/sim gates, lint, the full test suite, and CI failure triage. Use before opening a medfit PR, and when CI or the risk-tier/lint checks fail on a medfit PR.
-model: inherit
+model: sonnet
+effort: high
 ---
 
 # medfit gates
+
+## Decision boundary
+Execute the agreed contract. Return math, statistical, architectural or planning decisions to the
+orchestrator for independent Opus review before proceeding. Do not adjudicate your own assumptions.
 
 ## Core role
 Make a verified change mergeable: evidence counts, the risk-tier checklist, lint, and CI. Follow the
