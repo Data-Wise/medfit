@@ -87,9 +87,10 @@ or removed lines under the current filter. With `--no-renames`, Git reported
 one deletion and one addition. These reproduce gaps in the prescribed checks.
 There is no evidence here of an actual incorrect merge.
 
-## Four proposed changes, in order
+## H1–H4. Core harness changes
 
-Each row is a separate reviewable PR. Roles indicate proposed responsibility.
+Review each phase separately. Split H1 and H4 as described below.
+Roles indicate proposed responsibility.
 The maintainer has not assigned work or authorized implementation.
 
 - **H1 · Orchestrator maintainer** — Align Phase 5 in both copies and CLAUDE.md
@@ -106,6 +107,11 @@ The maintainer has not assigned work or authorized implementation.
   Exercise both launch paths and detect a planted shared-policy mismatch in CI.
 
 ### H1. Live integration procedure
+
+First seek approval for a small interim PR. Require explicit per-merge
+approval in Codex Phase 5 step 3 and guard both runtimes with
+`--match-head-commit`. Do not wait for the rest of H1 to resolve this
+instruction conflict. Pending that change, explicit Codex approval applies.
 
 The orchestrator owns network reads. For Codex, retain per-push app approval
 and explicit authorization for the specific integration. Honor narrower
@@ -127,9 +133,15 @@ data, missing authorization, pending or failing checks, unresolved findings or
 a changed base or head. Recheck immediately before integration. A moved base
 requires a fresh diff and checks. A head guard alone cannot freeze the base.
 
-After authorized integration, compare the actual parent, merged tree and
-checks with the reviewed base and intended result. Report MERGE-DRIFT on
-a mismatch and halt downstream work. No automatic rollback.
+On December 13 the effective GitHub rules for dev showed deletion protection
+only. No strict up-to-date check protects the interval after the final read.
+Consider strict required checks separately with the maintainer. Until then,
+after authorized integration compare the actual parent and merged tree to
+the reviewed base and expected tree. Verify required target checks on the
+merged commit. On dev, which lists none, use the local final gates in a
+clean checkout of the merged commit. Report MERGE-DRIFT for a mismatch or
+failed checks. Block downstream work on drift or missing evidence. Never
+roll back automatically.
 
 The proposed command for an authorized feature-to-dev squash follows.
 
@@ -170,13 +182,15 @@ QA source and HEAD. Include `R/`, `src/`, `data/`, `tests/`, `scripts/`,
 `NAMESPACE`, `.Rprofile`, `.Renviron`, `renv.lock`, `configure*` and Makevars
 files. Include `inst/`, `.Rbuildignore` and `vignettes/`. Path, mode and binary
 changes invalidate QA. Only inspect content for modified text files in `R/`.
-Allow only untagged
-roxygen prose edits in existing R files when generated code,
-registration, load order and execution inputs are unchanged. Any tag or inline
-R expression invalidates QA. Treat directives
-such as `@include`, `@export`, `@importFrom` and `@useDynLib` as executable
-inputs. Rerun QA on uncertainty. Documentation and final gates still expire on
-every new commit.
+Compare complete roxygen blocks before and after the edit. Only plain
+description prose outside tagged sections can preserve QA. Invalidate on
+inline R, any changed directive or its continuation, including `@examples`,
+`@examplesIf`, `@eval`, `@evalRd`, `@rawNamespace`, `@includeRmd`, `@include`,
+`@export`, `@importFrom` and `@useDynLib`. Test edits within a multiline
+example and a wrapped import. Require unchanged generated code, registration,
+load order and execution inputs. Treat `man/` changes as invalidating QA
+because Rd examples can execute. Rerun QA on ambiguity. Documentation and
+final gates still expire on every new commit.
 
 ### H4. Shared policy and rollout
 
@@ -184,6 +198,18 @@ Check common rules in CI against the explicit differences in CLAUDE.md. Keep
 launch, placement and push policy runtime-specific. Update affected role
 contracts, both skills, registries and the policy record in the same PR
 whenever a contract changes.
+
+Split H4 into two PRs. H4a adds placement and role parity. Delimit each
+permitted difference with named start and end markers for launch guidance,
+Phase 1 location, Launch/Spawn wording, Phase 5 authority and steps 2 and 3,
+and runtime examples. Check description metadata separately. Pin each
+exception to the approved runtime text. Reject missing, duplicate, nested
+or unknown markers and any other drift in the existing lint job.
+
+H4b validates review receipts against the model table. Include the reviewed
+SHA or plan digest, task class, requested and effective model, effort,
+review outcome and skill invocation evidence where applicable. Compare
+receipts with provider results. A declaration alone cannot prove routing.
 
 Each PR owns its fixtures. No fixture may push or merge.
 
@@ -210,7 +236,167 @@ the maintainer accepts the evidence. Revert dependent changes in reverse order
 with both runtime contracts together. Preserve H1 safeguards even if the
 validator is disabled.
 
-## Opus planning review
+## H5 and H6. Eliminate repeated verification
+
+These two follow-ups are proposals. Keep the current checks until approved.
+H5 can follow H1 independently. H6 needs H2 and H3. Neither changes review
+authority, statistical acceptance criteria or release holds.
+
+### Baseline and scope
+
+In the 100 GitHub runs sampled December 8–13, 2026, grouping by workflow and
+head SHA found ten later risk-tier runs across nine heads. Together these
+spanned 461 seconds from creation to update, including queue time. This is
+an upper bound on elapsed work to examine, not measured savings or billed
+time. PR #635 at `54c32804` returned low risk twice in
+[run 49067109896](https://github.com/Data-Wise/medfit/actions/runs/49067109896)
+and [run 49070195607](https://github.com/Data-Wise/medfit/actions/runs/49070195607).
+Same SHA alone cannot show that PR text and base were unchanged.
+
+Locally, the full source suite includes the 60 listed local-only files when
+CI is unset. The local-only runner also owns 11 simulation gates. Counts
+come from the two manifests at `94f7a0ec`. Read the manifests at run time.
+The PR #635 full runs used different dependency versions, so neither could
+replace the other. Later focused reruns addressed changed tests or a blocked
+uv cache. A successful targeted rerun cannot turn a failed suite green.
+
+### H5. Keep the GitHub verdict, avoid repeated setup
+
+The CI maintainer would own two separate steps.
+
+1. **Correct the baseline first.** The current name-only diff can lose the
+   old name of a renamed risk file. Disable rename detection and collect
+   NUL-delimited paths for both sides with `git diff --no-renames --name-only -z`.
+   Confirm the event base matches the fetched base and merge parent and
+   the second parent matches the event head. Use that base and merge commit
+   for one three-dot diff. Stop on stale refs or incomplete input. Preserve
+   path bytes through classification and reject unsupported encodings.
+   Restrict the R exemption to verified same-repository dev to main PRs.
+   A fork named dev must pass the normal checklist. Require separate
+   approval for this policy correction. Test renames into, out of and
+   between listed paths and both release cases against expected verdicts.
+2. **Defer the shortcut** until those fixes land and risk-tier becomes a
+   required check by separate decision. It was absent from both branches’
+   required contexts on December 13. Keep the trigger and job name. After
+   checkout, use the same paths and literal risk list as the corrected R
+   check. Only a proven empty intersection may skip setup-r and Rscript.
+   Run R on any hit, uncertainty or change to the workflow, classifier,
+   risk list, library or entry point. Fail on missing or malformed rules.
+   Keep manual reruns. Compare to the corrected baseline and document
+   expected differences from the original job only for the fixes above.
+
+Every edit reevaluates the current diff. High-risk body edits must rerun
+the checklist even at the same SHA. Keep the PR body as data. Do not cancel
+an earlier run on the basis of SHA alone. Confirm branch protection and
+required contexts before rollout. Preserve main PR and push checks,
+platforms, coverage, local versus hosted checks, monthly QC, lint,
+pkgdown verification and deployment. No other same-head duplication was
+established in the sample. Consider narrower metadata checks separately
+only if a later audit establishes equivalent coverage.
+
+Test the classifier against `tests/sim/risk-lib.R` using low and high risk,
+edited valid and invalid bodies, base movement, renamed and deleted risk
+files, policy changes, missing refs and unusual filenames. Replay the #635
+case twice. Expect two visible verdicts and zero setup-r steps. For a
+high-risk edited checklist expect two evaluations and a failing verdict on
+removing an item. Compare offline fixtures with the corrected baseline
+before rollout. Revert to unconditional setup on disagreement.
+
+### H6. Run each equivalent local check once
+
+The gates maintainer would own H6. First remove redundant scheduling within
+one request, preflight uv and keep release runs off ordinary tasks as in
+steps 3 and 4. Then measure remaining overlap across ten consecutive tasks.
+Scan gate logs and receipts for completed eligible repeats under the full
+key below. Record counts, summed duplicate runtime and unknowns separately.
+Incomplete historical keys earn no credit. Collect missing inputs in
+advisory mode. Publish a sanitized baseline before designing shared reuse.
+
+Proposed threshold for a separate ledger PR is at least three remaining
+duplicates totaling at least 30 minutes across those ten tasks. Below that,
+stop at scheduling improvements. The threshold is a decision criterion,
+not an observation. If approved, update both orchestrators, the gates role,
+`scripts/README.md` and local runners together. Keep a worktree-local,
+ignored ledger of individual checks. Plan the union of required checks
+before executing. Elect one producer per exact key with an atomic lock.
+A second requester waits for that result. On failure, interruption or stale
+lock, require evidence of termination before replacing the producer. A failed
+result remains a failure. Log each decision as run, wait, reuse or blocked,
+with the reason, original run ID and duration.
+
+1. Key by repository and worktree, exact clean HEAD and tree, command and
+   normalized arguments, check kind, selected files or gates, runner and
+   fixture digests including ignored inputs, R and toolchain, OS and BLAS,
+   dependencies and library paths, relevant environment, seeds, workers and
+   isolation. Record safe fingerprints only. Invalidate on unknown inputs,
+   changed source during execution, missing logs, malformed or partial
+   output, unapproved skips, failed exit or missing completion marker.
+2. Enforce the existing source receipt rules in `scripts/README.md`,
+   including `source_eligible=yes` and a successful finish. Require new
+   structured evidence for other modes before reusing them. Validate exact
+   test inventory, counts, warnings and skips against expected policy.
+   Record the same eligible receipt in final gates and PR evidence. A
+   report stamped at H2 still needs its own exact revision check.
+3. Run focused checks early for feedback. Reuse identical focused tests,
+   lint and simulations in final gates only on an exact match. Do not
+   schedule a standalone quick suite when the requested quick package
+   check already includes it. Run the full source suite once per required
+   environment. Keep the quick package check, strict installed check and
+   simulation gates separate. Preflight the writable uv cache before
+   starting the full suite. Never use a dependency mismatch as a cache hit.
+4. Do not launch the release-only runner on ordinary development tasks.
+   On a release, retain a complete green receipt for the exact release
+   commit. Source-suite execution and isolated test-file processes differ.
+   Never substitute one for the other based on filename. Reuse an existing
+   complete isolated run only with matching evidence. Give each attempt a
+   unique directory and receipt. Reject dirty and untracked inputs, empty
+   selections, failed workers and missing rows. Label tests-only and
+   gates-only receipts partial so neither can satisfy or overwrite a
+   release receipt. Preserve all local gates and the existing release rule.
+
+Use disposable fixtures in `scripts/test-check-local.sh` and companion
+runner tests. Two identical requests must produce one execution and two
+references, including when concurrent. A new commit with the same tree,
+changed helper, dependency, CI flag, filter, seed, worker count or missing
+result must prevent reuse. Plant a stale CSV, dirty untracked helper,
+interrupted run, empty manifest and partial receipt. None can earn release
+credit. Verify one invocation per planned key and zero omitted checks.
+
+### Adoption and rollback
+
+Log decisions in advisory mode before any skipping. Use matched cases
+for each phase independently. H5 need not wait for the H2–H3 pilot.
+Record old and proposed invocation counts, setup time, wall time,
+unexpected skips and verdicts.
+Require all fixtures to pass, zero false reuses, identical required outcomes
+and a demonstrated reduction on repeat requests. Archive sanitized results
+and obtain maintainer acceptance separately for H5 and H6. Disable reuse
+on disagreement and run the existing checks. Do not weaken required checks
+to meet a time target.
+
+## Opus review of repeated checks
+
+**Needs attention.** Reconciled seven findings in this proposal. The high
+finding changes the rename oracle. Five medium findings narrow the release
+exception, classify whole roxygen blocks, separate routing receipts, require
+a cost baseline and prioritize the interim approval fix. The low finding
+adds a dev protection check and a concrete post-merge verification rule.
+The revised design and fixtures still need verification before adoption.
+
+Opus reviewed the plan, selected runtime and role contracts, risk workflow
+and R rules, manifests and receipt guidance. It reproduced rename loss in
+a disposable repository. Live GitHub, merge behavior, complete skill parity,
+runner internals, companion plans and the revised text were outside its
+review. Branch rules and the run sample were checked separately.
+
+- Reviewed `planning/PROPOSAL-harness-evidence-2026-12-13.md`, SHA-256
+  `2de5f953444db751bf9dfb6d956bba8565337a7962cded7730d0d1f36764d6ec`.
+- Requested `opus`, effective `claude-opus-5-5`, deep profile, high effort,
+  medium uncertainty. 500,073 tokens including 14,536 output, 11 turns,
+  303.509 seconds (246.427 API), $1.08713. No evidence lease reported,
+  no lease, turn or budget exhaustion and no circuit breaker.
+
+## Earlier Opus review of routing
 
 Opus returned **needs attention** on the routing draft. The revision separates
 approval rules by runtime, records how to obtain a proof review, assigns tests
