@@ -225,6 +225,16 @@ Development version after 0.22.2.
   times the standard deviation, `6e-5` at `1e6` and `2e-3` at `1e7`, and `"MLMV"` and `"MLMVS"` return `NA` with the
   effective df warning from about `1e4`. Center such variables first.
 * Scaled fit indices are still not provided.
+* **Known issue with lavaan 0.7.4 (the current CRAN lavaan); the pull request that closes it is open
+  (Data-Wise/medfit#635).** lavaan 0.7.4 meets nonlinear and linear equality constraints less exactly than 0.7.3 (for
+  example `a^2 - a2^2 == 0` to about `5e-7`, against `9e-9`). The native engine is not affected: its results agree with
+  independent oracles (hand calculations, exact recasts and `lm`), and its fits are not read from lavaan. What changes is
+  the comparison with lavaan: a few tests that compare medfit with lavaan can differ from lavaan by about `1e-5`, and,
+  by the diagnosis in that pull request, `extract_mediation()` on a lavaan two-level fit whose paths are equated across
+  levels can return a within-level-only object (`medfit_between_unidentified`) because the equality is no longer
+  detected. The affected comparison tests run only on the maintainer's machine (`skip_unless_local()`), so hosted CI,
+  CRAN checks and the smoke subset are not affected, and the local full-run receipt records the differences as a known
+  item. This does not block a release.
 
 # medfit 0.22.2
 
