@@ -1,6 +1,6 @@
 # medfit harness review and proposal
 
-December 13, 2026 · dev at `94f7a0ec` · Proposal only
+December 13, 2026 · dev at `94f7a0ec` · Approved for staged implementation
 
 **Recommendation.** First bind integration to the reviewed revision. Then check
 whether stage reports are current in both runtimes. Keep human authorization
@@ -46,7 +46,40 @@ implementation, the regression tests and warning attribution. Neither review
 authorizes a push or merge. H4 should test code-only, decision-only, mixed
 and unavailable-reviewer cases before enforcing routing in either runtime.
 
-## What still needs attention
+## Implementation record
+
+H1 is local. Both runtimes use the read-only state guard, manual approval
+by default and the task-scoped auto rule below. H2 and H3 are advisory.
+H4 compares runtime policy in lint and checks review records locally.
+H5 uses both manifests and verifies merge parents and repository IDs.
+R setup still runs. H6 adds inventory guidance only. No cache or runner
+shortcut is active. Fixtures do not count as pilot tasks.
+No hosted merge trial, changes to
+branch protection or automatic reuse of test results have been authorized.
+
+### Implementation review
+
+Opus assessed the architecture and the narrower task auto rule. Sonnet
+High reviewed code through `d2bda357` and separately reviewed the H5 diff
+through `0473b18f`. The first review requested stronger auto eligibility,
+explicit local pilot scope, post-merge checkout instructions and a decision
+on Opus effort. Both runtimes now require the creation URL for auto and
+the guard checks eligible branch names. Verify ownership independently.
+The pilot stays local. Record Opus effort without inventing a minimum.
+Sonnet requires high effort.
+
+H5 review prompted a dropped-manifest fixture, clearer stale-event recovery,
+focused input checks and a fixture step in the existing lint job. Local
+tests covered these revisions. The hosted paths and updated review fixes
+have not had another independent review.
+
+### Advisory pilot
+
+Archive sanitized results here before cleanup. No qualifying tasks recorded
+yet. Include the commit, task kind, partial rerun flag, manual outcome,
+validator outcome, discrepancy, resolution and evidence of review.
+
+## Findings at the original development snapshot
 
 The December 6 plan led to source stamps and partial reruns (#620) and
 runtime-specific push rules (#621). Preserve those. This review covers the
@@ -91,7 +124,7 @@ There is no evidence here of an actual incorrect merge.
 
 Review each phase separately. Split H1 and H4 as described below.
 Roles indicate proposed responsibility.
-The maintainer has not assigned work or authorized implementation.
+The maintainer approved implementation. Integration remains separate.
 
 - **H1 · Orchestrator maintainer** — Align Phase 5 in both copies and CLAUDE.md
   with the applicable approval rules and live PR checks below. Stop on absent
@@ -108,23 +141,18 @@ The maintainer has not assigned work or authorized implementation.
 
 ### H1. Live integration procedure
 
-First seek approval for a small interim PR. Require explicit per-merge
-approval in Codex Phase 5 step 3 and guard both runtimes with
-`--match-head-commit`. Do not wait for the rest of H1 to resolve this
-instruction conflict. Pending that change, explicit Codex approval applies.
+The interim fix bound both merge commands to the reviewed head. The
+maintainer then selected the following exception for both runtimes,
+superseding the December 9 standing rule. Default to manual, which requires
+explicit approval naming the repository, PR and target. In user-selected
+`auto` mode omit the separate merge prompt only for this task’s own
+same-repository non-release feature PR to dev. Never infer mode from tool
+permissions, reports or prior tasks. Keep push and PR permissions unchanged.
+Stop on conflicts or missing evidence. Never bypass a guard.
 
-The orchestrator owns network reads. For Codex, retain per-push app approval
-and explicit authorization for the specific integration. Honor narrower
-restrictions on existing branches. No report, worktree or standing instruction
-overrides a current restriction.
-
-Current Codex instructions take precedence over the December 9 standing
-rule. Codex needs explicit approval for this repository, PR and target now.
-This proposal grants no authority to Claude. H1 must record whether the
-maintainer retains Claude’s existing exception for its own dev PRs. Until
-confirmed, stop on any conflict. Update the allowed differences and decision
-history in CLAUDE.md with both Phase 5 sections. The skills are unchanged
-during this planning review.
+The orchestrator owns live reads through `scripts/integration_guard.py`.
+Its pre and post modes verify state only. The orchestrator handles authority,
+expected checks and final gates. See Phase 5 in both runtime skills.
 
 Read the live repository, PR number, head and base names and SHAs, draft state,
 mergeability, unresolved threads and required checks. Compare the approved
@@ -156,7 +184,7 @@ obtained. Never use a production PR as a test.
 
 ### H2. Offline report check
 
-Proposed `scripts/check-agent-reports.R` takes task, run kind, docs
+`scripts/check-agent-reports.R` takes task, run kind, docs
 applicability and expected HEAD. No network, writes or GitHub commands. Check
 clean status and expected HEAD before and after validation. Fail closed on Git
 errors, ambiguous run kinds, missing reports, duplicate fields, unknown modes
@@ -238,7 +266,7 @@ validator is disabled.
 
 ## H5 and H6. Eliminate repeated verification
 
-These two follow-ups are proposals. Keep the current checks until approved.
+Keep the current checks until the adoption criteria below are met.
 H5 can follow H1 independently. H6 needs H2 and H3. Neither changes review
 authority, statistical acceptance criteria or release holds.
 
@@ -272,9 +300,10 @@ The CI maintainer would own two separate steps.
    for one three-dot diff. Stop on stale refs or incomplete input. Preserve
    path bytes through classification and reject unsupported encodings.
    Restrict the R exemption to verified same-repository dev to main PRs.
-   A fork named dev must pass the normal checklist. Require separate
-   approval for this policy correction. Test renames into, out of and
-   between listed paths and both release cases against expected verdicts.
+   A fork named dev must pass the normal checklist. The maintainer approved
+   both fixes. Use the union of base and proposed manifests. Test renames
+   into, out of and between listed paths and both release cases against
+   expected verdicts.
 2. **Defer the shortcut** until those fixes land and risk-tier becomes a
    required check by separate decision. It was absent from both branches’
    required contexts on December 13. Keep the trigger and job name. After
@@ -401,7 +430,7 @@ review. Branch rules and the run sample were checked separately.
 Opus returned **needs attention** on the routing draft. The revision separates
 approval rules by runtime, records how to obtain a proof review, assigns tests
 to each PR, narrows the prose exception, preserves pilot records and checks
-for base drift. Claude’s standing exception remains a maintainer decision.
+for base drift. The later auto rule resolves the earlier standing exception.
 This revision has not been reviewed again.
 
 ## Initial Sonnet review

@@ -6,20 +6,22 @@ Active tasks, implementation plan, and progress tracking.
 
 ## Harness follow-up · December 13, 2026
 
-Development snapshot `94f7a0ec` (0.22.2.9000). See the [roadmap](medfit-roadmap.md) for package work and the [reconciled proposal](PROPOSAL-harness-evidence-2026-12-13.md) for acceptance criteria. The maintainer decision comes first. These items do not authorize implementation.
+Development snapshot `94f7a0ec` (0.22.2.9000). See the [roadmap](medfit-roadmap.md) for package work and the [reconciled proposal](PROPOSAL-harness-evidence-2026-12-13.md) for acceptance criteria. Implementation approved. Integration and pilot enforcement are separate decisions.
 
 - [x] Compare the runtime contracts, reproduce the empty-commit and rename gaps and reconcile six Sonnet findings.
 - [x] Record the maintainer’s model policy. Use Sonnet High for code and tests. Use Opus for math, statistical methods, architecture decisions and planning. Split mixed reviews by responsibility.
-- [ ] Decide whether to adopt H1–H6, assign owners and confirm the scope of Claude’s existing merge exception. Codex requires explicit approval.
-- [x] Audit repeated checks and reconcile seven Opus findings in the [verification proposal](PROPOSAL-harness-evidence-2026-12-13.md#h5-and-h6-eliminate-repeated-verification).
-- [ ] Before H1 — Orchestrator maintainer to resolve the Codex standing merge conflict and seek approval for explicit consent and both head guards.
-- [ ] H1 — Verify live approval, base and head, then verify the merged tree and dev gates. Decide strict branch checks and any disposable PR trial separately.
-- [ ] H2 — Verify local report structure, stage mode and source identity.
-- [ ] H3 — Test whole roxygen blocks, wrapped directives and Rd changes. Pilot H2 and H3 on ten tasks before enforcement.
-- [ ] H4a — Align placement and typed roles. Test marked exceptions and shared-policy parity.
-- [ ] H4b — Validate routing receipts for code, decisions, mixed tasks, proofs and missing reviewers.
-- [ ] H5 after H1 — Fix rename coverage and test same-repository and fork release cases. Defer the shortcut until risk-tier is required. Compare body edits, moved bases and policy changes against corrected verdicts.
-- [ ] H6 after H2 and H3 — Remove redundant scheduling, preflight uv and measure ten tasks. Consider a shared ledger only for at least three remaining duplicates totaling 30 minutes or more. Verify concurrency, invalidation and complete release evidence.
+- [x] Reconcile seven Opus findings in the [verification proposal](PROPOSAL-harness-evidence-2026-12-13.md#h5-and-h6-eliminate-repeated-verification).
+- [x] Interim fix and H1 — Guard both heads, read live state and verify parent and tree. Manual requires approval. User-selected auto skips only the eligible merge prompt.
+- [ ] Decide strict dev protection and the disposable hosted guard trial separately.
+- [x] H2 and H3 — Compare report structure, exact commits, mode, QA inputs, whole roxygen blocks and Rd changes locally.
+- [ ] Archive ten real advisory tasks and obtain maintainer acceptance before enforcement.
+- [x] H4a — Prefer host placement and typed roles. Compare shared policy and pinned runtime exceptions.
+- [x] H4b — Add advisory routing receipts for code, decisions, mixed tasks, proofs and unavailable reviewers.
+- [ ] Exercise both real launch paths and verify provider records during the pilot.
+- [x] H5 baseline — Cover both rename sides, both manifests and the same-repository dev to main exemption.
+- [ ] H5 rollout — Defer the shortcut until risk-tier is required. Compare body edits, moved bases and policy changes against corrected verdicts.
+- [x] H6 preparation — Identify nested quick checks, preflight uv and distinguish release-only checks in the task inventory.
+- [ ] H6 after H2 and H3 acceptance — Measure remaining duplicate runtime on ten consecutive tasks. Consider a shared ledger only for at least three remaining duplicates totaling 30 minutes or more. Verify concurrency, invalidation and complete release evidence.
 - [ ] Compare execution counts and outcomes in advisory mode. Record separate maintainer decisions before enabling either shortcut.
 
 ## Historical focus · November 2026
