@@ -12,7 +12,7 @@
 # medfit.between_icc_warn = )` override them.
 # `equal_diff` and `equal_var` are the tolerances of the numeric equality detector (`.twolevel_pair_equal()`).
 .twolevel_defaults <- list(min_clusters = 50L, icc_error = 0.01, icc_warn = 0.05,
-                           equal_diff = 1e-6, equal_var = 1e-10)
+                           equal_diff = 1e-5, equal_var = 1e-10)
 
 .twolevel_option <- function(name) {
   opt <- c(min_clusters = "medfit.twolevel_min_clusters", icc_error = "medfit.between_icc_error",
@@ -130,9 +130,11 @@
 # Never the correlation: correlation -1, or +1 between proportional but unequal paths, does not imply
 # equality. Tolerances (calibrated on the oracle fits, 2026-11-11): an algebraic equality that lavaan keeps as
 # two parameters (`a^2 - a2^2 == 0`) leaves |d| near 9e-9 and Var(d)/(V_ww + V_bb) near 1e-16; an unequal pair
-# in the same model has |d| of 0.3 or more and a relative variance near 1. The 1e-6 and 1e-10 defaults sit
-# two orders and six orders from the equated cases. lavaan 0.7.4 meets the same equality only to |d| near 6e-7
-# (0.7.3: 9e-9), still inside the default, with a margin of under two; override with
+# in the same model has |d| of 0.3 or more and a relative variance near 1. The 1e-5 and 1e-10 defaults sit
+# two orders and six orders from the equated cases. lavaan 0.7.4 meets the same equality only to |d| of 6e-7 to
+# 1.2e-6 on the QA fits (0.7.3: 9e-9), so the difference default is 1e-5: eight times the largest 0.7.4 value and
+# 100 times below the smallest unequal difference the tests plant (1e-3). An offset constraint smaller than 1e-5
+# (relative, above 1) is equal to that precision and is flagged. Override with
 # `options(medfit.twolevel_equal_diff = , medfit.twolevel_equal_var = )`.
 .twolevel_pair_equal <- function(est, V) {
   if (length(est) != 2L || !all(is.finite(est)) || !all(is.finite(V))) return(FALSE)

@@ -89,8 +89,9 @@ Development version after 0.22.2.
   repeated rows at `1e-8`, called the joint block singular. The fit was returned as a within-only object
   (`medfit_between_unidentified`), `cross_level_equal` came back empty and `nie(level = "contrast")` raised
   instead of returning the contrast (or `NA` when both `a` and `b` are equated). Repeated rows are now recognized when
-  they agree to `1e-4` of their own largest entry (rows of different scale are never merged). The numeric equality
-  tolerances are unchanged (the lavaan 0.7.4 difference, about `6e-7`, is inside the `1e-6` default).
+  they agree to `1e-4` of their own largest entry (rows of different scale are never merged). The default
+  `medfit.twolevel_equal_diff` is `1e-5` (was `1e-6`): lavaan 0.7.4 left `a` and `a2` up to `1.2e-6` apart on the QA fits.
+  An offset constraint smaller than that tolerance counts as an equality; the unequal pairs in the tests differ by 1e-3 or more.
 
 ## New features
 

@@ -162,6 +162,8 @@ tl_pair_cases <- function() {
     list(name = "identical", est = c(0.5, 0.5), V = tl_pair_v(0.05, 0.05, 1), want = TRUE),
     list(name = "identical, solver noise 1e-8", est = c(0.5, 0.5 + 9e-9), V = tl_pair_v(0.05, 0.05, 1), want = TRUE),
     list(name = "identical, large scale", est = c(500, 500 + 9e-6), V = tl_pair_v(50, 50, 1), want = TRUE),
+    list(name = "identical, lavaan 0.7.4 solver noise 1.3e-6 (unbalanced QA fit)", est = c(0.5, 0.5 + 1.3e-6),
+         V = tl_pair_v(0.05, 0.05, 1), want = TRUE),
     list(name = "identical, lavaan 0.7.4 solver noise 6e-7", est = c(0.5, 0.5 + 6e-7), V = tl_pair_v(0.05, 0.05, 1),
          want = TRUE),
     list(name = "correlation -1, unequal", est = c(0.5, -0.5), V = tl_pair_v(0.05, 0.05, -1), want = FALSE),
@@ -206,7 +208,7 @@ test_that("planted defect: a difference tolerance of 1e-2 is caught", {
 })
 
 test_that("the tolerances are documented defaults and can be read through options", {
-  expect_equal(.twolevel_option("equal_diff"), 1e-6)
+  expect_equal(.twolevel_option("equal_diff"), 1e-5)
   expect_equal(.twolevel_option("equal_var"), 1e-10)
   withr::local_options(medfit.twolevel_equal_diff = 1e-2)
   expect_equal(.twolevel_option("equal_diff"), 1e-2)
