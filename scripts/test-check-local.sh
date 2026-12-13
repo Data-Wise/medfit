@@ -120,6 +120,55 @@ require_text '^commit=[0-9a-f]+ tree=[0-9a-f]+ source_state=clean$' "$log"
 require_text '^source_end commit=[0-9a-f]+ tree=[0-9a-f]+ source_state=dirty source_eligible=no$' "$log"
 require_text 'run finish .*status=passed exit=0' "$log"
 
+fixture "$tmp/manifest"
+cat > "$tmp/manifest/tests/testthat/helper-local-only.R" <<'R'
+skip_unless_local <- function() {
+  testthat::skip_on_cran()
+  testthat::skip_on_ci()
+  invisible(TRUE)
+}
+R
+cat > "$tmp/manifest/tests/testthat/test-heavy.R" <<'R'
+skip_unless_local()
+test_that("heavy snapshot is checked in full mode", expect_snapshot(print(2)))
+R
+cat > "$tmp/manifest/tests/testthat/test-heavy-extra.R" <<'R'
+test_that("an unlisted sibling with a shared prefix runs", expect_true(TRUE))
+R
+echo 'if (FALSE) {
+skip_unless_local()
+}' >> "$tmp/manifest/tests/testthat/test-other.R"
+printf '%s\n' '# Fixture manifest' 'test-heavy.R   # listed, skips itself' \
+  'test-ghost.R   # stale: the file is gone' 'test-other.R   # stale: the file no longer skips itself' \
+  > "$tmp/manifest/tests/testthat/local-only-tests.txt"
+mkdir -p "$tmp/manifest/tests/testthat/_snaps"
+printf '%s\n' '# heavy snapshot is checked in full mode' '' '    Code' '      print(2)' '    Output' '      [1] 99' '' \
+  > "$tmp/manifest/tests/testthat/_snaps/heavy.md"
+cp "$tmp/manifest/tests/testthat/_snaps/heavy.md" "$tmp/heavy-snap.orig"
+(unset CI; run "$tmp/manifest" --tests-only) > "$tmp/out-manifest" 2>&1
+log=$(log_path "$tmp/out-manifest")
+require_text 'NOT_CRAN=false' "$log"
+cmp "$tmp/heavy-snap.orig" "$tmp/manifest/tests/testthat/_snaps/heavy.md"
+require_text '^test_quick_excluded files=1$' "$log"
+require_text 'test_file start file="test-heavy-extra.R"' "$log"
+require_text 'test_file start file="test-other.R"' "$log"
+require_text 'test_totals files=3 blocks=4 passed=3 failed=0 errors=0 warnings=0 skipped=1' "$log"
+require_text 'run finish .*status=passed exit=0' "$log"
+if grep -q 'file="test-heavy.R"' "$log"; then
+  echo 'Quick mode ran a manifest file instead of excluding it' >&2
+  exit 1
+fi
+if (unset CI; run "$tmp/manifest" --full-tests) > "$tmp/out-manifest-full" 2>&1; then
+  echo 'Full mode accepted a planted snapshot failure' >&2
+  exit 1
+fi
+log=$(log_path "$tmp/out-manifest-full")
+require_text 'NOT_CRAN=true' "$log"
+require_text '^test_quick_excluded files=0$' "$log"
+require_text 'test_file start file="test-heavy.R"' "$log"
+require_text 'test_totals files=4 .* failed=1 ' "$log"
+require_text 'run finish .*status=failed exit=1' "$log"
+
 fixture "$tmp/reporter-edit"
 cat >> "$tmp/reporter-edit/tests/testthat/test-other.R" <<'R'
 test_that("the reporter source can change while the suite runs", {
