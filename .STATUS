@@ -1,3 +1,15 @@
+# 2026-12-13 MST · Monthly QC metric freshness
+
+The simulation driver names the result files it accepted for the current
+run. Monthly history uses those exact files. A crash before writing retains
+FAIL and leaves metrics blank. Missing drift summaries now reach the
+workflow’s missing-gate alert. Other empty shards still fail collection.
+Local verification passed 803 targeted checks with zero warnings or skips.
+A separate oracle-sweep fixture reproduced the stale value before the fix
+and verified crash, successful write and failed exit after writing. R lint
+passed. Hosted run-qc verification remains pending. Pilot parked at 7/10.
+CRAN and #635 remain on hold.
+
 # 2026-12-13 MST · S7 1.0.1 readiness (#622)
 
 Keep the current medfit line. No S7 compatibility patch is indicated.

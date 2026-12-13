@@ -1894,12 +1894,12 @@ All 190 registry pairs matched S7 0.2.2 before and after reload. No S7
 compatibility patch is indicated. [#622](https://github.com/Data-Wise/medfit/issues/622)
 remains open for closeout.
 
-- Monthly QC. The [#637 branch run](https://github.com/Data-Wise/medfit/actions/runs/49071579201)
-  passed drift, reliability and all three rest shards. Publishing and issue
-  creation were skipped. A crash before a gate writes its result can still
-  pair a FAIL with a metric from the committed baseline. Require a result
-  from the current run and report a missing metric on failure. Cover the
-  crash case locally and verify the fix in a future hosted run.
+**Monthly QC.** The [#637 branch run](https://github.com/Data-Wise/medfit/actions/runs/49071579201)
+verified the split across drift, reliability and three rest shards. The
+subsequent local fix limits history metrics to the exact files accepted
+by the simulation driver for this run. A crash before writing leaves a
+blank metric and a failed verdict. A fresh result still supplies diagnostics
+when a gate fails. Hosted verification of this fix remains pending.
 
 **Statistical and release decisions**
 

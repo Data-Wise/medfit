@@ -28,6 +28,8 @@
 # than about 300 s on a hosted runner; every mode drops them otherwise; scripts/check-local-full.sh and qc-monthly
 # pass it).
 # Exit status: 0 only when every requested check passes. Summary: tests/sim/results/gates-summary-<date>.txt
+# With --sim the summary also carries one "QC-RESULTS <gate> <basename>" line per gate whose results file loaded and was
+# written by this run (the load_results() check above); qc-metrics.R reads a gate's metrics only from that file.
 
 args <- commandArgs(trailingOnly = TRUE)
 opt <- function(flag, default = NULL) {
@@ -815,7 +817,9 @@ run_verdicts <- function(spec, dir, max_age, runs = NULL, script_of = scripts) {
       r <- rbind(st, r)
     }
     f <- if (is.null(ld$file)) NA_character_ else ld$file
-    out[[i]] <- cbind(gate = s$gate, file = f, r, stringsAsFactors = FALSE)
+    # accepted: the results file of this run (--sim only) that loaded; qc-metrics reads metrics only from it
+    acc <- if (ld$ok && !is.null(run)) ld$file else NA_character_
+    out[[i]] <- cbind(gate = s$gate, file = f, accepted = acc, r, stringsAsFactors = FALSE)
   }
   do.call(rbind, out)
 }
@@ -824,6 +828,7 @@ print_verdicts <- function(v) {
   for (g in unique(v$gate)) {
     x <- v[v$gate == g, ]
     cat(sprintf("\n%-13s %s  [%s]\n", g, if (all(x$pass)) "PASS" else "FAIL", x$file[1]))
+    if (!is.na(x$accepted[1L])) cat(sprintf("QC-RESULTS %s %s\n", g, x$accepted[1L]))
     for (j in seq_len(nrow(x))) {
       cat(sprintf("  %-4s %-44s %s\n", if (x$pass[j]) "ok" else "FAIL", x$check[j], x$detail[j]))
     }
@@ -1155,7 +1160,7 @@ run_fast <- function() {
     sprintf("gates.csv %s, package %s", paste(format(gk), collapse = ","), format(pk))
   )
   v <- do.call(rbind, res)
-  cbind(gate = "fast", file = NA_character_, v, stringsAsFactors = FALSE)
+  cbind(gate = "fast", file = NA_character_, accepted = NA_character_, v, stringsAsFactors = FALSE)
 }
 
 scripts <- c(

@@ -11,8 +11,9 @@ holds. No implementation plan is active.
 
 - [x] #622 — [S7 1.0.1 suite and registry checks](PLAN-s7-1.0-readiness-2026-10-17.md)
   completed locally. The version marker is current. GitHub closeout remains.
-- [ ] Monthly QC — Prevent stale metrics after a gate crashes. Test with a
-  baseline present and verify the corrected report on a hosted run.
+- [x] Monthly QC — Exclude stale metrics after a gate crashes. Verify locally
+  with a baseline present and a control that writes results before failing.
+- [ ] Check the shard CSVs and gate summaries on a hosted `run-qc` trial.
 - [ ] Decide the scope of scaled difference tests for robust ML comparisons.
 - [ ] Keep the HC3 default unchanged pending definition, checks and calibration.
 - [ ] Maintainer decision on the 0.23.0 candidate bundle. Keep CRAN on hold.
