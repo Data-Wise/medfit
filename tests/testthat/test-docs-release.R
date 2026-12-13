@@ -322,7 +322,7 @@ contrast <- function(a, b) {
   (x[1L] + 0.05) / (x[2L] + 0.05)
 }
 contrast_problems <- function(scss, bg = "#d9dadb", min = 4.5) {
-  # the darkest navbar background seen in the Lighthouse pass is the active item, #d9dadb
+  # Keep the original light-surface threshold for literal dark text colors.
   scss <- paste(scss, collapse = "\n")
   cols <- regmatches(scss, gregexpr("(?<=color: )#[0-9a-fA-F]{6}", scss, perl = TRUE))[[1L]]
   if (!length(cols)) return("extra.scss sets no colors")
@@ -913,4 +913,17 @@ test_that("the site keeps the README anchors, model routes and example before in
   arts <- sub("\\.qmd$", "", list.files(root_path("vignettes", "articles"), "\\.qmd$"))
   rel <- unlist(regmatches(idx, gregexpr("(?<=\\]\\(articles/)[a-z0-9-]+(?=\\.html)", idx, perl = TRUE)))
   expect_length(setdiff(rel, arts), 0L)
+})
+
+test_that("Yazd navigation and sidebar colors meet AA for normal text", {
+  skip_if_not(file.exists(root_path("pkgdown", "extra.scss")), "extra.scss not available")
+  scss <- read_lines("pkgdown", "extra.scss")
+  palette <- grep("^[$]yz-[a-z]+: #[0-9a-fA-F]{6};$", scss, value = TRUE)
+  colors <- stats::setNames(sub(";$", "", sub(".*: ", "", palette)), sub(":.*", "", sub("^[$]yz-", "", palette)))
+  expect_gte(contrast("#ffffff", colors[["indigo"]]), 4.5)
+  expect_gte(contrast(colors[["ivory"]], colors[["indigo"]]), 4.5)
+  expect_gte(contrast("#ffffff", colors[["teal"]]), 4.5)
+  expect_gte(contrast(colors[["teal"]], colors[["panel"]]), 4.5)
+  expect_gte(contrast(colors[["indigo"]], colors[["panel"]]), 4.5)
+  expect_gte(contrast("#0054AD", colors[["page"]]), 4.5)
 })

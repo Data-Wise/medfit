@@ -198,7 +198,8 @@ Development version after 0.22.2.
 ## Documentation
 
 * The website now opens with a runnable mediation example and links to installation, the getting started guide and
-  the function reference. The package logo and browser icons feature a windcatcher from Yazd, Iran.
+  the function reference. The package logo and browser icons feature a windcatcher from Yazd, Iran. The site pairs indigo
+  navigation with an ivory background and teal links in the homepage sidebar.
 
 * **The Estimators row of the lavaan comparison article now reads Supported, with its scope stated in the cell.** No
   behavior change in the package. The row ("Estimators other than ML") said Partial because its live probe also tried
