@@ -62,6 +62,17 @@ def pre(a):
 
 
 def validate(a, p, checks):
+    if a.auto_created_pr is not None:
+        require(
+            a.auto_created_pr == f"https://github.com/{REPO}/pull/{a.pr}"
+            and a.branch.startswith(("feature/", "codex/", "claude/", "fix/"))
+            and not re.search(
+                r"(^|[-/_.])(release|hotfix|main|dev)([-/_.0-9]|$)",
+                a.branch,
+                re.IGNORECASE,
+            ),
+            "ineligible auto scope",
+        )
     require(
         p["number"] == a.pr
         and p["headRepository"]["nameWithOwner"] == REPO
@@ -95,7 +106,9 @@ def validate(a, p, checks):
         "missing or unsuccessful checks",
     )
     verify_tree(p["potentialMergeCommit"], [a.base, a.head], a.tree)
-    return "State verified. Apply the task merge policy."
+    if a.auto_created_pr is not None:
+        return "State verified for auto scope. Confirm task mode and ownership."
+    return "State verified. Manual merge approval required."
 
 
 def verify_tree(commit, parents, tree):
@@ -127,6 +140,9 @@ if __name__ == "__main__":
     parser.add_argument("pr", type=int)
     for key in ("head", "base", "tree"):
         parser.add_argument(key)
+    parser.add_argument(
+        "--auto-created-pr", help="URL returned by this task's PR creation"
+    )
     parser.add_argument("--branch")
     parser.add_argument("--check", action="append")
     args = parser.parse_args()

@@ -138,12 +138,17 @@ file the reports cite; otherwise commit or investigate first.
    admin bypass, branch deletion, push or PR creation. Keep step 2 unchanged.
 
    Immediately before an authorized feature squash, run the read-only guard from the clean reviewed checkout.
+   In auto only, append `--auto-created-pr "$CREATED_PR_URL"` using the URL captured from this run's
+   successful PR creation. Never reconstruct it from the PR number. A missing or ineligible creation
+   record requires manual approval. The URL comparison alone cannot establish who opened a PR.
    Repeat `--check` for each expected job. A successful guard verifies state only. Recheck after any wait.
    A changed head or base requires fresh review and checks. Never substitute a newly fetched SHA.
    `python3 scripts/integration_guard.py pre "$PR" "$REVIEWED_SHA" "$BASE_SHA" "$TREE" --branch "$BRANCH" --check lint --check risk-tier`
    Only after all conditions pass, use
    `gh pr merge "$PR" --repo Data-Wise/medfit --squash --match-head-commit "$REVIEWED_SHA"`.
-   Do not queue or retry a rejected merge. Verify the actual merged commit in a clean checkout with
+   Do not queue or retry a rejected merge. Read the merge SHA from the merged PR. Fetch origin/dev
+   and verify the SHA is on dev. Use a clean detached checkout of that SHA under the host worktree
+   rules, preserving the feature checkout. Verify the actual merged commit there with
    `python3 scripts/integration_guard.py post "$PR" "$REVIEWED_SHA" "$BASE_SHA" "$TREE"`.
    The head guard cannot freeze the base. Verify required target checks on the merge SHA and run local
    final gates there for dev. Block downstream work on missing evidence. Report MERGE-DRIFT on parent,

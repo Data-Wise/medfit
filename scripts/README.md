@@ -128,8 +128,8 @@ no branch and checks nothing out. `sh scripts/test-dev-preflight.sh` checks it a
 ## Harness checks
 
 Run from the repository root. The existing lint job checks runtime parity and
-mock integration decisions. For the local pilot run `sh scripts/test-agent-reports.sh`
-and `python3 -B scripts/test-harness-receipts.py`. Use the Phase 5 instructions
+mock integration decisions. The report fixtures stay local during the ten-task pilot. Run `sh scripts/test-agent-reports.sh`
+for local report tests. Lint already covers receipt routing. Use the Phase 5 instructions
 for live reads and report comparisons. Never use a synthetic fixture as a review.
 
 For each reviewed subject, keep two JSON objects in the ignored task workspace.
@@ -137,7 +137,8 @@ Key receipts by scope and independently transcribed provider results by job ID.
 Each receipt contains `id`, `implementer` and the following fields shared with
 the provider record. Use `scope`, `subject` (full commit or `sha256:` plan digest),
 `requested` (sonnet or opus), `effective` (versioned model), `effort`, `reviewer`
-and `outcome` (only pass completes a review). Proofs also need `skill` and
+and `outcome` (only pass completes a review). Sonnet requires high effort.
+Opus effort is recorded without a user-specified floor. Proofs also need `skill` and
 `evidence` of invocation. Compare to original provider logs independently.
 Select required scopes from the actual task. Split subjects across invocations.
 

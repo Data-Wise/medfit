@@ -10,6 +10,7 @@ class Guard(unittest.TestCase):
     def setUp(self):
         self.a = SimpleNamespace(
             pr=5,
+            auto_created_pr=None,
             head="a" * 40,
             base="b" * 40,
             tree="c" * 40,
@@ -48,6 +49,28 @@ class Guard(unittest.TestCase):
             },
         }
         self.checks = [{"name": x, "state": "SUCCESS"} for x in a.check]
+
+    def test_auto_scope(self):
+        self.assertIn("Manual", guard.validate(self.a, self.p, self.checks))
+        self.a.auto_created_pr = "https://github.com/Data-Wise/medfit/pull/5"
+        self.assertIn("auto scope", guard.validate(self.a, self.p, self.checks))
+        for branch in (
+            "release/v1",
+            "feature/release-1",
+            "codex/hotfix",
+            "main",
+            "dev",
+            "unknown/task",
+        ):
+            with (
+                patch.object(self.a, "branch", branch),
+                patch.dict(self.p, headRefName=branch),
+                self.assertRaises(ValueError),
+            ):
+                guard.validate(self.a, self.p, self.checks)
+        self.a.auto_created_pr += "0"
+        with self.assertRaises(ValueError):
+            guard.validate(self.a, self.p, self.checks)
 
     def test_live(self):
         import json
