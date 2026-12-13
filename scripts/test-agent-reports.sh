@@ -91,9 +91,26 @@ for other in scripts/sub/README.md scripts/README.md.orig scripts/README.txt; do
   reject_qa
   git revert --no-edit HEAD >/dev/null
 done
-printf 'binary\000content\n' > "$readme"
-reject_qa
-git revert --no-edit HEAD >/dev/null
+# The guide must be whole-blob text at both ends. git numstat misses a NUL after byte 9000 and any NUL
+# when diff is forced as text, so the checker reads the blobs themselves.
+bad_blob() {
+  case "$1" in
+    late) printf '%09000d\000nul\n' 0 > "$readme" ;;
+    lead) printf '\000leading\n' > "$readme" ;;
+    utf8) printf 'bad\377utf8\n' > "$readme" ;;
+  esac
+  if [ "$2" = forced ]; then echo "$readme diff" > .gitattributes; fi
+}
+for attr in plain forced; do
+  for kind in late lead utf8; do
+    bad_blob "$kind" "$attr"
+    reject_qa
+    report qa "$(git rev-parse HEAD)"
+    echo restored > "$readme"
+    reject_qa
+    report qa "$(git rev-parse HEAD)"
+  done
+done
 chmod +x "$readme"
 reject_qa
 report qa "$(git rev-parse HEAD)"

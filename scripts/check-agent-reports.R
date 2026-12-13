@@ -41,6 +41,20 @@ plain_edit <- function(source, head, path) {
     identical(parse(text = before, keep.source = FALSE), parse(text = after, keep.source = FALSE))
 }
 
+# Whole-blob text check for the guide. Fail closed: TRUE only for a complete, NUL-free, valid UTF-8 blob
+# of at most 16 MiB. cat-file reads raw bytes, so .gitattributes and diff drivers cannot change the answer.
+text_blob <- function(oid, path) {
+  if (!sha(oid) || !identical(path, "scripts/README.md")) return(FALSE)
+  cap <- 16L * 1024L * 1024L
+  con <- tryCatch(pipe(paste0("git cat-file blob ", oid, ":", path), "rb"),
+                  error = function(e) NULL, warning = function(w) NULL)
+  if (is.null(con)) return(FALSE)
+  bytes <- tryCatch(readBin(con, "raw", cap + 1L), error = function(e) NULL, warning = function(w) NULL)
+  status <- tryCatch(close(con), error = function(e) 1L, warning = function(w) 1L)
+  !is.null(bytes) && (is.null(status) || identical(as.integer(status), 0L)) &&
+    length(bytes) <= cap && !any(bytes == as.raw(0L)) && validUTF8(rawToChar(bytes))
+}
+
 qa_stale <- function(source, head) {
   # Both arguments are validated full commit IDs. Keep raw paths until split.
   cmd <- paste("git diff --no-ext-diff --no-renames --raw -z", source, head, "--")
@@ -59,9 +73,8 @@ qa_stale <- function(source, head) {
     # Skip only in-place text edits to the guide. Keep scanning mixed diffs.
     if (identical(path, "scripts/README.md") &&
           grepl("^:100644 100644 [[:xdigit:]]+ [[:xdigit:]]+ M$", field(i))) {
-      stat <- git("--literal-pathspecs", "diff", "--no-ext-diff", "--no-textconv", "--no-renames",
-                  "--numstat", source, head, "--", path)
-      if (length(stat) == 1L && grepl("^[0-9]+\t[0-9]+\t", stat)) next
+      # Both entire blobs must be text; a binary or unreadable side falls through to invalidation.
+      if (text_blob(source, path) && text_blob(head, path)) next
     }
     if (grepl("^(R|src|data|tests|scripts|inst|man|vignettes|[.]github|renv)/", path) ||
           path %in% c("DESCRIPTION", "NAMESPACE", ".Rprofile", ".Renviron", "renv.lock", ".Rbuildignore") ||
