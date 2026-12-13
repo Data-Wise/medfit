@@ -140,7 +140,7 @@ test_that("under the 0.15.0 defaults the lavaan product-null LR above medfit's m
   data <- readRDS(testthat::test_path("fixtures", "memory_exp.rds"))
   fit <- suppressMessages(medfit::fit_sem(retained_model, data, n_starts = 1L, information = "expected"))
   warns <- list()
-  withCallingHandlers(
+  res <- withCallingHandlers(
     medfit::compare_lr(fit, retained_paths, engine = "lavaan"),
     warning = function(w) {
       warns[[length(warns) + 1L]] <<- w
@@ -148,5 +148,14 @@ test_that("under the 0.15.0 defaults the lavaan product-null LR above medfit's m
     }
   )
   classes <- unique(unlist(lapply(warns, class)))
-  expect_true("medfit_warning_engine_statistic_above_max" %in% classes)
+  if (utils::packageVersion("lavaan") < "0.7.4") {
+    expect_true("medfit_warning_engine_statistic_above_max" %in% classes)
+  } else {
+    # lavaan 0.7.4 reaches the right branch from the zero start too (LR 0.0831 against 221.05 in 0.7.3), so the
+    # #320 limit does not show on this dataset and nothing is flagged; the flag itself is exercised by the injected
+    # above-reference cases in test-compare-lr-lavaan.R and -assess.R.
+    # The statistic must be the reference one, not merely unflagged.
+    expect_false("medfit_warning_engine_statistic_above_max" %in% classes)
+    expect_equal(res$runs$lr, rep(res$reference$lr, 2L), tolerance = 1e-3)
+  }
 })

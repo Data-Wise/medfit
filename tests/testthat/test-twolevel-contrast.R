@@ -162,6 +162,8 @@ tl_pair_cases <- function() {
     list(name = "identical", est = c(0.5, 0.5), V = tl_pair_v(0.05, 0.05, 1), want = TRUE),
     list(name = "identical, solver noise 1e-8", est = c(0.5, 0.5 + 9e-9), V = tl_pair_v(0.05, 0.05, 1), want = TRUE),
     list(name = "identical, large scale", est = c(500, 500 + 9e-6), V = tl_pair_v(50, 50, 1), want = TRUE),
+    list(name = "identical, lavaan 0.7.4 solver noise 6e-7", est = c(0.5, 0.5 + 6e-7), V = tl_pair_v(0.05, 0.05, 1),
+         want = TRUE),
     list(name = "correlation -1, unequal", est = c(0.5, -0.5), V = tl_pair_v(0.05, 0.05, -1), want = FALSE),
     list(name = "proportional, correlation +1, unequal", est = c(0.5, 1.0), V = tl_pair_v(0.05, 0.10, 1), want = FALSE),
     list(name = "r just inside 1 - 1e-8, nonzero difference", est = c(0.5, 0.51),
@@ -204,7 +206,7 @@ test_that("planted defect: a difference tolerance of 1e-2 is caught", {
 })
 
 test_that("the tolerances are documented defaults and can be read through options", {
-  expect_equal(.twolevel_option("equal_diff"), 1e-6)
+  expect_equal(.twolevel_option("equal_diff"), 1e-5)
   expect_equal(.twolevel_option("equal_var"), 1e-10)
   withr::local_options(medfit.twolevel_equal_diff = 1e-2)
   expect_equal(.twolevel_option("equal_diff"), 1e-2)
@@ -243,7 +245,8 @@ test_that("with a algebraically equated the contrast is returned; with a and b b
   skip_if_not_installed("lavaan")
   td_a <- tl_extract(tl_fixture("nl_a"))
   expect_no_warning(e <- nie(td_a, level = "contrast"))
-  expect_equal(val(e), td_a@a_within * (td_a@b_within - td_a@b_between), tolerance = 1e-6)
+  # lavaan 0.7.4 leaves a_within and a_between 5e-7 apart (0.7.3: 9e-9), a relative 2e-6 on the product, so 1e-5
+  expect_equal(val(e), td_a@a_within * (td_a@b_within - td_a@b_between), tolerance = 1e-5)
   td_ab <- tl_extract(tl_fixture("nl_ab"))
   expect_warning(e2 <- nie(td_ab, level = "contrast"), class = "medfit_warning_twolevel_constrained")
   expect_true(is.na(val(e2)))
@@ -274,4 +277,41 @@ test_that("paths tied by a nonzero offset (a2 == a + 0.01, b2 == b + 0.01) are n
     expect_false(is.na(val(e)))
     expect_type(twolevel_statistic(td, "nie_contrast"), "closure")
   }
+})
+
+# --- lavaan 0.7.4: `a^2 - a2^2 == 0` is met to about 6e-7 in the estimates (0.7.3: 9e-9), so the two rows of the
+# --- covariance matrix agree to about 2e-6 of its largest entry, not 1e-8 (the #635 diagnosis).
+
+test_that("the positive-definite check drops rows repeated by an equality that the solver met only to 1e-6", {
+  m <- matrix(c(4, 1, 1, 1,  1, 3, 1, 0,  1, 1, 2, 0.5,  1, 0, 0.5, 1), 4) * 1e-3
+  m[4, ] <- m[2, ]                                                # row 4 repeats row 2 exactly
+  m[, 4] <- m[, 2]
+  expect_true(.twolevel_is_pd(m))
+  noisy <- m
+  noisy[4, ] <- noisy[4, ] * (1 + 2e-6)   # 0.7.4-sized disagreement (relative 2e-6)
+  noisy[, 4] <- noisy[4, ]
+  noisy <- (noisy + t(noisy)) / 2
+  expect_true(.twolevel_is_pd(noisy))
+  # planted defects: collinear rows that are NOT an equality (1e-2 apart) and a real negative eigenvalue stay rejected
+  far <- m
+  far[4, ] <- far[4, ] * (1 + 1e-2)
+  far[, 4] <- far[4, ]
+  far <- (far + t(far)) / 2
+  expect_false(.twolevel_is_pd(far))
+  neg <- m
+  neg[1, 1] <- -1e-3
+  expect_false(.twolevel_is_pd(neg))
+})
+
+test_that("an algebraic equality met to 1e-6 keeps the between level identified and is detected as equated", {
+  skip_if_not_installed("lavaan")
+  td <- tl_extract(tl_fixture("nl_a"))
+  V <- td@vcov
+  i <- match(c("a_within", "a_between"), rownames(V))
+  V[i[2], ] <- V[i[1], ] * (1 + 1.5e-6)   # what lavaan 0.7.4 returns
+  V[, i[2]] <- V[i[2], ]
+  V <- (V + t(V)) / 2
+  id <- .twolevel_identification(NULL, "X", "M", "Y", TRUE, V, icc = c(X = 0.4, M = 0.4, Y = 0.4))
+  expect_true(id$identified, info = paste(id$reasons, collapse = "; "))
+  expect_identical(td@cross_level_equal, "a")
 })
