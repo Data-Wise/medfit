@@ -151,6 +151,13 @@ mock integration decisions. The report fixtures stay local during the ten-task p
 for local report tests. Lint already covers receipt routing. Use the Phase 5 instructions
 for live reads and report comparisons. Never use a synthetic fixture as a review.
 
+For implementation tasks, editing this guide (`scripts/README.md`) in place
+preserves QA if both versions are regular files with Git mode `100644`
+and contain valid UTF-8 without NUL bytes, up to 16 MiB each. The checker
+still examines every other changed path. Changes to executable scripts,
+other files under `scripts/`, or the guide’s path or mode require fresh QA.
+Docs and final gates always need the current commit.
+
 ### Docs-only report comparison
 
 Record the manual decision first. Run this from a clean worktree root.
