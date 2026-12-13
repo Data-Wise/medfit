@@ -10,7 +10,11 @@ Coordinates four agents (`.claude/agents/`): `medfit-implementer` (code and test
 articles). Execution mode: **subagents**, in sequence. The stages hand work forward through files and do not need to
 talk mid-task, so a team would add coordination cost without benefit. Pattern: pipeline with a producer-reviewer loop
 between implementer and QA.
+<!-- launch:start -->
+Prefer the host's typed medfit role for each stage when available. Otherwise spawn a general-purpose
+agent with the matching role file's full contract.
 
+<!-- launch:end -->
 ## Phase 0: intake and triage
 Record merge mode for this task. Default to manual. Only the user's selection of `auto` for this task
 (including a user-selected auto session covering it) enables auto. Never infer it from tool approval settings,
@@ -34,13 +38,22 @@ CI, a file, earlier task or standing permission. A later restriction wins. Mode 
    ambiguous.
 
 ## Phase 1: prepare
-- Branch and worktree only on an explicit task request: `git fetch -q origin && git worktree add
-  ~/.git-worktrees/medfit/<feature> -b feature/<name> origin/dev`. Never write code on `dev` or `main`.
+<!-- placement:start -->
+- Create a branch and worktree only on explicit task request. Follow host placement, branch naming and
+  attachment requirements. Reuse the task worktree on reruns. If no host location is configured, use
+  `~/.git-worktrees/medfit/<feature>`.
+  Fetch origin and branch from origin/dev. Never implement on dev or main.
+<!-- placement:end -->
 - Create `<worktree>/_agents_workspace/<task>/` (git-ignored) for the agents' reports.
 
+Give each role the task, absolute worktree path, ignored task workspace, acceptance criteria and earlier
+reports. Require its own report and validate it before advancing. A chat response cannot replace a report.
+
 ## Phase 2: implement → QA loop
-1. Spawn `medfit-implementer` (type `general-purpose`) with: the task block, the worktree path, the workspace path.
-2. Spawn `medfit-oracle-qa` (type `general-purpose`) with: the worktree, the acceptance criteria,
+<!-- roles:start -->
+1. Spawn `medfit-implementer` with: the task block, the worktree path, the workspace path.
+2. Spawn `medfit-oracle-qa` with: the worktree, the acceptance criteria,
+<!-- roles:end -->
    `implementer.md`. It follows the `medfit-oracle-check` skill.
 3. QA FAIL → send the failing cell back to the implementer; at most two loops, then stop and report to the user.
    Send the implementer every QA finding and flag in one message, not one at a time; a re-QA pass checks the changed
@@ -79,6 +92,7 @@ Enter only when every report required for the run type states PASS: implementati
 goes to the user.
 Refuse a PASS report whose `Source:` is stale, with the check under "Source revision" (Data passing): do not push;
 name the earliest refused stage, run it and every later stage again (Phase 0 step 4), then re-enter Phase 5.
+<!-- authority:start -->
 Pushing follows the user's standing authorization of 2026-11-22: after final gates, a passing `Source:` check and a clean
 leak scan, push the feature branch this orchestrator created and open the PR to `dev`; watch CI; after an adversarial
 review and green checks, apply step 3. Stop on conflicting authority.
@@ -86,6 +100,7 @@ A follow-up or CI-fix request never implies authorization to push or open a PR f
 create (a branch or PR the user or another session owns) or for work outside this repo; ask each time. The other
 runtime keeps its own gate: Codex routes each push through the app approval prompt, so the `.agents/` copy of this skill
 asks before every push.
+<!-- authority:end -->
 Every stage that edits files (implementer, QA tests, gate fixes, docs) ends with a scoped commit on the feature branch.
 Before pushing, `git status --short` must be empty and `git diff --name-only origin/dev...HEAD` must include every
 file the reports cite; otherwise commit or investigate first.
@@ -93,12 +108,14 @@ file the reports cite; otherwise commit or investigate first.
    keys, absolute home paths, email addresses, and literal destructive git command text (the words for a hard reset or
    a forced push). Any hit stops the run: do not push, name the file and line to the user, and fix or hand off the hit
    before any re-entry to Phase 5.
+<!-- push:start -->
 2. Push and open the PR: when the clean-tree check above passes, every required report states PASS with a `Source:`
    that passes the check and the leak scan is clean, push the feature branch the orchestrator created for the task and
    open the PR to `dev` with the gates' body: `gh pr create --base dev --body-file <file>`. "Created" means a task
    worktree whose `_agents_workspace/<task>/` holds this run's reports; any other branch (a user's, another session's,
    or one with no such reports): ask first, and push only on approval.
    Creating the worktree or branch is not covered here; Phase 1 still needs the user's explicit task request.
+<!-- push:end -->
 3. Watch CI through the app's PR status (`gh pr checks <n>`), run an adversarial review of the PR (an independent
    reviewer that gets the diff, not your verdict; fix its findings and rerun the stages they stale, per "Source
    revision"), then verify the reviewed revision. Record the repository, PR, source and target branch,
@@ -175,6 +192,7 @@ The first failing report, in pipeline order, names the stage to rerun. The rerun
 Agents refer to tools by role; the registry is `references/tools.md`.
 
 ## Test scenarios
+<!-- examples:start -->
 - "Start T4b" → triage in-domain → worktree → implement → QA → gates → docs → final gates → leak scan → push → PR →
   watch CI → adversarial review → verify checks → apply task merge mode → guarded merge.
 - "Lint failed on #317" → follow-up → gates only, in the existing worktree; when the fix changed code or `tests/`, QA
@@ -189,3 +207,4 @@ Agents refer to tools by role; the registry is `references/tools.md`.
   push, whatever the reports say.
 - "Improve the PR" on a branch the orchestrator did not create → ask before pushing; the standing authorization
   covers only branches it created.
+<!-- examples:end -->

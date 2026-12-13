@@ -679,11 +679,11 @@ per push and permission to open a PR. This supersedes the December 9 standing me
 
 **Source of truth for the Codex copy (decided 2026-12-06).** `.agents/skills/` is the Codex copy of the skills. Its
 orchestrator must match `.claude/skills/medfit-orchestrator/SKILL.md` on the phases, the verdict and `Source:` contract
-(including "Source revision" and the Phase 5 check) and the gate rules. It differs by design only in the "Launching a
-stage (Codex)" block (between the `codex-only` comment markers), the worktree location in Phase 1, `Launch` for
-`Spawn` in Phase 2, and the push rule in Phase 5 (the authority paragraph and step 2: Codex asks before every push)
-with the test scenarios that state it; step 3 is shared. To check: delete the marked block and the `description:` line from both files and run `diff -u`; only those
-differences may remain. No script enforces this yet.
+(including "Source revision" and the Phase 5 check) and the gate rules. The shared merge rule applies to both. The lint job runs
+`python3 scripts/harness_parity.py` to compare common text and check description, launch, placement,
+roles, authority, push and examples against `scripts/harness-pins.json`. Review each changed block
+before updating its SHA-256. Keep the two tool registries aligned. Test host typed roles and fallback
+with the same inputs and stage contract.
 
 | Date | Change | Target | Reason |
 |---|---|---|---|

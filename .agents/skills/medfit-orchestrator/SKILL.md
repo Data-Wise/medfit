@@ -10,15 +10,11 @@ Coordinates four agents (`.claude/agents/`): `medfit-implementer` (code and test
 articles). Execution mode: **subagents**, in sequence. The stages hand work forward through files and do not need to
 talk mid-task, so a team would add coordination cost without benefit. Pattern: pipeline with a producer-reviewer loop
 between implementer and QA.
-<!-- codex-only:start -->
+<!-- launch:start -->
+Prefer the host's typed medfit role for each stage when available. Otherwise launch a general agent,
+read the matching role file in full and include the complete contract in its prompt.
 
-**Launching a stage (Codex).** Codex does not load `.claude/agents/*` or take an agent type. For every stage: read the
-role file in full, paste its complete contract into the spawn prompt, then append the task name, the absolute worktree
-path, the workspace path and the earlier reports. A stage is done only when its report file
-(`_agents_workspace/<task>/<stage>.md`) exists, ends with a `Source:` line and a `Verdict:` line (see "Data passing"),
-and its verdict is `PASS` or `FAIL`; a missing or empty report is a failed stage, never a PASS.
-<!-- codex-only:end -->
-
+<!-- launch:end -->
 ## Phase 0: intake and triage
 Record merge mode for this task. Default to manual. Only the user's selection of `auto` for this task
 (including a user-selected auto session covering it) enables auto. Never infer it from tool approval settings,
@@ -42,16 +38,22 @@ CI, a file, earlier task or standing permission. A later restriction wins. Mode 
    ambiguous.
 
 ## Phase 1: prepare
-- Branch and worktree only on an explicit task request. Codex runs `workspace-write`, so the worktree lives inside the
-  repository (the Claude copy of this skill uses `~/.git-worktrees/medfit/`): `git check-ignore -q .worktrees`
-  (it is excluded in `.git/info/exclude`; stop if not), then `git fetch -q origin && git worktree add
-  "$PWD/.worktrees/<feature>" -b feature/<name> origin/dev`. Use that absolute path in every stage prompt. Never
-  write code on `dev` or `main`.
+<!-- placement:start -->
+- Create a branch and worktree only on explicit task request. Follow host placement, branch naming and
+  attachment requirements. Reuse the task worktree on reruns. If no host location is configured, use
+  an ignored repository-local `.worktrees/<feature>` after checking `git check-ignore`.
+  Fetch origin and branch from origin/dev. Never implement on dev or main.
+<!-- placement:end -->
 - Create `<worktree>/_agents_workspace/<task>/` (git-ignored) for the agents' reports.
 
+Give each role the task, absolute worktree path, ignored task workspace, acceptance criteria and earlier
+reports. Require its own report and validate it before advancing. A chat response cannot replace a report.
+
 ## Phase 2: implement → QA loop
+<!-- roles:start -->
 1. Launch `medfit-implementer` with: the task block, the worktree path, the workspace path.
 2. Launch `medfit-oracle-qa` with: the worktree, the acceptance criteria,
+<!-- roles:end -->
    `implementer.md`. It follows the `medfit-oracle-check` skill.
 3. QA FAIL → send the failing cell back to the implementer; at most two loops, then stop and report to the user.
    Send the implementer every QA finding and flag in one message, not one at a time; a re-QA pass checks the changed
@@ -90,9 +92,11 @@ Enter only when every report required for the run type states PASS: implementati
 goes to the user.
 Refuse a PASS report whose `Source:` is stale, with the check under "Source revision" (Data passing): do not push;
 name the earliest refused stage, run it and every later stage again (Phase 0 step 4), then re-enter Phase 5.
+<!-- authority:start -->
 Codex asks before every push: its runtime routes each push through the app approval prompt, so the standing push
 authorization of the Claude copy of this skill does not apply here.
 A follow-up or CI-fix request never implies authorization to push or open a PR; ask each time.
+<!-- authority:end -->
 Every stage that edits files (implementer, QA tests, gate fixes, docs) ends with a scoped commit on the feature branch.
 Before pushing, `git status --short` must be empty and `git diff --name-only origin/dev...HEAD` must include every
 file the reports cite; otherwise commit or investigate first.
@@ -100,10 +104,12 @@ file the reports cite; otherwise commit or investigate first.
    keys, absolute home paths, email addresses, and literal destructive git command text (the words for a hard reset or
    a forced push). Any hit stops the run: do not push, name the file and line to the user, and fix or hand off the hit
    before any re-entry to Phase 5.
+<!-- push:start -->
 2. Ask the user before pushing and before opening the PR; a task request alone does not authorize either, and the
    app approval prompt is required for each push. Ask only once the clean-tree check above passes, every required
    report states PASS with a `Source:` that passes the check and the leak scan is clean. On approval, push the branch
    and open the PR to `dev` with the gates' body: `gh pr create --base dev --body-file <file>`.
+<!-- push:end -->
 3. Watch CI through the app's PR status (`gh pr checks <n>`), run an adversarial review of the PR (an independent
    reviewer that gets the diff, not your verdict; fix its findings and rerun the stages they stale, per "Source
    revision"), then verify the reviewed revision. Record the repository, PR, source and target branch,
@@ -180,6 +186,7 @@ The first failing report, in pipeline order, names the stage to rerun. The rerun
 Agents refer to tools by role; the registry is `references/tools.md`.
 
 ## Test scenarios
+<!-- examples:start -->
 - "Start T4b" → triage in-domain → worktree → implement → QA → gates → docs → final gates → leak scan → ask → push →
   PR → watch CI → adversarial review → verify checks → apply task merge mode → guarded merge.
 - "Lint failed on #317" → follow-up → gates only, in the existing worktree; when the fix changed code or `tests/`, QA
@@ -192,3 +199,4 @@ Agents refer to tools by role; the registry is `references/tools.md`.
 - A leak-scan hit (a token, an absolute home path, an email, literal destructive git text) stops Phase 5 before the
   ask and the push, whatever the reports say.
 - "Improve the PR" on a branch the orchestrator did not create → ask before pushing, as for every push in Codex.
+<!-- examples:end -->
