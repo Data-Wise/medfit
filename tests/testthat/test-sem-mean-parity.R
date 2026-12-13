@@ -21,9 +21,15 @@ test_that("native estimates, SEs, df and chi-square equal lavaan's on every form
       ref <- suppressWarnings(lavaan::sem(syn, d, meanstructure = TRUE, fixed.x = FALSE))
       tag <- paste(form, variant)
       if (form == "latent" && variant == "constrained") {
-        # lavaan stops at a degenerate point here (a = 0, b = -742, chi-square 184); the native optimum is lower
-        # and feasible, so the comparison is "not worse and feasible" instead of equality
-        expect_lte(unname(fit@f * fit@n_obs), unname(lavaan::fitMeasures(ref, "chisq")) + 1e-6)
+        # lavaan 0.7.3 stops at a degenerate point here (a = 0, b = -742, chi-square 184.165447); the native optimum is
+        # lower and feasible, so the comparison is "not worse and feasible". lavaan 0.7.4 finds the true optimum
+        # (45.620240; 45.620239633 with rel.tol 1e-14); the native solver stops 1.5e-5 above it (45.620255, F 3e-8 per
+        # observation, inside its 1e-6 spread tolerance, Newton decrement 5e-16 on a flat ridge), so "not worse" holds
+        # to the 1e-4 relative tolerance every other chi-square in this file uses, not to 1e-6. The pinned value is the
+        # version-independent oracle: it fails for the degenerate point lavaan 0.7.3 returned.
+        chisq_native <- unname(fit@f * fit@n_obs)
+        expect_lte(chisq_native, unname(lavaan::fitMeasures(ref, "chisq")) * (1 + 1e-4))
+        expect_equal(chisq_native, 45.620239633, tolerance = 1e-5)
         expect_equal(unname(fit@theta["cp"]), unname(fit@theta["a"] * fit@theta["b"]), tolerance = 1e-6)
         next
       }
