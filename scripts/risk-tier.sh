@@ -4,7 +4,7 @@ set -eu
 case "$BASE_REF" in dev|main) ;; *) echo "Unknown target" >&2; exit 1 ;; esac
 if [ "$(git rev-parse "refs/remotes/origin/$BASE_REF")" != "$BASE_SHA" ] ||
    [ "$(git show -s --format=%P HEAD)" != "$BASE_SHA $HEAD_SHA" ]; then
-  echo "Stale base or unexpected merge parents" >&2
+  echo "Stale base or unexpected merge parents. Trigger a new PR event after refreshing the branch." >&2
   exit 1
 fi
 git diff --no-renames --name-only -z "$BASE_SHA...HEAD" -- > "$RUNNER_TEMP/paths"

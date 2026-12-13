@@ -44,9 +44,10 @@ risk_paths <- function(path) {
 }
 
 risk_manifest <- function(path) {
-  files <- readLines(path, encoding = "UTF-8")
+  files <- withCallingHandlers(readLines(path, encoding = "UTF-8"),
+                               warning = function(w) stop("invalid risk manifest"))
   if (!length(files) || anyDuplicated(files) || any(!validUTF8(files)) ||
-        any(!grepl("^[[:alnum:]_.-]+(/[[:alnum:]_.-]+)*$", files)) ||
+        any(!grepl("^[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)*$", files)) ||
         any(grepl("(^|/)[.]{1,2}(/|$)", files))) stop("invalid risk manifest")
   files
 }

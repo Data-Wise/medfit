@@ -1,5 +1,4 @@
 # Called by scripts/risk-tier.sh with NUL paths, body and base manifest.
-options(warn = 2)
 # Exits 1 when the PR is high-risk and its checklist is incomplete; prints what to add.
 args <- commandArgs(trailingOnly = TRUE)
 file_arg <- grep("^--file=", commandArgs(FALSE), value = TRUE)

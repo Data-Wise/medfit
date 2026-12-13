@@ -37,6 +37,9 @@ jobs:
         with:
           use-public-rspm: true
 
+      - name: Exercise risk-tier merge fixtures
+        run: sh scripts/test-risk-tier.sh
+
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           extra-packages: any::lintr, local::.

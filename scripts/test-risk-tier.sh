@@ -38,4 +38,12 @@ for path in renamed R/b.R R/a.R; do
   (HEAD_SHA=$BASE_SHA reject 'unexpected merge parents')
   (BASE_SHA=$HEAD_SHA reject 'Stale base')
 done
+# Dropping a path from the proposed manifest cannot hide an edit to it.
+echo R/b.R > tests/sim/risk-files.txt
+echo changed > R/a.R
+git add tests/sim/risk-files.txt R/a.R
+tree=$(git write-tree)
+HEAD_SHA=$(git commit-tree "$tree" -p "$BASE_SHA" -m dropped)
+git update-ref HEAD "$(git commit-tree "$tree" -p "$BASE_SHA" -p "$HEAD_SHA" -m merge)"
+reject 'HIGH risk'
 echo "Risk workflow fixtures passed"
