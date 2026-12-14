@@ -1,3 +1,10 @@
+# 2026-12-14 MST · medfit 0.23.0 release checks
+#642 merged at d93908d7. Local checks passed, including 30,180 assertions
+and 11 local gates. Six jobs on draft #643 flagged roundoff in the settings
+tests. Limit the 1e-10 absolute tolerance to near-zero chi-square values
+when both fits have zero df. Package calculations are unchanged.
+Recheck #643 before release. Keep main, tagging, publication, CRAN and #635 on hold.
+
 # 2026-12-13 MST · medfit 0.23.0 GitHub candidate
 #641 merged at a2ed4635. The verified tree passed 30,136 assertions and local
 Rforge checks. No routine GitHub jobs ran. The candidate updates DESCRIPTION,
