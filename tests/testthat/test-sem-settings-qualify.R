@@ -12,28 +12,47 @@ qz_nums <- function(fit) {
 
 # The printed quantities that differ by more than `tol` (relative) between two fits; coefficients are compared by name,
 # over the names both fits have.
-qz_moved <- function(a, b, tol = 1e-6) {
-  na <- qz_nums(a)
-  nb <- qz_nums(b)
+qz_moved_nums <- function(na, nb, tol = 1e-6) {
   rel <- function(x, y) {
     if (is.na(x) || is.na(y)) return(0)
     abs(x - y) / max(abs(x), 1e-8)
   }
+  # Allow for cancellation in the ML discrepancy only when both zero-df fits have near-zero chi-square.
+  tiny <- function(x) !is.na(x) && abs(x) <= 1e-10
+  roundoff <- isTRUE(na$df == 0) && isTRUE(nb$df == 0) && tiny(na$chisq) && tiny(nb$chisq)
   n <- intersect(names(na$est), names(nb$est))
   moved <- c(
     est = max(abs(na$est[n] - nb$est[n]) / pmax(abs(na$est[n]), 1e-8)) > tol,
     se = max(abs(na$se[n] - nb$se[n]) / pmax(na$se[n], 1e-8)) > tol,
-    chisq = rel(na$chisq, nb$chisq) > tol, df = !is.na(na$df) && !is.na(nb$df) && na$df != nb$df,
+    chisq = !roundoff && rel(na$chisq, nb$chisq) > tol,
+    df = !is.na(na$df) && !is.na(nb$df) && na$df != nb$df,
     logLik = rel(na$logLik, nb$logLik) > tol
   )
   names(moved)[moved]
 }
+qz_moved <- function(a, b, tol = 1e-6) qz_moved_nums(qz_nums(a), qz_nums(b), tol)
 
 qz_fit <- function(model, data, ...) suppressMessages(suppressWarnings(fit_sem(model, data, ...)))
 qz_can <- function(fit, setting) {
   tab <- medfit:::.sem_settings_table(fit)
   tab$can_change[tab$setting == setting]
 }
+
+test_that("only near-zero chi-square in two zero-df fits gets an absolute tolerance", {
+  syn <- function(chisq, df, log_lik = -10) {
+    list(est = c(a = 1, b = 2), se = c(a = 0.1, b = 0.2), chisq = chisq, df = df, logLik = log_lik)
+  }
+  both <- function(x, y) list(qz_moved_nums(x, y), qz_moved_nums(y, x)) # both directions
+  for (r in both(syn(0, 0), syn(1e-10, 0))) expect_identical(r, character())
+  for (r in both(syn(0, 0), syn(1e-11, 1))) expect_identical(r, c("chisq", "df"))
+  for (r in both(syn(0, 1), syn(1e-11, 1))) expect_identical(r, "chisq")
+  for (r in both(syn(0, 0), syn(1e-9, 0))) expect_identical(r, "chisq")
+  for (r in both(syn(0, 0), syn(1e-11, 0, log_lik = -11))) expect_identical(r, "logLik")
+  for (r in both(syn(NA_real_, NA_real_), syn(1e-11, 0))) expect_identical(r, character())
+  for (r in both(syn(0, NA_real_), syn(1e-11, 0))) expect_identical(r, "chisq")
+  for (r in both(syn(10, 3), syn(10 * (1 + 1e-5), 3))) expect_identical(r, "chisq")
+  expect_identical(qz_moved_nums(syn(10, 3), syn(10 * (1 + 1e-8), 3)), character())
+})
 
 test_that("mean structure: saturated means move nothing, restricted intercepts move the fit", {
   d <- ss_data()
