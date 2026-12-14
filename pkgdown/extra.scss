@@ -137,10 +137,8 @@ h1, .h1, h2, .h2, h3, .h3, h4, .h4, h5, .h5, h6, .h6 { font-family: Montserrat, 
 .template-home .model-grid li { margin: 0; padding: 0.45rem 0.6rem; border: 1px solid var(--yz-rule); border-radius: 6px;
   font-size: 0.875rem; line-height: 1.35; color: var(--yz-muted); }
 .template-home .model-grid li > a:first-child { display: block; font-size: 1rem; margin-bottom: 0.15rem; }
-@media (max-width: 767.98px) {
-  .template-home .model-grid li > a { min-height: 24px; }
-  .template-home .model-grid li > a:not(:first-child) { display: inline-block; line-height: 24px; }
-}
+.template-home .model-grid li > a { min-height: 24px; }
+.template-home .model-grid li > a:not(:first-child) { display: inline-block; line-height: 24px; }
 .template-home main details { margin-bottom: 0.4rem; }
 .template-home main details > summary { padding: 0.15rem 0; }
 /* Keep the introduction clear of the floated package logo. */

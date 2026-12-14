@@ -1,3 +1,8 @@
+# 2026-12-14 MST · homepage model cards
+PR #646 merged into dev. The homepage model links now use the same
+24 px minimum target height at every screen width. No deployment.
+CRAN submission and #635 remain on hold.
+
 # 2026-12-14 MST · homepage badge accessibility
 PR #645 merged into dev. Live badge values now supplement the homepage
 link names when the browser can read the Shields SVG labels. Chrome
