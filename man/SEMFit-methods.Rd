@@ -137,7 +137,8 @@ the default applies; \code{settings = NULL} means the default; any other value o
 keeps the choice on the object it returns, and printing that summary uses it unless
 \code{print(summary(fit), settings = )} gives another. A summary made with \code{"none"} holds no table, so printing it with
 \code{"auto"} or \code{"all"} raises the classed warning \code{medfit_warning_no_settings_table} and prints without the table;
-make it again with \code{summary(fit, settings = "all")}.
+make it again with \code{summary(fit, settings = "all")}. Summaries saved before 0.23.0 print without
+a table by default. Explicitly requesting one gives the same warning class.
 \itemize{
 \item \code{summary()} with \code{"auto"} or \code{"all"} adds a \verb{Settings:} table with one row for each of eight settings:
 \code{estimator}, \verb{test statistic}, \verb{std. errors}, \code{information}, \code{fixed_x}, \verb{mean structure}, \verb{missing data} and

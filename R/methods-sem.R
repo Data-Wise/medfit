@@ -135,7 +135,8 @@
 #'   keeps the choice on the object it returns, and printing that summary uses it unless
 #'   `print(summary(fit), settings = )` gives another. A summary made with `"none"` holds no table, so printing it with
 #'   `"auto"` or `"all"` raises the classed warning `medfit_warning_no_settings_table` and prints without the table;
-#'   make it again with `summary(fit, settings = "all")`.
+#'   make it again with `summary(fit, settings = "all")`. Summaries saved before 0.23.0 print without
+#'   a table by default. Explicitly requesting one gives the same warning class.
 #'   * `summary()` with `"auto"` or `"all"` adds a `Settings:` table with one row for each of eight settings:
 #'     `estimator`, `test statistic`, `std. errors`, `information`, `fixed_x`, `mean structure`, `missing data` and
 #'     `logLik basis`. The columns are the setting, the value this fit used, the value `lavaan::sem()` uses by default
@@ -402,8 +403,14 @@ S7::method(summary, SEMFit) <- function(object, ..., settings = .sem_settings_ch
 #'   formatted summary to the console.
 #' @noRd
 print_summary_semfit <- function(x, ..., settings = .sem_settings_choices) {
-  mode <- if (identical(settings, .sem_settings_choices) && !is.null(x$settings)) {
-    .sem_settings_mode(x$settings, "summary")
+  # A summary saved before the Settings table existed has neither `settings` nor `settings_table`: by default it
+  # prints as "none"; an explicit "auto" or "all" is honored and warns below.
+  legacy <- is.null(x[["settings"]])
+  default_arg <- is.null(settings) || identical(settings, .sem_settings_choices)
+  mode <- if (default_arg && legacy) {
+    "none"
+  } else if (identical(settings, .sem_settings_choices)) {
+    .sem_settings_mode(x[["settings"]], "summary")
   } else {
     .sem_settings_mode(settings, "summary")
   }
@@ -432,8 +439,12 @@ print_summary_semfit <- function(x, ..., settings = .sem_settings_choices) {
   note <- .sem_fixed_x_note(x$fixed_x)
   if (!is.null(note)) cat(note, "\n", sep = "")
   if (mode != "none" && is.null(x$settings_table)) {
-    msg <- paste0("this summary was made with `settings = \"none\"` and holds no Settings table; call ",
-                  "`summary(fit, settings = \"", mode, "\")` to get one.")
+    made <- if (legacy) {
+      "this summary was saved by a medfit version that kept no Settings table"
+    } else {
+      "this summary was made with `settings = \"none\"` and holds no Settings table"
+    }
+    msg <- paste0(made, "; call `summary(fit, settings = \"", mode, "\")` to get one.")
     rlang::warn(msg, class = "medfit_warning_no_settings_table")
   }
   if (mode != "none" && !is.null(x$settings_table)) {
