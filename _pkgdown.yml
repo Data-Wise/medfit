@@ -2,6 +2,7 @@ url: https://data-wise.github.io/medfit/
 
 template:
   bootstrap: 5
+  light-switch: true
   # No Bootswatch theme: litera set paragraphs in Georgia over base_font (two body fonts, home-page audit H1).
   math-rendering: mathjax
   bslib:
@@ -42,7 +43,7 @@ logo:
 navbar:
   structure:
     left:  [home, start, models, cookbook, guides, reference, learn, project]
-    right: [search, github]
+    right: [search, github, lightswitch]
   components:
     home:
       icon: fas fa-home fa-lg
