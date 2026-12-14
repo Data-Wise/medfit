@@ -1875,9 +1875,35 @@ Integration is successful when:
 
 ## Current board
 
-**Harness implementation, 2026-12-13 · local.** [H1–H6](PROPOSAL-harness-evidence-2026-12-13.md) follow #620 and #621. Use Sonnet High for code and tests. Use Opus for math, statistical methods, architecture decisions and planning. Split mixed reviews by responsibility. H1 binds integration to the reviewed commit and current authorization. H2 validates stage reports locally. H3 covers QA input changes. H4 aligns runtime behavior. The [task list](TODOS.md) tracks the decision. H1 defaults to manual. User-selected auto skips the merge prompt for this task’s own non-release feature PR to dev. H2–H3 and receipt validation remain advisory. The live guard trial remains pending. No release or submission decision changed.
+**Yazd website · December 13, 2026.** [PR #639](https://github.com/Data-Wise/medfit/pull/639)
+merged into `dev` at `17279bff` for the planned 0.23.0 GitHub release.
+The [windcatcher and icons](../pkgdown/brand/README.md) accompany an
+example-first homepage with a Persian star pattern. Code blocks use pale
+jade in light mode and midnight indigo in dark mode. Readers can follow
+the system theme or save a preference. The pkgdown build passed.
+Publication remains pending. After deployment, verify the icons and theme
+switch on the live homepage and a reference page.
 
-**Repeated checks · proposed.** H5 baseline implemented locally. The risk check uses both rename sides and restricts the release exemption to same-repository dev to main. Defer skipping R setup until risk-tier is required and fixtures match the corrected verdicts. H6 starts with an advisory inventory. After H2 and H3 acceptance, measure ten consecutive tasks. Consider shared receipts only if at least three remaining duplicates total 30 minutes or more. Preserve distinct environments, package checks, simulations and isolated release evidence. Require advisory comparisons and separate approvals. See the [verification proposal](PROPOSAL-harness-evidence-2026-12-13.md#h5-and-h6-eliminate-repeated-verification).
+**Harness baseline · merged in #638.** The advisory pilot is parked at 7/10.
+[H1–H6](PROPOSAL-harness-evidence-2026-12-13.md) follow #620 and #621. Use
+Sonnet High for code and tests. Use Opus for math, statistical methods,
+architecture decisions and planning. Split mixed reviews by responsibility. H1
+binds integration to the reviewed commit and current authorization. H2 validates
+stage reports locally. H3 covers QA input changes. H4 aligns runtime behavior.
+The [task list](TODOS.md) tracks the decision. H1 defaults to manual.
+User-selected auto skips the merge prompt for this task’s own non-release
+feature PR to dev. H2–H3 and receipt validation remain advisory. The live guard
+trial remains pending. No release or submission decision changed.
+
+**Repeated checks.** The H5 baseline merged in #638. The risk check uses both
+rename sides and restricts the release exemption to same-repository dev to main.
+Defer skipping R setup until risk-tier is required and fixtures match the
+corrected verdicts. H6 starts with an advisory inventory. After H2 and H3
+acceptance, measure ten consecutive tasks. Consider shared receipts only if at
+least three remaining duplicates total 30 minutes or more. Preserve distinct
+environments, package checks, simulations and isolated release evidence. Require
+advisory comparisons and separate approvals. See the [verification
+proposal](PROPOSAL-harness-evidence-2026-12-13.md#h5-and-h6-eliminate-repeated-verification).
 
 **Reconciliation 2026-12-11 (supersedes the 2026-12-08 entry on the Estimators row, MLMVS, the MLR partial-`fixed_x` defect and the "Open" list).** Evidence: `git log origin/dev`, PRs #624 to #630.
 - **Merged to `dev`, unreleased:** #624 (robust-difference warning, grill D9), #625 and #626 (`estimator = "MLMVS"` and its degenerate-scaling guard), #627 (ledger: the HC3-type native SE default is back to gated, D3), #628 (`settings =` argument and the lavaan-difference note in `print()` and `summary()` of `SEMFit`, D5/D6), #629 (the lavaan-comparison Estimators row is scope-aware and reads Supported, D8), #630 (D1: MLR scaled statistic with a partial `fixed_x` subset now equals lavaan's recast; MLM, MLMV and MLMVS run recursive partial subsets; latent, nonrecursive and fixed-or-tied-mean cases stay refused as a scope limit).
