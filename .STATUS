@@ -1,4 +1,4 @@
-# 2026-12-13 MST (PR #640, 0.22.2.9000). Monthly QC withholds reliability, restoration and oracle-sweep metrics when row counts or required columns fail. Complete files remain available after threshold or child exit failures. The runner counts excluded files even when names share a stem.
+# 2026-12-13 MST (PR #640, 0.22.2.9000). Multi-shard history requires an explicit verdict in the drift row. Single-shard alerts still handle a missing verdict. Monthly QC withholds reliability, restoration and oracle-sweep metrics when row counts or required columns fail. Complete files remain available after threshold or child exit failures. The runner counts excluded files even when names share a stem.
 
 # 2026-12-13 MST (PR #640, 0.22.2.9000). Local --full-tests clears inherited CI so local-only tests run and keep their snapshots. Active hosted markers stop full mode even without CI. Quick mode excludes guarded local-only files and keeps its existing CI environment. Fixtures verify snapshot preservation and rejection of stale output. The earlier 14,190-pass run skipped local-only tests and is ineligible for reuse.
 

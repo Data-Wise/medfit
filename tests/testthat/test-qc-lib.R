@@ -1299,18 +1299,19 @@ test_that("QC-R: a summary with no gate lines gives a row with no gate columns a
 })
 
 # run-gates.R runs its main at source time, so the functions that carry the evidence are evaluated on their own
-# (eval of this repository's own parsed source, four named top-level definitions only; nothing external is run)
-rg_env <- function() {
+# (eval of this repository's own parsed source, selected top-level definitions only; nothing external is run)
+rg_env <- function(real = FALSE) {
   src <- file.path(root, "tests", "sim", "run-gates.R")
   testthat::skip_if_not(file.exists(src), "run-gates.R is not shipped with the installed tests")
   e <- new.env(parent = globalenv())
+  defs <- c("chk", "load_results", "run_verdicts", "print_verdicts", if (real) "verdict_gate")
   for (x in parse(src, keep.source = FALSE)) {
     if (is.call(x) && identical(x[[1L]], quote(`<-`)) && is.name(x[[2L]]) &&
-          as.character(x[[2L]]) %in% c("chk", "load_results", "run_verdicts", "print_verdicts")) {
+          as.character(x[[2L]]) %in% defs) {
       eval(x, e)
     }
   }
-  e$verdict_gate <- function(gate, d, s) e$chk("stub", TRUE, "")
+  if (!real) e$verdict_gate <- function(gate, d, s) e$chk("stub", TRUE, "")
   e
 }
 
@@ -1379,4 +1380,62 @@ test_that("QC-R: invalid structure withholds metrics but threshold and exit fail
   # a child exit failure with a clean verdict keeps the file
   v <- go(function(gate, d, s) e$chk("rows", TRUE, "ok"), status = 1L)
   expect_identical(acc_of(v), c(restoration = fr, reliability = fl))
+})
+
+test_that("QC-C: multi-shard qc-collect.R rejects a drift row with no, blank or unknown gate_lavaan-drift", {
+  skip_if_not(nzchar(Sys.which("Rscript")))
+  collect <- file.path(root, "tests", "sim", "qc-collect.R")
+  run <- function(drift_row, multi = TRUE) {
+    d <- withr::local_tempdir()
+    dir.create(file.path(d, "rest"))
+    dir.create(file.path(d, "drift"))
+    utils::write.csv(qc_fixture(), file.path(d, "rest", "qc-metrics-rest.csv"), row.names = FALSE)
+    utils::write.csv(drift_row, file.path(d, "drift", "qc-metrics-drift.csv"), row.names = FALSE)
+    dirs <- if (multi) c(file.path(d, "rest"), file.path(d, "drift")) else file.path(d, "drift")
+    out <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"),
+                                    c(collect, dirs, "--out", file.path(d, "o.csv"),
+                                      "--alerts", file.path(d, "a.txt")), stdout = TRUE, stderr = TRUE))
+    list(status = if (is.null(attr(out, "status"))) 0L else attr(out, "status"), out = paste(out, collapse = " "),
+         alerts = if (file.exists(file.path(d, "a.txt"))) readLines(file.path(d, "a.txt")) else NULL)
+  }
+  for (bad in list(c("missing", NA), c("blank", ""), c("unknown", "UNKNOWN"))) {
+    row <- qc_fixture()
+    if (bad[1L] != "missing") row[["gate_lavaan-drift"]] <- bad[2L]
+    r <- run(row)
+    expect_gt(r$status, 0L)
+    expect_match(r$out, "missing or invalid gate_lavaan-drift", info = bad[1L])
+  }
+  # a legitimate FAIL is still published as an alert; PASS is clean
+  r <- run(qc_fixture(`gate_lavaan-drift` = "FAIL"))
+  expect_identical(r$status, 0L)
+  expect_true("gate: lavaan-drift" %in% r$alerts)
+  r <- run(qc_fixture(`gate_lavaan-drift` = "PASS"))
+  expect_identical(r$status, 0L)
+  expect_false(any(grepl("^gate: lavaan-drift", r$alerts)))
+  # the single-shard drift-issue path tolerates an absent verdict
+  expect_identical(run(qc_fixture(), multi = FALSE)$status, 0L)
+})
+
+test_that("QC-R: the real verdict_gate fails missing columns and run_verdicts withholds the metrics", {
+  e <- rg_env(real = TRUE)
+  d <- withr::local_tempdir()
+  today <- format(Sys.Date())
+  files <- c(restoration = sprintf("sem-restoration-gate-%s.csv", today),
+             reliability = sprintf("sem-reliability-%s.csv", today), `oracle-sweep` = "sem-oracle-sweep.csv")
+  for (f in files) utils::write.csv(data.frame(a = 1), file.path(d, f), row.names = FALSE) # none of the needed columns
+  spec <- data.frame(gate = names(files),
+                     results_prefix = c("sem-restoration-gate", "sem-reliability", "sem-oracle-sweep"),
+                     expected_rows = 1L, stringsAsFactors = FALSE)
+  script_of <- stats::setNames(paste0(names(files), ".R"), names(files))
+  runs <- stats::setNames(lapply(script_of, function(s) {
+    list(script = s, status = 0L, start = Sys.time() - 600, log = "log")
+  }), script_of)
+  v <- e$run_verdicts(spec, d, 14, runs, script_of)
+  for (g in names(files)) {
+    x <- v[v$gate == g, ]
+    expect_true("columns" %in% x$check[!x$pass], info = g)
+    expect_match(x$detail[x$check == "columns"], "missing columns:", info = g)
+    expect_true(is.na(x$accepted[1L]), info = g)
+  }
+  expect_length(env$qc_gate_results(utils::capture.output(e$print_verdicts(v))), 0L)
 })
