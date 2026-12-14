@@ -4,7 +4,55 @@ Active tasks, implementation plan, and progress tracking.
 
 ---
 
-## 🎯 Current Focus: two-level mediation (#394) and docs completion
+## GitHub-first 0.23.0 · December 13, 2026
+
+See the [release plan](PLAN-partial-rows-in-scope-parity-2026-12-07.md#release-plan-for-0230)
+and [current board](medfit-roadmap.md#current-board). CRAN remains on hold.
+
+- [x] #622 — [S7 1.0.1 suite and registry checks](PLAN-s7-1.0-readiness-2026-10-17.md)
+  completed locally. The version marker is current. GitHub closeout remains.
+- [x] Monthly QC — Exclude stale metrics after a gate crashes. Verify locally
+  with a baseline present and a control that writes results before failing.
+- [x] #640 merged into `dev` at `2014d8bf`. Verified all five hosted QC
+  jobs and their artifacts on `6622b64e`.
+- [x] #641 moved routine checks to local Rforge and verified the live PR body
+  before merging. No routine hosted jobs ran.
+- [x] Sync docs, site, DESCRIPTION and NEWS for 0.23.0.
+- [ ] Freeze the integrated candidate SHA on dev.
+- [ ] Record independent review, full checks, the local full-run receipt
+  and numerical results for RMediation, probmed and missingmed on that SHA.
+- [ ] After release approval, verify release PR and main CI, candidate
+  tree identity and tag target before GitHub publication.
+
+### Later work
+
+- [ ] Scope robust scaled difference tests for 0.24.0 separately.
+- Keep HC3 unchanged pending definition, independent checks, calibration
+  and a maintainer decision. No release target is assigned.
+
+## Harness follow-up · December 13, 2026
+
+Development snapshot `53d699ac` (0.22.2.9000). See the [roadmap](medfit-roadmap.md) for package work and the [reconciled proposal](PROPOSAL-harness-evidence-2026-12-13.md) for acceptance criteria. PR #638 merged. The local pilot is parked at 7/10. Manual checks remain mandatory.
+
+- [x] Compare the runtime contracts, reproduce the empty-commit and rename gaps and reconcile six Sonnet findings.
+- [x] Record the maintainer’s model policy. Use Sonnet High for code and tests. Use Opus for math, statistical methods, architecture decisions and planning. Split mixed reviews by responsibility.
+- [x] Reconcile seven Opus findings in the [verification proposal](PROPOSAL-harness-evidence-2026-12-13.md#h5-and-h6-eliminate-repeated-verification).
+- [x] Interim fix and H1 — Guard both heads, read live state and verify parent and tree. Manual requires approval. User-selected auto skips only the eligible merge prompt.
+- [ ] Decide strict dev protection and the disposable hosted guard trial separately.
+- [x] H2 and H3 — Compare report structure, exact commits, mode, QA inputs, whole roxygen blocks and Rd changes locally.
+- **Parked** — Three remaining [pilot tasks](PROPOSAL-harness-evidence-2026-12-13.md#advisory-pilot) across Codex and Claude Code. The sample includes two partial reruns. Obtain maintainer acceptance before enforcement.
+- [x] H4a — Prefer host placement and typed roles. Compare shared policy and pinned runtime exceptions.
+- [x] H4b — Add advisory routing receipts for code, decisions, mixed tasks, proofs and unavailable reviewers.
+- [ ] Exercise both real launch paths and verify provider records during the pilot.
+- [x] H5 baseline — Cover both rename sides, both manifests and the same-repository dev to main exemption.
+- [ ] H5 rollout — Defer the shortcut until risk-tier is required. Compare body edits, moved bases and policy changes against corrected verdicts.
+- [x] H6 preparation — Identify nested quick checks, preflight uv and distinguish release-only checks in the task inventory.
+- [ ] H6 after H2 and H3 acceptance — Measure remaining duplicate runtime on ten consecutive tasks. Consider a shared ledger only for at least three remaining duplicates totaling 30 minutes or more. Verify concurrency, invalidation and complete release evidence.
+- [ ] Compare execution counts and outcomes in advisory mode. Record separate maintainer decisions before enabling either shortcut.
+
+## Historical focus · November 2026
+
+### Previous focus — two-level mediation (#394) and docs completion
 
 **Status:** 0.3.2 on CRAN (2026-07-23); **0.16.0 on main/GitHub** (tag `v0.16.0`, GitHub-only, CRAN held); `dev` carries bounded FIML for covariates, parallel and serial forms (not statistically admitted) and the two-level `lavaan` adapter (#396, #397)
 **Next:** two-level effects and bootstrap (#394, other sessions); the docs-completion plan (draft, 2026-11-10). Live task lists are the `planning/PLAN-*.md` files named in `CLAUDE.md`; the sections below are 0.8.0-era history
@@ -16,7 +64,7 @@ Active tasks, implementation plan, and progress tracking.
 
 ---
 
-## 🔥 Active Tasks (This Sprint)
+## Historical sprint tasks
 
 ### High Priority 🔴
 

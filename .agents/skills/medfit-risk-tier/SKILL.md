@@ -6,8 +6,10 @@ description: How to make a medfit branch mergeable - decide the risk tier from t
 # medfit risk tier and CI
 
 ## 1. Risk tier
-`git diff --name-only origin/dev...HEAD` against `tests/sim/risk-files.txt`. Any hit makes the PR high-risk: the
-`risk-tier` workflow (`tests/sim/risk-tier.R`, rules in `tests/sim/risk-lib.R`) requires one body line per item,
+Compare `git diff --no-renames --name-only -z origin/dev...HEAD` as NUL-delimited paths against
+the union of base and proposed `tests/sim/risk-files.txt`. Use the actual target for other bases.
+Count both sides of a rename. Only same-repository dev to main is exempt. On any other hit the
+`risk-tier` check (`tests/sim/risk-tier.R`, rules in `tests/sim/risk-lib.R`) requires one body line per item,
 ticked `- [x] N. ...` or `- [ ] N. n/a: <reason>`:
 
 1. independent oracle
@@ -24,13 +26,14 @@ structure needs at least items 1, 2 and 3 for real (`test-gate-coverage.R` enfor
 ## 2. Evidence
 - Full suite with counts: `scripts/check-local.sh --full-tests`. Reuse a successful receipt only for the same
   verified tree, run mode and environment. Record the log, counts and exit status.
-- Local gate for `dev` work: `scripts/check-local.sh`.
+- Local gate for `dev` work: `python3.12 scripts/check-dev.py`. Add `--site` for rendered changes including examples.
+  Record results before pushing. Use the local integration guard with `--local-risk` on `dev` immediately before merging. Reserve `run-qc` for requested trials.
 - A failure blocks only if it fails on the branch and passes on `dev`. Reproduce on `dev` first. A failure that
   also fails on `dev` is not hidden: name it in the PR body as a pre-existing failure with the `dev` reproduction, and
   do not call the PR mergeable until the author accepts that waiver or `dev` is green again.
 
 ## 3. Lint
-CI runs `lintr::lint_package()` and fails on new findings; the live one is the 120-column `line_length_linter`.
+Rforge runs lint locally. Release CI runs `lintr::lint_package()` and fails on new findings; the live one is the 120-column `line_length_linter`.
 Wrap at argument boundaries, aligned under the call's opening parenthesis, or assign to a local variable. A
 multi-line function body needs braces (`brace_linter`).
 

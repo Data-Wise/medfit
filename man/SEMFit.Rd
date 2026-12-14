@@ -26,7 +26,10 @@ missing values (listwise deletion by default; only all-empty model rows for FIML
 \item{df}{Numeric scalar: model-test degrees of freedom; \code{NA} for bounded FIML,
 which stores the free-parameter count separately in \code{internals$likelihood$k}}
 
-\item{information}{Character scalar: \code{"observed"} or \code{"expected"}}
+\item{information}{Character scalar: \code{"observed"} or \code{"expected"}, the information the optimizer's acceptance
+gate and the refits of \code{mbco_sem()} and \code{compare_lr()} use. It is not always the information of the standard
+errors: an \code{estimator = "MLF"} fit keeps \code{"observed"} here and takes its standard errors from the first-order
+information (\code{diagnostics$se_type} is \code{"firstorder"}; \code{summary()} and \code{print()} report \code{first-order}).}
 
 \item{converged}{Logical scalar: the acceptance gate passed. \code{fit_sem()} returns a
 fit only for an accepted solution (otherwise it errors), so this is \code{TRUE} for every

@@ -30,6 +30,17 @@
   }, numeric(smp$n))
 }
 
+# First-order information for `estimator = "MLF"`: the cross product of the casewise model scores, B = S'S, in the
+# scale of the other information matrices (n times the per-case value) and, with a mean structure, in the centered
+# coordinates phi of `.sem_center_map()` (I_phi = T' I T), as `.sem_info_observed()` returns it. The same scores feed
+# the sandwich meat, so the fixed exogenous block is handled as it is there: its moments are not parameters.
+.sem_info_firstorder <- function(theta, ram, smp, ctr = NULL) {
+  info <- crossprod(.sem_scores(theta, ram, smp))
+  if (!is.null(ctr)) info <- crossprod(ctr$t, info %*% ctr$t)
+  dimnames(info) <- list(ram$par_names, ram$par_names)
+  (info + t(info)) / 2
+}
+
 # Validate sampling weights against the rows of `data`: numeric, finite, non-negative, one per row, and at
 # least one positive. Returns them as a plain numeric vector.
 .sem_check_weights <- function(weights, n_rows) {

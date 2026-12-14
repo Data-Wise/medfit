@@ -113,8 +113,27 @@ test_that("planted defect: a normal-theory saturated trace inside the engine fai
       (if (has_mean) p - k else 0) + p * (p + 1) / 2 - k * (k + 1) / 2
     }
   )
-  planted <- fit_sem(mlr_models$over, d, estimator = "MLR")
-  expect_false(mlr_agrees(planted, ref))
+  # the planted trace makes tr(A1^-1 B1) - tr(E^-1 B0) negative, which the degenerate-trace guard reports as NA with a
+  # classed warning (open question 8 of the ledger); either way the oracle comparison does not pass
+  planted <- suppressWarnings(fit_sem(mlr_models$over, d, estimator = "MLR"),
+                              classes = "medfit_warning_mlfamily_degenerate")
+  expect_false(isTRUE(mlr_agrees(planted, ref)))
+})
+
+test_that("planted defect: a trace that stays positive but is wrong gives a finite wrong factor, caught by value", {
+  skip_if_not_installed("lavaan")
+  d <- mlr_data()
+  ref <- mlr_lavaan(mlr_models$over, d, TRUE, TRUE)
+  real <- medfit:::.sem_mlr_trace_h1
+  # R1: the planted variant above is caught as NA by the degenerate-trace guard; this one scales the trace of the
+  # saturated model by 1.2, so the numerator stays positive and the guard is silent, and only the value gives it away
+  testthat::local_mocked_bindings(
+    .sem_mlr_trace_h1 = function(x, has_mean, fixed = integer()) 1.2 * real(x, has_mean, fixed)
+  )
+  expect_no_warning(planted <- fit_sem(mlr_models$over, d, estimator = "MLR"))
+  g <- generics::glance(planted)
+  expect_true(is.finite(g$scaling_factor))
+  expect_false(isTRUE(mlr_agrees(planted, ref)))
 })
 
 test_that("estimator = 'ML' is the default and adds nothing to the fit, glance() or tidy()", {
@@ -167,7 +186,7 @@ test_that("fit_mediation(engine = 'sem') forwards the estimator through engine_a
                       engine_args = list(outcome = "y"))
   expect_equal(fm@vcov, sw@vcov, tolerance = 0)
   expect_error(fit_mediation(model = m, data = d, treatment = "x", mediator = "m1", engine = "sem",
-                             engine_args = list(estimator = "MLM", outcome = "y")), class = "medfit_error_estimator")
+                             engine_args = list(estimator = "WLSMV", outcome = "y")), class = "medfit_error_estimator")
 })
 
 test_that("a product term that invalidates the model test leaves the scaled statistic NA with the note", {
@@ -182,7 +201,7 @@ test_that("a product term that invalidates the model test leaves the scaled stat
 test_that("each MLR refusal is a classed error with its reason", {
   d <- mlr_data()
   m <- mlr_models$over
-  expect_error(fit_sem(m, d, estimator = "MLM"), class = "medfit_error_estimator")
+  expect_error(fit_sem(m, d, estimator = "WLSMV"), class = "medfit_error_estimator")
   expect_error(fit_sem(m, d, estimator = c("ML", "MLR", "x")), class = "medfit_error_estimator")
   expect_error(fit_sem(m, d, estimator = "MLR", weights = rep(1, nrow(d))), class = "medfit_error_mlr_weights")
   expect_error(fit_sem(m, d, estimator = "MLR", weights = rep(1, nrow(d))), "weights", fixed = TRUE)

@@ -2,28 +2,7 @@
 # hand-built object, so they do not depend on the optimizer or the platform.
 # Oracles: lavaan's logLik() on the same model and data; the object's own fields
 # for the accessors. Planted defect: an unprojected covariance must change the
-# summary's standard errors under an active constraint.
-
-hand_semfit <- function() {
-  theta <- c(a = 0.5, b = 0.4, `Y~X` = 0.2, `M~~M` = 0.8, `Y~~Y` = 0.7, `X~~X` = 1)
-  vc <- diag(c(0.0025, 0.0016, 0.0009, 0.01, 0.008, 0.012))
-  dimnames(vc) <- list(names(theta), names(theta))
-  tab <- data.frame(
-    lhs = c("M", "Y", "Y", "M", "Y", "X"), op = c("~", "~", "~", "~~", "~~", "~~"),
-    rhs = c("X", "M", "X", "M", "Y", "X"), label = c("a", "b", "", "", "", ""),
-    free = TRUE, est = unname(theta), se = sqrt(diag(vc)), stringsAsFactors = FALSE
-  )
-  dat <- data.frame(X = seq(-1, 1, length.out = 20), M = 0, Y = 0)
-  SEMFit(
-    theta = theta, vcov = vc, table = tab,
-    defined = data.frame(name = "ab", expr = "a*b", est = 0.2, se = 0.0316, stringsAsFactors = FALSE),
-    f = 0.0123, n_obs = 20L, n_dropped = 2L, df = 1, information = "observed", converged = TRUE,
-    data = dat, model = "M ~ a*X\nY ~ b*M + X\nab := a*b",
-    diagnostics = list(status = 4L, decrement = 2.5e-8, retries = 0L, active_bounds = "M~~M",
-                       active_constraints = character(), improper = character(), sign_check = "ok"),
-    internals = list(), call = NULL
-  )
-}
+# summary's standard errors under an active constraint. `hand_semfit()` lives in helper-sem-settings.R.
 
 test_that("print and summary of a hand-built SEMFit are stable", {
   fit <- hand_semfit()

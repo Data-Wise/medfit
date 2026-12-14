@@ -215,7 +215,10 @@ restricted. \code{glance()} then reports chi-square, df and p-value as \code{NA}
 note, \code{anova()} and \code{\link[=mbco_sem]{mbco_sem()}} refuse, and expected information is refused for
 an endogenous product; \code{logLik()}, AIC and BIC stay defined, but those of a fit with a
 product are not comparable with those of a fit without one, so \code{AIC(fit_a, fit_b)}, \code{BIC()}, \code{anova()} and
-\code{\link[=mbco_sem]{mbco_sem()}} refuse such a pair. A product of
+\code{\link[=mbco_sem]{mbco_sem()}} refuse such a pair. They are also not comparable with lavaan's, for an unweighted fit, when a factor of
+the product is a regression target, whatever \code{fixed_x} is (lavaan models the product column with no covariance to the
+fixed exogenous variables; the engine holds it fixed or models it with a covariance), and
+\code{print()} and \code{summary()} of the fit say so in their settings note (\link{SEMFit-methods}). A product of
 exogenous variables with the block free keeps the ordinary test.
 }
 
@@ -269,6 +272,82 @@ contrast. The result adds \code{level} and \code{n_clusters}; see \code{\link[=m
 gives, with \verb{@source} \code{"native"}. \code{glance()} reports \code{df}, the total log likelihood, \code{nobs}, \code{n_clusters} and the
 cluster-size range; \code{chisq} and \code{p_value} are \code{NA} with a note, because the engine fits no saturated two-level
 model. The model page "Two-level mediation (1-1-1)" has a worked example.
+}
+
+\section{Estimators (the ML family)}{
+
+The \code{estimator} argument of \code{\link[=fit_sem]{fit_sem()}} chooses among the maximum-likelihood estimators of lavaan. Every value
+keeps the ML estimates and the plain \code{chisq}, \code{df}, \code{p_value}, \code{logLik}, \code{AIC} and \code{BIC}; the rest differs.\tabular{llll}{
+   \code{estimator} \tab Standard errors \tab Scaled statistic \tab \verb{Information:} line \cr
+   \code{"ML"} (default) \tab model-based, or \code{se_type} \tab none \tab \code{observed}, or \code{expected} if asked \cr
+   \code{"MLR"} \tab sandwich, unless \code{se_type} is given \tab Yuan-Bentler \tab as \code{information} \cr
+   \code{"MLF"} \tab first-order information \tab none \tab \code{first-order} \cr
+   \code{"MLM"} \tab robust (\code{robust.sem}) \tab Satorra-Bentler \tab \code{expected} \cr
+   \code{"MLMV"} \tab as \code{"MLM"} \tab scaled and shifted \tab \code{expected} \cr
+   \code{"MLMVS"} \tab as \code{"MLM"} \tab mean and variance adjusted (Satterthwaite) \tab \code{expected} \cr
+}
+
+
+A scaled statistic adds \code{chisq_scaled}, \code{scaling_factor} and \code{p_value_scaled} to \code{glance()}; \code{"MLMV"} adds
+\code{shift_parameter} too, and \code{"MLMVS"} adds \code{df_scaled}, its fractional degrees of freedom (the p-value uses them).
+
+\code{anova()} and \code{\link[=mbco_sem]{mbco_sem()}} on an \code{"MLR"}, \code{"MLM"}, \code{"MLMV"} or \code{"MLMVS"} fit use the plain ML chi-square, not a
+scaled difference test; lavaan's \code{lavTestLRT()} scales the difference for these estimators, so the two differ
+there. The call raises the classed warning \code{medfit_warning_robust_difference}, once per call; \code{"ML"} and \code{"MLF"}
+fits do not.
+Normal data give \code{"MLR"}, \code{"MLM"}, \code{"MLMV"} and \code{"MLMVS"} factors near 1 (and \code{df_scaled} near \code{df}); the scaled
+statistics matter for skewed or heavy-tailed data. Estimators that are not offered (\code{"GLS"}, \code{"ULS"}, \code{"WLS"},
+\code{"DWLS"}, \code{"WLSMV"}, ...) stop with \code{medfit_error_estimator}. Each refusal below also carries the parent class of
+its estimator (\code{medfit_error_mlr}, \code{medfit_error_mlf}, \code{medfit_error_mlm}, \code{medfit_error_mlmv},
+\code{medfit_error_mlmvs}); \verb{<est>} is \code{mlr}, \code{mlf}, \code{mlm}, \code{mlmv} or \code{mlmvs}.\tabular{ll}{
+   Condition \tab Refused when \cr
+   \verb{medfit_error_<est>_information} \tab \code{information} is given (\code{"MLF"}, \code{"MLM"}, \code{"MLMV"}, \code{"MLMVS"}) \cr
+   \verb{medfit_error_<est>_se_type} \tab \code{se_type = "sandwich"} (\code{"MLF"}, \code{"MLM"}, \code{"MLMV"}, \code{"MLMVS"}; use \code{"MLR"}) \cr
+   \verb{medfit_error_<est>_weights} \tab \code{weights} \cr
+   \verb{medfit_error_<est>_missing} \tab \code{missing = "fiml"} \cr
+   \verb{medfit_error_<est>_twolevel} \tab \code{cluster} or \verb{level:} blocks \cr
+   \verb{medfit_error_<est>_constraints} \tab an inequality or nonlinear constraint \cr
+   \verb{medfit_error_<est>_bounds} \tab an estimate on a bound \cr
+   \code{medfit_error_mlm_fixed_x}, \code{medfit_error_mlmv_fixed_x} \tab a partial \code{fixed_x} subset in the shapes named below \cr
+   \code{medfit_error_mlmvs_fixed_x} \tab the same, for \code{"MLMVS"} \cr
+   \code{medfit_error_mlm_product}, \code{medfit_error_mlmv_product} \tab a \code{:} product with an endogenous factor (use \code{"MLR"}) \cr
+   \code{medfit_error_mlmvs_product} \tab the same, for \code{"MLMVS"} \cr
+}
+
+
+\code{"MLF"} fits a \code{:} product with a warning that recommends \code{"MLR"}. A \code{fixed_x} subset that fixes only some of the
+exogenous variables runs for \code{"MLR"}, \code{"MLM"}, \code{"MLMV"} and \code{"MLMVS"} in an observed-variable recursive model: the
+covariances between a fixed and a free exogenous variable are estimated nuisance parameters of the scaled statistic
+(see \code{\link[=fit_sem]{fit_sem()}}, argument \code{estimator}, for the statement of the result, its calibration and the standard errors of
+the free exogenous variables).
+
+\code{"MLM"}, \code{"MLMV"} and \code{"MLMVS"} refuse the subset with a latent variable or a nonrecursive path before any fit (a
+path fixed at 0 does not count), and, after the fit, with a fixed or tied mean of a free exogenous variable that is
+paired with a fixed one (\code{z ~ 0*1}, a constant, or a label used by a constraint). The second is a scope limit, not a
+wrong number. \code{"MLR"} reports \code{chisq_scaled}, \code{scaling_factor} and \code{p_value_scaled} as \code{NA} with the classed warning
+\code{medfit_warning_mlr_fixed_x} (parent \code{medfit_warning_mlr}) in those shapes when the fit has a fixed-free covariance.
+
+When the model writes \code{x ~ 1} or \code{x ~~ z} on some, but not all, of the exogenous variables, the unset \code{fixed_x}
+leaves those free and fixes the rest (a partial subset; a statement on the only exogenous variable, or on every one,
+leaves none fixed and runs); \code{fixed_x = TRUE} and a vector naming every exogenous variable fail on the statement, so
+use \code{fixed_x = FALSE}, \code{"ML"} or \code{"MLR"} there when the model is latent or nonrecursive.
+
+The scaled statistic of \code{"MLM"}, \code{"MLMV"} and \code{"MLMVS"} is \code{NA} (one \code{medfit_warning_mlfamily_degenerate} warning
+that names the failed check) when the fourth-moment variance behind the restricted moments is numerically zero, as
+for a restriction only on the variance of a balanced binary predictor; lavaan 0.7-3 returns \code{NA}, \code{NaN}, a very large
+value or fails there. Above the \code{1e-10} cutoff the roundoff in \verb{tr(U Gamma)} (about \code{1e-16} of \verb{tr(W Gamma)}) still
+shows: when the ratio \verb{tr(U Gamma) / tr(W Gamma)} is below about \code{1e-6} (for example a nearly balanced binary
+exogenous variable whose variance is fixed with \code{x ~~ v*x}), the relative error of the scaled statistic is about
+\code{1e-16} divided by the ratio (\code{1e-6} at \code{1e-10}, \code{1e-8} at \code{1e-8}). \code{"MLMV"} and \code{"MLMVS"} return \code{NA} with the
+warning from \code{1e-10} up to a ratio of about \code{1e-8} (every fit up to \code{3e-9} in the cases measured, some to \code{1.3e-8},
+none from \code{1e-7}), through the effective df check; \code{"MLM"} is reported with that error. The statistic is large there
+because the scaling factor is small. lavaan also fails or returns extreme values.
+
+The scaled statistics of the three also lose accuracy when a variable's mean is more than about \code{1e5} times its
+standard deviation, because the fourth moments are formed from the raw data (the plain \code{chisq} does not change):
+\code{"MLM"} changed by a relative \code{1e-6} at \code{1e5} and \code{6e-5} at \code{1e6} on one over-identified chain model, and \code{"MLMV"}
+and \code{"MLMVS"} return \code{NA} with the effective df warning from about \code{1e4} on that model (\code{df = 1}; at a larger \code{df}
+the check may not fire and only the loss of accuracy remains). Center such variables first.
 }
 
 \section{Defaults changed in 0.15.0}{

@@ -1,3 +1,257 @@
+# medfit 0.23.0
+
+## Release summary
+
+* Saturated models with a single observed variable now retain the derivative matrix dimensions needed
+  for expected information and MLM, MLMV and MLMVS standard errors, with or without a mean structure.
+* Summaries saved before the Settings table was introduced print without a warning by default.
+  An explicit table request explains how to regenerate the summary from the fit.
+* If you used MLR with only some exogenous variables fixed in versions 0.21.0 through 0.22.2,
+  refit those models to update the scaled chi-square, scaling factor and p-value.
+  This correction applies to single models. `anova()` and `mbco_sem()` still use the ordinary ML difference.
+* The native SEM engine adds MLF, MLM, MLMV and MLMVS options. Fit summaries explain which settings
+  can change results relative to lavaan. The website adds a worked example and light and dark themes.
+
+## Behavior change
+
+* **The scaled statistic of `estimator = "MLR"` was wrong with a partial `fixed_x` subset; it is now correct, and `"MLM"`, `"MLMV"`
+  and `"MLMVS"` run that case.** For the maintainers of dependent packages and users of `fit_sem(estimator = "MLR")` or
+  `fit_mediation(engine = "sem", engine_args = list(estimator = "MLR"))` with a `fixed_x` that fixes only some of the
+  exogenous observed variables (a character subset, or the unset default when the model writes `~1` or `~~` on some,
+  not all, of them), releases 0.21.0 to 0.22.2 returned a wrong `chisq_scaled`, `scaling_factor` and `p_value_scaled`
+  (on the dataset used to develop the fix, a scaling factor of 2.3 where lavaan's equivalent model gives 0.8947 and an
+  independent hand derivation 0.8947; on 24 review datasets the released factor was 1.57 to 2.36 where lavaan's
+  equivalent model gave 0.96 to 1.30). The cause: each covariance between a fixed and a free exogenous variable is held at its
+  sample value, an estimated quantity, and the scaled statistic did not count it as one. The fix counts each as one
+  nuisance parameter (formulas in the Methods and Formulas article for the sem engine); the factor, the scaled
+  statistic and its p-value now equal lavaan's recast model (each free exogenous variable regressed on the fixed ones,
+  with `fixed.x = TRUE`; lavaan has no partial `fixed.x`) and an independent hand derivation to about `1e-6`. It is a
+  correctness fix of a released estimator, so it has no deprecation period; the release that carries it is a minor
+  version (0.23.0).
+  * **What changes and what does not.** Only `chisq_scaled`, `scaling_factor` and `p_value_scaled` of an `"MLR"` fit with
+    a partial `fixed_x` subset change. Every result with `fixed_x = TRUE`, `FALSE` or a vector naming every exogenous
+    variable is bit-identical to before (360 fits compared with 0.22.2.9000 before the change: `"ML"`, `"MLR"`, `"MLM"`,
+    `"MLMV"` and `"MLMVS"`, both mean structures, four models including a latent one), and the plain `chisq`, `df`,
+    `p_value`, the estimates and the standard errors of a partial subset do not change either. The `"MLR"` factor does
+    not depend on which saturated exogenous moments are fixed (a partial subset, `fixed_x = TRUE` and `FALSE` agree to
+    `2e-8`).
+  * **`"MLM"`, `"MLMV"` and `"MLMVS"` accept a partial subset in an observed-variable recursive model.** They refused every
+    partial subset (`medfit_error_mlm_fixed_x`, `medfit_error_mlmv_fixed_x`, `medfit_error_mlmvs_fixed_x`); the unset
+    default that resolves to a partial subset (a `~1` or `~~` statement on some exogenous variables) now runs for them too.
+    Still refused with the same classes (`TRUE`, `FALSE` and a full vector are as before):
+    * a partial subset in a model with a latent variable or a nonrecursive path, before any fit. The check ignores a path
+      fixed at 0 (`0*y`), so such a model counts as recursive; a path fixed at a nonzero value still refuses. The refusal
+      message says that the scaled statistic "is defined for a partial subset only in an observed-variable recursive
+      model";
+    * a fixed or tied mean of a free exogenous variable that is paired with a fixed one (`z ~ 0*1`, a constant, or a
+      label that a constraint or another row uses), after the fit and before any result is returned. This is a scope
+      limit, not a wrong number: the engine restricts the marginal mean of `z`, and it equals lavaan's recast model
+      when that is written with the same restriction (`z ~ i*1 + g*x`, `i + g * xbar == c`, `xbar` the sample mean of
+      the fixed variable) to about `2e-7` in the few cases checked, while the naive recast that fixes the conditional
+      intercept is a different model (for example `"MLR"` 0.882 against 0.808, `"MLM"` 0.714 against 0.793). That
+      restriction is validated on a handful of cases only, so it is not admitted; lavaan is not shown to disagree. The
+      message says the mean "is fixed or constrained, which is outside the validated case (leave the mean free)". A
+      free mean that is labeled but used in no constraint runs;
+    * a safety check after the fit, that the fixed-free covariances at their sample values are stationary for the model
+      that estimates them (gradient at most `1e-6`). No real model tripped it (at most `2.5e-9` over 19 shapes).
+  * **`"MLR"` outside that case returns `NA`, with a warning.** When a partial subset has a fixed-free covariance and the
+    model has a latent variable or a nonrecursive path, a fixed or tied mean of a paired free exogenous variable, or
+    fails the stationarity check, `chisq_scaled`, `scaling_factor` and `p_value_scaled` are `NA` with one classed warning
+    `medfit_warning_mlr_fixed_x` (parent class `medfit_warning_mlr`), and `fit@diagnostics$mlr$unsupported` holds the
+    reason text; the plain `chisq`, the estimates and the standard errors are unchanged. Before, the number was wrong
+    and nothing said so. The `Settings:` table of `summary()` and the `print()` line still name the Yuan-Bentler test
+    for such a fit; the `NA` is reported only by this warning. A latent model whose partial subset leaves no fixed-free covariance (for example a written
+    variance `w ~~ 1*w` on the free variable) runs for `"MLR"` and equals lavaan (`3.9e-7` over 6 seeds); `"MLM"`,
+    `"MLMV"` and `"MLMVS"` still refuse that shape before the fit, which is conservative (with the check bypassed they
+    equal lavaan to `2.5e-6`).
+  * **A degenerate numerator is `NA` for `"MLR"` too.** `"MLR"` now has the guard `"MLM"`, `"MLMV"` and `"MLMVS"` have: when
+    `tr(A1^-1 B1) - tr(E^-1 B0)` is not finite or at roundoff level, the three scaled fields are `NA` with one
+    `medfit_warning_mlfamily_degenerate` (also `medfit_warning_mlfamily`) that names the traces, and
+    `fit@diagnostics$mlr$degenerate` is set. Ordinary fits are unchanged and silent (288 ordinary partial-subset fits
+    raised none).
+  * **Calibration, measured.** The tests are as calibrated with a partial subset as the same test with every exogenous
+    variable fixed. A mediation model with two fixed and two free exogenous variables, errors from a lognormal scale
+    mixture, t(3), a skewed chi-square or heteroskedastic, alpha = 0.05, 1,000 replications per cell (300 at `n = 10000`):
+    the null rejection rate of `"MLR"` was 0.054 to 0.077 over eight cells at `n = 500` and `2000`, with the 95% Wilson
+    interval excluding 0.05 in four of them (0.068 to 0.077), and it falls with `n` (0.077, 0.060 and 0.057 at
+    `n = 500`, `2000` and `10000` for the mixture). That mild liberal rejection is lavaan's own Yuan-Bentler behavior and
+    not a property of the fix: the engine's `"MLR"` decision equaled lavaan's `"MLR"` on the recast model in all 8,000
+    paired datasets (0 discordant), and its counts equaled `"MLR"` with every exogenous variable fixed and lavaan's
+    `"MLR"` with `fixed.x = FALSE`. `"MLM"` and `"MLMV"` contained 0.05 in every cell. Power against an omitted path of
+    0.15 at `n = 2000` was 0.83 to 0.97 for the scaled tests, equal to lavaan's. A second study with errors of kurtosis
+    about 36 (500 replications) gave 0.082 to 0.127 for `"MLR"` (identical to `"MLR"` with every exogenous variable
+    fixed) and intervals containing 0.05 for `"MLM"`, `"MLMV"` and `"MLMVS"` in 16 of 18 cells (the two others,
+    `"MLMV"` and `"MLMVS"` at `n = 500`, were conservative at 0.026). The plain ML test rejected 0.11 to 0.20 there.
+  * **Documented, not refused: a free exogenous variable's own mean and variance standard errors.** With a partial subset
+    the engine holds the fixed-free covariances as known, so the standard error of a free exogenous variable's own mean
+    or variance is conditional on the fixed variables. The mean standard error equals lavaan's standard error
+    of the fitted mean at the sample means of the fixed variables (the recast model with centered predictors), not the
+    raw-x intercept standard error (0.988 to 1.013 of it), and is 0.906 to 0.941 of the marginal one in the cases
+    measured; the variance standard error was
+    up to 16 percent below the marginal one (up to 17 percent for `"ML"`, which behaved this way before). Paths,
+    endogenous intercepts and residual variances are unaffected. `"MLM"`, `"MLMV"` and `"MLMVS"` now report these
+    standard errors for a partial subset; use `fixed_x = FALSE` for the marginal values.
+
+## New features
+
+* **`summary()` and `print()` of a `SEMFit` show the settings that differ from lavaan's defaults.** `summary()` gains a
+  `Settings:` table with one row per setting (estimator, test statistic, std. errors, information, `fixed_x`, mean
+  structure, missing data and the logLik basis): the value the fit used, the value `lavaan::sem()` uses for the same
+  model, and a note. Under the table a line names the settings most likely to change results. A differing setting
+  is named only when it can change a number this fit prints: observed and expected information give the same standard
+  errors in a recursive path model, and a saturated mean structure changes nothing, so a default `fit_sem()` fit of such
+  a model reads `Differs from lavaan only in settings that do not change estimates, standard errors, tests or
+  likelihood.` The named settings are the ones of the lowest tier that has a difference: tier 1 (estimator, std. errors, information, test statistic,
+  missing data, mean structure), else tier 2 (`fixed_x`, logLik basis). `print()` adds one line,
+  `Differs from lavaan (most likely to change results): ...`, only when such a difference exists, for example with
+  `estimator = "MLR"`, `fixed_x = FALSE`, `missing = "fiml"` with incomplete rows, sampling weights or a two-level
+  fit; the text of a fit without one does not change. Both functions take `settings = c("auto", "all", "none")`,
+  with the default read from `options(medfit.show_settings)` (`NULL` means the default; an invalid option value raises the
+  classed warning `medfit_warning_show_settings` once per session and the default applies; printing a summary made with `"none"` under another choice raises
+  `medfit_warning_no_settings_table` and prints no table): `"all"` prints the table and the line in `print()`, and `"none"` prints the text of
+  earlier versions byte for byte and builds nothing (set `options(medfit.show_settings = "none")` to keep it
+  everywhere). Nothing is computed from lavaan at print time; the lavaan column is a fixed table that the tests
+  compare with `lavaan::lavInspect()`. No estimate, standard error or test statistic changes. Limits: the
+  information comparison uses the engine's own matrices (scale-free), including a product of exogenous variables; it
+  reads `not measured`, is never named and is not called harmless, for a model with a product of an endogenous variable,
+  FIML on complete rows and objects without an engine record; FIML with missing rows counts it ([page](https://data-wise.github.io/medfit/articles/model-sem.html#settings-vs-lavaan)).
+* **The settings note says when a product makes `logLik` incomparable with lavaan.** For an unweighted fit whose `:` product
+  term has an endogenous factor (a regression target, an indicator of a latent variable counting only when the model also
+  regresses it; the engine refuses a product with a latent variable itself), `summary()` and `print()` of a `SEMFit` now
+  mark the `logLik basis` row `not comparable`, whatever `fixed_x` is, and mark `fixed_x` as differing when the engine
+  holds the product fixed, which lavaan does not. The note adds that `logLik`, `AIC`, `BIC` and likelihood-ratio tests
+  cannot be compared with a lavaan fit of the same model: lavaan models the product column (free variance) where the engine
+  holds it fixed, or, when the engine models the product too (a `fixed_x` subset without it, `fixed_x = FALSE`), lavaan has no
+  covariance between the fixed exogenous variables and the product column. When the note names the rows (tier 2), its sentence
+  adds that the estimates are not changed and the standard errors are not changed under observed information, the only
+  information the engine allows for such a model. The rows are named in the `print()` line only when no tier-1 setting
+  qualifies. A model without a product gets no such mention, and neither does one with only exogenous products, whose `logLik`
+  equals lavaan's for a single outcome (with several outcomes in a product model the engine fixes the residual covariance
+  between outcomes at zero and lavaan frees it, so the values can differ slightly; this is not mentioned in the note).
+  Output text only: no estimate, standard error, test statistic or `logLik` changes.
+* **Warning when `anova()` or `mbco_sem()` is called on an MLR, MLM, MLMV or MLMVS fit.** Both functions return the plain
+  (unscaled) maximum-likelihood likelihood-ratio difference, where lavaan's `lavTestLRT()` scales the difference for
+  these estimators; this was documented, and is now also signaled at run time by the classed warning
+  `medfit_warning_robust_difference`, once per call. No result changes: every number from `"ML"`, `"MLR"`,
+  `"MLF"`, `"MLM"` and `"MLMV"` fits is bit-identical to before, and `"ML"` and `"MLF"` fits raise nothing. An
+  `"MLMVS"` fit (below) raises it too.
+  `compare_lr()` does not raise it. Suppress it with
+  `suppressWarnings(expr, classes = "medfit_warning_robust_difference")`.
+* **MLF, MLM and MLMV estimators (sem engine).** `fit_sem(estimator = )` and `fit_mediation(engine = "sem", engine_args = list(estimator = ))` now
+  accept `"MLF"`, `"MLM"` and `"MLMV"` besides `"ML"` and `"MLR"`, the maximum-likelihood family of lavaan. All three keep
+  the ML estimates (identical to `estimator = "ML"` to the last bit) and the plain `chisq`, `df`, `p_value`, `logLik`,
+  `AIC` and `BIC`.
+  * `"MLF"`: standard errors from the first-order information (the inverse cross product of the casewise scores), as
+    lavaan's `estimator = "MLF"`. No scaled statistic. `summary()`, its `information` element and `print()` show
+    `first-order` instead of `observed` for such a fit; the S7 slot `@information` stays `"observed"` (the information
+    of the optimizer's gate and of the `mbco_sem()` and `compare_lr()` refits). Known limit: with `fixed_x = FALSE`
+    and a 0/1 exogenous variable, with the mean structure (the default), the first-order information is singular, so
+    the standard errors are `NA` with a singular-information warning, as in lavaan 0.7-3; use `fixed_x = TRUE` (the
+    default), `meanstructure = FALSE` (finite in medfit and lavaan) or `estimator = "MLR"`.
+  * `"MLM"`: lavaan's `estimator = "MLM"`: robust (`robust.sem`) standard errors from the expected information and the
+    sample fourth-moment matrix, and the Satorra-Bentler scaled chi-square. `glance()` adds `chisq_scaled`,
+    `scaling_factor` and `p_value_scaled` after `p_value`.
+  * `"MLMV"`: lavaan's `estimator = "MLMV"`: the standard errors of `"MLM"` and the scaled-and-shifted statistic
+    a T + b. `glance()` adds `chisq_scaled`, `scaling_factor` and `p_value_scaled`, and a new column,
+    `shift_parameter` (the shift `b`), which only an MLMV fit has. This column name is new public output of an
+    estimator added in this version.
+  The three agree with lavaan's estimators to the tolerances in `tests/testthat/test-sem-mlf.R`, `test-sem-mlm.R` and
+  `test-sem-mlmv.R`, and the `mlfamily` gate in `tests/sim` checks them and the size of the scaled tests. Normal data
+  give `"MLR"`, `"MLM"` and `"MLMV"` factors near 1; the scaled statistics matter for skewed or heavy-tailed data. The
+  formulas are in the Methods and Formulas article for the sem engine.
+* **MLMVS estimator (sem engine).** `fit_sem(estimator = "MLMVS")` and `fit_mediation(engine = "sem", engine_args =
+  list(estimator = "MLMVS"))` are lavaan's `estimator = "MLMVS"`: the mean-and-variance adjusted test (Satterthwaite
+  degrees of freedom) with the robust (`robust.sem`) standard errors of `"MLM"`. The ML estimates (identical to
+  `estimator = "ML"` to the last bit), the standard errors of `"MLM"` and the plain `chisq`, `df`, `p_value`, `logLik`,
+  `AIC` and `BIC` are unchanged. With t1 the trace of U Gamma and t2 the trace of its square (the matrices of the
+  Methods and Formulas article), the scaled statistic is T / c with c = t1 / df* and df* = t1^2 / t2, referred to a
+  chi-square distribution with the fractional df* degrees of freedom. `glance()`
+  adds `chisq_scaled`, `scaling_factor` and `p_value_scaled` as for `"MLM"`, and a new column, `df_scaled` (df*),
+  which only an MLMVS fit has (there is no `shift_parameter`). At `df = 0`, `df_scaled` is 0 and
+  `scaling_factor` and `p_value_scaled` are `NA`, as in lavaan; `chisq_scaled` equals the plain chi-square, which is zero
+  up to rounding (1e-29 to 2.7e-13 in review runs) where lavaan reports exactly 0. The refusals are those of `"MLM"` and `"MLMV"`,
+  classed `medfit_error_mlmvs_*` (each also `medfit_error_mlmvs`: `_information`, `_se_type`, `_weights`, `_missing`,
+  `_twolevel`, `_constraints`, `_bounds`, `_fixed_x`, `_product`). It agrees with lavaan 0.7-3 to the tolerances in
+  `tests/testthat/test-sem-mlmvs.R` and `test-sem-mlmvs-qa.R`, and the `mlfamily` gate in `tests/sim` now checks it
+  and the size of its scaled test. This column name is new public output of an estimator added in this version.
+* **A degenerate scaled statistic is `NA`, with one warning.** When the fourth-moment variance behind the restricted
+  moments is numerically zero (for example a restriction only on the variance of a balanced binary predictor), the factor
+  of `"MLM"`, `"MLMV"` and `"MLMVS"` is `NA` instead of a number made of rounding error. `chisq_scaled`, `scaling_factor`,
+  `p_value_scaled` (and `shift_parameter` for `"MLMV"`, `df_scaled` for `"MLMVS"`) are then `NA`, with one classed warning
+  `medfit_warning_mlfamily_degenerate` (also `medfit_warning_mlfamily`) per fit that names the check that fired (five
+  checks: a trace that is not finite, `tr(U Gamma)` at most `1e-10` of `tr(W Gamma)`, a second trace that is not
+  positive, an effective df above `df` beyond rounding, or an effective df below 1 beyond rounding); the plain `chisq`,
+  `df`, `p_value`, the estimates and the standard errors are unchanged. lavaan 0.7-3 returns `NA`, `NaN`, a very large
+  value or fails there. Above the `1e-10` cutoff the roundoff in `tr(U Gamma)` (about `1e-16` of `tr(W Gamma)`) still
+  shows: when the ratio `tr(U Gamma) / tr(W Gamma)` is below about `1e-6` (as for a nearly balanced binary exogenous
+  variable whose variance is fixed with `x ~~ v*x`), the relative error of the scaled statistic is about `1e-16` divided
+  by the ratio (`1e-6` at `1e-10`, `1e-8` at `1e-8`), and `"MLMV"` and `"MLMVS"` return `NA` with the warning from
+  `1e-10` up to a ratio of about `1e-8` (every fit up to `3e-9` in the cases measured, some to `1.3e-8`, none from
+  `1e-7`) through the effective df checks; `"MLM"` has no second trace and is reported with that error. lavaan also fails
+  or returns extreme values there.
+* **Refusals are classed conditions.** Each of the four stops with a classed error, as `"MLR"` does, and each family
+  has a parent class: `medfit_error_mlf_*` / `medfit_error_mlf`, `medfit_error_mlm_*` / `medfit_error_mlm`,
+  `medfit_error_mlmv_*` / `medfit_error_mlmv` and `medfit_error_mlmvs_*` / `medfit_error_mlmvs`. The specific classes are `_information` (an explicit `information`),
+  `_se_type` (`se_type = "sandwich"`: use `estimator = "MLR"`), `_weights`, `_missing` (`missing = "fiml"`), `_twolevel`
+  (`cluster` or `level:` blocks), `_constraints` (inequality or nonlinear constraints) and `_bounds` (an estimate on a
+  bound). `"MLM"`, `"MLMV"` and `"MLMVS"` also refuse a `fixed_x` character subset that leaves an exogenous variable free when the model has a
+  latent variable or a nonrecursive path, before any fit (`medfit_error_mlm_fixed_x`, `medfit_error_mlmv_fixed_x`, `medfit_error_mlmvs_fixed_x`: use `TRUE`, `FALSE`, a vector naming every exogenous
+  variable, or `"ML"`; an observed-variable recursive model runs a partial subset, see the behavior change above; in a
+  latent or nonrecursive model, when the model writes a `~1` or `~~` statement on some but not all of the exogenous variables, the
+  unset default leaves those free and fixes the rest and is refused too (a statement on the only exogenous variable, or on every
+  one, leaves none fixed and runs), and `TRUE` and a full vector fail on the statement, so use `FALSE`, `"ML"` or `"MLR"`) and a `:` product term with an endogenous factor (`medfit_error_mlm_product`,
+  `medfit_error_mlmv_product`, `medfit_error_mlmvs_product`: their expected-information standard errors are wrong there; use `"MLR"`). `"MLF"` fits
+  such a product with a warning that recommends `"MLR"`.
+* **Estimators that are still not offered.** `"GLS"`, `"ULS"`, `"WLS"`, `"DWLS"`, `"WLSMV"` and the other
+  lavaan estimators stop with `medfit_error_estimator`; its message lists the six offered values.
+
+## Documentation
+
+* The website now opens with a runnable mediation example and links to installation, the getting started guide and
+  the function reference. The package logo and browser icons feature a windcatcher from Yazd, Iran. The site pairs indigo
+  navigation with an ivory background and teal links in the homepage sidebar. A Persian star pattern fades out below
+  the homepage header. Code blocks use pale jade in light mode and midnight indigo in dark mode.
+  The site follows your system theme by default. Choose Light, Dark or Auto in the navigation menu to change it.
+
+* **The Estimators row of the lavaan comparison article now reads Supported, with its scope stated in the cell.** No
+  behavior change in the package. The row ("Estimators other than ML") said Partial because its live probe also tried
+  GLS and could not report Supported while an estimator disagreed or was refused. The scope is the ML family (`"ML"`,
+  `"MLR"`, `"MLF"`, `"MLM"`, `"MLMV"` and `"MLMVS"`); `"GLS"`, `"ULS"`, `"WLS"`, `"DWLS"` and `"WLSMV"` are out of
+  scope and refused. The probe in `tests/testthat/test-lavaan-comparison.R` now fits each in-scope estimator against
+  the installed lavaan on one unconstrained complete-data model with a skewed seeded dataset and compares estimates
+  (by name), chi-square, df and p-value, standard errors (`"ML"`'s against lavaan's observed information, medfit's
+  default) and the scaled quantities (`shift_parameter` for `"MLMV"`, `df_scaled` for `"MLMVS"`) at 1e-5; `"ML"` is
+  fitted both without and with `estimator = "ML"`. `"GLS"`, `"ULS"`, `"WLS"` and `"DWLS"` are probed only as refused
+  and `"WLSMV"` is checked as refused in its own test. Status rule: all six agree, Supported; an in-scope estimator that returns a wrong number or
+  crashes, `"ML"` failing, or an out-of-scope estimator that is accepted and wrong, Unsupported; a classed
+  `medfit_error*` refusal of an in-scope estimator, Partial. The parity table is now 11 Supported, 4 Partial, 5
+  Unsupported and 1 Different by design.
+
+## Known limits
+
+* `anova()` and `mbco_sem()` on an `"MLR"`, `"MLM"`, `"MLMV"` or `"MLMVS"` fit use the plain ML chi-square; there is no scaled
+  difference test, while lavaan's `lavTestLRT()` scales the difference for these estimators (a documented difference,
+  unchanged for `"MLR"` since it was released).
+* `"MLM"`, `"MLMV"` and `"MLMVS"` build the sample fourth-moment matrix of the `p + p(p + 1) / 2` moments, so their time and memory
+  grow with the square of that count. A 60-variable model with 1,000 rows fitted in about 1.5 times the ML time; larger
+  models were not measured.
+* The scaled statistics of `"MLM"`, `"MLMV"` and `"MLMVS"` lose accuracy when a variable's mean is more than about `1e5`
+  times its standard deviation, because the fourth moments are formed from the raw data (the plain `chisq` does not
+  change). On an over-identified chain model (`n = 300`, `df = 1`) `"MLM"` changed by a relative `1e-6` at a mean of `1e5`
+  times the standard deviation, `6e-5` at `1e6` and `2e-3` at `1e7`, and `"MLMV"` and `"MLMVS"` return `NA` with the
+  effective df warning from about `1e4`. Center such variables first.
+* Scaled fit indices are still not provided.
+* **Known issue with lavaan 0.7.4 (the current CRAN lavaan); the pull request that closes it is open
+  (Data-Wise/medfit#635).** lavaan 0.7.4 meets nonlinear and linear equality constraints less exactly than 0.7.3 (for
+  example `a^2 - a2^2 == 0` to about `5e-7`, against `9e-9`). The native engine is not affected: its results agree with
+  independent oracles (hand calculations, exact recasts and `lm`), and its fits are not read from lavaan. What changes is
+  the comparison with lavaan: a few tests that compare medfit with lavaan can differ from lavaan by about `1e-5`, and,
+  by the diagnosis in that pull request, `extract_mediation()` on a lavaan two-level fit whose paths are equated across
+  levels can return a within-level-only object (`medfit_between_unidentified`) because the equality is no longer
+  detected. The affected comparison tests run only on the maintainer's machine (`skip_unless_local()`), so hosted CI,
+  CRAN checks and the smoke subset are not affected, and the local full-run receipt records the differences as a known
+  item. This does not block a release.
+
 # medfit 0.22.2
 
 * No change to what any function returns: `R/`, `man/` and `NAMESPACE` are identical to 0.21.3 and 0.22.1.

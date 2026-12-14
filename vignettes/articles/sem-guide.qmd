@@ -82,6 +82,7 @@ summary(fit)
 | a table with intervals | `tidy(fit, conf_int = TRUE)`; `confint(fit)` for the matrix |
 | defined parameters | `fit@defined`, or the `:=` rows of `tidy()` and `confint()` |
 | chi-square, df, logLik, AIC, BIC | `glance(fit)`; `logLik(fit)`, `nobs(fit)` |
+| settings that differ from lavaan's defaults | the `Settings:` table of `summary(fit)`; `print(fit, settings = "all")` ([page](model-sem.html#settings-vs-lavaan)) |
 
 ```{r}
 #| label: tidy

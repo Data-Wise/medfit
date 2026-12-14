@@ -116,7 +116,12 @@ quick(result_boot)
 ## More, when you need it
 
 <details>
-<summary><strong>What's new in 0.22.2</strong></summary>
+<summary><strong>What's new in 0.23.0</strong></summary>
+
+* **0.23.0** corrects the MLR scaled test for models with only some exogenous variables fixed.
+  Refit affected models from 0.21.0 through 0.22.2. The correction applies to single models.
+  Model comparisons still use the ordinary ML difference. See the
+  [upgrade guide](https://data-wise.github.io/medfit/articles/guide-changes.html) for the new estimators and fit settings.
 
 * **0.22.2** fixes a test that failed on CRAN's macOS builders; no function changes.
 * **0.22.1** gives model links more touch space on phones and keeps the status badges from shifting as they load.

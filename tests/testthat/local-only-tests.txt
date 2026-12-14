@@ -47,3 +47,23 @@ test-twolevel-parallel-statistic.R            # 4 s
 test-compare-lr-openmx-fixed-set.R            # 4 s
 test-twolevel-native-gradient.R               # 3 s
 test-sem-d4-covariance.R                      # 3 s
+# 2026-12-08: the ML-family estimator files (plan M1 to M3) match the smoke regex's `sem-ml` prefix and would add about
+# 21 s to every hosted run; hosted coverage is test-sem-mlfamily-guards.R (the refusals plus about 50 small fits, about 2.7 s hosted).
+test-sem-mlm-qa.R                             # 6 s
+test-sem-mlmv-qa.R                            # 5 s
+test-sem-mlmvs-qa.R                           # 4 s
+test-sem-mlm.R                                # 4 s
+test-sem-mlmv.R                               # 4 s
+test-sem-mlmvs.R                              # 8 s
+test-sem-mlf.R                                # 2 s
+test-sem-mlf-qa.R                             # 2 s
+test-sem-robust-difference.R                  # local
+test-sem-robust-difference-qa.R               # local
+test-sem-partial-fixed-x-oracle.R             # 70 s (D1 acceptance matrix: 20 seeds, six configurations, four estimators; hosted coverage is test-sem-mlfamily-partial-fixed-x.R, 2.3 s)
+test-sem-partial-fixed-x-qa.R                    # 10 s (D1 QA: linear == constraint against lavaan's recast, before-the-optimizer refusal, two planted defects)
+test-sem-settings-lavaan-probe.R             # local
+test-sem-settings-qa.R                        # local
+test-sem-settings-open-defects-qa.R           # local
+test-sem-settings-information.R           # local
+test-lavaan-drift.R                           # 1 s (the gate's comparison logic and recorded expectations, on tables)
+test-lavaan-drift-live.R                      # 7 s (the gate's live probes, wrong_fitter, record refusal)

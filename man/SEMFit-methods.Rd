@@ -14,7 +14,8 @@ Accessors and display for a \link{SEMFit} returned by \code{\link[=fit_sem]{fit_
 \details{
 These are S7 methods for the base generics, so there is no separate usage
 section; each takes the \link{SEMFit} object as its first argument (\code{object}, or
-\code{x} for \code{print()}) and ignores further arguments in \code{...}.
+\code{x} for \code{print()}) and ignores further arguments in \code{...}, except that
+\code{print()} and \code{summary()} also take \code{settings} (see the last bullet).
 \itemize{
 \item \code{coef()} returns the free-parameter estimates, named as lavaan names its
 coefficients: the label when the row has one, else \verb{lhs op rhs} without
@@ -83,7 +84,13 @@ belongs to the object \code{anova()} returns: subsetting it with \code{[} or bin
 rows drops the attribute. Returns
 an object of class \code{"anova"} with columns \code{Df},
 \code{Chisq} (n times the discrepancy), \verb{Chisq diff}, \verb{Df diff} and
-\verb{Pr(>Chisq)}. Name rows by naming the arguments after the first.
+\verb{Pr(>Chisq)}. Name rows by naming the arguments after the first. For fits
+with \code{estimator = "MLR"}, \code{"MLM"}, \code{"MLMV"} or \code{"MLMVS"} it is the plain ML
+chi-square difference test, not a scaled difference test (lavaan's \code{lavTestLRT()} scales the difference
+for these estimators; medfit does not); \code{\link[=mbco_sem]{mbco_sem()}} likewise uses the plain ML likelihood ratios. Such a
+call raises the classed warning \code{medfit_warning_robust_difference}, once per call, and returns the same
+numbers as without it; fits with \code{"ML"} or \code{"MLF"} do not raise it. Suppress it with
+\code{suppressWarnings(expr, classes = "medfit_warning_robust_difference")}.
 \item \code{confint()} returns Wald (normal) intervals for the free parameters and
 the defined parameters, \code{confint(fit, parm, level = 0.95)}; \code{parm} takes
 names or positions. A parameter pinned by a constraint or sitting on a
@@ -102,7 +109,13 @@ the test of the model against the saturated one), \code{p_value} (\code{NA} when
 \code{df} is 0), \code{logLik}, \code{AIC} and \code{BIC} (with the means free, as \code{logLik()}
 defines them) and \code{fixed_x}, the names the fit holds at their sample moments,
 comma-joined (\code{""} when none). A fit with \code{estimator = "MLR"} adds \code{chisq_scaled}, \code{scaling_factor} and
-\code{p_value_scaled} after \code{p_value}: the Yuan-Bentler scaled chi-square (see \code{\link[=fit_sem]{fit_sem()}}).
+\code{p_value_scaled} after \code{p_value}: the Yuan-Bentler scaled chi-square; \code{"MLM"} adds the same three columns with
+the Satorra-Bentler scaled chi-square, and \code{"MLMV"} adds them with the scaled-and-shifted statistic plus a fourth,
+\code{shift_parameter} (the shift \code{b} of \eqn{aT + b}{a T + b}; no other fit has this column). \code{"MLMVS"} adds them
+with the mean-and-variance adjusted (Satterthwaite) statistic plus a fourth, \code{df_scaled} (its fractional degrees
+of freedom, on which \code{p_value_scaled} is computed; no other fit has this column). \code{"MLF"} adds nothing: its
+\code{glance()} row equals the ML row. The plain \code{chisq}, \code{df} and \code{p_value} stay in every case (see
+\code{\link[=fit_sem]{fit_sem()}}).
 A fit with sampling weights has no likelihood, so its
 \code{chisq}, \code{p_value}, \code{logLik}, \code{AIC} and \code{BIC} are \code{NA}. There is no
 \code{converged} column: \code{fit_sem()} returns a fit only for a solution that
@@ -111,7 +124,74 @@ for every \code{SEMFit} and would carry no information.
 \item \code{summary()} collects the estimates, standard errors and z statistics, the
 defined parameters, and the diagnostics: rows dropped, information type,
 degrees of freedom, retries, stationarity, optimum status, active bounds and constraints,
-improper-solution flags and the multiplier sign check.
+improper-solution flags and the multiplier sign check. The \verb{Information:} line
+and the \code{information} element of the summary name the information the standard errors use: \code{observed} or
+\code{expected}, and \code{first-order} for \code{estimator = "MLF"} (\code{"MLM"}, \code{"MLMV"} and \code{"MLMVS"} give \code{expected}). The S7
+slot \verb{@information} is the information the optimizer's acceptance gate and the refits of \code{mbco_sem()} and
+\code{compare_lr()} use, always \code{"observed"} or \code{"expected"}: for an MLF fit it stays \code{"observed"}, whatever the
+standard errors use (\verb{@diagnostics$se_type} is \code{"firstorder"}).
+\item \strong{Settings that differ from lavaan.} \code{print()} and \code{summary()} take \code{settings}, one of \code{"auto"}, \code{"all"} and
+\code{"none"}. Its default is \code{getOption("medfit.show_settings")}; when that option is unset the default is \code{"auto"} for
+both. An invalid option value raises the classed warning \code{medfit_warning_show_settings} once per session and
+the default applies; \code{settings = NULL} means the default; any other value of the argument stops. \code{summary()}
+keeps the choice on the object it returns, and printing that summary uses it unless
+\code{print(summary(fit), settings = )} gives another. A summary made with \code{"none"} holds no table, so printing it with
+\code{"auto"} or \code{"all"} raises the classed warning \code{medfit_warning_no_settings_table} and prints without the table;
+make it again with \code{summary(fit, settings = "all")}. Summaries saved before 0.23.0 print without
+a table by default. Explicitly requesting one gives the same warning class.
+\itemize{
+\item \code{summary()} with \code{"auto"} or \code{"all"} adds a \verb{Settings:} table with one row for each of eight settings:
+\code{estimator}, \verb{test statistic}, \verb{std. errors}, \code{information}, \code{fixed_x}, \verb{mean structure}, \verb{missing data} and
+\verb{logLik basis}. The columns are the setting, the value this fit used, the value \code{lavaan::sem()} uses by default
+for the same model, and a note. Every row is listed, whether or not it differs. A note reading
+\verb{no effect on reported numbers} marks a difference that cannot change any number the fit prints, \verb{adds intercepts only} a saturated mean structure (it adds intercept rows and counts them in the free parameters, and
+changes no estimate, standard error, test or likelihood), and \verb{not measured} a difference whose effect could not
+be computed for this fit (never named in the line).
+\item The line under the table names the settings most likely to change results. A differing setting is a
+candidate only if it can change a printed number for this fit: for example, a different \code{information} counts
+only when the observed and the expected information matrices differ at the estimate (a recursive path model
+has the same standard errors under either), a different \verb{mean structure} only when some intercept is
+restricted, and a different \verb{missing data} rule only when rows have missing values. The candidates are
+ranked in two tiers. Tier 1, inference: \code{estimator}, \verb{std. errors}, \code{information}, \verb{test statistic},
+\verb{missing data} and \verb{mean structure}. Tier 2, fit and likelihood: \code{fixed_x} and \verb{logLik basis}. The line
+names every candidate of the lowest tier that has one, as \verb{Most likely to change results: <setting> (<used> vs <lavaan>)}, with one sentence on what a tier changes. Two cases do not follow the tier list:
+\code{fixed_x} is tier 1 for a fit with missing exogenous values under \code{missing = "fiml"} and for a two-level fit,
+where lavaan's fixed exogenous variables change a between-level standard error. When no difference
+qualifies the line reads \verb{Differs from lavaan only in settings that do not change estimates, standard errors, tests or likelihood.}, and when
+nothing differs, \verb{Matches lavaan defaults for this model.}
+\item \code{print()} with \code{"auto"} adds one line, \verb{Differs from lavaan (most likely to change results): ...; see summary() for all settings.}, only when a candidate exists; a fit without one prints the text it always printed.
+\code{"all"} prints the table and the line after the status lines, as \code{summary()} does. \code{"none"} prints, for
+both functions, the text from before the table existed, byte for byte.
+\item Nothing is computed from lavaan when the text is printed, and no model is refitted. The lavaan column is a
+fixed table, checked against \code{lavaan::lavInspect(fit, "options")} by the package tests for lavaan version 0.7-3.
+Limits: the \code{information} setting is compared with the engine's own observed and expected information
+matrices, with a scale-free criterion, for every single-level fit whose expected information the engine allows
+(a model with a product of exogenous variables included). Three cases cannot be compared: a model with a product
+of an endogenous variable (the engine refuses expected information there), FIML on complete rows, and an object
+without an engine record. For these the row reads \verb{not measured}, is never named in the line, and is not
+called harmless; the note under the table then ends with \verb{The effect of <setting> on reported numbers was not measured.} A fit with \code{missing = "fiml"} and missing values counts \code{information} as a candidate; a two-level
+fit never differs in it. The comparison is cached per fit content and runs only when \code{settings} is not
+\code{"none"}; \code{settings = "none"} builds nothing.
+\item \strong{A product with an endogenous factor.} lavaan models the product column with a free variance and no covariance
+to the fixed exogenous variables, so its log likelihood is not the engine's, which is conditional on the product
+(held fixed) or carries a covariance term to it (modeled). For an unweighted fit (a weighted fit has no log
+likelihood) whose product has a regression target among its factors, the \verb{logLik basis} row differs from
+lavaan's and its note reads \verb{not comparable}, whatever \code{fixed_x} is (measured against lavaan on the default
+fit, a \code{fixed_x} subset that leaves the product modeled, \code{fixed_x = FALSE} and a model with a covariate). The
+\code{fixed_x} row differs too when the engine holds the product fixed, which lavaan does not. An indicator of a
+latent variable counts only if the model also regresses it on something (\code{i1 ~ x}); an indicator that is only a
+measurement does not, because lavaan keeps that product fixed. Like every setting, the rows are named in the
+line only when no tier-1 setting qualifies (a robust estimator or sandwich standard errors puts tier 1 first),
+but the note under the table adds, whenever the \verb{logLik basis} row qualifies, that \code{logLik}, \code{AIC}, \code{BIC} and
+likelihood-ratio tests cannot be compared with a lavaan fit of the same model: because lavaan models the
+product instead of holding it fixed, or, when the engine models the product too, because lavaan has no
+covariance between the fixed exogenous variables and the product column. When the note names the rows (tier
+2), its tier sentence says the estimates are not changed and the standard errors are not changed under
+observed information (the only information the engine allows for this model). A model with no product, and
+one whose products have exogenous factors only, has the same \code{logLik} as lavaan with a single outcome; with
+several outcomes in a model with a product the engine fixes the residual covariance between outcomes at zero
+(lavaan frees it), so the values can differ slightly, and the settings note does not mention it.
+}
 }
 }
 \examples{

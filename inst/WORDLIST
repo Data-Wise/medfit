@@ -16,12 +16,14 @@ Davood
 DOP
 De
 Deprecations
+DWLS
 EDE
 Epidemiologic
 Estimand
 Extensibility
 FIML
 Falk
+GLS
 HC
 Hammami
 INTmed
@@ -43,8 +45,10 @@ MacKinnon
 medfit
 MediationData
 Mediationverse
+MLF
 MLM
 MLMV
+MLMVS
 MLR
 Miočević
 Moerkerke
@@ -64,6 +68,7 @@ RMediation
 RMediation's
 Roadmap
 Robitzsch
+Satterthwaite
 SDs
 SEM's
 SEMFit
@@ -73,16 +78,19 @@ SQUAREM
 SRMR
 SUR
 Satorra
+Schwarz
 SerialMediationData
 Talloen
 Tidyverse
 Tofighi
 Trautwein
+ULS
 Validator
 VanderWeele
 VanderWeele's
 Vansteelandt
 Vogel
+WLS
 WLSMV
 Wilks
 affine
@@ -107,6 +115,7 @@ counterfactuals
 cp
 ddot
 df
+diag
 diffLL
 doi
 ef
@@ -160,6 +169,7 @@ nullable
 odot
 operatorname
 orthant
+otimes
 packageStartupMessage
 pkgdown
 pmatrix
@@ -188,6 +198,7 @@ underbrace
 validator
 validators
 vcov
+vech
 widehat
 MathJax
 ADR
@@ -242,3 +253,8 @@ jw
 TwoLevelParallelMediationData
 undiagnosed
 asymptotics
+heteroskedastic
+nonrecursive
+runnable
+windcatcher
+Yazd

@@ -322,9 +322,14 @@ contrast <- function(a, b) {
   (x[1L] + 0.05) / (x[2L] + 0.05)
 }
 contrast_problems <- function(scss, bg = "#d9dadb", min = 4.5) {
-  # the darkest navbar background seen in the Lighthouse pass is the active item, #d9dadb
+  # Keep the original light-surface threshold for literal dark text colors.
   scss <- paste(scss, collapse = "\n")
   cols <- regmatches(scss, gregexpr("(?<=color: )#[0-9a-fA-F]{6}", scss, perl = TRUE))[[1L]]
+  # The muted text previously had a literal color. Read its light-mode variable as well.
+  light <- gsub("#[{][^}]*[}]", "", scss)  # omit SCSS interpolation inside the rule
+  root <- regmatches(light, regexpr(":root *[{][^}]*[}]", light))
+  muted <- regmatches(root, regexpr("(?<=--yz-muted: )#[0-9a-fA-F]{6}", root, perl = TRUE))
+  cols <- c(cols, muted)
   if (!length(cols)) return("extra.scss sets no colors")
   low <- cols[vapply(cols, contrast, numeric(1), b = bg) < min]
   if (length(low)) paste("colors below 4.5:1 on", bg, ":", paste(low, collapse = " ")) else character()
@@ -667,6 +672,7 @@ test_that("planted defects: layout gates catch a missing Next block, shown setup
   expect_match(sem_path_problems(sp(c("sem-tutorial", "model-sem")), pages), "omits model-sem-latent")
   expect_match(sem_path_problems(sp(c("model-sem", "sem-tutorial")), "model-sem"), "before the tutorial")
   expect_match(sem_path_problems("no path", "model-sem"), "no sem path callout")
+  expect_match(contrast_problems(":root { --yz-muted: #909294; }"), "below 4.5:1")
   expect_match(contrast_problems("a { color: #909294; }"), "below 4.5:1")
   expect_identical(contrast_problems("a { color: #3f4244; }"), character())
   css <- c("img.logo { aspect-ratio: 1 / 1; height: auto; }", ".x main img[src*=\"badge\"] { height: 20px; }",
@@ -864,4 +870,85 @@ test_that("planted defects: the redirect gate catches a missing redirect, a bad 
   expect_match(redirect_problems(unname(good), c(articles, "native-guide"), tpl), "still exists")
   expect_match(redirect_problems(unname(good), articles, '<meta http-equiv="refresh" content="0;URL={{{url}}}" />'),
                "location.hash")
+})
+
+# The estimator docs (plan M5b): every value fit_sem() offers is named where the docs list the estimators, and the
+# estimators the docs call "not offered" really stop with medfit_error_estimator.
+estimator_doc_pages <- c("model-sem", "lavaan-comparison", "refcard", "guide-glossary")
+estimator_doc_files <- c("NEWS.md", file.path("vignettes", "articles", paste0(estimator_doc_pages, ".qmd")))
+estimator_doc_problems <- function(texts, offered) {
+  bad <- character()
+  for (n in names(texts)) {
+    for (e in setdiff(offered, "ML")) {
+      if (!grepl(paste0("\\b", e, "\\b"), texts[[n]])) bad <- c(bad, sprintf("%s does not name the estimator %s", n, e))
+    }
+  }
+  bad
+}
+
+test_that("the estimator docs name every offered estimator, and the ones they call refused are refused", {
+  skip_if_not(have_tree(), "source tree not available")
+  offered <- eval(formals(fit_sem)$estimator)
+  expect_identical(offered, c("ML", "MLR", "MLF", "MLM", "MLMV", "MLMVS"))
+  texts <- stats::setNames(lapply(estimator_doc_files, function(f) paste(read_lines(f), collapse = "\n")),
+                           basename(estimator_doc_files))
+  expect_identical(estimator_doc_problems(texts, offered), character())
+  # planted defect: a page that forgets MLMV (the word, not MLMVS) is reported on every page
+  forgot <- lapply(texts, function(t) gsub("\\bMLMV\\b", "MLXX", t))
+  expect_true(all(sprintf("%s does not name the estimator MLMV", names(texts)) %in%
+                    estimator_doc_problems(forgot, offered)))
+  skip_on_cran()
+  d <- medfit::mediation_demo
+  for (e in c("GLS", "ULS", "WLS", "DWLS", "WLSMV")) {
+    expect_error(fit_sem("mediator1 ~ treatment\noutcome ~ mediator1", d, estimator = e),
+                 class = "medfit_error_estimator")
+  }
+})
+
+test_that("the site keeps the README anchors, model routes and example before installation", {
+  skip_if_not(have_tree() && file.exists(root_path("pkgdown", "extra.scss")), "pkgdown sources unavailable")
+  idx <- read_lines("pkgdown", "index.md")
+  h2 <- grep("^## ", idx, value = TRUE)
+  expect_setequal(h2, grep("^## ", read_lines("README.md"), value = TRUE))
+  expect_lt(match("## Start here in 60 seconds", h2), match("## Install", h2))
+  targets <- c("(articles/start-here.html)", "(reference/index.html)", "(#install)", "not statistically admitted")
+  for (target in targets) {
+    expect_true(any(grepl(target, idx, fixed = TRUE)), info = target)
+  }
+  expect_identical(model_grid_problems(idx, by = 70L), character())
+  arts <- sub("\\.qmd$", "", list.files(root_path("vignettes", "articles"), "\\.qmd$"))
+  rel <- unlist(regmatches(idx, gregexpr("(?<=\\]\\(articles/)[a-z0-9-]+(?=\\.html)", idx, perl = TRUE)))
+  expect_length(setdiff(rel, arts), 0L)
+})
+
+test_that("Yazd navigation, sidebar and code colors meet AA for normal text", {
+  skip_if_not(file.exists(root_path("pkgdown", "extra.scss")), "extra.scss not available")
+  scss <- read_lines("pkgdown", "extra.scss")
+  palette <- grep("^[$]yz-[a-z]+: #[0-9a-fA-F]{6};$", scss, value = TRUE)
+  colors <- stats::setNames(sub(";$", "", sub(".*: ", "", palette)), sub(":.*", "", sub("^[$]yz-", "", palette)))
+  expect_gte(contrast("#ffffff", colors[["indigo"]]), 4.5)
+  expect_gte(contrast(colors[["ivory"]], colors[["indigo"]]), 4.5)
+  expect_gte(contrast("#ffffff", colors[["teal"]]), 4.5)
+  expect_gte(contrast(colors[["teal"]], colors[["panel"]]), 4.5)
+  expect_gte(contrast(colors[["indigo"]], colors[["panel"]]), 4.5)
+  expect_gte(contrast("#0054AD", colors[["page"]]), 4.5)
+  expect_identical(toupper(colors[["jade"]]), "#EDF5F2")
+  expect_identical(toupper(colors[["midnight"]]), "#22283F")
+  for (surface in c("jade", "midnight")) {
+    start <- grep(paste0("--yz-code: #{$yz-", surface, "};"), scss, fixed = TRUE)
+    expect_length(start, 1L)
+    block <- paste(scss[start:length(scss)], collapse = " ")
+    block <- sub("[}].*$", "", gsub("#[{][^}]*[}]", "", block))
+    token <- "--yz-(code-ink|code-inline|co|st|fu|nu): *#[0-9a-fA-F]{6}"
+    ink <- sub(".*#", "#", regmatches(block, gregexpr(token, block))[[1L]])
+    expect_length(ink, 6L)
+    expect_true(all(vapply(ink, contrast, numeric(1), b = colors[[surface]]) >= 4.5))
+  }
+})
+
+test_that("the website exposes the pkgdown light, dark and auto switch", {
+  skip_if_not(have_tree() && file.exists(root_path("_pkgdown.yml")), "pkgdown config unavailable")
+  config <- yaml::read_yaml(root_path("_pkgdown.yml"))
+  expect_true(config$template[["light-switch"]])
+  expect_equal(sum(config$navbar$structure$right == "lightswitch"), 1L)
 })

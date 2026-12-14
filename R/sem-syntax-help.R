@@ -204,7 +204,10 @@
 #' note, `anova()` and [mbco_sem()] refuse, and expected information is refused for
 #' an endogenous product; `logLik()`, AIC and BIC stay defined, but those of a fit with a
 #' product are not comparable with those of a fit without one, so `AIC(fit_a, fit_b)`, `BIC()`, `anova()` and
-#' [mbco_sem()] refuse such a pair. A product of
+#' [mbco_sem()] refuse such a pair. They are also not comparable with lavaan's, for an unweighted fit, when a factor of
+#' the product is a regression target, whatever `fixed_x` is (lavaan models the product column with no covariance to the
+#' fixed exogenous variables; the engine holds it fixed or models it with a covariance), and
+#' `print()` and `summary()` of the fit say so in their settings note ([SEMFit-methods]). A product of
 #' exogenous variables with the block free keeps the ordinary test.
 #'
 #' @section Two-level models (experimental):
@@ -256,6 +259,80 @@
 #' gives, with `@source` `"native"`. `glance()` reports `df`, the total log likelihood, `nobs`, `n_clusters` and the
 #' cluster-size range; `chisq` and `p_value` are `NA` with a note, because the engine fits no saturated two-level
 #' model. The model page "Two-level mediation (1-1-1)" has a worked example.
+#'
+#' @section Estimators (the ML family):
+#' The `estimator` argument of [fit_sem()] chooses among the maximum-likelihood estimators of lavaan. Every value
+#' keeps the ML estimates and the plain `chisq`, `df`, `p_value`, `logLik`, `AIC` and `BIC`; the rest differs.
+#'
+#' | `estimator` | Standard errors | Scaled statistic | `Information:` line |
+#' |:--|:--|:--|:--|
+#' | `"ML"` (default) | model-based, or `se_type` | none | `observed`, or `expected` if asked |
+#' | `"MLR"` | sandwich, unless `se_type` is given | Yuan-Bentler | as `information` |
+#' | `"MLF"` | first-order information | none | `first-order` |
+#' | `"MLM"` | robust (`robust.sem`) | Satorra-Bentler | `expected` |
+#' | `"MLMV"` | as `"MLM"` | scaled and shifted | `expected` |
+#' | `"MLMVS"` | as `"MLM"` | mean and variance adjusted (Satterthwaite) | `expected` |
+#'
+#' A scaled statistic adds `chisq_scaled`, `scaling_factor` and `p_value_scaled` to `glance()`; `"MLMV"` adds
+#' `shift_parameter` too, and `"MLMVS"` adds `df_scaled`, its fractional degrees of freedom (the p-value uses them).
+#'
+#' `anova()` and [mbco_sem()] on an `"MLR"`, `"MLM"`, `"MLMV"` or `"MLMVS"` fit use the plain ML chi-square, not a
+#' scaled difference test; lavaan's `lavTestLRT()` scales the difference for these estimators, so the two differ
+#' there. The call raises the classed warning `medfit_warning_robust_difference`, once per call; `"ML"` and `"MLF"`
+#' fits do not.
+#' Normal data give `"MLR"`, `"MLM"`, `"MLMV"` and `"MLMVS"` factors near 1 (and `df_scaled` near `df`); the scaled
+#' statistics matter for skewed or heavy-tailed data. Estimators that are not offered (`"GLS"`, `"ULS"`, `"WLS"`,
+#' `"DWLS"`, `"WLSMV"`, ...) stop with `medfit_error_estimator`. Each refusal below also carries the parent class of
+#' its estimator (`medfit_error_mlr`, `medfit_error_mlf`, `medfit_error_mlm`, `medfit_error_mlmv`,
+#' `medfit_error_mlmvs`); `<est>` is `mlr`, `mlf`, `mlm`, `mlmv` or `mlmvs`.
+#'
+#' | Condition | Refused when |
+#' |:--|:--|
+#' | `medfit_error_<est>_information` | `information` is given (`"MLF"`, `"MLM"`, `"MLMV"`, `"MLMVS"`) |
+#' | `medfit_error_<est>_se_type` | `se_type = "sandwich"` (`"MLF"`, `"MLM"`, `"MLMV"`, `"MLMVS"`; use `"MLR"`) |
+#' | `medfit_error_<est>_weights` | `weights` |
+#' | `medfit_error_<est>_missing` | `missing = "fiml"` |
+#' | `medfit_error_<est>_twolevel` | `cluster` or `level:` blocks |
+#' | `medfit_error_<est>_constraints` | an inequality or nonlinear constraint |
+#' | `medfit_error_<est>_bounds` | an estimate on a bound |
+#' | `medfit_error_mlm_fixed_x`, `medfit_error_mlmv_fixed_x` | a partial `fixed_x` subset in the shapes named below |
+#' | `medfit_error_mlmvs_fixed_x` | the same, for `"MLMVS"` |
+#' | `medfit_error_mlm_product`, `medfit_error_mlmv_product` | a `:` product with an endogenous factor (use `"MLR"`) |
+#' | `medfit_error_mlmvs_product` | the same, for `"MLMVS"` |
+#'
+#' `"MLF"` fits a `:` product with a warning that recommends `"MLR"`. A `fixed_x` subset that fixes only some of the
+#' exogenous variables runs for `"MLR"`, `"MLM"`, `"MLMV"` and `"MLMVS"` in an observed-variable recursive model: the
+#' covariances between a fixed and a free exogenous variable are estimated nuisance parameters of the scaled statistic
+#' (see [fit_sem()], argument `estimator`, for the statement of the result, its calibration and the standard errors of
+#' the free exogenous variables).
+#'
+#' `"MLM"`, `"MLMV"` and `"MLMVS"` refuse the subset with a latent variable or a nonrecursive path before any fit (a
+#' path fixed at 0 does not count), and, after the fit, with a fixed or tied mean of a free exogenous variable that is
+#' paired with a fixed one (`z ~ 0*1`, a constant, or a label used by a constraint). The second is a scope limit, not a
+#' wrong number. `"MLR"` reports `chisq_scaled`, `scaling_factor` and `p_value_scaled` as `NA` with the classed warning
+#' `medfit_warning_mlr_fixed_x` (parent `medfit_warning_mlr`) in those shapes when the fit has a fixed-free covariance.
+#'
+#' When the model writes `x ~ 1` or `x ~~ z` on some, but not all, of the exogenous variables, the unset `fixed_x`
+#' leaves those free and fixes the rest (a partial subset; a statement on the only exogenous variable, or on every one,
+#' leaves none fixed and runs); `fixed_x = TRUE` and a vector naming every exogenous variable fail on the statement, so
+#' use `fixed_x = FALSE`, `"ML"` or `"MLR"` there when the model is latent or nonrecursive.
+#'
+#' The scaled statistic of `"MLM"`, `"MLMV"` and `"MLMVS"` is `NA` (one `medfit_warning_mlfamily_degenerate` warning
+#' that names the failed check) when the fourth-moment variance behind the restricted moments is numerically zero, as
+#' for a restriction only on the variance of a balanced binary predictor; lavaan 0.7-3 returns `NA`, `NaN`, a very large
+#' value or fails there. Above the `1e-10` cutoff the roundoff in `tr(U Gamma)` (about `1e-16` of `tr(W Gamma)`) still
+#' shows: when the ratio `tr(U Gamma) / tr(W Gamma)` is below about `1e-6` (for example a nearly balanced binary
+#' exogenous variable whose variance is fixed with `x ~~ v*x`), the relative error of the scaled statistic is about
+#' `1e-16` divided by the ratio (`1e-6` at `1e-10`, `1e-8` at `1e-8`). `"MLMV"` and `"MLMVS"` return `NA` with the
+#' warning from `1e-10` up to a ratio of about `1e-8` (every fit up to `3e-9` in the cases measured, some to `1.3e-8`,
+#' none from `1e-7`), through the effective df check; `"MLM"` is reported with that error. The statistic is large there
+#' because the scaling factor is small. lavaan also fails or returns extreme values.
+#'
+#' The scaled statistics of the three also lose accuracy when a variable's mean is more than about `1e5` times its
+#' standard deviation, because the fourth moments are formed from the raw data (the plain `chisq` does not change):
+#' `"MLM"` changed by a relative `1e-6` at `1e5` and `6e-5` at `1e6` on one over-identified chain model, and `"MLMV"`
+#' and `"MLMVS"` return `NA` with the effective df warning from about `1e4` on that model (`df = 1`; at a larger `df`
+#' the check may not fire and only the loss of accuracy remains). Center such variables first.
 #'
 #' @section Defaults changed in 0.15.0:
 #' Since medfit 0.15.0 an unset `fixed_x` means the exogenous observed variables (as lavaan's `fixed.x = TRUE`) and an

@@ -1,6 +1,6 @@
 ---
 name: medfit-oracle-check
-description: How to verify a medfit numeric change - pick an independent oracle per claim (lavaan, OpenMx, lm, the model with a parameter fixed in syntax, the fit without the feature), set tolerances, plant defects the tests must catch, and run metamorphic checks. Use whenever a medfit change alters estimates, standard errors, likelihoods, test statistics or the native SEM engine, including "verify", "check the numbers", "is this right", "add an oracle test".
+description: How to verify a medfit numeric change - pick an independent oracle per claim (lavaan, OpenMx, lm, the model with a parameter fixed in syntax, the fit without the feature), set tolerances, plant defects the tests must catch, and run metamorphic checks. Use when verifying a medfit change that alters estimates, standard errors, likelihoods, test statistics or the native SEM engine, including "verify", "check the numbers", "is this right", "add an oracle test".
 ---
 
 # medfit oracle check

@@ -12,7 +12,8 @@
 #' @details
 #' These are S7 methods for the base generics, so there is no separate usage
 #' section; each takes the [SEMFit] object as its first argument (`object`, or
-#' `x` for `print()`) and ignores further arguments in `...`.
+#' `x` for `print()`) and ignores further arguments in `...`, except that
+#' `print()` and `summary()` also take `settings` (see the last bullet).
 #'
 #' * `coef()` returns the free-parameter estimates, named as lavaan names its
 #'   coefficients: the label when the row has one, else `lhs op rhs` without
@@ -81,7 +82,13 @@
 #'   rows drops the attribute. Returns
 #'   an object of class `"anova"` with columns `Df`,
 #'   `Chisq` (n times the discrepancy), `Chisq diff`, `Df diff` and
-#'   `Pr(>Chisq)`. Name rows by naming the arguments after the first.
+#'   `Pr(>Chisq)`. Name rows by naming the arguments after the first. For fits
+#'   with `estimator = "MLR"`, `"MLM"`, `"MLMV"` or `"MLMVS"` it is the plain ML
+#'   chi-square difference test, not a scaled difference test (lavaan's `lavTestLRT()` scales the difference
+#'   for these estimators; medfit does not); [mbco_sem()] likewise uses the plain ML likelihood ratios. Such a
+#'   call raises the classed warning `medfit_warning_robust_difference`, once per call, and returns the same
+#'   numbers as without it; fits with `"ML"` or `"MLF"` do not raise it. Suppress it with
+#'   `suppressWarnings(expr, classes = "medfit_warning_robust_difference")`.
 #' * `confint()` returns Wald (normal) intervals for the free parameters and
 #'   the defined parameters, `confint(fit, parm, level = 0.95)`; `parm` takes
 #'   names or positions. A parameter pinned by a constraint or sitting on a
@@ -100,7 +107,13 @@
 #'   `df` is 0), `logLik`, `AIC` and `BIC` (with the means free, as `logLik()`
 #'   defines them) and `fixed_x`, the names the fit holds at their sample moments,
 #'   comma-joined (`""` when none). A fit with `estimator = "MLR"` adds `chisq_scaled`, `scaling_factor` and
-#'   `p_value_scaled` after `p_value`: the Yuan-Bentler scaled chi-square (see [fit_sem()]).
+#'   `p_value_scaled` after `p_value`: the Yuan-Bentler scaled chi-square; `"MLM"` adds the same three columns with
+#'   the Satorra-Bentler scaled chi-square, and `"MLMV"` adds them with the scaled-and-shifted statistic plus a fourth,
+#'   `shift_parameter` (the shift `b` of \eqn{aT + b}{a T + b}; no other fit has this column). `"MLMVS"` adds them
+#'   with the mean-and-variance adjusted (Satterthwaite) statistic plus a fourth, `df_scaled` (its fractional degrees
+#'   of freedom, on which `p_value_scaled` is computed; no other fit has this column). `"MLF"` adds nothing: its
+#'   `glance()` row equals the ML row. The plain `chisq`, `df` and `p_value` stay in every case (see
+#'   [fit_sem()]).
 #'   A fit with sampling weights has no likelihood, so its
 #'   `chisq`, `p_value`, `logLik`, `AIC` and `BIC` are `NA`. There is no
 #'   `converged` column: `fit_sem()` returns a fit only for a solution that
@@ -109,7 +122,77 @@
 #' * `summary()` collects the estimates, standard errors and z statistics, the
 #'   defined parameters, and the diagnostics: rows dropped, information type,
 #'   degrees of freedom, retries, stationarity, optimum status, active bounds and constraints,
-#'   improper-solution flags and the multiplier sign check.
+#'   improper-solution flags and the multiplier sign check. The `Information:` line
+#'   and the `information` element of the summary name the information the standard errors use: `observed` or
+#'   `expected`, and `first-order` for `estimator = "MLF"` (`"MLM"`, `"MLMV"` and `"MLMVS"` give `expected`). The S7
+#'   slot `@information` is the information the optimizer's acceptance gate and the refits of `mbco_sem()` and
+#'   `compare_lr()` use, always `"observed"` or `"expected"`: for an MLF fit it stays `"observed"`, whatever the
+#'   standard errors use (`@diagnostics$se_type` is `"firstorder"`).
+#' * **Settings that differ from lavaan.** `print()` and `summary()` take `settings`, one of `"auto"`, `"all"` and
+#'   `"none"`. Its default is `getOption("medfit.show_settings")`; when that option is unset the default is `"auto"` for
+#'   both. An invalid option value raises the classed warning `medfit_warning_show_settings` once per session and
+#'   the default applies; `settings = NULL` means the default; any other value of the argument stops. `summary()`
+#'   keeps the choice on the object it returns, and printing that summary uses it unless
+#'   `print(summary(fit), settings = )` gives another. A summary made with `"none"` holds no table, so printing it with
+#'   `"auto"` or `"all"` raises the classed warning `medfit_warning_no_settings_table` and prints without the table;
+#'   make it again with `summary(fit, settings = "all")`. Summaries saved before 0.23.0 print without
+#'   a table by default. Explicitly requesting one gives the same warning class.
+#'   * `summary()` with `"auto"` or `"all"` adds a `Settings:` table with one row for each of eight settings:
+#'     `estimator`, `test statistic`, `std. errors`, `information`, `fixed_x`, `mean structure`, `missing data` and
+#'     `logLik basis`. The columns are the setting, the value this fit used, the value `lavaan::sem()` uses by default
+#'     for the same model, and a note. Every row is listed, whether or not it differs. A note reading
+#'     `no effect on reported numbers` marks a difference that cannot change any number the fit prints, `adds
+#'     intercepts only` a saturated mean structure (it adds intercept rows and counts them in the free parameters, and
+#'     changes no estimate, standard error, test or likelihood), and `not measured` a difference whose effect could not
+#'     be computed for this fit (never named in the line).
+#'   * The line under the table names the settings most likely to change results. A differing setting is a
+#'     candidate only if it can change a printed number for this fit: for example, a different `information` counts
+#'     only when the observed and the expected information matrices differ at the estimate (a recursive path model
+#'     has the same standard errors under either), a different `mean structure` only when some intercept is
+#'     restricted, and a different `missing data` rule only when rows have missing values. The candidates are
+#'     ranked in two tiers. Tier 1, inference: `estimator`, `std. errors`, `information`, `test statistic`,
+#'     `missing data` and `mean structure`. Tier 2, fit and likelihood: `fixed_x` and `logLik basis`. The line
+#'     names every candidate of the lowest tier that has one, as `Most likely to change results: <setting>
+#'     (<used> vs <lavaan>)`, with one sentence on what a tier changes. Two cases do not follow the tier list:
+#'     `fixed_x` is tier 1 for a fit with missing exogenous values under `missing = "fiml"` and for a two-level fit,
+#'     where lavaan's fixed exogenous variables change a between-level standard error. When no difference
+#'     qualifies the line reads `Differs from lavaan only in settings that do not change estimates, standard errors,
+#'     tests or likelihood.`, and when
+#'     nothing differs, `Matches lavaan defaults for this model.`
+#'   * `print()` with `"auto"` adds one line, `Differs from lavaan (most likely to change results): ...; see summary()
+#'     for all settings.`, only when a candidate exists; a fit without one prints the text it always printed.
+#'     `"all"` prints the table and the line after the status lines, as `summary()` does. `"none"` prints, for
+#'     both functions, the text from before the table existed, byte for byte.
+#'   * Nothing is computed from lavaan when the text is printed, and no model is refitted. The lavaan column is a
+#'     fixed table, checked against `lavaan::lavInspect(fit, "options")` by the package tests for lavaan version 0.7-3.
+#'     Limits: the `information` setting is compared with the engine's own observed and expected information
+#'     matrices, with a scale-free criterion, for every single-level fit whose expected information the engine allows
+#'     (a model with a product of exogenous variables included). Three cases cannot be compared: a model with a product
+#'     of an endogenous variable (the engine refuses expected information there), FIML on complete rows, and an object
+#'     without an engine record. For these the row reads `not measured`, is never named in the line, and is not
+#'     called harmless; the note under the table then ends with `The effect of <setting> on reported numbers was not
+#'     measured.` A fit with `missing = "fiml"` and missing values counts `information` as a candidate; a two-level
+#'     fit never differs in it. The comparison is cached per fit content and runs only when `settings` is not
+#'     `"none"`; `settings = "none"` builds nothing.
+#'   * **A product with an endogenous factor.** lavaan models the product column with a free variance and no covariance
+#'     to the fixed exogenous variables, so its log likelihood is not the engine's, which is conditional on the product
+#'     (held fixed) or carries a covariance term to it (modeled). For an unweighted fit (a weighted fit has no log
+#'     likelihood) whose product has a regression target among its factors, the `logLik basis` row differs from
+#'     lavaan's and its note reads `not comparable`, whatever `fixed_x` is (measured against lavaan on the default
+#'     fit, a `fixed_x` subset that leaves the product modeled, `fixed_x = FALSE` and a model with a covariate). The
+#'     `fixed_x` row differs too when the engine holds the product fixed, which lavaan does not. An indicator of a
+#'     latent variable counts only if the model also regresses it on something (`i1 ~ x`); an indicator that is only a
+#'     measurement does not, because lavaan keeps that product fixed. Like every setting, the rows are named in the
+#'     line only when no tier-1 setting qualifies (a robust estimator or sandwich standard errors puts tier 1 first),
+#'     but the note under the table adds, whenever the `logLik basis` row qualifies, that `logLik`, `AIC`, `BIC` and
+#'     likelihood-ratio tests cannot be compared with a lavaan fit of the same model: because lavaan models the
+#'     product instead of holding it fixed, or, when the engine models the product too, because lavaan has no
+#'     covariance between the fixed exogenous variables and the product column. When the note names the rows (tier
+#'     2), its tier sentence says the estimates are not changed and the standard errors are not changed under
+#'     observed information (the only information the engine allows for this model). A model with no product, and
+#'     one whose products have exogenous factors only, has the same `logLik` as lavaan with a single outcome; with
+#'     several outcomes in a model with a product the engine fixes the residual covariance between outcomes at zero
+#'     (lavaan frees it), so the values can differ slightly, and the settings note does not mention it.
 #'
 #' @return `coef()` a named numeric vector; `vcov()` a matrix; `nobs()` an
 #'   integer; `logLik()` an object of class `"logLik"`; `summary()` an object of
@@ -211,7 +294,8 @@ S7::method(logLik, SEMFit) <- function(object, ...) { # nolint: object_name_lint
   ifelse(!is.na(tab$label) & nzchar(tab$label), tab$label, trimws(paste(tab$lhs, tab$op, tab$rhs)))
 }
 
-S7::method(print, SEMFit) <- function(x, ...) {
+S7::method(print, SEMFit) <- function(x, ..., settings = .sem_settings_choices) {
+  mode <- .sem_settings_mode(settings, "print")
   .sem_validate_fit_search(x)
   cat("SEMFit (native maximum likelihood)\n")
   if (.sem_fiml_is(x)) {
@@ -223,7 +307,7 @@ S7::method(print, SEMFit) <- function(x, ...) {
   if (x@n_dropped > 0L) cat(sprintf(" (%d dropped for missing values)", x@n_dropped))
   cat("\n")
   cat(sprintf("  Parameters:    %d free, %s df\n", .sem_n_free(x), format(x@df)))
-  cat(sprintf("  Information:   %s\n", x@information))
+  cat(sprintf("  Information:   %s\n", .sem_information_label(x@information, x@diagnostics$se_type)))
   if (!is.null(x@diagnostics$se_type)) {
     se_label <- .sem_se_label(x@diagnostics$se_type, .sem_n_clusters(x))
     cat(sprintf("  Std. errors:   %s%s\n", se_label, if (!is.null(x@internals$weights)) ", sampling weights" else ""))
@@ -242,6 +326,12 @@ S7::method(print, SEMFit) <- function(x, ...) {
   if (length(x@diagnostics$improper)) {
     cat(sprintf("  Improper:      %s\n", paste(x@diagnostics$improper, collapse = "; ")))
   }
+  if (mode == "auto") {
+    line <- .sem_settings_print_line(.sem_settings_table(x))
+    if (length(line)) cat(paste0(line, "\n"), sep = "")
+  } else if (mode == "all") {
+    cat("\n", paste(.sem_settings_block(.sem_settings_table(x)), collapse = "\n"), "\n", sep = "")
+  }
   if (nrow(x@defined)) {
     cat("\nDefined parameters:\n")
     for (i in seq_len(nrow(x@defined))) {
@@ -252,8 +342,18 @@ S7::method(print, SEMFit) <- function(x, ...) {
   invisible(x)
 }
 
+# The information line of print() and summary(): an MLF fit takes its standard errors from the first-order information,
+# although its slot keeps the "observed" the optimizer gate used; every other fit prints the slot.
+.sem_information_label <- function(information, se_type) {
+  if (identical(se_type, "firstorder")) "first-order" else information
+}
+
 # The standard-error label of print() and summary(): a two-level sandwich is cluster-robust (CR0) over its clusters.
 .sem_se_label <- function(se_type, n_clusters = NULL) {
+  if (se_type == "firstorder") return("first-order information (MLF)")
+  if (se_type == "mlm") return("robust (Satorra-Bentler, MLM)")
+  if (se_type == "mlmv") return("robust (Satorra-Bentler, MLMV)")
+  if (se_type == "mlmvs") return("robust (Satorra-Bentler, MLMVS)")
   if (se_type != "sandwich") return("model-based")
   if (is.null(n_clusters)) return("sandwich (robust)")
   sprintf("cluster-robust sandwich (CR0, %d clusters)", n_clusters)
@@ -265,7 +365,8 @@ S7::method(print, SEMFit) <- function(x, ...) {
   length(unique(x@internals$cluster_ids))
 }
 
-S7::method(summary, SEMFit) <- function(object, ...) {
+S7::method(summary, SEMFit) <- function(object, ..., settings = .sem_settings_choices) {
+  mode <- .sem_settings_mode(settings, "summary")
   if (.sem_fiml_is(object)) .sem_fiml_require(object)
   fx <- .sem_fixed_rows(object@table)
   tab <- object@table[object@table$free | fx, , drop = FALSE]
@@ -280,9 +381,11 @@ S7::method(summary, SEMFit) <- function(object, ...) {
     list(
       fixed_x = object@internals$fixed_x, coefficients = coefs, defined = object@defined, n_obs = object@n_obs,
       n_dropped = object@n_dropped, model_test_note = if (!is.null(reason)) .sem_modeltest_note(reason),
-      df = if (is.null(reason)) object@df else NA_real_, information = object@information,
+      df = if (is.null(reason)) object@df else NA_real_,
+      information = .sem_information_label(object@information, object@diagnostics$se_type),
       converged = object@converged, f = object@f,
-      diagnostics = object@diagnostics, n_clusters = .sem_n_clusters(object)
+      diagnostics = object@diagnostics, n_clusters = .sem_n_clusters(object),
+      settings = mode, settings_table = if (mode != "none") .sem_settings_table(object)
     ),
     class = "summary_SEMFit"
   )
@@ -294,10 +397,23 @@ S7::method(summary, SEMFit) <- function(object, ...) {
 #'
 #' @param x A summary_SEMFit object
 #' @param ... Additional arguments (ignored)
+#' @param settings One of `"auto"`, `"all"` and `"none"`; by default the choice `summary()` kept on the object.
+#'   `"auto"` and `"all"` print the `Settings:` table and the note; `"none"` the text without them.
 #' @return Invisibly returns `x`. Called for its side effect of printing the
 #'   formatted summary to the console.
 #' @noRd
-print_summary_semfit <- function(x, ...) {
+print_summary_semfit <- function(x, ..., settings = .sem_settings_choices) {
+  # A summary saved before the Settings table existed has neither `settings` nor `settings_table`: by default it
+  # prints as "none"; an explicit "auto" or "all" is honored and warns below.
+  legacy <- is.null(x[["settings"]])
+  default_arg <- is.null(settings) || identical(settings, .sem_settings_choices)
+  mode <- if (default_arg && legacy) {
+    "none"
+  } else if (identical(settings, .sem_settings_choices)) {
+    .sem_settings_mode(x[["settings"]], "summary")
+  } else {
+    .sem_settings_mode(settings, "summary")
+  }
   cat("Summary of SEMFit\n")
   fiml <- identical(x$likelihood$method, "fiml")
   if (fiml) cat("FIML, random X; retained partial rows\n")
@@ -310,7 +426,7 @@ print_summary_semfit <- function(x, ...) {
   cat("\n")
   cat(sprintf("Degrees of freedom: %s\n", format(x$df)))
   if (!is.null(x$model_test_note)) cat("Note: ", x$model_test_note, "\n", sep = "")
-  cat(sprintf("Information: %s\n", x$information))
+  cat(sprintf("Information: %s\n", .sem_information_label(x$information, x$diagnostics$se_type)))
   if (!is.null(x$diagnostics$se_type)) {
     cat(sprintf("Standard errors: %s\n", .sem_se_label(x$diagnostics$se_type, x$n_clusters)))
   }
@@ -322,6 +438,18 @@ print_summary_semfit <- function(x, ...) {
   }
   note <- .sem_fixed_x_note(x$fixed_x)
   if (!is.null(note)) cat(note, "\n", sep = "")
+  if (mode != "none" && is.null(x$settings_table)) {
+    made <- if (legacy) {
+      "this summary was saved by a medfit version that kept no Settings table"
+    } else {
+      "this summary was made with `settings = \"none\"` and holds no Settings table"
+    }
+    msg <- paste0(made, "; call `summary(fit, settings = \"", mode, "\")` to get one.")
+    rlang::warn(msg, class = "medfit_warning_no_settings_table")
+  }
+  if (mode != "none" && !is.null(x$settings_table)) {
+    cat("\n", paste(.sem_settings_block(x$settings_table), collapse = "\n"), "\n", sep = "")
+  }
   cat("\nParameters:\n")
   out <- x$coefficients
   out[c("est", "se", "z")] <- lapply(out[c("est", "se", "z")], function(v) round(v, 4))
@@ -483,12 +611,21 @@ S7::method(confint, SEMFit) <- function(object, parm = NULL, level = 0.95, ...) 
     AIC = if (weighted) NA_real_ else stats::AIC(ll), BIC = if (weighted) NA_real_ else stats::BIC(ll),
     fixed_x = paste(x@internals$fixed_x, collapse = ", "), stringsAsFactors = FALSE
   )
-  if (identical(x@diagnostics$estimator, "MLR")) {
-    # estimator = "MLR": the Yuan-Bentler scaled chi-square, after the plain test (NA wherever the plain one is)
-    mlr <- x@diagnostics$mlr
+  if (any(x@diagnostics$estimator %in% c("MLR", "MLM", "MLMV", "MLMVS"))) {
+    # estimator = "MLR": the Yuan-Bentler scaled chi-square; "MLM": the Satorra-Bentler one; "MLMV": the scaled-and-
+    # shifted one, with its shift as a fourth column; "MLMVS": the mean-and-variance adjusted one, with its scaled df
+    # as a fourth column. All follow the plain test (NA wherever the plain one is)
+    mlr <- switch(x@diagnostics$estimator, MLM = x@diagnostics$mlm, MLMV = x@diagnostics$mlmv,
+                  MLMVS = x@diagnostics$mlmvs, x@diagnostics$mlr)
     scaled <- data.frame(chisq_scaled = if (invalid) NA_real_ else mlr$chisq_scaled,
                          scaling_factor = if (invalid) NA_real_ else mlr$scaling_factor,
                          p_value_scaled = if (invalid) NA_real_ else mlr$p_value_scaled)
+    if (identical(x@diagnostics$estimator, "MLMV")) {
+      scaled$shift_parameter <- if (invalid) NA_real_ else mlr$shift_parameter
+    }
+    if (identical(x@diagnostics$estimator, "MLMVS")) {
+      scaled$df_scaled <- if (invalid) NA_real_ else mlr$df_scaled
+    }
     at <- match("p_value", names(out))
     out <- cbind(out[seq_len(at)], scaled, out[-seq_len(at)])
   }

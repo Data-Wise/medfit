@@ -16,11 +16,20 @@ exclusions: list(
                                    object_name_linter = Inf),
     # FIML helpers (gk_*, fo_*) are defined in other helper files, which object_usage_linter cannot see
     "tests/testthat/helper-fiml-generic.R" = list(object_usage_linter = Inf),
+    # the acceptance-matrix helper calls nz_recast() from helper-nuisance-oracle.R
+    "tests/testthat/helper-nuisance-matrix.R" = list(object_usage_linter = Inf),
+    # D1 partial fixed_x tests and gate use the pfx_*, nz_* and nzm_* helpers of tests/testthat/helper-*.R
+    "tests/testthat/test-sem-mlm-qa.R" = list(object_usage_linter = Inf),
+    "tests/testthat/test-sem-partial-fixed-x-qa.R" = list(object_usage_linter = Inf),
+    "tests/sim/sem-mlr-partial-gate.R" = list(object_usage_linter = Inf),
     # two-level effect helpers use tl_* fixtures defined in helper-twolevel.R
     "tests/testthat/helper-twolevel-effects.R" = list(object_usage_linter = Inf),
     "tests/testthat/test-twolevel-docs.R" = list(object_usage_linter = Inf),
     # the two-level row probe of the lavaan comparison uses tl_sim() and tl_model() of helper-twolevel.R
     "tests/testthat/test-lavaan-comparison.R" = list(object_usage_linter = Inf),
+    # the probe helper calls ss_data() of helper-sem-settings.R and mediation_demo; the drift lib calls its lc_* and lp_*
+    "tests/testthat/helper-lavaan-drift.R" = list(object_usage_linter = Inf),
+    "tests/sim/lavaan-drift-lib.R" = list(object_usage_linter = Inf),
     "tests/testthat/test-twolevel-contrast.R" = list(object_usage_linter = Inf),
     "tests/testthat/test-twolevel-contrast-qa.R" = list(object_usage_linter = Inf),
     "tests/testthat/test-twolevel-effects.R" = list(object_usage_linter = Inf),
@@ -59,6 +68,12 @@ exclusions: list(
     # the cookbook and model-page guards read heading anchors with docs_heading_anchor() of helper-docs-headings.R
     "tests/testthat/test-cookbook-consistency.R" = list(object_usage_linter = Inf),
     "tests/testthat/test-model-pages.R" = list(object_usage_linter = Inf),
+    # D5/D6 settings tests use the ss_* fixtures and hand_semfit() of helper-sem-settings.R, which copies the print code
+    "tests/testthat/helper-sem-settings.R" = list(object_usage_linter = Inf),
+    "tests/testthat/test-sem-settings-registry.R" = list(object_usage_linter = Inf),
+    "tests/testthat/test-sem-settings-output.R" = list(object_usage_linter = Inf),
+    "tests/testthat/test-sem-settings-qualify.R" = list(object_usage_linter = Inf),
+    "tests/testthat/test-sem-settings-lavaan-probe.R" = list(object_usage_linter = Inf),
     "tests/testthat/helper-fiml-golden.R" = list(object_usage_linter = Inf),
     "tests/testthat/test-fiml-g1-covariate.R" = list(object_usage_linter = Inf),
     "tests/testthat/test-fiml-g1-two-covariates.R" = list(object_usage_linter = Inf),

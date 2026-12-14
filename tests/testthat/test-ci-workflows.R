@@ -226,3 +226,40 @@ test_that("the site-links crawler fails on each planted defect in its fixture", 
   expect_null(attr(out, "status"))
   expect_true(any(grepl("site link crawler: PASS", out)), info = paste(out, collapse = "\n"))
 })
+
+wf_on <- function(file) {
+  wf <- yaml::read_yaml(file)
+  if ("on" %in% names(wf)) wf[["on"]] else wf[["TRUE"]]
+}
+
+test_that("lint and pkgdown run on PRs to main and master only", {
+  skip_if_not_installed("yaml")
+  for (w in c("lint.yaml", "pkgdown.yaml")) {
+    f <- wf_path("workflows", w)
+    skip_if_not(file.exists(f), "no .github directory (installed package)")
+    expect_setequal(unlist(wf_on(f)$push$branches), c("main", "master"))
+    br <- unlist(wf_on(f)$pull_request$branches)
+    expect_setequal(br, c("main", "master"))
+    expect_false("dev" %in% br, info = paste(w, "must not run on dev PRs"))
+  }
+})
+
+test_that("hosted risk tier covers main and leaves dev to the local guard", {
+  skip_if_not_installed("yaml")
+  f <- wf_path("workflows", "risk-tier.yaml")
+  skip_if_not(file.exists(f), "no .github directory (installed package)")
+  expect_identical(unlist(wf_on(f)$pull_request$branches), "main")
+})
+
+test_that("check-dev.py runs the harness parity and fixture steps lint.yaml used to run", {
+  f <- testthat::test_path("..", "..", "scripts", "check-dev.py")
+  skip_if_not(dir.exists(wf_path("workflows")), "no .github directory (installed package)")
+  src <- paste(readLines(f), collapse = "\n")
+  for (s in c("scripts/harness_parity.py", "scripts/test-integration-guard.py",
+              "scripts/test-harness-receipts.py", "scripts/test-risk-tier.sh")) {
+    expect_true(grepl(s, src, fixed = TRUE), info = paste("check-dev.py does not run", s))
+  }
+  for (s in c("--package-only", "--kind", "--as-cran", "sys.executable", "R_LIBS")) {
+    expect_true(grepl(s, src, fixed = TRUE), info = paste("check-dev.py lacks", s))
+  }
+})

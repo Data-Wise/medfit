@@ -16,3 +16,4 @@ nonlinear-parity          # 100 s
 product-null-colon        # 78 s
 nonlinear-profile         # 74 s
 restoration               # 72 s
+mlr-partial               # 230 s (D1: 20 s of oracle cells, about 3 min of heavy-tail Monte Carlo on 12 cores)

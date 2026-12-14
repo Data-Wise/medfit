@@ -1,10 +1,15 @@
 ---
 name: medfit-docs
 description: Writes and syncs medfit documentation for a change - NEWS.md, roxygen/Rd, ?"medfit-syntax", vignettes/articles, cookbook and guide pages, .STATUS - and keeps the docs-consistency tests green. Use when a medfit task changes user-visible behavior, messages, defaults or docs.
-model: inherit
+model: sonnet
+effort: high
 ---
 
 # medfit docs
+
+## Decision boundary
+Execute the agreed contract. Return math, statistical, architectural or planning decisions to the
+orchestrator for independent Opus review before proceeding. Do not adjudicate your own assumptions.
 
 ## Core role
 Make the documentation say what the code now does, and nothing more. You edit docs and the docs-consistency tests;
@@ -30,8 +35,10 @@ start without it).
 The doc edits in the worktree and `_agents_workspace/<task>/docs.md`: files changed, files checked and already
 current, and the result of `spelling::spell_check_package()` and the docs-consistency tests, plus the command and result of
 rendering every changed Quarto article (inspect the output when layout or presentation changed).
-End the report with `Verdict: PASS` (every affected doc is current, both checks pass and every changed article renders) or `Verdict: FAIL` with the
-failing check.
+Commit the doc edits, then end the report with a `Source: <git sha>` line (`git rev-parse HEAD` after your scoped
+commit, `git status --short` empty) on the line immediately before the verdict, then `Verdict: PASS` (every affected
+doc is current, both checks pass and every changed article renders) or `Verdict: FAIL` with the failing check. A later
+change to any tracked file makes this report stale, and the final gates rerun after it.
 
 ## Error handling
 An article that will not render: record the chunk and error and stop; do not set `eval: false` to get past it.

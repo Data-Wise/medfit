@@ -2,7 +2,9 @@
 # computes its status from live behavior, the status in the article equals the probe's, and a planted edit to a
 # row is caught. Skips when the vignettes or lavaan are absent.
 
-skip_on_cran()  # long run: skipped on CRAN to keep the check short; runs in GitHub CI and with NOT_CRAN=true
+# long run: skipped on CRAN to keep the check short; runs with NOT_CRAN=true (the local full run, not the hosted smoke
+# subset)
+skip_on_cran()
 lc_text <- function() {
   p <- testthat::test_path("..", "..", "vignettes", "articles", "lavaan-comparison.qmd")
   testthat::skip_if(!file.exists(p), "vignettes are not available (installed or built package)")
@@ -21,7 +23,6 @@ lc_rows <- function(txt) {
 }
 
 lc_err <- function(expr) inherits(try(expr, silent = TRUE), "try-error")
-lc_se <- function(x) sqrt(diag(if (inherits(x, "lavaan")) lavaan::vcov(x) else vcov(x)))
 
 # Partial means that the default still deletes incomplete model rows, while the
 # opt-in fits the bounded random-X model and refuses unsupported settings/scope.
@@ -73,46 +74,60 @@ lc_missing_status <- function(evidence) {
   if (all(evidence)) "Partial" else "Unsupported"
 }
 
-# The estimators row compares behavior with lavaan, never the formals: the same overidentified model fitted by the
-# fitter and by lavaan under ML, MLR and MLM, comparing estimates, standard errors and the scaled chi-square with its
-# scaling factor. Injecting a fitter lets a regression plant a wrong number or a silently ignored argument.
-# `mlm_accepted` is whether an estimator the engine does not offer is taken at all; accepted, it must agree.
-lc_estimator_evidence <- function(fitter = fit_sem) {
-  d <- medfit::mediation_demo
-  model <- "mediator1 ~ treatment\nmediator2 ~ treatment\noutcome ~ mediator1 + mediator2"
-  lv <- function(est) suppressWarnings(lavaan::sem(model, d, fixed.x = TRUE, meanstructure = TRUE, estimator = est))
-  run <- function(...) tryCatch(suppressMessages(suppressWarnings(fitter(model, d, ...))), error = function(e) NULL)
-  near <- function(x, y, tol = 1e-5) {
-    length(x) == length(y) && !anyNA(c(x, y)) && isTRUE(all(abs(unname(x) - unname(y)) < tol))
+# The estimators-row probe (lc_estimator_evidence() and the functions it uses: lc_se, lc_near, lc_estimator_status,
+# lc_estimator_failing, lc_ml_family, lc_out_of_scope, lc_estimator_model, lc_estimator_data) lives in
+# helper-lavaan-drift.R, where the monthly lavaan-drift gate (tests/sim/lavaan-drift-gate.R) runs it too.
+
+# The nested-comparison row compares anova() with lavTestLRT() under ML and under MLM on skewed data, where lavaan's
+# scaled difference test and the plain difference are far apart. `ml_agrees`: the ML difference equals lavaan's.
+# `mlm_plain`: medfit's difference on MLM fits is the plain ML one. `mlm_scaled`: it equals lavaan's scaled one.
+# `mlm_warns`: the MLM call raises medfit_warning_robust_difference and the ML call does not.
+# Injecting a fitter lets a regression plant a wrong number.
+lc_nested_evidence <- function(fitter = fit_sem) {
+  set.seed(20261125)
+  n <- 400
+  x <- stats::rexp(n) - 1
+  m1 <- 0.5 * x + stats::rexp(n) - 1
+  m2 <- 0.3 * x + 0.2 * m1 + (stats::rchisq(n, 2) - 2) / 2
+  d <- data.frame(x = x, m1 = m1, m2 = m2,
+                  y = 0.4 * m1 + 0.3 * m2 + 0.1 * x + (stats::rexp(n) - 1) * (1 + 0.5 * abs(x)))
+  full <- "m1 ~ x\nm2 ~ x\ny ~ m1 + m2"
+  null <- "m1 ~ x\nm2 ~ a*x\ny ~ m1 + m2\na == 0"
+  # anova() on an MLM fit raises medfit_warning_robust_difference (plan D9); `warned` records it per probe call
+  warned <- FALSE
+  diff_of <- function(...) {
+    a <- withCallingHandlers(
+      anova(fitter(null, d, ...), fitter(full, d, ...)),
+      medfit_warning_robust_difference = function(w) {
+        warned <<- TRUE
+        invokeRestart("muffleWarning")
+      }
+    )
+    a$`Chisq diff`[2L]
   }
-  agrees <- function(f, est) {
-    if (is.null(f)) return(FALSE)
-    ref <- lv(est)
-    g <- generics::glance(f)
-    same <- near(coef(f), lavaan::coef(ref)) && near(g$chisq, lavaan::fitMeasures(ref, "chisq")[[1L]])
-    if (est == "ML") return(same)
-    sc <- lavaan::fitMeasures(ref, c("chisq.scaled", "chisq.scaling.factor"))
-    same && near(lc_se(f), lc_se(lv(est))) && !is.null(g$chisq_scaled) && !is.null(g$scaling_factor) &&
-      near(c(g$chisq_scaled, g$scaling_factor), unname(sc))
+  lav <- function(est) {
+    lv <- function(t) suppressWarnings(lavaan::sem(t, d, estimator = est, fixed.x = TRUE, meanstructure = TRUE))
+    suppressWarnings(lavaan::lavTestLRT(lv(null), lv(full)))$`Chisq diff`[2L]
   }
-  mlm <- run(estimator = "MLM")
-  c(
-    ml_agrees = agrees(run(), "ML"),
-    mlr_agrees = agrees(run(estimator = "MLR"), "MLR"),
-    mlm_accepted = !is.null(mlm),
-    mlm_agrees = agrees(mlm, "MLM")
-  )
+  ml <- tryCatch(diff_of(), error = function(e) NA_real_)
+  ml_warned <- warned
+  mlm <- tryCatch(diff_of(estimator = "MLM"), error = function(e) NA_real_)
+  near <- function(x, y) isTRUE(abs(x - y) < 1e-5 * max(1, abs(y)))
+  list(ml_agrees = near(ml, lav("ML")), mlm_plain = near(mlm, ml), mlm_scaled = near(mlm, lav("MLM")),
+       gap = abs(lav("MLM") - lav("ML")), mlm_warns = warned && !ml_warned)
 }
 
-# Supported only when every lavaan estimator matches; Partial when ML agrees and the unmatched estimators are refused;
-# Unsupported when ML disagrees or an estimator is taken and gives another number than lavaan's.
-lc_estimator_status <- function(evidence) {
-  if (!evidence[["ml_agrees"]] || (evidence[["mlm_accepted"]] && !evidence[["mlm_agrees"]])) {
+# Supported only when the scaled difference matches too; Partial when ML agrees and MLM gives the plain difference;
+# Unsupported when ML disagrees or MLM gives a number that is neither.
+lc_nested_status <- function(evidence) {
+  if (!evidence[["ml_agrees"]]) {
     "Unsupported"
-  } else if (evidence[["mlr_agrees"]] && evidence[["mlm_agrees"]]) {
+  } else if (evidence[["mlm_scaled"]]) {
     "Supported"
-  } else {
+  } else if (evidence[["mlm_plain"]]) {
     "Partial"
+  } else {
+    "Unsupported"
   }
 }
 
@@ -244,11 +259,7 @@ lc_probes <- function() {
         !"standardizedSolution" %in% getNamespaceExports("medfit")
       if (none) "Unsupported" else "Supported"
     },
-    "Nested model comparison" = function() {
-      a <- anova(fit_sem(paste0(m, "\na == 0"), d), fit_sem(m, d))
-      l <- lavaan::lavTestLRT(lv(paste0(m, "\na == 0")), lv(m))
-      if (close(a$`Chisq diff`[2], l$`Chisq diff`[2], 1e-5)) "Supported" else "Unsupported"
-    },
+    "Nested model comparison" = function() lc_nested_status(lc_nested_evidence()),
     "Mediation effects and the MBCO test" = function() {
       f <- fit_sem(lab, d)
       mb <- mbco_sem(f, "a", "b")
@@ -338,63 +349,217 @@ test_that("missing-data evidence catches removed FIML and a relaxed information 
   expect_identical(lc_missing_status(broadened), "Unsupported")
 })
 
-test_that("the estimators row compares behavior with lavaan; a wrong number or an ignored argument is caught", {
-  skip_if_not_installed("lavaan")
-  real <- lc_estimator_evidence()
-  expect_true(real[["ml_agrees"]])
-  expect_identical(lc_estimator_status(real), "Partial")
-  # planted defect: a fitter whose ML estimates are off by 1e-3 is no longer Partial
-  shifted <- function(...) {
-    f <- fit_sem(...)
-    f@theta <- f@theta + 1e-3
-    f
-  }
-  expect_false(lc_estimator_evidence(shifted)[["ml_agrees"]])
-  expect_identical(lc_estimator_status(lc_estimator_evidence(shifted)), "Unsupported")
-  # planted defect: an `estimator` that is silently ignored (every value fits ML) is a wrong number, not a refusal
-  ignoring <- function(..., estimator = "ML") fit_sem(...)
-  silent <- lc_estimator_evidence(ignoring)
-  expect_true(silent[["mlm_accepted"]])
-  expect_false(silent[["mlm_agrees"]])
-  expect_identical(lc_estimator_status(silent), "Unsupported")
-})
+# evidence as the probe builds it, for the status rules
+lc_fake_evidence <- function(..., oos = c(FALSE, TRUE, TRUE)) {
+  fam <- stats::setNames(rep("agrees", 6L), lc_ml_family)
+  chg <- c(...)
+  fam[names(chg)] <- chg
+  list(family = fam, oos_accepted = oos[[1L]], oos_agrees = oos[[2L]], oos_refused = oos[[3L]])
+}
 
-test_that("the estimators row names MLR only because MLR agrees with lavaan; planted wrong factors are caught", {
+test_that("the estimators row is probed per ML-family estimator and reads Supported when all six agree with lavaan", {
   skip_if_not_installed("lavaan")
   real <- lc_estimator_evidence()
-  expect_true(real[["mlr_agrees"]])
-  expect_false(real[["mlm_accepted"]])
-  expect_identical(lc_estimator_status(real), "Partial")
+  expect_identical(names(real$family), lc_ml_family)
+  expect_true(all(real$family == "agrees"))
+  expect_identical(lc_estimator_failing(real), character())
+  expect_false(real$oos_accepted)
+  expect_true(real$oos_refused)
+  expect_identical(lc_estimator_status(real), "Supported")
   row <- lc_rows(lc_text())
   row <- row[row$feature == "Estimators other than ML", ]
-  expect_match(row$native, "MLR", fixed = TRUE)
-  expect_identical(row$status, "Partial")
-  # planted defect: the Satorra-Bentler factor in place of the Yuan-Bentler one
-  sb <- function(..., estimator = "ML") {
-    f <- fit_sem(..., estimator = estimator)
-    if (estimator == "MLR") {
-      mlm <- suppressWarnings(lavaan::sem(..1, ..2, estimator = "MLM", fixed.x = TRUE, meanstructure = TRUE))
-      dg <- f@diagnostics
-      dg$mlr$scaling_factor <- lavaan::fitMeasures(mlm, "chisq.scaling.factor")[[1L]]
-      dg$mlr$chisq_scaled <- dg$mlr$chisq / dg$mlr$scaling_factor
-      f@diagnostics <- dg
+  expect_identical(row$status, "Supported")
+  # the cell names every in-scope estimator and every out-of-scope one, and says the latter are refused
+  for (e in c(lc_ml_family, lc_out_of_scope)) expect_match(row$native, e, fixed = TRUE)
+  expect_match(row$native, "out of scope", fixed = TRUE)
+  expect_match(row$native, "refused", fixed = TRUE)
+})
+
+test_that("the estimator probe sees a discriminating case: the scaled quantities differ from the plain ones", {
+  skip_if_not_installed("lavaan")
+  d <- lc_estimator_data()
+  fit <- function(est) {
+    generics::glance(suppressMessages(suppressWarnings(fit_sem(lc_estimator_model, d, estimator = est))))
+  }
+  g <- lapply(c("MLR", "MLM", "MLMV", "MLMVS"), fit)
+  # the plain chi-square is far from every scaled one, the scaled ones differ across estimators, and the
+  # p-values are not at 0 or 1, so a wrong factor, a wrong shift or wrong degrees of freedom moves a compared number
+  expect_true(all(vapply(g, function(x) abs(x$chisq - x$chisq_scaled) > 1, logical(1))))
+  expect_gt(min(dist(vapply(g, function(x) x$chisq_scaled, numeric(1)))), 0.01)
+  expect_true(all(vapply(g, function(x) x$p_value_scaled > 0.05 && x$p_value_scaled < 0.95, logical(1))))
+  expect_gt(abs(g[[4L]]$df_scaled - g[[4L]]$df), 0.1)
+  expect_gt(g[[3L]]$shift_parameter, 0.01)
+})
+
+test_that("the estimator status rule: wrong number is Unsupported, refusal is Partial, all agreeing is Supported", {
+  expect_identical(lc_estimator_status(lc_fake_evidence()), "Supported")
+  for (e in lc_ml_family) {
+    wrong <- lc_fake_evidence(stats::setNames("wrong", e))
+    expect_identical(lc_estimator_status(wrong), "Unsupported", info = e)
+    expect_identical(lc_estimator_failing(wrong), e, info = e)
+  }
+  for (e in setdiff(lc_ml_family, "ML")) {
+    refused <- lc_fake_evidence(stats::setNames("refused", e))
+    expect_identical(lc_estimator_status(refused), "Partial", info = e)
+    expect_identical(lc_estimator_failing(refused), e, info = e)
+  }
+  # ML itself refused is not a Partial: the row has nothing to stand on
+  expect_identical(lc_estimator_status(lc_fake_evidence(ML = "refused")), "Unsupported")
+  # a wrong estimator outweighs a refused one; the failing set names both
+  both <- lc_fake_evidence(MLF = "refused", MLMVS = "wrong")
+  expect_identical(lc_estimator_status(both), "Unsupported")
+  expect_identical(lc_estimator_failing(both), c("MLF", "MLMVS"))
+  # an out-of-scope estimator that is taken and wrong is Unsupported; taken and right leaves the status, and
+  # oos_refused goes FALSE so the cell's "refused" fails its test
+  expect_identical(lc_estimator_status(lc_fake_evidence(oos = c(TRUE, FALSE, FALSE))), "Unsupported")
+  expect_identical(lc_estimator_status(lc_fake_evidence(oos = c(TRUE, TRUE, FALSE))), "Supported")
+})
+
+test_that("planted defects: a wrong number is Unsupported, a refusal is Partial, each naming the estimator", {
+  skip_if_not_installed("lavaan")
+  # a wrapper that changes one estimator's fit
+  with_estimator <- function(est, how) {
+    function(..., estimator = "ML") {
+      f <- fit_sem(..., estimator = estimator)
+      if (identical(estimator, est)) f <- how(f, estimator)
+      f
     }
+  }
+  diag_set <- function(field, value) {
+    function(f, e) {
+      d <- f@diagnostics
+      d[[tolower(e)]][[field]] <- value
+      f@diagnostics <- d
+      f
+    }
+  }
+  scale_wrong <- function(f, e) {
+    d <- f@diagnostics
+    d[[tolower(e)]]$scaling_factor <- d[[tolower(e)]]$scaling_factor * 1.01
+    f@diagnostics <- d
     f
   }
-  wrong <- lc_estimator_evidence(sb)
-  expect_false(wrong[["mlr_agrees"]])
-  # planted defect: an engine that returns the unscaled statistic as the scaled one
-  unscaled <- function(..., estimator = "ML") {
-    f <- fit_sem(..., estimator = estimator)
-    if (estimator == "MLR") {
-      dg <- f@diagnostics
-      dg$mlr$chisq_scaled <- dg$mlr$chisq
-      dg$mlr$scaling_factor <- 1
-      f@diagnostics <- dg
-    }
+  unscaled <- function(f, e) {
+    d <- f@diagnostics
+    d[[tolower(e)]]$chisq_scaled <- d[[tolower(e)]]$chisq
+    d[[tolower(e)]]$scaling_factor <- 1
+    f@diagnostics <- d
     f
   }
-  expect_false(lc_estimator_evidence(unscaled)[["mlr_agrees"]])
+  expect_wrong <- function(ev, e) {
+    expect_identical(ev$family[[e]], "wrong", info = e)
+    expect_identical(lc_estimator_failing(ev), e, info = e)
+    expect_identical(lc_estimator_status(ev), "Unsupported", info = e)
+  }
+  # ML estimates off by 1e-3
+  shifted <- function(..., estimator = "ML") {
+    f <- fit_sem(..., estimator = estimator)
+    if (identical(estimator, "ML")) f@theta <- f@theta + 1e-3
+    f
+  }
+  expect_wrong(lc_estimator_evidence(shifted), "ML")
+  # a wrong scaling factor, or the unscaled statistic reported as the scaled one, in each scaled estimator
+  for (e in c("MLR", "MLM", "MLMV", "MLMVS")) {
+    expect_wrong(lc_estimator_evidence(with_estimator(e, scale_wrong)), e)
+    expect_wrong(lc_estimator_evidence(with_estimator(e, unscaled)), e)
+  }
+  # MLMV's shift and MLMVS's fractional degrees of freedom are compared too
+  expect_wrong(lc_estimator_evidence(with_estimator("MLMV", diag_set("shift_parameter", 0.5))), "MLMV")
+  expect_wrong(lc_estimator_evidence(with_estimator("MLMVS", diag_set("df_scaled", 2))), "MLMVS")
+  # standard errors: an engine that gives MLF the plain-ML (observed-information) standard errors
+  mlf_as_ml <- function(..., estimator = "ML") {
+    fit_sem(..., estimator = if (identical(estimator, "MLF")) "ML" else estimator)
+  }
+  expect_wrong(lc_estimator_evidence(mlf_as_ml), "MLF")
+  # an `estimator` argument that is silently ignored: every non-ML estimator and every out-of-scope one is a wrong
+  # number, never a refusal
+  ignoring <- function(..., estimator = "ML") fit_sem(...)
+  silent <- lc_estimator_evidence(ignoring)
+  expect_true(silent$family[["ML"]] == "agrees")
+  expect_true(all(silent$family[setdiff(lc_ml_family, "ML")] == "wrong"))
+  expect_true(silent$oos_accepted)
+  expect_false(silent$oos_agrees)
+  expect_identical(lc_estimator_status(silent), "Unsupported")
+  # a crash (an unclassed error) is a wrong result, not a refusal
+  crash <- function(..., estimator = "ML") {
+    if (identical(estimator, "MLMV")) stop("deliberate crash")
+    fit_sem(..., estimator = estimator)
+  }
+  expect_wrong(lc_estimator_evidence(crash), "MLMV")
+  # a refusal (a classed medfit error) of one in-scope estimator is Partial and names it
+  for (e in setdiff(lc_ml_family, "ML")) {
+    refuse <- function(..., estimator = "ML") {
+      if (identical(estimator, e)) rlang::abort("deliberately refused", class = "medfit_error_estimator")
+      fit_sem(..., estimator = estimator)
+    }
+    ev <- lc_estimator_evidence(refuse)
+    expect_identical(ev$family[[e]], "refused", info = e)
+    expect_identical(lc_estimator_failing(ev), e, info = e)
+    expect_identical(lc_estimator_status(ev), "Partial", info = e)
+  }
+})
+
+test_that("the comparison matches by name, rejects empty or missing input, and a dropped lavaan field fails", {
+  expect_true(lc_near(c(a = 1, b = 2), c(b = 2, a = 1)))
+  # a swapped label keeps the numeric order, so a positional comparison would pass
+  expect_false(lc_near(c(b = 1, a = 2), c(a = 1, b = 2)))
+  expect_false(lc_near(c(a = 1), c(b = 1)))
+  expect_false(lc_near(c(a = 1, a = 2), c(a = 1, a = 2)))
+  expect_false(lc_near(numeric(), numeric()))
+  expect_false(lc_near(NULL, 1))
+  expect_false(lc_near(1, NA_real_))
+  expect_true(lc_near(c(1, 2), c(1 + 1e-7, 2)))
+  expect_false(lc_near(c(1, 2), c(1 + 1e-3, 2)))
+  skip_if_not_installed("lavaan")
+  # lavaan no longer reports the shift parameter: MLMV cannot read as agreeing without the comparison
+  testthat::local_mocked_bindings(lavInspect = function(...) list(), .package = "lavaan")
+  ev <- lc_estimator_evidence()
+  expect_identical(ev$family[["MLMV"]], "wrong")
+  expect_identical(lc_estimator_status(ev), "Unsupported")
+})
+
+test_that("planted defects: ML is probed with and without an explicit estimator, each scaled field on its own", {
+  skip_if_not_installed("lavaan")
+  # a fitter that works when `estimator` is omitted and crashes on an explicit "ML"
+  explicit_crash <- function(..., estimator) {
+    if (!missing(estimator)) stop("deliberate crash on an explicit estimator")
+    fit_sem(...)
+  }
+  ev <- lc_estimator_evidence(explicit_crash)
+  expect_identical(ev$family[["ML"]], "wrong")
+  expect_identical(lc_estimator_status(ev), "Unsupported")
+  # one scaled field at a time (the bundled mutants above move the factor and the statistic together)
+  for (e in c("MLR", "MLM", "MLMV", "MLMVS")) {
+    for (field in c("chisq_scaled", "scaling_factor", "p_value_scaled")) {
+      one_field <- function(..., estimator = "ML") {
+        f <- fit_sem(..., estimator = estimator)
+        if (identical(estimator, e)) {
+          d <- f@diagnostics
+          d[[tolower(e)]][[field]] <- d[[tolower(e)]][[field]] * 1.01
+          f@diagnostics <- d
+        }
+        f
+      }
+      ev <- lc_estimator_evidence(one_field)
+      expect_identical(lc_estimator_failing(ev), e, info = paste(e, field))
+      expect_identical(lc_estimator_status(ev), "Unsupported", info = paste(e, field))
+    }
+  }
+  # an out-of-scope estimator that crashes with an unclassed error is not a refusal
+  gls_crash <- function(..., estimator = "ML") {
+    if (identical(estimator, "GLS")) stop("deliberate crash")
+    fit_sem(..., estimator = estimator)
+  }
+  ev <- lc_estimator_evidence(gls_crash)
+  expect_false(ev$oos_refused)
+  expect_identical(lc_estimator_status(ev), "Unsupported")
+})
+
+test_that("the out-of-scope estimators are refused with a classed error, as the row states", {
+  d <- lc_estimator_data()
+  for (e in c(lc_out_of_scope, "WLSMV")) { # WLSMV is not probed against lavaan (categorical), only refused
+    expect_error(fit_sem(lc_estimator_model, d, estimator = e), class = "medfit_error_estimator", info = e)
+  }
 })
 
 # S3 (V-3): compare_lr(engine = ) is the external comparison program, not a fitter of the mediation model. The Rd and
@@ -414,4 +579,36 @@ test_that("compare_lr() docs define engine as the external comparison program", 
   expect_true(lc_defines_engine(art))
   # Planted defect: the definition removed from the article.
   expect_false(lc_defines_engine(sub("not a fitter of the mediation model", "a fitter", art, fixed = TRUE)))
+})
+
+test_that("the nested-comparison row is Partial: ML agrees with lavTestLRT, MLM gives the plain difference", {
+  skip_if_not_installed("lavaan")
+  real <- lc_nested_evidence()
+  expect_true(real[["ml_agrees"]])
+  expect_true(real[["mlm_plain"]])
+  expect_false(real[["mlm_scaled"]])
+  expect_true(real[["mlm_warns"]])
+  # the scaled and plain differences are far apart on these data, so the row cannot flip by rounding
+  expect_gt(real[["gap"]], 10)
+  expect_identical(lc_nested_status(real), "Partial")
+  row <- lc_rows(lc_text())
+  row <- row[row$feature == "Nested model comparison", ]
+  expect_identical(row$status, "Partial")
+  expect_match(row$native, "plain", fixed = TRUE)
+  expect_match(row$native, "medfit_warning_robust_difference", fixed = TRUE)
+  # planted defects: a fitter whose ML difference is off, and evidence that the scaled difference was implemented
+  shifted <- function(model, ...) {
+    f <- fit_sem(model, ...)
+    if (grepl("==", model, fixed = TRUE)) f@f <- f@f + 0.1 # only the restricted model moves, so the difference does
+    f
+  }
+  expect_false(lc_nested_evidence(shifted)[["ml_agrees"]])
+  # planted defect: the warning removed, so the plain difference would pass silently
+  testthat::local_mocked_bindings(.sem_robust_difference_estimators = function(models) character(), .package = "medfit")
+  expect_false(lc_nested_evidence()[["mlm_warns"]])
+  testthat::local_mocked_bindings(.sem_robust_difference_estimators = function(models) c("MLM"), .package = "medfit")
+  expect_false(lc_nested_evidence()[["mlm_warns"]]) # an ML fit that warns too is not the MLM-only signal
+  expect_identical(lc_nested_status(lc_nested_evidence(shifted)), "Unsupported")
+  expect_identical(lc_nested_status(c(ml_agrees = TRUE, mlm_plain = FALSE, mlm_scaled = TRUE)), "Supported")
+  expect_identical(lc_nested_status(c(ml_agrees = TRUE, mlm_plain = FALSE, mlm_scaled = FALSE)), "Unsupported")
 })

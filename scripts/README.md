@@ -23,13 +23,61 @@ and on `dev/` and opens an issue on a failure. Run
 
 ## Local verification
 
+Before pushing a feature to `dev`, use Python 3.12 with R, lintr, the package
+dependencies and an Rforge checkout. Set `RFORGE_ROOT` if the checkout is
+outside `~/projects/dev-tools/rforge`. Use a clean candidate for final evidence.
+
+```bash
+python3.12 scripts/check-dev.py
+scripts/check-local.sh --full-tests
+```
+
+Add `--site` to the Python command if the change can affect the site, including
+R examples, articles, README, NEWS, reference pages, templates or assets.
+The runner checks harness contracts and risk fixtures, installs medfit in a
+temporary library, then runs Rforge docs audit, lint and one package check
+with `--as-cran`. It builds the site in a disposable copy when requested.
+Review notes and documentation warnings. Record the printed evidence path
+and the separate full source test counts. Skip the standalone quick check
+when running this sequence. The quick modes below are for iteration.
+
+Immediately before a `dev` merge, check the live PR body and reviewed tree locally.
+
+```bash
+python3 scripts/integration_guard.py pre "$PR" "$REVIEWED_SHA" "$BASE_SHA" "$TREE" --branch "$BRANCH" --local-risk
+```
+
+Use the reviewed head, target commit and tree IDs. Repeat after any changes.
+This check does not authorize a merge. Only request `run-qc` for a specific
+hosted trial. Keep scheduled monitoring and the full release checks on `main`.
+
 | Command | Purpose |
 | --- | --- |
 | `scripts/check-local.sh --full-tests` | Source-mode testthat suite with `NOT_CRAN=true`. Record the counts for the final candidate. |
 | `scripts/check-local.sh --tests-only` | Source-mode quick suite with `NOT_CRAN=false` and force-Suggests disabled. |
 | `scripts/check-local.sh` | The quick suite, then a package build and check with vignettes and the repeated test pass disabled. |
 | `scripts/check-local-full.sh` | The local-only tier: the testthat files in `tests/testthat/local-only-tests.txt` and the gates in `tests/sim/gates-local-only.txt` (each over about 300 s on a hosted runner, so hosted CI and CRAN skip them). Writes `planning/local-full-runs/RECEIPT-<date>-<sha>.md` and exits 1 on any failure. `--dry-run` lists the items; `--tests-only`, `--gates-only`, `--workers N`. **A release needs a green receipt for the release commit.** |
-| Separate strict installed-package check | Build the tarball and check with `--as-cran --run-donttest` and the required strict flavor settings. Record which checks ran, including vignettes and optional dependencies. |
+| `scripts/assess.sh` (or `source("scripts/assess.R"); assess()` from R) | Builds the tarball from this checkout and assesses it the way CRAN does: `R CMD check --as-cran --run-donttest` with `NOT_CRAN` unset and the CRAN-incoming variables, a second check with `_R_CHECK_DEPENDS_ONLY_` and `_R_CHECK_SUGGESTS_ONLY_`, a static `locale-use` scan that lists tests changing the locale (NOTE: each needs a guard for platforms that accept a locale but do not honor it, as with the 0.21.3 macOS ERROR), a `locale-emul` phase (installs the tarball and runs its tests with `NOT_CRAN` unset, `LC_COLLATE=C`, a UTF-8 `LC_CTYPE`, and `Sys.setlocale()` masked to accept a locale without changing it, via `scripts/emulate-locale.R`; ERROR names each failing test; it reproduces the 0.21.3 failure and takes minutes), `urlchecker` and `spelling`. Prints one verdict per phase (OK, NOTE, WARNING, ERROR, FAIL, SKIP) with test counts, lists NOTE text, and exits 1 on any WARNING, ERROR or FAIL. `--offline`, `--skip-suggests-only`, `--skip-emulation`, `--keep-going`. Writes only to a temp run directory, never the checkout. `sh scripts/test-assess.sh` checks it against planted defects (a failing test, an unguarded Suggests use in an example, a test that changes the locale, an unguarded locale assumption caught by `locale-emul` and its guarded twin, a missing DESCRIPTION). It does not rerun the suite under other `LC_ALL` values: testthat pins collation to C inside tests, so that finds nothing; `locale-emul` masks `Sys.setlocale()` instead. It emulates only "accepted but not honored" and cannot replace win-builder, macbuilder or CRAN's own builders. |
+
+Run `scripts/check-local.sh --full-tests` locally. The runner clears an
+inherited `CI` in its own process and logs `CI_cleared=yes`. Otherwise,
+`skip_on_ci()` can skip local-only files and testthat can delete their
+tracked snapshots. Check the log for `test_quick_excluded files=0`, review
+`test_totals` and confirm there are no `On CI` skips.
+
+Full mode stops before creating a run directory if GitHub Actions, GitLab CI,
+CircleCI, Travis, Buildkite or AppVeyor reports an active runner, even when
+`CI` is unset. Empty markers, `false` and `0` are inactive. Use the hosted
+workflows on those services. Quick checks keep their existing environment.
+The log records whether the runner inherited `CI` without printing its value.
+
+Default and `--tests-only` runs exclude guarded local-only test files before
+testthat can remove snapshots for tests skipped under `NOT_CRAN=false`.
+A file must appear in `tests/testthat/local-only-tests.txt` and start with
+`skip_unless_local()`. If another test with the same stem needs to run,
+both stay in the suite. The log shows `test_quick_excluded files=N`.
+File totals count only files visited. With `--full-tests`, the runner
+applies no filter and logs `test_quick_excluded files=0`.
 
 The runner prints a different log path for each invocation. Follow that path
 with `tail -f` to see progress by file and phase. Use `--full-tests` once on the
@@ -54,13 +102,61 @@ result serves its own gate.
 
 The full suite runs the semopy fixture through `uv` when available. If the
 default uv cache is outside the writable area, set `UV_CACHE_DIR` to a
-writable directory before running the suite.
+writable directory before running the suite. When uv is present, inspect
+`uv cache dir` from the checkout and verify write access to that directory
+or its nearest existing parent. If uncertain, use a fresh writable
+`UV_CACHE_DIR` and record the changed environment before starting tests.
+
+For each pilot task record the ordered command inventory in its ignored
+workspace. Count the quick source suite inside the default package check.
+Keep separate entries for distinct revisions, dependencies, filters, seeds,
+worker counts, environments and isolation. Log elapsed seconds and receipt
+locations. Mark missing inputs unknown. Only complete matching evidence can
+count toward the proposed ten-task measurement. Keep the advisory inventory
+separate from the later H6 acceptance sample. No automatic caching is active.
+
+### Assessing under another R or library
+
+`scripts/assess.sh` calls bare `R` and `Rscript`, so it uses the first ones on
+`PATH`. To assess under another R, such as one installed with rig
+(`rig add oldrel`; rig's user mode puts R under
+`~/.local/share/rig/r/<version>/bin`), put that directory first. `R_HOME` need
+not be set. The third line of output, `assess: R <version>`, names the R in
+use; confirm it before reading the verdicts.
+
+```bash
+PATH=$HOME/.local/share/rig/r/4.5.3/bin:$PATH sh scripts/assess.sh
+```
+
+Packages in a library outside the default one go in `R_LIBS`. Every phase
+sees it, including `locale-emul`, which puts its own library first and keeps
+yours after it. With `_R_CHECK_DEPENDS_ONLY_` set (`suggests-only`), the check
+hides every package that DESCRIPTION does not declare.
+
+```bash
+PATH=$HOME/.local/share/rig/r/4.5.3/bin:$PATH R_LIBS=$HOME/r45lib \
+  sh scripts/assess.sh --offline --skip-suggests-only
+```
+
+From R, `assess()` runs the same script through `system2()`, so it uses the
+`PATH` and `R_LIBS` of that R session and does not set either.
+
+Phases not named in the table row: `build` (`R CMD build` of the checkout,
+without the manual or vignettes; a failed build stops the run unless
+`--keep-going`) and `urls` (urlchecker, `SKIP` with `--offline`). Two
+environment variables control where the logs go: `ASSESS_RUN_DIR` names the run
+directory (created if missing); without it, `TMPDIR` (default `/tmp`) holds a
+new `medfit-assess.XXXXXX` directory.
+
+```bash
+ASSESS_RUN_DIR=$HOME/assess-run sh scripts/assess.sh --offline
+```
 
 ## Coverage scope
 
 Hosted coverage runs on pulls targeting `main` and pushes to `main`, including
-metadata-only changes. Regular `dev` PRs use local test evidence, lint and
-risk-tier, plus pkgdown when applicable. Superseded coverage runs on a PR
+metadata-only changes. Regular `dev` PRs use local test, lint and site evidence.
+The local guard checks the live PR description with `risk-tier`. Superseded coverage runs on a PR
 remain cancellable.
 
 Run the scope regressions locally:
@@ -87,3 +183,94 @@ Run `sh scripts/dev-preflight.sh` at the start of a session. It fetches, then re
 how far local `dev` is behind or ahead, uncommitted changes and the worktree count. A stale local `dev` prints a
 STALE line: branch from `origin/dev`, because the safe delete refuses squash-merged branches off a stale base. It moves
 no branch and checks nothing out. `sh scripts/test-dev-preflight.sh` checks it against a disposable clone.
+
+## Harness checks
+
+Run from the repository root. The existing lint job checks runtime parity and
+mock integration decisions. The report fixtures stay local during the ten-task pilot. Run `sh scripts/test-agent-reports.sh`
+for local report tests. Lint already covers receipt routing. Use the Phase 5 instructions
+for live reads and report comparisons. Never use a synthetic fixture as a review.
+
+### Implementation report comparison
+
+Record the manual decision first. Run this from a clean worktree root.
+
+```sh
+HEAD_SHA=$(git rev-parse HEAD)
+Rscript --vanilla scripts/check-agent-reports.R TASK implementation yes \
+  "$HEAD_SHA"
+```
+
+Replace TASK with the directory name under `_agents_workspace`. Use `yes`
+when the task has a docs stage and `no` when it has none. Required reports
+are `implementer.md`, `qa.md`, `docs.md` (only for `yes`) and `gates.md`.
+
+Every required report must end with `Source: <full commit ID>` followed
+by `Verdict: PASS`. Only `gates.md` carries a standalone `Mode: final` line.
+Implementer and QA sources must be HEAD or an ancestor. QA also goes stale
+when checked inputs change. Docs and gates must match HEAD exactly.
+
+If a report is stale, rerun that stage and every later applicable stage.
+Commit any changes before recording each stage’s source, then check again.
+Never edit a `Source:` line to pass. The manual Phase 5 checks remain
+mandatory.
+
+If the manual and advisory QA checks disagree, investigate before proceeding.
+For example, a docs commit might edit `man/fit_mediation.Rd` after QA.
+The manual QA diff omits `man/`, but the checker reports “QA inputs changed”
+because Rd examples can run code.
+
+Use `git diff --no-renames QA_SHA HEAD` with the commit from `qa.md` and
+inspect the affected examples and test logs. Record the SHA, both decisions,
+the discrepancy and its resolution in the ignored task workspace. If QA
+is stale, rerun QA and all later applicable stages. Manual checks remain
+binding during the advisory pilot.
+
+For implementation tasks, editing this guide (`scripts/README.md`) in place
+preserves QA if both versions are regular files with Git mode `100644`
+and contain valid UTF-8 without NUL bytes, up to 16 MiB each. The checker
+still examines every other changed path. Changes to executable scripts,
+other files under `scripts/`, or the guide’s path or mode require fresh QA.
+Docs and final gates always need the current commit.
+
+### Docs-only report comparison
+
+Record the manual decision first. Run this from a clean worktree root.
+
+```sh
+HEAD_SHA=$(git rev-parse HEAD)
+Rscript --vanilla scripts/check-agent-reports.R TASK docs-only yes "$HEAD_SHA"
+```
+
+Replace TASK with the directory name under `_agents_workspace`. It needs
+`docs.md` and `gates.md` there, each ending with `Source: <full HEAD SHA>`
+immediately followed by `Verdict: PASS`. Only gates carries a standalone
+`Mode: final` line above those lines. Use regular files and directories
+without symlinks.
+
+The check is advisory and offline. It does not prove tests ran or authorize a
+push.
+
+If it names a stale stage, rerun that stage and every later one at the current
+HEAD, then run the check again.
+
+Record SHA, kind, both decisions, discrepancies and resolution in the ignored
+task workspace. Archive sanitized pilot rows in the harness plan before cleanup.
+
+### Review receipts
+
+For each reviewed subject, keep two JSON objects in the ignored task workspace.
+Key receipts by scope and independently transcribed provider results by job ID.
+Each receipt contains `id`, `implementer` and the following fields shared with
+the provider record. Use `scope`, `subject` (full commit or `sha256:` plan digest),
+`requested` (sonnet or opus), `effective` (versioned model), `effort`, `reviewer`
+and `outcome` (only pass completes a review). Sonnet requires high effort.
+Opus effort is recorded without a user-specified floor. Proofs also need `skill` and
+`evidence` of invocation. Compare to original provider logs independently.
+Select required scopes from the actual task. Split subjects across invocations.
+
+```sh
+python3 scripts/harness_receipts.py "$REVIEWED_SHA" "$RECEIPTS" "$PROVIDER" code architecture
+```
+
+Advisory results neither prove execution nor authorize integration.

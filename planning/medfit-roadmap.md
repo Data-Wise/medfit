@@ -1,4 +1,6 @@
-> **Current checkpoint (2026-11-01):** FI-B1/FI-B2 merged into dev through PR #379 at `0bd99134`; local numerical QA and verification passed before integration. Statistical admission is deferred. Next-release planning targets covariate, parallel and serial FIML; implementation activation, admission gates, pilots, studies and release remain deferred. Earlier local-only and blocked-status statements below are historical.
+> [Current board · December 13](#current-board) · [Current task index](TODOS.md)
+>
+> **Historical checkpoint (2026-11-01):** FI-B1/FI-B2 merged into dev through PR #379 at `0bd99134`; local numerical QA and verification passed before integration. Statistical admission is deferred. Next-release planning targets covariate, parallel and serial FIML; implementation activation, admission gates, pilots, studies and release remain deferred. Earlier local-only and blocked-status statements below are historical.
 > Earlier status statements below are historical where inconsistent with this checkpoint.
 >
 > **Adversarial review (2026-11-07):** `dev` (`ecbfb19f`) exposes the unadmitted
@@ -10,7 +12,7 @@
 
 # medfit Package Development Roadmap
 
-> Current checkpoint (2026-11-15 MST): **0.18.0 is released** on GitHub at
+> Historical checkpoint (2026-11-15 MST): **0.18.0 is released** on GitHub at
 > `v0.18.0` / main `6d226fb1` (0.17.0 at `6b9a943c`, 2026-11-12). 0.17.0 shipped the
 > lavaan two-level adapter and FIML for covariates, parallel and serial mediators
 > (numerically verified, not statistically admitted); 0.18.0 the sem engine name,
@@ -1873,6 +1875,93 @@ Integration is successful when:
 
 ## Current board
 
+### Package work · December 13, 2026
+
+GitHub release **0.22.2** is on main. The **0.23.0** candidate follows
+the local Rforge integration (#641, `a2ed4635`).
+See the [release plan](PLAN-partial-rows-in-scope-parity-2026-12-07.md#release-plan-for-0230)
+and [task list](TODOS.md).
+
+**Candidate verification.** Maintenance merged in #640 after all five
+hosted QC jobs passed. #641 moved routine checks and PR admission to
+the local workflow. Freeze the integrated 0.23.0 revision on dev.
+Require full local and hosted checks, independent review and
+numerical checks of RMediation, probmed and missingmed on the frozen
+candidate. The 0.22.2 CRAN upload remains separately on hold.
+
+**Merged on dev, unreleased.** The ML-family updates include MLMVS,
+fit settings and comparisons, the robust comparison warning and the D1
+partial `fixed_x` correction (#630). The `logLik` note (#632), drift watch
+(#633), parity test (#634), known-issue guidance (#636) and monthly QC
+split (#637) also merged.
+
+**Yazd website · December 13, 2026.** [PR #639](https://github.com/Data-Wise/medfit/pull/639)
+merged into `dev` at `17279bff` for the planned 0.23.0 GitHub release.
+The [windcatcher and icons](../pkgdown/brand/README.md) accompany an
+example-first homepage with a Persian star pattern. Code blocks use pale
+jade in light mode and midnight indigo in dark mode. Readers can follow
+the system theme or save a preference. The pkgdown build passed.
+Publication remains pending. After deployment, verify the icons and theme
+switch on the live homepage and a reference page.
+
+**Maintenance**
+
+**[S7 1.0.1 readiness](PLAN-s7-1.0-readiness-2026-10-17.md) verified locally.**
+All 190 registry pairs matched S7 0.2.2 before and after reload. No S7
+compatibility patch is indicated. [#622](https://github.com/Data-Wise/medfit/issues/622)
+remains open for closeout.
+
+**Monthly QC.** The [#637 branch run](https://github.com/Data-Wise/medfit/actions/runs/49071579201)
+verified the split across drift, reliability and three rest shards. The
+subsequent local fix limits history metrics to the exact files accepted
+by the simulation driver for this run. A crash before writing leaves a
+blank metric and a failed verdict. A fresh result still supplies diagnostics
+when a gate fails. Hosted verification of this fix remains pending.
+
+**Beyond 0.23.0**
+
+- **0.24.0 design target.** Scope scaled tests for `anova()` and `mbco_sem()` under
+  MLR, MLM, MLMV and MLMVS. Comparisons currently warn and use the plain ML
+  difference. D1 corrected the single-model statistic.
+- D3/D4 remain gated. Define HC3 for recursive observed models, check it
+  independently against `sandwich::vcovHC(type = "HC3")` and calibrate
+  before considering a default change.
+
+**Deferred.** Keep #635 on hold. Revisit #512 only with a counterexample.
+Advanced multilevel work (#394, S4/S5), FIML statistical admission and
+IG4/IG6 remain deferred. K2 still needs reader feedback.
+
+### Harness follow-up
+
+**Baseline merged in #638.** The local [advisory pilot](PROPOSAL-harness-evidence-2026-12-13.md#advisory-pilot)
+is parked at 7/10 across Codex and Claude Code. Tasks 08–10 are unscheduled.
+Manual checks remain mandatory.
+
+[H1–H6](PROPOSAL-harness-evidence-2026-12-13.md) follow #620 and #621. Use Sonnet High for code and tests. Use Opus for math, statistical methods, architecture decisions and planning. Split mixed reviews by responsibility. H1 binds integration to the reviewed commit and current authorization. H2 validates stage reports locally. H3 covers QA input changes. H4 aligns runtime behavior. The [task list](TODOS.md) tracks the decision. H1 defaults to manual. User-selected auto skips the merge prompt for this task’s own non-release feature PR to dev. H2–H3 and receipt validation remain advisory. The live guard trial remains pending. No release or submission decision changed.
+
+**Repeated checks · proposed.** H5 baseline merged in #638. The risk check uses both rename sides and restricts the release exemption to same-repository dev to main. Defer skipping R setup until risk-tier is required and fixtures match the corrected verdicts. H6 starts with an advisory inventory. After H2 and H3 acceptance, measure ten consecutive tasks. Consider shared receipts only if at least three remaining duplicates total 30 minutes or more. Preserve distinct environments, package checks, simulations and isolated release evidence. Require advisory comparisons and separate approvals. See the [verification proposal](PROPOSAL-harness-evidence-2026-12-13.md#h5-and-h6-eliminate-repeated-verification).
+
+### Earlier board snapshots
+
+**Reconciliation 2026-12-11 (supersedes the 2026-12-08 entry on the Estimators row, MLMVS, the MLR partial-`fixed_x` defect and the "Open" list).** Evidence: `git log origin/dev`, PRs #624 to #630.
+- **Merged to `dev`, unreleased:** #624 (robust-difference warning, grill D9), #625 and #626 (`estimator = "MLMVS"` and its degenerate-scaling guard), #627 (ledger: the HC3-type native SE default is back to gated, D3), #628 (`settings =` argument and the lavaan-difference note in `print()` and `summary()` of `SEMFit`, D5/D6), #629 (the lavaan-comparison Estimators row is scope-aware and reads Supported, D8), #630 (D1: MLR scaled statistic with a partial `fixed_x` subset now equals lavaan's recast; MLM, MLMV and MLMVS run recursive partial subsets; latent, nonrecursive and fixed-or-tied-mean cases stay refused as a scope limit).
+- **Known issue (2026-12-12), lavaan 0.7.4:** merged since this entry: #631 (this entry), #632 (the `logLik` note), #633 (the monthly lavaan-drift gate, own `drift` and `drift-issue` jobs) and #634 (the latent constrained mean-parity cell: lavaan 0.7.4 leaves `cp = a*b` violated by 4.35e-7 and reports the lower chi-square 45.620240, medfit's feasible optimum is 45.620254761, medfit is correct; the test bound is relaxed and the feasible optimum pinned). The full suite under lavaan 0.7.4 still showed 38 failures and 3 errors in 8 other files, all passing under 0.7.3 (`compare_lr` fixed-set and retained-null, the LR moves about 1e-5; the `test-twolevel-*` files, where an algebraic equality across levels is no longer detected). They are open in PR #635 and are a **known issue, not a release blocker**: the maintainer's rule is that lavaan is the comparison, not the target, so lavaan-agreement checks become classed warnings, medfit-against-independent-oracle checks stay hard failures, and the two-level adapter keeps only the smallest change that keeps its result correct. The affected tests are local-only, so hosted CI and CRAN checks are not affected; the local full-run receipt records them as a known item. The release is 0.23.0.
+- **Lavaan parity table, now 11 Supported, 4 Partial, 5 Unsupported, 1 Different by design:** the Estimators row is Supported with the in-family scope stated (ML, MLR, MLF, MLM, MLMV, MLMVS; least-squares and categorical estimators are out of scope).
+- **Open:** (1) DONE, #632 merged: `print()` and `summary()` of `SEMFit` flag a `logLik` not comparable with lavaan for endogenous-product fits; (2) DONE: the monthly lavaan-drift watch. The monthly-only gate `lavaan-drift` (`tests/sim/lavaan-drift-gate.R`) compares the current CRAN lavaan with the expectations in `tests/sim/lavaan-drift-expected.csv` (95 items, recorded with lavaan 0.7.4: version, resolved defaults per probe case and estimator, information flips, the ML-family statistics and SEs on a fixed-seed fixture) and re-runs the live medfit-against-lavaan probes; in `qc-monthly` the gate runs in its own `drift` job and a `drift-issue` job opens one deduplicated issue per drift (a timed-out `rest` shard cannot stop either; the `rest` gates themselves now run in three time-balanced shards, `rest-1` to `rest-3`, so the monthly record is complete: a single `rest` shard had reached 74 of 75 min on 2026-12-02 and timed out with the two newest gates; known limit, not fixed: a gate that crashes before writing its result file is still listed FAIL (and alerts), but `qc_metrics()` then reads the committed baseline file for its metric, so that row's metric is stale; a fix needs a run-stamped result check and a hosted run), and a lavaan version bump also fires the existing environment issue. Re-record with `Rscript tests/sim/lavaan-drift-gate.R --record`; (3) the scaled difference test for `anova()` and `mbco_sem()` under MLR, MLM, MLMV and MLMVS (not implemented); (4) D3/D4: the HC3-type default stays gated until the definition for recursive observed models is derived and checked against `sandwich::vcovHC(type = "HC3")`, then a calibration study; (5) the QA observation that MLR sandwich SEs ran too small under heavy tails is unverified, no task; (6) MLM, MLMV and MLMVS with an intercept equality differ from lavaan by 1e-3 to 4e-3 (pre-existing, no task); (7) the release grouping (the 0.22.2 CRAN upload stays held for CRAN's email; D1 to D9 bundle as 0.23.0, the maintainer's call).
+
+**Reconciliation 2026-12-08 (supersedes the 2026-12-07 entry on lavaan parity and open work).** Evidence: `git log origin/dev`, PR #623, the plan `PLAN-partial-rows-in-scope-parity-2026-12-07.md`.
+- **Merged to `dev`, unreleased:** PR #623 (`9a729eaa`, squash, 2026-12-08): `estimator = "MLF"`, `"MLM"` (Satorra-Bentler) and `"MLMV"` (scaled-and-shifted) in the native sem engine, new `glance()` column `shift_parameter` (MLMV only), the `mlfamily` gate (148 rows, 13 mutants) and the lavaan oracle probe `planning/studies/ml-family-probe/`. Full suite on the PR head: FAIL 0, PASS 24417. Two independent adversarial reviews found no blocker; their findings were fixed before the merge. The OpenBLAS platform run waits for the release PR to `main`.
+- **Lavaan parity table, now 10 Supported, 5 Partial, 5 Unsupported, 1 Different by design:** the Estimators row stays Partial (MLMVS, least-squares and categorical estimators are not offered); the "Nested model comparison" row moved to Partial because `anova()` and `mbco_sem()` on MLR, MLM and MLMV fits are the plain ML difference while lavaan's `lavTestLRT` scales it (not implemented).
+- **Decisions (maintainer, 2026-12-07):** "full support" means everything lavaan offers for continuous path models inside medfit's mediation scope (categorical outcomes, multiple groups, three-level and random-slope two-level, latent means out of scope); a row whose remaining gaps are out of scope may read Supported with the scope stated; the product-term global test stays `NA` (lavaan reports the restricted statistic, which tests one omitted path).
+- **Reviews (2026-12-08, later):** two independent adversarial reviews (Opus, Codex) of the plans and derivations found blockers in the partial-`fixed_x` and HC3 decisions. The partial-`fixed_x` fix now has an exact oracle (lavaan recast model) for the nuisance-saturated recursive case; the HC3-type sandwich default is gated on an unresolved definition (research, kept private) and a calibration study and needs a maintainer re-decision; the QA SE/SD ratios and lavaan difference-test figures are unreplicated. See `planning/specs/GRILL-open-items-after-623-2026-12-08.md` (rows marked [revised]).
+- **Open:** (1) MLMVS, the last in-family estimator (PR in flight on `feature/mlmvs`, not merged; the Estimators row stays Partial under its live probe, so the flip to Supported with a stated scope is a separate decision); (2) the scaled difference test for `anova()` and `mbco_sem()` under MLR, MLM and MLMV; (3) MLR returns a wrong scaled statistic for a partial `fixed_x` subset (factor 1.599 against lavaan's 0.655 on one model, found by QA; MLM and MLMV refuse that case): a released-estimator defect with no task yet; (4) a QA observation that medfit's MLR sandwich SEs ran too small under heavy tails in a 600-replication check: not verified, no task; (5) next rows of the plan: product-term class widening, the cheap two-level lifts (`fixed_x`, `meanstructure`, expected information), then FIML (unauthorized). CRAN, K2 reader sessions and the other items of the 2026-12-07 entry are unchanged.
+
+**Reconciliation 2026-12-07 (supersedes the board entries of 2026-11-21 to 2026-11-27 on open work, the lavaan-parity "next" line and every "CRAN hold (#83)" statement).** Evidence: `git log origin/dev`, `.STATUS`, the CRAN check page read 2026-12-08 04:50 CET, Gmail read 2026-12-07.
+- **Released, GitHub-only:** 0.22.0 (tag `v0.22.0` at `e419c1f7`, release PR #587, 2026-11-29): the native between-level variance default is retained after the S4b evaluation, and P2(b) is closed by keeping the `NA` global test for product models with an endogenous factor (population argument in `PLAN-lavaan-parity-0.21.0-2026-11-24.md`; a replacement test is optional future research). 0.22.1 (tag `v0.22.1` at `0eb6f0e7`, #592, 2026-11-29): mobile homepage and upgrade documentation. 0.22.2 (tag `v0.22.2` at `8473a63f`, #597, 2026-12-01): a test-only fix, with `R/`, `man/` and `NAMESPACE` identical to 0.21.3 (#594, #595). `dev` is 0.22.2.9000.
+- **CRAN:** accepted 0.21.3 (published 2026-11-28), so the #83 hold is superseded. Later releases stay GitHub-only until a submission. The five 0.3.2 rows (the S7 issue, deadline 2026-12-11) read 0.21.3 OK on 2026-12-06. Three macOS rows (`r-release-macos-x86_64`, `r-oldrel-macos-arm64`, `r-oldrel-macos-x86_64`) still ERROR on 0.21.3 at `test-sem-product-token.R:162:3`, the locale-sort test that 0.22.2 skips through `collation_is_c()`; the fix is unproven until CRAN rechecks. The upload from the detached tag `v0.22.2` is the maintainer's and waits for CRAN's email (decided 2026-12-06); no reply to the 2026-12-02 email as of 2026-12-07.
+- **Lavaan parity** (the feature table in `vignettes/articles/lavaan-comparison.qmd`, 21 rows; a test checks each status against a live probe): 11 Supported, 4 Partial (estimators, missing data, product terms, two-level), 5 Unsupported (several modifiers on one term, multiple groups, categorical outcomes, fit indices, standardized estimates and the rest), 1 Different by design (information matrix). The parity plan holds no open implementation task. Postponed and unscheduled: fit indices (T2) and their scaled forms, modification indices (T5), T1, T3, T4, the P3 two-level refusal lifts; not planned: multiple groups and categorical outcomes (backlog B3); latent means wait for 1.0. A later plan must pick up fit indices first and re-triage; it is unwritten.
+- **Open:** the CRAN upload and the macOS recheck above; K2 reader sessions for the website; unchanged: FIML statistical admission unresolved, S4 and S5 NO-GO (issue #394), IG4 and IG6 NO-GO. The branch audit rows 7 and 9 of `PLAN-followups-0.22.2-2026-12-01.md` wait on the maintainer.
+
 **Reconciliation 2026-11-21 (supersedes the 2026-11-17 line on open work).** Merged to `dev` since 0.19.0, all
 experimental and unreleased: the multilevel remainder's sim-independent tasks
 ([plan](PLAN-multilevel-remainder-2026-11-18.md)): U1 tolerances (#482), U3 three-way oracle (#483), the U2 and S4-dec
@@ -1900,7 +1989,7 @@ admission unresolved, CRAN on hold (#83).
 **Board 2026-11-26 (0.21.0 released).** Released in 0.21.0 (tag `v0.21.0` at `cc84770c`, release PR #545, GitHub-only; all 14 hosted
 checks green on the release PR head, `main` CI green, tagged-install smoke passed, CRAN on hold #83): P1a `estimator = "MLR"` with the
 Yuan-Bentler scaled chi-square (#542), P2(c) classed product refusals (#540), and tooling and CI (#536, #538, #539, #541, #544, #547).
-`dev` is 0.21.0.9000 (back-merge). Next per `PLAN-lavaan-parity-0.21.0-2026-11-24.md`: 0.22.0 (P2(b), P3 lifts); CI and test speed:
+`dev` is 0.21.0.9000 (back-merge). Next per `PLAN-lavaan-parity-0.21.0-2026-11-24.md`: 0.22.0 (P2(b), P3 lifts) [superseded 2026-12-07: 0.22.0 closed P2(b) and deferred the P3 lifts; see the 2026-12-07 reconciliation]; CI and test speed:
 `PLAN-ci-test-speed-2026-11-25.md` (T0 done).
 
 **Board 2026-11-24 (0.20.0 released).** Released in 0.20.0 (tag `v0.20.0` at `4739e8e7`, GitHub-only; hosted checks green on the
