@@ -316,6 +316,12 @@ x <- 1 + 1
 - Hyphens in labels: `my-chunk` not `my_chunk`
 - Lowercase booleans: `true`/`false` not `TRUE`/`FALSE`
 
+### Development checks
+
+Before pushing to a `dev` PR, follow [local verification](scripts/README.md#local-verification).
+Use Rforge via `python3.12 scripts/check-dev.py` with `--site` for rendered changes.
+Run the local integration guard with `--local-risk` for these PRs. Keep the release checks for `main`.
+
 ### pkgdown Configuration
 
 **Initial setup:**
@@ -785,7 +791,7 @@ and statistical decisions. CRAN remains on hold.
   `lint.yaml` is `lintr::lint_package()` on an isolated install of the tree (check that a fresh R resolves it);
   `risk-tier.yaml` runs `sh scripts/risk-tier.sh` on the event merge ref with the workflow environment.
   Without that ref use the risk skill for a local comparison and report missing hosted evidence. Add docs tests.
-  Missing CI blocks auto mode.
+  Missing expected hosted checks block auto mode. Routine dev PRs use local checks.
 - **`.Rbuildignore` is independent of `.gitignore`** — a directory git-ignores (e.g. the
   `.remember/` session-memory scratch dir used across the mediationverse repos) still gets
   swept into the tarball by `R CMD build` unless it's *also* in `.Rbuildignore`. `git status`

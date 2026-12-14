@@ -23,6 +23,34 @@ and on `dev/` and opens an issue on a failure. Run
 
 ## Local verification
 
+Before pushing a feature to `dev`, use Python 3.12 with R, lintr, the package
+dependencies and an Rforge checkout. Set `RFORGE_ROOT` if the checkout is
+outside `~/projects/dev-tools/rforge`. Use a clean candidate for final evidence.
+
+```bash
+python3.12 scripts/check-dev.py
+scripts/check-local.sh --full-tests
+```
+
+Add `--site` to the Python command if the change can affect the site, including
+R examples, articles, README, NEWS, reference pages, templates or assets.
+The runner checks harness contracts and risk fixtures, installs medfit in a
+temporary library, then runs Rforge docs audit, lint and one package check
+with `--as-cran`. It builds the site in a disposable copy when requested.
+Review notes and documentation warnings. Record the printed evidence path
+and the separate full source test counts. Skip the standalone quick check
+when running this sequence. The quick modes below are for iteration.
+
+Immediately before a `dev` merge, check the live PR body and reviewed tree locally.
+
+```bash
+python3 scripts/integration_guard.py pre "$PR" "$REVIEWED_SHA" "$BASE_SHA" "$TREE" --branch "$BRANCH" --local-risk
+```
+
+Use the reviewed head, target commit and tree IDs. Repeat after any changes.
+This check does not authorize a merge. Only request `run-qc` for a specific
+hosted trial. Keep scheduled monitoring and the full release checks on `main`.
+
 | Command | Purpose |
 | --- | --- |
 | `scripts/check-local.sh --full-tests` | Source-mode testthat suite with `NOT_CRAN=true`. Record the counts for the final candidate. |
@@ -127,8 +155,8 @@ ASSESS_RUN_DIR=$HOME/assess-run sh scripts/assess.sh --offline
 ## Coverage scope
 
 Hosted coverage runs on pulls targeting `main` and pushes to `main`, including
-metadata-only changes. Regular `dev` PRs use local test evidence, lint and
-risk-tier, plus pkgdown when applicable. Superseded coverage runs on a PR
+metadata-only changes. Regular `dev` PRs use local test, lint and site evidence.
+The local guard checks the live PR description with `risk-tier`. Superseded coverage runs on a PR
 remain cancellable.
 
 Run the scope regressions locally:

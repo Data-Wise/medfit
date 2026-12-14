@@ -147,13 +147,10 @@ does not authorize a push, merge, tag, publication or submission.
 
 ### Release sequence
 
-1. **Integrate maintenance.** Review the local changes against `dev`.
-   Run the required pre-PR checks. On the maintenance PR, use `run-qc`
-   on the reviewed head. Require green drift, reliability and three
-   rest jobs. Compare each shard CSV with its summary and the accepted
-   result files. PR trials skip publishing and issue creation. Keep the
-   local crash regression as evidence for the failure path. Merge into
-   `dev` after review, green checks and authorization.
+1. **Maintenance integrated.** #640 merged at `2014d8bf`. All five jobs in
+   [the QC trial](https://github.com/Data-Wise/medfit/actions/runs/49214237777)
+   passed on `6622b64e`. The artifacts matched the summaries. Further
+   `run-qc` trials are opt-in. Use local Rforge prechecks for routine work.
 2. **Freeze the candidate.** Sync documentation, website and version
    references. Set DESCRIPTION and the NEWS heading to 0.23.0 during
    preparation. Record the exact candidate SHA after these changes.

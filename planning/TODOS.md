@@ -13,10 +13,10 @@ and [current board](medfit-roadmap.md#current-board). CRAN remains on hold.
   completed locally. The version marker is current. GitHub closeout remains.
 - [x] Monthly QC — Exclude stale metrics after a gate crashes. Verify locally
   with a baseline present and a control that writes results before failing.
-- [ ] Prepare the maintenance PR with the local QC and harness fixes and
-  S7 evidence. Run the required checks before opening it.
-- [ ] Verify all five hosted `run-qc` jobs and compare the shard CSVs with
-  their summaries on the reviewed PR head before integration into `dev`.
+- [x] #640 merged into `dev` at `2014d8bf`. Verified all five hosted QC
+  jobs and their artifacts on `6622b64e`.
+- [ ] Integrate local Rforge checks for `dev` and verify that the local guard
+  checks the live PR body without routine hosted jobs.
 - [ ] Sync docs, site, DESCRIPTION and NEWS, then freeze the candidate SHA.
 - [ ] Record independent review, full checks, the local full-run receipt
   and numerical results for RMediation, probmed and missingmed on that SHA.

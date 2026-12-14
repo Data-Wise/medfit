@@ -4,10 +4,7 @@ on:
   push:
     branches: [main, master]
   pull_request:
-    # dev too: the articles evaluate their code, so a PR that breaks an
-    # article example fails here instead of at the next release. PR builds
-    # never deploy (see the deploy step's condition).
-    branches: [main, master, dev]
+    branches: [main, master]
     # Files the site does not render (NEWS.md is rendered, so .md is not ignored here).
     paths-ignore: ['planning/**', 'tests/**', '.claude/**']
   release:
