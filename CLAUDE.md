@@ -746,7 +746,7 @@ No release action is authorized by the plan. See `planning/TODOS.md` for the seq
 **Last Updated**: 2026-12-13
 **Maintained by**: medfit development team
 
-**Current status:** December 13, 2026. Dev is 0.22.2.9000. D1 merged in #630.
+**Current status:** December 13, 2026. GitHub candidate 0.23.0 includes the D1 correction (#630) and local checks (#641).
 S7 1.0.1 readiness was verified locally. See the
 [current board](planning/medfit-roadmap.md#current-board) for QC reporting
 and statistical decisions. CRAN remains on hold.

@@ -1,6 +1,12 @@
-# medfit 0.22.2.9000
+# medfit 0.23.0
 
-Development version after 0.22.2.
+## Release summary
+
+* If you used MLR with only some exogenous variables fixed in versions 0.21.0 through 0.22.2,
+  refit those models to update the scaled chi-square, scaling factor and p-value.
+  This correction applies to single models. `anova()` and `mbco_sem()` still use the ordinary ML difference.
+* The native SEM engine adds MLF, MLM, MLMV and MLMVS options. Fit summaries explain which settings
+  can change results relative to lavaan. The website adds a worked example and light and dark themes.
 
 ## Behavior change
 
