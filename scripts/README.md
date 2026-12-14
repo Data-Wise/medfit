@@ -1,5 +1,10 @@
 # Website checks
 
+Run `node --test scripts/test-badge-access.cjs` from the repository root to
+check live badge labels and their fallbacks offline. On the built homepage,
+inspect the three Package links in the accessibility tree. Their names
+should include the displayed versions and download count when available.
+
 After a local pkgdown build, run `Rscript scripts/fix-pkgdown-404.R docs`.
 The Pages workflow runs this automatically before deployment. It removes the
 invalid `/NA` source attribute that pkgdown 2.2.1 adds to inline MathJax

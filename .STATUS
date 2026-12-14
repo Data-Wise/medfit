@@ -1,3 +1,10 @@
+# 2026-12-14 MST · homepage badge accessibility
+PR #645 merged into dev. Live badge values now supplement the homepage
+link names when the browser can read the Shields SVG labels. Chrome
+exposed all three values in light and dark mode and retained descriptive
+names with blocked requests, invalid values or JavaScript disabled.
+No deployment. CRAN submission and #635 remain on hold.
+
 # 2026-12-14 MST · medfit homepage (local)
 GitHub v0.23.0 shipped via #643. CRAN submission and #635 remain on hold.
 The homepage links to two-level and bounded FIML limitations, shows
