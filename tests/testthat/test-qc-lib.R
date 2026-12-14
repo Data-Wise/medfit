@@ -294,7 +294,8 @@ test_that("QC-B: the row reads the drift results only when the shard's summary l
   expect_true(is.na(row$lavaan_drift) && is.na(row$lavaan_drift_checks) && is.na(row$lavaan_drift_complete))
   row2 <- withr::with_envvar(c(QC_DRIFT_EXPECTED = withr::local_tempfile(fileext = ".csv")), {
     utils::write.csv(data.frame(item = drift_expected), Sys.getenv("QC_DRIFT_EXPECTED"), row.names = FALSE)
-    env$qc_row(c("lavaan-drift  FAIL  [x.csv]"), d, "abc", "dev")
+    env$qc_row(c("lavaan-drift  FAIL  [x.csv]", "QC-RESULTS lavaan-drift lavaan-drift-gate-2026-12-12.csv"), d,
+               "abc", "dev")
   })
   expect_match(row2$lavaan_drift, "^lavaan_version: recorded")
   expect_true(row2$lavaan_drift_complete)
@@ -435,12 +436,13 @@ test_that("a drift string survives the shard merge when another shard has no lav
 test_that("qc-metrics.R and qc-collect.R end to end: a drifted shard writes drift lines, not a gate line", {
   skip_if_not(nzchar(Sys.which("Rscript")))
   rscript <- file.path(R.home("bin"), "Rscript")
-  run_shard <- function(moved) {
+  run_shard <- function(moved, evidence = TRUE) {
     d <- withr::local_tempdir(.local_envir = parent.frame())
     res <- file.path(d, "rest", "results")
     dir.create(res, recursive = TRUE)
     drift_results(res, moved = moved)
     writeLines(c("", sprintf("lavaan-drift  %s  [x.csv]", if (length(moved)) "FAIL" else "PASS"),
+                 if (evidence) "QC-RESULTS lavaan-drift lavaan-drift-gate-2026-12-12.csv",
                  "parity        PASS  [y.csv]"), file.path(res, "gates-summary-2026-12-12.txt"))
     metrics <- file.path(root, "tests", "sim", "qc-metrics.R")
     exp_file <- file.path(d, "expected.csv")
@@ -469,6 +471,31 @@ test_that("qc-metrics.R and qc-collect.R end to end: a drifted shard writes drif
   clean <- run_shard(character())
   expect_false(any(grepl("^(drift|gate): ", clean$lines)))
   expect_identical(clean$history$`gate_lavaan-drift`, "PASS")
+  # crash regression: the same baseline on disk, but the summary names no accepted results file for the gate, so the
+  # drift items are not read and the failure stays a generic gate alert
+  crashed <- run_shard(c("lavaan_version", "num:MLR:chisq.scaled"), evidence = FALSE)
+  expect_true("gate: lavaan-drift" %in% crashed$lines)
+  expect_false(any(grepl("^drift: ", crashed$lines)))
+  expect_identical(crashed$history$`gate_lavaan-drift`, "FAIL")
+})
+
+test_that("qc-metrics.R with no gates summary: the drift shard writes a row without gate columns, other shards fail", {
+  skip_if_not(nzchar(Sys.which("Rscript")))
+  rscript <- file.path(R.home("bin"), "Rscript")
+  metrics <- file.path(root, "tests", "sim", "qc-metrics.R")
+  run <- function(shard) {
+    d <- withr::local_tempdir(.local_envir = parent.frame())
+    out <- suppressWarnings(system2(rscript, c(metrics, shard, d), stdout = TRUE, stderr = TRUE))
+    list(status = if (is.null(attr(out, "status"))) 0L else attr(out, "status"),
+         file = file.path(d, sprintf("qc-metrics-%s.csv", shard)))
+  }
+  drift <- run("drift")
+  expect_identical(drift$status, 0L)
+  expect_true(file.exists(drift$file))
+  expect_false(any(grepl("^gate_", names(utils::read.csv(drift$file, check.names = FALSE)))))
+  rest <- run("rest-1")
+  expect_gt(rest$status, 0L)
+  expect_false(file.exists(rest$file))
 })
 
 # the steps of one job of the qc-monthly workflow; the drift issue steps live in the `drift-issue` job and are run
@@ -1120,4 +1147,295 @@ test_that("QC-S: a metric is read only from the shard that ran its gate, never f
   m <- env$qc_merge(rows)
   expect_identical(m$restoration_max_rho, 0.2)
   expect_identical(m$oracle_sweep_outcomes, "A=9")
+})
+
+# ---- QC-R: a metric is read only from the results file the run-gates summary names as accepted for this run ----
+
+qc_ev <- function(gate, file) sprintf("QC-RESULTS %s %s", gate, file)
+qc_gates4 <- c("restoration", "reliability", "oracle-sweep", "lavaan-drift")
+qc_file4 <- c(restoration = "sem-restoration-gate-2026-10-23.csv", reliability = "sem-reliability-2026-10-17.csv",
+              `oracle-sweep` = "sem-oracle-sweep.csv", `lavaan-drift` = "lavaan-drift-gate-2026-12-12.csv")
+# committed-baseline-style files for the four metric families (the drift one holds a moved item)
+qc_baselines <- function(d, rho = 0.5) {
+  utils::write.csv(data.frame(check = "separation:x", kind = "observed", value = rho),
+                   file.path(d, qc_file4[["restoration"]]), row.names = FALSE)
+  utils::write.csv(data.frame(algo = "SLSQP", precond = TRUE, mode = "retry", match = TRUE),
+                   file.path(d, qc_file4[["reliability"]]), row.names = FALSE)
+  utils::write.csv(data.frame(outcome = c("A", "A", "B")), file.path(d, qc_file4[["oracle-sweep"]]), row.names = FALSE)
+  drift_results(d, moved = "lavaan_version")
+}
+qc_row_in <- function(lines, d) {
+  exp_file <- withr::local_tempfile(fileext = ".csv")
+  utils::write.csv(data.frame(item = drift_expected), exp_file, row.names = FALSE)
+  withr::with_envvar(c(QC_DRIFT_EXPECTED = exp_file), env$qc_row(lines, d, "abc", "dev"))
+}
+qc_status4 <- function(status) sprintf("%-13s %s  [x.csv]", qc_gates4, status)
+qc_metric_cols <- c("restoration_max_rho", "reliability_match", "oracle_sweep_outcomes", "lavaan_drift",
+                    "lavaan_drift_checks", "lavaan_drift_complete")
+
+test_that("QC-R: evidence lines are parsed from the summary; a repeated or indented line is not trusted", {
+  lines <- c("", "restoration   PASS  [x.csv]", "QC-RESULTS restoration sem-restoration-gate-2026-10-23.csv",
+             "  ok   results file   ok", "QC-RESULTS parity parity-2026-12-12.csv",
+             "QC-RESULTS parity parity-2026-12-13.csv", "  QC-RESULTS indented a.csv", "reliability   FAIL  [y.csv]")
+  expect_identical(env$qc_gate_results(lines), c(restoration = "sem-restoration-gate-2026-10-23.csv"))
+  expect_length(env$qc_gate_results(character()), 0L)
+  # the evidence line never reads as a gate status line
+  expect_identical(env$qc_gate_status(lines), c(restoration = "PASS", reliability = "FAIL"))
+})
+
+test_that("QC-R: a gate that crashed before writing reads no committed baseline, in all four families", {
+  d <- withr::local_tempdir()
+  qc_baselines(d)
+  row <- qc_row_in(qc_status4("FAIL"), d) # run-gates rejected every file (stale), so no evidence line
+  expect_true(all(unlist(row[paste0("gate_", qc_gates4)]) == "FAIL"))
+  for (cn in qc_metric_cols) expect_true(is.na(row[[cn]]), info = cn)
+  # the moved item in the stale drift baseline must not turn the gate failure into a drift alert
+  al <- env$qc_alerts(row, NULL)
+  expect_setequal(al$gate_failures, qc_gates4)
+  expect_length(al$drift, 0L)
+  # control: the same directory with evidence for every gate is read in full
+  ok <- qc_row_in(c(qc_status4("PASS"), qc_ev(qc_gates4, unname(qc_file4))), d)
+  expect_identical(ok$restoration_max_rho, 0.5)
+  expect_identical(ok$reliability_match, 1)
+  expect_identical(ok$oracle_sweep_outcomes, "A=2;B=1")
+  expect_match(ok$lavaan_drift, "^lavaan_version: recorded")
+  expect_identical(ok$lavaan_drift_checks, 4L)
+  expect_true(ok$lavaan_drift_complete)
+})
+
+test_that("QC-R: a genuine FAIL with a fresh accepted results file keeps its metrics and its gate failure", {
+  d <- withr::local_tempdir()
+  qc_baselines(d)
+  row <- qc_row_in(c(qc_status4("FAIL"), qc_ev(qc_gates4, unname(qc_file4))), d)
+  expect_true(all(unlist(row[paste0("gate_", qc_gates4)]) == "FAIL"))
+  expect_identical(row$restoration_max_rho, 0.5)
+  expect_identical(row$oracle_sweep_outcomes, "A=2;B=1")
+  expect_match(row$lavaan_drift, "^lavaan_version: recorded")
+  al <- env$qc_alerts(row, NULL)
+  expect_setequal(al$gate_failures, c("restoration", "reliability", "oracle-sweep")) # drift is the drift alert
+  expect_length(al$drift, 1L)
+})
+
+test_that("QC-R: the exact accepted file is read, not the latest one; direct callers still read the latest", {
+  d <- withr::local_tempdir()
+  qc_baselines(d, rho = 0.5)
+  utils::write.csv(data.frame(check = "separation:x", kind = "observed", value = 0.9),
+                   file.path(d, "sem-restoration-gate-2026-10-24.csv"), row.names = FALSE)
+  rel <- file.path(d, "sem-reliability-2026-10-18.csv.gz")
+  utils::write.csv(data.frame(algo = "SLSQP", precond = TRUE, mode = "retry", match = c(TRUE, FALSE)), gzfile(rel),
+                   row.names = FALSE)
+  drift_results(d, moved = character(), date = "2026-12-13") # newer and clean
+  older <- qc_row_in(c(qc_status4("PASS"), qc_ev(qc_gates4, unname(qc_file4))), d)
+  expect_identical(older$restoration_max_rho, 0.5)
+  expect_identical(older$reliability_match, 1)
+  expect_match(older$lavaan_drift, "^lavaan_version") # the 12-12 file, not the clean 12-13 one
+  newer <- qc_row_in(c(qc_status4("PASS"), qc_ev("restoration", "sem-restoration-gate-2026-10-24.csv"),
+                       qc_ev("reliability", "sem-reliability-2026-10-18.csv.gz"),
+                       qc_ev("lavaan-drift", "lavaan-drift-gate-2026-12-13.csv")), d)
+  expect_identical(newer$restoration_max_rho, 0.9)
+  expect_identical(newer$reliability_match, 0.5)
+  expect_identical(newer$lavaan_drift, "")
+  # a standalone helper caller (no evidence argument) keeps the latest-file behavior
+  expect_identical(env$qc_metrics(d, gates = "restoration", expected_items = NULL)$restoration_max_rho, 0.9)
+  expect_identical(env$qc_metrics(d, expected_items = NULL)$reliability_match, 0.5)
+})
+
+test_that("QC-R: evidence naming a wrong prefix, a path, a traversal or a missing file reads nothing", {
+  top <- withr::local_tempdir()
+  d <- file.path(top, "results")
+  dir.create(d)
+  qc_baselines(d)
+  qc_baselines(top) # a decoy outside the results directory, one level up
+  utils::write.csv(data.frame(outcome = "A"), file.path(d, "sem-oracle-sweep-2026-10-23.csv"), row.names = FALSE)
+  dir.create(file.path(d, "sub"))
+  file.copy(file.path(d, qc_file4[["restoration"]]), file.path(d, "sub"))
+  read_rho <- function(f) qc_row_in(c(qc_status4("PASS"), qc_ev("restoration", f)), d)$restoration_max_rho
+  expect_identical(read_rho(qc_file4[["restoration"]]), 0.5) # control
+  for (bad in c(paste0("../", qc_file4[["restoration"]]), file.path(top, qc_file4[["restoration"]]),
+                file.path(d, qc_file4[["restoration"]]), paste0("sub/", qc_file4[["restoration"]]),
+                paste0("..\\", qc_file4[["restoration"]]), qc_file4[["reliability"]], # another family's file
+                "sem-restoration-gate-2026-10-24.csv", "sem-restoration-gate.csv", "sem-restoration-gate-2026-1-1.csv",
+                paste0(qc_file4[["restoration"]], ".bak"), paste0("x", qc_file4[["restoration"]]), "")) {
+    expect_true(is.na(read_rho(bad)), info = bad)
+  }
+  # the undated oracle sweep accepts only its undated name
+  sweep <- function(f) qc_row_in(c(qc_status4("PASS"), qc_ev("oracle-sweep", f)), d)$oracle_sweep_outcomes
+  expect_identical(sweep("sem-oracle-sweep.csv"), "A=2;B=1")
+  expect_true(is.na(sweep("sem-oracle-sweep-2026-10-23.csv")))
+  expect_true(is.na(sweep("../sem-oracle-sweep.csv")))
+  # the dated drift file does not accept the undated form or a traversal
+  drift <- function(f) qc_row_in(c(qc_status4("PASS"), qc_ev("lavaan-drift", f)), d)$lavaan_drift
+  expect_match(drift(qc_file4[["lavaan-drift"]]), "^lavaan_version")
+  expect_true(is.na(drift("lavaan-drift-gate.csv")))
+  expect_true(is.na(drift(paste0("../", qc_file4[["lavaan-drift"]]))))
+})
+
+test_that("QC-R: in a mixed shard each family follows its own gate's evidence", {
+  d <- withr::local_tempdir()
+  qc_baselines(d)
+  lines <- c("restoration   PASS  [x.csv]", qc_ev("restoration", qc_file4[["restoration"]]),
+             "reliability   FAIL  [x.csv]", # crashed: stale baseline on disk, no evidence
+             "oracle-sweep  PASS  [x.csv]", qc_ev("oracle-sweep", qc_file4[["oracle-sweep"]]),
+             qc_ev("lavaan-drift", qc_file4[["lavaan-drift"]])) # no status for this gate
+  row <- qc_row_in(lines, d)
+  expect_identical(row$restoration_max_rho, 0.5)
+  expect_true(is.na(row$reliability_match))
+  expect_identical(row$oracle_sweep_outcomes, "A=2;B=1")
+  expect_true(is.na(row$lavaan_drift) && is.na(row$lavaan_drift_checks) && is.na(row$lavaan_drift_complete))
+  expect_identical(row$gate_reliability, "FAIL")
+  # merged with a shard that read the reliability file fresh, the fresh value is kept, not the stale one
+  other <- qc_row_in(c("reliability   PASS  [x.csv]", qc_ev("reliability", qc_file4[["reliability"]])), d)
+  expect_identical(env$qc_merge(list(row, other))$reliability_match, 1)
+})
+
+test_that("QC-R: a summary with no gate lines gives a row with no gate columns and every metric NA", {
+  # Regression: qc_row(character(), ...) failed in setNames() (paste0("gate_", character()) is one name for no values)
+  d <- withr::local_tempdir()
+  qc_baselines(d) # files on disk that a shard which ran no gate must not read
+  row <- qc_row_in(character(), d)
+  expect_identical(nrow(row), 1L)
+  expect_false(any(startsWith(names(row), "gate_")))
+  for (cn in qc_metric_cols) expect_true(is.na(row[[cn]]), info = cn)
+})
+
+# run-gates.R runs its main at source time, so the functions that carry the evidence are evaluated on their own
+# (eval of this repository's own parsed source, selected top-level definitions only; nothing external is run)
+rg_env <- function(real = FALSE) {
+  src <- file.path(root, "tests", "sim", "run-gates.R")
+  testthat::skip_if_not(file.exists(src), "run-gates.R is not shipped with the installed tests")
+  e <- new.env(parent = globalenv())
+  defs <- c("chk", "load_results", "run_verdicts", "print_verdicts", if (real) "verdict_gate")
+  for (x in parse(src, keep.source = FALSE)) {
+    if (is.call(x) && identical(x[[1L]], quote(`<-`)) && is.name(x[[2L]]) &&
+          as.character(x[[2L]]) %in% defs) {
+      eval(x, e)
+    }
+  }
+  if (!real) e$verdict_gate <- function(gate, d, s) e$chk("stub", TRUE, "")
+  e
+}
+
+test_that("QC-R: the --sim summary names the accepted results file of a gate only when this run's file loaded", {
+  e <- rg_env()
+  d <- withr::local_tempdir()
+  today <- format(Sys.Date())
+  fresh <- sprintf("sem-restoration-gate-%s.csv", today)
+  stale <- sprintf("sem-reliability-%s.csv", today)
+  utils::write.csv(data.frame(a = 1), file.path(d, fresh), row.names = FALSE)
+  utils::write.csv(data.frame(a = 1), file.path(d, stale), row.names = FALSE)
+  Sys.setFileTime(file.path(d, stale), Sys.time() - 3600) # older than the child's start: not written by this run
+  # the oracle sweep writes an undated file; load_results(undated = TRUE) dates it by mtime
+  undated <- "sem-oracle-sweep.csv"
+  utils::write.csv(data.frame(a = 1), file.path(d, undated), row.names = FALSE)
+  spec <- data.frame(gate = c("restoration", "reliability", "lavaan-drift", "oracle-sweep"),
+                     results_prefix = c("sem-restoration-gate", "sem-reliability", "lavaan-drift-gate",
+                                        "sem-oracle-sweep"),
+                     stringsAsFactors = FALSE)
+  script_of <- c(restoration = "a.R", reliability = "b.R", `lavaan-drift` = "c.R", `oracle-sweep` = "d.R")
+  run <- function(s, status = 0L) list(script = s, status = status, start = Sys.time() - 600, log = "log")
+  runs <- list(a.R = run("a.R"), b.R = run("b.R", 1L), c.R = run("c.R", 1L), d.R = run("d.R"))
+  v <- e$run_verdicts(spec, d, 14, runs, script_of)
+  acc <- v[!duplicated(v$gate), c("gate", "accepted")]
+  expect_identical(stats::setNames(acc$accepted, acc$gate),
+                   c(restoration = fresh, reliability = NA_character_, `lavaan-drift` = NA_character_,
+                     `oracle-sweep` = undated))
+  out <- utils::capture.output(e$print_verdicts(v))
+  expect_identical(env$qc_gate_results(out), c(restoration = fresh, `oracle-sweep` = undated))
+  expect_identical(env$qc_gate_status(out),
+                   c(restoration = "PASS", reliability = "FAIL", `lavaan-drift` = "FAIL", `oracle-sweep` = "PASS"))
+  # a genuine FAIL: the child exited 1 after writing a fresh file, which is accepted, so its metrics are kept
+  failed <- e$run_verdicts(spec[1L, ], d, 14, list(a.R = run("a.R", 1L)), script_of)
+  expect_false(all(failed$pass))
+  expect_identical(failed$accepted[1L], fresh)
+  # without a child run (the default mode reads committed files) nothing is accepted for this run
+  none <- e$run_verdicts(spec[1L, ], d, 14, NULL, script_of)
+  expect_true(all(is.na(none$accepted)))
+  expect_length(env$qc_gate_results(utils::capture.output(e$print_verdicts(none))), 0L)
+})
+
+test_that("QC-R: invalid structure withholds metrics but threshold and exit failures retain them", {
+  e <- rg_env()
+  d <- withr::local_tempdir()
+  today <- format(Sys.Date())
+  fr <- sprintf("sem-restoration-gate-%s.csv", today)
+  fl <- sprintf("sem-reliability-%s.csv", today)
+  for (f in c(fr, fl)) utils::write.csv(data.frame(a = 1), file.path(d, f), row.names = FALSE)
+  spec <- data.frame(gate = c("restoration", "reliability"),
+                     results_prefix = c("sem-restoration-gate", "sem-reliability"), stringsAsFactors = FALSE)
+  script_of <- c(restoration = "a.R", reliability = "b.R")
+  run <- function(s, status = 0L) list(script = s, status = status, start = Sys.time() - 600, log = "log")
+  acc_of <- function(v) stats::setNames(v$accepted[!duplicated(v$gate)], unique(v$gate))
+  go <- function(verdict, status = 0L) {
+    e$verdict_gate <- verdict
+    e$run_verdicts(spec, d, 14, list(a.R = run("a.R", status), b.R = run("b.R", status)), script_of)
+  }
+  # structural failures: withheld, and the verdict is still FAIL
+  v <- go(function(gate, d, s) e$chk(if (gate == "restoration") "rows" else "columns", FALSE, "bad shape"))
+  expect_true(all(is.na(acc_of(v))))
+  expect_false(all(v$pass))
+  expect_length(env$qc_gate_results(utils::capture.output(e$print_verdicts(v))), 0L)
+  # a threshold failure keeps the file
+  v <- go(function(gate, d, s) e$chk("checks pass", FALSE, "1 of 2 fail"))
+  expect_identical(acc_of(v), c(restoration = fr, reliability = fl))
+  # a child exit failure with a clean verdict keeps the file
+  v <- go(function(gate, d, s) e$chk("rows", TRUE, "ok"), status = 1L)
+  expect_identical(acc_of(v), c(restoration = fr, reliability = fl))
+})
+
+test_that("QC-C: multi-shard qc-collect.R rejects a drift row with no, blank or unknown gate_lavaan-drift", {
+  skip_if_not(nzchar(Sys.which("Rscript")))
+  collect <- file.path(root, "tests", "sim", "qc-collect.R")
+  run <- function(drift_row, multi = TRUE) {
+    d <- withr::local_tempdir()
+    dir.create(file.path(d, "rest"))
+    dir.create(file.path(d, "drift"))
+    utils::write.csv(qc_fixture(), file.path(d, "rest", "qc-metrics-rest.csv"), row.names = FALSE)
+    utils::write.csv(drift_row, file.path(d, "drift", "qc-metrics-drift.csv"), row.names = FALSE)
+    dirs <- if (multi) c(file.path(d, "rest"), file.path(d, "drift")) else file.path(d, "drift")
+    out <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"),
+                                    c(collect, dirs, "--out", file.path(d, "o.csv"),
+                                      "--alerts", file.path(d, "a.txt")), stdout = TRUE, stderr = TRUE))
+    list(status = if (is.null(attr(out, "status"))) 0L else attr(out, "status"), out = paste(out, collapse = " "),
+         alerts = if (file.exists(file.path(d, "a.txt"))) readLines(file.path(d, "a.txt")) else NULL)
+  }
+  for (bad in list(c("missing", NA), c("blank", ""), c("unknown", "UNKNOWN"))) {
+    row <- qc_fixture()
+    if (bad[1L] != "missing") row[["gate_lavaan-drift"]] <- bad[2L]
+    r <- run(row)
+    expect_gt(r$status, 0L)
+    expect_match(r$out, "missing or invalid gate_lavaan-drift", info = bad[1L])
+  }
+  # a legitimate FAIL is still published as an alert; PASS is clean
+  r <- run(qc_fixture(`gate_lavaan-drift` = "FAIL"))
+  expect_identical(r$status, 0L)
+  expect_true("gate: lavaan-drift" %in% r$alerts)
+  r <- run(qc_fixture(`gate_lavaan-drift` = "PASS"))
+  expect_identical(r$status, 0L)
+  expect_false(any(grepl("^gate: lavaan-drift", r$alerts)))
+  # the single-shard drift-issue path tolerates an absent verdict
+  expect_identical(run(qc_fixture(), multi = FALSE)$status, 0L)
+})
+
+test_that("QC-R: the real verdict_gate fails missing columns and run_verdicts withholds the metrics", {
+  e <- rg_env(real = TRUE)
+  d <- withr::local_tempdir()
+  today <- format(Sys.Date())
+  files <- c(restoration = sprintf("sem-restoration-gate-%s.csv", today),
+             reliability = sprintf("sem-reliability-%s.csv", today), `oracle-sweep` = "sem-oracle-sweep.csv")
+  for (f in files) utils::write.csv(data.frame(a = 1), file.path(d, f), row.names = FALSE) # none of the needed columns
+  spec <- data.frame(gate = names(files),
+                     results_prefix = c("sem-restoration-gate", "sem-reliability", "sem-oracle-sweep"),
+                     expected_rows = 1L, stringsAsFactors = FALSE)
+  script_of <- stats::setNames(paste0(names(files), ".R"), names(files))
+  runs <- stats::setNames(lapply(script_of, function(s) {
+    list(script = s, status = 0L, start = Sys.time() - 600, log = "log")
+  }), script_of)
+  v <- e$run_verdicts(spec, d, 14, runs, script_of)
+  for (g in names(files)) {
+    x <- v[v$gate == g, ]
+    expect_true("columns" %in% x$check[!x$pass], info = g)
+    expect_match(x$detail[x$check == "columns"], "missing columns:", info = g)
+    expect_true(is.na(x$accepted[1L]), info = g)
+  }
+  expect_length(env$qc_gate_results(utils::capture.output(e$print_verdicts(v))), 0L)
 })

@@ -48,7 +48,8 @@ and unavailable-reviewer cases before enforcing routing in either runtime.
 
 ## Implementation record
 
-H1 is local. Both runtimes use the read-only state guard, manual approval
+PR #638 merged into dev at `53d699ac`.
+H1 is active. Both runtimes use the read-only state guard, manual approval
 by default and the task-scoped auto rule below. H2 and H3 are advisory.
 H4 compares runtime policy in lint and checks review records locally.
 H5 uses both manifests and verifies merge parents and repository IDs.
@@ -75,9 +76,112 @@ have not had another independent review.
 
 ### Advisory pilot
 
-Archive sanitized results here before cleanup. No qualifying tasks recorded
-yet. Include the commit, task kind, partial rerun flag, manual outcome,
-validator outcome, discrepancy, resolution and evidence of review.
+**Parked December 13, 2026.** Tasks 08–10 are unscheduled. Resume only on
+maintainer request. Keep manual checks in both runtimes. No enforcement
+or check reuse has been approved.
+
+**7 of 10 real tasks** across Codex and Claude Code. Three initial
+implementations, three docs-only tasks and one implementation follow-up.
+Tasks 03 and 07 included partial reruns. Count each task once across
+runtimes. Manual checks remain mandatory. Acceptance is pending.
+
+**01 · PR #638 · December 13, 2026.** Codex led harness integration at
+`b5fdb0aa56ecc4917a437bd85ff38e8aec04aa87` (implementation, docs required,
+no partial rerun). Codex checked the four PASS reports before integration.
+Claude Code replayed the review with medfit-gates on Sonnet High at the
+same clean head. Both manual reviews found matching source stamps and a
+final gates report. Both validator runs agreed (current, exit 0). Claude
+corrected a stray argument before obtaining a verdict. No discrepancy
+remained. The validator checks freshness only. Test logs are separate.
+
+**02 · Docs-only report guide · December 13, 2026.** Claude Code
+(medfit-docs, Sonnet High) authored and reviewed the scripts guide at
+`616872c2c1b9ef183794b2627a19ac68dee78a6a` (docs-only, no partial
+stage rerun). Codex checked the example against the script and reviewed
+the logs. Both PASS reports matched HEAD with final mode on gates alone.
+Manual and validator decisions agreed (current, exit 0). No discrepancy.
+The full suite passed 29,987 assertions after clearing the inherited CI
+flag. The quick check passed but removed two skipped snapshots. Codex
+restored both and excluded that receipt from reuse.
+
+**03 · Quick snapshot preservation · December 13, 2026.** Claude Code
+(Sonnet High) led implementation and docs. Codex integrated and verified
+the fix at `924a83f6bde56e456491d1f73198d1ad166bed3b`. The old quick
+runner deleted the fixture snapshot. The new runner preserved it and
+full mode rejected a planted mismatch. Codex QA caught four defects
+in disposable copies.
+
+At `81a5a91bee71f6cc87d9bde1a1392bda14134f2e` all four tracked
+snapshot hashes matched before and after both clean runs. Quick passed
+7,325 assertions in 215 files, excluding exactly 60 guarded files.
+Full passed 29,987 assertions in all 275 files.
+
+Manual review found all reports current. The validator rejected QA
+(exit 1) because the guide edit under `scripts/README.md` matched the
+broader scripts rule. Only documentation had changed. A partial rerun
+covered targeted QA, docs and a final review of the same revision’s
+gate evidence. Manual and validator outcomes then agreed (current,
+exit 0). Count this explained difference once. Task 04 addresses this.
+
+**04 · Scripts guide QA · December 13, 2026.** Claude Code (Sonnet High)
+led implementation. Codex QA caught two false accepts in fixtures when
+Git classified binary changes as text. The corrected checker reads both
+blobs directly. Both failures now trigger QA, as do executable edits,
+mode changes, symlinks, renames and mixed guide and script changes.
+Replaying task 03 with its original reports preserved QA.
+
+The implementation and QA reports at
+`cc79aa1f9c92bad097da866ddd92477480ee2392` remained current after
+the guide edit at `aaece359ac55d8fd1ea98aa1f55f57c3c448f063`.
+Docs and final gates passed on the latter commit. Codex manual review
+and the validator agreed (current, exit 0). Count one implementation
+with docs. The correction during development was part of initial QA.
+No separate partial rerun was needed.
+
+**05 · Local full-suite guide · December 13, 2026.** Claude Code
+(Sonnet High) authored and signed off on the guide at
+`bc5b1aaf46223d7f4151af7c8da14c8c1446c791` (docs-only, no partial
+rerun). Codex tested the documented subshell with inherited `CI=true`.
+The parent kept that setting. The full suite passed 29,987 assertions
+with five skips and no CI skips. Quick passed 7,325 assertions. The
+strict check recorded the development version and an example timing
+NOTE. The example took 6.910 seconds during the check and 1.577 seconds
+alone. Both reports passed at the exact commit with final mode on gates
+only. Manual review and the validator agreed (current, exit 0).
+
+**06 · Implementation report guide · December 13, 2026.** Claude Code
+(Sonnet High) authored and reviewed the guide at
+`b6d248cc3b30233a876a4be06b6cc08d3bb0e1ba` (docs-only, no partial
+rerun). Codex ran the example against task 04’s original reports in
+a disposable checkout. The checker accepted the reports, requested
+docs and gates after Codex substituted a stale docs report, and accepted
+the no-docs variant with that report absent. These probes count only
+as verification. For task 06 both reports passed at the exact revision
+with final mode on gates alone. Manual review and the validator agreed
+(current, exit 0). Full and quick passed 29,987 and 7,325 assertions.
+
+**07 · Resolving QA disagreements · December 13, 2026.** Claude Code
+(Sonnet High) led a follow-up to the implementation checker. The guide
+now explains how to investigate a checker warning when the manual QA
+diff omits a path. Codex reproduced the disagreement with a disposable
+Rd edit. That probe does not count as a task.
+
+At `d7ee1871`, intervening guide edits had invalidated docs and gates.
+Manual review and the validator agreed on that scope (exit 1). Codex
+confirmed that the implementation and QA reports from `cc79aa1f`
+remained byte-for-byte unchanged. The previous final gates were at
+`aaece359`, correcting a reference to the earlier pre-docs run.
+Only docs and final gates reran for this implementation follow-up at
+`a595f83550507cd31e9174c4cb41f59bddeddfda`. Full and quick passed
+29,987 and 7,325 assertions. Manual review and the validator agreed
+that all four reports were current (exit 0).
+
+All task mix minimums are met. If resumed, follow Phase 5 in either
+orchestrator. Record the manual decision first, then run the checker on
+the same head. Save the task kind, SHA, lead, rerun scope, both decisions,
+differences, resolution and review evidence in the ignored task workspace.
+Append a sanitized entry here before cleanup. Track routing evidence
+separately. A replay adds evidence to the original task.
 
 ## Findings at the original development snapshot
 
@@ -209,7 +313,10 @@ QA source and HEAD. Include `R/`, `src/`, `data/`, `tests/`, `scripts/`,
 `.github/workflows/`, `.github/actions/`, `DESCRIPTION` (including Collate),
 `NAMESPACE`, `.Rprofile`, `.Renviron`, `renv.lock`, `configure*` and Makevars
 files. Include `inst/`, `.Rbuildignore` and `vignettes/`. Path, mode and binary
-changes invalidate QA. Only inspect content for modified text files in `R/`.
+changes invalidate QA. An in-place edit to `scripts/README.md` preserves
+QA only if both versions have mode `100644` and each contains at most
+16 MiB of valid UTF-8 without NUL bytes. Check all other paths as usual.
+For `R/`, only inspect content for modified text files.
 Compare complete roxygen blocks before and after the edit. Only plain
 description prose outside tagged sections can preserve QA. Invalidate on
 inline R, any changed directive or its continuation, including `@examples`,

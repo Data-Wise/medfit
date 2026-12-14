@@ -1,4 +1,65 @@
-# 2026-12-13 MST (local website preview, codex/medfit-yazd). The bilingual Yazd windcatcher and matching icons are in the feature worktree. The site uses pkgdown/index.md for the example-first homepage. The GitHub README is unchanged. The homepage header has a fading Persian star pattern. Code uses pale jade in light mode and midnight indigo in dark mode. Verified both themes at seven homepage widths in Chrome, plus automatic changes and saved overrides between the homepage and med() reference. 293 focused checks passed. No deployment or release.
+# 2026-12-13 MST (PR #640, 0.22.2.9000). Multi-shard history requires an explicit verdict in the drift row. Single-shard alerts still handle a missing verdict. Monthly QC withholds reliability, restoration and oracle-sweep metrics when row counts or required columns fail. Complete files remain available after threshold or child exit failures. The runner counts excluded files even when names share a stem.
+
+# 2026-12-13 MST (PR #640, 0.22.2.9000). Local --full-tests clears inherited CI so local-only tests run and keep their snapshots. Active hosted markers stop full mode even without CI. Quick mode excludes guarded local-only files and keeps its existing CI environment. Fixtures verify snapshot preservation and rejection of stale output. The earlier 14,190-pass run skipped local-only tests and is ineligible for reuse.
+
+# 2026-12-13 MST (dev 0.22.2.9000). PR #639 merged at 17279bff. The Yazd windcatcher, icons, example-first homepage, Persian star header and automatic and manual themes are on dev. The GitHub README is unchanged. Chrome verified both themes at seven widths and saved preferences across pages.
+# Risk-tier, lint and pkgdown passed. The merged tree matched the reviewed files. Full suite 14,108 passes, quick suite 7,350 passes, lint clean. Strict check reported only the development-version note. No site deployment or release. The harness pilot remains parked at 7/10.
+
+# 2026-12-13 MST · GitHub-first 0.23.0 scope
+
+Target the estimator, partial fixed_x and settings changes plus the Yazd website
+and internal maintenance. Next is a maintenance PR to dev with hosted QC verification
+before integration. Freeze only after integration and version updates.
+See planning/PLAN-partial-rows-in-scope-parity-2026-12-07.md and planning/TODOS.md.
+Robust difference tests move to a separate 0.24.0 design track. HC3 remains
+gated. No version bump or release action taken. The 0.22.2 CRAN upload
+and #635 stay on hold. Harness pilot parked at 7/10.
+
+# 2026-12-13 MST · Monthly QC metric freshness
+
+The simulation driver names the result files it accepted for the current
+run. Monthly history uses those exact files. A crash before writing retains
+FAIL and leaves metrics blank. Missing drift summaries now reach the
+workflow’s missing-gate alert. Other empty shards still fail collection.
+Local verification passed 803 targeted checks with zero warnings or skips.
+A separate oracle-sweep fixture reproduced the stale value before the fix
+and verified crash, successful write and failed exit after writing. R lint
+passed. Hosted run-qc verification remains pending. Pilot parked at 7/10.
+CRAN and #635 remain on hold.
+
+# 2026-12-13 MST · S7 1.0.1 readiness (#622)
+
+Keep the current medfit line. No S7 compatibility patch is indicated.
+Installed 0.22.2.9000 at d57fefb9 passed 29,987 checks across 275 files
+after targeted reruns, with zero failures or errors, one baseline help
+warning and five skips. All 190 registry pairs matched S7 0.2.2 before
+and after reload. See planning/PLAN-s7-1.0-readiness-2026-10-17.md.
+GitHub closeout remains. Next maintenance item is stale monthly QC
+metrics after crashes. CRAN and #635 remain on hold. Pilot parked at 7/10.
+
+# 2026-12-13 MST (dev 0.22.2.9000 at 53d699ac). Package roadmap
+
+The local advisory pilot is parked at 7/10. Tasks 08–10 are unscheduled.
+Manual checks continue. The harness baseline merged in #638.
+See planning/medfit-roadmap.md (Current board) and planning/TODOS.md.
+Open maintenance covers S7 1.0.1 readiness (#622) and stale QC metrics
+after gate crashes. All five QC jobs passed on the #637 branch (49071579201).
+D1 merged in #630. Release grouping is undecided. CRAN and #635 remain
+on hold. No implementation plan is active.
+
+# 2026-12-13 MST (dev 0.22.2.9000). Advisory pilot 7/10. Claude Code led the guide follow-up on conflicting QA decisions. Codex verified a docs and final gates rerun at a595f835 with unchanged implementation and QA reports. Manual checks remain mandatory.
+
+# 2026-12-13 MST (dev 0.22.2.9000). Advisory pilot 6/10. Claude Code led the implementation report guide at b6d248cc. Codex verified the examples and both task reports. The sample needs one more partial rerun. Manual checks remain mandatory.
+
+# 2026-12-13 MST (dev 0.22.2.9000). Advisory pilot 5/10. Claude Code led the docs-only local verification guide. At bc5b1aaf Codex confirmed the documented subshell ran without CI skips and preserved the parent environment. Manual checks remain mandatory.
+
+# 2026-12-13 MST (dev 0.22.2.9000). Advisory pilot 4/10. Claude Code led the scripts guide QA fix. At aaece359 Codex confirmed the guide edit preserved QA and executable edits still require QA. Task 03 replay passed. Manual checks remain mandatory.
+
+# 2026-12-13 MST (dev 0.22.2.9000). Advisory pilot 3/10. Claude Code led the quick runner fix. Codex verified unchanged snapshots and clean full and quick receipts at 81a5a91b. A guide edit triggered a partial QA rerun under the advisory scripts rule. Manual checks remain mandatory.
+
+# 2026-12-13 MST (dev 0.22.2.9000). Shared advisory pilot 2/10. Claude Code led the docs-only scripts guide at 616872c2. Codex verified both reports and the example. Manual checks remain mandatory.
+
+# 2026-12-13 MST (dev 0.22.2.9000). PR #638 merged at 53d699ac. H2 and H3 advisory pilot 1/10. Codex led #638 and Claude Code replayed the same review. Both agreed on report freshness. Manual checks remain mandatory. See the advisory pilot in planning/PROPOSAL-harness-evidence-2026-12-13.md.
 
 # 2026-12-13 MST (local harness implementation, dev 0.22.2.9000). Claude Code roles specify Sonnet High, with separate Opus decision reviews. H1 guards reviewed heads and verifies PR state. User-selected auto skips only the merge prompt on this run's own non-release feature PR to dev. Manual stays explicit. H2 and H3 report validation and H4 review receipts remain advisory. H5 checks both rename sides and limits the exemption to same-repository dev to main. H6 inventory is advisory. See planning/TODOS.md for pilot and rollout decisions. No release or submission change.
 

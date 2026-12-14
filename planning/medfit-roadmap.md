@@ -1,4 +1,4 @@
-> [December 13 harness proposal](PROPOSAL-harness-evidence-2026-12-13.md) · [Current task index](TODOS.md)
+> [Current board · December 13](#current-board) · [Current task index](TODOS.md)
 >
 > **Historical checkpoint (2026-11-01):** FI-B1/FI-B2 merged into dev through PR #379 at `0bd99134`; local numerical QA and verification passed before integration. Statistical admission is deferred. Next-release planning targets covariate, parallel and serial FIML; implementation activation, admission gates, pilots, studies and release remain deferred. Earlier local-only and blocked-status statements below are historical.
 > Earlier status statements below are historical where inconsistent with this checkpoint.
@@ -12,7 +12,7 @@
 
 # medfit Package Development Roadmap
 
-> Current checkpoint (2026-11-15 MST): **0.18.0 is released** on GitHub at
+> Historical checkpoint (2026-11-15 MST): **0.18.0 is released** on GitHub at
 > `v0.18.0` / main `6d226fb1` (0.17.0 at `6b9a943c`, 2026-11-12). 0.17.0 shipped the
 > lavaan two-level adapter and FIML for covariates, parallel and serial mediators
 > (numerically verified, not statistically admitted); 0.18.0 the sem engine name,
@@ -1875,9 +1875,73 @@ Integration is successful when:
 
 ## Current board
 
-**Harness implementation, 2026-12-13 · local.** [H1–H6](PROPOSAL-harness-evidence-2026-12-13.md) follow #620 and #621. Use Sonnet High for code and tests. Use Opus for math, statistical methods, architecture decisions and planning. Split mixed reviews by responsibility. H1 binds integration to the reviewed commit and current authorization. H2 validates stage reports locally. H3 covers QA input changes. H4 aligns runtime behavior. The [task list](TODOS.md) tracks the decision. H1 defaults to manual. User-selected auto skips the merge prompt for this task’s own non-release feature PR to dev. H2–H3 and receipt validation remain advisory. The live guard trial remains pending. No release or submission decision changed.
+### Package work · December 13, 2026
 
-**Repeated checks · proposed.** H5 baseline implemented locally. The risk check uses both rename sides and restricts the release exemption to same-repository dev to main. Defer skipping R setup until risk-tier is required and fixtures match the corrected verdicts. H6 starts with an advisory inventory. After H2 and H3 acceptance, measure ten consecutive tasks. Consider shared receipts only if at least three remaining duplicates total 30 minutes or more. Preserve distinct environments, package checks, simulations and isolated release evidence. Require advisory comparisons and separate approvals. See the [verification proposal](PROPOSAL-harness-evidence-2026-12-13.md#h5-and-h6-eliminate-repeated-verification).
+GitHub release **0.22.2** is on main. Development is **0.22.2.9000**
+(remote `dev` at `17279bff`). The next target is **0.23.0 on GitHub**.
+See the [release plan](PLAN-partial-rows-in-scope-parity-2026-12-07.md#release-plan-for-0230)
+and [task list](TODOS.md).
+
+**Before the candidate freeze.** Integrate the local QC and harness fixes
+and S7 evidence through a reviewed maintenance PR to `dev`. Verify hosted
+QC on that PR, sync docs and version references, then freeze the release
+candidate. Require full local and hosted checks, independent review and
+numerical checks of RMediation, probmed and missingmed on the frozen
+candidate. The 0.22.2 CRAN upload remains separately on hold.
+
+**Merged on dev, unreleased.** The ML-family updates include MLMVS,
+fit settings and comparisons, the robust comparison warning and the D1
+partial `fixed_x` correction (#630). The `logLik` note (#632), drift watch
+(#633), parity test (#634), known-issue guidance (#636) and monthly QC
+split (#637) also merged.
+
+**Yazd website · December 13, 2026.** [PR #639](https://github.com/Data-Wise/medfit/pull/639)
+merged into `dev` at `17279bff` for the planned 0.23.0 GitHub release.
+The [windcatcher and icons](../pkgdown/brand/README.md) accompany an
+example-first homepage with a Persian star pattern. Code blocks use pale
+jade in light mode and midnight indigo in dark mode. Readers can follow
+the system theme or save a preference. The pkgdown build passed.
+Publication remains pending. After deployment, verify the icons and theme
+switch on the live homepage and a reference page.
+
+**Maintenance**
+
+**[S7 1.0.1 readiness](PLAN-s7-1.0-readiness-2026-10-17.md) verified locally.**
+All 190 registry pairs matched S7 0.2.2 before and after reload. No S7
+compatibility patch is indicated. [#622](https://github.com/Data-Wise/medfit/issues/622)
+remains open for closeout.
+
+**Monthly QC.** The [#637 branch run](https://github.com/Data-Wise/medfit/actions/runs/49071579201)
+verified the split across drift, reliability and three rest shards. The
+subsequent local fix limits history metrics to the exact files accepted
+by the simulation driver for this run. A crash before writing leaves a
+blank metric and a failed verdict. A fresh result still supplies diagnostics
+when a gate fails. Hosted verification of this fix remains pending.
+
+**Beyond 0.23.0**
+
+- **0.24.0 design target.** Scope scaled tests for `anova()` and `mbco_sem()` under
+  MLR, MLM, MLMV and MLMVS. Comparisons currently warn and use the plain ML
+  difference. D1 corrected the single-model statistic.
+- D3/D4 remain gated. Define HC3 for recursive observed models, check it
+  independently against `sandwich::vcovHC(type = "HC3")` and calibrate
+  before considering a default change.
+
+**Deferred.** Keep #635 on hold. Revisit #512 only with a counterexample.
+Advanced multilevel work (#394, S4/S5), FIML statistical admission and
+IG4/IG6 remain deferred. K2 still needs reader feedback.
+
+### Harness follow-up
+
+**Baseline merged in #638.** The local [advisory pilot](PROPOSAL-harness-evidence-2026-12-13.md#advisory-pilot)
+is parked at 7/10 across Codex and Claude Code. Tasks 08–10 are unscheduled.
+Manual checks remain mandatory.
+
+[H1–H6](PROPOSAL-harness-evidence-2026-12-13.md) follow #620 and #621. Use Sonnet High for code and tests. Use Opus for math, statistical methods, architecture decisions and planning. Split mixed reviews by responsibility. H1 binds integration to the reviewed commit and current authorization. H2 validates stage reports locally. H3 covers QA input changes. H4 aligns runtime behavior. The [task list](TODOS.md) tracks the decision. H1 defaults to manual. User-selected auto skips the merge prompt for this task’s own non-release feature PR to dev. H2–H3 and receipt validation remain advisory. The live guard trial remains pending. No release or submission decision changed.
+
+**Repeated checks · proposed.** H5 baseline merged in #638. The risk check uses both rename sides and restricts the release exemption to same-repository dev to main. Defer skipping R setup until risk-tier is required and fixtures match the corrected verdicts. H6 starts with an advisory inventory. After H2 and H3 acceptance, measure ten consecutive tasks. Consider shared receipts only if at least three remaining duplicates total 30 minutes or more. Preserve distinct environments, package checks, simulations and isolated release evidence. Require advisory comparisons and separate approvals. See the [verification proposal](PROPOSAL-harness-evidence-2026-12-13.md#h5-and-h6-eliminate-repeated-verification).
+
+### Earlier board snapshots
 
 **Reconciliation 2026-12-11 (supersedes the 2026-12-08 entry on the Estimators row, MLMVS, the MLR partial-`fixed_x` defect and the "Open" list).** Evidence: `git log origin/dev`, PRs #624 to #630.
 - **Merged to `dev`, unreleased:** #624 (robust-difference warning, grill D9), #625 and #626 (`estimator = "MLMVS"` and its degenerate-scaling guard), #627 (ledger: the HC3-type native SE default is back to gated, D3), #628 (`settings =` argument and the lavaan-difference note in `print()` and `summary()` of `SEMFit`, D5/D6), #629 (the lavaan-comparison Estimators row is scope-aware and reads Supported, D8), #630 (D1: MLR scaled statistic with a partial `fixed_x` subset now equals lavaan's recast; MLM, MLMV and MLMVS run recursive partial subsets; latent, nonrecursive and fixed-or-tied-mean cases stay refused as a scope limit).
