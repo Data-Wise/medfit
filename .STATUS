@@ -1,3 +1,12 @@
+# 2026-12-14 MST · medfit homepage (local)
+GitHub v0.23.0 shipped via #643. CRAN submission and #635 remain on hold.
+The homepage links to two-level and bounded FIML limitations, shows
+the three quick() results and groups package links with live GitHub,
+CRAN and CRAN downloads badges. Downloads cover the RStudio mirror.
+Rforge and the local site build passed. The documentation suite passed
+198 assertions. Chrome checked both themes at four widths and the link
+crawler found no broken links across 85 pages. No deployment.
+
 # 2026-12-14 MST · medfit 0.23.0 release checks
 #642 merged at d93908d7. Local checks passed, including 30,180 assertions
 and 11 local gates. Six jobs on draft #643 flagged roundoff in the settings

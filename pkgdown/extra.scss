@@ -124,7 +124,10 @@ img.logo { aspect-ratio: 1 / 1; height: auto; }
 h1, .h1, h2, .h2, h3, .h3, h4, .h4, h5, .h5, h6, .h6 { font-family: Montserrat, "Montserrat Fallback", sans-serif;
   color: var(--yz-ink); }
 /* Home-page code wraps on phones instead of scrolling sideways (home-page audit H5, 2026-11-29). */
-@media (max-width: 767.98px) { .template-home main pre { white-space: pre-wrap; overflow-wrap: anywhere; hyphens: none; } }
+@media (max-width: 767.98px) {
+  .template-home main pre { margin-inline: 0; white-space: pre-wrap; overflow-wrap: anywhere; hyphens: none; }
+  .template-home .result-panel + p { hyphens: none; }
+}
 /* Home-page model picker as cards (home-page audit batch B, 2026-11-29). The README writes a plain list inside
    <div class="model-grid">; GitHub drops the class and shows the list. Two columns on a phone, three from 768px; the
    first link of each item is the card title. Collapsed <details> rows are tightened on the home page only. */
@@ -174,5 +177,31 @@ html[data-bs-theme="dark"] .template-home .home-hero { background: var(--yz-pane
   .template-home .home-hero .hero-links ul { display: grid; grid-template-columns: 1fr 1fr; }
   .template-home .home-hero .hero-links li:first-child { grid-column: 1 / -1; }
   .template-home .home-hero .hero-links a { width: 100%; text-align: center; }
+}
+/* Package links and live status badges in the homepage sidebar. */
+.template-home .package-links a { display: block; min-height: 24px; margin-bottom: 0.3rem; }
+.template-home .package-badges p { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.75rem 0 0.35rem; }
+.template-home .package-badges a { display: flex; align-items: center; min-height: 24px; }
+.template-home .package-badges img { height: 22px; object-fit: contain; border-radius: 4px; }
+.template-home .package small { color: var(--yz-muted); font-size: 0.8rem; }
+
+/* Keep method limits visible and align values when the labels wrap. */
+.template-home .maturity-pills ul { list-style: none; padding: 0; margin: 0 0 1rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.template-home .maturity-pills li { margin: 0; }
+.template-home .maturity-pills a { display: inline-block; min-height: 24px; padding: 0.25rem 0.7rem; border-radius: 999px;
+  background: #983d20; color: #fff; font-size: 0.875rem; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+.template-home .maturity-pills li:last-child a { background: #125c60; }
+.template-home .maturity-pills a:hover { color: #fff; text-decoration: underline; }
+.template-home .maturity-pills a:focus-visible { color: #fff; outline: 3px solid var(--yz-ink); outline-offset: 2px; }
+.template-home .result-panel ul { list-style: none; padding: 0.85rem 0; margin: 0 0 1rem; display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--yz-panel); border: 1px solid var(--yz-rule);
+  border-top: 3px solid var(--yz-link); border-radius: 9px; }
+.template-home .result-panel li { margin: 0; padding: 0 0.4rem; text-align: center; color: var(--yz-muted); font-size: 0.8rem;
+  line-height: 1.3; overflow-wrap: anywhere; display: flex; flex-direction: column; justify-content: space-between; }
+.template-home .result-panel li + li { border-left: 1px solid var(--yz-rule); }
+.template-home .result-panel strong { margin-top: 0.3rem; color: var(--yz-link); font-size: 1.4rem; }
+@media (min-width: 576px) {
+  .template-home .result-panel li { font-size: 0.9rem; padding: 0 0.75rem; }
+  .template-home .result-panel strong { font-size: 1.75rem; }
 }
 .next-action { border-left: 4px solid var(--yz-action-bar); padding: 0.4rem 0.8rem; margin: 1.5rem 0; background: var(--yz-action); }
