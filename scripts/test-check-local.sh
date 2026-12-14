@@ -166,6 +166,15 @@ rc=0
 [ "$rc" -eq 2 ]
 require_text 'outside hosted CI' "$tmp/out-hosted"
 cmp "$tmp/heavy-snap.orig" "$tmp/ci-full/tests/testthat/_snaps/heavy.md"
+# A hosted marker alone (CI unset) must also stop the run, before a temp dir is allocated.
+runs_before=$(find "$tmp" -type d -name "medfitgatetest-check-local.*" | wc -l)
+rc=0
+(unset CI; GITHUB_ACTIONS=true run "$tmp/ci-full" --full-tests) > "$tmp/out-hosted-noci" 2>&1 || rc=$?
+[ "$rc" -eq 2 ]
+require_text 'outside hosted CI' "$tmp/out-hosted-noci"
+runs_after=$(find "$tmp" -type d -name "medfitgatetest-check-local.*" | wc -l)
+[ "$runs_before" -eq "$runs_after" ]
+cmp "$tmp/heavy-snap.orig" "$tmp/ci-full/tests/testthat/_snaps/heavy.md"
 
 # Simulate a local agent shell, including when this fixture runs on a host.
 unset GITHUB_ACTIONS GITLAB_CI CIRCLECI TRAVIS BUILDKITE APPVEYOR
@@ -178,11 +187,28 @@ if ! (export CI=true; run "$tmp/ci-full" --full-tests) > "$tmp/out-ci-full" 2>&1
 fi
 log=$(log_path "$tmp/out-ci-full")
 require_text '^CI_cleared=yes$' "$log"
+require_text '^CI_inherited=yes$' "$log"
+if grep -q 'CI=true' "$log"; then
+  echo 'The raw CI value was logged' >&2
+  exit 1
+fi
 require_text '^test_quick_excluded files=0$' "$log"
 require_text 'test_file start file="test-heavy.R"' "$log"
 require_text 'test_totals files=4 .* failed=0 errors=0 warnings=0 skipped=0' "$log"
 require_text 'run finish .*status=passed exit=0' "$log"
 cmp "$tmp/heavy-snap.good" "$tmp/ci-full/tests/testthat/_snaps/heavy.md"
+
+# False, zero and empty markers are not hosted; with CI unset nothing is inherited or cleared.
+if ! (unset CI; GITHUB_ACTIONS=false GITLAB_CI=0 CIRCLECI='' TRAVIS=False \
+  run "$tmp/ci-full" --full-tests) > "$tmp/out-false-markers" 2>&1; then
+  cat "$(log_path "$tmp/out-false-markers")" >&2
+  echo 'Full mode refused false hosted markers' >&2
+  exit 1
+fi
+log=$(log_path "$tmp/out-false-markers")
+require_text '^CI_inherited=no$' "$log"
+require_text '^CI_cleared=no$' "$log"
+require_text 'run finish .*status=passed exit=0' "$log"
 
 # A stale snapshot must still fail under the same inherited flag.
 if (CI=true run "$tmp/manifest" --full-tests) > "$tmp/out-manifest-full" 2>&1; then
@@ -196,6 +222,42 @@ require_text '^test_quick_excluded files=0$' "$log"
 require_text 'test_file start file="test-heavy.R"' "$log"
 require_text 'test_totals files=4 .* failed=1 ' "$log"
 require_text 'run finish .*status=failed exit=1' "$log"
+
+# The stale snapshot also fails with no CI variable and false markers (nothing to clear).
+if (unset CI; GITHUB_ACTIONS=false run "$tmp/manifest" --full-tests) > "$tmp/out-manifest-noci" 2>&1; then
+  echo 'Full mode accepted a planted snapshot failure without CI set' >&2
+  exit 1
+fi
+cmp "$tmp/heavy-snap.orig" "$tmp/manifest/tests/testthat/_snaps/heavy.md"
+log=$(log_path "$tmp/out-manifest-noci")
+require_text '^CI_inherited=no$' "$log"
+require_text '^CI_cleared=no$' "$log"
+require_text 'test_totals files=4 .* failed=1 ' "$log"
+require_text 'run finish .*status=failed exit=1' "$log"
+
+# Stem collisions: the excluded count is files, and a stem shared with a live file excludes nothing.
+fixture "$tmp/collide"
+cp "$tmp/manifest/tests/testthat/helper-local-only.R" "$tmp/collide/tests/testthat/"
+for f in test-dup.R test_dup.R test-shared.R; do
+  printf '%s\n' 'skip_unless_local()' 'test_that("listed collision file", expect_true(TRUE))' \
+    > "$tmp/collide/tests/testthat/$f"
+done
+printf '%s\n' 'test_that("a live file shares the stem of a listed one", expect_true(TRUE))' \
+  > "$tmp/collide/tests/testthat/test_shared.R"
+printf '%s\n' 'test-dup.R' 'test_dup.R' 'test-shared.R' > "$tmp/collide/tests/testthat/local-only-tests.txt"
+(unset CI; run "$tmp/collide" --tests-only) > "$tmp/out-collide" 2>&1
+log=$(log_path "$tmp/out-collide")
+require_text '^test_quick_excluded files=2$' "$log"
+for f in test-shared.R test_shared.R test-basic.R test-other.R; do
+  require_text "test_file start file=\"$f\"" "$log"
+done
+for f in test-dup.R test_dup.R; do
+  if grep -q "file=\"$f\"" "$log"; then
+    echo "Quick mode ran $f instead of excluding it" >&2
+    exit 1
+  fi
+done
+require_text 'run finish .*status=passed exit=0' "$log"
 
 fixture "$tmp/reporter-edit"
 cat >> "$tmp/reporter-edit/tests/testthat/test-other.R" <<'R'

@@ -1323,19 +1323,25 @@ test_that("QC-R: the --sim summary names the accepted results file of a gate onl
   utils::write.csv(data.frame(a = 1), file.path(d, fresh), row.names = FALSE)
   utils::write.csv(data.frame(a = 1), file.path(d, stale), row.names = FALSE)
   Sys.setFileTime(file.path(d, stale), Sys.time() - 3600) # older than the child's start: not written by this run
-  spec <- data.frame(gate = c("restoration", "reliability", "lavaan-drift"),
-                     results_prefix = c("sem-restoration-gate", "sem-reliability", "lavaan-drift-gate"),
+  # the oracle sweep writes an undated file; load_results(undated = TRUE) dates it by mtime
+  undated <- "sem-oracle-sweep.csv"
+  utils::write.csv(data.frame(a = 1), file.path(d, undated), row.names = FALSE)
+  spec <- data.frame(gate = c("restoration", "reliability", "lavaan-drift", "oracle-sweep"),
+                     results_prefix = c("sem-restoration-gate", "sem-reliability", "lavaan-drift-gate",
+                                        "sem-oracle-sweep"),
                      stringsAsFactors = FALSE)
-  script_of <- c(restoration = "a.R", reliability = "b.R", `lavaan-drift` = "c.R")
+  script_of <- c(restoration = "a.R", reliability = "b.R", `lavaan-drift` = "c.R", `oracle-sweep` = "d.R")
   run <- function(s, status = 0L) list(script = s, status = status, start = Sys.time() - 600, log = "log")
-  runs <- list(a.R = run("a.R"), b.R = run("b.R", 1L), c.R = run("c.R", 1L))
+  runs <- list(a.R = run("a.R"), b.R = run("b.R", 1L), c.R = run("c.R", 1L), d.R = run("d.R"))
   v <- e$run_verdicts(spec, d, 14, runs, script_of)
   acc <- v[!duplicated(v$gate), c("gate", "accepted")]
   expect_identical(stats::setNames(acc$accepted, acc$gate),
-                   c(restoration = fresh, reliability = NA_character_, `lavaan-drift` = NA_character_))
+                   c(restoration = fresh, reliability = NA_character_, `lavaan-drift` = NA_character_,
+                     `oracle-sweep` = undated))
   out <- utils::capture.output(e$print_verdicts(v))
-  expect_identical(env$qc_gate_results(out), c(restoration = fresh))
-  expect_identical(env$qc_gate_status(out), c(restoration = "PASS", reliability = "FAIL", `lavaan-drift` = "FAIL"))
+  expect_identical(env$qc_gate_results(out), c(restoration = fresh, `oracle-sweep` = undated))
+  expect_identical(env$qc_gate_status(out),
+                   c(restoration = "PASS", reliability = "FAIL", `lavaan-drift` = "FAIL", `oracle-sweep` = "PASS"))
   # a genuine FAIL: the child exited 1 after writing a fresh file, which is accepted, so its metrics are kept
   failed <- e$run_verdicts(spec[1L, ], d, 14, list(a.R = run("a.R", 1L)), script_of)
   expect_false(all(failed$pass))
@@ -1344,4 +1350,33 @@ test_that("QC-R: the --sim summary names the accepted results file of a gate onl
   none <- e$run_verdicts(spec[1L, ], d, 14, NULL, script_of)
   expect_true(all(is.na(none$accepted)))
   expect_length(env$qc_gate_results(utils::capture.output(e$print_verdicts(none))), 0L)
+})
+
+test_that("QC-R: invalid structure withholds metrics but threshold and exit failures retain them", {
+  e <- rg_env()
+  d <- withr::local_tempdir()
+  today <- format(Sys.Date())
+  fr <- sprintf("sem-restoration-gate-%s.csv", today)
+  fl <- sprintf("sem-reliability-%s.csv", today)
+  for (f in c(fr, fl)) utils::write.csv(data.frame(a = 1), file.path(d, f), row.names = FALSE)
+  spec <- data.frame(gate = c("restoration", "reliability"),
+                     results_prefix = c("sem-restoration-gate", "sem-reliability"), stringsAsFactors = FALSE)
+  script_of <- c(restoration = "a.R", reliability = "b.R")
+  run <- function(s, status = 0L) list(script = s, status = status, start = Sys.time() - 600, log = "log")
+  acc_of <- function(v) stats::setNames(v$accepted[!duplicated(v$gate)], unique(v$gate))
+  go <- function(verdict, status = 0L) {
+    e$verdict_gate <- verdict
+    e$run_verdicts(spec, d, 14, list(a.R = run("a.R", status), b.R = run("b.R", status)), script_of)
+  }
+  # structural failures: withheld, and the verdict is still FAIL
+  v <- go(function(gate, d, s) e$chk(if (gate == "restoration") "rows" else "columns", FALSE, "bad shape"))
+  expect_true(all(is.na(acc_of(v))))
+  expect_false(all(v$pass))
+  expect_length(env$qc_gate_results(utils::capture.output(e$print_verdicts(v))), 0L)
+  # a threshold failure keeps the file
+  v <- go(function(gate, d, s) e$chk("checks pass", FALSE, "1 of 2 fail"))
+  expect_identical(acc_of(v), c(restoration = fr, reliability = fl))
+  # a child exit failure with a clean verdict keeps the file
+  v <- go(function(gate, d, s) e$chk("rows", TRUE, "ok"), status = 1L)
+  expect_identical(acc_of(v), c(restoration = fr, reliability = fl))
 })

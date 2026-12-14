@@ -14,6 +14,24 @@ case "$mode:$#" in
   *) echo "Usage: $0 [--tests-only | --full-tests]" >&2; exit 2 ;;
 esac
 
+# A marker counts only when set to something other than empty, false or 0.
+marker_set() {
+  case "${1:-}" in '' | false | FALSE | False | 0) return 1 ;; *) return 0 ;; esac
+}
+
+hosted_runner() {
+  marker_set "${GITHUB_ACTIONS:-}" || marker_set "${GITLAB_CI:-}" || marker_set "${CIRCLECI:-}" ||
+    marker_set "${TRAVIS:-}" || marker_set "${BUILDKITE:-}" || marker_set "${APPVEYOR:-}"
+}
+
+# Decide before any temp directory exists, whether or not CI is set. Log only yes/no, never the value.
+ci_inherited=no
+[ "${CI+x}" = x ] && ci_inherited=yes
+if [ "$mode" = --full-tests ] && hosted_runner; then
+  echo "check-local: --full-tests requires a local shell outside hosted CI" >&2
+  exit 2
+fi
+
 root=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
 root=$(CDPATH='' cd -- "$root" && pwd -P) || exit 2
 pkg=$(sed -n 's/^Package: *//p' "$root/DESCRIPTION")
@@ -103,21 +121,12 @@ fail() {
   exit 1
 }
 
-hosted_runner() {
-  [ "${GITHUB_ACTIONS:-}" = true ] || [ -n "${GITLAB_CI:-}" ] || [ -n "${CIRCLECI:-}" ] ||
-    [ -n "${TRAVIS:-}" ] || [ -n "${BUILDKITE:-}" ] || [ -n "${APPVEYOR:-}" ]
-}
-
 ci_cleared=no
 if [ "$mode" = --full-tests ]; then
   export NOT_CRAN=true
   # A skipped local-only file can lose its snapshots during testthat cleanup.
-  # Keep hosted CI settings intact and refuse a partial full-suite result.
-  if [ "${CI+x}" = x ]; then
-    if hosted_runner; then
-      echo "check-local: --full-tests requires a local shell outside hosted CI" >&2
-      exit 2
-    fi
+  # Hosted markers were refused above; clear only an inherited local CI flag.
+  if [ "$ci_inherited" = yes ]; then
     unset CI
     ci_cleared=yes
   fi
@@ -135,6 +144,7 @@ initial_source_state=$source_state
   printf 'commit=%s tree=%s source_state=%s\n' "$initial_commit" "$initial_tree" "$initial_source_state"
   printf 'runner=%s\n' "$scripts/check-local.sh"
   printf 'NOT_CRAN=%s R_CHECK_FORCE_SUGGESTS=%s\n' "$NOT_CRAN" "${_R_CHECK_FORCE_SUGGESTS_-unset}"
+  printf 'CI_inherited=%s\n' "$ci_inherited"
   printf 'CI_cleared=%s\n' "$ci_cleared"
   printf 'Rscript=%s R=%s\n' "$(command -v Rscript)" "$(command -v R)"
 } >> "$LOG"

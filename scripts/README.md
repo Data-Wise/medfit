@@ -37,9 +37,11 @@ inherited `CI` in its own process and logs `CI_cleared=yes`. Otherwise,
 tracked snapshots. Check the log for `test_quick_excluded files=0`, review
 `test_totals` and confirm there are no `On CI` skips.
 
-With `CI` set on GitHub Actions, GitLab CI, CircleCI, Travis, Buildkite or
-AppVeyor, full mode stops before testing. Use the hosted workflows there.
-Quick checks keep their existing environment.
+Full mode stops before creating a run directory if GitHub Actions, GitLab CI,
+CircleCI, Travis, Buildkite or AppVeyor reports an active runner, even when
+`CI` is unset. Empty markers, `false` and `0` are inactive. Use the hosted
+workflows on those services. Quick checks keep their existing environment.
+The log records whether the runner inherited `CI` without printing its value.
 
 Default and `--tests-only` runs exclude guarded local-only test files before
 testthat can remove snapshots for tests skipped under `NOT_CRAN=false`.

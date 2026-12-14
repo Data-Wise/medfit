@@ -1,5 +1,7 @@
 # One shard's history row, written next to its results.
 #   Rscript tests/sim/qc-metrics.R <shard> [<results-dir>]
+# Use a clean checkout as in qc-monthly, or a per-run results directory. A reused directory may contain
+# an earlier summary if the driver exits before writing a new one.
 # The results directory defaults to tests/sim/results; the newest gates-summary-*.txt in it is read. Metrics come only
 # from the results files its "QC-RESULTS <gate> <basename>" lines name (qc_row()); a gate without one has NA metrics.
 args <- commandArgs(trailingOnly = TRUE)

@@ -29,7 +29,8 @@
 # pass it).
 # Exit status: 0 only when every requested check passes. Summary: tests/sim/results/gates-summary-<date>.txt
 # With --sim the summary also carries one "QC-RESULTS <gate> <basename>" line per gate whose results file loaded and was
-# written by this run (the load_results() check above); qc-metrics.R reads a gate's metrics only from that file.
+# written by this run. For reliability, restoration and oracle-sweep, failed row or column checks withhold metrics.
+# A complete file remains useful even when the numerical verdict fails.
 
 args <- commandArgs(trailingOnly = TRUE)
 opt <- function(flag, default = NULL) {
@@ -818,7 +819,10 @@ run_verdicts <- function(spec, dir, max_age, runs = NULL, script_of = scripts) {
     }
     f <- if (is.null(ld$file)) NA_character_ else ld$file
     # accepted: the results file of this run (--sim only) that loaded; qc-metrics reads metrics only from it
-    acc <- if (ld$ok && !is.null(run)) ld$file else NA_character_
+    # a gate that fails a required-columns or row-count check on a measured-metrics family has no trustworthy metrics
+    structural <- s$gate %in% c("reliability", "restoration", "oracle-sweep") &&
+      any(r$check %in% c("columns", "rows") & !r$pass)
+    acc <- if (ld$ok && !is.null(run) && !structural) ld$file else NA_character_
     out[[i]] <- cbind(gate = s$gate, file = f, accepted = acc, r, stringsAsFactors = FALSE)
   }
   do.call(rbind, out)

@@ -69,6 +69,7 @@ local({
   reporter <- timed_reporter$new()
   reporter$started_at <- elapsed()
   quick_stems <- character()
+  quick_excluded <- character()
   manifest <- "tests/testthat/local-only-tests.txt"
   if (Sys.getenv("NOT_CRAN") == "false" && file.exists(manifest)) {
     # testthat can delete snapshots when it visits a file that skips every test.
@@ -84,13 +85,15 @@ local({
     eligible <- eligible[vapply(eligible, skips_itself, logical(1))]
     # The filter matches stems, so a stem is dropped when any file sharing it (test-x.R, test_x.R) is not eligible.
     quick_stems <- setdiff(stem_of(eligible), stem_of(setdiff(present, eligible)))
+    # Report files, not stems: two eligible files sharing a stem are both excluded.
+    quick_excluded <- eligible[stem_of(eligible) %in% quick_stems]
   }
   quick_filter <- NULL
   if (length(quick_stems)) {
     escaped <- gsub("([][{}()+*^$|\\\\?.])", "\\\\\\1", quick_stems)
     quick_filter <- paste0("^(", paste(escaped, collapse = "|"), ")$")
   }
-  cat(sprintf("test_quick_excluded files=%d\n", length(quick_stems)))
+  cat(sprintf("test_quick_excluded files=%d\n", length(quick_excluded)))
   results <- devtools::test(reporter = reporter, stop_on_failure = FALSE, filter = quick_filter, invert = TRUE)
   if (is.null(results)) {
     stop("No testthat results were returned.", call. = FALSE)
