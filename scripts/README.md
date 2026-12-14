@@ -31,20 +31,15 @@ and on `dev/` and opens an issue on a failure. Run
 | `scripts/check-local-full.sh` | The local-only tier: the testthat files in `tests/testthat/local-only-tests.txt` and the gates in `tests/sim/gates-local-only.txt` (each over about 300 s on a hosted runner, so hosted CI and CRAN skip them). Writes `planning/local-full-runs/RECEIPT-<date>-<sha>.md` and exits 1 on any failure. `--dry-run` lists the items; `--tests-only`, `--gates-only`, `--workers N`. **A release needs a green receipt for the release commit.** |
 | `scripts/assess.sh` (or `source("scripts/assess.R"); assess()` from R) | Builds the tarball from this checkout and assesses it the way CRAN does: `R CMD check --as-cran --run-donttest` with `NOT_CRAN` unset and the CRAN-incoming variables, a second check with `_R_CHECK_DEPENDS_ONLY_` and `_R_CHECK_SUGGESTS_ONLY_`, a static `locale-use` scan that lists tests changing the locale (NOTE: each needs a guard for platforms that accept a locale but do not honor it, as with the 0.21.3 macOS ERROR), a `locale-emul` phase (installs the tarball and runs its tests with `NOT_CRAN` unset, `LC_COLLATE=C`, a UTF-8 `LC_CTYPE`, and `Sys.setlocale()` masked to accept a locale without changing it, via `scripts/emulate-locale.R`; ERROR names each failing test; it reproduces the 0.21.3 failure and takes minutes), `urlchecker` and `spelling`. Prints one verdict per phase (OK, NOTE, WARNING, ERROR, FAIL, SKIP) with test counts, lists NOTE text, and exits 1 on any WARNING, ERROR or FAIL. `--offline`, `--skip-suggests-only`, `--skip-emulation`, `--keep-going`. Writes only to a temp run directory, never the checkout. `sh scripts/test-assess.sh` checks it against planted defects (a failing test, an unguarded Suggests use in an example, a test that changes the locale, an unguarded locale assumption caught by `locale-emul` and its guarded twin, a missing DESCRIPTION). It does not rerun the suite under other `LC_ALL` values: testthat pins collation to C inside tests, so that finds nothing; `locale-emul` masks `Sys.setlocale()` instead. It emulates only "accepted but not honored" and cannot replace win-builder, macbuilder or CRAN's own builders. |
 
-Run the full suite from a local shell with `CI` unset. An inherited
-`CI=true` makes `skip_unless_local()` skip every local-only file. The runner
-can still exit 0 and log `test_quick_excluded files=0`. Neither tells you
-whether those tests ran.
+Run `scripts/check-local.sh --full-tests` locally. The runner clears an
+inherited `CI` in its own process and logs `CI_cleared=yes`. Otherwise,
+`skip_on_ci()` can skip local-only files and testthat can delete their
+tracked snapshots. Check the log for `test_quick_excluded files=0`, review
+`test_totals` and confirm there are no `On CI` skips.
 
-```sh
-(unset CI && scripts/check-local.sh --full-tests)
-```
-
-The subshell leaves your shell settings unchanged. Use this command only
-for local verification. Leave hosted CI settings in place. Check the
-skipped-test summary in the run log for `On CI` and review `test_totals`.
-If local-only tests skipped because of CI, rerun locally before recording
-the full-suite result.
+With `CI` set on GitHub Actions, GitLab CI, CircleCI, Travis, Buildkite or
+AppVeyor, full mode stops before testing. Use the hosted workflows there.
+Quick checks keep their existing environment.
 
 Default and `--tests-only` runs exclude guarded local-only test files before
 testthat can remove snapshots for tests skipped under `NOT_CRAN=false`.

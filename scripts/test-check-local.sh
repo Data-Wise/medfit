@@ -145,9 +145,11 @@ mkdir -p "$tmp/manifest/tests/testthat/_snaps"
 printf '%s\n' '# heavy snapshot is checked in full mode' '' '    Code' '      print(2)' '    Output' '      [1] 99' '' \
   > "$tmp/manifest/tests/testthat/_snaps/heavy.md"
 cp "$tmp/manifest/tests/testthat/_snaps/heavy.md" "$tmp/heavy-snap.orig"
-(unset CI; run "$tmp/manifest" --tests-only) > "$tmp/out-manifest" 2>&1
+cp -R "$tmp/manifest" "$tmp/ci-full"
+(CI=true run "$tmp/manifest" --tests-only) > "$tmp/out-manifest" 2>&1
 log=$(log_path "$tmp/out-manifest")
 require_text 'NOT_CRAN=false' "$log"
+require_text '^CI_cleared=no$' "$log"
 cmp "$tmp/heavy-snap.orig" "$tmp/manifest/tests/testthat/_snaps/heavy.md"
 require_text '^test_quick_excluded files=1$' "$log"
 require_text 'test_file start file="test-heavy-extra.R"' "$log"
@@ -158,10 +160,36 @@ if grep -q 'file="test-heavy.R"' "$log"; then
   echo 'Quick mode ran a manifest file instead of excluding it' >&2
   exit 1
 fi
-if (unset CI; run "$tmp/manifest" --full-tests) > "$tmp/out-manifest-full" 2>&1; then
+# A hosted full run must stop before testthat can remove the skipped snapshot.
+rc=0
+(GITHUB_ACTIONS=true CI=true run "$tmp/ci-full" --full-tests) > "$tmp/out-hosted" 2>&1 || rc=$?
+[ "$rc" -eq 2 ]
+require_text 'outside hosted CI' "$tmp/out-hosted"
+cmp "$tmp/heavy-snap.orig" "$tmp/ci-full/tests/testthat/_snaps/heavy.md"
+
+# Simulate a local agent shell, including when this fixture runs on a host.
+unset GITHUB_ACTIONS GITLAB_CI CIRCLECI TRAVIS BUILDKITE APPVEYOR
+sed 's/\[1\] 99/[1] 2/' "$tmp/heavy-snap.orig" > "$tmp/heavy-snap.good"
+cp "$tmp/heavy-snap.good" "$tmp/ci-full/tests/testthat/_snaps/heavy.md"
+if ! (export CI=true; run "$tmp/ci-full" --full-tests) > "$tmp/out-ci-full" 2>&1; then
+  cat "$(log_path "$tmp/out-ci-full")" >&2
+  echo 'Full mode failed under an inherited CI=true' >&2
+  exit 1
+fi
+log=$(log_path "$tmp/out-ci-full")
+require_text '^CI_cleared=yes$' "$log"
+require_text '^test_quick_excluded files=0$' "$log"
+require_text 'test_file start file="test-heavy.R"' "$log"
+require_text 'test_totals files=4 .* failed=0 errors=0 warnings=0 skipped=0' "$log"
+require_text 'run finish .*status=passed exit=0' "$log"
+cmp "$tmp/heavy-snap.good" "$tmp/ci-full/tests/testthat/_snaps/heavy.md"
+
+# A stale snapshot must still fail under the same inherited flag.
+if (CI=true run "$tmp/manifest" --full-tests) > "$tmp/out-manifest-full" 2>&1; then
   echo 'Full mode accepted a planted snapshot failure' >&2
   exit 1
 fi
+cmp "$tmp/heavy-snap.orig" "$tmp/manifest/tests/testthat/_snaps/heavy.md"
 log=$(log_path "$tmp/out-manifest-full")
 require_text 'NOT_CRAN=true' "$log"
 require_text '^test_quick_excluded files=0$' "$log"

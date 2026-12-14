@@ -103,8 +103,24 @@ fail() {
   exit 1
 }
 
+hosted_runner() {
+  [ "${GITHUB_ACTIONS:-}" = true ] || [ -n "${GITLAB_CI:-}" ] || [ -n "${CIRCLECI:-}" ] ||
+    [ -n "${TRAVIS:-}" ] || [ -n "${BUILDKITE:-}" ] || [ -n "${APPVEYOR:-}" ]
+}
+
+ci_cleared=no
 if [ "$mode" = --full-tests ]; then
   export NOT_CRAN=true
+  # A skipped local-only file can lose its snapshots during testthat cleanup.
+  # Keep hosted CI settings intact and refuse a partial full-suite result.
+  if [ "${CI+x}" = x ]; then
+    if hosted_runner; then
+      echo "check-local: --full-tests requires a local shell outside hosted CI" >&2
+      exit 2
+    fi
+    unset CI
+    ci_cleared=yes
+  fi
 else
   export NOT_CRAN=false
   export _R_CHECK_FORCE_SUGGESTS_=false
@@ -119,6 +135,7 @@ initial_source_state=$source_state
   printf 'commit=%s tree=%s source_state=%s\n' "$initial_commit" "$initial_tree" "$initial_source_state"
   printf 'runner=%s\n' "$scripts/check-local.sh"
   printf 'NOT_CRAN=%s R_CHECK_FORCE_SUGGESTS=%s\n' "$NOT_CRAN" "${_R_CHECK_FORCE_SUGGESTS_-unset}"
+  printf 'CI_cleared=%s\n' "$ci_cleared"
   printf 'Rscript=%s R=%s\n' "$(command -v Rscript)" "$(command -v R)"
 } >> "$LOG"
 

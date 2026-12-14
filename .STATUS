@@ -1,3 +1,5 @@
+# 2026-12-13 MST (PR #640, 0.22.2.9000). Local --full-tests clears inherited CI so local-only tests run and keep their snapshots. Recognized hosted CI runs stop before testing in full mode. Quick mode is unchanged. Fixtures verify snapshot preservation and rejection of stale output. The earlier 14,190-pass run skipped local-only tests and is ineligible for reuse.
+
 # 2026-12-13 MST (dev 0.22.2.9000). PR #639 merged at 17279bff. The Yazd windcatcher, icons, example-first homepage, Persian star header and automatic and manual themes are on dev. The GitHub README is unchanged. Chrome verified both themes at seven widths and saved preferences across pages.
 # Risk-tier, lint and pkgdown passed. The merged tree matched the reviewed files. Full suite 14,108 passes, quick suite 7,350 passes, lint clean. Strict check reported only the development-version note. No site deployment or release. The harness pilot remains parked at 7/10.
 
