@@ -221,3 +221,21 @@ test_that("hand-built SEMFit text is pinned", {
   expect_snapshot(print(fit, settings = "all"))
   expect_snapshot(print(summary(fit, settings = "auto")))
 })
+
+test_that("legacy summaries print silently unless a Settings table is requested", {
+  fit <- ss_cases()$mlr
+  s <- summary(fit)
+  s$settings <- NULL
+  s$settings_table <- NULL
+  expect_no_warning(out <- cap(print(s)))
+  expect_false("Settings:" %in% out)
+  expect_identical(out, cap_summary(fit, settings = "none"))
+  expect_no_warning(cap(print(s, settings = "none")))
+  for (m in c("auto", "all")) {
+    expect_warning(cap(print(s, settings = m)), "saved by a medfit version",
+                   class = "medfit_warning_no_settings_table")
+  }
+  # the explicit-none summary keeps its own message
+  expect_warning(cap(print(summary(fit, settings = "none"), settings = "all")), "made with `settings = \"none\"`",
+                 class = "medfit_warning_no_settings_table")
+})

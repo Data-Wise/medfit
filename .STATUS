@@ -2,7 +2,9 @@
 #641 merged at a2ed4635. The verified tree passed 30,136 assertions and local
 Rforge checks. No routine GitHub jobs ran. The candidate updates DESCRIPTION,
 NEWS, website version references and the two-level bootstrap reference card.
-Record candidate checks and independent review against the frozen revision.
+Codex review identified two fixes included before the freeze. Preserve derivative
+dimensions for a single observed variable and print older summaries silently
+by default. Verify the revised tree and the final candidate receipt.
 Keep the main merge, tag, publication, CRAN upload and #635 on hold.
 
 # 2026-12-13 MST (PR #640, 0.22.2.9000). Multi-shard history requires an explicit verdict in the drift row. Single-shard alerts still handle a missing verdict. Monthly QC withholds reliability, restoration and oracle-sweep metrics when row counts or required columns fail. Complete files remain available after threshold or child exit failures. The runner counts excluded files even when names share a stem.

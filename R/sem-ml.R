@@ -371,6 +371,8 @@
   w <- lapply(.sem_dsigma(theta, ram), function(d) sigma_inv %*% d)
   w_vec <- vapply(w, as.vector, numeric(smp$p^2))
   wt_vec <- vapply(w, function(x) as.vector(t(x)), numeric(smp$p^2))
+  # Each derivative is one column even when vapply simplifies a single moment to a vector.
+  if (smp$p == 1L) dim(w_vec) <- dim(wt_vec) <- c(1L, length(w))
   info <- smp$n / 2 * crossprod(w_vec, wt_vec)
   if (ram$has_mean) {
     dmu <- .sem_dmu(theta, ram, ctr)

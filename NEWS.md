@@ -2,6 +2,10 @@
 
 ## Release summary
 
+* Saturated models with a single observed variable now retain the derivative matrix dimensions needed
+  for expected information and MLM, MLMV and MLMVS standard errors, with or without a mean structure.
+* Summaries saved before the Settings table was introduced print without a warning by default.
+  An explicit table request explains how to regenerate the summary from the fit.
 * If you used MLR with only some exogenous variables fixed in versions 0.21.0 through 0.22.2,
   refit those models to update the scaled chi-square, scaling factor and p-value.
   This correction applies to single models. `anova()` and `mbco_sem()` still use the ordinary ML difference.
