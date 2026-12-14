@@ -4,9 +4,34 @@ Active tasks, implementation plan, and progress tracking.
 
 ---
 
+## GitHub-first 0.23.0 · December 13, 2026
+
+See the [release plan](PLAN-partial-rows-in-scope-parity-2026-12-07.md#release-plan-for-0230)
+and [current board](medfit-roadmap.md#current-board). CRAN remains on hold.
+
+- [x] #622 — [S7 1.0.1 suite and registry checks](PLAN-s7-1.0-readiness-2026-10-17.md)
+  completed locally. The version marker is current. GitHub closeout remains.
+- [x] Monthly QC — Exclude stale metrics after a gate crashes. Verify locally
+  with a baseline present and a control that writes results before failing.
+- [ ] Prepare the maintenance PR with the local QC and harness fixes and
+  S7 evidence. Run the required checks before opening it.
+- [ ] Verify all five hosted `run-qc` jobs and compare the shard CSVs with
+  their summaries on the reviewed PR head before integration into `dev`.
+- [ ] Sync docs, site, DESCRIPTION and NEWS, then freeze the candidate SHA.
+- [ ] Record independent review, full checks, the local full-run receipt
+  and numerical results for RMediation, probmed and missingmed on that SHA.
+- [ ] After release approval, verify release PR and main CI, candidate
+  tree identity and tag target before GitHub publication.
+
+### Later work
+
+- [ ] Scope robust scaled difference tests for 0.24.0 separately.
+- Keep HC3 unchanged pending definition, independent checks, calibration
+  and a maintainer decision. No release target is assigned.
+
 ## Harness follow-up · December 13, 2026
 
-Development snapshot `94f7a0ec` (0.22.2.9000). See the [roadmap](medfit-roadmap.md) for package work and the [reconciled proposal](PROPOSAL-harness-evidence-2026-12-13.md) for acceptance criteria. Implementation approved. Integration and pilot enforcement are separate decisions.
+Development snapshot `53d699ac` (0.22.2.9000). See the [roadmap](medfit-roadmap.md) for package work and the [reconciled proposal](PROPOSAL-harness-evidence-2026-12-13.md) for acceptance criteria. PR #638 merged. The local pilot is parked at 7/10. Manual checks remain mandatory.
 
 - [x] Compare the runtime contracts, reproduce the empty-commit and rename gaps and reconcile six Sonnet findings.
 - [x] Record the maintainer’s model policy. Use Sonnet High for code and tests. Use Opus for math, statistical methods, architecture decisions and planning. Split mixed reviews by responsibility.
@@ -14,7 +39,7 @@ Development snapshot `94f7a0ec` (0.22.2.9000). See the [roadmap](medfit-roadmap.
 - [x] Interim fix and H1 — Guard both heads, read live state and verify parent and tree. Manual requires approval. User-selected auto skips only the eligible merge prompt.
 - [ ] Decide strict dev protection and the disposable hosted guard trial separately.
 - [x] H2 and H3 — Compare report structure, exact commits, mode, QA inputs, whole roxygen blocks and Rd changes locally.
-- [ ] Archive ten real advisory tasks and obtain maintainer acceptance before enforcement.
+- **Parked** — Three remaining [pilot tasks](PROPOSAL-harness-evidence-2026-12-13.md#advisory-pilot) across Codex and Claude Code. The sample includes two partial reruns. Obtain maintainer acceptance before enforcement.
 - [x] H4a — Prefer host placement and typed roles. Compare shared policy and pinned runtime exceptions.
 - [x] H4b — Add advisory routing receipts for code, decisions, mixed tasks, proofs and unavailable reviewers.
 - [ ] Exercise both real launch paths and verify provider records during the pilot.

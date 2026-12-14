@@ -27,6 +27,28 @@ qc_gate_status <- function(lines) {
   stats::setNames(vapply(m, `[`, "", 3L), vapply(m, `[`, "", 2L))
 }
 
+# "QC-RESULTS <gate> <basename>" lines of a --sim summary (run-gates.R prints one per gate whose results file loaded and
+# was written by this run) -> named character vector, gate -> basename. A gate named twice is dropped (fail closed).
+qc_gate_results <- function(lines) {
+  m <- regmatches(lines, regexec("^QC-RESULTS ([A-Za-z0-9-]+) (.+)$", lines))
+  m <- m[lengths(m) == 3L]
+  gate <- vapply(m, `[`, "", 2L)
+  keep <- !(gate %in% gate[duplicated(gate)])
+  stats::setNames(vapply(m, `[`, "", 3L)[keep], gate[keep])
+}
+
+# the path of the results file `results` names for `gate`, or NA: only a bare basename of the expected form for the
+# prefix (dated, or the undated name of the oracle sweep) that exists in `dir`; a path, a traversal or another family's
+# file is NA, never a fallback to the latest file
+qc_exact <- function(dir, results, gate, prefix, undated = FALSE) {
+  f <- unname(results[gate])
+  pat <- if (undated) sprintf("^%s\\.csv$", prefix) else
+    sprintf("^%s-[0-9]{4}-[0-9]{2}-[0-9]{2}\\.csv(\\.gz)?$", prefix)
+  if (length(f) != 1L || is.na(f) || !grepl(pat, f)) return(NA_character_)
+  p <- file.path(dir, f)
+  if (file.exists(p)) p else NA_character_
+}
+
 qc_latest <- function(dir, prefix) {
   f <- sort(list.files(dir, pattern = paste0("^", prefix, "-?[0-9-]*\\.csv(\\.gz)?$"), full.names = TRUE))
   if (length(f)) f[length(f)] else NA_character_
@@ -91,9 +113,8 @@ qc_drift_values <- function(expected, observed, limit) {
 # the results file of the gate (columns check, value, limit, pass, expected, observed): the items above their limit,
 # and whether the file is complete: exactly the recorded items, each once, so a short, padded or duplicated file is
 # never trusted as the whole story
-qc_drift_read <- function(dir, expected_items = NULL) {
-  x <- utils::read.csv(qc_latest(dir, "lavaan-drift-gate"), stringsAsFactors = FALSE, colClasses = "character",
-                       na.strings = character())
+qc_drift_read <- function(dir, expected_items = NULL, file = qc_latest(dir, "lavaan-drift-gate")) {
+  x <- utils::read.csv(file, stringsAsFactors = FALSE, colClasses = "character", na.strings = character())
   stopifnot(all(c("check", "value", "limit", "pass", "expected", "observed") %in% names(x)))
   value <- suppressWarnings(as.numeric(x$value))
   limit <- suppressWarnings(as.numeric(x$limit))
@@ -108,29 +129,34 @@ qc_drift_read <- function(dir, expected_items = NULL) {
        }, ""))
 }
 
-# the metrics of one shard's results directory; a metric whose file is absent is NA, never an error. The drift
-# results are read only when `gates` (the gates this shard's summary lists) includes lavaan-drift: a shard that did not
-# run the gate gives NA and never reads the committed baseline file. The same holds for the other three metrics when
-# `gates` is given: each is read only from the shard that ran its gate (restoration, reliability, oracle-sweep), so a
-# shard that did not run it never reports the committed baseline file as a fresh value; `gates = NULL` reads all three.
+# Each shard reports only its own gates. For history rows, read the exact file accepted by the driver.
+# Missing or invalid evidence gives NA even if a committed baseline exists. Standalone callers can omit
+# results to inspect the latest files. Drift always requires an explicit gate selection.
 qc_metrics <- function(dir, gates = NULL,
-                       expected_items = qc_safely(suppressWarnings(qc_drift_expected_items()))) {
+                       expected_items = qc_safely(suppressWarnings(qc_drift_expected_items())), results = NULL) {
   owns <- function(g) is.null(gates) || g %in% gates
+  src <- function(gate, prefix, undated = FALSE) {
+    if (is.null(results)) qc_latest(dir, prefix) else qc_exact(dir, results, gate, prefix, undated)
+  }
   rho <- if (!owns("restoration")) NA else qc_safely({
-    x <- utils::read.csv(qc_latest(dir, "sem-restoration-gate"), stringsAsFactors = FALSE)
+    x <- utils::read.csv(src("restoration", "sem-restoration-gate"), stringsAsFactors = FALSE)
     as.numeric(x$value[startsWith(x$check, "separation:") & x$kind == "observed"][1L])
   })
   rel <- if (!owns("reliability")) NA else qc_safely({
-    x <- utils::read.csv(qc_latest(dir, "sem-reliability"), stringsAsFactors = FALSE)
+    x <- utils::read.csv(src("reliability", "sem-reliability"), stringsAsFactors = FALSE)
     ship <- x$algo == "SLSQP" & x$precond %in% TRUE & x$mode == "retry"
     mean(as.logical(x$match[ship]))
   })
   sweep <- if (!owns("oracle-sweep")) NA else qc_safely({
-    x <- utils::read.csv(qc_latest(dir, "sem-oracle-sweep"), stringsAsFactors = FALSE)
+    x <- utils::read.csv(src("oracle-sweep", "sem-oracle-sweep", undated = TRUE), stringsAsFactors = FALSE)
     paste(names(table(x$outcome)), as.integer(table(x$outcome)), sep = "=", collapse = ";")
   })
   if (!is.character(expected_items)) expected_items <- NULL
-  drift <- if (qc_drift_gate %in% gates) qc_safely(qc_drift_read(dir, expected_items)) else NA
+  drift <- if (qc_drift_gate %in% gates) {
+    qc_safely(qc_drift_read(dir, expected_items, file = src(qc_drift_gate, "lavaan-drift-gate")))
+  } else {
+    NA
+  }
   list(restoration_max_rho = rho, reliability_match = rel, oracle_sweep_outcomes = sweep,
        lavaan_drift = if (is.list(drift)) paste(drift$lines, collapse = qc_drift_sep) else NA_character_,
        lavaan_drift_checks = if (is.list(drift)) drift$n else NA_integer_,
@@ -140,9 +166,10 @@ qc_metrics <- function(dir, gates = NULL,
 # one shard's history row: identity, fingerprint, gate status columns (gate_<name>), metrics
 qc_row <- function(summary_lines, dir, sha, ref, date = format(Sys.Date())) {
   st <- qc_gate_status(summary_lines)
-  g <- as.list(stats::setNames(unname(st), paste0("gate_", names(st))))
+  # The drift workflow detects a missing verdict by the absence of its gate column.
+  g <- as.list(stats::setNames(unname(st), paste0("gate_", names(st), recycle0 = TRUE)))
   as.data.frame(c(list(date = date, sha = sha, ref = ref), qc_env_fingerprint(), g,
-                  qc_metrics(dir, gates = names(st))),
+                  qc_metrics(dir, gates = as.character(names(st)), results = qc_gate_results(summary_lines))),
                 stringsAsFactors = FALSE, check.names = FALSE)
 }
 

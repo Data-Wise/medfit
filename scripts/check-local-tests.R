@@ -68,7 +68,30 @@ local({
 
   reporter <- timed_reporter$new()
   reporter$started_at <- elapsed()
-  results <- devtools::test(reporter = reporter, stop_on_failure = FALSE)
+  quick_stems <- character()
+  manifest <- "tests/testthat/local-only-tests.txt"
+  if (Sys.getenv("NOT_CRAN") == "false" && file.exists(manifest)) {
+    # testthat can delete snapshots when it visits a file that skips every test.
+    listed <- trimws(sub("#.*$", "", readLines(manifest, warn = FALSE)))
+    present <- list.files("tests/testthat", pattern = "^test.*\\.[rR]$")
+    stem_of <- function(f) sub("\\.[rR]$", "", sub("^test[-_]", "", f))
+    # A stale entry must not hide a live test: the file has to exist and still start with skip_unless_local().
+    skips_itself <- function(f) {
+      first <- parse(file.path("tests/testthat", f), n = 1L, keep.source = FALSE)
+      identical(first, expression(skip_unless_local()))
+    }
+    eligible <- present[present %in% listed]
+    eligible <- eligible[vapply(eligible, skips_itself, logical(1))]
+    # The filter matches stems, so a stem is dropped when any file sharing it (test-x.R, test_x.R) is not eligible.
+    quick_stems <- setdiff(stem_of(eligible), stem_of(setdiff(present, eligible)))
+  }
+  quick_filter <- NULL
+  if (length(quick_stems)) {
+    escaped <- gsub("([][{}()+*^$|\\\\?.])", "\\\\\\1", quick_stems)
+    quick_filter <- paste0("^(", paste(escaped, collapse = "|"), ")$")
+  }
+  cat(sprintf("test_quick_excluded files=%d\n", length(quick_stems)))
+  results <- devtools::test(reporter = reporter, stop_on_failure = FALSE, filter = quick_filter, invert = TRUE)
   if (is.null(results)) {
     stop("No testthat results were returned.", call. = FALSE)
   }

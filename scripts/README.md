@@ -31,6 +31,29 @@ and on `dev/` and opens an issue on a failure. Run
 | `scripts/check-local-full.sh` | The local-only tier: the testthat files in `tests/testthat/local-only-tests.txt` and the gates in `tests/sim/gates-local-only.txt` (each over about 300 s on a hosted runner, so hosted CI and CRAN skip them). Writes `planning/local-full-runs/RECEIPT-<date>-<sha>.md` and exits 1 on any failure. `--dry-run` lists the items; `--tests-only`, `--gates-only`, `--workers N`. **A release needs a green receipt for the release commit.** |
 | `scripts/assess.sh` (or `source("scripts/assess.R"); assess()` from R) | Builds the tarball from this checkout and assesses it the way CRAN does: `R CMD check --as-cran --run-donttest` with `NOT_CRAN` unset and the CRAN-incoming variables, a second check with `_R_CHECK_DEPENDS_ONLY_` and `_R_CHECK_SUGGESTS_ONLY_`, a static `locale-use` scan that lists tests changing the locale (NOTE: each needs a guard for platforms that accept a locale but do not honor it, as with the 0.21.3 macOS ERROR), a `locale-emul` phase (installs the tarball and runs its tests with `NOT_CRAN` unset, `LC_COLLATE=C`, a UTF-8 `LC_CTYPE`, and `Sys.setlocale()` masked to accept a locale without changing it, via `scripts/emulate-locale.R`; ERROR names each failing test; it reproduces the 0.21.3 failure and takes minutes), `urlchecker` and `spelling`. Prints one verdict per phase (OK, NOTE, WARNING, ERROR, FAIL, SKIP) with test counts, lists NOTE text, and exits 1 on any WARNING, ERROR or FAIL. `--offline`, `--skip-suggests-only`, `--skip-emulation`, `--keep-going`. Writes only to a temp run directory, never the checkout. `sh scripts/test-assess.sh` checks it against planted defects (a failing test, an unguarded Suggests use in an example, a test that changes the locale, an unguarded locale assumption caught by `locale-emul` and its guarded twin, a missing DESCRIPTION). It does not rerun the suite under other `LC_ALL` values: testthat pins collation to C inside tests, so that finds nothing; `locale-emul` masks `Sys.setlocale()` instead. It emulates only "accepted but not honored" and cannot replace win-builder, macbuilder or CRAN's own builders. |
 
+Run the full suite from a local shell with `CI` unset. An inherited
+`CI=true` makes `skip_unless_local()` skip every local-only file. The runner
+can still exit 0 and log `test_quick_excluded files=0`. Neither tells you
+whether those tests ran.
+
+```sh
+(unset CI && scripts/check-local.sh --full-tests)
+```
+
+The subshell leaves your shell settings unchanged. Use this command only
+for local verification. Leave hosted CI settings in place. Check the
+skipped-test summary in the run log for `On CI` and review `test_totals`.
+If local-only tests skipped because of CI, rerun locally before recording
+the full-suite result.
+
+Default and `--tests-only` runs exclude guarded local-only test files before
+testthat can remove snapshots for tests skipped under `NOT_CRAN=false`.
+A file must appear in `tests/testthat/local-only-tests.txt` and start with
+`skip_unless_local()`. If another test with the same stem needs to run,
+both stay in the suite. The log shows `test_quick_excluded files=N`.
+File totals count only files visited. With `--full-tests`, the runner
+applies no filter and logs `test_quick_excluded files=0`.
+
 The runner prints a different log path for each invocation. Follow that path
 with `tail -f` to see progress by file and phase. Use `--full-tests` once on the
 final source tree for the full suite. Link to that same successful log from the
@@ -142,6 +165,74 @@ Run from the repository root. The existing lint job checks runtime parity and
 mock integration decisions. The report fixtures stay local during the ten-task pilot. Run `sh scripts/test-agent-reports.sh`
 for local report tests. Lint already covers receipt routing. Use the Phase 5 instructions
 for live reads and report comparisons. Never use a synthetic fixture as a review.
+
+### Implementation report comparison
+
+Record the manual decision first. Run this from a clean worktree root.
+
+```sh
+HEAD_SHA=$(git rev-parse HEAD)
+Rscript --vanilla scripts/check-agent-reports.R TASK implementation yes \
+  "$HEAD_SHA"
+```
+
+Replace TASK with the directory name under `_agents_workspace`. Use `yes`
+when the task has a docs stage and `no` when it has none. Required reports
+are `implementer.md`, `qa.md`, `docs.md` (only for `yes`) and `gates.md`.
+
+Every required report must end with `Source: <full commit ID>` followed
+by `Verdict: PASS`. Only `gates.md` carries a standalone `Mode: final` line.
+Implementer and QA sources must be HEAD or an ancestor. QA also goes stale
+when checked inputs change. Docs and gates must match HEAD exactly.
+
+If a report is stale, rerun that stage and every later applicable stage.
+Commit any changes before recording each stage’s source, then check again.
+Never edit a `Source:` line to pass. The manual Phase 5 checks remain
+mandatory.
+
+If the manual and advisory QA checks disagree, investigate before proceeding.
+For example, a docs commit might edit `man/fit_mediation.Rd` after QA.
+The manual QA diff omits `man/`, but the checker reports “QA inputs changed”
+because Rd examples can run code.
+
+Use `git diff --no-renames QA_SHA HEAD` with the commit from `qa.md` and
+inspect the affected examples and test logs. Record the SHA, both decisions,
+the discrepancy and its resolution in the ignored task workspace. If QA
+is stale, rerun QA and all later applicable stages. Manual checks remain
+binding during the advisory pilot.
+
+For implementation tasks, editing this guide (`scripts/README.md`) in place
+preserves QA if both versions are regular files with Git mode `100644`
+and contain valid UTF-8 without NUL bytes, up to 16 MiB each. The checker
+still examines every other changed path. Changes to executable scripts,
+other files under `scripts/`, or the guide’s path or mode require fresh QA.
+Docs and final gates always need the current commit.
+
+### Docs-only report comparison
+
+Record the manual decision first. Run this from a clean worktree root.
+
+```sh
+HEAD_SHA=$(git rev-parse HEAD)
+Rscript --vanilla scripts/check-agent-reports.R TASK docs-only yes "$HEAD_SHA"
+```
+
+Replace TASK with the directory name under `_agents_workspace`. It needs
+`docs.md` and `gates.md` there, each ending with `Source: <full HEAD SHA>`
+immediately followed by `Verdict: PASS`. Only gates carries a standalone
+`Mode: final` line above those lines. Use regular files and directories
+without symlinks.
+
+The check is advisory and offline. It does not prove tests ran or authorize a
+push.
+
+If it names a stale stage, rerun that stage and every later one at the current
+HEAD, then run the check again.
+
+Record SHA, kind, both decisions, discrepancies and resolution in the ignored
+task workspace. Archive sanitized pilot rows in the harness plan before cleanup.
+
+### Review receipts
 
 For each reviewed subject, keep two JSON objects in the ignored task workspace.
 Key receipts by scope and independently transcribed provider results by job ID.
