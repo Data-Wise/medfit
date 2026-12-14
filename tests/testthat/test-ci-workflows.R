@@ -244,11 +244,11 @@ test_that("lint and pkgdown run on PRs to main and master only", {
   }
 })
 
-test_that("risk tier still covers PRs to dev", {
+test_that("hosted risk tier covers main and leaves dev to the local guard", {
   skip_if_not_installed("yaml")
   f <- wf_path("workflows", "risk-tier.yaml")
   skip_if_not(file.exists(f), "no .github directory (installed package)")
-  expect_true(all(c("dev", "main") %in% unlist(wf_on(f)$pull_request$branches)))
+  expect_identical(unlist(wf_on(f)$pull_request$branches), "main")
 })
 
 test_that("check-dev.py runs the harness parity and fixture steps lint.yaml used to run", {

@@ -38,7 +38,7 @@ the feature) and plant a defect the test must catch.
 |---|---|---|
 | `lint` | pull requests and pushes to `main` or `master` | pinned to `ubuntu-24.04`; timeout 35 minutes (a cold package cache compiles OpenMx from source) |
 | `pkgdown` | pull requests and pushes to `main` or `master`, published releases and manual dispatch | pinned to `ubuntu-24.04`; articles evaluate their code, so an article that breaks fails here; not run for changes only under `planning/`, `tests/` or `.claude/` |
-| `risk-tier` | pull requests to `dev` and `main` | a change to the objective, parameters, constraints, bounds or solver path needs the admission checklist in the pull request body |
+| `risk-tier` | pull requests to `main` (local guard for `dev`) | a change to the objective, parameters, constraints, bounds or solver path needs the admission checklist in the pull request body |
 | `R-CMD-check`, `test-coverage` | pull requests to `main` and pushes to `main` | platform matrix and hosted coverage. The matrix also supports manual dispatch. |
 | `gates` | pull requests to `main` and manual dispatch | two simulation shards, `gates (rest)` and `gates (reliability)` |
 | `qc-monthly` | `dev` pull requests labeled `run-qc`, schedule and manual dispatch | runs the simulation gates on the selected ref. A gate that crashes before writing results keeps its FAIL verdict and leaves its metrics blank. |

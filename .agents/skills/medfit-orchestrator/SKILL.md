@@ -149,9 +149,9 @@ file the reports cite; otherwise commit or investigate first.
    In auto only, append `--auto-created-pr "$CREATED_PR_URL"` using the URL captured from this run's
    successful PR creation. Never reconstruct it from the PR number. A missing or ineligible creation
    record requires manual approval. The URL comparison alone cannot establish who opened a PR.
-   Verify local `scripts/check-dev.py` results first. Repeat `--check` for each expected job, including requested QC. A successful guard verifies state only. Recheck after any wait.
+   Verify local `scripts/check-dev.py` results first. Use `--local-risk` for routine dev PRs. If hosted jobs are explicitly requested, verify each one separately as well. A successful guard verifies state only. Recheck after any wait.
    A changed head or base requires fresh review and checks. Never substitute a newly fetched SHA.
-   `python3 scripts/integration_guard.py pre "$PR" "$REVIEWED_SHA" "$BASE_SHA" "$TREE" --branch "$BRANCH" --check risk-tier`
+   `python3 scripts/integration_guard.py pre "$PR" "$REVIEWED_SHA" "$BASE_SHA" "$TREE" --branch "$BRANCH" --local-risk`
    Only after all conditions pass, use
    `gh pr merge "$PR" --repo Data-Wise/medfit --squash --match-head-commit "$REVIEWED_SHA"`.
    Do not queue or retry a rejected merge. Read the merge SHA from the merged PR. Fetch origin/dev

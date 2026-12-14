@@ -1,5 +1,5 @@
 # 2026-12-13 MST · Local development checks (branch only)
-Routine dev PRs keep risk-tier on GitHub. Lint and pkgdown move local.
+Routine dev PRs use local risk-tier, lint and pkgdown checks. GitHub CI remains on main.
 Release checks unchanged. Rforge lint clean, package check one version NOTE,
 docs audit two advisory findings at refcard.qmd:128. Focused checks passed
 487 assertions. Local pkgdown built 144 HTML pages. Full source suite pending

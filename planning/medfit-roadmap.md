@@ -1883,8 +1883,8 @@ See the [release plan](PLAN-partial-rows-in-scope-parity-2026-12-07.md#release-p
 and [task list](TODOS.md).
 
 **Before the candidate freeze.** Maintenance merged in #640 after all five
-hosted QC jobs passed. Move routine prechecks to local Rforge, keeping
-the live PR checklist on GitHub. Sync docs and version references, then
+hosted QC jobs passed. Move routine prechecks to local Rforge, checking
+the live PR checklist locally before merge. Sync docs and version references, then
 freeze the release candidate. Require full local and hosted checks, independent review and
 numerical checks of RMediation, probmed and missingmed on the frozen
 candidate. The 0.22.2 CRAN upload remains separately on hold.

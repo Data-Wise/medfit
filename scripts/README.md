@@ -41,7 +41,14 @@ Review notes and documentation warnings. Record the printed evidence path
 and the separate full source test counts. Skip the standalone quick check
 when running this sequence. The quick modes below are for iteration.
 
-GitHub verifies the live PR checklist. Only request `run-qc` for a specific
+Immediately before a `dev` merge, check the live PR body and reviewed tree locally.
+
+```bash
+python3 scripts/integration_guard.py pre "$PR" "$REVIEWED_SHA" "$BASE_SHA" "$TREE" --branch "$BRANCH" --local-risk
+```
+
+Use the reviewed head, target commit and tree IDs. Repeat after any changes.
+This check does not authorize a merge. Only request `run-qc` for a specific
 hosted trial. Keep scheduled monitoring and the full release checks on `main`.
 
 | Command | Purpose |
@@ -149,7 +156,7 @@ ASSESS_RUN_DIR=$HOME/assess-run sh scripts/assess.sh --offline
 
 Hosted coverage runs on pulls targeting `main` and pushes to `main`, including
 metadata-only changes. Regular `dev` PRs use local test, lint and site evidence.
-GitHub checks the live PR description with `risk-tier`. Superseded coverage runs on a PR
+The local guard checks the live PR description with `risk-tier`. Superseded coverage runs on a PR
 remain cancellable.
 
 Run the scope regressions locally:

@@ -1,3 +1,5 @@
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -139,6 +141,131 @@ class Guard(unittest.TestCase):
                     self.assertRaisesRegex(ValueError, "MERGE-DRIFT"),
                 ):
                     guard.post(self.a)
+
+    def local_args(self):
+        return SimpleNamespace(**dict(vars(self.a), check=None, local_risk=True))
+
+    @staticmethod
+    def rollup(state="SUCCESS", *nodes, more=False):
+        return {
+            "state": state,
+            "contexts": {"pageInfo": {"hasNextPage": more}, "nodes": list(nodes)},
+        }
+
+    def test_local_risk_ci(self):
+        a = self.local_args()
+        tip = self.p["commits"]["nodes"][0]["commit"]
+        ok = {"__typename": "CheckRun", "status": "COMPLETED", "conclusion": "SUCCESS"}
+        ctx = {"__typename": "StatusContext", "state": "SUCCESS"}
+        for r in (
+            None,
+            self.rollup(),
+            self.rollup("SUCCESS", ok, ctx),
+            self.rollup("SUCCESS", dict(ok, conclusion="SKIPPED")),
+        ):
+            with self.subTest(rollup=r):
+                tip["statusCheckRollup"] = r
+                self.assertIn("Manual", guard.validate(a, self.p, None))
+        for r in (
+            self.rollup("FAILURE"),
+            self.rollup("PENDING"),
+            self.rollup("SUCCESS", dict(ok, conclusion="FAILURE")),
+            self.rollup("SUCCESS", dict(ok, status="IN_PROGRESS")),
+            self.rollup("SUCCESS", dict(ctx, state="ERROR")),
+            self.rollup("SUCCESS", more=True),
+            {"state": "SUCCESS"},
+        ):
+            with self.subTest(rollup=r), self.assertRaises((ValueError, KeyError)):
+                tip["statusCheckRollup"] = r
+                guard.validate(a, self.p, None)
+        tip["statusCheckRollup"] = None
+        tip["oid"] = "moved"
+        with self.assertRaises(ValueError):
+            guard.validate(a, self.p, None)
+
+    def test_hosted_rejects_null_rollup(self):
+        self.p["commits"]["nodes"][0]["commit"]["statusCheckRollup"] = None
+        with self.assertRaises((ValueError, TypeError)):
+            guard.validate(self.a, self.p, self.checks)
+
+    def test_local_risk_live(self):
+        a = self.local_args()
+        self.p["commits"]["nodes"][0]["commit"]["statusCheckRollup"] = None
+        with (
+            patch.object(guard, "local"),
+            patch.object(guard, "run", side_effect=AssertionError("gh pr checks")),
+            patch.object(guard, "risk") as risk,
+            patch.object(guard, "live") as read,
+        ):
+            read.side_effect = [self.p, self.p]
+            self.assertIn("Local risk", guard.pre(a))
+            risk.assert_called_once_with(a, self.p)
+            read.side_effect = [self.p, dict(self.p, body="moved")]
+            with self.assertRaises(ValueError):
+                guard.pre(a)
+            risk.side_effect = ValueError("risk")
+            read.side_effect = [self.p, self.p]
+            with self.assertRaises(ValueError):
+                guard.pre(a)
+
+    def test_local_risk_command(self):
+        a = self.local_args()
+        seen = {}
+
+        def fake(argv, **kw):
+            seen.update(argv=argv, env=kw["env"], cwd=kw["cwd"])
+            seen["paths"] = Path(argv[3]).read_bytes()
+            seen["body"] = Path(argv[4]).read_text()
+            seen["base"] = Path(argv[5]).read_text()
+
+        calls = []
+
+        def fake_run(*x):
+            calls.append(x)
+            if "HEAD^{tree}" in x:
+                return a.tree
+            return "/repo" if "rev-parse" in x else "base-list"
+
+        self.p["body"] = "body text"
+        with (
+            patch.object(guard, "run", side_effect=fake_run),
+            patch.object(guard.subprocess, "check_output", return_value=b"R/a.R\0") as diff,
+            patch.object(guard.subprocess, "run", side_effect=fake),
+        ):
+            guard.risk(a, self.p)
+            self.assertEqual(
+                diff.call_args.args[0],
+                ["git", "diff", "--no-renames", "--name-only", "-z", a.base, a.tree, "--"],
+            )
+            self.assertIn(("git", "show", f"{a.base}:tests/sim/risk-files.txt"), calls)
+            self.assertEqual(seen["argv"][:3], ["Rscript", "--vanilla", "tests/sim/risk-tier.R"])
+            self.assertEqual(
+                (seen["paths"], seen["body"], seen["base"], seen["cwd"]),
+                (b"R/a.R\0", "body text\n", "base-list\n", "/repo"),
+            )
+            self.assertEqual(seen["env"]["HEAD_REF"], "feature/x")
+            self.assertEqual(seen["env"]["BASE_REF"], "dev")
+            for bad in (dict(baseRefName="main"), dict(headRepository={"nameWithOwner": "x/y"})):
+                with self.assertRaises(ValueError):
+                    guard.risk(a, dict(self.p, **bad))
+            with patch.object(
+                guard.subprocess, "run", side_effect=subprocess.CalledProcessError(1, "Rscript")
+            ), self.assertRaises(subprocess.CalledProcessError):
+                guard.risk(a, self.p)
+
+    def test_cli_modes(self):
+        base = [sys.executable, guard.__file__, "pre", "5", "a" * 40, "b" * 40, "c" * 40]
+        for extra in (
+            ["--branch", "feature/x", "--local-risk", "--check", "lint"],
+            ["--branch", "feature/x"],
+            ["--local-risk"],
+        ):
+            with self.subTest(extra=extra):
+                r = subprocess.run(base + extra, capture_output=True, text=True)
+                self.assertEqual(r.returncode, 2, r.stderr)
+        post = [sys.executable, guard.__file__, "post", "5", "a" * 40, "b" * 40, "c" * 40]
+        r = subprocess.run(post + ["--local-risk"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 2, r.stderr)
 
     def test_authority_contract(self):
         for runtime in (".agents", ".claude"):

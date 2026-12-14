@@ -15,8 +15,8 @@ and [current board](medfit-roadmap.md#current-board). CRAN remains on hold.
   with a baseline present and a control that writes results before failing.
 - [x] #640 merged into `dev` at `2014d8bf`. Verified all five hosted QC
   jobs and their artifacts on `6622b64e`.
-- [ ] Integrate local Rforge checks for `dev` and verify that only the
-  risk checklist runs automatically on a routine feature PR.
+- [ ] Integrate local Rforge checks for `dev` and verify that the local guard
+  checks the live PR body without routine hosted jobs.
 - [ ] Sync docs, site, DESCRIPTION and NEWS, then freeze the candidate SHA.
 - [ ] Record independent review, full checks, the local full-run receipt
   and numerical results for RMediation, probmed and missingmed on that SHA.
