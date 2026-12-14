@@ -19,7 +19,7 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Inter-0.5.0/font.css" rel="stylesheet">
 <link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet">
@@ -35,11 +35,11 @@
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
-    <nav class="navbar navbar-expand-lg fixed-top bg-light" data-bs-theme="light" aria-label="Site navigation"><div class="container">
+    <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.22.2</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.23.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -174,6 +174,14 @@
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
 </form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/data-wise/medfit" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
+  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
+<li><button class="dropdown-item" data-bs-theme-value="light"><span class="fa fa-sun"></span> Light</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="dark"><span class="fa fa-moon"></span> Dark</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
+  </ul>
+</li>
       </ul>
 </div>
 
@@ -187,7 +195,7 @@
 
 
 
-      <small class="dont-index">Source: <a href="https://github.com/data-wise/medfit/blob/v0.22.2/vignettes/articles/lavaan-comparison.qmd" class="external-link"><code>vignettes/articles/lavaan-comparison.qmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/data-wise/medfit/blob/main/vignettes/articles/lavaan-comparison.qmd" class="external-link"><code>vignettes/articles/lavaan-comparison.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
     </div>
 
@@ -249,7 +257,7 @@ Attaching package: 'generics'</code></pre>
 </div>
 <pre class="r cell-code"><code><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://lavaan.ugent.be" class="external-link">lavaan</a></span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stderr">
-<pre><code>This is lavaan 0.7-3
+<pre><code>This is lavaan 0.7-4
 lavaan is FREE software! Please report any bugs.</code></pre>
 </div>
 <pre class="r cell-code"><code><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="st">"</span></span>
@@ -327,8 +335,8 @@ lavaan                 0.04715465</code></pre>
 <tr class="odd">
 <td>Estimators other than ML</td>
 <td>yes</td>
-<td>ML, and MLR (<code>estimator = "MLR"</code>: ML estimates, the HC0 sandwich and the Yuan-Bentler scaled chi-square <code>chisq_scaled</code> with <code>scaling_factor</code> in <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>, as lavaan’s MLR; complete single-level data, linear equality constraints only); MLM, MLMV, WLSMV and the rest are refused</td>
-<td>Partial</td>
+<td>ML, and five more of lavaan’s ML family, each as lavaan’s: MLR (<code>estimator = "MLR"</code>: ML estimates, the HC0 sandwich and the Yuan-Bentler scaled chi-square <code>chisq_scaled</code> with <code>scaling_factor</code> in <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>), MLM (robust standard errors and the Satorra-Bentler scaled chi-square), MLMV (the MLM standard errors and the scaled-and-shifted statistic, with <code>shift_parameter</code> in <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>), MLMVS (the MLM standard errors and the mean-and-variance adjusted statistic with Satterthwaite degrees of freedom, <code>df_scaled</code> in <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>) and MLF (first-order information standard errors); complete single-level data and linear equality constraints only; the scope is the ML family (ML, MLR, MLF, MLM, MLMV, MLMVS), checked live against the installed lavaan, on one unconstrained complete-data model, on estimates, standard errors (<code>ML</code>’s against lavaan’s observed information, medfit’s default) and every scaled quantity the estimator reports, and the least-squares and categorical estimators (GLS, ULS, WLS, DWLS, WLSMV) are out of scope and refused</td>
+<td>Supported</td>
 </tr>
 <tr class="even">
 <td>Missing data</td>
@@ -389,7 +397,7 @@ lavaan                 0.04715465</code></pre>
 <tr class="odd">
 <td>logLik, AIC, BIC</td>
 <td>yes</td>
-<td>equal when both fit the same settings (the 0.15.0 defaults count the intercepts, as <code>meanstructure = TRUE</code> does in lavaan)</td>
+<td>equal when both fit the same settings (the 0.15.0 defaults count the intercepts, as <code>meanstructure = TRUE</code> does in lavaan); not for a product with an endogenous factor, where lavaan models the product column, so its log likelihood is not the engine’s, and the <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> settings note says so (<a href="model-sem.html#settings-vs-lavaan">page</a>)</td>
 <td>Supported</td>
 </tr>
 <tr class="even">
@@ -417,8 +425,10 @@ lavaan                 0.04715465</code></pre>
 <tr class="odd">
 <td>Nested model comparison</td>
 <td><code><a href="https://rdrr.io/pkg/lavaan/man/lavTestLRT.html" class="external-link">lavTestLRT()</a></code></td>
-<td><code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code></td>
-<td>Supported</td>
+<td>
+<code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> equals <code><a href="https://rdrr.io/pkg/lavaan/man/lavTestLRT.html" class="external-link">lavTestLRT()</a></code> for ML fits; for MLR, MLM, MLMV and MLMVS fits it is still the plain ML difference test, where lavaan scales the difference (a scaled difference test is not implemented), and the call raises the classed warning <code>medfit_warning_robust_difference</code>
+</td>
+<td>Partial</td>
 </tr>
 <tr class="even">
 <td>Mediation effects and the MBCO test</td>
@@ -455,9 +465,9 @@ lavaan                 0.04715465</code></pre>
 <span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code>                                  [,1]
-max_diff_estimate         4.996004e-16
-max_diff_se               2.155350e-11
-max_diff_estimate_fixed_x 1.665335e-16</code></pre>
+max_diff_estimate         2.220446e-16
+max_diff_se               2.254825e-11
+max_diff_estimate_fixed_x 2.220446e-16</code></pre>
 </div>
 </div>
 <p>They differ in what follows. lavaan reports a chi-square for this model; medfit reports <code>NA</code>, because the product contains a regression target (<code>mediator1</code>) and the model treats it as exogenous, which makes the global test invalid (see <a href="model-sem.html#product-terms">the sem engine model page</a>). lavaan stores the product under the spelling you wrote (<code>treatment:mediator1</code>); medfit stores <code>mediator1:treatment</code>, whichever order you write. A model medfit rejects (a residual covariance between outcomes, a shared or fixed coefficient, a constraint on a coefficient, a bound) is still fitted by lavaan.</p>

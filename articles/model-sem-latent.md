@@ -59,6 +59,20 @@ summary(fit)
     Converged: Yes
     logLik is conditional on: X
 
+    Settings:
+      setting        used                lavaan default      note
+      estimator      ML                  ML                  -
+      test statistic standard            standard            -
+      std. errors    model-based         model-based         -
+      information    observed            expected            differs
+      fixed_x        X                   X                   -
+      mean structure yes                 no                  adds intercepts only
+      missing data   listwise            listwise            -
+      logLik basis   conditional on X    conditional on X    -
+
+    Most likely to change results: information (observed vs expected). Estimates,
+    standard errors or test statistics can differ from a default lavaan fit.
+
     Parameters:
            name     est     se       z      p fixed_x
       eta =~ m2  0.8299 0.0607 13.6674 <1e-04   FALSE
@@ -83,7 +97,7 @@ summary(fit)
        ab a * b 0.1685 0.031
 
     Diagnostics:
-      Optimizer status: 3; stationarity 1.25e-15; retries 0
+      Optimizer status: 3; stationarity 1.35e-15; retries 0
       Active bounds: none
       Active constraints: none
       Improper solution: no

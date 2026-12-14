@@ -187,8 +187,7 @@ covariates. They omit the sampling variance of the estimated mean,
 understate the uncertainty of a population-average effect. CDE,
 `int_med`, PIE and the NIE do not depend on the mean. For
 population-average standard errors set
-`options(medfit.covariate_mean_variance = TRUE)`:
-[`tidy()`](https://generics.r-lib.org/reference/tidy.html) and
+`options(medfit.covariate_mean_variance = TRUE)`: `tidy()` and
 [`confint()`](https://rdrr.io/r/stats/confint.html) then add the
 variance of the estimated covariate mean, `(theta3 * gamma)^2` times the
 variance of the covariate mean (case-weighted when the fit has weights),

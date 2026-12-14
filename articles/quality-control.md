@@ -66,6 +66,9 @@ semopy](https://data-wise.github.io/medfit/articles/syntax-crosswalk.md).
 | twolevel-mbco-size | pchisq(statistic, 1) and the alpha + 3 MC SE size rule; branch minimum against lavaan in tests/testthat/test-sem-mbco-twolevel.R | max_branch, driver | two-level observed (1-1-1) |
 | twolevel-equal-size | hand O8 likelihood maximized under the constraint (lavaans nonlinear two-level fit is not an oracle: it returned an inadmissible optimum), pchisq(statistic, 1) and the alpha + 3 MC SE size rule | cross_pair, stat_doubled, df_two, driver | two-level observed (1-1-1) |
 | mlr | lavaan estimator = MLR (estimates; sandwich SEs; scaling factor; scaled chi-square) | sfac_df1, keep_fixed, sandwich_h0, normal_trace, no_scaling, no_bound_guard, fixed_pos, driver | MLR estimator (scaled chi-square) |
+| mlfamily | lavaan estimator = MLF, MLM, MLMV, MLMVS (estimates; standard errors; scaling factor, scaled chi-square and p-value; shift parameter; scaled df) | gamma_normal, gamma_nofx, sfac_df1, mlr_factor, ab_swap, shift_sign, shift_omitted, p_df, trace_sq, mlf_model_info, no_fixed_refusal, no_scaling_mlm, no_scaling_mlmv, mlmvs_shift_form, mlmvs_sb_factor, mlmvs_round_df, mlmvs_p_df, mlmvs_trace_sq, no_scaling_mlmvs, driver | MLF estimator (first-order information SEs); MLM estimator (Satorra-Bentler scaled chi-square); MLMV estimator (scaled-and-shifted chi-square); MLMVS estimator (mean-and-variance adjusted chi-square) |
+| mlr-partial | lavaan recast model (z ~ x for each free exogenous variable, fixed.x = TRUE; estimates, SEs of matched parameters, scaling factor, scaled chi-square, shift, scaled df), lavaan estimator = MLR, MLM, MLMV, MLMVS on the plain model where covariances are fixed at 0, and an independent hand derivation | nuisance_off, nuisance_zero, nuisance_pos, mlr_plain, no_projection, no_cert, no_structure, no_mean_refusal, no_mlr_guard, wrong_df, driver | Partial fixed_x scaled statistic (nuisance covariances) |
+| lavaan-drift | lavaan (current CRAN release) against the recorded expectations | perturb_number, flip_default, bump_version, wrong_fitter, lavaan_error, driver | lavaan drift watch (monthly) |
 
 A token in *Planted defects* is a `MUTANT=` value of the gate’s script;
 the driver (`tests/sim/run-gates.R --mutants`) also plants tolerance,
@@ -241,19 +244,54 @@ requires `uv` in the monthly workflow; outside that workflow an
 unavailable dependency produces `n/a` rows. semopy and medfit both use
 SLSQP, so lavaan provides a separate solver check.
 
+The monthly-only `lavaan-drift` gate watches lavaan itself. A lavaan
+release can change a default or a number without notice, and the
+Estimators row of the lavaan comparison (Supported) and the settings
+registry (observed against expected information) assume the lavaan of
+the day. The gate fits what the current CRAN lavaan resolves and
+computes, and compares it with the expectations recorded in
+`tests/sim/lavaan-drift-expected.csv`: the lavaan version, its resolved
+default settings for each probe case and each estimator, whether its
+standard errors move with the information, and its chi-square, scaled
+statistics and standard errors on a fixed-seed fixture (statistics
+within 1e-4 and standard errors within 5e-5, relative; the recording was
+made on macOS and is compared on the Linux runner). It also re-runs
+medfit against lavaan live: the Estimators status, the six ML-family
+estimators, the registry against lavaan, and the registry’s information
+verdict against lavaan’s own. An error raised by a lavaan call counts as
+drift: the affected items read `ERROR: <message>` and fail, so a lavaan
+release that breaks a probe cannot abort the run silently. The gate runs
+in its own job, apart from the long simulation gates, so a slow or
+timed-out shard cannot keep it from running. When an item moves, a
+separate job opens one issue that names each item and the lavaan
+version, and it opens no second issue for the same version and the same
+set of items (the key comes from the item names, not their values). If
+the drift job never ran the gate, the run opens a generic “QC gate
+failing” issue for `lavaan-drift` instead of staying silent. If lavaan’s
+new behavior is intended, rerun
+`Rscript tests/sim/lavaan-drift-gate.R --record` and review the diff of
+the expectations file. A new lavaan version is itself an item, and it
+also triggers the environment-change issue described below, so a release
+can open two issues. Runs do not overlap (one concurrency group), but
+GitHub keeps only one pending run per group, so a scheduled run queued
+behind two manual runs can be replaced.
+
 The `qc-monthly` workflow runs the gates on `dev` on the first of each
-month, appends one row to a history on the `qc-results` branch (the
-environment fingerprint, one PASS or FAIL per gate, the largest
+month (the reliability grid, the lavaan-drift gate and the other gates
+in three time-balanced shards, each its own job, so that every gate fits
+its time limit), appends one row to a history on the `qc-results` branch
+(the environment fingerprint, one PASS or FAIL per gate, the largest
 restoration ratio, the reliability match rate, the oracle-sweep
-outcomes), and opens one deduplicated GitHub issue when a gate fails or
-the R version, BLAS library, nloptr, lavaan or OpenMx version changes.
-The runner image is recorded and never alerts. Drift bands are not set
-yet: they need about eight rows (eight months at this cadence; a manual
-run adds one sooner), and a change merged to `dev` can go unseen for up
-to a month unless a run is started by hand or a pull request carries the
-`run-qc` label. A labeled pull-request run verifies that pull request;
-it does not append a scheduled/manual history row. The exact source and
-run must be checked before reusing either kind of evidence.
+outcomes), and opens one deduplicated GitHub issue when a gate fails (a
+lavaan drift gets its own issue, above) or the R version, BLAS library,
+nloptr, lavaan or OpenMx version changes. The runner image is recorded
+and never alerts. Drift bands are not set yet: they need about eight
+rows (eight months at this cadence; a manual run adds one sooner), and a
+change merged to `dev` can go unseen for up to a month unless a run is
+started by hand or a pull request carries the `run-qc` label. A labeled
+pull-request run verifies that pull request; it does not append a
+scheduled/manual history row. The exact source and run must be checked
+before reusing either kind of evidence.
 
 ## Known limits
 

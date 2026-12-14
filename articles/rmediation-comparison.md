@@ -68,6 +68,11 @@ delta <- suppressWarnings(confint(fit, parm = "effects"))["nie", ]
 rbind(dop = dop$CI, monte_carlo = mc$CI, delta = unname(delta))
 ```
 
+                     [,1]      [,2]
+    dop         0.1715377 0.4876354
+    monte_carlo 0.1710600 0.4869043
+    delta       0.1677920 0.4828494
+
 The indirect effect is 0.325. The exact-distribution interval is 0.172
 to 0.488, the Monte Carlo interval agrees to about 0.001, and medfit’s
 delta-method interval is 0.168 to 0.483: symmetric around the estimate,
@@ -92,6 +97,9 @@ null_b <- fit_sem(paste0(model, "\nb == 0"), mediation_demo)
 p_branch <- c(a = RMediation::mbco(null_a, full)$p_value, b = RMediation::mbco(null_b, full)$p_value)
 c(rmediation_max = max(p_branch), medfit = mbco_sem(full, "a", "b")$p.value)
 ```
+
+    rmediation_max         medfit
+       2.78763e-05    2.78763e-05 
 
 Both give 2.79e-05: the `a = 0` branch (chi-square 17.6 on 1 df) is the
 weaker one. RMediation’s `mbco()` tests the one restriction that

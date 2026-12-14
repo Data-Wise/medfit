@@ -19,7 +19,7 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Inter-0.5.0/font.css" rel="stylesheet">
 <link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet">
@@ -35,11 +35,11 @@
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
-    <nav class="navbar navbar-expand-lg fixed-top bg-light" data-bs-theme="light" aria-label="Site navigation"><div class="container">
+    <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.22.2</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.23.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -174,6 +174,14 @@
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
 </form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/data-wise/medfit" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
+  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
+<li><button class="dropdown-item" data-bs-theme-value="light"><span class="fa fa-sun"></span> Light</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="dark"><span class="fa fa-moon"></span> Dark</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
+  </ul>
+</li>
       </ul>
 </div>
 
@@ -187,7 +195,7 @@
 
 
 
-      <small class="dont-index">Source: <a href="https://github.com/data-wise/medfit/blob/v0.22.2/vignettes/articles/rmediation-comparison.qmd" class="external-link"><code>vignettes/articles/rmediation-comparison.qmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/data-wise/medfit/blob/main/vignettes/articles/rmediation-comparison.qmd" class="external-link"><code>vignettes/articles/rmediation-comparison.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
     </div>
 
@@ -258,6 +266,12 @@ Attaching package: 'generics'</code></pre>
 <span><span class="va">mc</span> <span class="op">&lt;-</span> <span class="fu">RMediation</span><span class="fu">::</span><span class="fu"><a href="https://data-wise.github.io/rmediation/reference/ci.html" class="external-link">ci</a></span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"MC"</span>, n.mc <span class="op">=</span> <span class="fl">1e5</span><span class="op">)</span></span>
 <span><span class="va">delta</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/warning.html" class="external-link">suppressWarnings</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">fit</span>, parm <span class="op">=</span> <span class="st">"effects"</span><span class="op">)</span><span class="op">)</span><span class="op">[</span><span class="st">"nie"</span>, <span class="op">]</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>dop <span class="op">=</span> <span class="va">dop</span><span class="op">$</span><span class="va">CI</span>, monte_carlo <span class="op">=</span> <span class="va">mc</span><span class="op">$</span><span class="va">CI</span>, delta <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="va">delta</span><span class="op">)</span><span class="op">)</span></span></code></pre>
+<div class="cell-output cell-output-stdout">
+<pre><code>                 [,1]      [,2]
+dop         0.1715377 0.4876354
+monte_carlo 0.1710600 0.4869043
+delta       0.1677920 0.4828494</code></pre>
+</div>
 </div>
 <p>The indirect effect is 0.325. The exact-distribution interval is 0.172 to 0.488, the Monte Carlo interval agrees to about 0.001, and medfit’s delta-method interval is 0.168 to 0.483: symmetric around the estimate, where the product’s distribution is skewed. Which to report is in <a href="guide-intervals.html">Which interval should I use?</a>.</p>
 </section><section class="level2"><h2 id="mbco-from-medfit-and-from-rmediation">MBCO from medfit and from RMediation<a class="anchor" aria-label="anchor" href="#mbco-from-medfit-and-from-rmediation"></a>
@@ -271,6 +285,10 @@ Attaching package: 'generics'</code></pre>
 <span><span class="va">null_b</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_sem.html">fit_sem</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="va">model</span>, <span class="st">"\nb == 0"</span><span class="op">)</span>, <span class="va">mediation_demo</span><span class="op">)</span></span>
 <span><span class="va">p_branch</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>a <span class="op">=</span> <span class="fu">RMediation</span><span class="fu">::</span><span class="fu"><a href="https://data-wise.github.io/rmediation/reference/mbco.html" class="external-link">mbco</a></span><span class="op">(</span><span class="va">null_a</span>, <span class="va">full</span><span class="op">)</span><span class="op">$</span><span class="va">p_value</span>, b <span class="op">=</span> <span class="fu">RMediation</span><span class="fu">::</span><span class="fu"><a href="https://data-wise.github.io/rmediation/reference/mbco.html" class="external-link">mbco</a></span><span class="op">(</span><span class="va">null_b</span>, <span class="va">full</span><span class="op">)</span><span class="op">$</span><span class="va">p_value</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>rmediation_max <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">p_branch</span><span class="op">)</span>, medfit <span class="op">=</span> <span class="fu"><a href="../reference/mbco_sem.html">mbco_sem</a></span><span class="op">(</span><span class="va">full</span>, <span class="st">"a"</span>, <span class="st">"b"</span><span class="op">)</span><span class="op">$</span><span class="va">p.value</span><span class="op">)</span></span></code></pre>
+<div class="cell-output cell-output-stdout">
+<pre><code>rmediation_max         medfit
+   2.78763e-05    2.78763e-05 </code></pre>
+</div>
 </div>
 <p>Both give 2.79e-05: the <code>a = 0</code> branch (chi-square 17.6 on 1 df) is the weaker one. RMediation’s <code>mbco()</code> tests the one restriction that separates the two fits you give it, so the product null takes two calls.</p>
 </section><section class="level2"><h2 id="feature-table">Feature table<a class="anchor" aria-label="anchor" href="#feature-table"></a>

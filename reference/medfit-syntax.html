@@ -5,7 +5,7 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Inter-0.5.0/font.css" rel="stylesheet"><link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet"><link href="../deps/Montserrat-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="medfit Model Syntax — medfit-syntax"><meta name="description" content='The model syntax read by fit_sem() and by fit_mediation(engine = "sem") (the sem engine; "native" is the legacy spelling). It is a
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Inter-0.5.0/font.css" rel="stylesheet"><link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet"><link href="../deps/Montserrat-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="medfit Model Syntax — medfit-syntax"><meta name="description" content='The model syntax read by fit_sem() and by fit_mediation(engine = "sem") (the sem engine; "native" is the legacy spelling). It is a
 lavaan-style core plus two extensions, each marked "medfit extension" below.
 One statement per line (or separated by ;).'><meta property="og:description" content='The model syntax read by fit_sem() and by fit_mediation(engine = "sem") (the sem engine; "native" is the legacy spelling). It is a
 lavaan-style core plus two extensions, each marked "medfit extension" below.
@@ -13,11 +13,11 @@ One statement per line (or separated by ;).'><meta property="og:image" content="
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
-    <nav class="navbar navbar-expand-lg fixed-top bg-light" data-bs-theme="light" aria-label="Site navigation"><div class="container">
+    <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.22.2</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.23.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -134,6 +134,12 @@ One statement per line (or separated by ;).'><meta property="og:image" content="
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/data-wise/medfit" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
+  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch"><li><button class="dropdown-item" data-bs-theme-value="light"><span class="fa fa-sun"></span> Light</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="dark"><span class="fa fa-moon"></span> Dark</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
+  </ul></li>
       </ul></div>
 
 
@@ -142,7 +148,7 @@ One statement per line (or separated by ;).'><meta property="og:image" content="
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>medfit Model Syntax</h1>
-      <small class="dont-index">Source: <a href="https://github.com/data-wise/medfit/blob/v0.22.2/R/sem-syntax-help.R" class="external-link"><code>R/sem-syntax-help.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/data-wise/medfit/blob/main/R/sem-syntax-help.R" class="external-link"><code>R/sem-syntax-help.R</code></a></small>
       <div class="d-none name"><code>medfit-syntax.Rd</code></div>
     </div>
 
@@ -227,7 +233,7 @@ one 0/1 dummy per non-reference level, named <code>&lt;column&gt;_&lt;level&gt;<
 column sorts in the C locale, so the result does not depend on the session locale. A
 logical column gives one dummy, <code>&lt;column&gt;_TRUE</code>. Dummies are built from the full column
 before rows with missing values are dropped, and a missing value in the factor drops the
-row once. <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> and the parameter table show the dummies by name, and the fit's data
+row once. <code>tidy()</code> and the parameter table show the dummies by name, and the fit's data
 holds the dummies, not the factor.</p><table class="table table"><tr><td>Limit</td><td>Message (starts with, or contains)</td></tr><tr><td>An ordered factor</td><td>"is an ordered factor"</td></tr><tr><td>A factor with one level</td><td>"has only one level"</td></tr><tr><td>A level that makes an invalid name</td><td>"makes the invalid name"</td></tr><tr><td>A dummy that is already a column</td><td>"is already a column of <code>data</code>"</td></tr><tr><td>A label, fixed value, start or bound on a factor (<code>b*g</code>)</td><td>"expands to"</td></tr><tr><td>A constraint that names the factor (<code>g == 0</code>)</td><td>"is a categorical column"</td></tr><tr><td>A product of two factors</td><td>"both sides are categorical columns"</td></tr><tr><td>A dummy with no variation in the rows used</td><td>"is constant in the rows the fit uses"</td></tr><tr><td>A factor as the outcome or a mediator</td><td>"must be numeric"</td></tr><tr><td>A factor as treatment or mediator in <code><a href="extract_mediation.html">extract_mediation()</a></code></td><td>"is a factor in the model"</td></tr></table><p>A label goes on one dummy: <code>b*g_b</code> works, <code>b*g</code> stops, and a constraint names the label
 (<code>b == 0</code>), never the factor. A bootstrap that refits from raw data re-expands the factor in each
 resample, so a level missing from a character column's resample changes the reference level.
@@ -271,11 +277,14 @@ three-way products are not supported.</p>
 <p>The global chi-square is not valid when a factor of a product is itself a
 regression target (the model treats the product as exogenous although it is a
 function of that variable) or when the exogenous (co)variance block is
-restricted. <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> then reports chi-square, df and p-value as <code>NA</code> with a
+restricted. <code>glance()</code> then reports chi-square, df and p-value as <code>NA</code> with a
 note, <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> and <code><a href="mbco_sem.html">mbco_sem()</a></code> refuse, and expected information is refused for
 an endogenous product; <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code>, AIC and BIC stay defined, but those of a fit with a
 product are not comparable with those of a fit without one, so <code>AIC(fit_a, fit_b)</code>, <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code>, <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> and
-<code><a href="mbco_sem.html">mbco_sem()</a></code> refuse such a pair. A product of
+<code><a href="mbco_sem.html">mbco_sem()</a></code> refuse such a pair. They are also not comparable with lavaan's, for an unweighted fit, when a factor of
+the product is a regression target, whatever <code>fixed_x</code> is (lavaan models the product column with no covariance to the
+fixed exogenous variables; the engine holds it fixed or models it with a covariance), and
+<code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> of the fit say so in their settings note (<a href="SEMFit-methods.html">SEMFit-methods</a>). A product of
 exogenous variables with the block free keeps the ordinary test.</p>
     </div>
     <div class="section level2">
@@ -297,9 +306,54 @@ likelihood ratio over the refits with each labeled path set to 0, referred to ch
 fit. The test is conservative when both paths are zero, and it is not a test of the between-minus-within
 contrast. The result adds <code>level</code> and <code>n_clusters</code>; see <code><a href="mbco_sem.html">mbco_sem()</a></code>.</p>
 <p><code><a href="extract_mediation.html">extract_mediation()</a></code> on the fit returns a <code>TwoLevelMediationData</code>, the same class as the lavaan two-level adapter
-gives, with <code>@source</code> <code>"native"</code>. <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> reports <code>df</code>, the total log likelihood, <code>nobs</code>, <code>n_clusters</code> and the
+gives, with <code>@source</code> <code>"native"</code>. <code>glance()</code> reports <code>df</code>, the total log likelihood, <code>nobs</code>, <code>n_clusters</code> and the
 cluster-size range; <code>chisq</code> and <code>p_value</code> are <code>NA</code> with a note, because the engine fits no saturated two-level
 model. The model page "Two-level mediation (1-1-1)" has a worked example.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="estimators-the-ml-family-">Estimators (the ML family)<a class="anchor" aria-label="anchor" href="#estimators-the-ml-family-"></a></h2>
+
+
+<p>The <code>estimator</code> argument of <code><a href="fit_sem.html">fit_sem()</a></code> chooses among the maximum-likelihood estimators of lavaan. Every value
+keeps the ML estimates and the plain <code>chisq</code>, <code>df</code>, <code>p_value</code>, <code>logLik</code>, <code>AIC</code> and <code>BIC</code>; the rest differs.</p><table class="table table"><tr><td><code>estimator</code></td><td>Standard errors</td><td>Scaled statistic</td><td><code>Information:</code> line</td></tr><tr><td><code>"ML"</code> (default)</td><td>model-based, or <code>se_type</code></td><td>none</td><td><code>observed</code>, or <code>expected</code> if asked</td></tr><tr><td><code>"MLR"</code></td><td>sandwich, unless <code>se_type</code> is given</td><td>Yuan-Bentler</td><td>as <code>information</code></td></tr><tr><td><code>"MLF"</code></td><td>first-order information</td><td>none</td><td><code>first-order</code></td></tr><tr><td><code>"MLM"</code></td><td>robust (<code>robust.sem</code>)</td><td>Satorra-Bentler</td><td><code>expected</code></td></tr><tr><td><code>"MLMV"</code></td><td>as <code>"MLM"</code></td><td>scaled and shifted</td><td><code>expected</code></td></tr><tr><td><code>"MLMVS"</code></td><td>as <code>"MLM"</code></td><td>mean and variance adjusted (Satterthwaite)</td><td><code>expected</code></td></tr></table><p>A scaled statistic adds <code>chisq_scaled</code>, <code>scaling_factor</code> and <code>p_value_scaled</code> to <code>glance()</code>; <code>"MLMV"</code> adds
+<code>shift_parameter</code> too, and <code>"MLMVS"</code> adds <code>df_scaled</code>, its fractional degrees of freedom (the p-value uses them).</p>
+<p><code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> and <code><a href="mbco_sem.html">mbco_sem()</a></code> on an <code>"MLR"</code>, <code>"MLM"</code>, <code>"MLMV"</code> or <code>"MLMVS"</code> fit use the plain ML chi-square, not a
+scaled difference test; lavaan's <code>lavTestLRT()</code> scales the difference for these estimators, so the two differ
+there. The call raises the classed warning <code>medfit_warning_robust_difference</code>, once per call; <code>"ML"</code> and <code>"MLF"</code>
+fits do not.
+Normal data give <code>"MLR"</code>, <code>"MLM"</code>, <code>"MLMV"</code> and <code>"MLMVS"</code> factors near 1 (and <code>df_scaled</code> near <code>df</code>); the scaled
+statistics matter for skewed or heavy-tailed data. Estimators that are not offered (<code>"GLS"</code>, <code>"ULS"</code>, <code>"WLS"</code>,
+<code>"DWLS"</code>, <code>"WLSMV"</code>, ...) stop with <code>medfit_error_estimator</code>. Each refusal below also carries the parent class of
+its estimator (<code>medfit_error_mlr</code>, <code>medfit_error_mlf</code>, <code>medfit_error_mlm</code>, <code>medfit_error_mlmv</code>,
+<code>medfit_error_mlmvs</code>); <code>&lt;est&gt;</code> is <code>mlr</code>, <code>mlf</code>, <code>mlm</code>, <code>mlmv</code> or <code>mlmvs</code>.</p><table class="table table"><tr><td>Condition</td><td>Refused when</td></tr><tr><td><code>medfit_error_&lt;est&gt;_information</code></td><td><code>information</code> is given (<code>"MLF"</code>, <code>"MLM"</code>, <code>"MLMV"</code>, <code>"MLMVS"</code>)</td></tr><tr><td><code>medfit_error_&lt;est&gt;_se_type</code></td><td><code>se_type = "sandwich"</code> (<code>"MLF"</code>, <code>"MLM"</code>, <code>"MLMV"</code>, <code>"MLMVS"</code>; use <code>"MLR"</code>)</td></tr><tr><td><code>medfit_error_&lt;est&gt;_weights</code></td><td><code>weights</code></td></tr><tr><td><code>medfit_error_&lt;est&gt;_missing</code></td><td><code>missing = "fiml"</code></td></tr><tr><td><code>medfit_error_&lt;est&gt;_twolevel</code></td><td><code>cluster</code> or <code>level:</code> blocks</td></tr><tr><td><code>medfit_error_&lt;est&gt;_constraints</code></td><td>an inequality or nonlinear constraint</td></tr><tr><td><code>medfit_error_&lt;est&gt;_bounds</code></td><td>an estimate on a bound</td></tr><tr><td><code>medfit_error_mlm_fixed_x</code>, <code>medfit_error_mlmv_fixed_x</code></td><td>a partial <code>fixed_x</code> subset in the shapes named below</td></tr><tr><td><code>medfit_error_mlmvs_fixed_x</code></td><td>the same, for <code>"MLMVS"</code></td></tr><tr><td><code>medfit_error_mlm_product</code>, <code>medfit_error_mlmv_product</code></td><td>a <code>:</code> product with an endogenous factor (use <code>"MLR"</code>)</td></tr><tr><td><code>medfit_error_mlmvs_product</code></td><td>the same, for <code>"MLMVS"</code></td></tr></table><p><code>"MLF"</code> fits a <code>:</code> product with a warning that recommends <code>"MLR"</code>. A <code>fixed_x</code> subset that fixes only some of the
+exogenous variables runs for <code>"MLR"</code>, <code>"MLM"</code>, <code>"MLMV"</code> and <code>"MLMVS"</code> in an observed-variable recursive model: the
+covariances between a fixed and a free exogenous variable are estimated nuisance parameters of the scaled statistic
+(see <code><a href="fit_sem.html">fit_sem()</a></code>, argument <code>estimator</code>, for the statement of the result, its calibration and the standard errors of
+the free exogenous variables).</p>
+<p><code>"MLM"</code>, <code>"MLMV"</code> and <code>"MLMVS"</code> refuse the subset with a latent variable or a nonrecursive path before any fit (a
+path fixed at 0 does not count), and, after the fit, with a fixed or tied mean of a free exogenous variable that is
+paired with a fixed one (<code>z ~ 0*1</code>, a constant, or a label used by a constraint). The second is a scope limit, not a
+wrong number. <code>"MLR"</code> reports <code>chisq_scaled</code>, <code>scaling_factor</code> and <code>p_value_scaled</code> as <code>NA</code> with the classed warning
+<code>medfit_warning_mlr_fixed_x</code> (parent <code>medfit_warning_mlr</code>) in those shapes when the fit has a fixed-free covariance.</p>
+<p>When the model writes <code>x ~ 1</code> or <code>x ~~ z</code> on some, but not all, of the exogenous variables, the unset <code>fixed_x</code>
+leaves those free and fixes the rest (a partial subset; a statement on the only exogenous variable, or on every one,
+leaves none fixed and runs); <code>fixed_x = TRUE</code> and a vector naming every exogenous variable fail on the statement, so
+use <code>fixed_x = FALSE</code>, <code>"ML"</code> or <code>"MLR"</code> there when the model is latent or nonrecursive.</p>
+<p>The scaled statistic of <code>"MLM"</code>, <code>"MLMV"</code> and <code>"MLMVS"</code> is <code>NA</code> (one <code>medfit_warning_mlfamily_degenerate</code> warning
+that names the failed check) when the fourth-moment variance behind the restricted moments is numerically zero, as
+for a restriction only on the variance of a balanced binary predictor; lavaan 0.7-3 returns <code>NA</code>, <code>NaN</code>, a very large
+value or fails there. Above the <code>1e-10</code> cutoff the roundoff in <code>tr(U Gamma)</code> (about <code>1e-16</code> of <code>tr(W Gamma)</code>) still
+shows: when the ratio <code>tr(U Gamma) / tr(W Gamma)</code> is below about <code>1e-6</code> (for example a nearly balanced binary
+exogenous variable whose variance is fixed with <code>x ~~ v*x</code>), the relative error of the scaled statistic is about
+<code>1e-16</code> divided by the ratio (<code>1e-6</code> at <code>1e-10</code>, <code>1e-8</code> at <code>1e-8</code>). <code>"MLMV"</code> and <code>"MLMVS"</code> return <code>NA</code> with the
+warning from <code>1e-10</code> up to a ratio of about <code>1e-8</code> (every fit up to <code>3e-9</code> in the cases measured, some to <code>1.3e-8</code>,
+none from <code>1e-7</code>), through the effective df check; <code>"MLM"</code> is reported with that error. The statistic is large there
+because the scaling factor is small. lavaan also fails or returns extreme values.</p>
+<p>The scaled statistics of the three also lose accuracy when a variable's mean is more than about <code>1e5</code> times its
+standard deviation, because the fourth moments are formed from the raw data (the plain <code>chisq</code> does not change):
+<code>"MLM"</code> changed by a relative <code>1e-6</code> at <code>1e5</code> and <code>6e-5</code> at <code>1e6</code> on one over-identified chain model, and <code>"MLMV"</code>
+and <code>"MLMVS"</code> return <code>NA</code> with the effective df warning from about <code>1e4</code> on that model (<code>df = 1</code>; at a larger <code>df</code>
+the check may not fire and only the loss of accuracy remains). Center such variables first.</p>
     </div>
     <div class="section level2">
     <h2 id="defaults-changed-in-">Defaults changed in 0.15.0<a class="anchor" aria-label="anchor" href="#defaults-changed-in-"></a></h2>

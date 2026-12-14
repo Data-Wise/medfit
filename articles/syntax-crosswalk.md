@@ -85,7 +85,7 @@ native[native$term %in% c("a", "b", "cp", "ab"), c("term", "estimate", "std_erro
 library(lavaan)
 ```
 
-    This is lavaan 0.7-3
+    This is lavaan 0.7-4
     lavaan is FREE software! Please report any bugs.
 
 ``` r

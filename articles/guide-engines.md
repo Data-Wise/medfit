@@ -92,6 +92,10 @@ A separate argument, `estimator = "MLR"`, leaves the estimates alone and
 changes the standard errors (sandwich) and the model test (Yuan-Bentler
 scaled chi-square); see [the sem engine
 page](https://data-wise.github.io/medfit/articles/model-sem.html#mlr).
+`"MLF"`, `"MLM"`, `"MLMV"` and `"MLMVS"` do the same with other standard
+errors and scaled tests, and the least-squares estimators are not
+offered ([the ML
+family](https://data-wise.github.io/medfit/articles/model-sem.html#ml-family)).
 
 ## Optimizer
 

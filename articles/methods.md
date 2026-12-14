@@ -752,9 +752,10 @@ route.
 The formulas of the sem engine
 ([`fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.md),
 `fit_mediation(engine = "sem")`): the likelihood, bounded FIML, the mean
-structure, products, standard errors, the MLR test, constraints, starts,
-MBCO and [`anova()`](https://rdrr.io/r/stats/anova.html), are in
-[Methods and Formulas: the sem
+structure, products, standard errors, the ML-family scaled tests,
+constraints, starts, MBCO and
+[`anova()`](https://rdrr.io/r/stats/anova.html), are in [Methods and
+Formulas: the sem
 engine](https://data-wise.github.io/medfit/articles/methods-sem.md).
 
 **Next:** See the formulas of the sem engine: [Methods and Formulas: the

@@ -698,7 +698,7 @@ boot_nie <- bootstrap_mediation(
 c(boot_nie@ci_lower, boot_nie@ci_upper)
 ```
 
-    [1] 0.4400159 0.9092223
+    [1] 0.4483248 0.8930866
 
 The fit must meet these requirements; each violation errors with its
 cause:
@@ -812,7 +812,7 @@ Formulas](https://data-wise.github.io/medfit/articles/methods.md); use
 library(lavaan)
 ```
 
-    This is lavaan 0.7-3
+    This is lavaan 0.7-4
     lavaan is FREE software! Please report any bugs.
 
 ``` r

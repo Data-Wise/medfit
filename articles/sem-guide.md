@@ -98,6 +98,21 @@ summary(fit)
     Converged: Yes
     logLik is conditional on: treatment, covariate1
 
+    Settings:
+      setting        used                lavaan default      note
+      estimator      ML                  ML                  -
+      test statistic standard            standard            -
+      std. errors    model-based         model-based         -
+      information    observed            expected            no effect on reported
+                                                             numbers
+      fixed_x        treatment, covar... treatment, covar... -
+      mean structure yes                 no                  adds intercepts only
+      missing data   listwise            listwise            -
+      logLik basis   conditional on t... conditional on t... -
+
+    Differs from lavaan only in settings that do not change estimates, standard
+    errors, tests or likelihood.
+
     Parameters:
                          name     est     se       z       p fixed_x
                             a  0.5814 0.0986  5.8977 < 1e-04   FALSE
@@ -121,7 +136,7 @@ summary(fit)
      total cp + a * b 0.5374 0.1189
 
     Diagnostics:
-      Optimizer status: 4; stationarity 7.92e-16; retries 0
+      Optimizer status: 3; stationarity 7.01e-16; retries 0
       Active bounds: none
       Active constraints: none
       Improper solution: no
@@ -134,6 +149,7 @@ summary(fit)
 | a table with intervals | `tidy(fit, conf_int = TRUE)`; `confint(fit)` for the matrix |
 | defined parameters | `fit@defined`, or the `:=` rows of [`tidy()`](https://generics.r-lib.org/reference/tidy.html) and [`confint()`](https://rdrr.io/r/stats/confint.html) |
 | chi-square, df, logLik, AIC, BIC | `glance(fit)`; `logLik(fit)`, `nobs(fit)` |
+| settings that differ from lavaan’s defaults | the `Settings:` table of `summary(fit)`; `print(fit, settings = "all")` ([page](https://data-wise.github.io/medfit/articles/model-sem.html#settings-vs-lavaan)) |
 
 ``` r
 tidy(fit, conf_int = TRUE)[, c("term", "estimate", "std_error", "conf_low", "conf_high")]
@@ -164,9 +180,9 @@ glance(fit)
 ```
 
     # A tibble: 1 × 9
-       nobs  npar    df    chisq p_value logLik   AIC   BIC fixed_x
-      <int> <int> <dbl>    <dbl>   <dbl>  <dbl> <dbl> <dbl> <chr>
-    1   400     9     0 3.55e-13      NA -1140. 2298. 2334. treatment, covariate1
+       nobs  npar    df chisq p_value logLik   AIC   BIC fixed_x
+      <int> <int> <dbl> <dbl>   <dbl>  <dbl> <dbl> <dbl> <chr>
+    1   400     9     0     0      NA -1140. 2298. 2334. treatment, covariate1
 
 The chi-square is \\n\\ times the minimized discrepancy and has `df`
 degrees of freedom. A saturated model (here `df = 0`) fits perfectly by

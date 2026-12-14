@@ -302,7 +302,7 @@ c(estimate = unname(nie(xj)), lower = boot_j@ci_lower, upper = boot_j@ci_upper)
 ```
 
      estimate     lower     upper
-    0.6560315 0.4351678 0.8930074 
+    0.6560315 0.4349603 0.8927176 
 
 More: [Methods and
 Formulas](https://data-wise.github.io/medfit/articles/methods.md).
@@ -591,10 +591,10 @@ rbind(reduced = glance(reduced)[, c("npar", "chisq", "AIC", "BIC")],
 ```
 
     # A tibble: 2 × 4
-       npar    chisq   AIC   BIC
-    * <int>    <dbl> <dbl> <dbl>
-    1     6 1.33e- 1 2408. 2432.
-    2     7 4.54e-30 2409. 2437.
+       npar chisq   AIC   BIC
+    * <int> <dbl> <dbl> <dbl>
+    1     6 0.133 2408. 2432.
+    2     7 0     2409. 2437.
 
 The restricted model is the one with more degrees of freedom. A small
 chi-square difference says dropping `cp` costs little.
@@ -1289,8 +1289,8 @@ bootstrap_mediation(
     N bootstrap samples: 500
 
     95% Confidence Interval:
-      Lower:   0.4025
-      Upper:   0.8424
+      Lower:   0.4234
+      Upper:   0.8708
 
 [`nie()`](https://data-wise.github.io/medfit/reference/nie.md) gives the
 total by default and one value per mediator with `type = "specific"`. In
@@ -1355,10 +1355,24 @@ given. Fits with `cluster` or `level:` blocks, `missing = "fiml"`,
 `weights`, inequality or nonlinear constraints or an estimate on a bound
 stop with the classed errors `medfit_error_mlr_twolevel`,
 `medfit_error_mlr_missing`, `medfit_error_mlr_weights`,
-`medfit_error_mlr_constraints` and `medfit_error_mlr_bounds`; any
-estimator other than `"ML"` and `"MLR"` stops with
+`medfit_error_mlr_constraints` and `medfit_error_mlr_bounds`.
+`estimator = "MLF"`, `"MLM"`, `"MLMV"` and `"MLMVS"` are the other
+ML-family estimators (first-order information standard errors; robust
+standard errors with the Satorra-Bentler scaled chi-square; the same
+standard errors with the scaled-and-shifted statistic and
+`shift_parameter` in
+[`glance()`](https://generics.r-lib.org/reference/glance.html); the same
+standard errors with the mean-and-variance adjusted statistic and
+`df_scaled` in
+[`glance()`](https://generics.r-lib.org/reference/glance.html)): swap
+the value in the chunk above. They stop with the matching
+`medfit_error_mlf_*`, `medfit_error_mlm_*`, `medfit_error_mlmv_*` and
+`medfit_error_mlmvs_*` classes, and any other estimator (`"GLS"`,
+`"ULS"`, `"WLS"`, `"DWLS"`, `"WLSMV"`) stops with
 `medfit_error_estimator`. More: [The sem
-engine](https://data-wise.github.io/medfit/articles/model-sem.html#mlr).
+engine](https://data-wise.github.io/medfit/articles/model-sem.html#mlr),
+[the other ML-family
+estimators](https://data-wise.github.io/medfit/articles/model-sem.html#ml-family).
 
 ## Which recipe returns which object
 

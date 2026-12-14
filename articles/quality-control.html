@@ -19,7 +19,7 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Inter-0.5.0/font.css" rel="stylesheet">
 <link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet">
@@ -35,11 +35,11 @@
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
-    <nav class="navbar navbar-expand-lg fixed-top bg-light" data-bs-theme="light" aria-label="Site navigation"><div class="container">
+    <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.22.2</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.23.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -174,6 +174,14 @@
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
 </form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/data-wise/medfit" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
+  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
+<li><button class="dropdown-item" data-bs-theme-value="light"><span class="fa fa-sun"></span> Light</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="dark"><span class="fa fa-moon"></span> Dark</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
+  </ul>
+</li>
       </ul>
 </div>
 
@@ -187,7 +195,7 @@
 
 
 
-      <small class="dont-index">Source: <a href="https://github.com/data-wise/medfit/blob/v0.22.2/vignettes/articles/quality-control.qmd" class="external-link"><code>vignettes/articles/quality-control.qmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/data-wise/medfit/blob/main/vignettes/articles/quality-control.qmd" class="external-link"><code>vignettes/articles/quality-control.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
     </div>
 
@@ -216,10 +224,10 @@
 <div class="cell-output-display">
 <table class="table caption-top">
 <colgroup>
-<col style="width: 2%">
-<col style="width: 17%">
-<col style="width: 37%">
-<col style="width: 42%">
+<col style="width: 1%">
+<col style="width: 24%">
+<col style="width: 34%">
+<col style="width: 39%">
 </colgroup>
 <thead><tr class="header">
 <th style="text-align: left;">Gate</th>
@@ -413,6 +421,24 @@
 <td style="text-align: left;">lavaan estimator = MLR (estimates; sandwich SEs; scaling factor; scaled chi-square)</td>
 <td style="text-align: left;">sfac_df1, keep_fixed, sandwich_h0, normal_trace, no_scaling, no_bound_guard, fixed_pos, driver</td>
 <td style="text-align: left;">MLR estimator (scaled chi-square)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">mlfamily</td>
+<td style="text-align: left;">lavaan estimator = MLF, MLM, MLMV, MLMVS (estimates; standard errors; scaling factor, scaled chi-square and p-value; shift parameter; scaled df)</td>
+<td style="text-align: left;">gamma_normal, gamma_nofx, sfac_df1, mlr_factor, ab_swap, shift_sign, shift_omitted, p_df, trace_sq, mlf_model_info, no_fixed_refusal, no_scaling_mlm, no_scaling_mlmv, mlmvs_shift_form, mlmvs_sb_factor, mlmvs_round_df, mlmvs_p_df, mlmvs_trace_sq, no_scaling_mlmvs, driver</td>
+<td style="text-align: left;">MLF estimator (first-order information SEs); MLM estimator (Satorra-Bentler scaled chi-square); MLMV estimator (scaled-and-shifted chi-square); MLMVS estimator (mean-and-variance adjusted chi-square)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">mlr-partial</td>
+<td style="text-align: left;">lavaan recast model (z ~ x for each free exogenous variable, fixed.x = TRUE; estimates, SEs of matched parameters, scaling factor, scaled chi-square, shift, scaled df), lavaan estimator = MLR, MLM, MLMV, MLMVS on the plain model where covariances are fixed at 0, and an independent hand derivation</td>
+<td style="text-align: left;">nuisance_off, nuisance_zero, nuisance_pos, mlr_plain, no_projection, no_cert, no_structure, no_mean_refusal, no_mlr_guard, wrong_df, driver</td>
+<td style="text-align: left;">Partial fixed_x scaled statistic (nuisance covariances)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">lavaan-drift</td>
+<td style="text-align: left;">lavaan (current CRAN release) against the recorded expectations</td>
+<td style="text-align: left;">perturb_number, flip_default, bump_version, wrong_fitter, lavaan_error, driver</td>
+<td style="text-align: left;">lavaan drift watch (monthly)</td>
 </tr>
 </tbody>
 </table>
@@ -982,7 +1008,8 @@
 </table></section><section class="level2"><h2 id="the-monthly-run">The monthly run<a class="anchor" aria-label="anchor" href="#the-monthly-run"></a>
 </h2>
 <p>The monthly-only semopy gate compares estimates and standard errors for observed, latent, parallel and serial models. A comparison counts only when semopy also agrees with lavaan. The gate uses semopy 2.3.11 and requires <code>uv</code> in the monthly workflow; outside that workflow an unavailable dependency produces <code>n/a</code> rows. semopy and medfit both use SLSQP, so lavaan provides a separate solver check.</p>
-<p>The <code>qc-monthly</code> workflow runs the gates on <code>dev</code> on the first of each month, appends one row to a history on the <code>qc-results</code> branch (the environment fingerprint, one PASS or FAIL per gate, the largest restoration ratio, the reliability match rate, the oracle-sweep outcomes), and opens one deduplicated GitHub issue when a gate fails or the R version, BLAS library, nloptr, lavaan or OpenMx version changes. The runner image is recorded and never alerts. Drift bands are not set yet: they need about eight rows (eight months at this cadence; a manual run adds one sooner), and a change merged to <code>dev</code> can go unseen for up to a month unless a run is started by hand or a pull request carries the <code>run-qc</code> label. A labeled pull-request run verifies that pull request; it does not append a scheduled/manual history row. The exact source and run must be checked before reusing either kind of evidence.</p>
+<p>The monthly-only <code>lavaan-drift</code> gate watches lavaan itself. A lavaan release can change a default or a number without notice, and the Estimators row of the lavaan comparison (Supported) and the settings registry (observed against expected information) assume the lavaan of the day. The gate fits what the current CRAN lavaan resolves and computes, and compares it with the expectations recorded in <code>tests/sim/lavaan-drift-expected.csv</code>: the lavaan version, its resolved default settings for each probe case and each estimator, whether its standard errors move with the information, and its chi-square, scaled statistics and standard errors on a fixed-seed fixture (statistics within 1e-4 and standard errors within 5e-5, relative; the recording was made on macOS and is compared on the Linux runner). It also re-runs medfit against lavaan live: the Estimators status, the six ML-family estimators, the registry against lavaan, and the registry’s information verdict against lavaan’s own. An error raised by a lavaan call counts as drift: the affected items read <code>ERROR: &lt;message&gt;</code> and fail, so a lavaan release that breaks a probe cannot abort the run silently. The gate runs in its own job, apart from the long simulation gates, so a slow or timed-out shard cannot keep it from running. When an item moves, a separate job opens one issue that names each item and the lavaan version, and it opens no second issue for the same version and the same set of items (the key comes from the item names, not their values). If the drift job never ran the gate, the run opens a generic “QC gate failing” issue for <code>lavaan-drift</code> instead of staying silent. If lavaan’s new behavior is intended, rerun <code>Rscript tests/sim/lavaan-drift-gate.R --record</code> and review the diff of the expectations file. A new lavaan version is itself an item, and it also triggers the environment-change issue described below, so a release can open two issues. Runs do not overlap (one concurrency group), but GitHub keeps only one pending run per group, so a scheduled run queued behind two manual runs can be replaced.</p>
+<p>The <code>qc-monthly</code> workflow runs the gates on <code>dev</code> on the first of each month (the reliability grid, the lavaan-drift gate and the other gates in three time-balanced shards, each its own job, so that every gate fits its time limit), appends one row to a history on the <code>qc-results</code> branch (the environment fingerprint, one PASS or FAIL per gate, the largest restoration ratio, the reliability match rate, the oracle-sweep outcomes), and opens one deduplicated GitHub issue when a gate fails (a lavaan drift gets its own issue, above) or the R version, BLAS library, nloptr, lavaan or OpenMx version changes. The runner image is recorded and never alerts. Drift bands are not set yet: they need about eight rows (eight months at this cadence; a manual run adds one sooner), and a change merged to <code>dev</code> can go unseen for up to a month unless a run is started by hand or a pull request carries the <code>run-qc</code> label. A labeled pull-request run verifies that pull request; it does not append a scheduled/manual history row. The exact source and run must be checked before reusing either kind of evidence.</p>
 </section><section class="level2"><h2 id="known-limits">Known limits<a class="anchor" aria-label="anchor" href="#known-limits"></a>
 </h2>
 <ul>

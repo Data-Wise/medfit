@@ -19,7 +19,7 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Inter-0.5.0/font.css" rel="stylesheet">
 <link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet">
@@ -35,11 +35,11 @@
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
-    <nav class="navbar navbar-expand-lg fixed-top bg-light" data-bs-theme="light" aria-label="Site navigation"><div class="container">
+    <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.22.2</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.23.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -174,6 +174,14 @@
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
 </form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/data-wise/medfit" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
+  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
+<li><button class="dropdown-item" data-bs-theme-value="light"><span class="fa fa-sun"></span> Light</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="dark"><span class="fa fa-moon"></span> Dark</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
+  </ul>
+</li>
       </ul>
 </div>
 
@@ -187,7 +195,7 @@
 
 
 
-      <small class="dont-index">Source: <a href="https://github.com/data-wise/medfit/blob/v0.22.2/vignettes/articles/model-twolevel.qmd" class="external-link"><code>vignettes/articles/model-twolevel.qmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/data-wise/medfit/blob/main/vignettes/articles/model-twolevel.qmd" class="external-link"><code>vignettes/articles/model-twolevel.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
     </div>
 
@@ -290,7 +298,7 @@
 <span><span class="va">td</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code>&lt;TwoLevelMediationData&gt;
-  X -&gt; M -&gt; Y  (clusters: id; lavaan 0.7.3 fit; between level: latent cluster means)
+  X -&gt; M -&gt; Y  (clusters: id; lavaan 0.7.4 fit; between level: latent cluster means)
   n = 500 in 100 clusters (sizes 5 to 5)   |   ICC: X 0.503, M 0.323, Y 0.400
   a_within = +0.4432   b_within = +0.5518   c_prime_within = +0.2685
   a_between = +0.5594   b_between = +0.9553   c_prime_between = +0.2289
@@ -372,7 +380,7 @@ nie_contrast  -0.2899    0.1372  -0.5589   -0.0209
 
 Sample Size: 500 in 100 clusters (sizes 5 to 5)
 ICC:         X 0.503, M 0.323, Y 0.400
-Fit:         lavaan 0.7.3 (estimator ML, fixed_x TRUE, information observed, h1_information structured, se standard, missing listwise)
+Fit:         lavaan 0.7.4 (estimator ML, fixed_x TRUE, information observed, h1_information structured, se standard, missing listwise)
 
 Estimand and assumptions:
   Design: treatment `X`, mediator `M` and outcome `Y` measured on level-1 units in 100
@@ -570,7 +578,7 @@ c_prime_between
 <span><span class="va">ntd</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code>&lt;TwoLevelMediationData&gt;
-  X -&gt; M -&gt; Y  (clusters: id; native 0.22.2 fit; between level: latent cluster means)
+  X -&gt; M -&gt; Y  (clusters: id; native 0.23.0 fit; between level: latent cluster means)
   n = 500 in 100 clusters (sizes 5 to 5)   |   ICC: X 0.503, M 0.323, Y 0.400
   a_within = +0.4432   b_within = +0.5518   c_prime_within = +0.2685
   a_between = +0.5595   b_between = +0.9553   c_prime_between = +0.2289
@@ -697,8 +705,8 @@ Estimate:   0.5344
 N bootstrap samples: 1000
 
 95% Confidence Interval:
-  Lower:   0.2901
-  Upper:   0.8234</code></pre>
+  Lower:   0.2980
+  Upper:   0.8209</code></pre>
 </div>
 <pre class="r cell-code"><code><span><span class="va">b_cl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bootstrap_mediation.html">bootstrap_mediation</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/twolevel_statistic.html">twolevel_statistic</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"nie_between"</span>, treatment <span class="op">=</span> <span class="st">"X"</span>, mediator <span class="op">=</span> <span class="st">"M"</span>, outcome <span class="op">=</span> <span class="st">"Y"</span><span class="op">)</span>,</span>
@@ -890,8 +898,8 @@ constraint. The within and between effects are still reported.</code></pre>
 <span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code>               estimate     lower     upper
-total_between 1.4092637 1.0077536 1.9359104
-M1_within     0.2294339 0.1584271 0.3057644</code></pre>
+total_between 1.4092637 0.9201005 1.9129799
+M1_within     0.2294339 0.1573649 0.3040551</code></pre>
 </div>
 </div>
 <p>For the cluster bootstrap, pass the <code>lavaan</code> fit with all the mediators, as in <code>twolevel_statistic(fit_k, "nie", level = "between", treatment = "X", mediator = c("M1", "M2"), outcome = "Y")</code>, and give <code><a href="../reference/bootstrap_mediation.html">bootstrap_mediation()</a></code> the data and <code>cluster =</code>, as for one mediator. A refit’s between level counts as identified only when the treatment and every mediator pass the ICC check. An invalid <code>level</code>, or a contrast asked of <code>"nde"</code> or <code>"te"</code>, stops with class <code>medfit_error_twolevel_level</code>; an unknown effect or a missing or unknown <code>specific</code> stops with class <code>medfit_error_twolevel_unsupported</code>.</p>

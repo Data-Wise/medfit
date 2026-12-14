@@ -19,7 +19,7 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Inter-0.5.0/font.css" rel="stylesheet">
 <link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet">
@@ -35,11 +35,11 @@
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
-    <nav class="navbar navbar-expand-lg fixed-top bg-light" data-bs-theme="light" aria-label="Site navigation"><div class="container">
+    <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.22.2</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.23.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -174,6 +174,14 @@
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
 </form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/data-wise/medfit" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
+  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
+<li><button class="dropdown-item" data-bs-theme-value="light"><span class="fa fa-sun"></span> Light</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="dark"><span class="fa fa-moon"></span> Dark</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
+  </ul>
+</li>
       </ul>
 </div>
 
@@ -187,7 +195,7 @@
 
 
 
-      <small class="dont-index">Source: <a href="https://github.com/data-wise/medfit/blob/v0.22.2/vignettes/articles/refcard.qmd" class="external-link"><code>vignettes/articles/refcard.qmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/data-wise/medfit/blob/main/vignettes/articles/refcard.qmd" class="external-link"><code>vignettes/articles/refcard.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
     </div>
 
@@ -196,7 +204,7 @@
 
 
 
-    <p>Quick lookup for users who already know medfit. This card describes medfit 0.22.2. For installation instructions, see the <a href="https://data-wise.github.io/medfit/#install">home page</a>. Explanations are in the <a href="getting-started.html">articles</a>; formulas are in <a href="methods.html">Methods and Formulas</a>; task recipes are in the <a href="cookbook.html">Cookbook</a>; one page per model type is in <a href="models.html">Models</a>.</p>
+    <p>Quick lookup for users who already know medfit. This card describes medfit 0.23.0. For installation instructions, see the <a href="https://data-wise.github.io/medfit/#install">home page</a>. Explanations are in the <a href="getting-started.html">articles</a>; formulas are in <a href="methods.html">Methods and Formulas</a>; task recipes are in the <a href="cookbook.html">Cookbook</a>; one page per model type is in <a href="models.html">Models</a>.</p>
 <div>
 <blockquote>
 <p><strong>At a glance</strong></p>
@@ -370,7 +378,7 @@ Residual SDs:
 <tr class="even">
 <td>Robust standard errors and a scaled chi-square for a sem engine fit (lavaan’s MLR)</td>
 <td>
-<code>fit_sem(model, data, estimator = "MLR")</code> or <code>fit_mediation(engine = "sem", model = , engine_args = list(estimator = "MLR"))</code>; <code>glance(fit)</code> adds <code>chisq_scaled</code>, <code>scaling_factor</code>, <code>p_value_scaled</code>; <code>"MLM"</code> and other estimators are refused</td>
+<code>fit_sem(model, data, estimator = "MLR")</code> or <code>fit_mediation(engine = "sem", model = , engine_args = list(estimator = "MLR"))</code>; <code>glance(fit)</code> adds <code>chisq_scaled</code>, <code>scaling_factor</code>, <code>p_value_scaled</code>; <code>estimator = "MLM"</code> (Satorra-Bentler), <code>"MLMV"</code> (scaled and shifted, also <code>shift_parameter</code>), <code>"MLMVS"</code> (mean and variance adjusted, also <code>df_scaled</code>) and <code>"MLF"</code> (first-order standard errors, no scaled test) are the other ML-family values; <code>"GLS"</code>, <code>"ULS"</code>, <code>"WLS"</code>, <code>"DWLS"</code>, <code>"WLSMV"</code> and the other estimators are refused (<code>medfit_error_estimator</code>)</td>
 </tr>
 <tr class="odd">
 <td>Optimizer settings for a sem engine fit</td>
@@ -610,8 +618,8 @@ Residual SDs:
 <td>Point estimate only</td>
 </tr>
 <tr class="odd">
-<td><code>twolevel_statistic(td_or_fit, "nie_between", ...)</code></td>
-<td>The <code>f</code> for a two-level fit: parametric from the object, cluster refit from the <code>lavaan</code> fit</td>
+<td><code>twolevel_statistic(x, "nie_between")</code></td>
+<td>Parametric bootstrap for a two-level mediation data object. For a cluster refit, pass the <code>lavaan</code> fit and name the treatment, mediator and outcome.</td>
 </tr>
 <tr class="even">
 <td><code>twolevel_statistic(x, "nie_j", level = "between", specific = "M1")</code></td>

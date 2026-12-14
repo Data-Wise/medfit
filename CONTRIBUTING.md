@@ -5,7 +5,11 @@ Contributions are welcome. To propose a change:
 1.  Fork the repository.
 2.  Create a feature branch from `dev`.
 3.  Make your changes with tests.
-4.  Open a pull request to `dev`.
+4.  Run the [local
+    checks](https://github.com/Data-Wise/medfit/blob/dev/scripts/README.md#local-verification)
+    with Rforge. Include the site build if your changes affect rendered
+    pages.
+5.  Open a pull request to `dev` with the results.
 
 Report bugs and ask questions in [GitHub
 Issues](https://github.com/data-wise/medfit/issues).

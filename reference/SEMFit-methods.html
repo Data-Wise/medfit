@@ -5,15 +5,15 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Inter-0.5.0/font.css" rel="stylesheet"><link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet"><link href="../deps/Montserrat-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Methods for SEMFit objects — SEMFit-methods"><meta name="description" content="Accessors and display for a SEMFit returned by fit_sem()."><meta property="og:description" content="Accessors and display for a SEMFit returned by fit_sem()."><meta property="og:image" content="https://data-wise.github.io/medfit/logo.png"></head><body>
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Inter-0.5.0/font.css" rel="stylesheet"><link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet"><link href="../deps/Montserrat-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Methods for SEMFit objects — SEMFit-methods"><meta name="description" content="Accessors and display for a SEMFit returned by fit_sem()."><meta property="og:description" content="Accessors and display for a SEMFit returned by fit_sem()."><meta property="og:image" content="https://data-wise.github.io/medfit/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
-    <nav class="navbar navbar-expand-lg fixed-top bg-light" data-bs-theme="light" aria-label="Site navigation"><div class="container">
+    <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.22.2</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.23.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -130,6 +130,12 @@
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/data-wise/medfit" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
+  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch"><li><button class="dropdown-item" data-bs-theme-value="light"><span class="fa fa-sun"></span> Light</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="dark"><span class="fa fa-moon"></span> Dark</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
+  </ul></li>
       </ul></div>
 
 
@@ -138,7 +144,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Methods for SEMFit objects</h1>
-      <small class="dont-index">Source: <a href="https://github.com/data-wise/medfit/blob/v0.22.2/R/methods-sem.R" class="external-link"><code>R/methods-sem.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/data-wise/medfit/blob/main/R/methods-sem.R" class="external-link"><code>R/methods-sem.R</code></a></small>
       <div class="d-none name"><code>SEMFit-methods.Rd</code></div>
     </div>
 
@@ -157,9 +163,10 @@ class <code>"summary_SEMFit"</code>; <code><a href="https://rdrr.io/r/base/print
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>These are S7 methods for the base generics, so there is no separate usage
 section; each takes the <a href="SEMFit.html">SEMFit</a> object as its first argument (<code>object</code>, or
-<code>x</code> for <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>) and ignores further arguments in <code>...</code>.</p><ul><li><p><code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> returns the free-parameter estimates, named as lavaan names its
+<code>x</code> for <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>) and ignores further arguments in <code>...</code>, except that
+<code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> also take <code>settings</code> (see the last bullet).</p><ul><li><p><code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> returns the free-parameter estimates, named as lavaan names its
 coefficients: the label when the row has one, else <code>lhs op rhs</code> without
-spaces (<code>"M~X"</code>, <code>"X~~X"</code>, <code>"eta=~m2"</code>). <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>, <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> and the
+spaces (<code>"M~X"</code>, <code>"X~~X"</code>, <code>"eta=~m2"</code>). <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>, <code>tidy()</code> and the
 accessors <code><a href="extract_mediation.html">extract_mediation()</a></code> reads use the same names.</p></li>
 <li><p><code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> returns their covariance, projected onto the active constraints
 and bounds; rows for a pinned parameter are zero.</p></li>
@@ -171,15 +178,15 @@ that is not fixed. With <code>fixed_x</code> it is conditional on the fixed vari
 (lavaan's value), so <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code> and <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> of fits with different fixed sets
 or data stop instead of ranking them; the same holds for <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> and
 <code><a href="mbco_sem.html">mbco_sem()</a></code>. A <code>fixed_x</code> fit also lists its fixed moments after the free
-parameters in <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> (<code>fixed_x</code> column <code>TRUE</code>, no standard error) and in
+parameters in <code>tidy()</code> (<code>fixed_x</code> column <code>TRUE</code>, no standard error) and in
 <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>; <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> and <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> leave them out. <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>
 say what the log likelihood is conditional on.</p></li>
 <li><p><strong>Bounded FIML.</strong> Raw total Gaussian <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> includes constants; its <code>df</code>
 attribute counts the free parameters (8 or 9; 13 or 14 with one covariate; 19 or 20 with two). AIC/BIC use
 retained N.
 <code>f</code> and model-test <code>df</code> are unavailable: no saturated missing-data reference
-fit is performed. SEMFit <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> retains likelihood/IC fields with unavailable
-model tests and a reason. Extracted-object <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> is instead deferred.
+fit is performed. SEMFit <code>glance()</code> retains likelihood/IC fields with unavailable
+model tests and a reason. Extracted-object <code>glance()</code> is instead deferred.
 Normal parameter intervals, extraction and unstandardized path/effect
 summaries are supported; bootstrap, profiles, MBCO and fit tests refuse.
 See <code><a href="fit_sem.html">fit_sem()</a></code> for settings, provenance and dispatch boundaries.</p></li>
@@ -189,7 +196,7 @@ the model then treats the product as exogenous although it is a function of
 <code>m</code>; nor when the variances and covariances of the exogenous variables
 (every product included) are restricted (fixed, labeled, bounded, or left
 out because a <code>~~</code> statement names one of them; a <code>fixed_x</code> moment is not a
-restriction). <code><a href="fit_sem.html">fit_sem()</a></code> then warns once, <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> reports <code>chisq</code>, <code>df</code>
+restriction). <code><a href="fit_sem.html">fit_sem()</a></code> then warns once, <code>glance()</code> reports <code>chisq</code>, <code>df</code>
 and <code>p_value</code> as <code>NA</code> (with the reason in <code>attr(, "note")</code>), <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>
 prints the reason, and <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> and <code><a href="mbco_sem.html">mbco_sem()</a></code> stop naming the product.
 The coefficients equal equation-wise least squares and the sandwich
@@ -224,12 +231,18 @@ belongs to the object <code><a href="https://rdrr.io/r/stats/anova.html" class="
 rows drops the attribute. Returns
 an object of class <code>"anova"</code> with columns <code>Df</code>,
 <code>Chisq</code> (n times the discrepancy), <code>Chisq diff</code>, <code>Df diff</code> and
-<code>Pr(&gt;Chisq)</code>. Name rows by naming the arguments after the first.</p></li>
+<code>Pr(&gt;Chisq)</code>. Name rows by naming the arguments after the first. For fits
+with <code>estimator = "MLR"</code>, <code>"MLM"</code>, <code>"MLMV"</code> or <code>"MLMVS"</code> it is the plain ML
+chi-square difference test, not a scaled difference test (lavaan's <code>lavTestLRT()</code> scales the difference
+for these estimators; medfit does not); <code><a href="mbco_sem.html">mbco_sem()</a></code> likewise uses the plain ML likelihood ratios. Such a
+call raises the classed warning <code>medfit_warning_robust_difference</code>, once per call, and returns the same
+numbers as without it; fits with <code>"ML"</code> or <code>"MLF"</code> do not raise it. Suppress it with
+<code>suppressWarnings(expr, classes = "medfit_warning_robust_difference")</code>.</p></li>
 <li><p><code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> returns Wald (normal) intervals for the free parameters and
 the defined parameters, <code>confint(fit, parm, level = 0.95)</code>; <code>parm</code> takes
 names or positions. A parameter pinned by a constraint or sitting on a
 bound has a zero standard error and a point interval.</p></li>
-<li><p><code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> returns one row per free parameter, then the moments <code>fixed_x</code> fixed (a <code>fixed_x</code>
+<li><p><code>tidy()</code> returns one row per free parameter, then the moments <code>fixed_x</code> fixed (a <code>fixed_x</code>
 column, only when something is fixed), then per defined parameter:
 <code>term</code> (the name <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> uses), <code>op</code> (the operator of its row in the
 parameter table, <code>:=</code> for a defined parameter), <code>estimate</code>, <code>std_error</code>,
@@ -237,13 +250,19 @@ parameter table, <code>:=</code> for a defined parameter), <code>estimate</code>
 <code>p_value</code> (two-sided), and with <code>conf_int = TRUE</code> the interval
 <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> returns (<code>conf_low</code>, <code>conf_high</code>, at <code>conf_level</code>). <code>type</code>
 is <code>"all"</code> (default), <code>"parameters"</code> or <code>"defined"</code>.</p></li>
-<li><p><code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> returns one row: <code>nobs</code>, <code>npar</code> (free parameters after the
+<li><p><code>glance()</code> returns one row: <code>nobs</code>, <code>npar</code> (free parameters after the
 equality constraints), <code>df</code>, <code>chisq</code> (n times the minimized discrepancy,
 the test of the model against the saturated one), <code>p_value</code> (<code>NA</code> when
 <code>df</code> is 0), <code>logLik</code>, <code>AIC</code> and <code>BIC</code> (with the means free, as <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code>
 defines them) and <code>fixed_x</code>, the names the fit holds at their sample moments,
 comma-joined (<code>""</code> when none). A fit with <code>estimator = "MLR"</code> adds <code>chisq_scaled</code>, <code>scaling_factor</code> and
-<code>p_value_scaled</code> after <code>p_value</code>: the Yuan-Bentler scaled chi-square (see <code><a href="fit_sem.html">fit_sem()</a></code>).
+<code>p_value_scaled</code> after <code>p_value</code>: the Yuan-Bentler scaled chi-square; <code>"MLM"</code> adds the same three columns with
+the Satorra-Bentler scaled chi-square, and <code>"MLMV"</code> adds them with the scaled-and-shifted statistic plus a fourth,
+<code>shift_parameter</code> (the shift <code>b</code> of \(aT + b\); no other fit has this column). <code>"MLMVS"</code> adds them
+with the mean-and-variance adjusted (Satterthwaite) statistic plus a fourth, <code>df_scaled</code> (its fractional degrees
+of freedom, on which <code>p_value_scaled</code> is computed; no other fit has this column). <code>"MLF"</code> adds nothing: its
+<code>glance()</code> row equals the ML row. The plain <code>chisq</code>, <code>df</code> and <code>p_value</code> stay in every case (see
+<code><a href="fit_sem.html">fit_sem()</a></code>).
 A fit with sampling weights has no likelihood, so its
 <code>chisq</code>, <code>p_value</code>, <code>logLik</code>, <code>AIC</code> and <code>BIC</code> are <code>NA</code>. There is no
 <code>converged</code> column: <code><a href="fit_sem.html">fit_sem()</a></code> returns a fit only for a solution that
@@ -252,7 +271,72 @@ for every <code>SEMFit</code> and would carry no information.</p></li>
 <li><p><code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> collects the estimates, standard errors and z statistics, the
 defined parameters, and the diagnostics: rows dropped, information type,
 degrees of freedom, retries, stationarity, optimum status, active bounds and constraints,
-improper-solution flags and the multiplier sign check.</p></li>
+improper-solution flags and the multiplier sign check. The <code>Information:</code> line
+and the <code>information</code> element of the summary name the information the standard errors use: <code>observed</code> or
+<code>expected</code>, and <code>first-order</code> for <code>estimator = "MLF"</code> (<code>"MLM"</code>, <code>"MLMV"</code> and <code>"MLMVS"</code> give <code>expected</code>). The S7
+slot <code>@information</code> is the information the optimizer's acceptance gate and the refits of <code><a href="mbco_sem.html">mbco_sem()</a></code> and
+<code><a href="compare_lr.html">compare_lr()</a></code> use, always <code>"observed"</code> or <code>"expected"</code>: for an MLF fit it stays <code>"observed"</code>, whatever the
+standard errors use (<code>@diagnostics$se_type</code> is <code>"firstorder"</code>).</p></li>
+<li><p><strong>Settings that differ from lavaan.</strong> <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> take <code>settings</code>, one of <code>"auto"</code>, <code>"all"</code> and
+<code>"none"</code>. Its default is <code>getOption("medfit.show_settings")</code>; when that option is unset the default is <code>"auto"</code> for
+both. An invalid option value raises the classed warning <code>medfit_warning_show_settings</code> once per session and
+the default applies; <code>settings = NULL</code> means the default; any other value of the argument stops. <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>
+keeps the choice on the object it returns, and printing that summary uses it unless
+<code>print(summary(fit), settings = )</code> gives another. A summary made with <code>"none"</code> holds no table, so printing it with
+<code>"auto"</code> or <code>"all"</code> raises the classed warning <code>medfit_warning_no_settings_table</code> and prints without the table;
+make it again with <code>summary(fit, settings = "all")</code>. Summaries saved before 0.23.0 print without
+a table by default. Explicitly requesting one gives the same warning class.</p><ul><li><p><code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> with <code>"auto"</code> or <code>"all"</code> adds a <code>Settings:</code> table with one row for each of eight settings:
+<code>estimator</code>, <code>test statistic</code>, <code>std. errors</code>, <code>information</code>, <code>fixed_x</code>, <code>mean structure</code>, <code>missing data</code> and
+<code>logLik basis</code>. The columns are the setting, the value this fit used, the value <code><a href="https://rdrr.io/pkg/lavaan/man/sem.html" class="external-link">lavaan::sem()</a></code> uses by default
+for the same model, and a note. Every row is listed, whether or not it differs. A note reading
+<code>no effect on reported numbers</code> marks a difference that cannot change any number the fit prints, <code>adds intercepts only</code> a saturated mean structure (it adds intercept rows and counts them in the free parameters, and
+changes no estimate, standard error, test or likelihood), and <code>not measured</code> a difference whose effect could not
+be computed for this fit (never named in the line).</p></li>
+<li><p>The line under the table names the settings most likely to change results. A differing setting is a
+candidate only if it can change a printed number for this fit: for example, a different <code>information</code> counts
+only when the observed and the expected information matrices differ at the estimate (a recursive path model
+has the same standard errors under either), a different <code>mean structure</code> only when some intercept is
+restricted, and a different <code>missing data</code> rule only when rows have missing values. The candidates are
+ranked in two tiers. Tier 1, inference: <code>estimator</code>, <code>std. errors</code>, <code>information</code>, <code>test statistic</code>,
+<code>missing data</code> and <code>mean structure</code>. Tier 2, fit and likelihood: <code>fixed_x</code> and <code>logLik basis</code>. The line
+names every candidate of the lowest tier that has one, as <code>Most likely to change results: &lt;setting&gt; (&lt;used&gt; vs &lt;lavaan&gt;)</code>, with one sentence on what a tier changes. Two cases do not follow the tier list:
+<code>fixed_x</code> is tier 1 for a fit with missing exogenous values under <code>missing = "fiml"</code> and for a two-level fit,
+where lavaan's fixed exogenous variables change a between-level standard error. When no difference
+qualifies the line reads <code>Differs from lavaan only in settings that do not change estimates, standard errors, tests or likelihood.</code>, and when
+nothing differs, <code>Matches lavaan defaults for this model.</code></p></li>
+<li><p><code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> with <code>"auto"</code> adds one line, <code>Differs from lavaan (most likely to change results): ...; see summary() for all settings.</code>, only when a candidate exists; a fit without one prints the text it always printed.
+<code>"all"</code> prints the table and the line after the status lines, as <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> does. <code>"none"</code> prints, for
+both functions, the text from before the table existed, byte for byte.</p></li>
+<li><p>Nothing is computed from lavaan when the text is printed, and no model is refitted. The lavaan column is a
+fixed table, checked against <code>lavaan::lavInspect(fit, "options")</code> by the package tests for lavaan version 0.7-3.
+Limits: the <code>information</code> setting is compared with the engine's own observed and expected information
+matrices, with a scale-free criterion, for every single-level fit whose expected information the engine allows
+(a model with a product of exogenous variables included). Three cases cannot be compared: a model with a product
+of an endogenous variable (the engine refuses expected information there), FIML on complete rows, and an object
+without an engine record. For these the row reads <code>not measured</code>, is never named in the line, and is not
+called harmless; the note under the table then ends with <code>The effect of &lt;setting&gt; on reported numbers was not measured.</code> A fit with <code>missing = "fiml"</code> and missing values counts <code>information</code> as a candidate; a two-level
+fit never differs in it. The comparison is cached per fit content and runs only when <code>settings</code> is not
+<code>"none"</code>; <code>settings = "none"</code> builds nothing.</p></li>
+<li><p><strong>A product with an endogenous factor.</strong> lavaan models the product column with a free variance and no covariance
+to the fixed exogenous variables, so its log likelihood is not the engine's, which is conditional on the product
+(held fixed) or carries a covariance term to it (modeled). For an unweighted fit (a weighted fit has no log
+likelihood) whose product has a regression target among its factors, the <code>logLik basis</code> row differs from
+lavaan's and its note reads <code>not comparable</code>, whatever <code>fixed_x</code> is (measured against lavaan on the default
+fit, a <code>fixed_x</code> subset that leaves the product modeled, <code>fixed_x = FALSE</code> and a model with a covariate). The
+<code>fixed_x</code> row differs too when the engine holds the product fixed, which lavaan does not. An indicator of a
+latent variable counts only if the model also regresses it on something (<code>i1 ~ x</code>); an indicator that is only a
+measurement does not, because lavaan keeps that product fixed. Like every setting, the rows are named in the
+line only when no tier-1 setting qualifies (a robust estimator or sandwich standard errors puts tier 1 first),
+but the note under the table adds, whenever the <code>logLik basis</code> row qualifies, that <code>logLik</code>, <code>AIC</code>, <code>BIC</code> and
+likelihood-ratio tests cannot be compared with a lavaan fit of the same model: because lavaan models the
+product instead of holding it fixed, or, when the engine models the product too, because lavaan has no
+covariance between the fixed exogenous variables and the product column. When the note names the rows (tier
+2), its tier sentence says the estimates are not changed and the standard errors are not changed under
+observed information (the only information the engine allows for this model). A model with no product, and
+one whose products have exogenous factors only, has the same <code>logLik</code> as lavaan with a single outcome; with
+several outcomes in a model with a product the engine fixes the residual covariance between outcomes at zero
+(lavaan frees it), so the values can differ slightly, and the settings note does not mention it.</p></li>
+</ul></li>
 </ul></div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -286,6 +370,23 @@ improper-solution flags and the multiplier sign check.</p></li>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Information: observed</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Standard errors: model-based</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Converged: Yes</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Settings:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   setting        used                lavaan default      note</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   estimator      ML                  ML                  -</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   test statistic standard            standard            -</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   std. errors    model-based         model-based         -</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   information    observed            expected            no effect on reported</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                                          numbers</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   fixed_x        none                treatment           fixed set differs</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   mean structure no                  no                  -</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   missing data   listwise            listwise            -</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   logLik basis   all variables       conditional on t... not comparable</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Most likely to change results: fixed_x (none vs treatment); logLik basis (all</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> variables vs conditional on treatment). logLik, df, AIC and BIC are on a</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> different basis from a default lavaan fit; paths and standard errors are not</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> changed by these settings.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Parameters:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                    name    est     se       z      p</span>

@@ -5,7 +5,7 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Inter-0.5.0/font.css" rel="stylesheet"><link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet"><link href="../deps/Montserrat-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Fit a Structural Equation Model by Maximum Likelihood — fit_sem"><meta name="description" content="Fits a model written in lavaan-style syntax to raw data with the sem engine,
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Inter-0.5.0/font.css" rel="stylesheet"><link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet"><link href="../deps/Montserrat-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Fit a Structural Equation Model by Maximum Likelihood — fit_sem"><meta name="description" content="Fits a model written in lavaan-style syntax to raw data with the sem engine,
 medfit's own maximum-likelihood SEM fitter, and returns a SEMFit object. The engine handles
 observed and latent variables, user labels, fixed values, starts and bounds,
 equality and inequality constraints (==, &amp;lt;, &amp;gt;, linear or nonlinear), and defined
@@ -17,11 +17,11 @@ parameters (:=) with delta-method standard errors."><meta property="og:image" co
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
-    <nav class="navbar navbar-expand-lg fixed-top bg-light" data-bs-theme="light" aria-label="Site navigation"><div class="container">
+    <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.22.2</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.23.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -138,6 +138,12 @@ parameters (:=) with delta-method standard errors."><meta property="og:image" co
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/data-wise/medfit" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
+  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch"><li><button class="dropdown-item" data-bs-theme-value="light"><span class="fa fa-sun"></span> Light</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="dark"><span class="fa fa-moon"></span> Dark</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
+  </ul></li>
       </ul></div>
 
 
@@ -146,7 +152,7 @@ parameters (:=) with delta-method standard errors."><meta property="og:image" co
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Fit a Structural Equation Model by Maximum Likelihood</h1>
-      <small class="dont-index">Source: <a href="https://github.com/data-wise/medfit/blob/v0.22.2/R/fit-sem.R" class="external-link"><code>R/fit-sem.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/data-wise/medfit/blob/main/R/fit-sem.R" class="external-link"><code>R/fit-sem.R</code></a></small>
       <div class="d-none name"><code>fit_sem.Rd</code></div>
     </div>
 
@@ -173,7 +179,7 @@ parameters (<code>:=</code>) with delta-method standard errors.</p>
 <span>  sampling_weights <span class="op">=</span> <span class="fu">lifecycle</span><span class="fu">::</span><span class="fu"><a href="https://lifecycle.r-lib.org/reference/deprecated.html" class="external-link">deprecated</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  missing <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"listwise"</span>, <span class="st">"fiml"</span><span class="op">)</span>,</span>
 <span>  cluster <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  estimator <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ML"</span>, <span class="st">"MLR"</span><span class="op">)</span></span>
+<span>  estimator <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ML"</span>, <span class="st">"MLR"</span>, <span class="st">"MLF"</span>, <span class="st">"MLM"</span>, <span class="st">"MLMV"</span>, <span class="st">"MLMVS"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -305,7 +311,7 @@ levels, fewer than two clusters and a missing or incomplete cluster column); mis
 likelihood (experimental); an inadmissible solution (a negative variance or a non-positive-definite implied
 covariance at either level) stops with <code>medfit_error_twolevel_inadmissible</code>, which keeps the fit and its outcome
 ledger. <code><a href="extract_mediation.html">extract_mediation()</a></code> on a native two-level fit returns a <code>TwoLevelMediationData</code> (<code>@source</code> is
-<code>"native"</code>), with the warnings of the lavaan two-level adapter. <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> adds <code>n_clusters</code>,
+<code>"native"</code>), with the warnings of the lavaan two-level adapter. <code>glance()</code> adds <code>n_clusters</code>,
 <code>cluster_size_min</code> and <code>cluster_size_max</code> (counted after listwise deletion); its <code>chisq</code> and <code>p_value</code> are <code>NA</code>
 with a note, because the engine fits no saturated two-level model. See the "Two-level models" section of
 <a href="medfit-syntax.html">medfit-syntax</a>. Unset <code>fixed_x</code>
@@ -314,27 +320,150 @@ means <code>FALSE</code> on this route; an explicit <code>fixed_x = TRUE</code>,
 nonlinear constraints are refused with classed errors (<code>medfit_error_twolevel_*</code>); the one nonlinear row admitted
 is the equality of the within and between indirect effects (<code>a_w*b_w == a_b*b_b</code>, the null of
 <code><a href="twolevel_equal_indirect.html">twolevel_equal_indirect()</a></code>). <code>se_type = "sandwich"</code> gives
-the cluster-robust sandwich (see <code>se_type</code>), and <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> then reports <code>se_type</code>. Appended last to preserve
+the cluster-robust sandwich (see <code>se_type</code>), and <code>glance()</code> then reports <code>se_type</code>. Appended last to preserve
 positional calls.</p></dd>
 
 
 <dt id="arg-estimator">estimator<a class="anchor" aria-label="anchor" href="#arg-estimator"></a></dt>
-<dd><p><code>"ML"</code> (the default) or <code>"MLR"</code>. <code>"MLR"</code> keeps the ML estimates and, unless <code>se_type</code> is given,
-reports the sandwich standard errors; <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> then adds <code>chisq_scaled</code>, <code>scaling_factor</code> and <code>p_value_scaled</code>,
-the Yuan-Bentler scaled chi-square that lavaan reports for <code>estimator = "MLR"</code> (<code>test = "yuan.bentler.mplus"</code>:
-the ML chi-square divided by the scaling factor, from the casewise scores of the model and of the saturated
-mean and covariance model). The Satorra-Bentler (<code>"MLM"</code>) variant and the other lavaan estimators are not
-offered. <code>"MLR"</code> is defined for single-level complete-data fits with linear equality constraints; <code>cluster</code>,
-<code>level:</code> blocks, <code>missing = "fiml"</code>, <code>weights</code>, and inequality or nonlinear constraints are refused with classed
-errors (<code>medfit_error_mlr_*</code>, each also of class <code>medfit_error_mlr</code>), and an unknown estimator with
-<code>medfit_error_estimator</code>. A product term that makes the model test invalid leaves the scaled statistic <code>NA</code> too.
-Appended last to preserve positional calls.</p></dd>
+<dd><p>One of <code>"ML"</code> (the default), <code>"MLR"</code>, <code>"MLF"</code>, <code>"MLM"</code>, <code>"MLMV"</code> and <code>"MLMVS"</code>, the
+maximum-likelihood family of lavaan. Every value keeps the ML estimates (identical to <code>"ML"</code> to the last bit)
+and the unscaled <code>chisq</code>, <code>df</code>, <code>p_value</code>, <code>logLik</code>, <code>AIC</code> and <code>BIC</code>; the values differ in the standard errors
+and in the test columns <code>glance()</code> adds. <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> and <code><a href="mbco_sem.html">mbco_sem()</a></code> on an <code>"MLR"</code>, <code>"MLM"</code>, <code>"MLMV"</code> or
+<code>"MLMVS"</code> fit use the plain chi-square, not a scaled difference test (lavaan's <code>lavTestLRT()</code> scales the
+difference for these estimators).</p><ul><li><p><code>"MLR"</code>: unless <code>se_type</code> is given, the sandwich standard errors; <code>glance()</code> adds <code>chisq_scaled</code>,
+<code>scaling_factor</code> and <code>p_value_scaled</code>, the Yuan-Bentler scaled chi-square that lavaan reports for
+<code>estimator = "MLR"</code> (<code>test = "yuan.bentler.mplus"</code>: the ML chi-square divided by the scaling factor, from the
+casewise scores of the model and of the saturated mean and covariance model).</p></li>
+<li><p><code>"MLF"</code>: the standard errors come from the first-order information (the inverse of the cross product of the
+casewise model scores), as lavaan's <code>estimator = "MLF"</code> (<code>se = "standard"</code>, <code>information = "first.order"</code>).
+No scaled statistic. <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> and <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> show <code>Information: first-order</code> (so does the <code>information</code>
+element of the summary; the S7 slot <code>@information</code> stays <code>"observed"</code>, see <a href="SEMFit.html">SEMFit</a>). With
+<code>fixed_x = FALSE</code> and a 0/1 exogenous variable, with the mean structure (the default), the first-order
+information is singular (the variable's mean and variance scores are collinear): the standard errors are <code>NA</code>
+with a singular-information warning, as in lavaan 0.7-3. Use <code>fixed_x = TRUE</code> (the default),
+<code>meanstructure = FALSE</code> or <code>estimator = "MLR"</code>.</p></li>
+<li><p><code>"MLM"</code>: lavaan's <code>estimator = "MLM"</code> (<code>se = "robust.sem"</code>, <code>test = "satorra.bentler"</code>, expected information).
+The standard errors are
+\((D'WD)^{-1} D'W \Gamma W D (D'WD)^{-1} / n\) with the sample
+fourth-moment matrix \(\Gamma\), and <code>glance()</code> adds <code>chisq_scaled</code>, <code>scaling_factor</code> and
+<code>p_value_scaled</code>: the ML chi-square divided by the factor, <code>df</code> unchanged.</p></li>
+<li><p><code>"MLMV"</code>: lavaan's <code>estimator = "MLMV"</code> (<code>se = "robust.sem"</code>, <code>test = "scaled.shifted"</code>, expected
+information). The standard errors are those of <code>"MLM"</code>; <code>glance()</code> adds <code>chisq_scaled</code>, <code>scaling_factor</code>,
+<code>p_value_scaled</code> and <code>shift_parameter</code>. The statistic is \(aT + b\) on the unchanged <code>df</code>, with
+\(a = \sqrt{df / tr((U\Gamma)^2)}\) and
+\(b = df - a\, tr(U\Gamma)\); <code>scaling_factor</code> is <code>1 / a</code> and <code>shift_parameter</code> is
+<code>b</code>, as lavaan reports them. With one degree of freedom and a defined test (see below) it equals the <code>"MLM"</code>
+statistic (<code>b = 0</code>).</p></li>
+<li><p><code>"MLMVS"</code>: lavaan's <code>estimator = "MLMVS"</code> (<code>se = "robust.sem"</code>, <code>test = "mean.var.adjusted"</code>, expected
+information), the mean-and-variance adjusted test with Satterthwaite degrees of freedom. The standard errors
+are those of <code>"MLM"</code>; <code>glance()</code> adds <code>chisq_scaled</code>, <code>scaling_factor</code>, <code>p_value_scaled</code> and <code>df_scaled</code>. With
+\(t_1 = tr(U\Gamma)\) and \(t_2 = tr((U\Gamma)^2)\), the scaled
+degrees of freedom are \(df^* = t_1^2 / t_2\) (fractional, <code>df_scaled</code>), the factor is
+\(t_1 / df^*\) and the statistic is the ML chi-square divided by it, referred to a chi-square with
+\(df^*\) degrees of freedom (<code>p_value_scaled</code>); <code>df</code> stays the integer degrees of freedom. With one
+degree of freedom and a defined test (see below) it equals the <code>"MLM"</code> and <code>"MLMV"</code> statistic
+(<code>df_scaled = 1</code>).</p></li>
+</ul><p>The scaled statistic of <code>"MLM"</code>, <code>"MLMV"</code> and <code>"MLMVS"</code> is not defined when the fourth-moment variance of the
+restricted moments is numerically zero, as when the only restriction is on the variance of a balanced binary
+predictor: \(tr(U\Gamma)\) is then at most <code>1e-10</code> times \(tr(W\Gamma)\), the
+trace of the product before projection (roundoff leaves about <code>1e-16</code> of it), or a second trace is not valid, or
+the effective df \(tr(U\Gamma)^2 / tr((U\Gamma)^2)\) lies more than <code>1e-8</code>
+outside its possible range, from 1 to <code>df</code>. <code>chisq_scaled</code>,
+<code>scaling_factor</code> and <code>p_value_scaled</code> (and <code>df_scaled</code> for <code>"MLMVS"</code>, <code>shift_parameter</code> for <code>"MLMV"</code>) are then
+<code>NA</code>, with one classed warning <code>medfit_warning_mlfamily_degenerate</code> (parent class <code>medfit_warning_mlfamily</code>) per
+fit that names the check that fired; the plain <code>chisq</code>, <code>df</code> and <code>p_value</code>, the estimates and the standard errors
+are unchanged. lavaan 0.7-3 returns <code>NA</code>, <code>NaN</code>, a very large or infinite value, or fails there.</p>
+<p>Above the <code>1e-10</code> cutoff the roundoff in \(tr(U\Gamma)\) (about <code>1e-16</code> of
+\(tr(W\Gamma)\)) still shows: when the fourth-moment variance behind an exogenous moment is tiny
+(the ratio \(tr(U\Gamma)/tr(W\Gamma)\) below about <code>1e-6</code>; for example a nearly
+balanced binary exogenous variable whose variance is fixed with <code>x ~~ v*x</code>), the relative error of the scaled
+statistic is about <code>1e-16</code> divided by the ratio (<code>1e-6</code> at a ratio of <code>1e-10</code>, <code>1e-8</code> at <code>1e-8</code>). <code>"MLMV"</code> and
+<code>"MLMVS"</code> return <code>NA</code> with the warning from <code>1e-10</code> up to a ratio of about <code>1e-8</code> (every fit up to <code>3e-9</code> in the
+cases measured, some to <code>1.3e-8</code>, none from <code>1e-7</code>), through the effective df check; <code>"MLM"</code> has no second trace
+and is reported with that error. The statistic is large there because the scaling factor is small. lavaan also
+fails or returns extreme values.</p>
+<p>The scaled statistics of <code>"MLM"</code>, <code>"MLMV"</code> and <code>"MLMVS"</code> also lose accuracy when a variable's mean is more than
+about <code>1e5</code> times its standard deviation, because the fourth moments are formed from the raw data (the plain
+<code>chisq</code> does not change). On an over-identified chain model (<code>n = 300</code>, <code>df = 1</code>) <code>"MLM"</code> changed by a relative
+<code>1e-6</code> at a mean of <code>1e5</code> times the standard deviation, <code>6e-5</code> at <code>1e6</code> and <code>2e-3</code> at <code>1e7</code>; <code>"MLMV"</code> and
+<code>"MLMVS"</code> return <code>NA</code> with the effective df warning from about <code>1e4</code>. Center such variables first.</p>
+<p>With <code>fixed_x</code> naming only some of the exogenous observed variables (a partial subset; an unset <code>fixed_x</code> resolves
+to one when the model writes <code>~1</code> or <code>~~</code> on some, not all, of them), each covariance between a fixed and a free
+exogenous variable is held at its sample value, which is its maximum likelihood estimate, so it is an estimated
+quantity and not a constant. The scaled statistic of <code>"MLR"</code>, <code>"MLM"</code>, <code>"MLMV"</code> and <code>"MLMVS"</code> counts each as one
+nuisance parameter (one extra Jacobian column; the formulas are in the Methods and Formulas article for the sem
+engine). In an observed-variable recursive model the factor, <code>chisq_scaled</code> and <code>p_value_scaled</code> then equal
+lavaan's recast model (each free exogenous variable regressed on the fixed ones, with <code>fixed.x = TRUE</code>; lavaan has
+no partial <code>fixed.x</code>) and an independent hand derivation, to about <code>1e-6</code>. A path fixed at 0 (<code>0*y</code>) does not
+count against the recursive structure; a path fixed at a nonzero value does.</p>
+<p>Three shapes are outside what is shown. (1) A latent variable or a nonrecursive path: <code>"MLM"</code>, <code>"MLMV"</code> and
+<code>"MLMVS"</code> refuse before any fit (the classed errors above). (2) A fixed or tied mean (<code>z ~ 0*1</code>, a constant, or a
+label that a constraint or another row uses) of a free exogenous variable that is paired with a fixed one: the
+three refuse after the fit and before any result is returned. This is a scope limit and not a wrong number: the
+engine restricts the marginal mean of <code>z</code>, and it equals lavaan's recast model written with the same restriction
+(<code>z ~ i*1 + g*x</code> with <code>i + g * xbar == c</code>, <code>xbar</code> the sample mean of the fixed variable) to about <code>2e-7</code> in the few
+cases checked, whereas the recast that fixes the conditional intercept is a different model (for example <code>"MLR"</code>
+0.882 against 0.808, <code>"MLM"</code> 0.714 against 0.793). The restriction is validated on a handful of cases only, so
+it is not admitted (the message says to leave the mean free). A free mean that is labeled but used in no
+constraint runs. (3) A safety check after the fit,
+that the fixed-free covariances at their sample values are stationary for the model that estimates them
+(gradient at most <code>1e-6</code>; no real model tripped it, at most <code>2.5e-9</code> over 19 shapes), is a third reason to
+refuse. In each of the three shapes <code>"MLR"</code> returns <code>chisq_scaled</code>, <code>scaling_factor</code> and <code>p_value_scaled</code> as <code>NA</code>,
+with the classed warning <code>medfit_warning_mlr_fixed_x</code> (parent class <code>medfit_warning_mlr</code>), when the fit has a
+fixed-free covariance; the plain <code>chisq</code>, <code>df</code>, <code>p_value</code>, the estimates and the standard errors are unchanged, and
+<code>fit@diagnostics$mlr$unsupported</code> holds the reason text (the settings table of <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> still names the
+Yuan-Bentler test for such a fit; the <code>NA</code> is reported only by the warning). A latent model whose partial subset
+has no fixed-free covariance (for example a written variance <code>w ~~ 1*w</code> on the free variable) runs for <code>"MLR"</code>
+and equals lavaan (<code>3.9e-7</code> over 6 seeds); the other three still refuse it before the fit, which is conservative
+(with the check bypassed they equal lavaan to <code>2.5e-6</code>). Releases 0.21.0 to 0.22.2 returned a wrong <code>"MLR"</code> scaled
+statistic for a partial subset (see <code>NEWS.md</code>).</p>
+<p>Calibration with a partial subset, measured on a mediation model with two fixed and two free exogenous variables
+(1,000 replications per cell, 300 at <code>n = 10000</code>; two-sided Wilson 95% intervals; <code>alpha = 0.05</code>; errors from a
+lognormal scale mixture, t(3), a skewed chi-square or heteroskedastic): at <code>n = 500</code> and <code>2000</code> the null
+rejection rate of <code>"MLR"</code> was 0.054 to 0.077 over eight cells, the interval excluding 0.05 in four of them (0.068
+to 0.077); it fell with <code>n</code> (0.077, 0.060 and 0.057 at <code>n = 500</code>, <code>2000</code> and <code>10000</code> for the mixture). That is
+lavaan's own Yuan-Bentler behavior and not a property of the partial subset: the <code>"MLR"</code> decision equaled lavaan's
+<code>"MLR"</code> on the recast model in 8,000 of 8,000 paired datasets (0 discordant), and equaled medfit's <code>"MLR"</code> with
+every exogenous variable fixed. A second, harsher study (kurtosis about 36, <code>n = 500</code> and <code>2000</code>, 500 replications)
+gave 0.082 to 0.127, again identical to <code>"MLR"</code> with every exogenous variable fixed. <code>"MLM"</code> and <code>"MLMV"</code> contained
+0.05 in every cell of the first study (and equaled lavaan's); in the second study the intervals of <code>"MLM"</code>,
+<code>"MLMV"</code> and <code>"MLMVS"</code> contained 0.05 in 16 of 18 cells, the other two (<code>"MLMV"</code> and <code>"MLMVS"</code>, <code>n = 500</code>, kurtosis
+about 36) being conservative (0.026). The plain ML test rejected 0.11 to 0.20 there. Power against an omitted path
+of 0.15 at <code>n = 2000</code> was 0.83 to 0.97 for the scaled tests, equal to lavaan's.</p>
+<p>With a partial subset the standard errors of the paths, of the endogenous intercepts and of the residual variances
+are those of lavaan's recast model. The standard error of a free exogenous variable's own mean or variance is
+conditional on the fixed covariances, which the engine holds as known, and so on the fixed variables. The mean
+standard error equals lavaan's standard error of the fitted mean at the sample means of the fixed variables (the
+recast model with centered predictors), not the raw-x intercept standard error (0.988 to 1.013 of it); it is
+0.906 to 0.941 of the marginal one in the cases measured. The variance standard error was up to 16 percent below
+the marginal value (up to 17 percent for <code>"ML"</code>, which behaved this way in earlier releases). <code>"MLM"</code>, <code>"MLMV"</code> and
+<code>"MLMVS"</code> now report these standard errors for a partial subset; use <code>fixed_x = FALSE</code> for the marginal ones.</p>
+<p>Each of <code>"MLF"</code>, <code>"MLM"</code>, <code>"MLMV"</code> and <code>"MLMVS"</code> is single level, complete data, no <code>weights</code>, linear equality
+constraints only, no estimate on a bound, and takes no explicit <code>information</code> and no <code>se_type = "sandwich"</code>
+(leave <code>se_type</code> unset, or <code>"model"</code>; <code>estimator = "MLR"</code> gives the sandwich); <code>"MLR"</code> has the same shape
+limits and accepts <code>information</code>. A refusal is a classed error of the family <code>medfit_error_mlr_*</code>,
+<code>medfit_error_mlf_*</code>, <code>medfit_error_mlm_*</code>, <code>medfit_error_mlmv_*</code> or <code>medfit_error_mlmvs_*</code> (<code>information</code>,
+<code>se_type</code>, <code>weights</code>, <code>missing</code>, <code>twolevel</code>, <code>constraints</code>, <code>bounds</code>), each also of the parent class
+<code>medfit_error_mlr</code>, <code>medfit_error_mlf</code>, <code>medfit_error_mlm</code>, <code>medfit_error_mlmv</code> or <code>medfit_error_mlmvs</code>.
+<code>"MLM"</code>, <code>"MLMV"</code> and <code>"MLMVS"</code> also refuse a product of an endogenous variable (<code>medfit_error_mlm_product</code>,
+<code>medfit_error_mlmv_product</code>, <code>medfit_error_mlmvs_product</code>: their expected-information standard errors are wrong
+there; use <code>"MLR"</code>) and a <code>fixed_x</code> subset in the shapes listed above (a latent variable or a nonrecursive path,
+a fixed or tied mean beside a fixed exogenous variable; <code>medfit_error_mlm_fixed_x</code>, <code>medfit_error_mlmv_fixed_x</code>,
+<code>medfit_error_mlmvs_fixed_x</code>: use
+<code>TRUE</code>, <code>FALSE</code>, a vector naming every exogenous variable, or <code>"ML"</code>; when the model writes a <code>~1</code> or <code>~~</code>
+statement on some, but not all, of the exogenous variables, the unset default leaves those free and fixes the rest,
+so in such a model it refuses too, and <code>TRUE</code> and a full vector fail on the statement, so use <code>FALSE</code>, <code>"ML"</code> or
+<code>"MLR"</code>). <code>"MLF"</code> warns for a <code>:</code> product and recommends <code>"MLR"</code>. Any other
+estimator (<code>"GLS"</code>, <code>"ULS"</code>, <code>"WLS"</code>, <code>"DWLS"</code>, <code>"WLSMV"</code>, ...) stops with <code>medfit_error_estimator</code>. A product
+term that makes the model test invalid leaves the scaled statistic <code>NA</code> too. <code>"MLM"</code>, <code>"MLMV"</code> and <code>"MLMVS"</code>
+build the sample fourth-moment matrix of the <code>p + p(p + 1) / 2</code> moments of <code>p</code> observed variables, so their time
+and memory grow with the square of that count. Appended last to preserve positional calls.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A <a href="SEMFit.html">SEMFit</a> object. With a product term whose factor is a regression target (<code>x:m</code> with
-<code>m</code> regressed on <code>x</code>), <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> reports the chi-square, df and p-value as <code>NA</code> with a note, and
+<code>m</code> regressed on <code>x</code>), <code>glance()</code> reports the chi-square, df and p-value as <code>NA</code> with a note, and
 <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> and <code><a href="mbco_sem.html">mbco_sem()</a></code> refuse; see <a href="SEMFit-methods.html">SEMFit-methods</a>.
 <code>diagnostics$ledger</code> holds the versioned outcome ledger described below.</p>
     </div>
@@ -344,7 +473,7 @@ Appended last to preserve positional calls.</p></dd>
 
 <p><code>fixed_x</code> is the exogenous observed variables (lavaan's <code>fixed.x = TRUE</code>) and <code>meanstructure = TRUE</code>, so a default
 fit matches a default <code><a href="https://rdrr.io/pkg/lavaan/man/sem.html" class="external-link">lavaan::sem()</a></code> fit. Against 0.14.x the parameter count, <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code>, <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>, <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> and the
-names in <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> and <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> change; the structural estimates and their standard errors did not change
+names in <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> and <code>tidy()</code> change; the structural estimates and their standard errors did not change
 on the cases measured. Which random start a multi-start fit tries can change too (the retry seed follows the
 parameter names). To keep the 0.14.x results, pass <code>fixed_x = FALSE, meanstructure = NULL</code>.
 The 0.14.x <code>options(medfit.native_defaults)</code> opt-in no longer has any effect.</p>
@@ -433,14 +562,14 @@ treatment.
 order (the reversed order is refused) and returns a <code>FIMLSerialMediationData</code>
 object with the full covariance of <code>a</code>, <code>a2</code> (X to M2), <code>d1</code> (M1 to M2), <code>b1</code>
 (M1 to Y), <code>b</code> and <code>c_prime</code>; <code><a href="nie.html">nie()</a></code> is the chain effect <code>a * d1 * b</code>,
-<code>nie(type = "total")</code> adds <code>a2 * b + a * b1</code>, and <code><a href="paths.html">paths()</a></code>, <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code>,
+<code>nie(type = "total")</code> adds <code>a2 * b + a * b1</code>, and <code><a href="paths.html">paths()</a></code>, <code>tidy()</code>,
 <code>coef(type = "paths")</code> and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> list all six paths. For the chain the
 object has the four paths <code>a</code>, <code>d1</code>, <code>b</code> and <code>c_prime</code>, and <code><a href="nie.html">nie()</a></code> and
 <code>nie(type = "total")</code> are the same effect. The covariate's coefficients are never
 paths: the aliases are the treatment's. In the saturated graph with a free direct
 path a covariate may be named the treatment; in the pure chain naming a covariate
 is refused (both covariates, with the classed <code>medfit_error_fiml_extract_unsupported</code>). Its normal intervals
-are available; <code><a href="pm.html">pm()</a></code>, <code><a href="quick.html">quick()</a></code>, <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> and bootstrap intervals are not
+are available; <code><a href="pm.html">pm()</a></code>, <code><a href="quick.html">quick()</a></code>, <code>glance()</code> and bootstrap intervals are not
 (<code>bootstrap_mediation(source_fit = )</code> stays withheld, and behind that guard a
 serial fit raises <code>medfit_error_fiml_serial_source_fit</code>). Serial models with three
 or more covariates and every other serial shape stay refused.</p>
@@ -466,8 +595,8 @@ normal path/effect confidence intervals. Extracted aliases follow topology;
 source labels/full covariance remain in the validated durable fit context.
 At a = b = 0, the NIE point value remains available but its inferential fields
 are unavailable; a known fixed direct path is a different case.</p>
-<p>SEMFit <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> reports likelihood/IC fields with unavailable model-test fields;
-extracted-object <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>, <code><a href="quick.html">quick()</a></code>, <code><a href="pm.html">pm()</a></code>, extracted-object bootstrap, profiles,
+<p>SEMFit <code>glance()</code> reports likelihood/IC fields with unavailable model-test fields;
+extracted-object <code>glance()</code>, <code><a href="quick.html">quick()</a></code>, <code><a href="pm.html">pm()</a></code>, extracted-object bootstrap, profiles,
 MBCO and fit tests remain unavailable. The <code><a href="bootstrap_mediation.html">bootstrap_mediation()</a></code> <code>source_fit</code>
 intervals are implemented but withheld (refused with a classed error) until
 statistical admission is decided; a covariate fit is additionally refused with
