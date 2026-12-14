@@ -40,7 +40,7 @@ Do not credit any new reuse path before acceptance.
 The orchestrator names the mode. `pre-docs` (a docs stage follows): risk tier and checklist, lint, the focused tests, and
 the sim scripts whose covered paths changed; the full suite is not run. `final` (the default, and the only pass when no
 docs stage follows): all of that plus the full suite on the final tree. A `pre-docs` PASS is not a merge-ready PASS; only
-a `final` PASS is. A `final` PASS also requires two package checks on the final tree, each with its NOTE/WARNING/ERROR result recorded and judged against the dev baseline: `scripts/check-local.sh` (the narrower local gate: it builds with `--no-build-vignettes` and checks with `--ignore-vignettes --no-tests`, without `--as-cran`), and a separate `R CMD build` plus `R CMD check --as-cran` on the built tarball (strict flavor env vars per the repo's CRAN check practice; vignette build included where the optional packages exist, otherwise say what was skipped). A missing or failed package check is a FAIL, not a PASS.
+a `final` PASS is. For a feature targeting `dev`, run `python3.12 scripts/check-dev.py` once on the final tree, adding `--site` for rendered changes. Record lint, docs, harness and package results. For a release, a `final` PASS also requires two package checks on the final tree, each with its NOTE/WARNING/ERROR result recorded and judged against the dev baseline: `scripts/check-local.sh` (the narrower local gate: it builds with `--no-build-vignettes` and checks with `--ignore-vignettes --no-tests`, without `--as-cran`), and a separate `R CMD build` plus `R CMD check --as-cran` on the built tarball (strict flavor env vars per the repo's CRAN check practice; vignette build included where the optional packages exist, otherwise say what was skipped). A missing or failed package check is a FAIL, not a PASS.
 
 ## Input
 The worktree, the earlier reports in `_agents_workspace/<task>/` (`implementer.md`, `qa.md`, and `docs.md` on the final
@@ -64,8 +64,8 @@ acceptance.
 ## Commands
 - Full suite: `scripts/check-local.sh --full-tests`. Record the exact source and counts. Apply the
   [local verification receipt rules](../../scripts/README.md#local-verification) before reusing a result.
-- Local gate for `dev`: `scripts/check-local.sh`
-- Lint: `Rscript -e 'lintr::lint_package()'` (CI fails on line length; `object_usage_linter` notes also appear on `dev`)
+- Local gate for `dev`: `python3.12 scripts/check-dev.py` (includes lint)
+- Standalone lint for focused work: `Rscript -e 'lintr::lint_package()'` (CI fails on line length; `object_usage_linter` notes also appear on `dev`)
 - Gates on demand: `Rscript tests/sim/<gate>.R`; gates run in CI only on PRs to `main`.
 
 ## Error handling

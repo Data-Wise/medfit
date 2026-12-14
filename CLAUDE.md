@@ -316,6 +316,12 @@ x <- 1 + 1
 - Hyphens in labels: `my-chunk` not `my_chunk`
 - Lowercase booleans: `true`/`false` not `TRUE`/`FALSE`
 
+### Development checks
+
+Before pushing to a `dev` PR, follow [local verification](scripts/README.md#local-verification).
+Use Rforge via `python3.12 scripts/check-dev.py` with `--site` for rendered changes.
+Only `risk-tier` runs routinely on GitHub for these PRs. Keep the release checks for `main`.
+
 ### pkgdown Configuration
 
 **Initial setup:**

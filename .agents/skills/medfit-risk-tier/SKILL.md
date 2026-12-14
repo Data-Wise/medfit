@@ -26,13 +26,14 @@ structure needs at least items 1, 2 and 3 for real (`test-gate-coverage.R` enfor
 ## 2. Evidence
 - Full suite with counts: `scripts/check-local.sh --full-tests`. Reuse a successful receipt only for the same
   verified tree, run mode and environment. Record the log, counts and exit status.
-- Local gate for `dev` work: `scripts/check-local.sh`.
+- Local gate for `dev` work: `python3.12 scripts/check-dev.py`. Add `--site` for rendered changes including examples.
+  Record results before pushing. Only `risk-tier` runs routinely on GitHub for `dev`. Reserve `run-qc` for requested trials.
 - A failure blocks only if it fails on the branch and passes on `dev`. Reproduce on `dev` first. A failure that
   also fails on `dev` is not hidden: name it in the PR body as a pre-existing failure with the `dev` reproduction, and
   do not call the PR mergeable until the author accepts that waiver or `dev` is green again.
 
 ## 3. Lint
-CI runs `lintr::lint_package()` and fails on new findings; the live one is the 120-column `line_length_linter`.
+Rforge runs lint locally. Release CI runs `lintr::lint_package()` and fails on new findings; the live one is the 120-column `line_length_linter`.
 Wrap at argument boundaries, aligned under the call's opening parenthesis, or assign to a local variable. A
 multi-line function body needs braces (`brace_linter`).
 

@@ -1,3 +1,10 @@
+# 2026-12-13 MST · Local development checks (branch only)
+Routine dev PRs keep risk-tier on GitHub. Lint and pkgdown move local.
+Release checks unchanged. Rforge lint clean, package check one version NOTE,
+docs audit two advisory findings at refcard.qmd:128. Focused checks passed
+487 assertions. Local pkgdown built 144 HTML pages. Full source suite pending
+before PR creation. No push, deployment or release.
+
 # 2026-12-13 MST (PR #640, 0.22.2.9000). Multi-shard history requires an explicit verdict in the drift row. Single-shard alerts still handle a missing verdict. Monthly QC withholds reliability, restoration and oracle-sweep metrics when row counts or required columns fail. Complete files remain available after threshold or child exit failures. The runner counts excluded files even when names share a stem.
 
 # 2026-12-13 MST (PR #640, 0.22.2.9000). Local --full-tests clears inherited CI so local-only tests run and keep their snapshots. Active hosted markers stop full mode even without CI. Quick mode excludes guarded local-only files and keeps its existing CI environment. Fixtures verify snapshot preservation and rejection of stale output. The earlier 14,190-pass run skipped local-only tests and is ineligible for reuse.
@@ -8,8 +15,9 @@
 # 2026-12-13 MST · GitHub-first 0.23.0 scope
 
 Target the estimator, partial fixed_x and settings changes plus the Yazd website
-and internal maintenance. Next is a maintenance PR to dev with hosted QC verification
-before integration. Freeze only after integration and version updates.
+and internal maintenance. #640 merged at 2014d8bf. Five hosted QC jobs passed
+and verified artifacts covered 34 gates and 95 drift rows. Local Rforge prechecks
+are ready for review. Sync documentation and versions before the candidate freeze.
 See planning/PLAN-partial-rows-in-scope-parity-2026-12-07.md and planning/TODOS.md.
 Robust difference tests move to a separate 0.24.0 design track. HC3 remains
 gated. No version bump or release action taken. The 0.22.2 CRAN upload

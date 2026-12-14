@@ -9,7 +9,7 @@ installed for the harness (tool discovery was declined), so every row is an exis
 | SEM oracle (constraints, bounds, nonlinear) | OpenMx (Suggests) | lavaan for linear constraints | available |
 | Third-party oracle (Python) | semopy 2.3.11 via `uv run --with semopy==2.3.11` | lavaan | monthly QC gate only (ADR D-13, `tests/sim/semopy-oracle-gate.R`, run by `qc-monthly`; skips without `uv`) |
 | Test runner | `devtools::test()` / `testthat::test_file()` | `R CMD check` | available |
-| Local gate for `dev` | `scripts/check-local.sh` | `devtools::check()` | available |
+| Local gate for `dev` | `python3.12 scripts/check-dev.py` | See scripts/README.md | available |
 | Lint | `lintr::lint_package()` | — | available |
 | Review routing | Sonnet High for code and tests, Opus for math, architecture and planning | Hold if unavailable | `scripts/harness_receipts.py` advisory |
 | Integration state | `scripts/integration_guard.py` (Python 3 and gh) | Stop if unavailable | read-only |

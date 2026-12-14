@@ -1882,10 +1882,10 @@ GitHub release **0.22.2** is on main. Development is **0.22.2.9000**
 See the [release plan](PLAN-partial-rows-in-scope-parity-2026-12-07.md#release-plan-for-0230)
 and [task list](TODOS.md).
 
-**Before the candidate freeze.** Integrate the local QC and harness fixes
-and S7 evidence through a reviewed maintenance PR to `dev`. Verify hosted
-QC on that PR, sync docs and version references, then freeze the release
-candidate. Require full local and hosted checks, independent review and
+**Before the candidate freeze.** Maintenance merged in #640 after all five
+hosted QC jobs passed. Move routine prechecks to local Rforge, keeping
+the live PR checklist on GitHub. Sync docs and version references, then
+freeze the release candidate. Require full local and hosted checks, independent review and
 numerical checks of RMediation, probmed and missingmed on the frozen
 candidate. The 0.22.2 CRAN upload remains separately on hold.
 
