@@ -153,7 +153,7 @@ html[data-bs-theme="dark"] .template-home .home-hero { background: var(--yz-pane
 .template-home .home-hero .hero-links li { margin: 0; }
 .template-home .home-hero .hero-links a { display: inline-block; min-height: 24px; padding: 0.35rem 0.65rem; border-radius: 6px;
   background: transparent; color: var(--yz-ink); border: 1px solid var(--yz-ink); text-decoration: none; font-weight: 600; }
-.template-home .home-hero .hero-links li:first-child a { background: #0b5d5e; color: #fff; border-color: var(--yz-edge); }
+.template-home .home-hero .hero-links :where(li:first-child) a { background: #0b5d5e; color: #fff; border-color: var(--yz-edge); }
 .template-home .home-hero .hero-links a:hover,
 .template-home .home-hero .hero-links a:focus { background: var(--yz-ink); color: var(--yz-page); }
 /* Logo beside the h1 (Yazd windcatcher, square, transparent): about 155px on desktop, 110px on phones. The hero needs
