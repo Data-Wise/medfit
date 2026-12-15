@@ -180,7 +180,9 @@ file the reports cite; otherwise commit or investigate first.
    from the clean detached checkout with the same task-owned evidence directory. This checks the actual merge
    and runs an isolated install, namespace load and focused docs tests when the evidence matches. Absent,
    stale or mismatched evidence requires the ordinary full gates. Append `--full` for a trial that requires
-   both full runs. Otherwise use the standard post guard and final gates, including any applicable site checks.
+   both full runs. Otherwise run the standard post guard
+   `python3 scripts/integration_guard.py post "$PR" "$REVIEWED_SHA" "$BASE_SHA" "$TREE"`
+   and final gates, including any applicable site checks.
    Block downstream work on missing evidence. Report MERGE-DRIFT on parent, tree or check mismatch and never
    roll back automatically. Announce MERGED only after verification.
 4. Tick the task in the plan file only when the plan lives on the same branch or after the PR merges; otherwise note
