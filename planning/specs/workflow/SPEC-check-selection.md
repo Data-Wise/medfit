@@ -1,6 +1,6 @@
 # Advisory check selection for medfit
 
-**Module** [check-selection](capability-map.md) · Version 1 · Awaiting review
+**Module** [check-selection](capability-map.md) · Version 1 · Approved 2026-12-14
 
 ## Objective
 
@@ -140,5 +140,5 @@ caching belong to the other modules. The proposed two-, ten-, fifteen- and
 three-minute targets for administrative, website, code and post-merge work
 are future performance goals. They confer no authority to omit tests.
 
-**Review decision.** Approve or revise the advisory-only contract and proposed
-two-second reporting budget before planning. No enforcement decision is needed.
+**Decision.** The maintainer approved advisory-only selection and the median
+reporting budget below two seconds. See the [implementation plan](plan.md).
