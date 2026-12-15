@@ -1,3 +1,11 @@
+# 2026-12-15 MST · medfit 0.23.1 published on GitHub
+Release PR #658 merged into main at 32bdf15b and the v0.23.1 tag points
+to that merge. All four main workflows, 60 local test files and 11 local
+simulation gates passed. The tagged source installed and reproduced the
+homepage example. The release site serves 0.23.1 with the tagged source
+and key asset hashes verified. The dev closeout brings in main ancestry
+and records the release. CRAN submission and #635 remain on hold.
+
 # 2026-12-15 MST · post-merge verification
 The harness can reuse the same task's verified full gates for a narrow
 same-tree dev squash affecting only the roadmap or status. The landed
@@ -24,13 +32,6 @@ PR #649 merged into dev at a76cb8d5. All 23 selector tests passed.
 Two workers reduced source suite time by a median 48.5% across five pairs
 on that revision. See planning/REPORT-parallel-benchmark-2026-12-14.md.
 No scheduling or CI changes. Pilot parked at seven. CRAN and #635 held.
-
-# 2026-12-15 MST · website publication preparation
-GitHub v0.23.0 is published. The 0.23.1 candidate brings the homepage,
-accessibility and probmed 0.5.0 documentation updates to the release site.
-Main pushes own normal publication, with guarded manual recovery and
-source and asset checks. See planning/releases/0.23.1/release-notes.md.
-The main merge, tag, publication, CRAN and #635 remain on hold.
 
 # 2026-12-14 MST · homepage model cards
 PR #647 merged into dev at 2a4b6075. All 10 model links measured at least
