@@ -59,9 +59,9 @@ ec_objects <- function() {
 }
 
 skip_unless_probmed_050 <- function() {
-  skip_if_not_installed("probmed", "0.5.0")
-  skip_if(utils::packageVersion("probmed") != "0.5.0",
-          "probmed comparison documents the 0.5.0 release")
+  testthat::skip_if_not_installed("probmed", "0.5.0")
+  testthat::skip_if(utils::packageVersion("probmed") != "0.5.0",
+                    "probmed comparison documents the 0.5.0 release")
 }
 
 pm_probes <- function() {
