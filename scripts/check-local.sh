@@ -37,6 +37,17 @@ if [ "$mode" = --full-tests ] && hosted_runner; then
   exit 2
 fi
 
+if [ "$workers" -eq 2 ]; then
+  # A hook can export Git's local repository state. Refuse redirected inputs.
+  git_local_vars=$(git rev-parse --local-env-vars) || exit 2
+  for git_var in $git_local_vars; do
+    if printenv "$git_var" >/dev/null 2>&1; then
+      echo "check-local: --two-workers requires Git repository environment overrides to be unset" >&2
+      exit 2
+    fi
+  done
+fi
+
 root=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
 root=$(CDPATH='' cd -- "$root" && pwd -P) || exit 2
 pkg=$(sed -n 's/^Package: *//p' "$root/DESCRIPTION")

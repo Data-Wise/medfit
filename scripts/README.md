@@ -159,13 +159,15 @@ ASSESS_RUN_DIR=$HOME/assess-run sh scripts/assess.sh --offline
 
 ### Opt-in two-worker source suite
 
-Run `scripts/check-local.sh --full-tests --two-workers` from a clean Git
-checkout with Python 3.12. The runner starts two isolated source checkouts
+Run `scripts/check-local.sh --full-tests --two-workers` from a full, clean Git
+checkout with Python 3.12 and no Git repository environment overrides. The runner starts two isolated source checkouts
 and temporary directories, limits BLAS threads per worker, and divides both
 the local-only tests and the remaining test files between workers. It checks
 the file coverage, aggregates the result counts and verifies that workers
 left source files and snapshots intact. Worker logs sit beside the run log.
 
+Two-worker mode rejects checkouts with skip-worktree or assume-unchanged
+files, since a serial run there may use incomplete or hidden inputs.
 If setup or result verification fails, the runner reports the problem and
 executes the standard serial suite. A test failure reported by a worker fails
 the check. Successful parallel runs are ineligible as reusable serial receipts.

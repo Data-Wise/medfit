@@ -15,18 +15,46 @@ TOTALS = re.compile(
 )
 
 
+def isolated_env():
+    return {
+        key: value for key, value in os.environ.items() if not key.startswith("GIT_")
+    }
+
+
 def git(root, *args):
-    return subprocess.check_output(["git", "-C", str(root), *args], text=True)
+    return subprocess.check_output(
+        ["git", "-C", str(root), *args], text=True, env=isolated_env()
+    )
 
 
-def partitions(root):
-    tests = root / "tests/testthat"
-    files = sorted(p.name for p in tests.glob("test*") if p.suffix.lower() == ".r")
+def dirty(root):
+    return git(
+        root,
+        "status",
+        "--porcelain",
+        "--untracked-files=normal",
+        "--ignore-submodules=none",
+    )
+
+
+def partitions(root, head):
+    paths = git(
+        root, "ls-tree", "-r", "-z", "--name-only", head, "--", "tests/testthat/"
+    ).split("\0")
+    files = sorted(
+        p.name
+        for p in map(Path, paths)
+        if p.parent == Path("tests/testthat")
+        and p.name.startswith("test")
+        and p.suffix.lower() == ".r"
+    )
     if len(files) < 2 or any(
         not re.fullmatch(r"test-[\w-]+\.R", f, re.ASCII) for f in files
     ):
         raise ValueError("unsupported test file layout")
-    local = set((tests / "local-only-tests.txt").read_text().splitlines())
+    local = set(
+        git(root, "show", f"{head}:tests/testthat/local-only-tests.txt").splitlines()
+    )
     ordered = sorted(files, key=lambda f: f not in local)
     return ordered[::2], ordered[1::2]
 
@@ -50,14 +78,18 @@ def inspect(log, files, status):
 
 
 def run(root, work, head):
-    if (
-        git(root, "status", "--porcelain")
-        or git(root, "rev-parse", "HEAD").strip() != head
-    ):
+    index = git(root, "ls-files", "-v", "-z").split("\0")
+    if any(row and (row[0] == "S" or row[0].islower()) for row in index):
+        print(
+            "Two-worker mode requires a full checkout without skip-worktree or assume-unchanged files.",
+            file=sys.stderr,
+        )
+        return 1
+    if dirty(root) or git(root, "rev-parse", "HEAD").strip() != head:
         raise ValueError("parallel mode requires the original clean checkout")
     jobs = []
-    groups = partitions(root)
-    env = dict(os.environ, TESTTHAT_PARALLEL="false")
+    groups = partitions(root, head)
+    env = dict(isolated_env(), TESTTHAT_PARALLEL="false")
     for key in (
         "OMP_NUM_THREADS",
         "OPENBLAS_NUM_THREADS",
@@ -80,6 +112,7 @@ def run(root, work, head):
                 str(clone),
             ],
             check=True,
+            env=isolated_env(),
         )
         git(clone, "checkout", "--quiet", "--detach", head)
         temp = work / f"tmp-{index + 1}"
@@ -126,7 +159,7 @@ def run(root, work, head):
             status, totals = inspect(path.read_text(errors="replace"), files, code)
             failure |= bool(status)
             aggregate = [a + b for a, b in zip(aggregate, totals)]
-            if git(clone, "status", "--porcelain") or git(
+            if dirty(clone) or git(
                 clone, "ls-files", "--others", "--", "tests/testthat/_snaps"
             ):
                 raise ValueError("worker changed source files or snapshots")

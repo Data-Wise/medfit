@@ -1,9 +1,9 @@
 """Test the worker result protocol and partitioning."""
 
 import importlib.util
-import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location(
     "workers", Path(__file__).with_name("check-local-workers.py")
@@ -37,20 +37,38 @@ class Workers(unittest.TestCase):
         )
 
     def test_partitions(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            tests = root / "tests/testthat"
-            tests.mkdir(parents=True)
-            for name in ("test-a.R", "test-b.R", "test-c.R", "test-d.R", "helper.R"):
-                (tests / name).touch()
-            (tests / "local-only-tests.txt").write_text("test-a.R\ntest-c.R\n")
+        # Git supplies every tracked test even if the checkout is sparse.
+        names = [
+            f"tests/testthat/{name}"
+            for name in (
+                "test-a.R",
+                "test-b.R",
+                "test-c.R",
+                "test-d.R",
+                "helper.R",
+            )
+        ]
+        with patch.object(
+            workers,
+            "git",
+            side_effect=["\0".join(names) + "\0", "test-a.R\ntest-c.R\n"],
+        ) as git:
             self.assertEqual(
-                workers.partitions(root),
+                workers.partitions(Path("/sparse/checkout"), "reviewed"),
                 (["test-a.R", "test-b.R"], ["test-c.R", "test-d.R"]),
             )
-            (tests / "test_bad.R").touch()
-            with self.assertRaises(ValueError):
-                workers.partitions(root)
+            self.assertEqual(git.call_args_list[0].args[5], "reviewed")
+
+    def test_unsupported_file(self):
+        with (
+            patch.object(
+                workers,
+                "git",
+                return_value="tests/testthat/test-a.R\0tests/testthat/test_bad.R\0",
+            ),
+            self.assertRaisesRegex(ValueError, "unsupported test file layout"),
+        ):
+            workers.partitions(Path("/sparse/checkout"), "reviewed")
 
 
 if __name__ == "__main__":
