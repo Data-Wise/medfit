@@ -96,6 +96,15 @@ needs no additional standalone quick invocation. Preserve every distinct require
 feedback run, simulation and installed check. Preflight the uv cache as in scripts/README.md.
 The isolated release runner belongs to release work. Never reuse or skip checks on pilot data.
 
+Optional display only. From the worktree root, with the gates role's sanitized
+request (scripts/README.md, Optional check inventory), use
+`python3.12 scripts/check_selection.py --input "_agents_workspace/$TASK/request.json"`.
+Use host codex for Codex and claude for Claude Code. Keep normal verification
+and permissions unchanged on every outcome. Exit 0 means inventory complete,
+2 means incomplete and 1 means invalid or failed. On missing tool, timeout,
+incomplete data or disagreement, record the issue and follow the existing
+manual inventory. Never execute output or use it as a receipt.
+
 ## Phase 5: integrate
 Run the offline advisory comparison from the worktree root before any network action.
 `Rscript --vanilla scripts/check-agent-reports.R TASK implementation yes HEAD_SHA` takes the task directory

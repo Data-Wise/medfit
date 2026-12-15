@@ -1,3 +1,9 @@
+# 2026-12-14 MST · workflow audit worktree
+Advisory check selection C1–C7 implemented locally at 5dca0b4c.
+Both host fixtures agree. All 22 tests and targeted harness checks passed.
+See planning/specs/workflow/todo.md for timing and remaining PR gates.
+No scheduling or CI changes. Pilot parked at seven. CRAN and #635 held.
+
 # 2026-12-14 MST · homepage model cards
 PR #647 merged into dev at 2a4b6075. All 10 model links measured at least
 24 × 24 CSS pixels across eight widths. The merged build passed five
