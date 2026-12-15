@@ -25,6 +25,13 @@ Two workers reduced source suite time by a median 48.5% across five pairs
 on that revision. See planning/REPORT-parallel-benchmark-2026-12-14.md.
 No scheduling or CI changes. Pilot parked at seven. CRAN and #635 held.
 
+# 2026-12-15 MST · website publication preparation
+GitHub v0.23.0 is published. The 0.23.1 candidate brings the homepage,
+accessibility and probmed 0.5.0 documentation updates to the release site.
+Main pushes own normal publication, with guarded manual recovery and
+source and asset checks. See planning/releases/0.23.1/release-notes.md.
+The main merge, tag, publication, CRAN and #635 remain on hold.
+
 # 2026-12-14 MST · homepage model cards
 PR #647 merged into dev at 2a4b6075. All 10 model links measured at least
 24 × 24 CSS pixels across eight widths. The merged build passed five
@@ -35,7 +42,7 @@ The Yazd design shipped with GitHub v0.23.0 (#643). The subsequent
 homepage changes (#645–#647) are on dev only. CRAN and #635 remain on hold.
 
 # 2026-12-14 MST · homepage badge accessibility
-PR #645 merged into dev. Live badge values now supplement the homepage
+PR #646 merged into dev. Live badge values now supplement the homepage
 link names when the browser can read the Shields SVG labels. Chrome
 exposed all three values in light and dark mode and retained descriptive
 names with blocked requests, invalid values or JavaScript disabled.

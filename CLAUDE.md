@@ -721,7 +721,7 @@ with the same inputs and stage contract.
 **Package:** `planning/medfit-roadmap.md`
 **FIML (2026-11-11):** bounded inference (#379) and the covariate, parallel and serial fitting slices (#383 to #392) are merged into dev; statistical admission, studies, release and CRAN stay unauthorized. Contract: `planning/DECISION-FI-B0-existing-model-inference-2026-10-31.md`; the roadmap's current board owns the queue.
 
-**Release plan:** [GitHub-first 0.23.0](planning/PLAN-partial-rows-in-scope-parity-2026-12-07.md#release-plan-for-0230).
+**Release plan:** [GitHub 0.23.1 candidate](planning/releases/0.23.1/release-notes.md).
 No release action is authorized by the plan. See `planning/TODOS.md` for the sequence.
 
 **Harness pilot:** Parked at 7/10 in `planning/PROPOSAL-harness-evidence-2026-12-13.md`. Resume only on maintainer request. Keep manual checks in both runtimes.
@@ -743,11 +743,11 @@ No release action is authorized by the plan. See `planning/TODOS.md` for the seq
 
 ---
 
-**Last Updated**: 2026-12-13
+**Last Updated**: 2026-12-15
 **Maintained by**: medfit development team
 
-**Current status:** December 13, 2026. GitHub candidate 0.23.0 includes the D1 correction (#630) and local checks (#641).
-S7 1.0.1 readiness was verified locally. See the
+**Current status:** GitHub 0.23.0 is published. The 0.23.1 candidate updates the
+website, documentation and maintainer workflow. See the
 [current board](planning/medfit-roadmap.md#current-board) for QC reporting
 and statistical decisions. CRAN remains on hold.
 

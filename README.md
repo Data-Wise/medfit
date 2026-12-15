@@ -116,8 +116,9 @@ quick(result_boot)
 ## More, when you need it
 
 <details>
-<summary><strong>What's new in 0.23.0</strong></summary>
+<summary><strong>What's new in 0.23.1</strong></summary>
 
+* **0.23.1** updates the homepage, accessibility and the probmed 0.5.0 comparison.
 * **0.23.0** corrects the MLR scaled test for models with only some exogenous variables fixed.
   Refit affected models from 0.21.0 through 0.22.2. The correction applies to single models.
   Model comparisons still use the ordinary ML difference. See the

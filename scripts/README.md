@@ -26,6 +26,36 @@ are not checked. The weekly `site-links` workflow runs it on the release site
 and on `dev/` and opens an issue on a failure. Run
 `sh scripts/test-check-site-links.sh` to check that each planted defect fails.
 
+### Publish and verify the website
+
+A push to `main` builds and publishes the release site. PRs targeting
+`main` build a preview with read access. GitHub release events do not build
+the site again. Use the live site check below when cutting a release.
+
+The deployment job checks that its source is still the branch tip and that
+the downloaded build matches its source, version, destination and asset
+hashes. Main and dev deployments share the same GitHub Actions queue because
+both write `gh-pages`. Root publication preserves `dev/`. Each build artifact
+is retained for seven days for inspection.
+
+If the release build or deployment fails, diagnose the failed job first.
+Rerun it while the source is still current, or run the pkgdown workflow on
+the current `main` branch. Manual runs on `dev` publish only under `dev/`.
+An old source or tag is refused. After Pages finishes publishing, verify the
+source and rendered version against the release tag:
+
+```sh
+site=https://data-wise.github.io/medfit
+tag=v0.23.1
+source_sha=$(git rev-parse "$tag^{commit}")
+python3 scripts/site-publication.py verify "$site" "$source_sha" "${tag#v}" root
+```
+
+Use the actual release tag in the command. The verifier reads the marker,
+homepage, reference and article indexes, and pkgdown JavaScript from Pages.
+A missing marker or a content mismatch leaves deployment unverified.
+Run `python3 -B scripts/test-site-publication.py` for the local guard tests.
+
 ## Local verification
 
 Before pushing a feature to `dev`, use Python 3.12 with R, lintr, the package
