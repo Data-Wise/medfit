@@ -1,6 +1,6 @@
 # Implementation plan for advisory check selection
 
-**Status** · Proposed for review · December 14, 2026
+**Status** · Approved and implemented locally · December 14, 2026
 [Approved specification](SPEC-check-selection.md) · [Checklist](todo.md) · [Capability map](capability-map.md)
 
 **Build one offline reporter for both hosts.** A reviewer should be able to
@@ -74,5 +74,5 @@ pilot stays parked. Synthetic fixtures do not count toward H6.
 
 ## Review decision
 
-Approve or revise this sequence before implementation. No decision about
-automatic scheduling, skipped checks or faster merge policy is requested.
+The maintainer approved C1–C7. See the [local results](todo.md#local-results).
+Scheduling, skipped checks and merge policy remain unchanged.

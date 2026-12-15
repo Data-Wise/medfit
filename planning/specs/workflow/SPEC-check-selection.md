@@ -66,10 +66,10 @@ platform, BLAS, relevant options, seed, workers and isolation. Compare only
 safe fingerprints. Missing values never compare equal. An explicit repeat
 for independent evidence has a different purpose and stays separate.
 
-## Proposed interface and ownership
+## Local interface and ownership
 
-Use Python 3.12 and the standard library. The following commands describe
-the proposed interface. The selector and its tests do not exist yet.
+Use Python 3.12 and the standard library. See the [input guide](../../../scripts/README.md#optional-check-inventory)
+for the request fields and exit codes.
 
 ```sh
 python3.12 scripts/check_selection.py --input _agents_workspace/example/request.json
