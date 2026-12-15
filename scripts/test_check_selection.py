@@ -174,7 +174,18 @@ class Selection(unittest.TestCase):
             tree=self.git("rev-parse", "HEAD^{tree}"),
         )
         self.request["changes"].append(["A", path])
-        self.assertNotIn("oracle", self.invoke())
+        checks = self.invoke()
+        self.assertNotIn("oracle", checks)
+        self.assertIn("qa", checks)
+
+    def test_nested_build_inputs(self):
+        for path in ("pkgdown/Makevars.win", "planning/configure.md"):
+            with self.subTest(path=path):
+                self.request["base"] = self.request["head"]
+                self.write(path, "build")
+                self.commit()
+                self.refresh()
+                self.assertIn("qa", self.invoke())
 
     def test_site(self):
         self.write("pkgdown/extra.scss", "css")

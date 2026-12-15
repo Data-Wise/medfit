@@ -305,6 +305,8 @@ def classify(paths, risk, guide, unknown):
     names = {p for _, p in paths}
     numerical = site = qa = False
     for p in names:
+        # These QA rules apply even inside planning and site directories.
+        qa |= bool(re.search(r"[\x00-\x1f\x7f-\x9f]|(?:^|/)(?:configure|Makevars)", p))
         if p == GUIDE_PATH and guide:
             continue
         if p.startswith("planning/") and p.endswith(".md") or p == ".STATUS":
