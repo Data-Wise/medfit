@@ -1,3 +1,12 @@
+# 2026-12-15 MST · macOS release check Quarto trial
+The local codex/macos-check-without-quarto branch skips Quarto setup for
+macOS package checks and keeps it for pkgdown. Paired Apple Silicon macOS
+checks on R 4.6.2 with the release flags matched all 52 check stages.
+Both reported zero errors, warnings and notes, with 3,846 smoke
+assertions passing and 59 skips. pkgdown rendered the Start here Quarto
+article locally. Verify the macOS job and its setup time on the next
+final release PR. CRAN and #635 remain on hold.
+
 # 2026-12-15 MST · R-devel release CI benchmark
 Hosted logs separate the sub-two-second R download from cold R-devel
 dependency builds. The 0.23.1 runs reused the main cache, and macOS was

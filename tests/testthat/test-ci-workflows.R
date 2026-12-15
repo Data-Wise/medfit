@@ -101,6 +101,29 @@ test_that("coverage scope regression scenarios pass in a checkout", {
   expect_null(attr(result, "status"), info = paste(result, collapse = "\n"))
 })
 
+test_that("only the macOS package check omits Quarto setup", {
+  check <- wf_path("workflows", "R-CMD-check.yaml")
+  site <- wf_path("workflows", "pkgdown.yaml")
+  skip_if_not(file.exists(check) && file.exists(site), "no .github directory (installed package)")
+  skip_if_not_installed("yaml")
+
+  check_steps <- yaml::read_yaml(check)$jobs$`R-CMD-check`$steps
+  site_jobs <- yaml::read_yaml(site)$jobs
+  find_action <- function(steps, action) {
+    Filter(function(step) startsWith(step$uses %||% "", paste0(action, "@")), steps)
+  }
+  quarto_action <- "quarto-dev/quarto-actions/setup"
+  quarto_check <- find_action(check_steps, quarto_action)
+  deps <- find_action(check_steps, "r-lib/actions/setup-r-dependencies")
+  expect_length(quarto_check, 1L)
+  expect_length(deps, 1L)
+  expect_identical(quarto_check[[1L]]$`if`, "runner.os != 'macOS'")
+  expect_identical(deps[[1L]]$with$`install-quarto`, "${{ runner.os == 'macOS' && 'false' || 'auto' }}")
+  quarto_site <- find_action(unlist(lapply(site_jobs, function(job) job$steps), recursive = FALSE), quarto_action)
+  expect_length(quarto_site, 1L)
+  expect_null(quarto_site[[1L]]$`if`)
+})
+
 # Review 2026-11-26 (W3, W8): release PR #556's required check hung in setup-r for 5 hours (only the 300-minute job
 # limit fired), and three workflows had no limit at all.
 test_that("every job in the long-running workflows has a timeout and the install steps have their own", {
