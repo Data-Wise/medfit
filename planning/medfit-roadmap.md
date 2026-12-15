@@ -1875,7 +1875,16 @@ Integration is successful when:
 
 ## Current board
 
-### Package work · December 14, 2026
+### Package work · December 15, 2026
+
+[GitHub release 0.23.1](https://github.com/Data-Wise/medfit/releases/tag/v0.23.1)
+shipped from main at `32bdf15b` (#658). All four main workflows,
+60 local test files and 11 simulation gates passed. The tagged source
+installed successfully. The [release site](https://data-wise.github.io/medfit/)
+serves 0.23.1 with the source and key asset hashes verified. CRAN submission
+remains on hold.
+
+### Previous release · 0.23.0
 
 [GitHub release 0.23.0](https://github.com/Data-Wise/medfit/releases/tag/v0.23.0)
 shipped from main at `868b5dce` (#643). CRAN submission remains on hold.
@@ -1900,12 +1909,12 @@ jade in light mode and midnight indigo in dark mode. Readers can follow
 the system theme or save a preference. The [pkgdown deployment](https://github.com/Data-Wise/medfit/actions/runs/49340729387)
 succeeded on main.
 
-**Homepage changes on dev only.** PR #645 added a results panel and package
-badges. PR #646 included available badge values in accessible link names.
-PR #647 extended the 24 px minimum link height to desktop model cards.
-The merged build passed all five headless accessibility cases. Review
-contrast manually and verify the badges and model links on the live site
-after the next deployment.
+**Homepage and documentation in 0.23.1.** PR #645 added a results panel and
+package badges. PR #646 included available badge values in accessible link
+names. PR #647 extended the 24 px minimum link height to desktop model cards.
+The merged build passed all five headless accessibility cases. Manual
+contrast review remains open. The comparison article uses tagged probmed
+0.5.0 (#651, #657).
 
 **Maintenance**
 
@@ -1921,7 +1930,7 @@ by the simulation driver for this run. A crash before writing leaves a
 blank metric and a failed verdict. A fresh result still supplies diagnostics
 when a gate fails. Hosted verification of this fix remains pending.
 
-**Beyond 0.23.0**
+**Beyond 0.23.1**
 
 - **0.24.0 design target.** Scope scaled tests for `anova()` and `mbco_sem()` under
   MLR, MLM, MLMV and MLMVS. Comparisons currently warn and use the plain ML
@@ -1955,10 +1964,13 @@ reuse matching full pre-merge evidence and run a fresh install, namespace
 load and focused docs tests after verifying the squash parent and tree.
 See the [runner instructions](../scripts/README.md#post-merge-checks-for-roadmap-and-status-edits).
 
-**Next harness item.** Give website publication one owner and verify
-recovery after a failed deploy and during concurrent runs. Measure
-R-devel download and compilation time separately before changing cache
-policy. See the
+**Website publication in 0.23.1.** A main push owns normal publication,
+with manual recovery for the current main or dev tip. The production
+build and published files passed verification. Local guard tests covered stale writers and manual recovery. Live recovery
+and queue behavior remain unverified.
+
+**Next harness item.** Measure R-devel download and compilation time
+separately before changing cache policy. See the
 [workflow audit](REPORT-workflow-audit-2026-12-14.md#proposed-refactor-and-decision-points).
 
 **Parked.** The [advisory pilot](PROPOSAL-harness-evidence-2026-12-13.md#advisory-pilot)
