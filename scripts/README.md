@@ -157,6 +157,24 @@ new `medfit-assess.XXXXXX` directory.
 ASSESS_RUN_DIR=$HOME/assess-run sh scripts/assess.sh --offline
 ```
 
+### Opt-in two-worker source suite
+
+Run `scripts/check-local.sh --full-tests --two-workers` from a full, clean Git
+checkout with Python 3.12 and no Git repository environment overrides. The runner starts two isolated source checkouts
+and temporary directories, limits BLAS threads per worker, and divides both
+the local-only tests and the remaining test files between workers. It checks
+the file coverage, aggregates the result counts and verifies that workers
+left source files and snapshots intact. Worker logs sit beside the run log.
+
+Two-worker mode rejects checkouts with skip-worktree or assume-unchanged
+files, since a serial run there may use incomplete or hidden inputs.
+If setup or result verification fails, the runner reports the problem and
+executes the standard serial suite. A test failure reported by a worker fails
+the check. Successful parallel runs are ineligible as reusable serial receipts.
+Keep using the required serial checks for integration. The benchmark used
+timing-based groups and fixed file seeds. This runner uses alternating
+groups and each test's existing seed behavior.
+
 ## Coverage scope
 
 Hosted coverage runs on pulls targeting `main` and pushes to `main`, including
