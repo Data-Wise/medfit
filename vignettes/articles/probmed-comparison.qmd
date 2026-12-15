@@ -54,9 +54,10 @@ c(p_med = p@estimate, lower = p@ci_lower, upper = p@ci_upper)
 ```
 
 On `mediation_demo` the indirect effect is 0.325 and the direct effect 0.041. P_med is 0.569 with a 95% interval
-of about 0.536 to 0.608 (500 parametric bootstrap draws, seed 1). The two answer different questions: the indirect
-effect is on the outcome's own scale; P_med is the probability that shifting the mediator from its value under
-control to its value under treatment leaves a random individual better off, so it needs no unit.
+of about 0.536 to 0.608 (500 parametric bootstrap draws, seed 1). The indirect effect is on the outcome's own scale.
+P_med holds treatment fixed at the treated level and compares outcomes using independent mediator draws under
+treatment and control. It gives the probability of a higher outcome in the treated-mediator scenario, plus half
+the probability of a tie.
 
 The result is a `PmedResult` that also carries an indirect effect that probmed computes itself (`p@ie_estimate`, 0.329 here). It need not equal
 the `nie(fit)` of medfit (0.325); read effects from medfit and P_med from probmed.
