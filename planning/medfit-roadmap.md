@@ -1969,9 +1969,11 @@ with manual recovery for the current main or dev tip. The production
 build and published files passed verification. Local guard tests covered stale writers and manual recovery. Live recovery
 and queue behavior remain unverified.
 
-**Next harness item.** Measure R-devel download and compilation time
-separately before changing cache policy. See the
-[workflow audit](REPORT-workflow-audit-2026-12-14.md#proposed-refactor-and-decision-points).
+**Release CI.** The [R-devel benchmark](REPORT-r-devel-cache-2026-12-15.md)
+found 22–24 minutes of dependency setup on successful cold runs and 70–79
+seconds with a restored cache in 0.23.1. Keep the existing pak cache. Profile
+macOS on the next release, and revisit a release-window warm-up only if
+R-devel misses recur.
 
 **Parked.** The [advisory pilot](PROPOSAL-harness-evidence-2026-12-13.md#advisory-pilot)
 stays at 7/10 across both hosts. H2–H3 report and receipt checks remain
