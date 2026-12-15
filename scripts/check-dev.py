@@ -27,6 +27,7 @@ RFORGE = Path(os.environ.get("RFORGE_ROOT", "~/projects/dev-tools/rforge")).expa
 HARNESS = [
     ["python3", "scripts/harness_parity.py"],
     ["python3", "scripts/test-integration-guard.py"],
+    ["python3.12", "-B", "scripts/test-check-merge-evidence.py"],
     ["python3", "scripts/test-harness-receipts.py"],
     ["sh", "scripts/test-risk-tier.sh"],
 ]
