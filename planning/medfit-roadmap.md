@@ -1936,13 +1936,38 @@ IG4/IG6 remain deferred. K2 still needs reader feedback.
 
 ### Harness follow-up
 
-**Baseline merged in #638.** The local [advisory pilot](PROPOSAL-harness-evidence-2026-12-13.md#advisory-pilot)
-is parked at 7/10 across Codex and Claude Code. Tasks 08–10 are unscheduled.
-Manual checks remain mandatory.
+**On dev.** [#638](https://github.com/Data-Wise/medfit/pull/638) established
+the harness baseline. [#649](https://github.com/Data-Wise/medfit/pull/649)
+added [advisory check selection](specs/workflow/SPEC-check-selection.md)
+for Codex and Claude Code. [#652](https://github.com/Data-Wise/medfit/pull/652)
+recorded a median 48.5% reduction across five paired prototype runs.
+[#653](https://github.com/Data-Wise/medfit/pull/653) shipped the opt-in
+two-worker source runner. Both modes matched across 276 files. Serial
+remains the default and supplies integration receipts. The live guard,
+squash parent and tree checks, and fresh Rforge and serial checks passed
+for #653.
 
-[H1–H6](PROPOSAL-harness-evidence-2026-12-13.md) follow #620 and #621. Use Sonnet High for code and tests. Use Opus for math, statistical methods, architecture decisions and planning. Split mixed reviews by responsibility. H1 binds integration to the reviewed commit and current authorization. H2 validates stage reports locally. H3 covers QA input changes. H4 aligns runtime behavior. The [task list](TODOS.md) tracks the decision. H1 defaults to manual. User-selected auto skips the merge prompt for this task’s own non-release feature PR to dev. H2–H3 and receipt validation remain advisory. The live guard trial remains pending. No release or submission decision changed.
+**Next proposal.** Evaluate a shorter path for trusted same-tree dev
+squashes in parallel with the current full post-merge checks. Specify the
+evidence binding and expiry, test stale and missing evidence, and require a
+full rerun for changed inputs or environment, commit-sensitive checks, or
+release work. Keep the live guard and actual parent and tree checks.
+Execution policy changes require separate approval.
 
-**Repeated checks · proposed.** H5 baseline merged in #638. The risk check uses both rename sides and restricts the release exemption to same-repository dev to main. Defer skipping R setup until risk-tier is required and fixtures match the corrected verdicts. H6 starts with an advisory inventory. After H2 and H3 acceptance, measure ten consecutive tasks. Consider shared receipts only if at least three remaining duplicates total 30 minutes or more. Preserve distinct environments, package checks, simulations and isolated release evidence. Require advisory comparisons and separate approvals. See the [verification proposal](PROPOSAL-harness-evidence-2026-12-13.md#h5-and-h6-eliminate-repeated-verification).
+**Independent follow-ups.** Give website publication one owner and
+verify recovery from a failed deploy and concurrent runs. Measure R-devel
+download and compilation time on comparable cold and warm runs before
+changing cache policy. See the
+[workflow audit](REPORT-workflow-audit-2026-12-14.md#proposed-refactor-and-decision-points).
+
+**Parked.** The [advisory pilot](PROPOSAL-harness-evidence-2026-12-13.md#advisory-pilot)
+stays at 7/10 across both hosts. H2–H3 report and receipt checks remain
+advisory. After acceptance, H6 calls for ten consecutive tasks and
+considers shared receipts only if at least three duplicates total 30
+minutes or more. Strict dev protection and the hosted guard trial remain
+separate decisions. The H5 R-setup shortcut remains deferred pending a
+required hosted risk check and matching fixtures. See the
+[harness proposal](PROPOSAL-harness-evidence-2026-12-13.md) and [task list](TODOS.md).
 
 ### Earlier board snapshots
 

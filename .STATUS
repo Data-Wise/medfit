@@ -1,8 +1,16 @@
-# 2026-12-15 MST · opt-in local source suite
-PR #652 merged into dev at 5722dfb2. The two-worker prototype is now an
-opt-in full source runner on codex/two-worker-runner. Its fixture checks
-cover worker success, serial fallback and failure propagation. The serial
-suite remains the default and supplies integration receipts.
+# 2026-12-15 MST · harness follow-up after #653
+PR #653 merged into dev at e2998012. The two-worker full source runner is
+opt-in. Serial remains the default and supplies integration receipts.
+Both modes matched before merge. Post-merge Rforge and the fresh serial
+run passed with 30,184 assertions, seven skips, and no failures or warnings
+across 276 files. Local dev was fast-forwarded, and the two #653 worktrees
+and feature branch were removed after archiving the reviewed tip and evidence.
+
+Next harness proposal: compare shorter same-tree dev merge verification
+against the current full post-merge runs before considering a policy change.
+Website publish ownership and R-devel cache measurement remain independent
+follow-ups. The advisory pilot stays parked at seven. CRAN and #635 remain
+on hold. See planning/medfit-roadmap.md under Harness follow-up.
 
 # 2026-12-14 MST · local verification
 PR #649 merged into dev at a76cb8d5. All 23 selector tests passed.
