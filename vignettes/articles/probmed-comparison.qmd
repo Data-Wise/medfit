@@ -15,12 +15,12 @@ execute:
 
 probmed builds on medfit: it reads a medfit mediation object and reports the probability of a mediated
 shift (P_med), a standardized effect size, for a single-mediator model. medfit supplies the
-fitting, extraction, effects and bootstrap. This page runs both on one fit and lists which medfit objects probmed
-accepts, with a status for each row that a test checks against a live call on each build.
+fit and extracts its mediation paths and covariance. probmed computes P_med and its intervals. This page
+runs both on one fit and lists which medfit objects probmed 0.5.0 accepts.
 
 ::: {.callout-note title="At a glance"}
 **Use this when:** you are deciding whether you need P_med from probmed on top of a medfit fit.\
-**You get:** both run on one fit and a table of the medfit objects probmed accepts, each row checked against a live call.\
+**You get:** one fit analyzed two ways and a compatibility table tested against tagged probmed 0.5.0.\
 **Reading time:** 3 min
 :::
 
@@ -30,16 +30,15 @@ accepts, with a status for each row that a test checks against a live call on ea
 | **Use probmed when** | you want P_med and its interval for a one-mediator model |
 | **Both** | share one object: probmed calls `extract_mediation()` and reads the `MediationData` properties, so a medfit fit is the input to either |
 
-The statements below were checked against probmed 0.5.0 (a GitHub release, not on CRAN) with medfit 0.21.3. probmed 0.5.0
-contains the core `pmed()` estimator only; the extension estimators of probmed 0.3.0 to 0.4.2 are not part of it. probmed
-is not a dependency of medfit, so the chunks run only where probmed 0.5.0 or later is installed; a site built
-without it shows the code and the numbers quoted in the text.
+The comparison uses the [probmed 0.5.0 GitHub release](https://github.com/Data-Wise/probmed/releases/tag/v0.5.0).
+probmed 0.5.0 contains the core `pmed()` estimator only; the extension estimators of probmed 0.3.0 to 0.4.2 are not part of it. probmed
+is not a dependency of medfit, so the example runs when version 0.5.0 is installed. Other builds show the code and the recorded results.
 
 ```{r}
 #| label: setup
 library(medfit)
 library(generics)
-ok <- requireNamespace("probmed", quietly = TRUE) && utils::packageVersion("probmed") >= "0.5.0"
+ok <- requireNamespace("probmed", quietly = TRUE) && utils::packageVersion("probmed") == "0.5.0"
 ```
 
 ## The same fit in both
@@ -84,14 +83,15 @@ check the `NEWS.md` of probmed before relying on a row. medfit's `ClusterMediati
 `TwoLevelParallelMediationData`, `JointMediationData` and the FIML classes are not in the table: they have no probmed workflow and were not exercised
 here.
 
-## What probmed adds, and what it does not
+## What each package supplies
 
-- **Adds:** P_med and its interval for a single-mediator model, with the parametric and nonparametric bootstrap, a
-  deterministic MBCO interval for Gaussian models and a model-based bootstrap for binary models.
-- **Does not add:** fitting, extraction, bootstrap infrastructure, effect standard errors or any model class. A
-  new medfit class reaches probmed only when probmed writes a method for it.
-- **Contract:** the properties probmed reads from `MediationData` and `ParallelMediationData` are pinned by medfit's
-  `test-dependents-contract.R`, so a renamed property fails medfit's tests before it breaks probmed.
+- **probmed** computes P_med and its interval for a single-mediator model, using its own parametric
+  and nonparametric bootstrap, deterministic MBCO interval for Gaussian models or model-based
+  bootstrap for binary models. When called with formulas, probmed fits the models with `stats::glm()`.
+- **medfit** supplies fitting and outcome-scale effects in the example above. probmed uses medfit
+  to extract mediation paths and covariance.
+- **Contract:** medfit's cross-package tests pin the properties of `MediationData` and `ParallelMediationData` in
+  `test-dependents-contract.R`. The compatibility table above describes the methods in probmed 0.5.0.
 
 Back to the [Reference Card](refcard.html), the [Cookbook](cookbook.html) or
 [the RMediation comparison](rmediation-comparison.html).

@@ -58,6 +58,12 @@ ec_objects <- function() {
   )
 }
 
+skip_unless_probmed_050 <- function() {
+  skip_if_not_installed("probmed", "0.5.0")
+  skip_if(utils::packageVersion("probmed") != "0.5.0",
+          "probmed comparison documents the 0.5.0 release")
+}
+
 pm_probes <- function() {
   o <- ec_objects()
   ex <- function(f) medfit::extract_mediation(f, treatment = "treatment", mediator = "mediator1")
@@ -94,7 +100,7 @@ rm_probes <- function() {
 }
 
 test_that("probmed table: rows are exactly the probed features and statuses equal live calls", {
-  skip_if_not_installed("probmed", "0.5.0")
+  skip_unless_probmed_050()
   rows <- ec_rows(ec_text("probmed-comparison.qmd"))
   expect_setequal(rows$feature, names(pm_probes()))
   expect_true(all(rows$status %in% c("Supported", "Partial", "Unsupported")))
@@ -110,7 +116,7 @@ test_that("RMediation table: rows are exactly the probed features and statuses e
 })
 
 test_that("planted defect: flipping a status in either table is caught", {
-  skip_if_not_installed("probmed", "0.5.0")
+  skip_unless_probmed_050()
   skip_if_not_installed("RMediation", "1.11.1")
   pr <- ec_rows(ec_text("probmed-comparison.qmd"))
   pr$status[pr$feature == "P_med from `SerialMediationData`"] <- "Supported"
@@ -121,7 +127,7 @@ test_that("planted defect: flipping a status in either table is caught", {
 })
 
 test_that("the probmed article's numbers match a live fit", {
-  skip_if_not_installed("probmed", "0.5.0")
+  skip_unless_probmed_050()
   txt <- ec_text("probmed-comparison.qmd")
   o <- ec_objects()
   expect_equal(round(as.numeric(medfit::nie(o$simple)), 3), 0.325)
