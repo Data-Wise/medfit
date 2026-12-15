@@ -279,3 +279,51 @@ python3 scripts/harness_receipts.py "$REVIEWED_SHA" "$RECEIPTS" "$PROVIDER" code
 ```
 
 Advisory results neither prove execution nor authorize integration.
+
+## Optional check inventory
+
+The gates role can preview obligations for Codex or Claude Code in a trusted
+local worktree. This read-only command lists checks. It cannot schedule them,
+grant permission, prove a result or change the current verification process.
+From the root, with TASK set to the existing task directory name, run
+
+```sh
+python3.12 scripts/check_selection.py --input "_agents_workspace/$TASK/request.json"
+```
+
+The gates role supplies one UTF-8 JSON object per stage and environment.
+For example, this minimal request deliberately returns 2 because it lacks
+checkout and environment evidence.
+
+```json
+{"version":1,"policy":"v1","host":"codex","target":"dev","event":"open",
+ "stage":"final","requests":["quick","quick-source","full"]}
+```
+
+- The host asserts `codex` or `claude`, target `dev` or `main`, and event
+  `open`, `update`, `run-qc` (dev label) or `merge`. Use `pre-docs` or
+  `final` before merge and `post` only for merge. Verify live state separately.
+- Supply full lowercase Git IDs for `base`, `head` and `tree`, and the SHA-256
+  of the resolved worktree root in UTF-8 as `worktree`. Supply `changes` as
+  pairs such as `[["D","R/old.R"],["A","R/new.R"]]`. Use A, D, M or T.
+  The selector checks clean status, IDs and paths locally using the merge
+  base for PRs and the first parent for merges. An empty array asserts no
+  changes. Omitting the field leaves the diff unconfirmed.
+- The gates role supplies `environment` with lowercase SHA-256 fingerprints
+  of files, fixtures, helpers, dependencies, libraries, toolchain, platform,
+  blas, options, seed, workers and isolation. Use these exact keys. Use null
+  for unknowns. These are assertions. Never include raw settings or secrets.
+- Optional `requests` accepts quick, quick-source, full, independent-full,
+  check-dev and lint. All share one input context. Use separate reports for
+  different inputs, including changed helpers or an identical tree at a new
+  commit. Repeats retain their origins. Containment describes overlap only.
+
+Exit 0 means a complete advisory inventory. Exit 2 lists unknowns and
+disagreements for manual review. Exit 1 means invalid input or failure.
+Keep the normal manual process on every outcome, including tool failure or
+timeout. Never execute output. For site changes, crawl links and review
+headless accessibility results and manual findings on the fresh build.
+
+Run offline examples with
+`python3.12 -B -m unittest discover -s scripts -p 'test_check_selection.py'`.
+See the [checklist and timing record](../planning/specs/workflow/todo.md).
