@@ -3,7 +3,7 @@
 14 December 2026 · dev `3b1ad46d` · Audit and proposals only
 
 **Start with two independent fixes.** Give website publication one owner and
-profile dependency installation on R-devel. The biggest recurring local cost is
+investigate R-devel dependency cache misses. The biggest recurring local cost is
 the second full suite after a squash. Changing that requires a separate decision
 about what evidence the merged commit must supply.
 
@@ -112,6 +112,79 @@ shows 1,413 seconds installing dependencies on Ubuntu devel versus 184 seconds
 checking the package. The longest reliability shard was 399 seconds. Rebalancing
 simulation shards alone cannot meet the [ten-minute goal](PLAN-ci-under-10min-2026-11-27.md).
 
+## Performance follow-up
+
+**For developer wait time, benchmark two local workers first.** This keeps
+both required verification passes. For release latency, investigate cache
+misses before changing tests. Removing the second site deployment primarily
+saves runner time after publication.
+
+### Local scheduling experiment
+
+On the two post-merge runs the source phase took 1,549 and 1,503 seconds.
+The concurrent Rforge checks spanned approximately 455 and 144 seconds
+respectively, measured from source.log to site-4.log or check.json file
+modification times. Even eliminating Rforge entirely would leave the longer
+source phase in place. Adding the two durations would overstate the wait.
+
+I replayed the serial logs offline. In the first #647 run, sort all 276 files
+by decreasing elapsed time, preserving logged order on ties. Assign each file
+to the less loaded of two groups, choosing the first on ties. Freeze those
+two lists of 138 files and sum the recorded times on each subsequent run.
+
+| Run | Actual serial phase, s | Modeled worker A / B, s |
+|---|---:|---:|
+| #647 before merge, used to assign files | 1,546 | 772 / 772 |
+| #647 after merge | 1,549 | 780 / 766 |
+| #648 before merge, elapsed-time outlier | 11,441 | 7,123 / 4,315 |
+| #648 after merge | 1,503 | 755 / 745 |
+
+The longer group gives an optimistic estimate of about 13 minutes for each
+ordinary post-merge run. This assumes unchanged file times, independent files
+and no extra startup, memory pressure or contention. No parallel tests ran.
+The outlier shows why historical wall times alone make unstable weights.
+
+### Hosted R-devel comparison
+
+Seven consecutive R-CMD-check runs, Ubuntu devel job only. Durations are
+seconds from each step's start and completion timestamps. Hit includes a
+successful fallback restore. A failed job contributes diagnostic data only.
+
+| Run | Event | Cache | Dependencies | Package check | Job |
+|---|---|---|---:|---:|---:|
+| [46355951016](https://github.com/Data-Wise/medfit/actions/runs/46355951016) | PR | hit | 34 | 156 | 273 |
+| [46356823852](https://github.com/Data-Wise/medfit/actions/runs/46356823852) | push | hit | 35 | 166 | 254 |
+| [46695729182](https://github.com/Data-Wise/medfit/actions/runs/46695729182) | PR | hit | 50 | 200 | 326 |
+| [46700561444](https://github.com/Data-Wise/medfit/actions/runs/46700561444) | push | hit | 43 | 167 | 263 |
+| [49235797375](https://github.com/Data-Wise/medfit/actions/runs/49235797375) | PR, failed | miss | 1,562 | 190 | 1,801 |
+| [49314021598](https://github.com/Data-Wise/medfit/actions/runs/49314021598) | PR | miss | 1,413 | 184 | 1,668 |
+| [49340729585](https://github.com/Data-Wise/medfit/actions/runs/49340729585) | push | miss | 1,302 | 160 | 1,524 |
+
+Median setup rose from 39 to 1,413 seconds. Package-check times overlap.
+The three misses built OpenMx 2.23.3 in 691, 625 and 577 seconds respectively.
+Compilation is inside setup and can overlap other builds. The samples differ
+in date, source and R revision. They cannot isolate the cause of a miss or
+establish the gain from a new cache policy. Check cache scope, retention,
+evictions and key changes before adding another cache. The existing action
+already saves and restores dependencies.
+
+### Proposed measurement and rollback rules
+
+- **Local trial.** Alternate serial and two-worker runs for five matched
+  pairs on one clean revision, same machine, R libraries, seeds, BLAS threads
+  and concurrent workload. Use independent temporary checkouts. Measure total
+  phase time including startup and aggregation. Require at least 20% median
+  improvement and four faster pairs. Reject on changed outcomes, missing or
+  repeated files, new skips, snapshot changes or unacceptable memory pressure.
+- **Hosted trial.** Compare like cache states and equivalent dependency sets.
+  Record setup, compilation, check and total job time separately. Investigate
+  setup above five minutes and flag jobs above the existing ten-minute goal.
+  Include cache maintenance costs. Never remove OpenMx checks to meet a budget.
+- **Decision log.** Record revision, environment, baseline, trial, correctness,
+  and keep or revert for every attempt. Current decisions are to advance the
+  two-worker model to a controlled trial and investigate cache visibility.
+  Neither result warrants enabling an optimization yet.
+
 ## Proposed refactor and decision points
 
 ### First changes to trial separately
@@ -123,8 +196,8 @@ simulation shards alone cannot meet the [ten-minute goal](PLAN-ci-under-10min-20
   rebuild. Reject stale tags that would overwrite a newer site. Test concurrent
   events, failed push, manual recovery, tag mismatch and preservation of dev/.
   Retain the previous artifact and restore the old trigger if recovery fails.
-- **CI maintainer.** Record cache hits, download time and source compilation
-  across five comparable R-devel runs. Compare cold and warm installs before
+- **CI maintainer.** Extend the seven-run sample with download and compilation
+  timings for the next five comparable R-devel runs. Compare cold and warm installs before
   adjusting dependency caches. Separate OS, R build, dependency resolution and
   toolchain keys. Never substitute release R for devel. Roll back on stale
   packages or changed check results.
