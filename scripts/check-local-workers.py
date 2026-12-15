@@ -77,16 +77,20 @@ def inspect(log, files, status):
     return 0, values
 
 
-def run(root, work, head):
+def verify_source(root, head):
     index = git(root, "ls-files", "-v", "-z").split("\0")
     if any(row and (row[0] == "S" or row[0].islower()) for row in index):
         print(
             "Two-worker mode requires a full checkout without skip-worktree or assume-unchanged files.",
             file=sys.stderr,
         )
-        return 1
+        raise SystemExit(1)
     if dirty(root) or git(root, "rev-parse", "HEAD").strip() != head:
         raise ValueError("parallel mode requires the original clean checkout")
+
+
+def run(root, work, head):
+    verify_source(root, head)
     jobs = []
     groups = partitions(root, head)
     env = dict(isolated_env(), TESTTHAT_PARALLEL="false")
@@ -159,20 +163,19 @@ def run(root, work, head):
             status, totals = inspect(path.read_text(errors="replace"), files, code)
             failure |= bool(status)
             aggregate = [a + b for a, b in zip(aggregate, totals)]
-            if dirty(clone) or git(
-                clone, "ls-files", "--others", "--", "tests/testthat/_snaps"
+            if (
+                git(clone, "rev-parse", "HEAD").strip() != head
+                or dirty(clone)
+                or git(clone, "ls-files", "--others", "--", "tests/testthat/_snaps")
             ):
-                raise ValueError("worker changed source files or snapshots")
+                raise ValueError("worker changed revision, source files or snapshots")
         except (OSError, ValueError, subprocess.SubprocessError) as exc:
             discrepancy = exc
     if failure:
         return 1
     if discrepancy:
         raise discrepancy
-    if git(root, "rev-parse", "HEAD").strip() != head or git(
-        root, "status", "--porcelain"
-    ):
-        raise ValueError("source changed during parallel verification")
+    verify_source(root, head)
     print(
         "test_totals "
         + " ".join(
