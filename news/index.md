@@ -1,5 +1,28 @@
 # Changelog
 
+## medfit 0.23.1
+
+### Website and documentation
+
+- The homepage puts the worked mediation results next to the example
+  code and adds quick links to installation, release notes and the
+  function reference.
+- GitHub and CRAN badges include a CRAN downloads count from the RStudio
+  CRAN mirror. Screen readers receive badge values when available and
+  descriptive labels otherwise. Homepage model links have larger
+  targets.
+- The probmed comparison documents the single-mediator workflow in the
+  tagged 0.5.0 release, including its probability-scale intervals.
+
+### Maintainer workflow
+
+- A push to main builds and publishes the release site. Manual recovery
+  is guarded, and a release check verifies the live site’s source and
+  key files.
+- The full local source suite offers an opt-in two-worker runner.
+  Eligible roadmap and status edits can reuse matching full pre-merge
+  evidence.
+
 ## medfit 0.23.0
 
 ### Release summary

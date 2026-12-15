@@ -1,6 +1,6 @@
 # What changed since CRAN 0.3.2
 
-This site documents medfit 0.23.0. CRAN now carries a later release than
+This site documents medfit 0.23.1. CRAN now carries a later release than
 0.3.2 (see the [CRAN page](https://cran.r-project.org/package=medfit)),
 but the changes below are listed relative to 0.3.2. This page lists what
 a 0.3.2 user needs to know before upgrading: numbers that change, calls

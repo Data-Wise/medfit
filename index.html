@@ -24,7 +24,7 @@
 <link href="deps/Montserrat-0.5.0/font.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="medfit: Infrastructure for Mediation Analysis in R">
+<script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><script src="extra.js"></script><meta property="og:title" content="medfit: Infrastructure for Mediation Analysis in R">
 <meta name="description" content="Fit mediation models in R, extract the paths, and get direct and indirect effects with delta-method or bootstrap intervals, from one mediator to latent variables.
 ">
 <meta property="og:description" content="Fit mediation models in R, extract the paths, and get direct and indirect effects with delta-method or bootstrap intervals, from one mediator to latent variables.
@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.23.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.23.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -205,6 +205,12 @@
 </ul>
 </div>
 </div>
+<div class="maturity-pills">
+<ul>
+<li><a href="articles/model-twolevel.html">Two-level · experimental</a></li>
+<li><a href="articles/model-fiml.html">Bounded FIML · limitations</a></li>
+</ul>
+</div>
 <div class="section level2">
 <h2 id="start-here-in-60-seconds">Start here in 60 seconds<a class="anchor" aria-label="anchor" href="#start-here-in-60-seconds"></a>
 </h2>
@@ -220,9 +226,18 @@
 <span>  covariates <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"covariate1"</span>,</span>
 <span>                 <span class="st">"covariate2"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/quick.html">quick</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span></span>
-<span><span class="co">#&gt; NIE = 0.333  | NDE = 0.206 | PM = 61.8 %</span></span></code></pre></div>
-<p>In this example, the indirect effect (NIE) is 0.333 and the direct effect (NDE) is 0.206. The indirect path accounts for 61.8% of the total effect (PM). If you get an error instead, see <a href="#when-something-fails">When something fails</a>.</p>
+<span><span class="fu"><a href="reference/quick.html">quick</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span></span></code></pre></div>
+<div class="result-panel" role="group" aria-label="Result from quick(result)">
+<ul>
+<li>Indirect effect <strong>0.333</strong>
+</li>
+<li>Direct effect <strong>0.206</strong>
+</li>
+<li>Mediated <strong>61.8%</strong>
+</li>
+</ul>
+</div>
+<p>In this example, 61.8% of the total effect passes through the mediator. <a href="#when-something-fails">Troubleshooting</a></p>
 </div>
 <div class="section level2">
 <h2 id="install">Install<a class="anchor" aria-label="anchor" href="#install"></a>
@@ -242,19 +257,19 @@
 <div class="model-grid">
 <ul>
 <li>
-<a href="articles/model-simple.html"><strong>One mediator</strong></a> continuous outcome</li>
+<a href="articles/model-simple.html"><strong>Fit a single mediator model</strong></a> continuous outcome</li>
 <li>
-<a href="articles/model-glm-families.html"><strong>Binary or count</strong></a> logistic, Poisson</li>
+<a href="articles/model-glm-families.html"><strong>Model a binary or count outcome</strong></a> logistic, Poisson</li>
 <li>
-<a href="articles/model-parallel.html"><strong>Several mediators</strong></a> parallel, <a href="articles/model-serial.html">serial</a>, <a href="articles/model-joint.html">joint</a>
+<a href="articles/model-parallel.html"><strong>Model several mediators</strong></a> parallel, <a href="articles/model-serial.html">serial</a>, <a href="articles/model-joint.html">joint</a>
 </li>
 <li>
-<a href="articles/model-cluster.html"><strong>Clusters</strong></a> schools, clinics; <a href="articles/model-twolevel.html">two-level</a> (experimental)</li>
+<a href="articles/model-cluster.html"><strong>Account for clusters</strong></a> schools, clinics; <a href="articles/model-twolevel.html">two-level</a> (experimental)</li>
 <li>
-<a href="articles/model-lavaan.html"><strong>lavaan or latent</strong></a> <a href="articles/model-sem-latent.html">latent mediator</a>
+<a href="articles/model-lavaan.html"><strong>Use a lavaan fit</strong></a> <a href="articles/model-sem-latent.html">latent mediator</a>
 </li>
 <li>
-<a href="articles/model-fiml.html"><strong>Missing data</strong></a> bounded FIML, not statistically admitted</li>
+<a href="articles/model-fiml.html"><strong>Handle missing data</strong></a> bounded FIML, not statistically admitted</li>
 </ul>
 </div>
 <p>More cases: the <a href="articles/models.html">Models table</a>. Which engine? <a href="articles/guide-engines.html">The engine guide</a>.</p>
@@ -288,7 +303,22 @@
 </ul>
 </div>
 </div>
-  </main><aside class="col-md-3"><div class="links">
+  </main><aside class="col-md-3"><div class="package">
+<h2 data-toc-skip>Package</h2>
+<ul class="list-unstyled">
+<li>
+<div class="package-links">
+<p><a href="news/index.html">Release notes</a> <a href="#install">Installation</a> <a href="reference/index.html">Function reference</a></p>
+</div>
+<div class="package-badges">
+<p><a href="https://github.com/Data-Wise/medfit/releases/latest" class="external-link"><img alt="Latest GitHub release" width="110" height="22" src="https://img.shields.io/github/v/release/Data-Wise/medfit?label=GitHub&amp;color=0b5d5e&amp;labelColor=49465f"></a> <a href="https://CRAN.R-project.org/package=medfit" class="external-link"><img alt="Current CRAN version" width="104" height="22" src="https://img.shields.io/cran/v/medfit?label=CRAN&amp;color=0b5d5e&amp;labelColor=49465f"></a> <a href="https://cranlogs.r-pkg.org/badges/grand-total/medfit" class="external-link"><img alt="CRAN downloads, RStudio mirror" width="154" height="22" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fcranlogs.r-pkg.org%2Fdownloads%2Ftotal%2F2010-01-01%3A2099-12-31%2Fmedfit&amp;query=%24%5B0%5D.downloads&amp;label=CRAN%20downloads&amp;color=0b5d5e&amp;labelColor=49465f"></a></p>
+</div>
+<p><small>Source: RStudio CRAN mirror</small></p>
+</li>
+</ul>
+</div>
+
+<div class="links">
 <h2 data-toc-skip>Links</h2>
 <ul class="list-unstyled">
 <li><a href="https://cloud.r-project.org/package=medfit" class="external-link">View on CRAN</a></li>

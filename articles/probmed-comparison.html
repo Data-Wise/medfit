@@ -28,7 +28,7 @@
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><script src="probmed-comparison_files/libs/quarto-html/popper.min.js"></script><script src="probmed-comparison_files/libs/quarto-html/tippy.umd.min.js"></script><link href="probmed-comparison_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="probmed-comparison_files/libs/quarto-html/light-border.css" rel="stylesheet">
-<!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="probmed and medfit">
+<!-- pkgdown --><script src="../pkgdown.js"></script><script src="../extra.js"></script><meta property="og:title" content="probmed and medfit">
 <meta property="og:image" content="https://data-wise.github.io/medfit/logo.png">
 </head>
 <body>
@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.23.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.23.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -195,7 +195,7 @@
 
 
 
-      <small class="dont-index">Source: <a href="https://github.com/data-wise/medfit/blob/v0.23.0/vignettes/articles/probmed-comparison.qmd" class="external-link"><code>vignettes/articles/probmed-comparison.qmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/data-wise/medfit/blob/main/vignettes/articles/probmed-comparison.qmd" class="external-link"><code>vignettes/articles/probmed-comparison.qmd</code></a></small>
       <div class="d-none name"><code></code></div>
     </div>
 
@@ -204,11 +204,11 @@
 
 
 
-    <p>probmed builds on medfit: it reads a medfit mediation object and reports the probability of a mediated shift (P_med), a standardized effect size, with its sensitivity and alternative estimators. medfit supplies the fitting, extraction, effects and bootstrap. This page runs both on one fit and lists which medfit objects probmed accepts, with a status for each row that a test checks against a live call on each build.</p>
+    <p>probmed builds on medfit: it reads a medfit mediation object and reports the probability of a mediated shift (P_med), a standardized effect size, for a single-mediator model. medfit supplies the fit and extracts its mediation paths and covariance. probmed computes P_med and its intervals. This page runs both on one fit and lists which medfit objects probmed 0.5.0 accepts.</p>
 <div>
 <blockquote>
 <p><strong>At a glance</strong></p>
-<p><strong>Use this when:</strong> you are deciding whether you need P_med from probmed on top of a medfit fit.<br><strong>You get:</strong> both run on one fit and a table of the medfit objects probmed accepts, each row checked against a live call.<br><strong>Reading time:</strong> 3 min</p>
+<p><strong>Use this when:</strong> you are deciding whether you need P_med from probmed on top of a medfit fit.<br><strong>You get:</strong> one fit analyzed two ways and a compatibility table tested against tagged probmed 0.5.0.<br><strong>Reading time:</strong> 3 min</p>
 </blockquote>
 </div>
 <table class="table caption-top">
@@ -223,7 +223,7 @@
 </tr>
 <tr class="even">
 <td><strong>Use probmed when</strong></td>
-<td>you want P_med and its sensitivity analysis for a one-mediator or a parallel-mediator model</td>
+<td>you want P_med and its interval for a one-mediator model</td>
 </tr>
 <tr class="odd">
 <td><strong>Both</strong></td>
@@ -231,7 +231,7 @@
 </tr>
 </tbody>
 </table>
-<p>The statements below were checked against probmed 0.4.1 (a GitHub release, not on CRAN) with medfit 0.21.3. probmed is not a dependency of medfit, so the chunks run only where probmed 0.4.1 or later is installed; a site built without it shows the code and the numbers quoted in the text.</p>
+<p>The comparison uses the <a href="https://github.com/Data-Wise/probmed/releases/tag/v0.5.0" class="external-link">probmed 0.5.0 GitHub release</a>. probmed 0.5.0 contains the core <code>pmed()</code> estimator only; the extension estimators of probmed 0.3.0 to 0.4.2 are not part of it. probmed is not a dependency of medfit, so the example runs when version 0.5.0 is installed. Other builds show the code and the recorded results.</p>
 <div class="cell">
 <pre class="r cell-code"><code><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://data-wise.github.io/medfit/">medfit</a></span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stderr">
@@ -254,7 +254,7 @@ Attaching package: 'generics'</code></pre>
     as.difftime, as.factor, as.ordered, intersect, is.element, setdiff,
     setequal, union</code></pre>
 </div>
-<pre class="r cell-code"><code><span><span class="va">ok</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"probmed"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">&amp;&amp;</span> <span class="fu">utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/utils/packageDescription.html" class="external-link">packageVersion</a></span><span class="op">(</span><span class="st">"probmed"</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="st">"0.4.1"</span></span></code></pre>
+<pre class="r cell-code"><code><span><span class="va">ok</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"probmed"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">&amp;&amp;</span> <span class="fu">utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/utils/packageDescription.html" class="external-link">packageVersion</a></span><span class="op">(</span><span class="st">"probmed"</span><span class="op">)</span> <span class="op">==</span> <span class="st">"0.5.0"</span></span></code></pre>
 </div>
 <section class="level2"><h2 id="the-same-fit-in-both">The same fit in both<a class="anchor" aria-label="anchor" href="#the-same-fit-in-both"></a>
 </h2>
@@ -265,14 +265,14 @@ Attaching package: 'generics'</code></pre>
 <span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu">probmed</span><span class="fu">::</span><span class="fu">pmed</span><span class="op">(</span><span class="va">fit</span>, n_boot <span class="op">=</span> <span class="fl">500</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>p_med <span class="op">=</span> <span class="va">p</span><span class="op">@</span><span class="va">estimate</span>, lower <span class="op">=</span> <span class="va">p</span><span class="op">@</span><span class="va">ci_lower</span>, upper <span class="op">=</span> <span class="va">p</span><span class="op">@</span><span class="va">ci_upper</span><span class="op">)</span></span></code></pre>
 </div>
-<p>On <code>mediation_demo</code> the indirect effect is 0.325 and the direct effect 0.041. P_med is 0.569 with a 95% interval of about 0.536 to 0.608 (500 parametric bootstrap draws, seed 1). The two answer different questions: the indirect effect is on the outcome’s own scale; P_med is the probability that shifting the mediator from its value under control to its value under treatment leaves a random individual better off, so it needs no unit.</p>
+<p>On <code>mediation_demo</code> the indirect effect is 0.325 and the direct effect 0.041. P_med is 0.569 with a 95% interval of about 0.536 to 0.608 (500 parametric bootstrap draws, seed 1). The indirect effect is on the outcome’s own scale. P_med holds treatment fixed at the treated level and compares outcomes using independent mediator draws under treatment and control. It gives the probability of a higher outcome in the treated-mediator scenario, plus half the probability of a tie.</p>
 <p>The result is a <code>PmedResult</code> that also carries an indirect effect that probmed computes itself (<code>p@ie_estimate</code>, 0.329 here). It need not equal the <code>nie(fit)</code> of medfit (0.325); read effects from medfit and P_med from probmed.</p>
 </section><section class="level2"><h2 id="which-medfit-objects-probmed-accepts">Which medfit objects probmed accepts<a class="anchor" aria-label="anchor" href="#which-medfit-objects-probmed-accepts"></a>
 </h2>
 <p>A fit from <code><a href="../reference/fit_sem.html">fit_sem()</a></code> is not read directly. Extract it first; the extracted <code>MediationData</code> is accepted.</p>
 </section><section class="level2"><h2 id="feature-table">Feature table<a class="anchor" aria-label="anchor" href="#feature-table"></a>
 </h2>
-<p>Status describes probmed 0.4.1 acting on the medfit object in the first column.</p>
+<p>Status describes probmed 0.5.0 acting on the medfit object in the first column.</p>
 <table class="table caption-top">
 <colgroup>
 <col style="width: 25%">
@@ -300,8 +300,8 @@ Attaching package: 'generics'</code></pre>
 <td>P_med from <code>ParallelMediationData</code>
 </td>
 <td><code>extract_mediation(structure = "parallel")</code></td>
-<td><code>pmed()</code></td>
-<td>Supported</td>
+<td>no method</td>
+<td>Unsupported</td>
 </tr>
 <tr class="odd">
 <td>P_med from <code>SerialMediationData</code>
@@ -332,25 +332,18 @@ Attaching package: 'generics'</code></pre>
 <td><code>pmed()</code></td>
 <td>Supported</td>
 </tr>
-<tr class="odd">
-<td>Sensitivity analysis and alternative P_med estimators</td>
-<td>none</td>
-<td>
-<code>pmed_sensitivity()</code>, <code>incr_pmed()</code>, <code>sobol_pmed()</code>, <code>wasserstein_pmed()</code> (exported)</td>
-<td>Supported</td>
-</tr>
 </tbody>
 </table>
 <p>“Unsupported” means the call fails today with a message that names the missing method, not that it never will; check the <code>NEWS.md</code> of probmed before relying on a row. medfit’s <code>ClusterMediationData</code>, <code>TwoLevelMediationData</code>, <code>TwoLevelParallelMediationData</code>, <code>JointMediationData</code> and the FIML classes are not in the table: they have no probmed workflow and were not exercised here.</p>
-</section><section class="level2"><h2 id="what-probmed-adds-and-what-it-does-not">What probmed adds, and what it does not<a class="anchor" aria-label="anchor" href="#what-probmed-adds-and-what-it-does-not"></a>
+</section><section class="level2"><h2 id="what-each-package-supplies">What each package supplies<a class="anchor" aria-label="anchor" href="#what-each-package-supplies"></a>
 </h2>
 <ul>
 <li>
-<strong>Adds:</strong> P_med and its interval, <code>pmed_sensitivity()</code> (mediator-outcome confounding bias carried into P_med), and alternative estimators such as <code>incr_pmed()</code>, <code>sobol_pmed()</code> and <code>wasserstein_pmed()</code> (a test checks that each is exported).</li>
+<strong>probmed</strong> computes P_med and its interval for a single-mediator model, using its own parametric and nonparametric bootstrap, deterministic MBCO interval for Gaussian models or model-based bootstrap for binary models. When called with formulas, probmed fits the models with <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">stats::glm()</a></code>.</li>
 <li>
-<strong>Does not add:</strong> fitting, extraction, bootstrap infrastructure, effect standard errors or any model class. A new medfit class reaches probmed only when probmed writes a method for it.</li>
+<strong>medfit</strong> supplies fitting and outcome-scale effects in the example above. probmed uses medfit to extract mediation paths and covariance.</li>
 <li>
-<strong>Contract:</strong> the properties probmed reads from <code>MediationData</code> and <code>ParallelMediationData</code> are pinned by medfit’s <code>test-dependents-contract.R</code>, so a renamed property fails medfit’s tests before it breaks probmed.</li>
+<strong>Contract:</strong> medfit’s cross-package tests pin the properties of <code>MediationData</code> and <code>ParallelMediationData</code> in <code>test-dependents-contract.R</code>. The compatibility table above describes the methods in probmed 0.5.0.</li>
 </ul>
 <p>Back to the <a href="refcard.html">Reference Card</a>, the <a href="cookbook.html">Cookbook</a> or <a href="rmediation-comparison.html">the RMediation comparison</a>.</p>
 <div class="next-action">

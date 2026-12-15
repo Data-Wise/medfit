@@ -12,6 +12,11 @@ see how much of the total effect passes through the mediator.
 - [All functions](https://data-wise.github.io/medfit/reference/index.md)
 - [Install](#install)
 
+- [Two-level ·
+  experimental](https://data-wise.github.io/medfit/articles/model-twolevel.md)
+- [Bounded FIML ·
+  limitations](https://data-wise.github.io/medfit/articles/model-fiml.md)
+
 ## Start here in 60 seconds
 
 Try the built-in `mediation_demo` data.
@@ -29,13 +34,14 @@ result <- med(
                  "covariate2")
 )
 quick(result)
-#> NIE = 0.333  | NDE = 0.206 | PM = 61.8 %
 ```
 
-In this example, the indirect effect (NIE) is 0.333 and the direct
-effect (NDE) is 0.206. The indirect path accounts for 61.8% of the total
-effect (PM). If you get an error instead, see [When something
-fails](#when-something-fails).
+- Indirect effect **0.333**
+- Direct effect **0.206**
+- Mediated **61.8%**
+
+In this example, 61.8% of the total effect passes through the mediator.
+[Troubleshooting](#when-something-fails)
 
 ## Install
 
@@ -55,26 +61,27 @@ examples](https://data-wise.github.io/medfit/articles/guide-changes.md).
 
 ## Pick your model
 
-- [**One
-  mediator**](https://data-wise.github.io/medfit/articles/model-simple.md)
+- [**Fit a single mediator
+  model**](https://data-wise.github.io/medfit/articles/model-simple.md)
   continuous outcome
-- [**Binary or
-  count**](https://data-wise.github.io/medfit/articles/model-glm-families.md)
+- [**Model a binary or count
+  outcome**](https://data-wise.github.io/medfit/articles/model-glm-families.md)
   logistic, Poisson
-- [**Several
+- [**Model several
   mediators**](https://data-wise.github.io/medfit/articles/model-parallel.md)
   parallel,
   [serial](https://data-wise.github.io/medfit/articles/model-serial.md),
   [joint](https://data-wise.github.io/medfit/articles/model-joint.md)
-- [**Clusters**](https://data-wise.github.io/medfit/articles/model-cluster.md)
+- [**Account for
+  clusters**](https://data-wise.github.io/medfit/articles/model-cluster.md)
   schools, clinics;
   [two-level](https://data-wise.github.io/medfit/articles/model-twolevel.md)
   (experimental)
-- [**lavaan or
-  latent**](https://data-wise.github.io/medfit/articles/model-lavaan.md)
+- [**Use a lavaan
+  fit**](https://data-wise.github.io/medfit/articles/model-lavaan.md)
   [latent
   mediator](https://data-wise.github.io/medfit/articles/model-sem-latent.md)
-- [**Missing
+- [**Handle missing
   data**](https://data-wise.github.io/medfit/articles/model-fiml.md)
   bounded FIML, not statistically admitted
 
