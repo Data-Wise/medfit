@@ -62,7 +62,7 @@ class Selection(unittest.TestCase):
                 "-c",
                 "user.name=Fixture",
                 "-c",
-                "user.email=f@example.invalid",
+                "user.email=fixture",
                 "-c",
                 "commit.gpgsign=false",
                 *args,
