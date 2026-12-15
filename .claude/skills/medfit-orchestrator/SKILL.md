@@ -96,6 +96,26 @@ needs no additional standalone quick invocation. Preserve every distinct require
 feedback run, simulation and installed check. Preflight the uv cache as in scripts/README.md.
 The isolated release runner belongs to release work. Never reuse or skip checks on pilot data.
 
+Optional display only. From the worktree root, with the gates role's sanitized
+request (scripts/README.md, Optional check inventory), use
+`python3.12 scripts/check_selection.py --input "_agents_workspace/$TASK/request.json"`.
+Use host codex for Codex and claude for Claude Code. Keep normal verification
+and permissions unchanged on every outcome. Exit 0 means inventory complete,
+2 means incomplete and 1 means invalid or failed. On missing tool, timeout,
+incomplete data or disagreement, record the issue and follow the existing
+manual inventory. Never execute output or use it as a receipt.
+
+For an ordinary same-repository dev PR that only modifies existing regular
+`planning/medfit-roadmap.md` or `.STATUS` files without changing their mode,
+the final gates may use a clean detached checkout of `$REVIEWED_SHA` under
+the host worktree rules. Keep task reports in the feature worktree. From the
+detached checkout, run
+`python3.12 -B scripts/check-merge-evidence.py pre "$BASE_SHA" "$EVIDENCE_DIR"`
+with a new private evidence directory outside all source checkouts. This runs
+the complete Rforge and serial source gates once. Record the results in the
+normal gates report in the feature worktree. Use the standard gate commands
+for all other diffs and for site or release work.
+
 ## Phase 5: integrate
 Run the offline advisory comparison from the worktree root before any network action.
 `Rscript --vanilla scripts/check-agent-reports.R TASK implementation yes HEAD_SHA` takes the task directory
@@ -162,11 +182,18 @@ file the reports cite; otherwise commit or investigate first.
    `gh pr merge "$PR" --repo Data-Wise/medfit --squash --match-head-commit "$REVIEWED_SHA"`.
    Do not queue or retry a rejected merge. Read the merge SHA from the merged PR. Fetch origin/dev
    and verify the SHA is on dev. Use a clean detached checkout of that SHA under the host worktree
-   rules, preserving the feature checkout. Verify the actual merged commit there with
-   `python3 scripts/integration_guard.py post "$PR" "$REVIEWED_SHA" "$BASE_SHA" "$TREE"`.
-   The head guard cannot freeze the base. Verify required target checks on the merge SHA and run local
-   final gates there for dev. Block downstream work on missing evidence. Report MERGE-DRIFT on parent,
-   tree or check mismatch and never roll back automatically. Announce MERGED only after verification.
+   rules, preserving the feature checkout.
+   The head guard cannot freeze the base. Verify required target checks on the merge SHA.
+   If this task used the docs-only evidence producer, use
+   `python3.12 -B scripts/check-merge-evidence.py post "$PR" "$REVIEWED_SHA" "$BASE_SHA" "$TREE" "$EVIDENCE_DIR"`
+   from the clean detached checkout with the same task-owned evidence directory. This checks the actual merge
+   and runs an isolated install, namespace load and focused docs tests when the evidence matches. Absent,
+   stale or mismatched evidence requires the ordinary full gates. Append `--full` for a trial that requires
+   both full runs. Otherwise run the standard post guard
+   `python3 scripts/integration_guard.py post "$PR" "$REVIEWED_SHA" "$BASE_SHA" "$TREE"`
+   and final gates, including any applicable site checks.
+   Block downstream work on missing evidence. Report MERGE-DRIFT on parent, tree or check mismatch and never
+   roll back automatically. Announce MERGED only after verification.
 4. Tick the task in the plan file only when the plan lives on the same branch or after the PR merges; otherwise note
    it in the report.
 5. GitHub Issues: if the task or the PR names an issue, link it in the PR body (`Refs #<n>`); otherwise do not touch

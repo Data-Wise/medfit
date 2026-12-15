@@ -1,3 +1,62 @@
+# 2026-12-15 MST · post-merge verification
+The harness can reuse the same task's verified full gates for a narrow
+same-tree dev squash affecting only the roadmap or status. The landed
+revision still gets an isolated install, namespace check and docs tests.
+Missing or mismatched evidence requires full local checks. Both hosts
+use the same runner. Serial remains the full-suite default.
+
+# 2026-12-15 MST · harness follow-up after #653
+PR #653 merged into dev at e2998012. The two-worker full source runner is
+opt-in. Serial remains the default and supplies integration receipts.
+Both modes matched before merge. Post-merge Rforge and the fresh serial
+run passed with 30,184 assertions, seven skips, and no failures or warnings
+across 276 files. Local dev was fast-forwarded, and the two #653 worktrees
+and feature branch were removed after archiving the reviewed tip and evidence.
+
+Next harness proposal: compare shorter same-tree dev merge verification
+against the current full post-merge runs before considering a policy change.
+Website publish ownership and R-devel cache measurement remain independent
+follow-ups. The advisory pilot stays parked at seven. CRAN and #635 remain
+on hold. See planning/medfit-roadmap.md under Harness follow-up.
+
+# 2026-12-14 MST · local verification
+PR #649 merged into dev at a76cb8d5. All 23 selector tests passed.
+Two workers reduced source suite time by a median 48.5% across five pairs
+on that revision. See planning/REPORT-parallel-benchmark-2026-12-14.md.
+No scheduling or CI changes. Pilot parked at seven. CRAN and #635 held.
+
+# 2026-12-15 MST · website publication preparation
+GitHub v0.23.0 is published. The 0.23.1 candidate brings the homepage,
+accessibility and probmed 0.5.0 documentation updates to the release site.
+Main pushes own normal publication, with guarded manual recovery and
+source and asset checks. See planning/releases/0.23.1/release-notes.md.
+The main merge, tag, publication, CRAN and #635 remain on hold.
+
+# 2026-12-14 MST · homepage model cards
+PR #647 merged into dev at 2a4b6075. All 10 model links measured at least
+24 × 24 CSS pixels across eight widths. The merged build passed five
+headless accessibility cases and the 85-page link crawl. Axe flagged
+contrast for manual review. Rforge passed. The final R suite passed
+30,197 assertions with five skips and no failures or warnings.
+The Yazd design shipped with GitHub v0.23.0 (#643). The subsequent
+homepage changes (#645–#647) are on dev only. CRAN and #635 remain on hold.
+
+# 2026-12-14 MST · homepage badge accessibility
+PR #646 merged into dev. Live badge values now supplement the homepage
+link names when the browser can read the Shields SVG labels. Chrome
+exposed all three values in light and dark mode and retained descriptive
+names with blocked requests, invalid values or JavaScript disabled.
+No deployment. CRAN submission and #635 remain on hold.
+
+# 2026-12-14 MST · medfit homepage (local)
+GitHub v0.23.0 shipped via #643. CRAN submission and #635 remain on hold.
+The homepage links to two-level and bounded FIML limitations, shows
+the three quick() results and groups package links with live GitHub,
+CRAN and CRAN downloads badges. Downloads cover the RStudio mirror.
+Rforge and the local site build passed. The documentation suite passed
+198 assertions. Chrome checked both themes at four widths and the link
+crawler found no broken links across 85 pages. No deployment.
+
 # 2026-12-14 MST · medfit 0.23.0 release checks
 #642 merged at d93908d7. Local checks passed, including 30,180 assertions
 and 11 local gates. Six jobs on draft #643 flagged roundoff in the settings

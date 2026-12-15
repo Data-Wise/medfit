@@ -26,8 +26,23 @@ home:
     latent variables.
   strip_header: false
   sidebar:
-    structure: [links, license, community, citation, authors, dev]
+    structure: [package, links, license, community, citation, authors, dev]
     components:
+      package:
+        title: Package
+        # CRANlogs needs a fixed date range for JSON totals. Span the package's full history.
+        text: |
+          <div class="package-links">
+          <a href="news/index.html">Release notes</a>
+          <a href="#install">Installation</a>
+          <a href="reference/index.html">Function reference</a>
+          </div>
+          <div class="package-badges">
+          <a href="https://github.com/Data-Wise/medfit/releases/latest"><img alt="Latest GitHub release" width="110" height="22" src="https://img.shields.io/github/v/release/Data-Wise/medfit?label=GitHub&amp;color=0b5d5e&amp;labelColor=49465f"></a>
+          <a href="https://CRAN.R-project.org/package=medfit"><img alt="Current CRAN version" width="104" height="22" src="https://img.shields.io/cran/v/medfit?label=CRAN&amp;color=0b5d5e&amp;labelColor=49465f"></a>
+          <a href="https://cranlogs.r-pkg.org/badges/grand-total/medfit"><img alt="CRAN downloads, RStudio mirror" width="154" height="22" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fcranlogs.r-pkg.org%2Fdownloads%2Ftotal%2F2010-01-01%3A2099-12-31%2Fmedfit&amp;query=%24%5B0%5D.downloads&amp;label=CRAN%20downloads&amp;color=0b5d5e&amp;labelColor=49465f"></a>
+          </div>
+          <small>Source: RStudio CRAN mirror</small>
   links:
   - text: "Request Feature"
     href: https://github.com/data-wise/medfit/issues/new

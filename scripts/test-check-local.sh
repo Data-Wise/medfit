@@ -374,3 +374,58 @@ wait "$runner" || status=$?
 require_text 'run finish .*status=incomplete exit=143' "$log"
 
 echo 'Local gate fixture checks passed'
+
+# A real two-worker run over a tiny tracked suite, including a fallback and failure.
+if command -v python3.12 >/dev/null 2>&1; then
+  fixture "$tmp/workers"
+  cp "$scripts/check-local-workers.py" "$tmp/workers/scripts/"
+  printf 'test-other.R\n' > "$tmp/workers/tests/testthat/local-only-tests.txt"
+  (
+    cd "$tmp/workers"
+    git init -q
+    git add .
+    git -c user.name=Fixture -c user.email=fixture -c commit.gpgsign=false commit -qm fixture
+  )
+  (run "$tmp/workers" --full-tests --two-workers) > "$tmp/out-workers" 2>&1
+  if (GIT_WORK_TREE="$tmp/one" run "$tmp/workers" --full-tests --two-workers) > "$tmp/out-git-env" 2>&1; then
+    echo "Two-worker mode must reject Git repository overrides" >&2
+    exit 1
+  fi
+  require_text 'requires Git repository environment overrides to be unset' "$tmp/out-git-env"
+  worker_log=$(log_path "$tmp/out-workers")
+  require_text 'test_totals files=2 blocks=3 passed=3 failed=0 errors=0 warnings=0 skipped=0' "$worker_log"
+  require_text 'phase parallel-tests finish .*exit=0' "$worker_log"
+  require_text 'source_eligible=no' "$worker_log"
+  git -C "$tmp/workers" config status.showUntrackedFiles no
+  touch "$tmp/workers/dirty"
+  (run "$tmp/workers" --full-tests --two-workers) > "$tmp/out-fallback" 2>&1
+  fallback_log=$(log_path "$tmp/out-fallback")
+  require_text 'phase parallel-tests finish .*exit=2' "$fallback_log"
+  require_text 'phase tests finish .*exit=0' "$fallback_log"
+  rm "$tmp/workers/dirty"
+  git -C "$tmp/workers" update-index --skip-worktree tests/testthat/test-other.R
+  if (run "$tmp/workers" --full-tests --two-workers) > "$tmp/out-sparse" 2>&1; then
+    echo "Two-worker mode must reject a checkout with concealed tracked files" >&2
+    exit 1
+  fi
+  sparse_log=$(log_path "$tmp/out-sparse")
+  require_text 'requires a full checkout' "$sparse_log"
+  require_text 'phase parallel-tests finish .*exit=1' "$sparse_log"
+  git -C "$tmp/workers" update-index --no-skip-worktree tests/testthat/test-other.R
+  printf 'test_that("worker failure", expect_true(FALSE))\n' >> "$tmp/workers/tests/testthat/test-basic.R"
+  (
+    cd "$tmp/workers"
+    git add tests/testthat/test-basic.R
+    git -c user.name=Fixture -c user.email=fixture -c commit.gpgsign=false commit -qm failure
+  )
+  if (run "$tmp/workers" --full-tests --two-workers) > "$tmp/out-worker-failure" 2>&1; then
+    echo "A confirmed worker test failure must fail the run" >&2
+    exit 1
+  fi
+  failure_log=$(log_path "$tmp/out-worker-failure")
+  require_text 'phase parallel-tests finish .*exit=1' "$failure_log"
+  if grep -q 'phase tests start' "$failure_log"; then
+    echo "A worker test failure must not retry serially" >&2
+    exit 1
+  fi
+fi

@@ -1,4 +1,4 @@
-> [Current board · December 13](#current-board) · [Current task index](TODOS.md)
+> [Current board · December 14](#current-board) · [Current task index](TODOS.md)
 >
 > **Historical checkpoint (2026-11-01):** FI-B1/FI-B2 merged into dev through PR #379 at `0bd99134`; local numerical QA and verification passed before integration. Statistical admission is deferred. Next-release planning targets covariate, parallel and serial FIML; implementation activation, admission gates, pilots, studies and release remain deferred. Earlier local-only and blocked-status statements below are historical.
 > Earlier status statements below are historical where inconsistent with this checkpoint.
@@ -1875,34 +1875,37 @@ Integration is successful when:
 
 ## Current board
 
-### Package work · December 13, 2026
+### Package work · December 14, 2026
 
-GitHub release **0.22.2** is on main. The **0.23.0** candidate follows
-the local Rforge integration (#641, `a2ed4635`).
+[GitHub release 0.23.0](https://github.com/Data-Wise/medfit/releases/tag/v0.23.0)
+shipped from main at `868b5dce` (#643). CRAN submission remains on hold.
 See the [release plan](PLAN-partial-rows-in-scope-parity-2026-12-07.md#release-plan-for-0230)
 and [task list](TODOS.md).
 
-**Candidate verification.** Maintenance merged in #640 after all five
-hosted QC jobs passed. #641 moved routine checks and PR admission to
-the local workflow. Freeze the integrated 0.23.0 revision on dev.
-Require full local and hosted checks, independent review and
-numerical checks of RMediation, probmed and missingmed on the frozen
-candidate. The 0.22.2 CRAN upload remains separately on hold.
+**Release checks.** All five hosted QC jobs passed for #640. PR #641 moved
+routine checks and PR admission to the local Rforge workflow. PR #644
+addressed roundoff in the settings comparison tests before release.
 
-**Merged on dev, unreleased.** The ML-family updates include MLMVS,
+**Included in 0.23.0.** The ML-family updates include MLMVS,
 fit settings and comparisons, the robust comparison warning and the D1
 partial `fixed_x` correction (#630). The `logLik` note (#632), drift watch
 (#633), parity test (#634), known-issue guidance (#636) and monthly QC
 split (#637) also merged.
 
 **Yazd website · December 13, 2026.** [PR #639](https://github.com/Data-Wise/medfit/pull/639)
-merged into `dev` at `17279bff` for the planned 0.23.0 GitHub release.
+merged into `dev` at `17279bff`. The design shipped with 0.23.0.
 The [windcatcher and icons](../pkgdown/brand/README.md) accompany an
 example-first homepage with a Persian star pattern. Code blocks use pale
 jade in light mode and midnight indigo in dark mode. Readers can follow
-the system theme or save a preference. The pkgdown build passed.
-Publication remains pending. After deployment, verify the icons and theme
-switch on the live homepage and a reference page.
+the system theme or save a preference. The [pkgdown deployment](https://github.com/Data-Wise/medfit/actions/runs/49340729387)
+succeeded on main.
+
+**Homepage changes on dev only.** PR #645 added a results panel and package
+badges. PR #646 included available badge values in accessible link names.
+PR #647 extended the 24 px minimum link height to desktop model cards.
+The merged build passed all five headless accessibility cases. Review
+contrast manually and verify the badges and model links on the live site
+after the next deployment.
 
 **Maintenance**
 
@@ -1933,13 +1936,39 @@ IG4/IG6 remain deferred. K2 still needs reader feedback.
 
 ### Harness follow-up
 
-**Baseline merged in #638.** The local [advisory pilot](PROPOSAL-harness-evidence-2026-12-13.md#advisory-pilot)
-is parked at 7/10 across Codex and Claude Code. Tasks 08–10 are unscheduled.
-Manual checks remain mandatory.
+**On dev.** [#638](https://github.com/Data-Wise/medfit/pull/638) established
+the harness baseline. [#649](https://github.com/Data-Wise/medfit/pull/649)
+added [advisory check selection](specs/workflow/SPEC-check-selection.md)
+for Codex and Claude Code. [#652](https://github.com/Data-Wise/medfit/pull/652)
+recorded a median 48.5% reduction across five paired prototype runs.
+[#653](https://github.com/Data-Wise/medfit/pull/653) shipped the opt-in
+two-worker source runner. Both modes matched across 276 files. Serial
+remains the default and supplies integration receipts. The live guard,
+squash parent and tree checks, and fresh Rforge and serial checks passed
+for #653.
 
-[H1–H6](PROPOSAL-harness-evidence-2026-12-13.md) follow #620 and #621. Use Sonnet High for code and tests. Use Opus for math, statistical methods, architecture decisions and planning. Split mixed reviews by responsibility. H1 binds integration to the reviewed commit and current authorization. H2 validates stage reports locally. H3 covers QA input changes. H4 aligns runtime behavior. The [task list](TODOS.md) tracks the decision. H1 defaults to manual. User-selected auto skips the merge prompt for this task’s own non-release feature PR to dev. H2–H3 and receipt validation remain advisory. The live guard trial remains pending. No release or submission decision changed.
+**Post-merge verification.** The comparisons in
+[#654](https://github.com/Data-Wise/medfit/pull/654) and
+[#655](https://github.com/Data-Wise/medfit/pull/655) retained both full runs.
+For subsequent eligible edits to the roadmap or status, the harness can
+reuse matching full pre-merge evidence and run a fresh install, namespace
+load and focused docs tests after verifying the squash parent and tree.
+See the [runner instructions](../scripts/README.md#post-merge-checks-for-roadmap-and-status-edits).
 
-**Repeated checks · proposed.** H5 baseline merged in #638. The risk check uses both rename sides and restricts the release exemption to same-repository dev to main. Defer skipping R setup until risk-tier is required and fixtures match the corrected verdicts. H6 starts with an advisory inventory. After H2 and H3 acceptance, measure ten consecutive tasks. Consider shared receipts only if at least three remaining duplicates total 30 minutes or more. Preserve distinct environments, package checks, simulations and isolated release evidence. Require advisory comparisons and separate approvals. See the [verification proposal](PROPOSAL-harness-evidence-2026-12-13.md#h5-and-h6-eliminate-repeated-verification).
+**Next harness item.** Give website publication one owner and verify
+recovery after a failed deploy and during concurrent runs. Measure
+R-devel download and compilation time separately before changing cache
+policy. See the
+[workflow audit](REPORT-workflow-audit-2026-12-14.md#proposed-refactor-and-decision-points).
+
+**Parked.** The [advisory pilot](PROPOSAL-harness-evidence-2026-12-13.md#advisory-pilot)
+stays at 7/10 across both hosts. H2–H3 report and receipt checks remain
+advisory. After acceptance, H6 calls for ten consecutive tasks and
+considers shared receipts only if at least three duplicates total 30
+minutes or more. Strict dev protection and the hosted guard trial remain
+separate decisions. The H5 R-setup shortcut remains deferred pending a
+required hosted risk check and matching fixtures. See the
+[harness proposal](PROPOSAL-harness-evidence-2026-12-13.md) and [task list](TODOS.md).
 
 ### Earlier board snapshots
 

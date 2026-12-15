@@ -1,5 +1,10 @@
 # Website checks
 
+Run `node --test scripts/test-badge-access.cjs` from the repository root to
+check live badge labels and their fallbacks offline. On the built homepage,
+inspect the three Package links in the accessibility tree. Their names
+should include the displayed versions and download count when available.
+
 After a local pkgdown build, run `Rscript scripts/fix-pkgdown-404.R docs`.
 The Pages workflow runs this automatically before deployment. It removes the
 invalid `/NA` source attribute that pkgdown 2.2.1 adds to inline MathJax
@@ -20,6 +25,36 @@ not resolve (exit 1), or exits 2 when the site cannot be read. External links
 are not checked. The weekly `site-links` workflow runs it on the release site
 and on `dev/` and opens an issue on a failure. Run
 `sh scripts/test-check-site-links.sh` to check that each planted defect fails.
+
+### Publish and verify the website
+
+A push to `main` builds and publishes the release site. PRs targeting
+`main` build a preview with read access. GitHub release events do not build
+the site again. Use the live site check below when cutting a release.
+
+The deployment job checks that its source is still the branch tip and that
+the downloaded build matches its source, version, destination and asset
+hashes. Main and dev deployments share the same GitHub Actions queue because
+both write `gh-pages`. Root publication preserves `dev/`. Each build artifact
+is retained for seven days for inspection.
+
+If the release build or deployment fails, diagnose the failed job first.
+Rerun it while the source is still current, or run the pkgdown workflow on
+the current `main` branch. Manual runs on `dev` publish only under `dev/`.
+An old source or tag is refused. After Pages finishes publishing, verify the
+source and rendered version against the release tag:
+
+```sh
+site=https://data-wise.github.io/medfit
+tag=v0.23.1
+source_sha=$(git rev-parse "$tag^{commit}")
+python3 scripts/site-publication.py verify "$site" "$source_sha" "${tag#v}" root
+```
+
+Use the actual release tag in the command. The verifier reads the marker,
+homepage, reference and article indexes, and pkgdown JavaScript from Pages.
+A missing marker or a content mismatch leaves deployment unverified.
+Run `python3 -B scripts/test-site-publication.py` for the local guard tests.
 
 ## Local verification
 
@@ -58,6 +93,49 @@ hosted trial. Keep scheduled monitoring and the full release checks on `main`.
 | `scripts/check-local.sh` | The quick suite, then a package build and check with vignettes and the repeated test pass disabled. |
 | `scripts/check-local-full.sh` | The local-only tier: the testthat files in `tests/testthat/local-only-tests.txt` and the gates in `tests/sim/gates-local-only.txt` (each over about 300 s on a hosted runner, so hosted CI and CRAN skip them). Writes `planning/local-full-runs/RECEIPT-<date>-<sha>.md` and exits 1 on any failure. `--dry-run` lists the items; `--tests-only`, `--gates-only`, `--workers N`. **A release needs a green receipt for the release commit.** |
 | `scripts/assess.sh` (or `source("scripts/assess.R"); assess()` from R) | Builds the tarball from this checkout and assesses it the way CRAN does: `R CMD check --as-cran --run-donttest` with `NOT_CRAN` unset and the CRAN-incoming variables, a second check with `_R_CHECK_DEPENDS_ONLY_` and `_R_CHECK_SUGGESTS_ONLY_`, a static `locale-use` scan that lists tests changing the locale (NOTE: each needs a guard for platforms that accept a locale but do not honor it, as with the 0.21.3 macOS ERROR), a `locale-emul` phase (installs the tarball and runs its tests with `NOT_CRAN` unset, `LC_COLLATE=C`, a UTF-8 `LC_CTYPE`, and `Sys.setlocale()` masked to accept a locale without changing it, via `scripts/emulate-locale.R`; ERROR names each failing test; it reproduces the 0.21.3 failure and takes minutes), `urlchecker` and `spelling`. Prints one verdict per phase (OK, NOTE, WARNING, ERROR, FAIL, SKIP) with test counts, lists NOTE text, and exits 1 on any WARNING, ERROR or FAIL. `--offline`, `--skip-suggests-only`, `--skip-emulation`, `--keep-going`. Writes only to a temp run directory, never the checkout. `sh scripts/test-assess.sh` checks it against planted defects (a failing test, an unguarded Suggests use in an example, a test that changes the locale, an unguarded locale assumption caught by `locale-emul` and its guarded twin, a missing DESCRIPTION). It does not rerun the suite under other `LC_ALL` values: testthat pins collation to C inside tests, so that finds nothing; `locale-emul` masks `Sys.setlocale()` instead. It emulates only "accepted but not honored" and cannot replace win-builder, macbuilder or CRAN's own builders. |
+
+### Post-merge checks for roadmap and status edits
+
+For a same-repository PR to `dev` whose entire diff modifies the existing
+regular files `planning/medfit-roadmap.md`, `.STATUS`, or both, use a new
+private task-owned evidence directory outside the Git checkouts. Run the
+producer from a clean detached checkout of the exact reviewed head before
+pushing. Keep task reports in the feature worktree so the verification checkouts
+can have matching ignored inputs.
+
+```sh
+python3.12 -B scripts/check-merge-evidence.py pre "$BASE_SHA" "$EVIDENCE_DIR"
+```
+
+This command runs Rforge and the full serial source suite once. It saves
+reusable evidence only after both pass and the input fingerprints match.
+Use the same host and Rforge checkout on both sides. Keep Rforge clean
+and the receipt directory under the current user’s control. These are local
+snapshots of the inputs around the checks. The selector still lists the
+full gates because it cannot verify a receipt.
+Keep the normal local risk check, live pre-merge guard, approval, and
+required target check verification.
+
+After the squash lands, fetch `origin/dev` and use a clean detached checkout
+of the actual squash commit. Pass the same task-owned evidence directory.
+
+```sh
+python3.12 -B scripts/check-merge-evidence.py post "$PR" "$REVIEWED_SHA" "$BASE_SHA" "$TREE" "$EVIDENCE_DIR"
+```
+
+The post command verifies the live PR, landed parent and tree, and ancestry
+on `origin/dev`. It uses an isolated install, fresh namespace load, and
+focused docs tests only when the exact scope, full gate logs, and environment
+fingerprints match. Evidence expires two hours after the initial capture.
+Missing, stale, altered, or mismatched evidence triggers the full local
+gates. Add `--full` to run those gates unconditionally, including during any
+trial that requires a full baseline on both sides. A failed check or
+unexpected merge parent or tree blocks completion.
+
+Use the standard verification path for other changes. Keep `--site` for
+site-impacting changes and the full release gates for release work.
+
+### Source suite modes
 
 Run `scripts/check-local.sh --full-tests` locally. The runner clears an
 inherited `CI` in its own process and logs `CI_cleared=yes`. Otherwise,
@@ -151,6 +229,24 @@ new `medfit-assess.XXXXXX` directory.
 ```bash
 ASSESS_RUN_DIR=$HOME/assess-run sh scripts/assess.sh --offline
 ```
+
+### Opt-in two-worker source suite
+
+Run `scripts/check-local.sh --full-tests --two-workers` from a full, clean Git
+checkout with Python 3.12 and no Git repository environment overrides. The runner starts two isolated source checkouts
+and temporary directories, limits BLAS threads per worker, and divides both
+the local-only tests and the remaining test files between workers. It checks
+the file coverage, aggregates the result counts and verifies that workers
+left source files and snapshots intact. Worker logs sit beside the run log.
+
+Two-worker mode rejects checkouts with skip-worktree or assume-unchanged
+files, since a serial run there may use incomplete or hidden inputs.
+If setup or result verification fails, the runner reports the problem and
+executes the standard serial suite. A test failure reported by a worker fails
+the check. Successful parallel runs are ineligible as reusable serial receipts.
+Keep using the required serial checks for integration. The benchmark used
+timing-based groups and fixed file seeds. This runner uses alternating
+groups and each test's existing seed behavior.
 
 ## Coverage scope
 
@@ -274,3 +370,51 @@ python3 scripts/harness_receipts.py "$REVIEWED_SHA" "$RECEIPTS" "$PROVIDER" code
 ```
 
 Advisory results neither prove execution nor authorize integration.
+
+## Optional check inventory
+
+The gates role can preview obligations for Codex or Claude Code in a trusted
+local worktree. This read-only command lists checks. It cannot schedule them,
+grant permission, prove a result or change the current verification process.
+From the root, with TASK set to the existing task directory name, run
+
+```sh
+python3.12 scripts/check_selection.py --input "_agents_workspace/$TASK/request.json"
+```
+
+The gates role supplies one UTF-8 JSON object per stage and environment.
+For example, this minimal request deliberately returns 2 because it lacks
+checkout and environment evidence.
+
+```json
+{"version":1,"policy":"v1","host":"codex","target":"dev","event":"open",
+ "stage":"final","requests":["quick","quick-source","full"]}
+```
+
+- The host asserts `codex` or `claude`, target `dev` or `main`, and event
+  `open`, `update`, `run-qc` (dev label) or `merge`. Use `pre-docs` or
+  `final` before merge and `post` only for merge. Verify live state separately.
+- Supply full lowercase Git IDs for `base`, `head` and `tree`, and the SHA-256
+  of the resolved worktree root in UTF-8 as `worktree`. Supply `changes` as
+  pairs such as `[["D","R/old.R"],["A","R/new.R"]]`. Use A, D, M or T.
+  The selector checks clean status, IDs and paths locally using the merge
+  base for PRs and the first parent for merges. An empty array asserts no
+  changes. Omitting the field leaves the diff unconfirmed.
+- The gates role supplies `environment` with lowercase SHA-256 fingerprints
+  of files, fixtures, helpers, dependencies, libraries, toolchain, platform,
+  blas, options, seed, workers and isolation. Use these exact keys. Use null
+  for unknowns. These are assertions. Never include raw settings or secrets.
+- Optional `requests` accepts quick, quick-source, full, independent-full,
+  check-dev and lint. All share one input context. Use separate reports for
+  different inputs, including changed helpers or an identical tree at a new
+  commit. Repeats retain their origins. Containment describes overlap only.
+
+Exit 0 means a complete advisory inventory. Exit 2 lists unknowns and
+disagreements for manual review. Exit 1 means invalid input or failure.
+Keep the normal manual process on every outcome, including tool failure or
+timeout. Never execute output. For site changes, crawl links and review
+headless accessibility results and manual findings on the fresh build.
+
+Run offline examples with
+`python3.12 -B -m unittest discover -s scripts -p 'test_check_selection.py'`.
+See the [checklist and timing record](../planning/specs/workflow/todo.md).

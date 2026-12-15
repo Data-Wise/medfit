@@ -237,7 +237,7 @@ test_that("lint and pkgdown run on PRs to main and master only", {
   for (w in c("lint.yaml", "pkgdown.yaml")) {
     f <- wf_path("workflows", w)
     skip_if_not(file.exists(f), "no .github directory (installed package)")
-    expect_setequal(unlist(wf_on(f)$push$branches), c("main", "master"))
+    if (w == "lint.yaml") expect_setequal(unlist(wf_on(f)$push$branches), c("main", "master"))
     br <- unlist(wf_on(f)$pull_request$branches)
     expect_setequal(br, c("main", "master"))
     expect_false("dev" %in% br, info = paste(w, "must not run on dev PRs"))
@@ -262,4 +262,32 @@ test_that("check-dev.py runs the harness parity and fixture steps lint.yaml used
   for (s in c("--package-only", "--kind", "--as-cran", "sys.executable", "R_LIBS")) {
     expect_true(grepl(s, src, fixed = TRUE), info = paste("check-dev.py lacks", s))
   }
+})
+
+test_that("Pages has one publishing queue and separate root and dev destinations", {
+  skip_if_not_installed("yaml")
+  f <- wf_path("workflows", "pkgdown.yaml")
+  skip_if_not(file.exists(f), "no .github directory (installed package)")
+  workflow <- yaml::read_yaml(f)
+  triggers <- workflow[[if ("on" %in% names(workflow)) "on" else "TRUE"]]
+  expect_identical(triggers$push$branches, "main")
+  expect_null(triggers$release)
+  expect_true("workflow_dispatch" %in% names(triggers))
+  expect_identical(workflow$jobs$pkgdown$permissions$contents, "read")
+  publish <- workflow$jobs$deploy
+  expect_identical(publish$needs, "pkgdown")
+  expect_identical(publish$`if`, "github.event_name != 'pull_request'")
+  expect_identical(publish$concurrency$group, "medfit-gh-pages-writes")
+  expect_identical(publish$concurrency$queue, "max")
+  steps <- publish$steps
+  guards <- which(vapply(steps, function(x) identical(x$id, "source"), TRUE))
+  writes <- which(vapply(steps, function(x) {
+    startsWith(x$uses %||% "", "JamesIves/github-pages-deploy-action@")
+  }, TRUE))
+  expect_length(guards, 1)
+  expect_length(writes, 2)
+  expect_true(all(guards < writes))
+  expect_match(steps[[guards]]$run, "site-publication.py verify", fixed = TRUE)
+  expect_identical(steps[[writes[1L]]]$with$`target-folder`, "dev")
+  expect_identical(steps[[writes[2L]]]$with$`clean-exclude`, "dev/")
 })

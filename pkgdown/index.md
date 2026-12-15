@@ -16,6 +16,13 @@ Estimate direct and indirect effects with `med()`. Use `quick()` to see how much
 
 </div>
 
+<div class="maturity-pills">
+
+- [Two-level · experimental](articles/model-twolevel.html)
+- [Bounded FIML · limitations](articles/model-fiml.html)
+
+</div>
+
 ## Start here in 60 seconds
 
 Try the built-in `mediation_demo` data.
@@ -32,10 +39,17 @@ result <- med(
                  "covariate2")
 )
 quick(result)
-#> NIE = 0.333  | NDE = 0.206 | PM = 61.8 %
 ```
 
-In this example, the indirect effect (NIE) is 0.333 and the direct effect (NDE) is 0.206. The indirect path accounts for 61.8% of the total effect (PM). If you get an error instead, see [When something fails](#when-something-fails).
+<div class="result-panel" role="group" aria-label="Result from quick(result)">
+
+- Indirect effect **0.333**
+- Direct effect **0.206**
+- Mediated **61.8%**
+
+</div>
+
+In this example, 61.8% of the total effect passes through the mediator. [Troubleshooting](#when-something-fails)
 
 ## Install
 
@@ -54,12 +68,12 @@ You can also install from GitHub with `pak::pak("data-wise/medfit")`. If you use
 
 <div class="model-grid">
 
-- [**One mediator**](articles/model-simple.html) continuous outcome
-- [**Binary or count**](articles/model-glm-families.html) logistic, Poisson
-- [**Several mediators**](articles/model-parallel.html) parallel, [serial](articles/model-serial.html), [joint](articles/model-joint.html)
-- [**Clusters**](articles/model-cluster.html) schools, clinics; [two-level](articles/model-twolevel.html) (experimental)
-- [**lavaan or latent**](articles/model-lavaan.html) [latent mediator](articles/model-sem-latent.html)
-- [**Missing data**](articles/model-fiml.html) bounded FIML, not statistically admitted
+- [**Fit a single mediator model**](articles/model-simple.html) continuous outcome
+- [**Model a binary or count outcome**](articles/model-glm-families.html) logistic, Poisson
+- [**Model several mediators**](articles/model-parallel.html) parallel, [serial](articles/model-serial.html), [joint](articles/model-joint.html)
+- [**Account for clusters**](articles/model-cluster.html) schools, clinics; [two-level](articles/model-twolevel.html) (experimental)
+- [**Use a lavaan fit**](articles/model-lavaan.html) [latent mediator](articles/model-sem-latent.html)
+- [**Handle missing data**](articles/model-fiml.html) bounded FIML, not statistically admitted
 
 </div>
 
