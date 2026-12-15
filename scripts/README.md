@@ -68,8 +68,10 @@ hosted trial. Keep scheduled monitoring and the full release checks on `main`.
 
 For a same-repository PR to `dev` whose entire diff modifies the existing
 regular files `planning/medfit-roadmap.md`, `.STATUS`, or both, use a new
-private task-owned evidence directory outside both Git checkouts. Run the
-producer on the exact reviewed head before pushing.
+private task-owned evidence directory outside the Git checkouts. Run the
+producer from a clean detached checkout of the exact reviewed head before
+pushing. Keep task reports in the feature worktree so the verification checkouts
+can have matching ignored inputs.
 
 ```sh
 python3.12 -B scripts/check-merge-evidence.py pre "$BASE_SHA" "$EVIDENCE_DIR"

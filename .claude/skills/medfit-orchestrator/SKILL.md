@@ -107,11 +107,14 @@ manual inventory. Never execute output or use it as a receipt.
 
 For an ordinary same-repository dev PR that only modifies existing regular
 `planning/medfit-roadmap.md` or `.STATUS` files without changing their mode,
-gates may use `python3.12 -B scripts/check-merge-evidence.py pre "$BASE_SHA" "$EVIDENCE_DIR"`
-at the final stage. Use one new private, task-owned evidence directory outside
-both source checkouts. This runs the complete Rforge and serial source gates
-once. Record the results in the normal gates report. Use the standard gate
-commands for all other diffs and for site or release work.
+the final gates may use a clean detached checkout of `$REVIEWED_SHA` under
+the host worktree rules. Keep task reports in the feature worktree. From the
+detached checkout, run
+`python3.12 -B scripts/check-merge-evidence.py pre "$BASE_SHA" "$EVIDENCE_DIR"`
+with a new private evidence directory outside all source checkouts. This runs
+the complete Rforge and serial source gates once. Record the results in the
+normal gates report in the feature worktree. Use the standard gate commands
+for all other diffs and for site or release work.
 
 ## Phase 5: integrate
 Run the offline advisory comparison from the worktree root before any network action.
