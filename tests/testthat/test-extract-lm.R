@@ -178,6 +178,23 @@ test_that("extract_mediation handles models with covariates", {
   expect_true("Z2" %in% med_data@outcome_predictors)
 })
 
+test_that("extract_mediation keeps every predictor of a model without an intercept", {
+  data <- generate_mediation_data_with_covariates()
+
+  fit_m <- lm(M ~ 0 + X + Z1, data = data)
+  fit_y <- lm(Y ~ 0 + X + M + Z2, data = data)
+
+  med_data <- extract_mediation(
+    fit_m,
+    model_y = fit_y,
+    treatment = "X",
+    mediator = "M"
+  )
+
+  expect_identical(med_data@mediator_predictors, c("X", "Z1"))
+  expect_identical(med_data@outcome_predictors, c("X", "M", "Z2"))
+})
+
 
 # ==============================================================================
 # Estimates and Variance-Covariance Matrix
