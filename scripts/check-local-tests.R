@@ -94,7 +94,14 @@ local({
     quick_filter <- paste0("^(", paste(escaped, collapse = "|"), ")$")
   }
   cat(sprintf("test_quick_excluded files=%d\n", length(quick_excluded)))
-  results <- devtools::test(reporter = reporter, stop_on_failure = FALSE, filter = quick_filter, invert = TRUE)
+  args <- commandArgs(TRUE)
+  worker <- length(args) == 2L
+  if (worker) {
+    files <- readLines(args[[2L]], warn = FALSE)
+    stopifnot(length(files) > 0L, all(grepl("^test-[a-zA-Z0-9_-]+[.]R$", files)))
+    quick_filter <- paste0("^(", paste(sub("^test-(.*)[.]R$", "\\1", files), collapse = "|"), ")$")
+  }
+  results <- devtools::test(reporter = reporter, stop_on_failure = FALSE, filter = quick_filter, invert = !worker)
   if (is.null(results)) {
     stop("No testthat results were returned.", call. = FALSE)
   }

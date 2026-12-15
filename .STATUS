@@ -1,3 +1,9 @@
+# 2026-12-15 MST · opt-in local source suite
+PR #652 merged into dev at 5722dfb2. The two-worker prototype is now an
+opt-in full source runner on codex/two-worker-runner. Its fixture checks
+cover worker success, serial fallback and failure propagation. The serial
+suite remains the default and supplies integration receipts.
+
 # 2026-12-14 MST · local verification
 PR #649 merged into dev at a76cb8d5. All 23 selector tests passed.
 Two workers reduced source suite time by a median 48.5% across five pairs

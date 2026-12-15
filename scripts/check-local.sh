@@ -1,6 +1,6 @@
 #!/bin/sh
 # Run the quick local package gate. Hosted R-CMD-check and coverage target main.
-# Usage: scripts/check-local.sh [--tests-only | --full-tests]
+# Usage: scripts/check-local.sh [--tests-only | --full-tests [--two-workers]]
 # The default uses NOT_CRAN=false, then checks a tarball without rerunning tests
 # or building vignettes. --full-tests runs only the NOT_CRAN=true source suite.
 # Follow the run.log path printed at startup for progress.
@@ -9,9 +9,14 @@
 set -u
 
 mode=${1:-check}
+workers=1
+if [ "$mode" = --full-tests ] && [ "$#" -eq 2 ] && [ "$2" = --two-workers ]; then
+  workers=2
+  shift
+fi
 case "$mode:$#" in
   check:0 | --tests-only:1 | --full-tests:1) ;;
-  *) echo "Usage: $0 [--tests-only | --full-tests]" >&2; exit 2 ;;
+  *) echo "Usage: $0 [--tests-only | --full-tests [--two-workers]]" >&2; exit 2 ;;
 esac
 
 # A marker counts only when set to something other than empty, false or 0.
@@ -71,7 +76,7 @@ finish() {
   trap - EXIT
   source_snapshot
   source_eligible=no
-  if [ "$state" = passed ] && [ "$exit_status" -eq 0 ] &&
+  if [ "$workers" -eq 1 ] && [ "$state" = passed ] && [ "$exit_status" -eq 0 ] &&
     [ "$scripts" = "$root/scripts" ] && [ ! -L "$0" ] && [ ! -L "$scripts/check-local-tests.R" ] &&
     [ "$initial_source_state" = clean ] && [ "$source_state" = clean ] &&
     [ "$source_commit" = "$initial_commit" ] && [ "$source_tree" = "$initial_tree" ]; then
@@ -149,8 +154,25 @@ initial_source_state=$source_state
   printf 'Rscript=%s R=%s\n' "$(command -v Rscript)" "$(command -v R)"
 } >> "$LOG"
 
-# Parse the reporter before tests run so edits cannot add commands to this invocation.
-run_phase tests "$root" Rscript -e 'source(commandArgs(TRUE)[1L])' "$scripts/check-local-tests.R" || fail "tests"
+if [ "$workers" -eq 2 ]; then
+  if command -v python3.12 >/dev/null 2>&1; then
+    run_phase parallel-tests "$root" python3.12 "$scripts/check-local-workers.py" "$work" "$initial_commit"
+    parallel_exit=$?
+  else
+    parallel_exit=2
+  fi
+  case "$parallel_exit" in
+    0) ;;
+    2)
+      echo "check-local: two-worker verification unavailable, running serial" | tee -a "$LOG"
+      workers=1
+      ;;
+    *) fail "parallel tests" ;;
+  esac
+fi
+if [ "$workers" -eq 1 ]; then
+  run_phase tests "$root" Rscript -e 'source(commandArgs(TRUE)[1L])' "$scripts/check-local-tests.R" || fail "tests"
+fi
 test_seconds=$phase_seconds
 if [ "$mode" != check ]; then
   state=passed
