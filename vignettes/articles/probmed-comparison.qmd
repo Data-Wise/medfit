@@ -14,7 +14,7 @@ execute:
 ---
 
 probmed builds on medfit: it reads a medfit mediation object and reports the probability of a mediated
-shift (P_med), a standardized effect size, with its sensitivity and alternative estimators. medfit supplies the
+shift (P_med), a standardized effect size, for a single-mediator model. medfit supplies the
 fitting, extraction, effects and bootstrap. This page runs both on one fit and lists which medfit objects probmed
 accepts, with a status for each row that a test checks against a live call on each build.
 
@@ -27,18 +27,19 @@ accepts, with a status for each row that a test checks against a live call on ea
 | | |
 |---|---|
 | **Use medfit when** | you want the indirect, direct and total effects with delta-method or bootstrap intervals, or any model class medfit supports |
-| **Use probmed when** | you want P_med and its sensitivity analysis for a one-mediator or a parallel-mediator model |
+| **Use probmed when** | you want P_med and its interval for a one-mediator model |
 | **Both** | share one object: probmed calls `extract_mediation()` and reads the `MediationData` properties, so a medfit fit is the input to either |
 
-The statements below were checked against probmed 0.4.1 (a GitHub release, not on CRAN) with medfit 0.21.3. probmed
-is not a dependency of medfit, so the chunks run only where probmed 0.4.1 or later is installed; a site built
+The statements below were checked against probmed 0.5.0 (a GitHub release, not on CRAN) with medfit 0.21.3. probmed 0.5.0
+contains the core `pmed()` estimator only; the extension estimators of probmed 0.3.0 to 0.4.2 are not part of it. probmed
+is not a dependency of medfit, so the chunks run only where probmed 0.5.0 or later is installed; a site built
 without it shows the code and the numbers quoted in the text.
 
 ```{r}
 #| label: setup
 library(medfit)
 library(generics)
-ok <- requireNamespace("probmed", quietly = TRUE) && utils::packageVersion("probmed") >= "0.4.1"
+ok <- requireNamespace("probmed", quietly = TRUE) && utils::packageVersion("probmed") >= "0.5.0"
 ```
 
 ## The same fit in both
@@ -67,17 +68,16 @@ A fit from `fit_sem()` is not read directly. Extract it first; the extracted `Me
 
 ## Feature table
 
-Status describes probmed 0.4.1 acting on the medfit object in the first column.
+Status describes probmed 0.5.0 acting on the medfit object in the first column.
 
 | Feature | medfit | probmed | Status |
 |---|---|---|---|
 | P_med from `MediationData` | `fit_mediation()`, `extract_mediation()` | `pmed()` | Supported |
-| P_med from `ParallelMediationData` | `extract_mediation(structure = "parallel")` | `pmed()` | Supported |
+| P_med from `ParallelMediationData` | `extract_mediation(structure = "parallel")` | no method | Unsupported |
 | P_med from `SerialMediationData` | `extract_mediation()` with `mediator_models` | no method | Unsupported |
 | P_med from `InteractionMediationData` | four-way decomposition | no method | Unsupported |
 | P_med from a `SEMFit` directly | `fit_sem()` | no method | Unsupported |
 | P_med from a `SEMFit` after `extract_mediation()` | `extract_mediation(<SEMFit>)` | `pmed()` | Supported |
-| Sensitivity analysis and alternative P_med estimators | none | `pmed_sensitivity()`, `incr_pmed()`, `sobol_pmed()`, `wasserstein_pmed()` (exported) | Supported |
 
 "Unsupported" means the call fails today with a message that names the missing method, not that it never will;
 check the `NEWS.md` of probmed before relying on a row. medfit's `ClusterMediationData`, `TwoLevelMediationData`,
@@ -86,8 +86,8 @@ here.
 
 ## What probmed adds, and what it does not
 
-- **Adds:** P_med and its interval, `pmed_sensitivity()` (mediator-outcome confounding bias carried into P_med), and
-  alternative estimators such as `incr_pmed()`, `sobol_pmed()` and `wasserstein_pmed()` (a test checks that each is exported).
+- **Adds:** P_med and its interval for a single-mediator model, with the parametric and nonparametric bootstrap, a
+  deterministic MBCO interval for Gaussian models and a model-based bootstrap for binary models.
 - **Does not add:** fitting, extraction, bootstrap infrastructure, effect standard errors or any model class. A
   new medfit class reaches probmed only when probmed writes a method for it.
 - **Contract:** the properties probmed reads from `MediationData` and `ParallelMediationData` are pinned by medfit's
