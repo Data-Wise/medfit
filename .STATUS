@@ -1,7 +1,7 @@
-# 2026-12-14 MST · workflow audit worktree
-Advisory check selection C1–C7 implemented locally at 5dca0b4c.
-Both host fixtures agree. All 22 tests and targeted harness checks passed.
-See planning/specs/workflow/todo.md for timing and remaining PR gates.
+# 2026-12-14 MST · local verification
+PR #649 merged into dev at a76cb8d5. All 23 selector tests passed.
+Two workers reduced source suite time by a median 48.5% across five pairs
+on that revision. See planning/REPORT-parallel-benchmark-2026-12-14.md.
 No scheduling or CI changes. Pilot parked at seven. CRAN and #635 held.
 
 # 2026-12-14 MST · homepage model cards
