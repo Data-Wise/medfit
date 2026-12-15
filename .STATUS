@@ -25,6 +25,13 @@ Two workers reduced source suite time by a median 48.5% across five pairs
 on that revision. See planning/REPORT-parallel-benchmark-2026-12-14.md.
 No scheduling or CI changes. Pilot parked at seven. CRAN and #635 held.
 
+# 2026-12-15 MST · website publication preparation
+GitHub v0.23.0 and the live Pages root were verified. The next maintenance
+release can bring the dev homepage, accessibility and probmed documentation
+updates to the live site. The publication workflow is prepared in a local
+worktree. Main pushes own normal publication, with guarded manual recovery
+and source and asset checks. CRAN and #635 remain on hold.
+
 # 2026-12-14 MST · homepage model cards
 PR #647 merged into dev at 2a4b6075. All 10 model links measured at least
 24 × 24 CSS pixels across eight widths. The merged build passed five

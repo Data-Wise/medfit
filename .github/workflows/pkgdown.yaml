@@ -2,20 +2,18 @@
 # Need help debugging build failures? Start at https://github.com/r-lib/actions#where-to-find-help
 on:
   push:
-    branches: [main, master]
+    branches: [main]
   pull_request:
     branches: [main, master]
     # Files the site does not render (NEWS.md is rendered, so .md is not ignored here).
     paths-ignore: ['planning/**', 'tests/**', '.claude/**']
-  release:
-    types: [published]
   workflow_dispatch:
 
 name: pkgdown
 
-# Cancel a superseded run on the same PR; pushes are never cancelled.
+# Cancel superseded PR previews. Writers use a separate queue in the deploy job.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions: read-all
@@ -26,15 +24,29 @@ jobs:
     runs-on: ubuntu-24.04
     # Bound a stalled runner (e.g. a throttled apt mirror) instead of the 360-minute default.
     timeout-minutes: 45
-    # Only restrict concurrency for non-PR jobs
-    concurrency:
-      group: pkgdown-${{ github.event_name != 'pull_request' || github.run_id }}
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Verify publication source
+        id: source
+        if: github.event_name != 'pull_request'
+        run: |
+          destination=$(python3 scripts/site-publication.py current "$GITHUB_EVENT_NAME" "$GITHUB_REF" "$GITHUB_SHA")
+          version=$(awk '/^Version:/{print $2}' DESCRIPTION)
+          echo "destination=$destination" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Build manual dev previews under dev/
+        if: steps.source.outputs.destination == 'dev'
+        run: |
+          sed -i 's/^  mode: auto$/  mode: devel/' _pkgdown.yml
+          grep -q '^  mode: devel$' _pkgdown.yml
 
       - uses: quarto-dev/quarto-actions/setup@v2
 
@@ -61,6 +73,9 @@ jobs:
           # tracked files are untouched.
           rm -f CLAUDE.md AGENTS.md
 
+      - name: Test site publication guards
+        run: python3 -B scripts/test-site-publication.py
+
       - name: Test 404 repair
         run: Rscript scripts/test-fix-pkgdown-404.R
 
@@ -78,33 +93,75 @@ jobs:
       - name: Add article meta descriptions
         run: Rscript scripts/add-article-meta.R docs
 
-      # A .9000 version builds into docs/dev only (development: mode: auto).
-      # Deploying docs/ with clean: true then wiped the released site at the
-      # root (2026-11-29: every root link 404'd). A dev build now replaces
-      # dev/ alone; a release build replaces the root and keeps dev/.
-      - name: Detect a development build
-        id: kind
+      - name: Stamp publication files
+        if: github.event_name != 'pull_request'
+        env:
+          DESTINATION: ${{ steps.source.outputs.destination }}
+          VERSION: ${{ steps.source.outputs.version }}
         run: |
-          if [ -f docs/dev/index.html ] && [ ! -f docs/index.html ]; then
-            echo "dev=true" >> "$GITHUB_OUTPUT"
+          if [ "$DESTINATION" = dev ]; then
+            test ! -f docs/index.html
+            site=docs/dev
           else
-            echo "dev=false" >> "$GITHUB_OUTPUT"
+            test -f docs/index.html
+            # A root publication must never include files under dev/.
+            if [ -d docs/dev ]; then mv docs/dev "$RUNNER_TEMP/medfit-existing-dev"; fi
+            site=docs
           fi
+          python3 scripts/site-publication.py stamp "$site" "$GITHUB_SHA" "$VERSION" "$DESTINATION"
 
-      - name: Deploy dev docs to gh-pages/dev 🚀
-        if: github.event_name != 'pull_request' && steps.kind.outputs.dev == 'true'
+      - name: Upload publication files
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: medfit-site
+          path: ${{ steps.source.outputs.destination == 'dev' && 'docs/dev' || 'docs' }}
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: pkgdown
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      # Root and dev/ share the gh-pages branch.
+      group: medfit-gh-pages-writes
+      queue: max
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: medfit-site
+          path: built-site
+
+      - name: Verify the current source and built files
+        id: source
+        run: |
+          destination=$(python3 scripts/site-publication.py current "$GITHUB_EVENT_NAME" "$GITHUB_REF" "$GITHUB_SHA")
+          version=$(awk '/^Version:/{print $2}' DESCRIPTION)
+          python3 scripts/site-publication.py verify built-site "$GITHUB_SHA" "$version" "$destination"
+          echo "destination=$destination" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy dev docs to gh-pages/dev
+        if: steps.source.outputs.destination == 'dev'
         uses: JamesIves/github-pages-deploy-action@v4.9.0
         with:
           clean: true
           branch: gh-pages
-          folder: docs/dev
+          folder: built-site
           target-folder: dev
 
-      - name: Deploy release docs to gh-pages 🚀
-        if: github.event_name != 'pull_request' && steps.kind.outputs.dev == 'false'
+      - name: Deploy release docs to gh-pages
+        if: steps.source.outputs.destination == 'root'
         uses: JamesIves/github-pages-deploy-action@v4.9.0
         with:
           clean: true
           clean-exclude: dev/
           branch: gh-pages
-          folder: docs
+          folder: built-site
