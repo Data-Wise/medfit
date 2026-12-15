@@ -1,3 +1,10 @@
+# 2026-12-15 MST · R-devel release CI benchmark
+Hosted logs separate the sub-two-second R download from cold R-devel
+dependency builds. The 0.23.1 runs reused the main cache, and macOS was
+the last matrix job. The benchmark is in
+planning/REPORT-r-devel-cache-2026-12-15.md. Next, profile macOS on the
+next release and keep the existing cache. CRAN and #635 remain on hold.
+
 # 2026-12-15 MST · medfit 0.23.1 published on GitHub
 Release PR #658 merged into main at 32bdf15b and the v0.23.1 tag points
 to that merge. All four main workflows, 60 local test files and 11 local
