@@ -64,6 +64,49 @@ hosted trial. Keep scheduled monitoring and the full release checks on `main`.
 | `scripts/check-local-full.sh` | The local-only tier: the testthat files in `tests/testthat/local-only-tests.txt` and the gates in `tests/sim/gates-local-only.txt` (each over about 300 s on a hosted runner, so hosted CI and CRAN skip them). Writes `planning/local-full-runs/RECEIPT-<date>-<sha>.md` and exits 1 on any failure. `--dry-run` lists the items; `--tests-only`, `--gates-only`, `--workers N`. **A release needs a green receipt for the release commit.** |
 | `scripts/assess.sh` (or `source("scripts/assess.R"); assess()` from R) | Builds the tarball from this checkout and assesses it the way CRAN does: `R CMD check --as-cran --run-donttest` with `NOT_CRAN` unset and the CRAN-incoming variables, a second check with `_R_CHECK_DEPENDS_ONLY_` and `_R_CHECK_SUGGESTS_ONLY_`, a static `locale-use` scan that lists tests changing the locale (NOTE: each needs a guard for platforms that accept a locale but do not honor it, as with the 0.21.3 macOS ERROR), a `locale-emul` phase (installs the tarball and runs its tests with `NOT_CRAN` unset, `LC_COLLATE=C`, a UTF-8 `LC_CTYPE`, and `Sys.setlocale()` masked to accept a locale without changing it, via `scripts/emulate-locale.R`; ERROR names each failing test; it reproduces the 0.21.3 failure and takes minutes), `urlchecker` and `spelling`. Prints one verdict per phase (OK, NOTE, WARNING, ERROR, FAIL, SKIP) with test counts, lists NOTE text, and exits 1 on any WARNING, ERROR or FAIL. `--offline`, `--skip-suggests-only`, `--skip-emulation`, `--keep-going`. Writes only to a temp run directory, never the checkout. `sh scripts/test-assess.sh` checks it against planted defects (a failing test, an unguarded Suggests use in an example, a test that changes the locale, an unguarded locale assumption caught by `locale-emul` and its guarded twin, a missing DESCRIPTION). It does not rerun the suite under other `LC_ALL` values: testthat pins collation to C inside tests, so that finds nothing; `locale-emul` masks `Sys.setlocale()` instead. It emulates only "accepted but not honored" and cannot replace win-builder, macbuilder or CRAN's own builders. |
 
+### Post-merge checks for roadmap and status edits
+
+For a same-repository PR to `dev` whose entire diff modifies the existing
+regular files `planning/medfit-roadmap.md`, `.STATUS`, or both, use a new
+private task-owned evidence directory outside the Git checkouts. Run the
+producer from a clean detached checkout of the exact reviewed head before
+pushing. Keep task reports in the feature worktree so the verification checkouts
+can have matching ignored inputs.
+
+```sh
+python3.12 -B scripts/check-merge-evidence.py pre "$BASE_SHA" "$EVIDENCE_DIR"
+```
+
+This command runs Rforge and the full serial source suite once. It saves
+reusable evidence only after both pass and the input fingerprints match.
+Use the same host and Rforge checkout on both sides. Keep Rforge clean
+and the receipt directory under the current user’s control. These are local
+snapshots of the inputs around the checks. The selector still lists the
+full gates because it cannot verify a receipt.
+Keep the normal local risk check, live pre-merge guard, approval, and
+required target check verification.
+
+After the squash lands, fetch `origin/dev` and use a clean detached checkout
+of the actual squash commit. Pass the same task-owned evidence directory.
+
+```sh
+python3.12 -B scripts/check-merge-evidence.py post "$PR" "$REVIEWED_SHA" "$BASE_SHA" "$TREE" "$EVIDENCE_DIR"
+```
+
+The post command verifies the live PR, landed parent and tree, and ancestry
+on `origin/dev`. It uses an isolated install, fresh namespace load, and
+focused docs tests only when the exact scope, full gate logs, and environment
+fingerprints match. Evidence expires two hours after the initial capture.
+Missing, stale, altered, or mismatched evidence triggers the full local
+gates. Add `--full` to run those gates unconditionally, including during any
+trial that requires a full baseline on both sides. A failed check or
+unexpected merge parent or tree blocks completion.
+
+Use the standard verification path for other changes. Keep `--site` for
+site-impacting changes and the full release gates for release work.
+
+### Source suite modes
+
 Run `scripts/check-local.sh --full-tests` locally. The runner clears an
 inherited `CI` in its own process and logs `CI_cleared=yes`. Otherwise,
 `skip_on_ci()` can skip local-only files and testthat can delete their

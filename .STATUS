@@ -1,3 +1,10 @@
+# 2026-12-15 MST · post-merge verification
+The harness can reuse the same task's verified full gates for a narrow
+same-tree dev squash affecting only the roadmap or status. The landed
+revision still gets an isolated install, namespace check and docs tests.
+Missing or mismatched evidence requires full local checks. Both hosts
+use the same runner. Serial remains the full-suite default.
+
 # 2026-12-15 MST · harness follow-up after #653
 PR #653 merged into dev at e2998012. The two-worker full source runner is
 opt-in. Serial remains the default and supplies integration receipts.
