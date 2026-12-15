@@ -1947,12 +1947,14 @@ remains the default and supplies integration receipts. The live guard,
 squash parent and tree checks, and fresh Rforge and serial checks passed
 for #653.
 
-**Next proposal.** Evaluate a shorter path for trusted same-tree dev
-squashes in parallel with the current full post-merge checks. Specify the
-evidence binding and expiry, test stale and missing evidence, and require a
-full rerun for changed inputs or environment, commit-sensitive checks, or
-release work. Keep the live guard and actual parent and tree checks.
-Execution policy changes require separate approval.
+**Advisory trial.** [#654](https://github.com/Data-Wise/medfit/pull/654) was
+the first comparison. Its isolated install, namespace load and focused docs
+checks passed. The full serial suite and Rforge also passed after the squash.
+The earlier run lacked matching environment fingerprints, so both full runs
+remain necessary for that case. For the next docs-only PR, capture inputs
+around both full runs and compare the shorter checks on the landed tree.
+Keep the live guard and verify the squash parent and tree. Execution policy
+changes require separate approval.
 
 **Independent follow-ups.** Give website publication one owner and
 verify recovery from a failed deploy and concurrent runs. Measure R-devel
