@@ -6,7 +6,7 @@ The [audit](../../REPORT-workflow-audit-2026-12-14.md) records the baseline.
 | Module | Responsibility | Depends on |
 |---|---|---|
 | [check-selection](SPEC-check-selection.md) | Explain required checks and possible overlap to both hosts | None |
-| local-execution | Benchmark isolated workers against serial execution | check-selection |
+| [local-execution](../../REPORT-parallel-benchmark-2026-12-14.md) | Benchmark isolated workers against serial execution | check-selection |
 | merge-evidence | Evaluate post-merge evidence and fallback requirements | check-selection |
 | site-publication | Prevent duplicate publication and preserve recovery | None |
 | r-devel-setup | Diagnose dependency cache misses and measure cold builds | None |
