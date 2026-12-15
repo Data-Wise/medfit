@@ -1,7 +1,11 @@
 # 2026-12-14 MST · homepage model cards
-PR #646 merged into dev. The homepage model links now use the same
-24 px minimum target height at every screen width. No deployment.
-CRAN submission and #635 remain on hold.
+PR #647 merged into dev at 2a4b6075. All 10 model links measured at least
+24 × 24 CSS pixels across eight widths. The merged build passed five
+headless accessibility cases and the 85-page link crawl. Axe flagged
+contrast for manual review. Rforge passed. The final R suite passed
+30,197 assertions with five skips and no failures or warnings.
+The Yazd design shipped with GitHub v0.23.0 (#643). The subsequent
+homepage changes (#645–#647) are on dev only. CRAN and #635 remain on hold.
 
 # 2026-12-14 MST · homepage badge accessibility
 PR #645 merged into dev. Live badge values now supplement the homepage
