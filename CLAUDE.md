@@ -748,7 +748,7 @@ No CRAN or further release action is authorized. See `planning/TODOS.md` for ope
 **Last Updated**: 2026-12-15
 **Maintained by**: medfit development team
 
-**Current status:** GitHub 0.23.1 is published. It brought the homepage, accessibility
+**Current status:** GitHub 0.23.1 is published and dev is 0.23.1.9000. It brought the homepage, accessibility
 and probmed 0.5.0 documentation updates and the maintainer workflow to the release site.
 The numerical-conventions ADR (N-1 to N-11, #662) is merged into `dev`; its "to add"
 checks are not yet scheduled. See the
