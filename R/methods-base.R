@@ -996,6 +996,7 @@ S7::method(confint, BootstrapResult) <- function(object,
   } else if (!is.na(stored_level) && isTRUE(all.equal(level, stored_level))) {
     ci <- c(object@ci_lower, object@ci_upper)
   } else {
+    .bootstrap_warn_extreme(object@boot_estimates, level)
     ci <- stats::quantile(object@boot_estimates,
                           probs = c(alpha / 2, 1 - alpha / 2), names = FALSE)
   }

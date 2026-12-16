@@ -59,6 +59,12 @@
 #'   - Method used
 #'
 #' @details
+#' **Replicate diagnostics.** A warning of class `medfit_warning_bootstrap_failed` reports the replicates that failed
+#' and their share of `n_boot`. A warning of class `medfit_warning_bootstrap_extreme_endpoints` means the valid
+#' replicates are too few for `ci_level`: with `R` finite replicates an interval probability `alpha` needs
+#' `1 < (R + 1) * alpha < R` (the rule of `boot::norm.inter()`), so a 95% interval needs 40 valid replicates and a 99%
+#' interval 200. The interval is computed either way; the warning says its endpoints are the sample extremes.
+#'
 #' ## Bounded FIML source intervals (unavailable pending admission)
 #'
 #' **Unavailable.** While statistical admission is undecided, every non-`NULL`
@@ -241,7 +247,7 @@
 #' }
 #' result_cluster <- bootstrap_mediation(
 #'   nie_of, method = "nonparametric", data = cdat, cluster = "school",
-#'   n_boot = 20, seed = 1
+#'   n_boot = 50, seed = 1
 #' )
 #' print(result_cluster)
 #' }
@@ -396,6 +402,7 @@ bootstrap_mediation <- function(statistic_fn,
 
   # Compute point estimate and CI
   estimate <- statistic_fn(mu)
+  .bootstrap_warn_extreme(boot_estimates, ci_level)
   alpha <- 1 - ci_level
   ci <- stats::quantile(boot_estimates, probs = c(alpha / 2, 1 - alpha / 2),
                         names = FALSE)
@@ -485,7 +492,7 @@ bootstrap_mediation <- function(statistic_fn,
   # Remove NA values (failed bootstrap samples)
   n_failed <- sum(is.na(boot_estimates))
   if (n_failed > 0) {
-    warning(sprintf("%d bootstrap samples failed and were excluded", n_failed))
+    .bootstrap_warn_failed(n_failed, n_boot)
     boot_estimates <- boot_estimates[!is.na(boot_estimates)]
   }
 
@@ -499,6 +506,7 @@ bootstrap_mediation <- function(statistic_fn,
   estimate <- statistic_fn(data)
 
   # Compute CI
+  .bootstrap_warn_extreme(boot_estimates, ci_level)
   alpha <- 1 - ci_level
   ci <- stats::quantile(boot_estimates, probs = c(alpha / 2, 1 - alpha / 2),
                         names = FALSE)
@@ -514,6 +522,56 @@ bootstrap_mediation <- function(statistic_fn,
     method = "nonparametric",
     call = NULL
   )
+}
+
+
+#' Warn When the Replicates Cannot Support the Interval
+#'
+#' @description
+#' The `boot` package's rule (`boot:::norm.inter()`): with `R` finite replicates, the interval probabilities
+#' `alpha` need `1 < (R + 1) * alpha < R`; otherwise an endpoint is the smallest or largest replicate. medfit's
+#' type-7 quantile interpolates there, so the rule is stricter than the interval itself, as `boot`'s is. The
+#' count is the finite replicates, the ones the quantile uses.
+#'
+#' @param boot_estimates Numeric vector of replicates.
+#' @param ci_level Confidence level in (0, 1).
+#' @return `TRUE` invisibly when the warning was signaled, else `FALSE`.
+#' @keywords internal
+#' @noRd
+.bootstrap_warn_extreme <- function(boot_estimates, ci_level) {
+  R <- sum(is.finite(boot_estimates))
+  rk <- (R + 1) * c((1 - ci_level) / 2, (1 + ci_level) / 2)
+  if (all(rk > 1 & rk < R)) {
+    return(invisible(FALSE))
+  }
+  rlang::warn(
+    sprintf(paste0("A %s%% interval from %d valid bootstrap replicates uses extreme order statistics as its ",
+                   "endpoints; use a larger n_boot or a lower ci_level"),
+            format(100 * ci_level, digits = 3), R),
+    class = "medfit_warning_bootstrap_extreme_endpoints"
+  )
+  invisible(TRUE)
+}
+
+
+#' Warn About Failed Bootstrap Replicates
+#'
+#' @param n_failed Number of failed replicates.
+#' @param n_boot Number requested.
+#' @param n_flagged Number of those that were singular or non-convergent refits (cluster bootstrap), or `NULL`.
+#' @return `NULL` invisibly.
+#' @keywords internal
+#' @noRd
+.bootstrap_warn_failed <- function(n_failed, n_boot, n_flagged = NULL) {
+  share <- sprintf("%d of %d replicates, %s%%", n_failed, n_boot, format(round(100 * n_failed / n_boot), nsmall = 0))
+  detail <- if (is.null(n_flagged)) {
+    sprintf("(%s)", share)
+  } else {
+    sprintf("(%d of them singular or non-convergent refits; %s)", n_flagged, share)
+  }
+  rlang::warn(sprintf("%d bootstrap samples failed and were excluded %s", n_failed, detail),
+              class = "medfit_warning_bootstrap_failed")
+  invisible(NULL)
 }
 
 
@@ -604,9 +662,7 @@ bootstrap_mediation <- function(statistic_fn,
   n_flagged <- sum(res[, "flagged"] == 1)
   n_failed <- sum(is.na(boot_estimates))
   if (n_failed > 0) {
-    warning(sprintf(paste0("%d bootstrap samples failed and were excluded ",
-                           "(%d of them singular or non-convergent refits)"),
-                    n_failed, n_flagged))
+    .bootstrap_warn_failed(n_failed, n_boot, n_flagged)
     boot_estimates <- boot_estimates[!is.na(boot_estimates)]
   }
   if (length(boot_estimates) < 10) {
@@ -615,6 +671,7 @@ bootstrap_mediation <- function(statistic_fn,
   }
 
   estimate <- statistic_fn(data)
+  .bootstrap_warn_extreme(boot_estimates, ci_level)
   alpha <- 1 - ci_level
   ci <- stats::quantile(boot_estimates, probs = c(alpha / 2, 1 - alpha / 2),
                         names = FALSE)

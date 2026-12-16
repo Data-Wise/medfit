@@ -2,6 +2,15 @@
 
 Development version after 0.23.1.
 
+## New features
+
+* `bootstrap_mediation()` now warns, with class `medfit_warning_bootstrap_extreme_endpoints`, when the valid replicates
+  cannot support the requested interval: an interval probability `alpha` needs `1 < (R + 1) * alpha < R` for `R` finite
+  replicates, the rule of `boot::norm.inter()`. A 95% interval needs at least 40 valid replicates. `confint()` on a
+  `BootstrapResult` warns the same way at a level the stored replicates cannot support. The interval itself is unchanged.
+* The warning for failed bootstrap replicates now has class `medfit_warning_bootstrap_failed` and reports the share of
+  the requested replicates that failed, for example `(10 of 100 replicates, 10%)`.
+
 ## Bug fixes
 
 * `bootstrap_mediation(cluster = )` no longer drops a cluster whose id is the empty string. Each resample that drew

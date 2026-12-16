@@ -89,7 +89,8 @@ you may have 0.3.2. See
 | `mediation_data is required for parametric bootstrap` | the parametric and plugin methods need a fitted result | pass `mediation_data = fit`, or use `method = "nonparametric"` with `data` |
 | `resamples whole clusters and needs method = "nonparametric"` | `cluster =` was combined with another method | set `method = "nonparametric"` |
 | `Too many bootstrap samples failed` | your statistic function errors on most resamples | run `statistic_fn` once on your data and fix the error it raises |
-| `bootstrap samples failed and were excluded` (a warning) | a few refits failed; the interval uses the rest | no action if it is a small share; otherwise check the statistic and the model |
+| `bootstrap samples failed and were excluded` (a warning, class `medfit_warning_bootstrap_failed`) | a few refits failed; the message gives their share of the requested replicates; the interval uses the rest | no action if it is a small share; otherwise check the statistic and the model |
+| `uses extreme order statistics as its endpoints` (a warning, class `medfit_warning_bootstrap_extreme_endpoints`) | the valid replicates are too few for the requested `ci_level`: an endpoint is the smallest or largest replicate (the rule of `boot`) | raise `n_boot` or lower `ci_level` |
 
 ## Cluster engine
 
