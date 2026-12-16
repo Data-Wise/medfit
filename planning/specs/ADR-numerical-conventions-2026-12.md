@@ -66,15 +66,21 @@ spec, implementation, review or CI); and the **scope**: *MediationVerse* (probme
   monotone, so "factors near 1e-200" alone cannot fail a raw product. The cases found so far that do: a product that
   rounds onto the subnormal ratio `2^-1074`, a product that rounds up to `Inf` within roundoff of `.Machine$double.xmax`,
   and boxes within a few `eps` of the ratio (the margin tests). This is a list of cases found, not a complete one.
-- Verified 2026-12-15: the fixture also fails under eight changes to the margin in `.sem_sign_bounds()` (0, x100, x0.01,
-  x0.5, x2, a fixed 1e-3, no `|log_ratio|` scaling, no `max(1, .)`); the first version of the fixture passed under all of
-  them. The margin is pinned to within a factor of about 1.5 to 2 on each side, not exactly.
+- Verified 2026-12-15: the fixture also fails under nine changes to the margin in `.sem_sign_bounds()` (0, x100, x0.01,
+  x0.5, x2, a fixed 1e-3, no `|log_ratio|` scaling, no `max(1, .)`, `max(10, .)`), under hardcoded indices, no sign
+  clipping, swapped returned bounds, corrupted returned signs, `lb >= ub`, and a pivoted `chol()` in `.sem_logdet()`; the
+  version before this revision passed under hardcoded indices, no sign clipping, swapped returned bounds and corrupted
+  returned signs. The margin is pinned to within
+  a factor of about 1.5 to 2 on each side, not exactly. Not killed: `<=` for `<` in the two margin comparisons and `<`
+  for `<=` in the zero-bound tests (an exact tie on a continuum, or the same answer through `log(0)`), which are
+  equivalent in practice. Each decision was also checked against a one-ulp change of any single log.
 - Known issue (Data-Wise/medfit#667, not fixed here): the margin `16 * eps * max(1, |log_ratio|)` does not scale with the
-  size of the individual logs. For bounds `c(2^k, 7 * 2^-k)` and ratio 7 (product exactly 7) `.sem_sign_bounds()` proves
-  the feasible branch empty at `k` of about 200 or more, because `sum(log(lo))` cancels two logs of size `0.69 * k`.
-  Exposure needs user bounds on both factors at extreme scale (about 1e60 or more apart) with a bound product within
-  about 1e-14 (relative) of the ratio; what bounds real fits use was not checked. A fix is a maintainer decision (the
-  fixture asserts the working scales unconditionally and skips only the four failing ones while the code is wrong). One
+  size of the individual logs. For the point box `c(2^k, r * 2^-k)`, whose product is exactly the ratio `r`,
+  `.sem_sign_bounds()` proves the feasible branch empty at some `k`: ratio 7 from `k = 95` (and at every `k` from 184 to
+  300), ratio 1.5 from `k = 48` (factors about 5.3e28 apart), ratio 3 from `k = 51`, ratio 1 never up to 300, because
+  `sum(log(lo))` cancels two logs of size `0.69 * k`. The onset is not monotone in `k`, so no minimum separation is claimed.
+  Real exposure depends on what bounds real fits pass to the function, which was not measured. A fix is a maintainer
+  decision (the fixture asserts the working scales unconditionally and skips only the four failing ones while the code is wrong). One
   candidate fix, margin `16 * eps * max(1, |log_ratio|, |log(lo)|, |log(hi)|)` taken over the finite logs only, passes the
   whole fixture; the same formula without the finite filter is infinite whenever a bound is 0 or `Inf` and fails 7
   expectations. Checked against the fixture only, not against real fits.

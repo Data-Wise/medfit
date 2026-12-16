@@ -9,30 +9,40 @@
 #
 # What separates the log test from a raw product (checked 2026-12-15):
 # * A two-factor product that underflows to 0 or overflows to Inf gives the same empty/non-empty answer as the log
-#   test, because rounding to nearest is monotone. The "full underflow and overflow" test is therefore a
-#   non-discriminating control.
+#   test whenever the true product is clearly (more than the margin) on one side of the ratio, because rounding to
+#   nearest is monotone. The "full underflow and overflow" test uses such cases and is a non-discriminating control.
+#   It is not true for every ratio: the "overflow" test below has a product within roundoff of the ratio.
 # * A product that lands in the subnormal range and rounds onto the ratio makes a truly empty branch look feasible
 #   (the "subnormal" tests), and a product that rounds up to Inf within roundoff of the ratio makes a branch look
 #   empty (the "overflow" test). These are the cases found so far, not a complete list of what a raw product gets
 #   wrong; the margin tests and the known issue below are further cases.
 # * The margin tests pin the margin formula from both sides (see below) and fail under a raw product too.
+# * The "indices, clipping and returned fields" test reads the returned lower, upper, signs and empty for a non-trivial
+#   index pair and all four sign combinations; the "singular" cases keep .sem_logdet from accepting a singular matrix.
 # * A known issue (Data-Wise/medfit#667) shows the margin does not scale with the cancelling logs of a huge and a tiny
-#   factor: it proves a feasible point box empty at extreme scale. That test skips while the code is wrong.
+#   factor: it proves a feasible point box empty at extreme scale, intermittently (not monotone in the scale). That
+#   test skips while the code is wrong.
 #
-# Planted defects (scratch script, quoted in the PR body, never committed to R/): log(prod(lo)) and log(prod(hi)) in
-# place of the log sums, or a raw prod() comparison, in .sem_sign_bounds(); log(det(m)) in place of .sem_logdet(); and
-# eight changes to the margin (0, x100, x0.01, x0.5, x2, 1e-3, no |log_ratio| scaling, no max(1, .)).
+# Planted defects (scratch scripts, tables in the PR body, never committed to R/): log(prod(lo)) and log(prod(hi)) in
+# place of the log sums, or a raw prod() comparison, in .sem_sign_bounds(); log(det(m)) in place of .sem_logdet(); nine
+# changes to the margin (0, x100, x0.01, x0.5, x2, 1e-3, no |log_ratio| scaling, no max(1, .), max(10, .)); hardcoded
+# indices 1:2; no sign clipping; swapped returned bounds; corrupted returned signs; lb >= ub; a pivoted chol().
+# Platform robustness: every .sem_sign_bounds() decision is checked to survive a one-ulp change of any single log
+# (log_ratio, lo[1], lo[2], hi[1], hi[2]; scratch script, table in the PR body). A case is kept only if its distance to
+# the margin is several ulps of the largest log involved, because libm log() may differ by an ulp between platforms.
 #
 # Oracles and tolerances (ADR N-7):
 # * Every .sem_sign_bounds() decision is a logical. The factors are dyadic (mantissa * 2^k, short mantissa), so the
 #   true log of each product is exact up to the rounding of log() (about 1e-16 relative). Each case sits either
-#   exactly on the ratio (log gap 0) or at least 0.2 from it on the log scale, except the margin tests, which sit at
-#   about 0.6 and 1.4 times the margin (distance from the threshold at least 5e-13 where the logs are 173 or more, and
-#   4 eps where they are near 0), many times the rounding error of the logs (about 5e-14 at log 173). Tolerance: none.
+#   exactly on the ratio (log gap 0, products that are exact in binary) or at least 0.2 from it on the log scale,
+#   except the margin tests, which sit at about 0.6 and 1.4 times the margin (distance from the threshold at least
+#   5e-13 where the logs are 173 or more, and 4 eps where they are near 0) and the known-issue scales k = 1, 10, 20
+#   (distance to the margin at least 6.7e-15, which is 3.8 ulps of the largest log at k = 20). Tolerance: none.
 # * .sem_logdet(): closed form p * log(s) + (p - 1) * log1p(-rho^2). Measured relative error 4.4e-16 at p = 8 and
-#   3.3e-15 at p = 400 (R 4.6.2, arm64 macOS, one machine). Worst-case bound n * eps * cond (cond 7.5 for the AR(1)
-#   matrix) is 1.3e-14 at p = 8 and 8.9e-14 at p = 400. The tolerance 1e-12 is 11 times the larger bound and set before
-#   the comparison; it is not widened to absorb a disagreement.
+#   3.3e-15 at p = 400 (R 4.6.2, arm64 macOS, one machine). The scale n * eps * cond (cond 7.5 for the AR(1) matrix) is
+#   1.3e-14 at p = 8 and 8.9e-14 at p = 400; this is a heuristic for the size of the error, not a demonstrated
+#   worst-case bound on a log determinant. The tolerance 1e-12 is 11 times the larger scale and about 300 times the
+#   largest measured error, set before the comparison and not widened to absorb a disagreement.
 
 dy <- function(m, k) list(m = m, k = k, value = m * 2^k)
 
@@ -113,11 +123,6 @@ test_that("the margin is pinned from both sides, near log 0 and at large |log ra
   expect_true(all(sign_box_empty(c(1, 1 + 20 * eps), c(Inf, Inf), 1))) #  20 eps above: empty
   expect_false(any(sign_box_empty(c(0, 0), c(1, 1 - 12 * eps), 1))) # upper bound 12 eps below the ratio
   expect_true(all(sign_box_empty(c(0, 0), c(1, 1 - 20 * eps), 1))) #  20 eps below: empty
-  # (a2) exact boundary where the computed logs disagree: log(a * b) differs from log(a) + log(b) by 1.1e-16 (checked
-  # 2026-12-15), so a margin of 0 proves the feasible point box empty. Product of the bounds is exactly the ratio.
-  a2 <- 3.6788965350707964e-17
-  b2 <- 1.5915544308999752e+16
-  expect_false(any(sign_box_empty(c(a2, b2), c(a2, b2), a2 * b2)))
   # (b) |log ratio| = 346.6 (ratio 2^500, margin 16 eps * 346.6 = 1.23e-12, 5546 eps): gaps of 3328 eps (0.6 of the
   # margin) and 7800 eps (1.4 of it). This pins the scaling with |log ratio|.
   big <- 2^250
@@ -133,24 +138,71 @@ test_that("the margin is pinned from both sides, near log 0 and at large |log ra
 
 test_that("KNOWN ISSUE Data-Wise/medfit#667: the margin ignores cancellation in the bound logs", {
   # The product of the bounds is exactly the ratio 7, so the branch is feasible at every k. The log test computes
-  # sum(log(lo)) from two logs of size about 0.69 * k, whose rounding error exceeds the margin
-  # 16 * eps * log(7) = 6.9e-15 once k is about 200 or more (observed 2026-12-15: TRUE at k = 200, 300, 664, 1000).
+  # sum(log(lo)) from two logs of size about 0.69 * k, whose rounding error can exceed the margin
+  # 16 * eps * log(7) = 6.9e-15. Observed 2026-12-15 on one machine (ratio 7, point box c(2^k, 7 * 2^-k)): proved empty
+  # at k = 95, then intermittently, and at every k from 184 to 300; not at the other k below 95. The onset is not
+  # monotone in k and differs by ratio (ratio 1.5: first at k = 48, factors 5.3e28 apart; ratio 3: first at k = 51;
+  # ratio 1: none up to 300).
   # R/ is not changed in this check. The decision is asserted in two parts so that a skip can never hide a regression:
-  # * working scales (observed FALSE with a gap of at least 5e-15 to the margin; k = 100 is left out, 1.8e-15 from the
-  #   edge and libm-sensitive) are asserted unconditionally, so a new failure there is a failure, not a skip;
+  # * working scales k = 1, 10, 20 are asserted unconditionally, so a new failure there is a failure, not a skip. They
+  #   were chosen to stay FALSE under a one-ulp change of any single log (checked with a scratch script): their distance
+  #   to the margin is at least 6.7e-15, at least 3.8 ulps of the largest log (k = 50 and k = 100 are left out: closer
+  #   than one ulp, so libm-sensitive);
   # * the scales that fail today sit behind a temporary guard that names the issue and exactly those k. The guard
-  #   covers only that list. When #667 is fixed all four assertions pass and the guard (and the skip) is deleted.
+  #   covers only that list. When #667 is fixed all assertions pass and the guard (and the skip) is deleted.
   feasible <- function(k) {
     b <- c(2^k, 7 * 2^-k)
     !any(sign_box_empty(b, b, 7))
   }
-  for (k in c(1, 10, 50)) expect_true(feasible(k), info = paste("k =", k))
+  for (k in c(1, 10, 20)) expect_true(feasible(k), info = paste("k =", k))
   known_failing <- c(200, 300, 664, 1000) # delete with the fix for #667
   still_wrong <- known_failing[!vapply(known_failing, feasible, NA)]
   reason <- paste0("known issue Data-Wise/medfit#667: a feasible point box is proved empty for k = ",
                    paste(still_wrong, collapse = ", "))
   skip_if(length(still_wrong) > 0L, reason)
   expect_true(all(vapply(known_failing, feasible, NA)))
+})
+
+test_that("indices, clipping and returned fields are right for a non-trivial index pair and every sign combination", {
+  # positions 3 and 1 carry the factors; position 2 holds unrelated bounds that a hardcoded 1:2 would pick up
+  sb <- function(lb, ub, ratio, sign, idx = c(3L, 1L)) .sem_sign_bounds(list(idx = idx, ratio = ratio), lb, ub, sign)
+  lb <- c(-2, 7, -3)
+  ub <- c(5, 9, 4)
+  # (sign of factor 1, sign of the ratio) -> signs, and the clipped bounds: a positive factor gets lb >= 0 and a
+  # negative one ub <= 0, at the index positions only
+  out <- sb(lb, ub, 0.4, 1)
+  expect_identical(out$signs, c(1, 1))
+  expect_identical(out$lower, c(0, 7, 0))
+  expect_identical(out$upper, c(5, 9, 4))
+  expect_false(out$empty)
+  out <- sb(lb, ub, 0.4, -1)
+  expect_identical(out$signs, c(-1, -1))
+  expect_identical(out$lower, c(-2, 7, -3))
+  expect_identical(out$upper, c(0, 9, 0))
+  expect_false(out$empty)
+  out <- sb(lb, ub, -0.4, 1)
+  expect_identical(out$signs, c(1, -1))
+  expect_identical(out$lower, c(-2, 7, 0))
+  expect_identical(out$upper, c(0, 9, 4))
+  expect_false(out$empty)
+  out <- sb(lb, ub, -0.4, -1)
+  expect_identical(out$signs, c(-1, 1))
+  expect_identical(out$lower, c(0, 7, -3))
+  expect_identical(out$upper, c(5, 9, 0))
+  expect_false(out$empty)
+  # the decision reads the index positions: factors at 3 and 1 are [10, 20] x [10, 20], product 100 or more > 0.4
+  # (empty), while a hardcoded 1:2 would read position 2, [0, Inf], and call it feasible
+  expect_true(sb(c(10, 0, 10), c(20, Inf, 20), 0.4, 1)$empty)
+  # the reverse: factors at 3 and 1 are [0, Inf] x [10, 20] (feasible); a hardcoded 1:2 would read [10, 20] x [10, 20]
+  expect_false(sb(c(10, 10, 0), c(20, 20, Inf), 0.4, 1)$empty)
+  # a point box is not empty (lb == ub is allowed): 2 * 3 = 6
+  expect_false(sb(c(2, 3), c(2, 3), 6, 1, idx = 1:2)$empty)
+})
+
+test_that(".sem_logdet rejects singular and indefinite matrices instead of returning a number", {
+  expect_identical(.sem_logdet(matrix(1, 3, 3)), NA_real_) # rank 1
+  expect_identical(.sem_logdet(diag(c(1, 0))), NA_real_) # exactly singular
+  expect_identical(.sem_logdet(matrix(c(1, 2, 2, 1), 2, 2)), NA_real_) # indefinite
 })
 
 test_that(".sem_logdet is exact on the log scale where det() under- or overflows", {
