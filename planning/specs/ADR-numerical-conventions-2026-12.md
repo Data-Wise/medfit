@@ -108,31 +108,64 @@ MediationVerse. Owner: implementation, checked in review.
   `long double` on platforms that have it and in `double` on a `noLD` build, so the last bits of any sum-like quantity may differ
   by platform. No universal bound is claimed: a tolerance on a sum-like quantity is derived from the problem's conditioning and
   a measured cross-platform error, as N-7 requires. A quantity that is invariant to location is formed in centered
-  coordinates: moments from centered data, and information matrices and Jacobians in centered parameter coordinates
-  (`.sem_center_map()`), not at raw intercepts.
+  coordinates from end to end: moments from centered data, and information, Jacobians and the products and traces built
+  from them in centered parameter coordinates (`.sem_center_map()`). A piece that is accurate in centered coordinates
+  loses about `eps * k^2` (k = mean/SD) when it is mapped back to raw parameter units and combined there with another
+  raw-unit piece (see the stage table below).
 - Evidence: NEWS 0.23.0 documents the loss (scaled statistics of `"MLM"` change by a relative `1e-6` at a mean of `1e5`
   times the SD, `6e-5` at `1e6` and `2e-3` at `1e7`; `"MLMV"` and `"MLMVS"` return `NA` from about `1e4`) but gives the wrong
-  mechanism, "fourth moments from raw data". Measured 2026-12-15 (R 4.6.2; an over-identified chain model, n = 300,
-  skewed errors, `fixed_x = FALSE`, every variable shifted by k SD): `.sem_mlm_gamma()` already centers before its
-  products and changes by a relative 2e-10 at k = 1e6 and 5e-9 at 1e7. The loss comes from the Jacobian and information
-  formed at raw intercepts: `rcond(D'WD)` is 7e-13 at k = 1e3, 7e-25 at 1e6 and 6e-29 at 1e7. `tr(U Gamma)` changes by
-  3e-4 at 1e6 and 5e-2 at 1e7 with the shifted D, and by 4e-11 and 2e-9 with the shifted Gamma and the unshifted W and D.
-  The robust SEs of `"MLM"` drift as well, which NEWS does not say: 1e-5 (`fixed_x = TRUE`) and 2e-4 (`FALSE`) at 1e6,
-  0.18 and 2e-2 at 1e7. Plain ML does not (slopes 5e-12, SEs 4e-11, chi-square 1e-10 at 1e6). Centered coordinates for
-  intercepts: GRILL G9 (`R/sem-ml.R`). **Not grounded:** the `noLD` platform dependence itself: no medfit finding, and
-  CRAN's `noLD` flavor has not been run against medfit.
+  mechanism, "fourth moments from raw data": `.sem_mlm_gamma()` centers before its products. The stage-by-stage
+  localization is the table below. The robust SEs of `"MLM"` drift as well, which NEWS does not say: 1e-5
+  (`fixed_x = TRUE`) and 2e-4 (`FALSE`) at 1e6, 0.18 and 2e-2 at 1e7. Plain ML does not (slopes 5e-12, SEs 4e-11,
+  chi-square 1e-10 at 1e6). Centered coordinates for intercepts: GRILL G9 (`R/sem-ml.R`). **Not grounded:** the `noLD`
+  platform dependence itself: no medfit finding, and CRAN's `noLD` flavor has not been run against medfit.
+- Stage by stage (R 4.6.2, 2026-12-15; an over-identified chain model, n = 300, skewed errors, `"MLM"`, `fixed_x = FALSE`,
+  every variable shifted by k SD). Each entry is the relative deviation from the same quantity on the unshifted data, taken
+  after mapping to the centered coordinates phi (`theta = T phi + c0`) where the quantity is not invariant in raw units. The
+  pieces are those `.sem_mlm_record()` uses: Gamma, W, the raw Jacobian D, the model covariance V (the stored
+  `model_fit@vcov`, formed from the information built and inverted in phi by `R/sem-se.R:36-69` and mapped back as
+  `T V_phi T'`), and the meat `n D'W Gamma W D` in raw units.
+
+| Stage | k = 1e3 | 1e5 | 1e6 | 1e7 |
+|---|---|---|---|---|
+| Gamma (`.sem_mlm_gamma()`) | 5e-13 | 8e-12 | 2e-10 | 5e-9 |
+| W | 9e-15 | 3e-13 | 2e-11 | 5e-11 |
+| D, raw, mapped to phi | 5e-13 | 3e-11 | 2e-10 | 2e-9 |
+| **V, as stored (mapped back from phi), mapped to phi again** | 2e-11 | 5e-7 | 1e-5 | 4e-3 |
+| **meat, raw, mapped to phi** | 2e-10 | 3e-6 | 3e-4 | 2e-2 |
+| `tr(V meat)`, as shipped | 2e-11 | 9e-8 | 2e-5 | 9e-4 |
+| the same with the stored entries summed in 200-bit arithmetic (Rmpfr) | 1e-11 | 1e-7 | 3e-5 | 1e-3 |
+| `tr(V meat)` entirely in phi, D built directly with `.sem_dmu(ctr =)` (a diagnostic, not shipped) | 3e-13 | 6e-12 | 4e-11 | 2e-9 |
+| `tr(U Gamma) = tr(W Gamma) - tr(V meat)`, as shipped | 2e-10 | 8e-7 | 2e-4 | 8e-3 |
+| largest absolute term of the sum, `V_ij * meat_ij`, in raw units (`tr(V meat)` is 11) | 1e6 | 1e10 | 1e12 | 1e14 |
+
+Reading: Gamma, W and D are accurate (at most 5e-9 at k = 1e7). The first stage that deviates is the pair V and meat in raw
+parameter units, with a loss that scales as `eps * k^2` (about 1e-10 at 1e3, 1e-6 at 1e5, 1e-4 at 1e6, 1e-2 at 1e7). Their
+entries are about `k^2` times the result, so the trace cancels from terms near 1e12 at k = 1e6 to a value near 10; summing
+the stored entries exactly changes nothing (3e-5 against 2e-5), so the loss is in the entries, not in the summation. The
+same trace built in phi from the start is accurate to 4e-11 at k = 1e6. The shipped information is built and inverted in
+phi, so the raw `rcond(D'WD)` (7e-13 at k = 1e3, 7e-25 at 1e6, 6e-29 at 1e7) is a diagnostic only: that matrix is not
+inverted in raw units. I cannot separate, from this experiment, how much of the error in V comes from the map back
+(`T V_phi T'`) and how much from the information itself; the evidence supports "raw-unit V and meat", not either alone.
+For `"MLMV"` the same error reaches the effective-df check: `t1^2 / (t2 * df) - 1` is 2e-10 at k = 3e3, 3e-8 at 1e4, 2e-6 at
+1e5 and 4e-4 at 1e6 against the `1e-8` `df_excess` cutoff, so the `NA` from about k = 1e4 is that guard firing on this error,
+not a separate defect. One model, one seed and four shifts: the `k^2` scaling is read from these points, not proved.
+
 - Detection: exists in part: `test-sem-mean-scale.R` fits at mean/SD from 0 to 1e5 against an OLS oracle; the MLM and MLMV QA
   files shift every variable by an additive 1000 (`test-sem-mlm-qa.R:206`, `test-sem-mlmv-qa.R:247`; mean/SD about 1e3 for
   SD-1 data) at `1e-6` for the statistic and `1e-7` for the SEs. No test pins the documented loss at mean/SD 1e5 to 1e7,
   so a worsening would go unseen. To add (plan C2): a metamorphic test on plain ML fits that shifts every variable by k SD
   up to `1e6` and requires the same slopes, SEs and chi-square. It must not ask for the same scaled statistics or robust
   SEs of the MLM family, which drift. A run on a `noLD` flavor through `rhub` (see N-8).
-- Planted defect: disable the centered coordinates (`.sem_shift_ok()` returning `FALSE` and `.sem_center_map()` returning
-  `NULL`): plain ML fits at k = 1e5, 1e6 and 1e7 then stop with "no start converged ... Hessian is nearly singular"
-  (verified 2026-12-15), so the shifted-mean test fails. Forming the fourth moments from raw data is not a usable defect:
-  by argument (not run) it changes the unshifted result too, since second moments about the origin are another statistic.
-- Gap (candidate, not filed): the MLM family forms `D'WD` at raw intercepts, so its scaled statistics and robust SEs lose
-  accuracy with location; and NEWS 0.23.0's mechanism sentence is wrong (docs fix, NEWS not edited here).
+- Planted defect, plain ML (does not depend on the MLM mechanism): disable the centered coordinates (`.sem_shift_ok()`
+  returning `FALSE` and `.sem_center_map()` returning `NULL`); plain ML fits at k = 1e5, 1e6 and 1e7 then stop with "no
+  start converged ... Hessian is nearly singular" (verified 2026-12-15), so the shifted-mean test fails. No planted defect is
+  verified for the MLM family. What can be pinned is the measured loss in the table (for example `tr(U Gamma)` within 1e-6
+  at k = 1e5): a worse path would fail it, a better one would pass. Forming the fourth moments from raw data is not a
+  usable defect: by argument (not run) it changes the unshifted result too.
+- Gap (candidate, not filed): the MLM family combines raw-unit V and meat, and its scaled statistics and robust SEs lose
+  accuracy with location. Where to repair it (the map back, the raw meat, or the trace) is not settled by the table; and
+  NEWS 0.23.0's mechanism sentence is wrong (docs fix, NEWS not edited here).
 
 **N-5. Counts and overflow.** Scope: medfit only. Owner: implementation.
 
@@ -211,20 +244,32 @@ mechanism and the restore rule are medfit's. Owner: spec, then implementation.
 sibling workflow or test mentions BLAS, checked 2026-12-15); the principle is offered to the MediationVerse. Owner: CI,
 with a release checklist line.
 
-- Rule: a numerical gate passing on one BLAS says nothing about another. A release needs the gates green on the OpenBLAS
-  runner (the `gates` workflow on PRs to `main`, and `qc-monthly`) and on a reference-BLAS run (the local Docker image,
-  `BLAS=reference`, `tests/sim/linux/run.sh`). No CI workflow runs the reference BLAS, so that run is a manual release item
-  whose output is recorded. Each gate run records its BLAS (`extSoftVersion()`, `La_library()`; `qc-monthly` already does).
-  The `noLD` flavor of CRAN's check farm, and MKL beyond the smoke subset, are known gaps: say so in the release checklist
-  rather than imply coverage. A fixture or threshold added to a gate is run on both BLAS builds before it is merged to
-  `main`.
+- Rule: a numerical gate passing on one BLAS says nothing about another, and a pass counts for a BLAS only when the run
+  identified its BLAS positively. (1) Every gate run, and every shard of a sharded run, records the BLAS and LAPACK it
+  loaded (`extSoftVersion()["BLAS"]`, `La_library()`, `sessionInfo()$LAPACK`) as raw strings and classifies them against an
+  allowlist: `openblas`, `reference` (`libblas.so.3` under `/blas/` or a `libRblas` build), and anything else is
+  `unknown` and is reported as such, never as reference. (2) The run states the backend it expects (the image or the
+  workflow's setup) and fails when the recorded backend differs: a "reference" image that loads OpenBLAS, or a shard on a
+  different BLAS, is a gate failure, not a green result attributed to the expected backend. (3) Per-shard fingerprints are
+  kept; a record that merges shards must fail, or list every distinct value, when they disagree, and must not keep the first
+  non-missing one. (4) A release needs the gates green on the OpenBLAS runner (the `gates` workflow on PRs to `main`, and
+  `qc-monthly`) and on a reference-BLAS run (the local Docker image, `BLAS=reference`, `tests/sim/linux/run.sh`), each
+  with its recorded fingerprint. No CI workflow runs the reference BLAS, so that run is a manual release item whose output
+  is recorded. The `noLD` flavor of CRAN's check farm, and MKL beyond the smoke subset, are known gaps: say so in the
+  release checklist rather than imply coverage. A fixture or threshold added to a gate is run on both BLAS builds before it
+  is merged to `main`.
 - The runner's BLAS (measured 2026-12-15): OpenBLAS. The `qc-results` history row of 2026-11-01 records `blas =
   /usr/lib/x86_64-linux-gnu/openblas-pthread/libblas.so.3`, and the `gates` run 49645683259 installs
   `libopenblas0-pthread` and selects it with `update-alternatives`. Four places still say the runner is reference BLAS:
   `.github/workflows/gates.yaml` line 5, the `NEWS.md` entries at lines 1285 and 1374, the first lines of
   `tests/sim/linux/Dockerfile` (its lines 20-21 say OpenBLAS), and issue #238's text (candidate docs fixes, not edited
-  here). `rst_blas()` (`tests/sim/restoration-common.R:119-120`) labels every backend that is not OpenBLAS "ref", MKL and
-  ATLAS included (candidate fix).
+  here). The identification the rule asks for is missing today (read 2026-12-15; none of it is edited here):
+  `rst_blas()` (`tests/sim/restoration-common.R:119-120`) labels every backend that is not OpenBLAS "ref", MKL and ATLAS
+  included; `tests/sim/linux/run.sh:11-24` selects an image by name and prints `sessionInfo()` but asserts nothing about
+  the loaded library; `.github/workflows/gates.yaml` (steps at lines 136-156) has no backend step or assertion, so a gate
+  run there records no BLAS at all; `qc_env_fingerprint()` (`tests/sim/qc-lib.R:16-20`) records only
+  `extSoftVersion()["BLAS"]`, not LAPACK; and `qc_merge()` (`tests/sim/qc-lib.R:178-196`) keeps the first non-missing
+  `blas` across shards, so a second shard on another backend disappears from the record. Candidate follow-ups, not filed.
 - Evidence: #238 as filed: the floor fixture passed on macOS and on Linux with OpenBLAS and failed on Linux with the
   reference BLAS (142 of 144 runs on CI; the issue took the runner to be the reference BLAS, which is not the runner's BLAS
   today); fixed in #273 and verified in the reference-BLAS container only. #276: after that fix the OpenBLAS runner
@@ -236,6 +281,8 @@ with a release checklist line.
 - Detection: exists: the `gates` workflow and the monthly record (OpenBLAS); the Docker image (reference, manual). To add:
   one `rhub` run on a `noLD` platform per release, and the full suite and gates on MKL (only the smoke subset has run),
   recorded in `planning/CRAN-FLAVOR-COVERAGE-2026-12-02.md`.
+- Planted defect for the identification rule: run the reference image with the OpenBLAS libraries installed, or one `qc-monthly`
+  shard on another BLAS; the run must fail, not pass as reference. Not run (it needs the Docker image and a workflow change).
 - Planted defect, in both directions, each with a history: a threshold that passes only on OpenBLAS (the #238 shape: a
   fixed `1e-12` slope floor) must fail the reference-BLAS run; one that passes only on the reference BLAS (the #276 shape:
   rejecting a roundoff-limited status) must fail the OpenBLAS runner.
@@ -323,8 +370,8 @@ A Codex adversarial review (read-only and static; no R run) returned BLOCK on th
 | Finding | Verdict | Evidence |
 |---|---|---|
 | B1 N-7 contradicts TL-7 | Partly: the contradiction holds, the arithmetic as stated does not | The zeroed block changes the contrast SE by 4.5% (`unb40`), so it fails 1e-3 and 1e-2 and passes only 1e-1; Codex said it passes 1e-2. N-7 required the defect to pass a tenfold-widened tolerance, which rejects TL-7 anyway. Replaced by a bracket. |
-| B2 N-4 vs plan C2, and the mechanism | Confirmed | Scaled statistics drift or become `NA` at k = 1e4 to 1e7; `.sem_mlm_gamma()` centers (Gamma moves 5e-9 at 1e7) and the loss is in `D'WD` at raw intercepts (rcond 6e-29). Robust SEs drift too (0.18 at 1e7). |
-| B3 N-8 reverses the BLAS history | Partly: the Evidence sentence was true for the fix and false for the Context row; the runner is OpenBLAS | #238 as filed: OpenBLAS passed, reference failed. #276: the OpenBLAS runner failed. `qc-history.csv` and run 49645683259 show OpenBLAS; `rst_blas()` labels MKL "ref". |
+| B2 N-4 vs plan C2, and the mechanism | Confirmed, mechanism re-derived after PR review | Scaled statistics drift or become `NA` at k = 1e4 to 1e7; `.sem_mlm_gamma()` centers (Gamma moves 5e-9 at 1e7). My first mechanism, "`D'WD` inverted at raw intercepts", was wrong: the shipped information is inverted in centered coordinates. The stage table in N-4 shows the loss first appears in the raw-unit V and meat (`eps * k^2`). Robust SEs drift too (0.18 at 1e7). |
+| B3 N-8 reverses the BLAS history | Partly: the Evidence sentence was true for the fix and false for the Context row; the runner is OpenBLAS | #238 as filed: OpenBLAS passed, reference failed. #276: the OpenBLAS runner failed. `qc-history.csv` and run 49645683259 show OpenBLAS; `rst_blas()` labels MKL "ref". The second review added that the rule needs positive identification; confirmed by reading (see N-8). |
 | N-2 floor warning on either bound | Confirmed (R behavior) | A user upper bound and a stricter user lower bound each gave "variance Vm is at the solver floor". The D4 covariance test, not the profile gate, pins the covariance. |
 | N-3 status rejected before stationarity | Confirmed, the rule overclaimed | A converged fit with status forced to 5 is refused. Allowlist `{1, 3, 4, -4}` is a conservative choice, not a bug. |
 | N-5 `prod()` mutant survives | Confirmed, and it is an equivalent mutant | `test-sem-branch-map.R` with `prod()`: 9 tests, 211 passes, 0 failures. Dropping "approximately": 4 failures; `as.integer()` above the cap: 9 failures, 1 error. |
@@ -336,6 +383,18 @@ A Codex adversarial review (read-only and static; no R run) returned BLOCK on th
 | C4 checks only a non-empty `source` | Confirmed | `source` is non-empty on 34 of 34 rows today. |
 | Nit: plan C1 stale | Confirmed | #665 covers all five routes, names stripped. |
 | Nit: N-4 shift sizes additive 1000 | Confirmed | `test-sem-mlm-qa.R:206`, `test-sem-mlmv-qa.R:247`. |
+
+### Open points from the second Codex review (PR #668)
+
+A second Codex review blocked on two points, both fixed above (N-4's mechanism, re-derived with the stage table; N-8's
+positive identification). It also raised 11 important findings and some nits. They are open and **not verified** here; the
+maintainer asked for blockers only. One line each, from that review's headings: N-7 turns TL-7's observed margin into a
+requirement (I1); N-7's stationarity example contradicts the executable gate (I2); the `prod()` mutant is not generally
+equivalent (I3); N-5 requires approximation labels on stored counts that the ledger does not provide (I4); the C1
+expectation count in this record is wrong (I5); the verdict totals in the PR body are wrong (I6); C2's proposed test can be
+vacuous or reject a legitimate model (I7); C3 does not enforce all of N-9 (I8); N-3 and N-8 overstate present mutation
+detection (I9); N-10's guard proves only textual presence (I10); #666 is textually compatible with this branch but
+semantically unresolved (I11).
 
 No finding was refuted outright. Codex's confirmed items (the historical incidents, the relative-slope calculation, optimizer
 RNG restoration, overflow refusal and the trace-ratio guard) were not re-run. Candidate R and docs defects found are listed
