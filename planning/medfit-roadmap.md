@@ -1886,8 +1886,10 @@ remains on hold.
 
 **Numerical conventions ADR.** [PR #662](https://github.com/Data-Wise/medfit/pull/662) merged
 `planning/specs/ADR-numerical-conventions-2026-12.md` into `dev` (`c4e8e525`): 11 decisions, N-1 to N-11,
-all `proposed`. N-1, N-4 and N-8 have no medfit finding behind them; N-6 and N-7 rest on unverified
-assumptions. The detection checks marked "to add" are not scheduled. The ADR changes no code, test or CI.
+all `proposed`. N-1, N-4 and N-8 have no medfit finding behind them. N-6 and N-7 were checked on 2026-12-15
+(R 4.6.2): L'Ecuyer streams are not invariant to `ncores`, so indices are drawn in the parent, and
+`testthat_tolerance()` is `1.49e-8`. The detection checks marked "to add" are not scheduled. The ADR changes no
+code, test or CI.
 
 ### Previous release · 0.23.0
 

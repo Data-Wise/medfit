@@ -125,12 +125,15 @@ MediationVerse. Owner: implementation, checked in review.
 - Evidence: #247, NEWS 0.11.1 (each worker drew from its own stream, so `ncores` changed the result; #251 is cited by the rforge memo and is not named in NEWS); `R/bootstrap.R`,
   `R/bootstrap-fiml.R` (the `rng_kind` and `.Random.seed` handling), `R/sem-optim.R`.
 - Detection: exists: `test-bootstrap-reproducibility.R`, `test-bootstrap.R` and `test-bootstrap-fiml.R` run `ncores >= 2`.
-  Confirm each bootstrap path (parametric, nonparametric, cluster, FIML) has an `ncores = 1` against `ncores = 2` equality
-  assertion (to add where missing).
+  Checked 2026-12-15: `test-bootstrap-reproducibility.R` asserts `ncores = 1` against `ncores = 2` for the nonparametric and
+  cluster paths only; no test uses `ncores = 4`, and the FIML test names `ncores` once. To add: an `ncores = 1`, `2` and `4`
+  equality assertion for each bootstrap path (parametric, nonparametric, cluster, FIML).
 - Planted defect: draw the indices inside the worker; the `ncores` equality test must fail.
-- Unverified, and this ADR does not rely on it: whether `mc.set.seed = TRUE` with the `"L'Ecuyer-CMRG"` kind is invariant to
-  `ncores` in current R. The rule is chosen so that the answer does not matter. Settling it needs a small experiment, not an
-  assumption.
+- Verified 2026-12-15 (R 4.6.2, one machine): `mc.set.seed = TRUE` with the `"L'Ecuyer-CMRG"` kind is **not** invariant to
+  `ncores`. Eight seeded tasks gave different results for `ncores` 1, 2 and 4 with `mc.preschedule = TRUE`. With
+  `mc.preschedule = FALSE`, 2 and 4 agreed but 1 differed, because `mc.cores = 1` runs sequentially without per-task streams.
+  Each setting is reproducible on a repeat run. Indices drawn in the parent and passed to deterministic workers were
+  identical for `ncores` 1 and 4. The rule above therefore stands, and a per-worker stream is not an acceptable substitute.
 
 **N-7. Tolerance derivation.** Scope: MediationVerse. Owner: spec.
 
@@ -144,7 +147,8 @@ MediationVerse. Owner: implementation, checked in review.
   checklist line "which planted defect fails this tolerance?".
 - Planted defect: widen a tolerance 10 times in a copy of the test; the matching planted defect must still fail the original
   and now pass the widened one, which shows the tolerance was binding.
-- Unverified: the default of `testthat_tolerance()` for the installed testthat; not needed, because tests pass `tolerance =`.
+- Verified 2026-12-15 (testthat 3.3.2, waldo 0.6.2): `testthat_tolerance()` is `sqrt(.Machine$double.eps)`, `1.49e-8`. That is looser
+  than medfit's `1e-10` and `1e-12` pins, so tests pass `tolerance =` explicitly and never rely on the default.
 
 **N-8. Platform and BLAS flavors.** Scope: MediationVerse. Owner: CI, with a release checklist line.
 
@@ -215,8 +219,9 @@ MediationVerse. Owner: implementation, checked in review.
 - **N-1** has no incident behind it. It records a practice the code already follows.
 - **N-4**, the `noLD` platform dependence: no finding, and no `noLD` run.
 - **N-8**, MKL and `noLD` flavors: no finding, no run.
-- **N-6**, `mc.set.seed = TRUE` with L'Ecuyer streams: unverified, and deliberately not relied on.
-- **N-7**, the `testthat_tolerance()` default: unverified, and not needed.
+- **N-6** (L'Ecuyer streams) and **N-7** (the `testthat_tolerance()` default) were unverified in the first draft. Both were
+  checked on 2026-12-15 (see their decisions). Neither rests on a medfit finding: they rest on that experiment, run on one
+  machine.
 
 ## Consequences
 

@@ -11,8 +11,10 @@ Active tasks, implementation plan, and progress tracking.
 
 - [x] #662 — [numerical conventions ADR](specs/ADR-numerical-conventions-2026-12.md) (N-1 to N-11, `proposed`)
   merged into `dev`.
-- [ ] Decide which of the ADR's "to add" detection checks to schedule, and settle the unverified items
-  (N-6 `ncores` invariance of `mc.set.seed = TRUE` with L'Ecuyer streams; N-7 `testthat_tolerance()` default).
+- [x] Settle the ADR's unverified items (2026-12-15, R 4.6.2): N-6 `mc.set.seed = TRUE` with L'Ecuyer streams is not
+  invariant to `ncores`; N-7 `testthat_tolerance()` is `1.49e-8`. The rules stand.
+- [ ] Decide which of the ADR's "to add" detection checks to schedule, starting with an `ncores` 1, 2 and 4 equality
+  assertion for every bootstrap path (only 1 against 2 on two paths today).
 - [ ] Move the ADR decisions from `proposed` to `decided` after the maintainer's review.
 
 ## GitHub-first 0.23.0 · December 13, 2026 (released December 14, #643)
