@@ -1,26 +1,29 @@
 # C6 of planning/PLAN-numerical-conventions-checks-2026-12-15.md (ADR-numerical-conventions-2026-12.md, N-1).
 # Products and determinants of quantities that can over- or underflow are decided on the log scale. Two real internal
-# functions carry that rule, and this file calls both at inputs whose raw product or raw determinant leaves the double range:
-#   .sem_sign_bounds()  (R/sem-nonzero.R): the sign-branch feasibility test, log-scale with margin
+# functions carry that rule, and this file calls both at inputs whose raw product or raw determinant leaves the double
+# range:
+#   .sem_sign_bounds()  (R/sem-nonzero.R): the sign-branch feasibility test, on the log scale with margin
 #                       16 * .Machine$double.eps * max(1, abs(log_ratio)).
 #   .sem_logdet()       (R/sem-ml.R): log|M| from a Cholesky factor, never det().
 # N-1 has no medfit incident behind it; this is a regression guard with a planted defect, not a bug fix.
 #
-# Which inputs can fail a raw product (checked 2026-12-15, and the reason the cases below are not simply "factors of 1e-200"):
-# a product that underflows to 0 or overflows to Inf gives the same empty/non-empty answer as the log test for every ratio a
-# double can hold, because rounding to nearest is monotone. So full under/overflow (cases "full underflow", "full overflow")
-# is a non-discriminating control. Two situations do separate the raw product from the log scale:
-#   1. the product lands in the subnormal range and rounds onto the ratio, so a branch that is truly empty looks feasible;
-#   2. the product rounds up to Inf although it is within roundoff of the ratio, so a branch the margin keeps alive (never
-#      proved empty on a roundoff-sized gap) looks empty.
-# Planted defect (scratch script, quoted in the PR body, never committed to R/): replace log_lo, log_hi and the comparison in
-# .sem_sign_bounds() with log(prod(lo)), log(prod(hi)) (or the raw prod comparison); the "subnormal" and "overflow margin"
-# cases must fail. Replace .sem_logdet() with log(det(m)); the log-determinant cases must fail.
+# Which inputs can fail a raw product (checked 2026-12-15; this is why the cases are not simply "factors of 1e-200"):
+# a product that underflows to 0 or overflows to Inf gives the same empty/non-empty answer as the log test for every
+# ratio a double can hold, because rounding to nearest is monotone. So full under/overflow (the "full underflow and
+# overflow" test) is a non-discriminating control. Two situations do separate the raw product from the log scale:
+#   1. the product lands in the subnormal range and rounds onto the ratio, so a branch that is truly empty looks
+#      feasible;
+#   2. the product rounds up to Inf although it is within roundoff of the ratio, so a branch that the margin keeps alive
+#      (never proved empty on a roundoff-sized gap) looks empty.
+#
+# Planted defect (scratch script, quoted in the PR body, never committed to R/): replace log_lo, log_hi and the
+# comparison in .sem_sign_bounds() with log(prod(lo)), log(prod(hi)), or with a raw prod() comparison; the "subnormal"
+# and "overflow margin" tests must fail. Replace .sem_logdet() with log(det(m)); the log-determinant test must fail.
 #
 # Oracle: exact dyadic arithmetic. Every factor is mantissa * 2^k with a short mantissa, so the true product is
 # prod(mantissa) * 2^sum(k) exactly and its log is sum(log(mantissa)) + sum(k) * log(2). No dependence on Rmpfr.
-# Tolerance: every decision is either exactly on the ratio (log gap 0) or at least 0.1 away on the log scale, thousands of
-# times the margin (about 2.5e-12), so no case depends on the margin's size except the one labeled "margin contract".
+# Tolerance: every decision is either exactly on the ratio (log gap 0) or at least 0.2 away on the log scale, about
+# 1e11 times the margin (2.5e-12), so no case depends on the margin's size except the one labeled "margin contract".
 
 dy <- function(m, k) list(m = m, k = k, value = m * 2^k)
 
@@ -95,7 +98,8 @@ test_that("overflow margin contract: a product within roundoff of the ratio is n
 })
 
 test_that(".sem_logdet is exact on the log scale where det() under- or overflows", {
-  # AR(1) matrix A[i, j] = rho^|i - j| has det(A) = (1 - rho^2)^(p - 1), so log det(s * A) = p log s + (p - 1) log(1 - rho^2).
+  # AR(1) matrix A[i, j] = rho^|i - j| has det(A) = (1 - rho^2)^(p - 1), so
+  # log det(s * A) = p log s + (p - 1) log(1 - rho^2).
   p <- 8L
   rho <- 0.5
   a <- rho^abs(outer(seq_len(p), seq_len(p), "-"))
