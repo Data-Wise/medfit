@@ -692,7 +692,8 @@ fit_sem <- function(model, data, information = c("observed", "expected"), n_star
   if (!cluster %in% names(data)) {
     abort(sprintf("`cluster`: '%s' is not a column of `data`", cluster), "cluster")
   }
-  if (anyNA(data[[cluster]])) {
+  # as.character() so that a factor with an explicit NA level (`exclude = NULL`), where is.na() is FALSE, counts too
+  if (anyNA(as.character(data[[cluster]]))) {
     abort(sprintf("the cluster variable '%s' has missing values; drop those rows first", cluster), "cluster")
   }
   if (length(unique(data[[cluster]])) < 2L) {

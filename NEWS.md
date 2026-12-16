@@ -4,6 +4,10 @@ Development version after 0.23.1.
 
 ## Bug fixes
 
+* A native two-level fit now refuses a factor cluster column that holds a missing id in an explicit `NA` level
+  (`factor(x, exclude = NULL)`), with the same `medfit_error_twolevel_cluster` error as an ordinary `NA` id. The
+  level passed the check before, because `is.na()` is `FALSE` for it, and the fit then failed with a misleading
+  optimizer error (#679).
 * `twolevel_equal_indirect(n_boot = )` no longer reports a bootstrap p-value of 1 when no replication resolves.
   With zero valid replications `boot$p.value` is now `NA` with a `medfit_warning_twolevel_equal_bootstrap_failed`
   warning, and `print()` says that no replication resolved. Results with at least one valid replication are
