@@ -87,6 +87,11 @@ test_that("the cluster column is checked", {
   lvl_dat$cluster <- factor(lvl_dat$cluster, exclude = NULL)
   expect_false(anyNA(lvl_dat$cluster))
   expect_error(tl_fit(data = lvl_dat), "has missing values", class = "medfit_error_twolevel_cluster")
+  # A numeric NaN id is missing too: as.character() turns it into the string "NaN", so the check keeps the raw test
+  nan_dat <- dat
+  nan_dat$cluster <- as.numeric(nan_dat$cluster)
+  nan_dat$cluster[5] <- NaN
+  expect_error(tl_fit(data = nan_dat), "has missing values", class = "medfit_error_twolevel_cluster")
   one <- dat
   one$cluster <- 1L
   expect_error(tl_fit(data = one), "at least 2 clusters", class = "medfit_error_twolevel_cluster")
