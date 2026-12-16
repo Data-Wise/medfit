@@ -7,6 +7,8 @@ Development version after 0.23.1.
 * A native two-level fit refuses a numeric cluster column that holds `NaN` again, with the
   `medfit_error_twolevel_cluster` error. The explicit-`NA`-level check of #679 had turned `NaN` into the string
   `"NaN"`, which passed, and the fit then failed with a misleading ledger error.
+* `bootstrap_mediation(cluster = )` no longer drops a cluster whose id is the empty string. Each resample that drew
+  the cluster lost its rows, without a warning, so the replicates and the interval were wrong (#680).
 * A native two-level fit now refuses a factor cluster column that holds a missing id in an explicit `NA` level
   (`factor(x, exclude = NULL)`), with the same `medfit_error_twolevel_cluster` error as an ordinary `NA` id. The
   level passed the check before, because `is.na()` is `FALSE` for it, and the fit then failed with a misleading

@@ -535,7 +535,8 @@ bootstrap_mediation <- function(statistic_fn,
 #' @noRd
 .relabel_clusters <- function(data, cluster, ids) {
   rows <- split(seq_len(nrow(data)), as.character(data[[cluster]]))
-  picked <- rows[as.character(ids)]
+  # By position: indexing a list by the name "" returns NULL, which would drop that cluster's rows.
+  picked <- rows[match(as.character(ids), names(rows))]
   out <- data[unlist(picked, use.names = FALSE), , drop = FALSE]
   draw <- rep(seq_along(picked), lengths(picked))
   out[[cluster]] <- if (is.factor(data[[cluster]])) {
