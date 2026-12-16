@@ -57,10 +57,33 @@ spec, implementation, review or CI); and the **scope**: *MediationVerse* (probme
   margin `16 * .Machine$double.eps * max(1, abs(log_ratio))` in `R/sem-nonzero.R`, `log1p` in `R/sem-fiml.R`. No failure
   motivated it, so the rule rests on the standard numerics literature (for example the `log1mexp` note in Rmpfr and
   SciPy's `logsumexp`), not on a medfit finding.
-- Detection: grep `R/` for `det(` and for `prod(` over probabilities, counts or likelihood terms (to add as a review
-  checklist line); an extreme-scale fixture whose raw product under- or overflows a double (to add).
-- Planted defect: replace the log-sum in the branch feasibility test with the raw product at factors near 1e-200; the
-  extreme-scale fixture must fail.
+- Detection: review checklist line: in a diff that touches `R/`, grep for `det(` and for `prod(`, and read every hit over
+  probabilities, counts or likelihood terms. Exists: the extreme-scale fixture `tests/testthat/test-sem-ml-log-scale.R`
+  (a regression guard, not a fix: no medfit incident motivated N-1).
+- Planted defect: replace the log-sum in the branch feasibility test with the raw product, or `.sem_logdet()` with
+  `log(det(m))`; the extreme-scale fixture must fail (verified 2026-12-15 on three variants, see the PR). A two-factor
+  product that underflows to 0 or overflows to `Inf` does not by itself change a decision, because rounding to nearest is
+  monotone, so "factors near 1e-200" alone cannot fail a raw product. The cases found so far that do: a product that
+  rounds onto the subnormal ratio `2^-1074`, a product that rounds up to `Inf` within roundoff of `.Machine$double.xmax`,
+  and boxes within a few `eps` of the ratio (the margin tests). This is a list of cases found, not a complete one.
+- Verified 2026-12-15: the fixture also fails under nine changes to the margin in `.sem_sign_bounds()` (0, x100, x0.01,
+  x0.5, x2, a fixed 1e-3, no `|log_ratio|` scaling, no `max(1, .)`, `max(10, .)`), under hardcoded indices, no sign
+  clipping, swapped returned bounds, corrupted returned signs, `lb >= ub`, and a pivoted `chol()` in `.sem_logdet()`; the
+  version before this revision passed under hardcoded indices, no sign clipping, swapped returned bounds and corrupted
+  returned signs. The margin is pinned to within
+  a factor of about 1.5 to 2 on each side, not exactly. Not killed: `<=` for `<` in the two margin comparisons and `<`
+  for `<=` in the zero-bound tests (an exact tie on a continuum, or the same answer through `log(0)`), which are
+  equivalent in practice. Each decision was also checked against a one-ulp change of any single log.
+- Known issue (Data-Wise/medfit#667, not fixed here): the margin `16 * eps * max(1, |log_ratio|)` does not scale with the
+  size of the individual logs. For the point box `c(2^k, r * 2^-k)`, whose product is exactly the ratio `r`,
+  `.sem_sign_bounds()` proves the feasible branch empty at some `k`: ratio 7 from `k = 95` (and at every `k` from 184 to
+  300), ratio 1.5 from `k = 48` (factors about 5.3e28 apart), ratio 3 from `k = 51`, ratio 1 never up to 300, because
+  `sum(log(lo))` cancels two logs of size `0.69 * k`. The onset is not monotone in `k`, so no minimum separation is claimed.
+  Real exposure depends on what bounds real fits pass to the function, which was not measured. A fix is a maintainer
+  decision (the fixture asserts the working scales unconditionally and skips only the four failing ones while the code is wrong). One
+  candidate fix, margin `16 * eps * max(1, |log_ratio|, |log(lo)|, |log(hi)|)` taken over the finite logs only, passes the
+  whole fixture; the same formula without the finite filter is infinite whenever a bound is 0 or `Inf` and fails 7
+  expectations. Checked against the fixture only, not against real fits.
 
 **N-2. Variance and boundary floors.** Scope: the principle is MediationVerse; the numbers are medfit only. Owner: method,
 then spec.
@@ -212,7 +235,7 @@ MediationVerse. Owner: implementation, checked in review.
 
 | Id | Scope | Owner | Backed by a medfit finding | Detection |
 |---|---|---|---|---|
-| N-1 | MediationVerse | method | no: convention | to add |
+| N-1 | MediationVerse | method | no: convention | exists |
 | N-2 | principle MediationVerse, numbers medfit | method, spec | #213 | exists |
 | N-3 | principle MediationVerse, gate medfit | implementation | #238, #276 | exists |
 | N-4 | MediationVerse | method, implementation | partly: centering yes, `noLD` no | exists in part |
