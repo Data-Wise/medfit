@@ -64,7 +64,7 @@ replicates the endpoints move by about a tenth of the interval width from run to
    only above a threshold the maintainer sets (a share of the interval width). No threshold is justified by the
    literature I could check here, so ship it report-only first.
 3. **Failed-replicate fraction**: classify the existing warning (`medfit_warning_bootstrap_failed`) and report the
-   fraction, not only the count; today 9 of 10 failed is a stop, 1 of 10 a count.
+   fraction, not only the count; today 91 of 100 failed stops the run (fewer than 10 valid), while 90 of 100 failed passes with a count.
 4. **z0 and bias/SD** as descriptive fields. Do not warn until a threshold is chosen; the "bias under a quarter of the
    standard error" rule of thumb is from memory of Efron and Tibshirani (1993) and needs checking against the book.
 5. **Not adopting** BCa, `jack.after.boot` or any of the importance-resampling tools.
