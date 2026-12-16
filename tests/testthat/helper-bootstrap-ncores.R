@@ -47,7 +47,8 @@ nc_run_cluster <- function(parallel, ncores, log = NULL) {
 }
 
 # the bounded FIML source route; the caller mocks .fiml_source_inference_admitted (as test-bootstrap-fiml.R does).
-# The route takes no user statistic, so its dispatch cannot be logged here: the invariance and parent-RNG checks cover it.
+# The route takes no user statistic, so its dispatch cannot be logged here: the invariance and parent-RNG checks
+# cover it.
 nc_fiml_fit <- local({
   fit <- NULL
   function() {
@@ -68,9 +69,9 @@ nc_run_fiml <- function(method) {
   }
 }
 
-# `run(FALSE, NULL)` is the reference. It has the requested length, every value is finite, and the draws differ, or the
-# equality is vacuous (a truncated result, or a statistic that ignored the resamples, would pass it). `cores` is a vector
-# or a list; a NULL element is the default core count.
+# `run(FALSE, NULL)` is the reference. It has the requested length, every value is finite, and the draws differ, or
+# the equality is vacuous (a truncated result, or a statistic that ignored the resamples, would pass it). `cores` is
+# a vector or a list; a NULL element is the default core count.
 nc_expect_invariant <- function(run, cores, n) {
   reference <- run(FALSE, NULL)
   testthat::expect_length(reference, n)
@@ -94,8 +95,8 @@ nc_expect_dispatch <- function(run, k) {
   testthat::expect_gte(length(workers), 2L)
 }
 
-# The parent process advances the RNG stream: a parallel run leaves the caller's RNG in the state a sequential run leaves
-# it in. Draws moved into the workers would leave the parent stream where `seed` put it. This is necessary, not
+# The parent process advances the RNG stream: a parallel run leaves the caller's RNG in the state a sequential run
+# leaves it in. Draws moved into the workers would leave the parent stream where `seed` put it. This is necessary, not
 # sufficient (it cannot see a redundant draw); the planted defects, and the value equality above, carry the rest.
 nc_parent_rng_state <- function(run, parallel, ncores) {
   withr::local_preserve_seed()
