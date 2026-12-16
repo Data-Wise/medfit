@@ -7,7 +7,7 @@ decisions:
   - {id: N-5, title: "Counts are checked for overflow before each multiply, typed by size, and labeled approximate above 2^53", status: proposed, date: 2026-12-15}
   - {id: N-6, title: "A seed gives the same result for any ncores: random indices are drawn in the parent process, or each task is seeded from its own id, never per worker", status: proposed, date: 2026-12-15}
   - {id: N-7, title: "Every tolerance is derived from the measured error of the reference, fixed before the comparison, and bracketed by a planted defect", status: proposed, date: 2026-12-15}
-  - {id: N-8, title: "A numerical gate is valid for the BLAS it ran on; the OpenBLAS runner and a reference-BLAS run are both required before a release; noLD, and the full suite and gates on MKL, are named gaps", status: proposed, date: 2026-12-15}
+  - {id: N-8, title: "A numerical gate is valid for the BLAS it ran on, which a name does not identify: unknown or mismatched backends fail the gate; the release protocol is an open decision; noLD and MKL are named gaps", status: proposed, date: 2026-12-15}
   - {id: N-9, title: "Frozen optimizer fixtures are pinned at 1e-6 and record their platform; bit identity is checked locally only", status: proposed, date: 2026-12-15}
   - {id: N-10, title: "No result depends on locale collation; a test that changes the locale must prove the change took effect", status: proposed, date: 2026-12-15}
   - {id: N-11, title: "A statistic computed through cancellation is refused or returned as NA below a documented cutoff, never returned as roundoff", status: proposed, date: 2026-12-15}
@@ -28,7 +28,7 @@ The numerical findings below were each a design-time choice that surfaced late, 
 | Finding | Where it surfaced | Decision |
 |---|---|---|
 | #213: constrained fits stepped to a negative variance | simulation gate | N-2 |
-| #238, #276: floor fixture (R-squared of 1 - 1e-6) rejected its correct optimum on the reference BLAS (#238; the OpenBLAS runner passed), then kept a wrong-branch optimum on the OpenBLAS runner (#276) | `gates` workflow | N-3, N-8 |
+| #238, #276: floor fixture (R-squared of 1 - 1e-6) rejected its correct optimum on the reference BLAS (#238; macOS and Linux with OpenBLAS passed), then kept a wrong-branch optimum on the CI runner (#276; consistent with OpenBLAS) | `gates` workflow | N-3, N-8 |
 | 64-branch cap: product counts above 2^53 are approximate, `Inf` on overflow | review | N-5 |
 | #247, #251: bootstrap resamples depended on `ncores` | review | N-6 |
 | #594, #595: locale-collation test failed on three CRAN macOS flavors | CRAN | N-10 |
@@ -119,11 +119,15 @@ MediationVerse. Owner: implementation, checked in review.
   2026-12-15: a converged optimum with its status forced to 5 is refused with "no start converged"). That is a
   conservative choice, not a defect; whether to relax it is the maintainer's call.
 - Evidence: #238, NEWS 0.12.0 (fixed `1e-12` slope floor rejected a correct fit: slope 2e-12 against a gradient of norm 1e4; now `1e-10`
-  of the natural-unit gradient norm, never below `1e-12`); #276, NEWS 0.13.0 (on the OpenBLAS runner every correct-basin start ended with status -4, leaving a
+  of the natural-unit gradient norm, never below `1e-12`); #276, NEWS 0.13.0 (on the CI runner every correct-basin start ended with status -4, leaving a
   wrong-branch optimum with a likelihood ratio about 2700 too high).
-- Detection: exists: the floor fixture of the #213 gate (144 of 144 runs; on the reference BLAS for #238, on the OpenBLAS
-  runner for #276) and the restoration gate (`tests/sim/restoration-common.R`).
-- Planted defect: restore the fixed `1e-12` slope floor; the extreme-scale floor fixture must fail on the reference BLAS.
+- Detection: partial. Direct: `tests/testthat/test-sem-constraints.R:796-812` checks that a slope of 1.8e-12 at gradient norm
+  1e4 is roundoff (#238), and the restoration gate (`tests/sim/sem-restoration-gate.R:125-129, 215-218`) requires a legitimate
+  status -4 restoration to be accepted (both read, not mutated). The #213 floor fixture (`sem-nonlinear-profile-gate.R`)
+  reproduces the historical failures only when the fit lands on the wrong start: a refused row is an allowed outcome of that
+  fixture (lines 135-142), so the historical failure is not guaranteed to be reproduced by it.
+- Planted defect: restore the fixed `1e-12` slope floor (the direct test above should fail; not run); remove `-4` from
+  `.sem_ok_status` (the restoration gate should fail; not run).
 
 **N-4. Accumulators and centering.** Scope: MediationVerse. Owner: method, then implementation.
 
@@ -180,8 +184,10 @@ run separately): the effective-df excess `t1^2 / (t2 * df) - 1` is 3e-8 at k = 1
 1e5 and 4e-4 at 1e6 as shipped; -3e-8, 2e-6 and -1e-4 with the same stored inputs in 256-bit arithmetic; and 4e-15, -2e-15 and
 1e-15 when `U Gamma` is built in phi from the start (`t1` then equals the unshifted value to nine digits). So for `"MLMV"` the
 `NA` from about k = 1e4 is the `df_excess` guard firing, the error is removed by building in centered coordinates, and the
-double arithmetic and the stored inputs each contribute errors of the same size. That is consistent with the MLM-family
-mechanism and shown for this expression; it is not shown that it is the same error as the MLM table's. The guard's reason for
+double arithmetic and the stored inputs each contribute errors of the same size (`t1` at k = 1e4: 1.246918463 as shipped,
+1.246918425 with the stored inputs in 256-bit arithmetic, 1.246918444 unshifted). The table is for the explicit-meat `"MLM"`
+expression and the MLMV paragraph for its own expression, both on this one chain model; neither is shown to be the same error
+as the other, and nothing is claimed for other models. The guard's reason for
 `"MLMVS"` was not checked. One model, one seed, a few shifts: the `k^2` scaling is read from these points, not proved.
 
 - Detection: exists in part: `test-sem-mean-scale.R` fits at mean/SD from 0 to 1e5 against an OLS oracle; the MLM and MLMV QA
@@ -199,24 +205,31 @@ mechanism and shown for this expression; it is not shown that it is the same err
   1e-6 would leave 1.2). It would catch a worse path and pass a better one; it becomes a tolerance only when a defect that
   moves `tr(U Gamma)` by more than the bound at k = 1e5 is found. Forming the fourth moments from raw data is not a
   usable defect: by argument (not run) it changes the unshifted result too.
-- Gap (candidate, not filed): the MLM family combines raw-unit V and meat, and its scaled statistics and robust SEs lose
-  accuracy with location. Where to repair it (the map back, the raw meat, or the trace) is not settled by the table; and
-  NEWS 0.23.0's mechanism sentence is wrong (docs fix, NEWS not edited here).
+- Gap (candidate, not filed), on the one chain model tested: the `"MLM"` statistic loses accuracy where V and meat are formed
+  and combined in raw units, the `"MLMV"` expression's error disappears when it is built in centered coordinates, and the
+  robust SEs of `"MLM"` drift. Whether other models behave the same, and where to repair it (the map back, the raw meat, or the
+  trace), is not settled. NEWS 0.23.0's mechanism sentence ("fourth moments from raw data") is wrong for `.sem_mlm_gamma()`
+  (docs fix, NEWS not edited here).
 
 **N-5. Counts and overflow.** Scope: medfit only. Owner: implementation.
 
 - Rule: a count formed as a product is checked against `.Machine$double.xmax` before each multiply, returned as an integer up
   to `.Machine$integer.max`, as a double above it and as `Inf` on overflow; a double count above 2^53 is labeled
-  approximate wherever it is printed or stored; the decision to refuse is taken from the raw count before anything is
-  allocated. The rule is the observable contract (the values and the text), not the loop.
+  approximate where it is printed in a refusal message; the decision to refuse is taken from the raw count before anything is
+  allocated. The stored count is a plain number with no label (`R/sem-outcomes.R:35-39, 55-60`); labeling stored values is
+  not provided by the code and `test-sem-branch-map.R:87-105` accepts that, so a stored label is not part of this rule.
 - Evidence: NEWS 0.14.1, the 64-branch cap (`.sem_raw_count()` and `.sem_raw_count_text()` in `R/sem-outcomes.R`).
-- Detection: exists: `test-sem-branch-map.R` covers counts of 65 to 2^31, `2^40`, `2^60`, the 2^53 text boundary and an overflow
+- Detection: partial: `test-sem-branch-map.R` covers counts of 65 to 2^31, `2^40`, `2^60`, the 2^53 text boundary and an overflow
   to `Inf` (2,000 factors).
-- Planted defect: replacing the checked loop with `prod()` is an equivalent mutant, not a defect: `prod()` returns the same
-  values (a double overflow gives `Inf`), and `test-sem-branch-map.R` passes with it (9 tests, 211 passes, 0 failures;
-  verified 2026-12-15 with `NOT_CRAN=true`). Defects that change the output and fail that file: dropping the
-  "approximately" label above 2^53 (4 failures); returning `as.integer()` of the count above `.Machine$integer.max` (9
-  failures, 1 error). Allocating the grid before the cap check, the third variant in the first draft, was not run.
+- Planted defect: replacing the checked loop with `prod()` survives `test-sem-branch-map.R` (9 tests, 211 passes, 0 failures;
+  observed 2026-12-15 on arm64 macOS with `NOT_CRAN=true`). That is not an equivalence in general: `prod()` accumulates in
+  long double on platforms that have one and the loop accumulates in double, so above 2^53 the stored double can differ. For
+  3^36 = 150094635296999121 the loop gives 150094635296999104 and a single correctly rounded power gives
+  150094635296999136; `prod(rep(3, 36))` equals the loop on this machine, where long double is double, and would be expected to
+  equal the single rounding where it is 80-bit (inferred, not run). The refuse decision agrees either way, so no
+  decision-level test separates them. Defects that change the output and fail that file: dropping the "approximately" label
+  above 2^53 (4 failures); returning `as.integer()` of the count above `.Machine$integer.max` (9 failures, 1 error).
+  Allocating the grid before the cap check was not run.
 
 **N-6. RNG streams and `ncores`.** Scope: the invariance (a seed gives the same result for any `ncores`) is MediationVerse; the
 mechanism and the restore rule are medfit's. Owner: spec, then implementation.
@@ -227,7 +240,7 @@ mechanism and the restore rule are medfit's. Owner: spec, then implementation.
   (medsim's `medsim_run()` per its own comment in `R/parallel.R`: `.medsim_det_seed(scenario, rep_id)`; `runner.R` was not read). A per-worker stream is not acceptable (see the
   verification below). `mc.set.seed = FALSE` belongs on every `mclapply()` over a user function: `R/bootstrap-fiml.R`
   passes it; the three calls in `R/bootstrap.R` (parametric, nonparametric, cluster) rely on the default. That changes
-  nothing for deterministic workers (every route passes at `ncores` 1, 2 and 4: 22 expectations, 0 failures, run 2026-12-15) and matters only for a user
+  nothing for deterministic workers (every route passes at `ncores` 1, 2 and 4: 27 expectations, 0 failures, run 2026-12-15) and matters only for a user
   `statistic_fn` that draws random numbers, which is outside the guarantee; the help page says so. BLAS thread effects in
   the last digits are also outside it.
 - RNG restoration: an internal use of the RNG that the caller did not ask for saves and restores `.Random.seed` and the
@@ -257,9 +270,9 @@ mechanism and the restore rule are medfit's. Owner: spec, then implementation.
   optimizer, a closed form, a hand calculation), written with its reason, set before the comparison is run, and never
   widened to absorb a disagreement; a disagreement beyond it is a finding that goes to the maintainer. It is valid only if
   the planted defect that moves the quantity it checks fails it, so the tolerance sits in a bracket: the clean error below
-  it, the defect's effect above it, each margin recorded (TL-7 asks for a factor of about 50 on the defect side). A
-  relative tolerance is not used where the quantity can be
-  near zero (a difference between nested log-likelihoods): use an absolute one. Tests state their tolerance explicitly.
+  it, the defect's effect above it, each margin recorded. This bracket is a proposed check, not a TL requirement: TL-7 reports
+  a margin of about 50 on its fixture as an observation. A relative tolerance is not used where the quantity can be near zero
+  (a difference between nested log-likelihoods): use an absolute one. Tests state their tolerance explicitly where it matters.
 - Evidence: TL-1 to TL-7; the `tol_est` and `tol_se` columns of `tests/sim/gates.csv`.
 - Detection: exists for the two-level oracles. To add: a review checklist line "which planted defect fails this tolerance,
   and by what margin?". The `source` column of `tests/sim/gates.csv` already exists and is non-empty on 34 of 34 rows (16
@@ -269,81 +282,61 @@ mechanism and the restore rule are medfit's. Owner: spec, then implementation.
   for a tenfold-widened tolerance that the defect then passes; that would reject TL-7's own validated bound. Verified
   2026-12-15 on the `unb40` fixture: the zeroed cross-level block moves the contrast SE from 0.1641 to 0.1567; the
   relative error against lavaan is 7.6e-7 clean and 4.5e-2 zeroed, so the defect fails 1e-3 (45 times over) and 1e-2 as
-  well, and passes only 1e-1. `tests/sim/gates.csv`'s `stationarity` row uses the same bracket (threshold at least 10x
-  above the largest accepted decrement and at least 10x below the smallest non-accepted one). TL-7's quoted figures
+  well, and passes only 1e-1. The `stationarity` row of `tests/sim/gates.csv` is not this bracket: its rule asks for 10x on
+  the side of the far truncated runs (smallest 0.014), but its near runs (0.00196 to 0.0181) sit about 2 times above the 1e-3
+  threshold (`run-gates.R:201-235`, read). TL-7's quoted figures
   (0.1898 against 0.1792, 5.6%, `Cov(a_w, a_b)` -0.00195) do not match `unb40` in the current tree (-0.00117); the fixture
   behind them was not identified (candidate docs fix; TL-7 is not edited here).
 - Verified 2026-12-15 (testthat 3.3.2, waldo 0.6.2): `testthat_tolerance()` is `sqrt(.Machine$double.eps)`, `1.49e-8`. That is looser
-  than medfit's `1e-10` and `1e-12` pins, so tests pass `tolerance =` explicitly and never rely on the default.
+  than medfit's `1e-10` and `1e-12` pins, so those pins pass `tolerance =` or an absolute bound explicitly. Some tests do use
+  the default (`test-sem-branch-map.R:12`).
 
 **N-8. Platform and BLAS flavors.** Scope: medfit only (the gates, `qc-monthly` and the Docker image exist only here; no
-sibling workflow or test mentions BLAS, checked 2026-12-15); the principle is offered to the MediationVerse. Owner: CI,
-with a release checklist line.
+sibling workflow or test mentions BLAS, checked 2026-12-15); the principle is offered to the MediationVerse. Owner: CI, with a
+release checklist line.
 
-- Rule: a numerical gate passing on one BLAS says nothing about another, and a pass counts for a BLAS only when the run
-  verified the provenance of the library it loaded. (1) Every gate run, and every shard of a sharded run, records
-  `extSoftVersion()["BLAS"]`, `La_library()` (that is LAPACK, a separate library; `sessionInfo()$LAPACK` repeats it and adds
-  nothing), the resolved real path of each (`normalizePath()`, which follows symlinks), and, where the platform allows it
-  (Linux: `/proc/self/maps`), the file names of the BLAS and LAPACK objects actually mapped into the process. All are kept
-  as raw strings. (2) A name does not identify a backend: `libRblas` can be R's own reference BLAS or an external
-  implementation installed under that name, and an Accelerate or other vendor build can fail a path match. The backend is
-  classified from the resolved, mapped file against an explicit allowlist of expected patterns (for example
-  `libopenblas*`, `libmkl_rt*`, and for reference BLAS the reference `libblas.so.3.*` under the distribution's `blas/`
-  directory), and anything that matches none is `unknown`; `unknown` is never defaulted to reference. (3) The run declares
-  the backend it expects (the image, or the workflow's setup step) and the gate FAILS on `unknown` or on a mismatch: a
-  "reference" image that loads OpenBLAS, or a shard on another BLAS, is a failure, not a green result attributed to the
-  expected backend. (4) Installing a backend does not show it was loaded. The run selects the backend explicitly
-  (`update-alternatives --set`, or a loader setting such as `LD_LIBRARY_PATH` or `LD_PRELOAD`) and then verifies the ACTIVE
-  library, in the same R session that runs the gate, by (1) to (3). (5) Per-shard records are kept; a record that merges
-  shards fails, or lists every distinct value, when they disagree, and never keeps the first non-missing one. (6) A release
-  needs the gates green on the OpenBLAS runner (the `gates` workflow on PRs to `main`, and `qc-monthly`) and on a
-  reference-BLAS run (the local Docker image, `BLAS=reference`, `tests/sim/linux/run.sh`), each with its verified record. No
-  CI workflow runs the reference BLAS, so that run is a manual release item whose output is recorded. The `noLD` flavor of
-  CRAN's check farm, and MKL beyond the smoke subset, are known gaps: say so in the release checklist rather than imply
-  coverage. A fixture or threshold added to a gate is run on both BLAS builds before it is merged to `main`.
-- What the tree can and cannot distinguish (read 2026-12-15; Docker was not running, so no image was built or run). The
-  Dockerfile selects the backend explicitly: reference with `update-alternatives --set libblas.so.3-x86_64-linux-gnu` and
-  the LAPACK counterpart (lines 10-11), OpenBLAS by installing `libopenblas0-pthread` and then the same `--set` to the
-  `openblas-pthread` paths (lines 23-27); nothing afterward checks the loaded library. The runner selects nothing: the `gates`
-  log shows `update-alternatives: using .../openblas-pthread/libblas.so.3 ... in auto mode`, so OpenBLAS is chosen by
-  priority when installed, and `qc-history.csv` records only the BLAS path string. That path names the directory
-  (`openblas-pthread`), which is evidence of the alternative's target, not of the mapped file. Distinguishable by the rule
-  above: OpenBLAS, MKL and a reference `libblas` by the mapped file name on Linux. Not distinguishable, and not measured
-  here: the OpenBLAS CPU kernel (`DYNAMIC_ARCH` picks one per CPU, and the code names "a GitHub runner's OpenBLAS kernels" as
-  a source of differences), its thread count, and `pthread` against `openmp` builds, so two runs labeled OpenBLAS can
-  differ; a macOS Accelerate build (this Mac reports Homebrew's `libopenblasp-r0.3.34.dylib` for BLAS and R's own
-  `libRlapack.dylib` for LAPACK, so the two strings differ and neither stands for the other); and the loaded-library list
-  on macOS, where `/proc/self/maps` does not exist. The rule does not require measuring these; it requires that they not be
-  claimed.
-- The runner's BLAS (measured 2026-12-15): OpenBLAS, from the two sources above. Four places still say the runner is
-  reference BLAS: `.github/workflows/gates.yaml` line 5, the `NEWS.md` entries at lines 1285 and 1374, the first lines of
-  `tests/sim/linux/Dockerfile` (its lines 20-21 say OpenBLAS), and issue #238's text (candidate docs fixes, not edited here).
-  The identification the rule asks for is missing today (read 2026-12-15; none of it is edited here): `rst_blas()`
+- Rule: a numerical gate passing on one BLAS says nothing about another. A gate's BLAS is not identified by a name: an
+  unrecognized or unverifiable backend (a macOS Accelerate build included) is `unknown`, and `unknown`, or a mismatch between
+  the declared and the loaded backend, is a FAILURE of the gate, never defaulted to reference. Installing a backend does not
+  show it was loaded, so the active library is verified in the same R session that runs the gate. `noLD`, and MKL beyond the
+  smoke subset, are named gaps: the rule prescribes no run for them, and the release checklist says so rather than implying
+  coverage.
+- What the tree records today (read 2026-12-15; none of it is edited here): `tests/sim/linux/run.sh:11-24` selects an image
+  by name and prints `sessionInfo()` but asserts nothing about the loaded library; `.github/workflows/gates.yaml` (steps at
+  lines 136-156) has no backend step, so a gate run there records no BLAS; `rst_blas()`
   (`tests/sim/restoration-common.R:119-120`) labels every backend that is not OpenBLAS "ref", MKL and ATLAS included;
-  `tests/sim/linux/run.sh:11-24` selects an image by name and prints `sessionInfo()` but asserts nothing about the loaded
-  library; `.github/workflows/gates.yaml` (steps at lines 136-156) has no backend step or assertion, so a gate run there
-  records no BLAS at all; `qc_env_fingerprint()` (`tests/sim/qc-lib.R:16-20`) records only `extSoftVersion()["BLAS"]`, not
-  LAPACK, a resolved path or the mapped files; and `qc_merge()` (`tests/sim/qc-lib.R:178-196`) keeps the first non-missing
-  `blas` across shards, so a second shard on another backend disappears from the record. Candidate follow-ups, not filed.
+  `qc_env_fingerprint()` (`tests/sim/qc-lib.R:16-20`) records only `extSoftVersion()["BLAS"]`; `qc_merge()`
+  (`tests/sim/qc-lib.R:178-196`) keeps the first non-missing value across shards, so a second shard on another backend
+  disappears from the record. The Dockerfile selects the backend with `update-alternatives --set` (lines 10-11, 23-27) and
+  nothing verifies the result. Candidate follow-ups, not filed.
+- The runner's BLAS is consistent with OpenBLAS, not verified as such: the `qc-results` row of 2026-11-01 records the path
+  `/usr/lib/x86_64-linux-gnu/openblas-pthread/libblas.so.3`, and the `gates` run 49645683259 log selects that alternative "in
+  auto mode". Neither shows the mapped library. Places that still say the runner is reference BLAS: `.github/workflows/gates.yaml`
+  line 5, the `NEWS.md` entries at lines 1285 and 1374, the first lines of `tests/sim/linux/Dockerfile` (its lines 20-21 say
+  OpenBLAS), `tests/sim/linux/README.md`, and issue #238's text (candidate docs fixes).
 - Evidence: #238 as filed: the floor fixture passed on macOS and on Linux with OpenBLAS and failed on Linux with the
-  reference BLAS (142 of 144 runs on CI; the issue took the runner to be the reference BLAS, which is not the runner's BLAS
-  today); fixed in #273 and verified in the reference-BLAS container only. #276: after that fix the OpenBLAS runner
-  returned a wrong-branch fit on the same fixture (5 of 5 dispatches failed; fixed in #292, 144 of 144 on the runner). The
-  one fixture failed in both directions, and each fix was first verified on one BLAS. Also the Linux `Dockerfile` and
-  `run.sh` in `tests/sim/linux/`; `.github/workflows/qc-monthly.yaml`. **Not grounded:** `noLD`: no medfit finding and no
-  run. MKL: no medfit finding, and one spot check (2026-12-03, run 47012223991, CRAN-mode smoke subset only: Status OK,
-  1813 passes, no failures).
-- Detection: exists: the `gates` workflow and the monthly record (OpenBLAS); the Docker image (reference, manual). To add:
-  one `rhub` run on a `noLD` platform per release, and the full suite and gates on MKL (only the smoke subset has run),
-  recorded in `planning/CRAN-FLAVOR-COVERAGE-2026-12-02.md`.
-- Planted defect for the identification rule: install OpenBLAS in the reference image without selecting it (the run must
-  fail on a mismatch only if it checks the active library, and must record the backend that was loaded), select it without
-  installing it, or run one `qc-monthly` shard on another BLAS; the run must fail, not pass as reference. A backend whose
-  library is named `libRblas` but is not R's reference BLAS must come out `unknown`. Not run (it needs the Docker image and a
-  workflow change).
-- Planted defect, in both directions, each with a history: a threshold that passes only on OpenBLAS (the #238 shape: a
-  fixed `1e-12` slope floor) must fail the reference-BLAS run; one that passes only on the reference BLAS (the #276 shape:
-  rejecting a roundoff-limited status) must fail the OpenBLAS runner.
+  reference BLAS (142 of 144 runs on CI; the issue took the runner to be the reference BLAS); fixed in #273 and verified in the
+  reference-BLAS container and on macOS, not on an OpenBLAS Linux runner. #276: after that fix the runner returned a
+  wrong-branch fit on the same fixture (5 of 5 dispatches failed; fixed in #292, 144 of 144 on the runner). The fixture failed
+  in both directions, and each fix was first verified on one BLAS. **Not grounded:** `noLD`: no medfit finding and no run. MKL:
+  no medfit finding, and one spot check (2026-12-03, run 47012223991, CRAN-mode smoke subset only: Status OK, 1813 passes, no
+  failures).
+- Detection: partial. The `gates` workflow and the monthly record exist, with no verified backend (above). The deterministic
+  tests of N-3 are backend independent.
+- Open decision for the maintainer, not decided here: the gate-verification protocol, that is, which gates must run on both
+  OpenBLAS and reference BLAS before a release, on which candidate revision, with what receipt. Facts that bear on it (read):
+  the default Docker run executes only `sem-nonlinear-profile-gate.R`; `nonlinear-profile` and `restoration`, the two gates
+  tied to #238 and #276, are listed in `tests/sim/gates-local-only.txt` and `run-gates.R` drops them from every mode, ordinary
+  PRs into `main` included, unless `--local-only` is passed; `qc-monthly` passes `--local-only` and `--monthly` but checks out
+  `dev` unless a run names a ref (`qc-monthly.yaml:33-34, 93`); a release already needs a green local full-run receipt
+  (`gates-local-only.txt`, header). So green PR gates, a default Docker run and a monthly record can concern different gates and
+  revisions.
+- Candidate controls for whatever implements the rule (candidates, not requirements): (1) OpenBLAS installed but reference
+  selected passes, with reference verified as the loaded backend; (2) a declared backend that differs from the loaded one
+  fails; (3) unrecognized provenance fails; (4) one shard on a different backend fails and the disagreeing record is kept.
+- Planted defect: the historical shapes, not guaranteed to be reproduced by the profile fixture (see N-3): a threshold that
+  passes only on OpenBLAS (the #238 shape) should fail a reference-BLAS run; one that passes only on the reference BLAS (the
+  #276 shape) should fail the OpenBLAS runner.
 
 **N-9. Frozen-fixture pins.** Scope: medfit only (the pin follows TL-6; other packages choose their own). Owner: CI.
 
@@ -368,7 +361,8 @@ with a release checklist line.
   so rerunning the suite under other locales finds nothing.
 - Evidence: #594, #595 (`Sys.setlocale("LC_COLLATE", "en_US.UTF-8")` succeeded, `sort()` still returned C order, on three CRAN
   macOS flavors).
-- Detection: exists, for tests only: `tests/testthat/test-locale-guard.R` and `helper-locale.R`. No check scans `R/`. Plain
+- Detection: partial, for tests only: `tests/testthat/test-locale-guard.R` and `helper-locale.R`. The guard proves the textual
+  presence of `collation_is_c(` in a file that changes the locale, not that the check runs after the change; no check scans `R/`. Plain
   `sort()` calls remain in `R/extract-joint.R:109`, `R/sem-anova.R:135`, `R/methods-aic.R:11, 66` and
   `R/classes.R:2399-2401` (there are four `method = "radix"` uses). Each feeds an `identical()` between two sets sorted in
   one session, or the order of an error message, so no numeric result depends on collation (read 2026-12-15; not run
@@ -401,14 +395,14 @@ with a release checklist line.
 |---|---|---|---|---|
 | N-1 | MediationVerse | method | no: convention | exists |
 | N-2 | principle MediationVerse, numbers medfit | method, spec | #213 | exists |
-| N-3 | principle MediationVerse, gate medfit | implementation | #238, #276 | exists |
+| N-3 | principle MediationVerse, gate medfit | implementation | #238, #276 | partial |
 | N-4 | MediationVerse | method, implementation | partly: centering yes (mechanism corrected), `noLD` no | exists in part |
-| N-5 | medfit | implementation | NEWS 64-branch cap | exists |
+| N-5 | medfit | implementation | NEWS 64-branch cap | partial |
 | N-6 | invariance MediationVerse, mechanism medfit | spec, implementation | #247, #251 | exists (#665) |
 | N-7 | medfit, offered to the MediationVerse | spec | TL-1 to TL-7 | exists for two-level, to add elsewhere |
-| N-8 | medfit | CI | partly: OpenBLAS runner and a manual reference run yes, MKL smoke subset only, `noLD` no | exists in part |
+| N-8 | medfit | CI | partly: reference BLAS and OpenBLAS yes, MKL smoke subset only, `noLD` no | partial, protocol open |
 | N-9 | medfit | CI | TL-6 | to add (scan both forms) |
-| N-10 | MediationVerse | implementation, CI | #594, #595 | exists (tests only) |
+| N-10 | MediationVerse | implementation, CI | #594, #595 | partial (textual presence, tests only) |
 | N-11 | rule MediationVerse, cutoffs medfit | method | NEWS 0.23.0 | exists, the cutoff itself unpinned |
 
 ## Not grounded in an existing medfit finding
@@ -427,13 +421,13 @@ A Codex adversarial review (read-only and static; no R run) returned BLOCK on th
 
 | Finding | Verdict | Evidence |
 |---|---|---|
-| B1 N-7 contradicts TL-7 | Partly: the contradiction holds, the arithmetic as stated does not | The zeroed block changes the contrast SE by 4.5% (`unb40`), so it fails 1e-3 and 1e-2 and passes only 1e-1; Codex said it passes 1e-2. N-7 required the defect to pass a tenfold-widened tolerance, which rejects TL-7 anyway. Replaced by a bracket. |
-| B2 N-4 vs plan C2, and the mechanism | Confirmed, mechanism re-derived after PR review | Scaled statistics drift or become `NA` at k = 1e4 to 1e7; `.sem_mlm_gamma()` centers (Gamma moves 5e-9 at 1e7). My first mechanism, "`D'WD` inverted at raw intercepts", was wrong: the shipped information is inverted in centered coordinates. The stage table in N-4 shows the loss first appears in the raw-unit V and meat (`eps * k^2`); exact summation does not recover it, but a material summation contribution is not ruled out. For the MLMV expression, building `U Gamma` in centered coordinates removes the `df_excess` error (4e-15 at 1e4); that it is the same error as the MLM table's is not shown. Robust SEs drift too (0.18 at 1e7). |
-| B3 N-8 reverses the BLAS history | Partly: the Evidence sentence was true for the fix and false for the Context row; the runner is OpenBLAS | #238 as filed: OpenBLAS passed, reference failed. #276: the OpenBLAS runner failed. `qc-history.csv` and run 49645683259 show OpenBLAS; `rst_blas()` labels MKL "ref". The second review added that the rule needs positive identification; confirmed by reading. The third review: a name (`libRblas`) is not provenance, installing is not loading, and `La_library()` is LAPACK; the rule now asks for verified, resolved and mapped library provenance and an expected-backend gate that fails on unknown or mismatch (see N-8). |
+| B1 N-7 contradicts TL-7 | Partly: the contradiction holds, the arithmetic as stated does not | The zeroed block changes the contrast SE by 4.5% (`unb40`), so it fails 1e-3 and 1e-2 and passes only 1e-1; Codex said it passes 1e-2. N-7 required the defect to pass a tenfold-widened tolerance, which rejects TL-7 anyway. A bracket is kept only as a proposed check. |
+| B2 N-4 vs plan C2, and the mechanism | Confirmed, mechanism re-derived after PR review, claims narrowed to one model | Scaled statistics drift or become `NA` at k = 1e4 to 1e7; `.sem_mlm_gamma()` centers (Gamma moves 5e-9 at 1e7). My first mechanism, "`D'WD` inverted at raw intercepts", was wrong: the shipped information is inverted in centered coordinates. The stage table in N-4 shows the loss first appears in the raw-unit V and meat (`eps * k^2`); exact summation does not recover it, but a material summation contribution is not ruled out. For the MLMV expression, building `U Gamma` in centered coordinates removes the `df_excess` error (4e-15 at 1e4); nothing is claimed beyond the one chain model, and no equivalence between the two expressions' errors. Robust SEs drift too (0.18 at 1e7). |
+| B3 N-8 reverses the BLAS history | Partly: the Evidence sentence was true for the fix and false for the Context row; the runner is consistent with OpenBLAS, not verified as such | #238 as filed: OpenBLAS passed, reference failed. #276: the CI runner failed. `qc-history.csv` and run 49645683259 are consistent with OpenBLAS; `rst_blas()` labels MKL "ref". The second review added that the rule needs positive identification; confirmed by reading. Later rounds: a name is not provenance and installing is not loading. N-8 was then narrowed to the verified facts, one rule (unknown or mismatch fails; verify the active library) and one open decision (the gate-verification protocol). The six-clause protocol and the mapped-filename claim were removed. |
 | N-2 floor warning on either bound | Confirmed (R behavior) | A user upper bound and a stricter user lower bound each gave "variance Vm is at the solver floor". The D4 covariance test, not the profile gate, pins the covariance. |
 | N-3 status rejected before stationarity | Confirmed, the rule overclaimed | A converged fit with status forced to 5 is refused. Allowlist `{1, 3, 4, -4}` is a conservative choice, not a bug. |
-| N-5 `prod()` mutant survives | Confirmed, and it is an equivalent mutant | `test-sem-branch-map.R` with `prod()`: 9 tests, 211 passes, 0 failures. Dropping "approximately": 4 failures; `as.integer()` above the cap: 9 failures, 1 error. |
-| N-6 `mc.set.seed = FALSE` omitted | Partly | 3 of 4 `mclapply()` calls lack it; no invariance failure (22 expectations pass); matters only for a user `statistic_fn` that draws. |
+| N-5 `prod()` mutant survives | Confirmed; not an equivalence in general (long double against double above 2^53) | `test-sem-branch-map.R` with `prod()`: 9 tests, 211 passes, 0 failures. Dropping "approximately": 4 failures; `as.integer()` above the cap: 9 failures, 1 error. |
+| N-6 `mc.set.seed = FALSE` omitted | Partly | 3 of 4 `mclapply()` calls lack it; no invariance failure (27 expectations pass); matters only for a user `statistic_fn` that draws. |
 | N-6/N-7/N-8 scope tags | Confirmed | probmed `.pmed_plugin()` advances the caller's RNG on purpose; medsim seeds per replication or per worker stream; no sibling workflow or test mentions BLAS. |
 | N-9 and C3 scanner misses absolute bounds | Confirmed | `test-twolevel-native-fit.R:275-277` uses `expect_lt(max(abs(...)), 1e-6)`; the file has 0 `tolerance =` and 11 `expect_lt()`. |
 | N-10 plain sorts and guard scope | Partly | Plain `sort()` remains in 4 files; each feeds a same-session set comparison or message text. The guard checks tests only. |
@@ -442,26 +436,25 @@ A Codex adversarial review (read-only and static; no R run) returned BLOCK on th
 | Nit: plan C1 stale | Confirmed | #665 covers all five routes, names stripped. |
 | Nit: N-4 shift sizes additive 1000 | Confirmed | `test-sem-mlm-qa.R:206`, `test-sem-mlmv-qa.R:247`. |
 
-### Open points from the second Codex review (PR #668)
+### Later review rounds (PR #668)
 
-A second Codex review blocked on two points, both fixed above (N-4's mechanism, re-derived with the stage table; N-8's
-positive identification). It also raised 11 important findings and some nits. They are open and **not verified** here; the
-maintainer asked for blockers only. One line each, from that review's headings: N-7 turns TL-7's observed margin into a
-requirement (I1); N-7's stationarity example contradicts the executable gate (I2); the `prod()` mutant is not generally
-equivalent (I3); N-5 requires approximation labels on stored counts that the ledger does not provide (I4); the C1
-expectation count in this record is wrong (I5); the verdict totals in the PR body are wrong (I6); C2's proposed test can be
-vacuous or reject a legitimate model (I7); C3 does not enforce all of N-9 (I8); N-3 and N-8 overstate present mutation
-detection (I9); N-10's guard proves only textual presence (I10); #666 is textually compatible with this branch but
-semantically unresolved (I11; #666 has since merged into `dev` as `3e068d9b` and was merged into this branch cleanly, with its N-1 text kept exactly).
+Round 2 blocked on N-4's mechanism and N-8's identification. Round 3 (`a28f8554`) approved N-4's actions and blocked on N-8
+again, so the maintainer chose to narrow N-8 and stop reviewing; this revision does that. Codex could not run R in rounds 2
+and 3, so the R results above are unverified by it, not refuted.
 
-### Third review round (PR #668 at `db1ed7af`)
+Corrected or removed in this revision: N-8 (cut to verified facts, one rule and one open decision); N-7 (TL-7's margin stated as
+an observation, the bracket a proposed check, the stationarity-row claim removed, the "never rely on the default" claim
+corrected); N-5 (the equivalence claim and the stored-label requirement); N-4 (generalization beyond one chain model, signed
+`t1` values added); N-3, N-5, N-10 (detection marked partial where the named test survives the stated mutation); the C1
+count (27, not 22); the runner described as consistent with OpenBLAS, not settled or measured; plan C6 (done in #666).
 
-A scoped re-check found B1 (N-4) approve-with-actions and B2 (N-8) still a blocker. Codex could not run R, so the N-4 table is
-unverified by it, not refuted. Fixed here: N-8 (provenance, not names; explicit selection, then verification of the active
-library; unknown fails the gate; what is and is not distinguishable); N-4 (the exact-summation claim softened; the invariant SE
-comparison restricted to non-intercept parameters; the MLM-family bound marked provisional because no defect is available; the
-MLMV and MLMVS wording changed to consistent with, with the MLMV expression tested in R). Still open and unverified: I1 to
-I10 above, and the nits.
+Still open and not fixed here, from the third review: C2 has no fixture specification (model, seed, bounds) and can be vacuous on
+a saturated or intercept-restricted model; C3 enforces only one direction of tolerance drift and has no comparison metric or
+provenance enforcement; the profile gate's historical reproductions are not guaranteed (N-3, N-8); the locale guard is heuristic
+(N-10); N-1's one-machine fixture against N-4's cross-platform requirement (#666); and the nits (`1e3` and `1e-3` in the extreme
+fixture are residual SDs, the variances being `1e6` and `1e-6`; `halffloor` is absent from `gates.csv`; the `R/sem-constraints.R`
+status check follows the active-set computation; the cited MLMV assertion checks the statistic only; universal
+`mc.set.seed = FALSE` is a preference; editing `source` in `gates.csv` still touches a risk-listed file; C5's size and file list).
 
 No finding was refuted outright. Codex's confirmed items (the historical incidents, the relative-slope calculation, optimizer
 RNG restoration, overflow refusal and the trace-ratio guard) were not re-run. Candidate R and docs defects found are listed
