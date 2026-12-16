@@ -3,9 +3,16 @@
 
 skip_unless_local()  # about 7 s in hosted mode: local-only tier (tests/testthat/local-only-tests.txt)
 
+# The model and simulator come from helper-twolevel-likelihood.R.
+# nolint start: object_usage_linter.
+tle_allfail_base <- function() {
+  fit_sem(tl_lavaan_model, tl_simulate(rep(5, 20), seed = 8), cluster = "cluster")
+}
+# nolint end
+
 # The observed refit is real; every replicate refit reports a failure, so all replicates are dropped.
 tle_allfail_fit <- function(n_boot = 4L) {
-  fit <- fit_sem(tl_lavaan_model, tl_simulate(rep(5, 20), seed = 8), cluster = "cluster")
+  fit <- tle_allfail_base()
   real <- .tle_refit
   calls <- 0L
   testthat::local_mocked_bindings(
@@ -38,8 +45,11 @@ test_that("print() says that no replicate resolved instead of printing a p-value
 })
 
 test_that("a bootstrap with resolved replicates keeps the (1 + exceed) / (n_valid + 1) p-value (#672)", {
-  fit <- fit_sem(tl_lavaan_model, tl_simulate(rep(5, 20), seed = 8), cluster = "cluster")
-  res <- expect_no_warning(twolevel_equal_indirect(fit, n_boot = 3, seed = 1), class = "medfit_warning_twolevel_equal_bootstrap_failed")
+  fit <- tle_allfail_base()
+  res <- expect_no_warning(
+    twolevel_equal_indirect(fit, n_boot = 3, seed = 1),
+    class = "medfit_warning_twolevel_equal_bootstrap_failed"
+  )
   expect_gt(res$boot$n_valid, 0L)
   ok <- !is.na(res$boot$statistic)
   expect_equal(res$boot$p.value, (1 + sum(res$boot$statistic[ok] >= res$statistic[["LR"]])) / (res$boot$n_valid + 1))
