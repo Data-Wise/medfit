@@ -631,7 +631,8 @@ TwoLevelParallelMediationData <- S7::new_class(
       return("All mediator names must be unique")
     }
     if ("total" %in% meds) {
-      return("mediator name `total` is reserved (it names the aggregate row of decompose() and the aggregate contrast); rename the mediator")
+      return(paste0("mediator name `total` is reserved (it names the aggregate row of decompose() and the ",
+                    "aggregate contrast); rename the mediator"))
     }
     for (nm in c("a_within", "b_within", "a_between", "b_between")) {
       value <- S7::prop(self, nm)
