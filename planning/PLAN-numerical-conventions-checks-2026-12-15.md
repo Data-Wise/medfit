@@ -64,11 +64,11 @@ R behavior (a maintainer call whether to file):
 
 Docs and tooling:
 
-4. NEWS 0.23.0 attributes the scaled-statistic loss to fourth moments from raw data; `.sem_mlm_gamma()` centers, and the loss is
-   in `D'WD` (2 above).
-5. `gates.yaml` line 5, `NEWS.md` lines 1285 and 1374, the first lines of `tests/sim/linux/Dockerfile` and issue #238 call the
+- NEWS 0.23.0 attributes the scaled-statistic loss to fourth moments from raw data; `.sem_mlm_gamma()` centers, and the loss is
+   in `D'WD` (item 2 above).
+- `gates.yaml` line 5, `NEWS.md` lines 1285 and 1374, the first lines of `tests/sim/linux/Dockerfile` and issue #238 call the
    runner's BLAS "reference"; it is OpenBLAS. `rst_blas()` (`tests/sim/restoration-common.R:119-120`) labels MKL and ATLAS "ref".
-6. TL-7's figures (0.1898 against 0.1792, 5.6%, `Cov(a_w, a_b)` -0.00195) do not match the `unb40` fixture in the current tree
+- TL-7's figures (0.1898 against 0.1792, 5.6%, `Cov(a_w, a_b)` -0.00195) do not match the `unb40` fixture in the current tree
    (0.1641 against 0.1567, 4.5%, -0.00117).
 
 ## Not verified
