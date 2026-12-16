@@ -1,8 +1,8 @@
 # Shared by test-bootstrap-ncores-hosted.R and test-bootstrap-ncores-invariance.R (ADR N-6, plan C1): one runner per
 # bootstrap route, each taking (parallel, ncores) and returning the unnamed boot_estimates for a fixed seed, and the
 # check that every parallel setting reproduces the sequential run exactly.
-# Names are dropped: the parametric route returns a named vector from mclapply() (unlist keeps the parameter name) and an
-# unnamed one from the sequential vapply(); that difference is cosmetic and is not tested here.
+# Names are dropped: the parametric route returns a named vector from mclapply() (unlist keeps the parameter name)
+# and an unnamed one from the sequential vapply(); that difference is cosmetic and is not tested here.
 
 nc_slope <- function(d) unname(stats::coef(stats::lm(y ~ x, data = d))[2L])
 nc_mean <- function(d) mean(d$y)
@@ -13,9 +13,11 @@ nc_data <- local({
 })
 
 nc_run_parametric <- function(parallel, ncores) {
+  # nolint start: object_usage_linter. These come from helper-test-data.R.
   med_data <- create_test_mediation_data(generate_mediation_data())
   unname(bootstrap_mediation(statistic_fn = indirect_effect, method = "parametric", mediation_data = med_data,
                              n_boot = 200, parallel = parallel, ncores = ncores, seed = 123)@boot_estimates)
+  # nolint end
 }
 
 nc_run_nonparametric <- function(parallel, ncores) {

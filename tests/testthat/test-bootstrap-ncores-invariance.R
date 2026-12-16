@@ -1,10 +1,10 @@
 skip_unless_local()
 skip_if(nzchar(Sys.getenv("_R_CHECK_LIMIT_CORES_")), "R CMD check limits mclapply to 2 cores")
 
-# C1 of planning/PLAN-numerical-conventions-checks-2026-12-15.md (ADR-numerical-conventions-2026-12.md, N-6), local part.
-# The cases test-bootstrap-ncores-hosted.R cannot run on a hosted runner: ncores = 4 and the default (ncores = NULL, which
-# uses every core but one), for the same five bootstrap routes. `R CMD check --as-cran` refuses more than two cores, so
-# this file is local-only. Helpers: helper-bootstrap-ncores.R.
+# C1 of planning/PLAN-numerical-conventions-checks-2026-12-15.md (ADR N-6), local part.
+# The cases test-bootstrap-ncores-hosted.R cannot run on a hosted runner: ncores = 4 and the default
+# (ncores = NULL, which uses every core but one), for the same five bootstrap routes. `R CMD check --as-cran`
+# refuses more than two cores, so this file is local-only. Helpers: helper-bootstrap-ncores.R.
 
 testthat::local_mocked_bindings(.fiml_source_inference_admitted = function() TRUE)
 

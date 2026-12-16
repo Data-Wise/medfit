@@ -1,8 +1,9 @@
-# C1 of planning/PLAN-numerical-conventions-checks-2026-12-15.md (ADR-numerical-conventions-2026-12.md, N-6), hosted part.
+# C1 of planning/PLAN-numerical-conventions-checks-2026-12-15.md (ADR N-6), hosted part.
 # A fixed seed gives identical boot_estimates for a sequential run and for ncores 1 and 2 on every bootstrap route:
-# parametric, nonparametric, cluster, and the bounded FIML source route (parametric and nonparametric). ncores stays at 2
-# or below: R CMD check --as-cran refuses more (parallel::mclapply errors under _R_CHECK_LIMIT_CORES_). The ncores = 4 and
-# default-ncores cases are in test-bootstrap-ncores-invariance.R (local-only). Helpers: helper-bootstrap-ncores.R.
+# parametric, nonparametric, cluster, and the bounded FIML source route (parametric and nonparametric).
+# ncores stays at 2 or below: R CMD check --as-cran refuses more (parallel::mclapply errors under
+# _R_CHECK_LIMIT_CORES_). The ncores = 4 and default-ncores cases are in test-bootstrap-ncores-invariance.R
+# (local-only). Helpers: helper-bootstrap-ncores.R.
 
 testthat::local_mocked_bindings(.fiml_source_inference_admitted = function() TRUE)
 
