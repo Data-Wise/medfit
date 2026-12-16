@@ -134,17 +134,23 @@ test_that("the margin is pinned from both sides, near log 0 and at large |log ra
 test_that("KNOWN ISSUE Data-Wise/medfit#667: the margin ignores cancellation in the bound logs", {
   # The product of the bounds is exactly the ratio 7, so the branch is feasible at every k. The log test computes
   # sum(log(lo)) from two logs of size about 0.69 * k, whose rounding error exceeds the margin
-  # 16 * eps * log(7) = 6.9e-15 once k is about 200 or more (observed: TRUE at k = 200, 300, 664, 1000; FALSE at
-  # k <= 100). R/ is not changed in this check; the correct answer is asserted and the test skips while the code is
-  # wrong, so it runs as a normal assertion the day the margin is fixed.
-  wrong <- vapply(c(10, 100, 200, 300, 664, 1000), function(k) {
+  # 16 * eps * log(7) = 6.9e-15 once k is about 200 or more (observed 2026-12-15: TRUE at k = 200, 300, 664, 1000).
+  # R/ is not changed in this check. The decision is asserted in two parts so that a skip can never hide a regression:
+  # * working scales (observed FALSE with a gap of at least 5e-15 to the margin; k = 100 is left out, 1.8e-15 from the
+  #   edge and libm-sensitive) are asserted unconditionally, so a new failure there is a failure, not a skip;
+  # * the scales that fail today sit behind a temporary guard that names the issue and exactly those k. The guard
+  #   covers only that list. When #667 is fixed all four assertions pass and the guard (and the skip) is deleted.
+  feasible <- function(k) {
     b <- c(2^k, 7 * 2^-k)
-    any(sign_box_empty(b, b, 7))
-  }, NA)
-  ks <- c(10, 100, 200, 300, 664, 1000)
-  skip_if(any(wrong), paste0("known issue Data-Wise/medfit#667: a feasible point box is proved empty for k = ",
-                             paste(ks[wrong], collapse = ", ")))
-  expect_false(any(wrong))
+    !any(sign_box_empty(b, b, 7))
+  }
+  for (k in c(1, 10, 50)) expect_true(feasible(k), info = paste("k =", k))
+  known_failing <- c(200, 300, 664, 1000) # delete with the fix for #667
+  still_wrong <- known_failing[!vapply(known_failing, feasible, NA)]
+  reason <- paste0("known issue Data-Wise/medfit#667: a feasible point box is proved empty for k = ",
+                   paste(still_wrong, collapse = ", "))
+  skip_if(length(still_wrong) > 0L, reason)
+  expect_true(all(vapply(known_failing, feasible, NA)))
 })
 
 test_that(".sem_logdet is exact on the log scale where det() under- or overflows", {
