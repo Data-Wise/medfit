@@ -7,6 +7,9 @@ Development version after 0.23.1.
 * `TwoLevelParallelMediationData` now rejects a mediator named `total`. The name is the aggregate row of
   `decompose()` and the aggregate contrast flag, so such a mediator made the aggregate contrast come back `NA`
   and produced two rows named `total`. Rename the mediator (experimental API, #674).
+* `glance()` on a native two-level fit no longer counts a cluster that listwise deletion removed. With a factor
+  cluster column, `n_clusters` included the unused level and `cluster_size_min` could be 0; the fitter now drops
+  unused cluster levels, so every count of clusters agrees (#673).
 * Native two-level fits with a nonlinear equality constraint (for example
   `a_w * b_w == a_b * b_b`) now count that constraint in the model degrees of
   freedom, `npar`, `AIC` and `BIC`. The constraint was omitted before, so these

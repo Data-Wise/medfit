@@ -302,6 +302,8 @@
                     n_dropped, nrow(data)))
   }
   x <- data[keep, c(vars, cluster), drop = FALSE]
+  # A factor cluster keeps the levels of rows listwise deletion removed; every count of clusters reads these ids.
+  if (is.factor(x[[cluster]])) x[[cluster]] <- droplevels(x[[cluster]])
   smp <- .sem_sample_ml2(x, sets, cluster)
   # one table over both levels, each row keyed to theta through its level's index (`k1`, `k2`)
   ks <- list(tl$k1, tl$k2)
