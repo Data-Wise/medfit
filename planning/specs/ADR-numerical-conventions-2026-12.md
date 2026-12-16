@@ -7,7 +7,7 @@ decisions:
   - {id: N-5, title: "Counts are checked for overflow before each multiply, typed by size, and labeled approximate above 2^53", status: proposed, date: 2026-12-15}
   - {id: N-6, title: "Random indices are drawn in the parent process before any parallel work, so a seed gives the same result for any ncores; the caller's RNG state is restored", status: proposed, date: 2026-12-15}
   - {id: N-7, title: "Every tolerance is derived from the measured error of the reference, fixed before the comparison, and validated by a planted defect", status: proposed, date: 2026-12-15}
-  - {id: N-8, title: "A numerical gate is valid for the BLAS it ran on; reference BLAS and OpenBLAS are both required before a release, MKL and noLD are named gaps", status: proposed, date: 2026-12-15}
+  - {id: N-8, title: "A numerical gate is valid for the BLAS it ran on; reference BLAS and OpenBLAS are both required before a release; noLD, and the full suite and gates on MKL, are named gaps", status: proposed, date: 2026-12-15}
   - {id: N-9, title: "Frozen optimizer fixtures are pinned at 1e-6 and record their platform; bit identity is checked locally only", status: proposed, date: 2026-12-15}
   - {id: N-10, title: "No result depends on locale collation; a test that changes the locale must prove the change took effect", status: proposed, date: 2026-12-15}
   - {id: N-11, title: "A statistic computed through cancellation is refused or returned as NA below a documented cutoff, never returned as roundoff", status: proposed, date: 2026-12-15}
@@ -15,8 +15,8 @@ decisions:
 
 # ADR: numerical conventions
 
-Status: PROPOSED, 2026-12-15 (draft for maintainer review; no R code, test or CI change, and no CLAUDE.md pointer until it is
-approved). Requested by the rforge session after a read-only review of medfit's numerics practice.
+Status: PROPOSED, 2026-12-15 (draft for maintainer review; no R code, test or CI change; the one `CLAUDE.md` pointer line was
+added after approval). Requested by the rforge session after a read-only review of medfit's numerics practice.
 
 ## Context
 
@@ -92,15 +92,19 @@ MediationVerse. Owner: implementation, checked in review.
 **N-4. Accumulators and centering.** Scope: MediationVerse. Owner: method, then implementation.
 
 - Rule: no reported number may depend on extended-precision accumulation. R's `sum()` and `mean()` accumulate in
-  `long double` on platforms that have it and in `double` on a `noLD` build, so the last bits of any sum-like quantity differ
-  by platform; no tolerance tighter than about `1e-12` relative is placed on one. Moments, and especially fourth moments, are
+  `long double` on platforms that have it and in `double` on a `noLD` build, so the last bits of any sum-like quantity may differ
+  by platform. No universal bound is claimed: a tolerance on a sum-like quantity is derived from the problem's conditioning and
+  a measured cross-platform error, as N-7 requires. Moments, and especially fourth moments, are
   formed from centered data, and the data are centered before fitting when the fit is invariant to location.
 - Evidence: NEWS 0.23.0 (scaled statistics of `"MLM"`, `"MLMV"` and `"MLMVS"` change by a relative `1e-6` at a mean of `1e5`
   times the SD, `6e-5` at `1e6` and `2e-3` at `1e7`, because fourth moments come from raw data); centered coordinates for
   intercepts, GRILL G9 (`R/sem-ml.R`). **Not grounded:** the `noLD` platform dependence itself: no medfit finding, and CRAN's
   `noLD` flavor has not been run against medfit.
-- Detection: a metamorphic test that adds `1e6 * sd` to every variable and requires the same estimates, SEs and statistics
-  (to add); a run on a `noLD` flavor through `rhub` (to add, see N-8).
+- Detection: exists in part: `test-sem-mean-scale.R` fits at mean/SD from 0 to 1e5 against an OLS oracle, and the MLM and MLMV
+  QA files test invariance to a mean shift (`test-sem-mlm-qa.R`, `test-sem-mlmv-qa.R`); the shift sizes there, and whether
+  any test pins the documented loss of accuracy at mean/SD 1e5 to 1e7 for the scaled statistics, were not checked. To add: a
+  metamorphic test that adds `1e6 * sd` to every variable and requires the same estimates, SEs and statistics; a run on a
+  `noLD` flavor through `rhub` (see N-8).
 - Planted defect: form the fourth moments from raw data; the shifted-mean test must fail at `1e6`.
 
 **N-5. Counts and overflow.** Scope: medfit only. Owner: implementation.
@@ -110,8 +114,8 @@ MediationVerse. Owner: implementation, checked in review.
   approximate wherever it is printed or stored; the decision to refuse is taken from the raw count before anything is
   allocated.
 - Evidence: NEWS 0.14.1, the 64-branch cap (`.sem_raw_count()` and `.sem_raw_count_text()` in `R/sem-outcomes.R`).
-- Detection: exists in part: the refusal-message tests for counts of 65 to 2^31; to add: counts above 2^53 and above
-  `double.xmax`.
+- Detection: exists: `test-sem-branch-map.R` covers counts of 65 to 2^31, `2^40`, `2^60`, the 2^53 text boundary and an overflow
+  to `Inf` (2,000 factors).
 - Planted defect: replace the checked loop with `prod()` and an allocation of the grid; the over-2^53 case must fail by
   allocating, or by printing a count as exact.
 
@@ -119,15 +123,18 @@ MediationVerse. Owner: implementation, checked in review.
 
 - Rule: every random index or draw is generated in the calling process, in a fixed order, before work is spread over cores;
   workers receive indices and run deterministic code (`mc.set.seed = FALSE`). A fixed `seed` therefore gives the same
-  `boot_estimates` for any `ncores` and for a sequential run. An internal use of the RNG saves and restores the caller's
-  `.Random.seed` and RNG kind. A user `statistic_fn` that draws random numbers is outside the guarantee and the help page
+  `boot_estimates` for any `ncores` and for a sequential run. An internal use of the RNG that must not disturb the caller saves and restores `.Random.seed` and the RNG kind; the
+  optimizer's start generation does (`R/sem-optim.R`), but the bootstrap routes seed the caller's stream with `set.seed(seed)`
+  and do not restore it (`R/bootstrap.R`, `R/bootstrap-fiml.R`). That is a gap against this rule, left for the maintainer to
+  rule on: either restore the state or document the seeding. A user `statistic_fn` that draws random numbers is outside the guarantee and the help page
   says so. BLAS thread effects in the last digits are also outside it.
 - Evidence: #247, NEWS 0.11.1 (each worker drew from its own stream, so `ncores` changed the result; #251 is cited by the rforge memo and is not named in NEWS); `R/bootstrap.R`,
   `R/bootstrap-fiml.R` (the `rng_kind` and `.Random.seed` handling), `R/sem-optim.R`.
 - Detection: exists: `test-bootstrap-reproducibility.R`, `test-bootstrap.R` and `test-bootstrap-fiml.R` run `ncores >= 2`.
   Checked 2026-12-15: `test-bootstrap-reproducibility.R` asserts `ncores = 1` against `ncores = 2` for the nonparametric and
-  cluster paths only; no test uses `ncores = 4`, and the FIML test names `ncores` once. To add: an `ncores = 1`, `2` and `4`
-  equality assertion for each bootstrap path (parametric, nonparametric, cluster, FIML).
+  cluster paths (cluster: sequential against 2 only), and `test-bootstrap-fiml.R` checks that a seeded parametric FIML
+  bootstrap is identical. It stays at `ncores <= 2` because `R CMD check --as-cran` refuses more cores. To add: an
+  `ncores` 1, 2 and 4 equality assertion for each route, with the `ncores = 4` case local-only.
 - Planted defect: draw the indices inside the worker; the `ncores` equality test must fail.
 - Verified 2026-12-15 (R 4.6.2, one machine): `mc.set.seed = TRUE` with the `"L'Ecuyer-CMRG"` kind is **not** invariant to
   `ncores`. Eight seeded tasks gave different results for `ncores` 1, 2 and 4 with `mc.preschedule = TRUE`. With
@@ -153,14 +160,16 @@ MediationVerse. Owner: implementation, checked in review.
 **N-8. Platform and BLAS flavors.** Scope: MediationVerse. Owner: CI, with a release checklist line.
 
 - Rule: a numerical gate passing on one BLAS says nothing about another. A release needs the gates green on the reference
-  BLAS (the GitHub Linux runner) and on the OpenBLAS runner (`qc-monthly`). The `noLD` and MKL flavors of CRAN's check farm
-  are known gaps: say so in the release checklist rather than imply coverage. A fixture or threshold added to a gate is run
+  BLAS and on the OpenBLAS runner (`qc-monthly`). The repo does not agree on which BLAS the GitHub `ubuntu-latest` runner
+  uses (`tests/sim/linux/Dockerfile` says OpenBLAS; `gates.yaml` and NEWS 0.11.1 say reference), so each gate run records its
+  BLAS (`extSoftVersion()`, `La_library()`) and the reference build comes from the Dockerfile with `BLAS=reference`. The `noLD` flavor of CRAN's check farm, and MKL
+  beyond the smoke subset, are known gaps: say so in the release checklist rather than imply coverage. A fixture or threshold added to a gate is run
   on both BLAS builds before it is merged to `main`.
 - Evidence: #238 (verified on the reference BLAS only, then failed on the OpenBLAS runner); #276; the Linux `Dockerfile` and
-  `run.sh` in `tests/sim/linux/`; `.github/workflows/qc-monthly.yaml`. **Not grounded:** MKL and `noLD`: no medfit finding
-  and no run.
-- Detection: exists: the `gates` workflow and the monthly OpenBLAS record. To add: one `rhub` run on a `noLD` platform and
-  one on an MKL platform per release, recorded in `planning/CRAN-FLAVOR-COVERAGE-2026-12-02.md`.
+  `run.sh` in `tests/sim/linux/`; `.github/workflows/qc-monthly.yaml`. **Not grounded:** `noLD`: no medfit finding and no run. MKL: no medfit
+  finding, and one spot check (2026-12-03, run 47012223991, CRAN-mode smoke subset only: Status OK, 1813 passes, no failures).
+- Detection: exists: the `gates` workflow and the monthly OpenBLAS record. To add: one `rhub` run on a `noLD` platform per release, and the full suite and gates on MKL
+  (only the smoke subset has run), recorded in `planning/CRAN-FLAVOR-COVERAGE-2026-12-02.md`.
 - Planted defect: a threshold that passes only on the reference BLAS (for example a slope floor at the OpenBLAS roundoff
   level); the OpenBLAS runner must fail it.
 
@@ -195,8 +204,9 @@ MediationVerse. Owner: implementation, checked in review.
   above it the relative error is about `1e-16` divided by the ratio; `"MLMV"` and `"MLMVS"` return `NA` up to about `1e-8`);
   `tests/testthat/test-sem-mlfamily-guards.R`.
 - Detection: exists: the five degenerate-scaling checks, about 50 small fits, in the smoke subset.
-- Planted defect: lower the cutoff to `1e-14`; the guard test must fail by returning a statistic with a relative error above
-  `1e-2`.
+- Planted defect: move the cutoff constant `.sem_mlfamily_zero_tol` from `1e-10` to `1e-14`; the classification test that
+  expects `"trace_ratio"` at `0.5e-9` must fail. (That test checks the classification, not the size of the error a lower
+  cutoff would let through.)
 
 ## Summary
 
@@ -205,11 +215,11 @@ MediationVerse. Owner: implementation, checked in review.
 | N-1 | MediationVerse | method | no: convention | to add |
 | N-2 | principle MediationVerse, numbers medfit | method, spec | #213 | exists |
 | N-3 | principle MediationVerse, gate medfit | implementation | #238, #276 | exists |
-| N-4 | MediationVerse | method, implementation | partly: centering yes, `noLD` no | to add |
-| N-5 | medfit | implementation | NEWS 64-branch cap | partly exists |
+| N-4 | MediationVerse | method, implementation | partly: centering yes, `noLD` no | exists in part |
+| N-5 | medfit | implementation | NEWS 64-branch cap | exists |
 | N-6 | MediationVerse | spec, implementation | #247, #251 | exists, check each path |
 | N-7 | MediationVerse | spec | TL-1 to TL-7 | exists for two-level, to add elsewhere |
-| N-8 | MediationVerse | CI | partly: reference BLAS and OpenBLAS yes, MKL and `noLD` no | exists in part |
+| N-8 | MediationVerse | CI | partly: reference BLAS and OpenBLAS yes, MKL smoke subset only, `noLD` no | exists in part |
 | N-9 | medfit | CI | TL-6 | to add |
 | N-10 | MediationVerse | implementation, CI | #594, #595 | exists |
 | N-11 | rule MediationVerse, cutoffs medfit | method | NEWS 0.23.0 | exists |
@@ -218,7 +228,7 @@ MediationVerse. Owner: implementation, checked in review.
 
 - **N-1** has no incident behind it. It records a practice the code already follows.
 - **N-4**, the `noLD` platform dependence: no finding, and no `noLD` run.
-- **N-8**, MKL and `noLD` flavors: no finding, no run.
+- **N-8**, `noLD`: no finding, no run. MKL: no finding; only the smoke subset has run.
 - **N-6** (L'Ecuyer streams) and **N-7** (the `testthat_tolerance()` default) were unverified in the first draft. Both were
   checked on 2026-12-15 (see their decisions). Neither rests on a medfit finding: they rest on that experiment, run on one
   machine.
@@ -229,5 +239,5 @@ MediationVerse. Owner: implementation, checked in review.
   spec where it decides, the way S4 and U3 tests cite TL ids.
 - "To add" items are not done by this ADR. Each is a separate task under `planning/`, and the ones that change the objective,
   the solver path or a gate go through the risk-tier checklist.
-- Nothing here changes R code, tests or CI. After approval, one pointer line is added to `CLAUDE.md`, and a thin review skill
-  that cites these ids is a follow-up for the rforge side.
+- Nothing here changes R code, tests or CI. The `CLAUDE.md` pointer line is in place, and a thin review skill that cites
+  these ids is a follow-up for the rforge side.
