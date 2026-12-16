@@ -4,6 +4,9 @@ Development version after 0.23.1.
 
 ## Bug fixes
 
+* `glance()` on a native two-level fit no longer counts a cluster that listwise deletion removed. With a factor
+  cluster column, `n_clusters` included the unused level and `cluster_size_min` could be 0; the fitter now drops
+  unused cluster levels, so every count of clusters agrees (#673).
 * Native two-level fits with a nonlinear equality constraint (for example
   `a_w * b_w == a_b * b_b`) now count that constraint in the model degrees of
   freedom, `npar`, `AIC` and `BIC`. The constraint was omitted before, so these
