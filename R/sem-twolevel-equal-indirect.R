@@ -21,7 +21,8 @@
 #'   statistic; replications that do not resolve (an inadmissible, non-positive-definite or non-converged refit) are
 #'   dropped, so the bootstrap p-value is conditional on admissible refits, and the number dropped is reported
 #'   (`boot$n_dropped`). The bootstrap p-value is `(1 + #{LR* >= LR}) / (n_valid + 1)`; use it at a small number of
-#'   clusters, where the between-level asymptotics are poor.
+#'   clusters, where the between-level asymptotics are poor. When no replication resolves (`boot$n_valid` is 0) the
+#'   bootstrap p-value is `NA` and the function warns (class `medfit_warning_twolevel_equal_bootstrap_failed`).
 #' @param seed Optional integer seed for the bootstrap; the caller's random number state is restored.
 #'
 #' @details
@@ -224,9 +225,14 @@ print.twolevel_equal_indirect <- function(x, ...) {
     cat("Unresolved: ", x$note, "\n", sep = "")
   }
   if (!is.null(x$boot)) {
-    cat("Parametric bootstrap p-value: ", format(x$boot$p.value, digits = 4), " (", x$boot$n_valid, " of ",
-        x$boot$n_boot, " replications resolved; ", x$boot$n_dropped,
-        " dropped, so the p-value is conditional on admissible refits)\n", sep = "")
+    if (x$boot$n_valid == 0L) {
+      cat("Parametric bootstrap p-value: not available (no replication resolved: ", x$boot$n_valid, " of ",
+          x$boot$n_boot, " replications resolved; ", x$boot$n_dropped, " dropped)\n", sep = "")
+    } else {
+      cat("Parametric bootstrap p-value: ", format(x$boot$p.value, digits = 4), " (", x$boot$n_valid, " of ",
+          x$boot$n_boot, " replications resolved; ", x$boot$n_dropped,
+          " dropped, so the p-value is conditional on admissible refits)\n", sep = "")
+    }
   }
   invisible(x)
 }
@@ -512,8 +518,18 @@ print.twolevel_equal_indirect <- function(x, ...) {
   draw <- function() vapply(seq_len(n_boot), function(i) one(), numeric(1))
   stats_b <- if (is.null(seed)) draw() else .sem_with_seed(seed, draw())
   ok <- !is.na(stats_b)
+  # (1 + 0) / (0 + 1) = 1 would read as a valid result when every replicate failed: report NA and say why.
+  p_value <- NA_real_
+  if (any(ok)) {
+    p_value <- (1 + sum(stats_b[ok] >= observed)) / (sum(ok) + 1)
+  } else {
+    rlang::warn(sprintf(paste0("none of the %d bootstrap replications resolved (each free or constrained refit was ",
+                               "inadmissible, did not converge or failed), so the bootstrap p-value is NA."),
+                        n_boot),
+                class = "medfit_warning_twolevel_equal_bootstrap_failed")
+  }
   list(
     statistic = stats_b, n_boot = n_boot, n_valid = sum(ok), n_dropped = sum(!ok),
-    p.value = (1 + sum(stats_b[ok] >= observed)) / (sum(ok) + 1)
+    p.value = p_value
   )
 }
