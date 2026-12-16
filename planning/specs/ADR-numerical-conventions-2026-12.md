@@ -57,10 +57,12 @@ spec, implementation, review or CI); and the **scope**: *MediationVerse* (probme
   margin `16 * .Machine$double.eps * max(1, abs(log_ratio))` in `R/sem-nonzero.R`, `log1p` in `R/sem-fiml.R`. No failure
   motivated it, so the rule rests on the standard numerics literature (for example the `log1mexp` note in Rmpfr and
   SciPy's `logsumexp`), not on a medfit finding.
-- Detection: grep `R/` for `det(` and for `prod(` over probabilities, counts or likelihood terms (to add as a review
-  checklist line); an extreme-scale fixture whose raw product under- or overflows a double (to add).
-- Planted defect: replace the log-sum in the branch feasibility test with the raw product at factors near 1e-200; the
-  extreme-scale fixture must fail.
+- Detection: review checklist line: in a diff that touches `R/`, grep for `det(` and for `prod(`, and read every hit over
+  probabilities, counts or likelihood terms. Exists: the extreme-scale fixture `tests/testthat/test-sem-ml-log-scale.R`.
+- Planted defect: replace the log-sum in the branch feasibility test with the raw product, or `.sem_logdet()` with
+  `log(det(m))`; the extreme-scale fixture must fail. For the two-factor feasibility test, a product that underflows to 0 or
+  overflows to `Inf` does not by itself change the decision: the discriminating inputs are a product that rounds onto a
+  subnormal ratio and one that rounds up to `Inf` within the margin of `.Machine$double.xmax`.
 
 **N-2. Variance and boundary floors.** Scope: the principle is MediationVerse; the numbers are medfit only. Owner: method,
 then spec.
@@ -212,7 +214,7 @@ MediationVerse. Owner: implementation, checked in review.
 
 | Id | Scope | Owner | Backed by a medfit finding | Detection |
 |---|---|---|---|---|
-| N-1 | MediationVerse | method | no: convention | to add |
+| N-1 | MediationVerse | method | no: convention | exists |
 | N-2 | principle MediationVerse, numbers medfit | method, spec | #213 | exists |
 | N-3 | principle MediationVerse, gate medfit | implementation | #238, #276 | exists |
 | N-4 | MediationVerse | method, implementation | partly: centering yes, `noLD` no | exists in part |
