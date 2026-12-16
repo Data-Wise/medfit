@@ -10,37 +10,36 @@ testthat::local_mocked_bindings(.fiml_source_inference_admitted = function() TRU
 
 nc_local_cores <- list(4L, NULL)
 
-# every parallel setting returns the sequential result; run(TRUE, NULL) takes the default core count
-nc_expect_invariant_local <- function(run) {
-  reference <- run(FALSE, NULL)
-  testthat::expect_true(all(is.finite(reference)))
-  testthat::expect_gt(length(unique(reference)), 1L)
-  for (k in nc_local_cores) {
-    testthat::expect_identical(run(TRUE, k), reference, info = paste("ncores =", if (is.null(k)) "NULL" else k))
-  }
-}
-
 test_that("parametric bootstrap results do not depend on ncores = 4 or the default", {
   skip_on_os("windows")
-  nc_expect_invariant_local(nc_run_parametric)
+  nc_expect_invariant(nc_run_parametric, nc_local_cores, nc_n[["parametric"]])
 })
 
 test_that("nonparametric bootstrap results do not depend on ncores = 4 or the default", {
   skip_on_os("windows")
-  nc_expect_invariant_local(nc_run_nonparametric)
+  nc_expect_invariant(nc_run_nonparametric, nc_local_cores, nc_n[["nonparametric"]])
 })
 
 test_that("cluster bootstrap results do not depend on ncores = 4 or the default", {
   skip_on_os("windows")
-  nc_expect_invariant_local(nc_run_cluster)
+  nc_expect_invariant(nc_run_cluster, nc_local_cores, nc_n[["cluster"]])
 })
 
 test_that("FIML source parametric bootstrap results do not depend on ncores = 4 or the default", {
   skip_on_os("windows")
-  nc_expect_invariant_local(nc_run_fiml("parametric"))
+  nc_expect_invariant(nc_run_fiml("parametric"), nc_local_cores, nc_n[["fiml"]])
 })
 
 test_that("FIML source nonparametric bootstrap results do not depend on ncores = 4 or the default", {
   skip_on_os("windows")
-  nc_expect_invariant_local(nc_run_fiml("nonparametric"))
+  nc_expect_invariant(nc_run_fiml("nonparametric"), nc_local_cores, nc_n[["fiml"]])
+})
+
+test_that("ncores = 4 and the default use worker processes on the routes that take a statistic", {
+  skip_on_os("windows")
+  skip_if(parallel::detectCores() < 3L, "the default core count is below 2 on this machine")
+  for (run in list(nc_run_parametric, nc_run_nonparametric, nc_run_cluster)) {
+    nc_expect_dispatch(run, 4L)
+    nc_expect_dispatch(run, NULL)
+  }
 })
