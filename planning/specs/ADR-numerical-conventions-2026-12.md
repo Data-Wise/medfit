@@ -139,8 +139,8 @@ MediationVerse. Owner: implementation, checked in review.
   times the SD, `6e-5` at `1e6` and `2e-3` at `1e7`; `"MLMV"` and `"MLMVS"` return `NA` from about `1e4`) but gives the wrong
   mechanism, "fourth moments from raw data": `.sem_mlm_gamma()` centers before its products. The stage-by-stage
   localization is the table below. The robust SEs of `"MLM"` drift as well, which NEWS does not say: 1e-5
-  (`fixed_x = TRUE`) and 2e-4 (`FALSE`) at 1e6, 0.18 and 2e-2 at 1e7. Plain ML does not (slopes 5e-12, SEs 4e-11,
-  chi-square 1e-10 at 1e6). Centered coordinates for intercepts: GRILL G9 (`R/sem-ml.R`). **Not grounded:** the `noLD`
+  (`fixed_x = TRUE`) and 2e-4 (`FALSE`) at 1e6, 0.18 and 2e-2 at 1e7 (the slopes' SEs). Plain ML does not (slopes 5e-12, the
+  slopes' SEs 4e-11, chi-square 1e-10 at 1e6). Centered coordinates for intercepts: GRILL G9 (`R/sem-ml.R`). **Not grounded:** the `noLD`
   platform dependence itself: no medfit finding, and CRAN's `noLD` flavor has not been run against medfit.
 - Stage by stage (R 4.6.2, 2026-12-15; an over-identified chain model, n = 300, skewed errors, `"MLM"`, `fixed_x = FALSE`,
   every variable shifted by k SD). Each entry is the relative deviation from the same quantity on the unshifted data, taken
@@ -164,27 +164,40 @@ MediationVerse. Owner: implementation, checked in review.
 
 Reading: Gamma, W and D are accurate (at most 5e-9 at k = 1e7). The first stage that deviates is the pair V and meat in raw
 parameter units, with a loss that scales as `eps * k^2` (about 1e-10 at 1e3, 1e-6 at 1e5, 1e-4 at 1e6, 1e-2 at 1e7). Their
-entries are about `k^2` times the result, so the trace cancels from terms near 1e12 at k = 1e6 to a value near 10; summing
-the stored entries exactly changes nothing (3e-5 against 2e-5), so the loss is in the entries, not in the summation. The
-same trace built in phi from the start is accurate to 4e-11 at k = 1e6. The shipped information is built and inverted in
-phi, so the raw `rcond(D'WD)` (7e-13 at k = 1e3, 7e-25 at 1e6, 6e-29 at 1e7) is a diagnostic only: that matrix is not
-inverted in raw units. I cannot separate, from this experiment, how much of the error in V comes from the map back
-(`T V_phi T'`) and how much from the information itself; the evidence supports "raw-unit V and meat", not either alone.
-For `"MLMV"` the same error reaches the effective-df check: `t1^2 / (t2 * df) - 1` is 2e-10 at k = 3e3, 3e-8 at 1e4, 2e-6 at
-1e5 and 4e-4 at 1e6 against the `1e-8` `df_excess` cutoff, so the `NA` from about k = 1e4 is that guard firing on this error,
-not a separate defect. One model, one seed and four shifts: the `k^2` scaling is read from these points, not proved.
+entries are about `k^2` times the result, so the trace cancels from terms near 1e12 at k = 1e6 to a value near 10. Summing
+the stored entries in 200-bit arithmetic does not recover accuracy (3e-5 against 2e-5 at k = 1e6), so higher-precision
+summation is not a remedy. That does not rule out a material contribution from the summation itself: for `"MLMV"` (below),
+exact arithmetic on the same stored inputs moves the result as far as the double arithmetic does, in the other direction. The
+same `tr(V meat)` built in phi from the start is accurate to 4e-11 at k = 1e6 (the table row; it is not `tr(U Gamma)`). The
+shipped information is built and inverted in phi, so the raw `rcond(D'WD)` (7e-13 at k = 1e3, 7e-25 at 1e6, 6e-29 at 1e7) is a
+diagnostic only: that matrix is not inverted in raw units. I cannot separate, from this experiment, how much of the error in
+V comes from the map back (`T V_phi T'`) and how much from the information itself; the evidence supports "raw-unit V and
+meat", not either alone.
+
+`"MLMV"` and `"MLMVS"` form `U Gamma` directly (`R/sem-mlr.R:624-628`, `732-736`) and do not use the explicit meat, so the
+table does not describe them. Tested for the `"MLMV"` expression only, on the same model (the MLMVS lines are identical; not
+run separately): the effective-df excess `t1^2 / (t2 * df) - 1` is 3e-8 at k = 1e4 (the `df_excess` cutoff is 1e-8), 2e-6 at
+1e5 and 4e-4 at 1e6 as shipped; -3e-8, 2e-6 and -1e-4 with the same stored inputs in 256-bit arithmetic; and 4e-15, -2e-15 and
+1e-15 when `U Gamma` is built in phi from the start (`t1` then equals the unshifted value to nine digits). So for `"MLMV"` the
+`NA` from about k = 1e4 is the `df_excess` guard firing, the error is removed by building in centered coordinates, and the
+double arithmetic and the stored inputs each contribute errors of the same size. That is consistent with the MLM-family
+mechanism and shown for this expression; it is not shown that it is the same error as the MLM table's. The guard's reason for
+`"MLMVS"` was not checked. One model, one seed, a few shifts: the `k^2` scaling is read from these points, not proved.
 
 - Detection: exists in part: `test-sem-mean-scale.R` fits at mean/SD from 0 to 1e5 against an OLS oracle; the MLM and MLMV QA
   files shift every variable by an additive 1000 (`test-sem-mlm-qa.R:206`, `test-sem-mlmv-qa.R:247`; mean/SD about 1e3 for
   SD-1 data) at `1e-6` for the statistic and `1e-7` for the SEs. No test pins the documented loss at mean/SD 1e5 to 1e7,
   so a worsening would go unseen. To add (plan C2): a metamorphic test on plain ML fits that shifts every variable by k SD
-  up to `1e6` and requires the same slopes, SEs and chi-square. It must not ask for the same scaled statistics or robust
-  SEs of the MLM family, which drift. A run on a `noLD` flavor through `rhub` (see N-8).
+  up to `1e6` and requires the same slopes, the SEs of the non-intercept parameters and the chi-square (intercepts and their
+  SEs move with the shift; `test-sem-mlm-qa.R:208` already drops the `~1` rows). It must not ask for the same scaled
+  statistics or robust SEs of the MLM family, which drift. A run on a `noLD` flavor through `rhub` (see N-8).
 - Planted defect, plain ML (does not depend on the MLM mechanism): disable the centered coordinates (`.sem_shift_ok()`
   returning `FALSE` and `.sem_center_map()` returning `NULL`); plain ML fits at k = 1e5, 1e6 and 1e7 then stop with "no
   start converged ... Hessian is nearly singular" (verified 2026-12-15), so the shifted-mean test fails. No planted defect is
-  verified for the MLM family. What can be pinned is the measured loss in the table (for example `tr(U Gamma)` within 1e-6
-  at k = 1e5): a worse path would fail it, a better one would pass. Forming the fourth moments from raw data is not a
+  available for the MLM family, so any bound on its drift is provisional and does not meet N-7's bracket (a clean error below
+  it, a defect above it): for example `tr(U Gamma)` within 1e-5 at k = 1e5 (the clean error is 8e-7, a margin of 12; a bound of
+  1e-6 would leave 1.2). It would catch a worse path and pass a better one; it becomes a tolerance only when a defect that
+  moves `tr(U Gamma)` by more than the bound at k = 1e5 is found. Forming the fourth moments from raw data is not a
   usable defect: by argument (not run) it changes the unshifted result too.
 - Gap (candidate, not filed): the MLM family combines raw-unit V and meat, and its scaled statistics and robust SEs lose
   accuracy with location. Where to repair it (the map back, the raw meat, or the trace) is not settled by the table; and
@@ -268,30 +281,49 @@ sibling workflow or test mentions BLAS, checked 2026-12-15); the principle is of
 with a release checklist line.
 
 - Rule: a numerical gate passing on one BLAS says nothing about another, and a pass counts for a BLAS only when the run
-  identified its BLAS positively. (1) Every gate run, and every shard of a sharded run, records the BLAS and LAPACK it
-  loaded (`extSoftVersion()["BLAS"]`, `La_library()`, `sessionInfo()$LAPACK`) as raw strings and classifies them against an
-  allowlist: `openblas`, `reference` (`libblas.so.3` under `/blas/` or a `libRblas` build), and anything else is
-  `unknown` and is reported as such, never as reference. (2) The run states the backend it expects (the image or the
-  workflow's setup) and fails when the recorded backend differs: a "reference" image that loads OpenBLAS, or a shard on a
-  different BLAS, is a gate failure, not a green result attributed to the expected backend. (3) Per-shard fingerprints are
-  kept; a record that merges shards must fail, or list every distinct value, when they disagree, and must not keep the first
-  non-missing one. (4) A release needs the gates green on the OpenBLAS runner (the `gates` workflow on PRs to `main`, and
-  `qc-monthly`) and on a reference-BLAS run (the local Docker image, `BLAS=reference`, `tests/sim/linux/run.sh`), each
-  with its recorded fingerprint. No CI workflow runs the reference BLAS, so that run is a manual release item whose output
-  is recorded. The `noLD` flavor of CRAN's check farm, and MKL beyond the smoke subset, are known gaps: say so in the
-  release checklist rather than imply coverage. A fixture or threshold added to a gate is run on both BLAS builds before it
-  is merged to `main`.
-- The runner's BLAS (measured 2026-12-15): OpenBLAS. The `qc-results` history row of 2026-11-01 records `blas =
-  /usr/lib/x86_64-linux-gnu/openblas-pthread/libblas.so.3`, and the `gates` run 49645683259 installs
-  `libopenblas0-pthread` and selects it with `update-alternatives`. Four places still say the runner is reference BLAS:
-  `.github/workflows/gates.yaml` line 5, the `NEWS.md` entries at lines 1285 and 1374, the first lines of
-  `tests/sim/linux/Dockerfile` (its lines 20-21 say OpenBLAS), and issue #238's text (candidate docs fixes, not edited
-  here). The identification the rule asks for is missing today (read 2026-12-15; none of it is edited here):
-  `rst_blas()` (`tests/sim/restoration-common.R:119-120`) labels every backend that is not OpenBLAS "ref", MKL and ATLAS
-  included; `tests/sim/linux/run.sh:11-24` selects an image by name and prints `sessionInfo()` but asserts nothing about
-  the loaded library; `.github/workflows/gates.yaml` (steps at lines 136-156) has no backend step or assertion, so a gate
-  run there records no BLAS at all; `qc_env_fingerprint()` (`tests/sim/qc-lib.R:16-20`) records only
-  `extSoftVersion()["BLAS"]`, not LAPACK; and `qc_merge()` (`tests/sim/qc-lib.R:178-196`) keeps the first non-missing
+  verified the provenance of the library it loaded. (1) Every gate run, and every shard of a sharded run, records
+  `extSoftVersion()["BLAS"]`, `La_library()` (that is LAPACK, a separate library; `sessionInfo()$LAPACK` repeats it and adds
+  nothing), the resolved real path of each (`normalizePath()`, which follows symlinks), and, where the platform allows it
+  (Linux: `/proc/self/maps`), the file names of the BLAS and LAPACK objects actually mapped into the process. All are kept
+  as raw strings. (2) A name does not identify a backend: `libRblas` can be R's own reference BLAS or an external
+  implementation installed under that name, and an Accelerate or other vendor build can fail a path match. The backend is
+  classified from the resolved, mapped file against an explicit allowlist of expected patterns (for example
+  `libopenblas*`, `libmkl_rt*`, and for reference BLAS the reference `libblas.so.3.*` under the distribution's `blas/`
+  directory), and anything that matches none is `unknown`; `unknown` is never defaulted to reference. (3) The run declares
+  the backend it expects (the image, or the workflow's setup step) and the gate FAILS on `unknown` or on a mismatch: a
+  "reference" image that loads OpenBLAS, or a shard on another BLAS, is a failure, not a green result attributed to the
+  expected backend. (4) Installing a backend does not show it was loaded. The run selects the backend explicitly
+  (`update-alternatives --set`, or a loader setting such as `LD_LIBRARY_PATH` or `LD_PRELOAD`) and then verifies the ACTIVE
+  library, in the same R session that runs the gate, by (1) to (3). (5) Per-shard records are kept; a record that merges
+  shards fails, or lists every distinct value, when they disagree, and never keeps the first non-missing one. (6) A release
+  needs the gates green on the OpenBLAS runner (the `gates` workflow on PRs to `main`, and `qc-monthly`) and on a
+  reference-BLAS run (the local Docker image, `BLAS=reference`, `tests/sim/linux/run.sh`), each with its verified record. No
+  CI workflow runs the reference BLAS, so that run is a manual release item whose output is recorded. The `noLD` flavor of
+  CRAN's check farm, and MKL beyond the smoke subset, are known gaps: say so in the release checklist rather than imply
+  coverage. A fixture or threshold added to a gate is run on both BLAS builds before it is merged to `main`.
+- What the tree can and cannot distinguish (read 2026-12-15; Docker was not running, so no image was built or run). The
+  Dockerfile selects the backend explicitly: reference with `update-alternatives --set libblas.so.3-x86_64-linux-gnu` and
+  the LAPACK counterpart (lines 10-11), OpenBLAS by installing `libopenblas0-pthread` and then the same `--set` to the
+  `openblas-pthread` paths (lines 23-27); nothing afterward checks the loaded library. The runner selects nothing: the `gates`
+  log shows `update-alternatives: using .../openblas-pthread/libblas.so.3 ... in auto mode`, so OpenBLAS is chosen by
+  priority when installed, and `qc-history.csv` records only the BLAS path string. That path names the directory
+  (`openblas-pthread`), which is evidence of the alternative's target, not of the mapped file. Distinguishable by the rule
+  above: OpenBLAS, MKL and a reference `libblas` by the mapped file name on Linux. Not distinguishable, and not measured
+  here: the OpenBLAS CPU kernel (`DYNAMIC_ARCH` picks one per CPU, and the code names "a GitHub runner's OpenBLAS kernels" as
+  a source of differences), its thread count, and `pthread` against `openmp` builds, so two runs labeled OpenBLAS can
+  differ; a macOS Accelerate build (this Mac reports Homebrew's `libopenblasp-r0.3.34.dylib` for BLAS and R's own
+  `libRlapack.dylib` for LAPACK, so the two strings differ and neither stands for the other); and the loaded-library list
+  on macOS, where `/proc/self/maps` does not exist. The rule does not require measuring these; it requires that they not be
+  claimed.
+- The runner's BLAS (measured 2026-12-15): OpenBLAS, from the two sources above. Four places still say the runner is
+  reference BLAS: `.github/workflows/gates.yaml` line 5, the `NEWS.md` entries at lines 1285 and 1374, the first lines of
+  `tests/sim/linux/Dockerfile` (its lines 20-21 say OpenBLAS), and issue #238's text (candidate docs fixes, not edited here).
+  The identification the rule asks for is missing today (read 2026-12-15; none of it is edited here): `rst_blas()`
+  (`tests/sim/restoration-common.R:119-120`) labels every backend that is not OpenBLAS "ref", MKL and ATLAS included;
+  `tests/sim/linux/run.sh:11-24` selects an image by name and prints `sessionInfo()` but asserts nothing about the loaded
+  library; `.github/workflows/gates.yaml` (steps at lines 136-156) has no backend step or assertion, so a gate run there
+  records no BLAS at all; `qc_env_fingerprint()` (`tests/sim/qc-lib.R:16-20`) records only `extSoftVersion()["BLAS"]`, not
+  LAPACK, a resolved path or the mapped files; and `qc_merge()` (`tests/sim/qc-lib.R:178-196`) keeps the first non-missing
   `blas` across shards, so a second shard on another backend disappears from the record. Candidate follow-ups, not filed.
 - Evidence: #238 as filed: the floor fixture passed on macOS and on Linux with OpenBLAS and failed on Linux with the
   reference BLAS (142 of 144 runs on CI; the issue took the runner to be the reference BLAS, which is not the runner's BLAS
@@ -304,8 +336,11 @@ with a release checklist line.
 - Detection: exists: the `gates` workflow and the monthly record (OpenBLAS); the Docker image (reference, manual). To add:
   one `rhub` run on a `noLD` platform per release, and the full suite and gates on MKL (only the smoke subset has run),
   recorded in `planning/CRAN-FLAVOR-COVERAGE-2026-12-02.md`.
-- Planted defect for the identification rule: run the reference image with the OpenBLAS libraries installed, or one `qc-monthly`
-  shard on another BLAS; the run must fail, not pass as reference. Not run (it needs the Docker image and a workflow change).
+- Planted defect for the identification rule: install OpenBLAS in the reference image without selecting it (the run must
+  fail on a mismatch only if it checks the active library, and must record the backend that was loaded), select it without
+  installing it, or run one `qc-monthly` shard on another BLAS; the run must fail, not pass as reference. A backend whose
+  library is named `libRblas` but is not R's reference BLAS must come out `unknown`. Not run (it needs the Docker image and a
+  workflow change).
 - Planted defect, in both directions, each with a history: a threshold that passes only on OpenBLAS (the #238 shape: a
   fixed `1e-12` slope floor) must fail the reference-BLAS run; one that passes only on the reference BLAS (the #276 shape:
   rejecting a roundoff-limited status) must fail the OpenBLAS runner.
@@ -393,8 +428,8 @@ A Codex adversarial review (read-only and static; no R run) returned BLOCK on th
 | Finding | Verdict | Evidence |
 |---|---|---|
 | B1 N-7 contradicts TL-7 | Partly: the contradiction holds, the arithmetic as stated does not | The zeroed block changes the contrast SE by 4.5% (`unb40`), so it fails 1e-3 and 1e-2 and passes only 1e-1; Codex said it passes 1e-2. N-7 required the defect to pass a tenfold-widened tolerance, which rejects TL-7 anyway. Replaced by a bracket. |
-| B2 N-4 vs plan C2, and the mechanism | Confirmed, mechanism re-derived after PR review | Scaled statistics drift or become `NA` at k = 1e4 to 1e7; `.sem_mlm_gamma()` centers (Gamma moves 5e-9 at 1e7). My first mechanism, "`D'WD` inverted at raw intercepts", was wrong: the shipped information is inverted in centered coordinates. The stage table in N-4 shows the loss first appears in the raw-unit V and meat (`eps * k^2`). Robust SEs drift too (0.18 at 1e7). |
-| B3 N-8 reverses the BLAS history | Partly: the Evidence sentence was true for the fix and false for the Context row; the runner is OpenBLAS | #238 as filed: OpenBLAS passed, reference failed. #276: the OpenBLAS runner failed. `qc-history.csv` and run 49645683259 show OpenBLAS; `rst_blas()` labels MKL "ref". The second review added that the rule needs positive identification; confirmed by reading (see N-8). |
+| B2 N-4 vs plan C2, and the mechanism | Confirmed, mechanism re-derived after PR review | Scaled statistics drift or become `NA` at k = 1e4 to 1e7; `.sem_mlm_gamma()` centers (Gamma moves 5e-9 at 1e7). My first mechanism, "`D'WD` inverted at raw intercepts", was wrong: the shipped information is inverted in centered coordinates. The stage table in N-4 shows the loss first appears in the raw-unit V and meat (`eps * k^2`); exact summation does not recover it, but a material summation contribution is not ruled out. For the MLMV expression, building `U Gamma` in centered coordinates removes the `df_excess` error (4e-15 at 1e4); that it is the same error as the MLM table's is not shown. Robust SEs drift too (0.18 at 1e7). |
+| B3 N-8 reverses the BLAS history | Partly: the Evidence sentence was true for the fix and false for the Context row; the runner is OpenBLAS | #238 as filed: OpenBLAS passed, reference failed. #276: the OpenBLAS runner failed. `qc-history.csv` and run 49645683259 show OpenBLAS; `rst_blas()` labels MKL "ref". The second review added that the rule needs positive identification; confirmed by reading. The third review: a name (`libRblas`) is not provenance, installing is not loading, and `La_library()` is LAPACK; the rule now asks for verified, resolved and mapped library provenance and an expected-backend gate that fails on unknown or mismatch (see N-8). |
 | N-2 floor warning on either bound | Confirmed (R behavior) | A user upper bound and a stricter user lower bound each gave "variance Vm is at the solver floor". The D4 covariance test, not the profile gate, pins the covariance. |
 | N-3 status rejected before stationarity | Confirmed, the rule overclaimed | A converged fit with status forced to 5 is refused. Allowlist `{1, 3, 4, -4}` is a conservative choice, not a bug. |
 | N-5 `prod()` mutant survives | Confirmed, and it is an equivalent mutant | `test-sem-branch-map.R` with `prod()`: 9 tests, 211 passes, 0 failures. Dropping "approximately": 4 failures; `as.integer()` above the cap: 9 failures, 1 error. |
@@ -417,7 +452,16 @@ equivalent (I3); N-5 requires approximation labels on stored counts that the led
 expectation count in this record is wrong (I5); the verdict totals in the PR body are wrong (I6); C2's proposed test can be
 vacuous or reject a legitimate model (I7); C3 does not enforce all of N-9 (I8); N-3 and N-8 overstate present mutation
 detection (I9); N-10's guard proves only textual presence (I10); #666 is textually compatible with this branch but
-semantically unresolved (I11).
+semantically unresolved (I11; #666 has since merged into `dev` as `3e068d9b` and was merged into this branch cleanly, with its N-1 text kept exactly).
+
+### Third review round (PR #668 at `db1ed7af`)
+
+A scoped re-check found B1 (N-4) approve-with-actions and B2 (N-8) still a blocker. Codex could not run R, so the N-4 table is
+unverified by it, not refuted. Fixed here: N-8 (provenance, not names; explicit selection, then verification of the active
+library; unknown fails the gate; what is and is not distinguishable); N-4 (the exact-summation claim softened; the invariant SE
+comparison restricted to non-intercept parameters; the MLM-family bound marked provisional because no defect is available; the
+MLMV and MLMVS wording changed to consistent with, with the MLMV expression tested in R). Still open and unverified: I1 to
+I10 above, and the nits.
 
 No finding was refuted outright. Codex's confirmed items (the historical incidents, the relative-slope calculation, optimizer
 RNG restoration, overflow refusal and the trace-ratio guard) were not re-run. Candidate R and docs defects found are listed
