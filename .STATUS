@@ -1,3 +1,15 @@
+# 2026-12-16 MST · two-level and bootstrap fixes
+Merged into dev, each with a failing test first and a full local suite: #675 (nonlinear equality in the two-level df
+and npar, #671), #677 (glance() counts observed clusters, #673), #678 (reserved mediator name total, #674), #681 (an
+all-failed equal-indirect bootstrap reports p NA, #672), #682 and #684 (the cluster-column guard: explicit NA factor
+level, then the NaN regression #682 introduced, #679) and #683 (empty-string cluster id in the cluster bootstrap,
+#680), plus the dev bump #676. Last full suite: [ FAIL 0 | WARN 0 | SKIP 8 | PASS 30362 ]. Issues #672, #673, #674,
+#679 and #680 are still open on GitHub (dev is not the default branch, so "Fixes" does not close them). Open: #687 (a
+missing cluster id is dropped by the cluster bootstrap), #685, #686, #670. Not pushed: feat/bootstrap-diagnostics-checks
+in the lit-boot-diagnostics worktree (extreme-endpoint warning and failed-replicate share for bootstrap_mediation(), the
+boot review note planning/specs/LIT-bootstrap-diagnostics-boot-2026-12-16.md); its full suite was running, and it needs
+origin/dev merged in (NEWS conflict) before the PR. CRAN and #635 remain on hold.
+
 # 2026-12-16 MST · development version
 Dev is 0.23.1.9000 after the GitHub release of v0.23.1 (tag v0.23.1 at 32bdf15b, release PR #658).
 NEWS entries for later changes go under the 0.23.1.9000 heading. CRAN stays on hold.
