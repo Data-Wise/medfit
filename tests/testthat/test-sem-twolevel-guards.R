@@ -80,7 +80,7 @@ test_that("the cluster column is checked", {
   na_dat <- dat
   na_dat$cluster[5] <- NA
   expect_error(tl_fit(data = na_dat), "has missing values", class = "medfit_error_twolevel_cluster")
-  # #679: an explicit NA factor level is a missing id, but is.na() on the factor says FALSE
+  # #679: a missing id held in an explicit NA factor level is still a missing id, though anyNA() says FALSE
   lvl_dat <- dat
   lvl_dat$cluster <- factor(lvl_dat$cluster)
   lvl_dat$cluster[5] <- NA
