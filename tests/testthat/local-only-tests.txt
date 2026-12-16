@@ -68,3 +68,4 @@ test-sem-settings-information.R           # local
 test-lavaan-drift.R                           # 1 s (the gate's comparison logic and recorded expectations, on tables)
 test-lavaan-drift-live.R                      # 7 s (the gate's live probes, wrong_fitter, record refusal)
 test-bootstrap-ncores-invariance.R     # 4 s; ncores = 4 is refused under R CMD check, so it cannot run hosted (C1, ADR N-6)
+test-twolevel-equal-indirect-allfail.R   # 7 s; the all-failed bootstrap p-value (#672)

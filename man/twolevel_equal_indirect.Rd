@@ -30,7 +30,8 @@ draws clustered data of the same cluster sizes from the constrained fit, refits 
 statistic; replications that do not resolve (an inadmissible, non-positive-definite or non-converged refit) are
 dropped, so the bootstrap p-value is conditional on admissible refits, and the number dropped is reported
 (\code{boot$n_dropped}). The bootstrap p-value is \verb{(1 + #\{LR* >= LR\}) / (n_valid + 1)}; use it at a small number of
-clusters, where the between-level asymptotics are poor.}
+clusters, where the between-level asymptotics are poor. When no replication resolves (\code{boot$n_valid} is 0) the
+bootstrap p-value is \code{NA} and the function warns (class \code{medfit_warning_twolevel_equal_bootstrap_failed}).}
 
 \item{seed}{Optional integer seed for the bootstrap; the caller's random number state is restored.}
 }

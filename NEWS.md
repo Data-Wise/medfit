@@ -4,6 +4,10 @@ Development version after 0.23.1.
 
 ## Bug fixes
 
+* `twolevel_equal_indirect(n_boot = )` no longer reports a bootstrap p-value of 1 when no replication resolves.
+  With zero valid replications `boot$p.value` is now `NA` with a `medfit_warning_twolevel_equal_bootstrap_failed`
+  warning, and `print()` says that no replication resolved. Results with at least one valid replication are
+  unchanged (#672).
 * `TwoLevelParallelMediationData` now rejects a mediator named `total`. The name is the aggregate row of
   `decompose()` and the aggregate contrast flag, so such a mediator made the aggregate contrast come back `NA`
   and produced two rows named `total`. Rename the mediator (experimental API, #674).
