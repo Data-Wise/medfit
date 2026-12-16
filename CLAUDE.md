@@ -430,6 +430,8 @@ failing gate or a changed environment. QC reads only the results the driver vali
 A gate that crashes before writing keeps its FAIL verdict and leaves the metric blank. A fresh file can supply
 diagnostics even when the gate fails. Decisions live in `planning/specs/ADR-*.md`; each carries a `decisions:` list
 in its front matter (`test-adr-front-matter.R`). Plan and ledger: `planning/specs/BRAINSTORM-optimizer-quality-control-2026-10-23.md`.
+Numerical conventions (log scale, floors, accumulators, overflow, RNG streams, tolerances, BLAS flavors, fixture pins):
+`planning/specs/ADR-numerical-conventions-2026-12.md` (N-1 to N-11); cite the id where a spec sets a threshold.
 
 ### What to Test
 
