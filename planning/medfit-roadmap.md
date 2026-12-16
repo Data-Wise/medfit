@@ -1,4 +1,4 @@
-> [Current board · December 14](#current-board) · [Current task index](TODOS.md)
+> [Current board · December 15](#current-board) · [Current task index](TODOS.md)
 >
 > **Historical checkpoint (2026-11-01):** FI-B1/FI-B2 merged into dev through PR #379 at `0bd99134`; local numerical QA and verification passed before integration. Statistical admission is deferred. Next-release planning targets covariate, parallel and serial FIML; implementation activation, admission gates, pilots, studies and release remain deferred. Earlier local-only and blocked-status statements below are historical.
 > Earlier status statements below are historical where inconsistent with this checkpoint.
@@ -1883,6 +1883,11 @@ shipped from main at `32bdf15b` (#658). All four main workflows,
 installed successfully. The [release site](https://data-wise.github.io/medfit/)
 serves 0.23.1 with the source and key asset hashes verified. CRAN submission
 remains on hold.
+
+**Numerical conventions ADR.** [PR #662](https://github.com/Data-Wise/medfit/pull/662) merged
+`planning/specs/ADR-numerical-conventions-2026-12.md` into `dev` (`c4e8e525`): 11 decisions, N-1 to N-11,
+all `proposed`. N-1, N-4 and N-8 have no medfit finding behind them; N-6 and N-7 rest on unverified
+assumptions. The detection checks marked "to add" are not scheduled. The ADR changes no code, test or CI.
 
 ### Previous release · 0.23.0
 

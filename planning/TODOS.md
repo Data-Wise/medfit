@@ -4,7 +4,18 @@ Active tasks, implementation plan, and progress tracking.
 
 ---
 
-## GitHub-first 0.23.0 · December 13, 2026
+## GitHub 0.23.1 · December 15, 2026
+
+[Released](https://github.com/Data-Wise/medfit/releases/tag/v0.23.1) from main at `32bdf15b` (#658). See the
+[current board](medfit-roadmap.md#current-board). CRAN remains on hold.
+
+- [x] #662 — [numerical conventions ADR](specs/ADR-numerical-conventions-2026-12.md) (N-1 to N-11, `proposed`)
+  merged into `dev`.
+- [ ] Decide which of the ADR's "to add" detection checks to schedule, and settle the unverified items
+  (N-6 `ncores` invariance of `mc.set.seed = TRUE` with L'Ecuyer streams; N-7 `testthat_tolerance()` default).
+- [ ] Move the ADR decisions from `proposed` to `decided` after the maintainer's review.
+
+## GitHub-first 0.23.0 · December 13, 2026 (released December 14, #643)
 
 See the [release plan](PLAN-partial-rows-in-scope-parity-2026-12-07.md#release-plan-for-0230)
 and [current board](medfit-roadmap.md#current-board). CRAN remains on hold.
@@ -18,11 +29,11 @@ and [current board](medfit-roadmap.md#current-board). CRAN remains on hold.
 - [x] #641 moved routine checks to local Rforge and verified the live PR body
   before merging. No routine hosted jobs ran.
 - [x] Sync docs, site, DESCRIPTION and NEWS for 0.23.0.
-- [ ] Freeze the integrated candidate SHA on dev.
-- [ ] Record independent review, full checks, the local full-run receipt
-  and numerical results for RMediation, probmed and missingmed on that SHA.
-- [ ] After release approval, verify release PR and main CI, candidate
-  tree identity and tag target before GitHub publication.
+- [x] Freeze the integrated candidate SHA on dev. Closed by the release.
+- [x] Record independent review, full checks, the local full-run receipt
+  and numerical results for RMediation, probmed and missingmed on that SHA. Closed by the release.
+- [x] After release approval, verify release PR and main CI, candidate
+  tree identity and tag target before GitHub publication. Closed by the release.
 
 ### Later work
 
