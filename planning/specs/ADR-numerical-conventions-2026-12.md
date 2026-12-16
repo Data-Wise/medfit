@@ -74,8 +74,10 @@ spec, implementation, review or CI); and the **scope**: *MediationVerse* (probme
   the feasible branch empty at `k` of about 200 or more, because `sum(log(lo))` cancels two logs of size `0.69 * k`.
   Exposure needs user bounds on both factors at extreme scale (about 1e60 or more apart) with a bound product within
   about 1e-14 (relative) of the ratio; what bounds real fits use was not checked. A fix is a maintainer decision (the
-  fixture contains the case and skips while the code is wrong). With the margin widened to include the individual logs,
-  the whole fixture passes, including that case.
+  fixture asserts the working scales unconditionally and skips only the four failing ones while the code is wrong). One
+  candidate fix, margin `16 * eps * max(1, |log_ratio|, |log(lo)|, |log(hi)|)` taken over the finite logs only, passes the
+  whole fixture; the same formula without the finite filter is infinite whenever a bound is 0 or `Inf` and fails 7
+  expectations. Checked against the fixture only, not against real fits.
 
 **N-2. Variance and boundary floors.** Scope: the principle is MediationVerse; the numbers are medfit only. Owner: method,
 then spec.
