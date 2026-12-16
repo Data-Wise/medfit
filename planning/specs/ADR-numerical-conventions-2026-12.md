@@ -58,11 +58,24 @@ spec, implementation, review or CI); and the **scope**: *MediationVerse* (probme
   motivated it, so the rule rests on the standard numerics literature (for example the `log1mexp` note in Rmpfr and
   SciPy's `logsumexp`), not on a medfit finding.
 - Detection: review checklist line: in a diff that touches `R/`, grep for `det(` and for `prod(`, and read every hit over
-  probabilities, counts or likelihood terms. Exists: the extreme-scale fixture `tests/testthat/test-sem-ml-log-scale.R`.
+  probabilities, counts or likelihood terms. Exists: the extreme-scale fixture `tests/testthat/test-sem-ml-log-scale.R`
+  (a regression guard, not a fix: no medfit incident motivated N-1).
 - Planted defect: replace the log-sum in the branch feasibility test with the raw product, or `.sem_logdet()` with
-  `log(det(m))`; the extreme-scale fixture must fail. For the two-factor feasibility test, a product that underflows to 0 or
-  overflows to `Inf` does not by itself change the decision: the discriminating inputs are a product that rounds onto a
-  subnormal ratio and one that rounds up to `Inf` within the margin of `.Machine$double.xmax`.
+  `log(det(m))`; the extreme-scale fixture must fail (verified 2026-12-15 on three variants, see the PR). A two-factor
+  product that underflows to 0 or overflows to `Inf` does not by itself change a decision, because rounding to nearest is
+  monotone, so "factors near 1e-200" alone cannot fail a raw product. The cases found so far that do: a product that
+  rounds onto the subnormal ratio `2^-1074`, a product that rounds up to `Inf` within roundoff of `.Machine$double.xmax`,
+  and boxes within a few `eps` of the ratio (the margin tests). This is a list of cases found, not a complete one.
+- Verified 2026-12-15: the fixture also fails under eight changes to the margin in `.sem_sign_bounds()` (0, x100, x0.01,
+  x0.5, x2, a fixed 1e-3, no `|log_ratio|` scaling, no `max(1, .)`); the first version of the fixture passed under all of
+  them. The margin is pinned to within a factor of about 1.5 to 2 on each side, not exactly.
+- Known issue (Data-Wise/medfit#667, not fixed here): the margin `16 * eps * max(1, |log_ratio|)` does not scale with the
+  size of the individual logs. For bounds `c(2^k, 7 * 2^-k)` and ratio 7 (product exactly 7) `.sem_sign_bounds()` proves
+  the feasible branch empty at `k` of about 200 or more, because `sum(log(lo))` cancels two logs of size `0.69 * k`.
+  Exposure needs user bounds on both factors at extreme scale (about 1e60 or more apart) with a bound product within
+  about 1e-14 (relative) of the ratio; what bounds real fits use was not checked. A fix is a maintainer decision (the
+  fixture contains the case and skips while the code is wrong). With the margin widened to include the individual logs,
+  the whole fixture passes, including that case.
 
 **N-2. Variance and boundary floors.** Scope: the principle is MediationVerse; the numbers are medfit only. Owner: method,
 then spec.
