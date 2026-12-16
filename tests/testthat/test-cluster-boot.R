@@ -246,3 +246,23 @@ test_that("bootstrapping through fit_mediation() with 20 clusters works", {
   expect_identical(sum(grepl("fewer than 25", warned)), 1L)
   expect_true(is.finite(res@ci_lower) && is.finite(res@ci_upper))
 })
+
+test_that("a cluster whose id is the empty string keeps its rows (#680)", {
+  d <- boot_data(J = 6, size = 4)
+  d$cluster <- letters[as.integer(as.character(d$cluster))]
+  de <- d
+  de$cluster[de$cluster == "c"] <- ""
+  out <- medfit:::.relabel_clusters(de, "cluster", c("", "a", ""))
+  expect_identical(out$cluster, rep(c("1", "2", "3"), each = 4))
+  expect_equal(out$Y, de$Y[c(which(de$cluster == ""), which(de$cluster == "a"), which(de$cluster == ""))])
+  # Renaming one cluster to "" must not change the bootstrap, character or factor.
+  stat <- function(x) mean(x$Y)
+  run <- function(data) {
+    bootstrap_mediation(stat, method = "nonparametric", data = data, n_boot = 60L,
+                        seed = 3, cluster = "cluster")@boot_estimates
+  }
+  expect_identical(run(de), run(d))
+  df <- de
+  df$cluster <- factor(df$cluster)
+  expect_identical(run(df), run(d))
+})
