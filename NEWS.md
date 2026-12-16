@@ -2,6 +2,13 @@
 
 Development version after 0.23.1.
 
+## Bug fixes
+
+* Native two-level fits with a nonlinear equality constraint (for example
+  `a_w * b_w == a_b * b_b`) now count that constraint in the model degrees of
+  freedom, `npar`, `AIC` and `BIC`. The constraint was omitted before, so these
+  numbers matched the unconstrained fit (#671).
+
 # medfit 0.23.1
 
 ## Website and documentation
