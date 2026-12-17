@@ -277,3 +277,29 @@ test_that("the user-bound messages are grammatical for one name and for several"
   expect_length(grep("^variances Vm, Vy are at the user's upper bound;", two$warnings), 1L)
   expect_false(any(grepl("variance Vm, Vy is", two$warnings, fixed = TRUE)))
 })
+
+# Re-QA additions (#685): a variance squeezed between two user bounds is reported once; the upper window has an edge.
+
+test_that("a variance pinned by lb == ub is reported once, as the upper bound", {
+  fx <- .fw_ordinary()
+  pin <- format(fx$vm * 1.5, digits = 17)
+  r <- .fw_capture(fx, sprintf("Vm > %s\nVm < %s\n", pin, pin))
+  expect_identical(r$active, "Vm")
+  expect_equal(unname(r$coef["Vm"]), fx$vm * 1.5, tolerance = 1e-8)
+  expect_length(grep("user's", r$warnings, fixed = TRUE), 1L)
+  expect_length(grep("variance Vm is at the user's upper bound", r$warnings, fixed = TRUE), 1L)
+  expect_false(any(grepl("solver floor|lower bound", r$warnings)))
+  expect_identical(r$floor_active, character())
+})
+
+test_that("the upper window is 1e-6 natural units: 0.8e-6 above the floor ties, 2e-6 above does not", {
+  fx <- .fw_extreme()
+  fl <- .sem_var_floor * .fw_unit(fx, "Y")
+  inside <- .fw_fit(fx, sprintf("Vy < %s\n", format(fl * 1.008, digits = 17)))
+  expect_length(grep("solver floor", inside$warnings, fixed = TRUE), 1L)
+  expect_length(grep("variance Vy is at the user's upper bound", inside$warnings, fixed = TRUE), 1L)
+  outside <- .fw_fit(fx, sprintf("Vy < %s\n", format(fl * 1.02, digits = 17)))
+  expect_identical(outside$active, "Vy")
+  expect_identical(grep("solver floor", outside$warnings, value = TRUE), sprintf(.fw_floor_msg, "Vy"))
+  expect_false(any(grepl("user's", outside$warnings, fixed = TRUE)))
+})
