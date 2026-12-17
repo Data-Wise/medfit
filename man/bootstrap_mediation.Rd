@@ -95,9 +95,10 @@ plugin methods.
 \details{
 \strong{Replicate diagnostics.} A warning of class \code{medfit_warning_bootstrap_failed} reports the replicates that failed
 and their share of \code{n_boot}. A warning of class \code{medfit_warning_bootstrap_extreme_endpoints} means the valid
-replicates are too few for \code{ci_level}: with \code{R} finite replicates an interval probability \code{alpha} needs
+replicates are too few for \code{ci_level}: with \code{R} non-missing replicates an interval probability \code{alpha} needs
 \verb{1 < (R + 1) * alpha < R} (the rule of \code{boot::norm.inter()}), so a 95\% interval needs 40 valid replicates and a 99\%
-interval 200. The interval is computed either way; the warning says its endpoints are the sample extremes.
+interval 200. The interval is computed either way; the warning says its endpoints rest on the most extreme
+replicates.
 \subsection{Bounded FIML source intervals (unavailable pending admission)}{
 
 \strong{Unavailable.} While statistical admission is undecided, every non-\code{NULL}

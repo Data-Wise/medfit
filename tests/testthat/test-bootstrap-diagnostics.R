@@ -36,21 +36,21 @@ test_that("the extreme-endpoint rule agrees with boot::norm.inter on a grid", {
   }
 })
 
-test_that("the grid test catches an off-by-one rule (planted defect)", {
-  skip_if_not_installed("boot")
-  planted <- function(R, level) {
-    rk <- (R + 1) * c((1 - level) / 2, (1 + level) / 2)
-    !all(rk >= 1 & rk <= R)
-  }
-  # R = 39 at 95%: (R + 1) * 0.025 is exactly 1, which boot treats as extreme
-  expect_true(bd_boot_warns(39L, 0.95))
-  expect_false(planted(39L, 0.95))
+test_that("the threshold is exact at 95%: 39 replicates warn and 40 do not", {
+  # an off-by-one in the rule fails one of these two
+  expect_warning(medfit:::.bootstrap_warn_extreme(seq_len(39), 0.95),
+                 class = "medfit_warning_bootstrap_extreme_endpoints")
+  expect_no_warning(medfit:::.bootstrap_warn_extreme(seq_len(40), 0.95))
 })
 
-test_that("non-finite replicates do not count toward the valid replicates", {
-  t <- c(seq_len(60) / 60, NA, Inf, NaN)
-  expect_no_warning(medfit:::.bootstrap_warn_extreme(t, 0.95))
-  expect_warning(medfit:::.bootstrap_warn_extreme(t[1:39], 0.95), class = "medfit_warning_bootstrap_extreme_endpoints")
+test_that("the count is the replicates quantile() uses: NA and NaN do not count, Inf does", {
+  cls <- "medfit_warning_bootstrap_extreme_endpoints"
+  expect_warning(medfit:::.bootstrap_warn_extreme(c(seq_len(39), NA, NaN), 0.95), class = cls)
+  expect_no_warning(medfit:::.bootstrap_warn_extreme(c(seq_len(39), Inf), 0.95))
+})
+
+test_that("a failed share below one percent is not printed as zero", {
+  expect_warning(medfit:::.bootstrap_warn_failed(1L, 2000L), "(1 of 2000 replicates, <1%)", fixed = TRUE)
 })
 
 test_that("bootstrap_mediation() warns when the replicates cannot support the interval", {

@@ -61,9 +61,10 @@
 #' @details
 #' **Replicate diagnostics.** A warning of class `medfit_warning_bootstrap_failed` reports the replicates that failed
 #' and their share of `n_boot`. A warning of class `medfit_warning_bootstrap_extreme_endpoints` means the valid
-#' replicates are too few for `ci_level`: with `R` finite replicates an interval probability `alpha` needs
+#' replicates are too few for `ci_level`: with `R` non-missing replicates an interval probability `alpha` needs
 #' `1 < (R + 1) * alpha < R` (the rule of `boot::norm.inter()`), so a 95% interval needs 40 valid replicates and a 99%
-#' interval 200. The interval is computed either way; the warning says its endpoints are the sample extremes.
+#' interval 200. The interval is computed either way; the warning says its endpoints rest on the most extreme
+#' replicates.
 #'
 #' ## Bounded FIML source intervals (unavailable pending admission)
 #'
@@ -528,10 +529,10 @@ bootstrap_mediation <- function(statistic_fn,
 #' Warn When the Replicates Cannot Support the Interval
 #'
 #' @description
-#' The `boot` package's rule (`boot:::norm.inter()`): with `R` finite replicates, the interval probabilities
-#' `alpha` need `1 < (R + 1) * alpha < R`; otherwise an endpoint is the smallest or largest replicate. medfit's
-#' type-7 quantile interpolates there, so the rule is stricter than the interval itself, as `boot`'s is. The
-#' count is the finite replicates, the ones the quantile uses.
+#' The `boot` package's rule (`boot:::norm.inter()`): with `R` replicates, the interval probabilities `alpha` need
+#' `1 < (R + 1) * alpha < R`. Below that an endpoint rests on the one or two most extreme replicates (medfit's type-7
+#' quantile interpolates between them). `R` counts the non-missing replicates, the ones `quantile()` uses, so `Inf`
+#' counts (unlike in `boot`, which drops it).
 #'
 #' @param boot_estimates Numeric vector of replicates.
 #' @param ci_level Confidence level in (0, 1).
@@ -539,14 +540,14 @@ bootstrap_mediation <- function(statistic_fn,
 #' @keywords internal
 #' @noRd
 .bootstrap_warn_extreme <- function(boot_estimates, ci_level) {
-  R <- sum(is.finite(boot_estimates))
+  R <- sum(!is.na(boot_estimates))
   rk <- (R + 1) * c((1 - ci_level) / 2, (1 + ci_level) / 2)
   if (all(rk > 1 & rk < R)) {
     return(invisible(FALSE))
   }
   rlang::warn(
-    sprintf(paste0("A %s%% interval from %d valid bootstrap replicates uses extreme order statistics as its ",
-                   "endpoints; use a larger n_boot or a lower ci_level"),
+    sprintf(paste0("A %s%% interval from %d valid bootstrap replicates has endpoints that rest on the most extreme ",
+                   "replicates; use a larger n_boot or a lower ci_level"),
             format(100 * ci_level, digits = 3), R),
     class = "medfit_warning_bootstrap_extreme_endpoints"
   )
@@ -563,7 +564,8 @@ bootstrap_mediation <- function(statistic_fn,
 #' @keywords internal
 #' @noRd
 .bootstrap_warn_failed <- function(n_failed, n_boot, n_flagged = NULL) {
-  share <- sprintf("%d of %d replicates, %s%%", n_failed, n_boot, format(round(100 * n_failed / n_boot), nsmall = 0))
+  pct <- 100 * n_failed / n_boot
+  share <- sprintf("%d of %d replicates, %s%%", n_failed, n_boot, if (pct < 1) "<1" else format(round(pct)))
   detail <- if (is.null(n_flagged)) {
     sprintf("(%s)", share)
   } else {
