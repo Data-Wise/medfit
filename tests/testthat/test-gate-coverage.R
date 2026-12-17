@@ -153,6 +153,14 @@ test_that("planted defect: a tolerance source with no mutant, no baseline number
   expect_match(r1("baseline 1e-7; no defect named margin 10x"), "product-corr: R1", all = FALSE)
   expect_match(r1("baseline 1e-7; MUTANT=wrongvar exits 1; margin 10x"), "product-corr: R1", all = FALSE)
   expect_false(any(grepl("R1", r1("baseline 1e-7; MUTANT=nocorr exits 1"))))
+  # R1 reads only the row's own non-driver tokens, each as a whole word, and any one of them is enough
+  # (the arguments are not named `mutants` and `source`: transform() would read the row's columns instead)
+  r1_bad <- function(toks, src) any(startsWith(gc_check_tol(transform(row, mutants = toks, source = src)), "R1"))
+  tail_ok <- "exits 1; baseline max gap 5.2e-7; margin 10x"
+  expect_true(r1_bad("driver|nocorr", paste("driver", tail_ok))) # `driver` is not a model defect
+  expect_true(r1_bad("driver:scale_x|nocorr", paste("driver:scale_x", tail_ok))) # nor is a `driver:<kind>` defect
+  expect_true(r1_bad("nocorr|olsdrop", paste("MUTANT=nocorrx", tail_ok))) # a token inside a longer word is not named
+  expect_false(r1_bad("nocorr|olsdrop", paste("MUTANT=olsdrop", tail_ok))) # naming only the second token is enough
   # R2: `baseline` with no number, or with only a date
   expect_match(r1("MUTANT=nocorr exits 1; baseline run only"), "product-corr: R2", all = FALSE)
   expect_match(r1("MUTANT=nocorr exits 1; baseline run 2026-12-15 only"), "product-corr: R2", all = FALSE)
