@@ -303,3 +303,54 @@ test_that("the upper window is 1e-6 natural units: 0.8e-6 above the floor ties, 
   expect_identical(grep("solver floor", outside$warnings, value = TRUE), sprintf(.fw_floor_msg, "Vy"))
   expect_false(any(grepl("user's", outside$warnings, fixed = TRUE)))
 })
+
+# Review fixes v2 (#685): a near tie goes to the nearer user bound; the bound subject is built by one helper.
+
+test_that("a variance within both user-bound windows is reported at the nearer bound (lower)", {
+  fx <- .fw_ordinary()
+  pin <- fx$vm * 1.5
+  # the upper bound is 2e-7 natural units above the lower one: inside both windows, and the variance sits on the lower
+  r <- .fw_capture(fx, sprintf("Vm > %s\nVm < %s\n", format(pin, digits = 17),
+                               format(pin + 2e-7 * .fw_unit(fx, "M"), digits = 17)))
+  expect_identical(r$active, "Vm")
+  expect_equal(unname(r$coef["Vm"]), pin, tolerance = 1e-8)
+  expect_length(grep("user's", r$warnings, fixed = TRUE), 1L)
+  expect_length(grep("variance Vm is at the user's lower bound", r$warnings, fixed = TRUE), 1L)
+  expect_false(any(grepl("upper bound|solver floor", r$warnings)))
+  expect_identical(r$floor_active, character())
+})
+
+test_that("a variance within both user-bound windows is reported at the nearer bound (upper)", {
+  fx <- .fw_ordinary()
+  ub <- fx$vm / 2
+  r <- .fw_capture(fx, sprintf("Vm < %s\nVm > %s\n", format(ub, digits = 17),
+                               format(ub - 2e-7 * .fw_unit(fx, "M"), digits = 17)))
+  expect_identical(r$active, "Vm")
+  expect_equal(unname(r$coef["Vm"]), ub, tolerance = 1e-8)
+  expect_length(grep("user's", r$warnings, fixed = TRUE), 1L)
+  expect_length(grep("variance Vm is at the user's upper bound", r$warnings, fixed = TRUE), 1L)
+  expect_false(any(grepl("lower bound|solver floor", r$warnings)))
+})
+
+test_that(".sem_var_subject() agrees in number with one name and with several", {
+  expect_identical(.sem_var_subject("Vy"), "variance Vy is")
+  expect_identical(.sem_var_subject(c("Vm", "Vy")), "variances Vm, Vy are")
+})
+
+test_that("the solver-floor message is grammatical for several floored variances", {
+  fx <- .fw_extreme()
+  msgs <- character()
+  testthat::with_mocked_bindings(
+    {
+      msgs <- .fw_fit(fx, sprintf("Vm < %s\n", format(fx$vm / 2, digits = 17)))$warnings
+    },
+    .sem_floored_bound_kind = function(theta, lb, ub, lb_user, u, ids) {
+      list(floor = ids, lower = integer(), upper = integer())
+    },
+    .package = "medfit"
+  )
+  floor_msgs <- grep("solver floor", msgs, value = TRUE)
+  expect_length(floor_msgs, 1L)
+  expect_match(floor_msgs, "^variances Vm, Vy are at the solver floor \\(1e-04 x its natural unit\\); ")
+  expect_false(any(grepl("variance Vm, Vy is", msgs, fixed = TRUE)))
+})

@@ -358,13 +358,21 @@
 # floor exactly as it would with no bound. `upper`: within the window of the upper bound, always the user's (the floor
 # is applied only where it is below the upper bound); it is named in addition to the floor in that tie. `lower`: at the
 # user's own lower bound (at least as strict as the floor) and not within the window of the upper bound, so a variance
-# pinned between two user bounds (lb == ub) is reported once, as the upper one. `lb` is the effective lower bound (with
-# the floor), `lb_user` the one the caller passed.
+# within the window of both user bounds is reported once, at the nearer one (the upper one on a tie). `lb` is the
+# effective lower bound (with the floor), `lb_user` the one the caller passed.
 .sem_floored_bound_kind <- function(theta, lb, ub, lb_user, u, ids) {
   at_lb <- (theta[ids] - lb[ids]) / u[ids] <= .sem_bound_window
   at_ub <- (ub[ids] - theta[ids]) / u[ids] <= .sem_bound_window
   at_floor <- at_lb & lb[ids] > lb_user[ids]
-  list(floor = ids[at_floor], lower = ids[at_lb & !at_floor & !at_ub], upper = ids[at_ub])
+  near_ub <- ub[ids] - theta[ids] <= theta[ids] - lb[ids]
+  upper <- at_ub & (at_floor | !at_lb | near_ub)
+  list(floor = ids[at_floor], lower = ids[at_lb & !at_floor & !upper], upper = ids[upper])
+}
+
+# "variance Vm is" or "variances Vm, Vy are": the subject of the bound warnings.
+.sem_var_subject <- function(names) {
+  many <- length(names) > 1L
+  sprintf("variance%s %s %s", if (many) "s" else "", paste(names, collapse = ", "), if (many) "are" else "is")
 }
 
 # The fit without the nonlinear rows (linear rows and the user's bounds kept, no floor), or NULL when it fails. Its
@@ -604,19 +612,18 @@
   floor_active <- ram$par_names[kind$floor]
   if (length(floor_active)) {
     warning(sprintf(
-      paste0("variance %s is at the solver floor (%s x its natural unit); the constrained optimum may be improper ",
+      paste0("%s at the solver floor (%s x its natural unit); the constrained optimum may be improper ",
              "or on the boundary, so the likelihood-ratio statistic and the standard errors treat it as a bound"),
-      paste(floor_active, collapse = ", "), format(.sem_var_floor)
+      .sem_var_subject(floor_active), format(.sem_var_floor)
     ), call. = FALSE)
   }
   for (side in c("lower", "upper")) {
     user_active <- ram$par_names[kind[[side]]]
     if (length(user_active)) {
-      many <- length(user_active) > 1L
       warning(sprintf(
-        paste0("variance%s %s %s at the user's %s bound; the constrained optimum is on the boundary, so the ",
+        paste0("%s at the user's %s bound; the constrained optimum is on the boundary, so the ",
                "likelihood-ratio statistic and the standard errors treat it as a bound"),
-        if (many) "s" else "", paste(user_active, collapse = ", "), if (many) "are" else "is", side
+        .sem_var_subject(user_active), side
       ), call. = FALSE)
     }
   }
