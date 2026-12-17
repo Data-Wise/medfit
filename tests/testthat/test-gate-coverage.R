@@ -24,8 +24,13 @@ gc_script_text <- function(prefix) {
   paste(c(txt, vapply(named, function(f) paste(readLines(file.path(sim, f), warn = FALSE), collapse = "\n"), "")),
         collapse = "\n")
 }
-# a mutant token the text must contain as a whole word
-gc_has_word <- function(txt, tok) grepl(paste0("(^|[^A-Za-z0-9_])", tok, "([^A-Za-z0-9_]|$)"), txt)
+# a mutant token the text must contain as a whole word: the token is literal text (regex metacharacters are escaped),
+# and an empty token is in no text (an empty pattern matches everywhere, so `driver||` or `|driver` passed vacuously)
+gc_has_word <- function(txt, tok) {
+  if (is.na(tok) || !nzchar(trimws(tok))) return(FALSE)
+  esc <- gsub("([][{}()+*^$|\\\\?.])", "\\\\\\1", tok)
+  grepl(paste0("(^|[^A-Za-z0-9_])", esc, "([^A-Za-z0-9_]|$)"), txt)
+}
 gc_check_row <- function(row, driver_text = gc_driver) {
   bad <- character()
   if (is.na(row$oracle) || !nzchar(trimws(row$oracle))) bad <- c(bad, "oracle is empty")
@@ -67,14 +72,20 @@ test_that("planted defect: an empty oracle, an empty mutants list and a stale mu
 #   R1  `source` names at least one real (non-driver) token of the row's own `mutants`, as a whole word: the planted
 #       defect that brackets the tolerance. `driver` and `driver:<kind>` plant fixed values in the results, so they
 #       prove the comparator rejects, not that a model defect lands above the tolerance.
-#   R2  `source` states the clean-side measurement: `baseline` or `measured` followed, within 150 characters, by a
-#       decimal or e-notation number (0.8, 5.2e-7). A date, an issue reference (`#213`) and a bare integer such as a
-#       row count are not measurements.
-#   R3  `source` states the margin as a literal `margin <number>` token (for example `margin 10x`).
+#   R2  `source` states the clean-side measurement: the whole word `baseline` or `measured` followed, within 150
+#       characters, by a decimal or e-notation number (0.8, 5.2e-7). A date, an issue reference (`#213`), a version
+#       number (`0.7.3`), a git SHA (`3e068d9b`) and a bare integer such as a row count are not measurements.
+#       R2 stays deliberately loose: it checks that the text is measurement-shaped, not that the number is the clean
+#       side's (a defect effect after a `;` still counts, because the real semopy row states its clean-side numbers
+#       after a `;`), so review still reads the source.
+#   R3  `source` states the margin as a literal `margin <number>` token (for example `margin 10x`): `margin` is not
+#       the tail of an identifier (`sub_margin`), and the number is plain, optionally `x`, `-fold` or `%`, not a date
+#       (`margin 2026-12-15`), an ordinal (`margin 1st`) or the start of a longer word.
 # The allowlists below are the known gaps (ADR checks plan C4). A core entry names the one rule it excuses (R1 or R2),
 # so a row that also fails the other rule is still reported. A row on a list that now passes that rule, or that no
 # longer exists, fails the test, so an entry is removed as soon as its row is fixed; a new tolerance row has no entry
-# and must pass.
+# and must pass. An entry with a rule other than R1 or R2 (R3 has its own list), and a duplicate (gate, rule) or gate
+# entry, is itself a reported problem.
 gc_gap <- function(gate, rule, reason) data.frame(gate = gate, rule = rule, reason = reason)
 gc_tol_gap_core <- rbind(
   gc_gap("parity", "R1", "only the driver defects; the driver plants fixed values, no model defect brackets 1e-6"),
@@ -112,18 +123,24 @@ gc_check_tol <- function(row) {
   src <- if (is.na(row$source)) "" else row$source
   bad <- character()
   toks <- if (is.na(row$mutants)) character() else gc_tokens(row$mutants)
-  toks <- toks[toks != "driver" & !startsWith(toks, "driver:")]
+  toks <- toks[toks != "driver" & !startsWith(toks, "driver:")] # an empty token stays and is named by no source
   if (!any(vapply(toks, function(t) gc_has_word(src, t), TRUE))) {
     bad <- c(bad, "R1: source names no non-driver mutant of this row")
   }
-  # a date such as 2026-12-15 and an issue reference such as #213 are not measurements, and neither is an integer
-  # count such as `240 rows`: the number must be a decimal or in e-notation
-  stripped <- gsub("#[0-9]+", "", gsub("[0-9]{4}-[0-9]{2}-[0-9]{2}", "", src))
+  # a date such as 2026-12-15, an issue reference such as #213, a version number such as 0.7.3 and a git SHA such as
+  # 3e068d9b are not measurements, and neither is an integer count such as `240 rows`: the number must be a decimal or
+  # in e-notation
+  stripped <- gsub("[0-9]{4}-[0-9]{2}-[0-9]{2}", "", src)
+  stripped <- gsub("#[0-9]+", "", stripped)
+  stripped <- gsub("[0-9]+(\\.[0-9]+){2,}", "", stripped)
+  stripped <- gsub("(?i)\\b(?=[0-9a-f]*[0-9])(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\\b", "", stripped, perl = TRUE)
   measure <- "[0-9]+\\.[0-9]+|[0-9]+(\\.[0-9]+)?e[-+]?[0-9]+"
-  if (!grepl(paste0("(baseline|measured).{0,150}(", measure, ")"), stripped, ignore.case = TRUE)) {
+  r2 <- paste0("\\b(baseline|measured)\\b.{0,150}(", measure, ")")
+  if (!grepl(r2, stripped, ignore.case = TRUE, perl = TRUE)) {
     bad <- c(bad, "R2: source states no baseline or measured number")
   }
-  if (!grepl("(^|[^A-Za-z])margin [0-9]", src)) bad <- c(bad, "R3: source has no `margin <number>` token")
+  margin <- "(^|[^A-Za-z0-9_])margin [0-9]+(\\.[0-9]+)?(x|-fold|%)?([^A-Za-z0-9_-]|$)"
+  if (!grepl(margin, src, perl = TRUE)) bad <- c(bad, "R3: source has no `margin <number>` token")
   bad
 }
 # every unexcused failure and every stale allowlist entry, as "gate: reason"
@@ -131,11 +148,21 @@ gc_tol_problems <- function(gates, core = gc_tol_gap_core, margin = gc_tol_gap_m
   rows <- gates[gc_is_tol_row(gates), , drop = FALSE]
   say <- function(id, what) if (length(what)) paste0(id, ": ", what) else character()
   out <- character()
+  # the lists are checked before they are used: a core entry excuses R1 or R2 only, and nothing is listed twice
+  for (i in which(!core$rule %in% c("R1", "R2"))) {
+    out <- c(out, say(core$gate[i], paste0("invalid core allowlist rule `", core$rule[i], "`, must be R1 or R2")))
+  }
+  for (i in which(duplicated(core[c("gate", "rule")]))) {
+    out <- c(out, say(core$gate[i], paste0("duplicate core allowlist entry for ", core$rule[i])))
+  }
+  for (id in unique(names(margin)[duplicated(names(margin))])) {
+    out <- c(out, say(id, "duplicate margin allowlist entry"))
+  }
   for (i in seq_len(nrow(rows))) {
     id <- rows$gate[i]
     bad <- gc_check_tol(rows[i, ])
     failed <- substr(bad, 1L, 2L)
-    excused <- core$rule[core$gate == id]
+    excused <- intersect(core$rule[core$gate == id], c("R1", "R2"))
     out <- c(out, say(id, bad[failed != "R3" & !failed %in% excused]))
     if (!id %in% names(margin)) out <- c(out, say(id, bad[failed == "R3"]))
     for (r in setdiff(excused, failed)) {
@@ -215,9 +242,74 @@ test_that("planted defect: a tolerance source with no mutant, no baseline number
   swapped_problems <- gc_tol_problems(gc_gates, core = swapped)
   expect_match(swapped_problems, "constrained: R1", all = FALSE)
   expect_match(swapped_problems, "constrained: stale core allowlist entry for R2", all = FALSE)
-  # a row that fails two rules needs an entry for each
-  expect_match(gc_tol_problems(both, core = gc_tol_gap_core[gc_tol_gap_core$gate != "nonlinear-parity", ]),
-               "nonlinear-parity: R1", all = FALSE)
+  # a row that fails two rules needs an entry for each: with no entry both rules are reported
+  unlisted <- gc_tol_problems(both, core = gc_tol_gap_core[gc_tol_gap_core$gate != "nonlinear-parity", ])
+  expect_match(unlisted, "nonlinear-parity: R1", all = FALSE)
+  expect_match(unlisted, "nonlinear-parity: R2", all = FALSE)
+})
+
+# hardening after the independent review of the merged checker (c4b): each case below passed the first checker
+test_that("planted defect: the N-7 checker rejects empty tokens, regex tokens, non-measurements and bad margins", {
+  row <- gc_gates[gc_gates$gate == "product-corr", ]
+  # the arguments are not named `mutants` and `source`: transform() would read the row's columns instead
+  bad_rule <- function(rule, toks = row$mutants, src) {
+    any(startsWith(gc_check_tol(transform(row, mutants = toks, source = src)), rule))
+  }
+  clean <- "MUTANT=nocorr exits 1; baseline max gap 5.2e-7; margin 10x"
+  expect_false(any(bad_rule("R", src = clean))) # the base source passes all three rules
+  with_r2 <- function(tail) paste("MUTANT=nocorr exits 1;", tail, "margin 10x")
+  with_r3 <- function(tail) paste("MUTANT=nocorr exits 1; baseline max gap 5.2e-7;", tail)
+
+  # R1 and the row check: an empty mutant token (`driver||`, `|driver`) names no defect and is not a MUTANT
+  expect_false(gc_has_word("", ""))
+  expect_false(gc_has_word("MUTANT=nocorr", ""))
+  expect_false(gc_has_word("MUTANT=nocorr", "  "))
+  expect_true(bad_rule("R1", "driver||", "driver baseline 5.2e-7 margin 10x"))
+  expect_true(bad_rule("R1", "|driver", "driver baseline 5.2e-7 margin 10x"))
+  expect_true(bad_rule("R1", "nocorr||olsdrop", "no defect here baseline 5.2e-7 margin 10x"))
+  expect_false(bad_rule("R1", "nocorr||olsdrop", clean)) # a real token still counts beside an empty one
+  restoration <- gc_gates[gc_gates$gate == "restoration", ]
+  expect_match(gc_check_row(transform(restoration, mutants = "nocurv||nopinv"))[1L], "is not a MUTANT", fixed = TRUE)
+
+  # a mutant token is literal text: `.` is not a wildcard, `(` and `[` neither match other text nor error
+  expect_false(gc_has_word("axb", "a.b"))
+  expect_true(gc_has_word("MUTANT=a.b exits 1", "a.b"))
+  expect_false(gc_has_word("foo1", "foo(1)"))
+  expect_true(gc_has_word("MUTANT=foo(1) exits 1", "foo(1)"))
+  expect_false(gc_has_word("abc", "["))
+  expect_true(gc_has_word("a [ b", "["))
+  expect_true(bad_rule("R1", "a.b", "MUTANT=axb baseline 5.2e-7 margin 10x"))
+
+  # R2: a whole word `baseline` or `measured`, and a number that is a measurement
+  expect_true(bad_rule("R2", src = with_r2("unmeasured gap 0.5")))
+  expect_true(bad_rule("R2", src = with_r2("rebaselined gap 0.5")))
+  expect_true(bad_rule("R2", src = with_r2("baseline run 2026-10-24: 557 rows, lavaan 0.7.3"))) # a version number
+  expect_true(bad_rule("R2", src = with_r2("baseline run on 3e068d9b (240 rows)"))) # a git SHA
+  expect_true(bad_rule("R2", src = with_r2("baseline run on 3E068D9B (240 rows)")))
+  expect_false(bad_rule("R2", src = with_r2("baseline run 2026-12-15 on 3e068d9b, lavaan 0.7.3: max gap 5.2e-7")))
+  expect_false(bad_rule("R2", src = with_r2("Baseline 0.8")))
+  expect_false(bad_rule("R2", src = with_r2("a measured 1e-6 gap")))
+  # R2 is deliberately loose (measurement-shaped, not correct): a defect effect after `;` is still accepted, as
+  # the real semopy row states its clean-side numbers after a `;`
+  expect_false(bad_rule("R2", src = with_r2("baseline run 2026-10-14; MUTANT=olsdrop (gap 0.044)")))
+
+  # R3: `margin` is its own word, and the number is plain
+  bad_margins <- c("sub_margin 5", "margin 2026-12-15", "margin 1st", "margin 10x2", "margin 10-20", "margin .5x")
+  good_margins <- c("margin 10x", "margin 4.2x, then", "(margin 3)", "tenfold: margin 10-fold", "margin 5%",
+                    "the margin 10")
+  for (m in bad_margins) expect_true(bad_rule("R3", src = with_r3(m)), info = m)
+  for (m in good_margins) expect_false(bad_rule("R3", src = with_r3(m)), info = m)
+
+  # the ratchet reports an invalid rule and a duplicate instead of ignoring them
+  invalid <- gc_tol_problems(gc_gates, core = rbind(gc_tol_gap_core, gc_gap("product-corr", "R3", "x")))
+  expect_match(invalid, "product-corr: invalid core allowlist rule `R3`", all = FALSE)
+  expect_match(gc_tol_problems(gc_gates, core = rbind(gc_tol_gap_core, gc_gap("parity", "R9", "x"))),
+               "parity: invalid core allowlist rule `R9`", all = FALSE)
+  expect_match(gc_tol_problems(gc_gates, core = rbind(gc_tol_gap_core, gc_tol_gap_core[1L, ])),
+               "parity: duplicate core allowlist entry for R1", all = FALSE)
+  expect_match(gc_tol_problems(gc_gates, margin = c(gc_tol_gap_margin, parity = "again")),
+               "parity: duplicate margin allowlist entry", all = FALSE)
+  expect_length(gc_tol_problems(gc_gates), 0L)
 })
 
 test_that("the registry names real gates and real model pages, and every gate is covered by a structure", {
