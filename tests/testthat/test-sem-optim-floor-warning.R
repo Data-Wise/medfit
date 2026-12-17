@@ -104,3 +104,85 @@ test_that("a floored variance and a user-bounded variance in one fit are reporte
                c(-78.527560390169313, 0.30000053753192157, 9.9997794118894708e-04, 1.0691268232164398e-04),
                tolerance = 1e-6)
 })
+
+# The cases below read the floor and the unit from the data, the solver's own rule (the floor is .sem_var_floor times
+# the natural unit of a variance, here the divisor-n variance of the variable). A user bound EXACTLY equal to the floor
+# is not tested: whether the two doubles agree to the last bit depends on how each side rounds.
+.fw_unit <- function(fx, var) mean((fx$data[[var]] - mean(fx$data[[var]]))^2)
+
+test_that("a user lower bound just below, or far below, the solver floor leaves the active bound the solver floor", {
+  fx <- .fw_extreme()
+  fl <- .sem_var_floor * .fw_unit(fx, "Y")
+  for (lb in c(fl * (1 - 1e-3), 0, -1)) {
+    r <- .fw_fit(fx, sprintf("Vy > %s\n", format(lb, digits = 17)))
+    expect_identical(r$active, "Vy")
+    expect_equal(unname(r$coef["Vy"]), fl, tolerance = 1e-6)
+    expect_identical(grep("solver floor", r$warnings, value = TRUE), sprintf(.fw_floor_msg, "Vy"))
+    expect_false(any(grepl("user's", r$warnings, fixed = TRUE)))
+  }
+})
+
+test_that("a user lower bound just above the solver floor is the user's bound", {
+  fx <- .fw_extreme()
+  fl <- .sem_var_floor * .fw_unit(fx, "Y")
+  r <- .fw_fit(fx, sprintf("Vy > %s\n", format(fl * (1 + 1e-3), digits = 17)))
+  expect_identical(r$active, "Vy")
+  expect_equal(unname(r$coef["Vy"]), fl * (1 + 1e-3), tolerance = 1e-6)
+  expect_false(any(grepl("solver floor", r$warnings, fixed = TRUE)))
+  expect_length(grep("variance Vy is at the user's lower bound", r$warnings, fixed = TRUE), 1L)
+})
+
+test_that("a user upper bound far above the floor does not hide a variance that sits on the solver floor", {
+  fx <- .fw_extreme()
+  fl <- .sem_var_floor * .fw_unit(fx, "Y")
+  r <- .fw_fit(fx, sprintf("Vy < %s\n", format(3 * fl, digits = 17)))
+  expect_identical(r$active, "Vy")
+  expect_equal(unname(r$coef["Vy"]), fl, tolerance = 1e-6)
+  expect_identical(grep("solver floor", r$warnings, value = TRUE), sprintf(.fw_floor_msg, "Vy"))
+  expect_false(any(grepl("user's", r$warnings, fixed = TRUE)))
+})
+
+test_that("a variance within the bound window of its user upper bound is the user's bound", {
+  fx <- .fw_ordinary()
+  free <- .fw_fit(fx)
+  expect_identical(free$active, character())
+  # the free optimum lies 5e-7 natural units below the bound: inside the solver's window, so the bound is active
+  ub <- unname(free$coef["Vm"]) + 5e-7 * .fw_unit(fx, "M")
+  r <- .fw_fit(fx, sprintf("Vm < %s\n", format(ub, digits = 17)))
+  expect_identical(r$active, "Vm")
+  expect_false(any(grepl("solver floor", r$warnings, fixed = TRUE)))
+  expect_length(grep("variance Vm is at the user's upper bound", r$warnings, fixed = TRUE), 1L)
+})
+
+test_that("a user bound on a variance that is not floored, or an unrelated active constraint, adds no floor wording", {
+  fx <- .fw_ordinary()
+  bound <- sprintf("Vm < %s\n", format(fx$vm / 2, digits = 17))
+  # no nonlinear row: nothing is floored, the bound is active and silent, as before
+  fit <- withCallingHandlers(
+    fit_sem(paste0("M ~ a*X\nY ~ cp*X + b*M\nM ~~ Vm*M\nY ~~ Vy*Y\n", bound), fx$data, fixed_x = FALSE,
+            meanstructure = NULL),
+    warning = function(w) fail(paste("unexpected warning:", conditionMessage(w)))
+  )
+  expect_identical(fit@diagnostics$active_bounds, "Vm")
+  # a nonlinear row that does not contain the variances: Vm is not floored, so a bound on it is silent
+  msgs <- character()
+  fit2 <- withCallingHandlers(
+    fit_sem(paste0("M ~ a*X\nY ~ cp*X + b*M\nM ~~ Vm*M\nY ~~ Vy*Y\n", bound, "a*b == 0.1\n"), fx$data,
+            fixed_x = FALSE, meanstructure = NULL),
+    warning = function(w) {
+      msgs <<- c(msgs, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_true("Vm" %in% fit2@diagnostics$active_bounds)
+  expect_false(any(grepl("solver floor|user's", msgs)))
+  # an unrelated active linear row beside the user's upper bound: still the user's bound, and the estimates are those
+  # of origin/dev dcce5abb
+  r <- .fw_fit(fx, paste0(bound, "cp > 0.3\n"))
+  expect_setequal(r$active, c("cp", "Vm"))
+  expect_false(any(grepl("solver floor", r$warnings, fixed = TRUE)))
+  expect_length(grep("variance Vm is at the user's upper bound", r$warnings, fixed = TRUE), 1L)
+  expect_equal(unname(r$coef[c("a", "cp", "b", "Vm", "Vy")]),
+               c(0.48066437212399676, 0.29999999999999999, 0.2532682497823675, 0.53710934974860114,
+                 0.97358979949785662), tolerance = 1e-6)
+})
