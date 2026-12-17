@@ -14,7 +14,10 @@ as 1254ed48; full suite on the tested tree: PASS 30482, FAIL 0, SKIP 8; #686 clo
 removed). #695 (#685, a floored variance at a user bound is reported as the user's bound, not the solver floor, and
 several variances read "variances A, B are"; warning text only; squash-merged as 0f0dd67f; full suite on the tested
 tree: PASS 30588, FAIL 0, SKIP 8; its test file is local-only; #685 closed by hand, worktree and branch removed).
-Not started: ADR checks C2, C4, C5. Open: #670, #667, #622. CRAN and
+#697 (ADR check C4: test-gate-coverage.R now requires each tolerance gate's `source` to name a real planted defect,
+state a clean-side measurement and, for new rows, a margin; 7 known core gaps and the margin token for all 16 existing
+rows are allowlisted with a ratchet; gates.csv unchanged; squash-merged as 57f65c19; tier 1 only: hosted suite
+PASS 14545, FAIL 0, no sims). Not started: ADR checks C2, C5. Open: #670, #667, #622. CRAN and
 #635 remain on hold.
 
 # 2026-12-16 MST · development version
