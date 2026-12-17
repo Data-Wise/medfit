@@ -82,8 +82,10 @@ test_that("failed refits are counted in the warning and excluded (D14)", {
     mean(x$Y)
   }
   expect_warning(
-    res <- bootstrap_mediation(stat, method = "nonparametric", data = d,
-                               n_boot = 60L, seed = 2, cluster = "cluster"),
+    res <- muffle_extreme_endpoints(
+      bootstrap_mediation(stat, method = "nonparametric", data = d,
+                          n_boot = 60L, seed = 2, cluster = "cluster")
+    ),
     "bootstrap samples failed and were excluded \\([0-9]+ of them singular or non-convergent"
   )
   # 60 draws: 20 warn, 12 singular, 4 overlap -> 28 flagged, 32 kept.
@@ -105,6 +107,7 @@ test_that("a forced singular mixed-model fit is counted in the warning", {
   res <- withCallingHandlers(
     bootstrap_mediation(stat, method = "nonparametric", data = d, n_boot = 60L,
                         seed = 4, cluster = "cluster"),
+    medfit_warning_bootstrap_extreme_endpoints = function(cond) invokeRestart("muffleWarning"),
     warning = function(cond) {
       w <<- conditionMessage(cond)
       invokeRestart("muffleWarning")
@@ -182,6 +185,7 @@ test_that("a statistic that raises only the advisory keeps every replicate", {
   warned <- character()
   res <- withCallingHandlers(
     bootstrap_mediation(stat, method = "nonparametric", data = d, n_boot = 30L, seed = 1, cluster = "cluster"),
+    medfit_warning_bootstrap_extreme_endpoints = function(w) invokeRestart("muffleWarning"),
     warning = function(w) {
       warned <<- c(warned, conditionMessage(w))
       invokeRestart("muffleWarning")
@@ -203,6 +207,7 @@ test_that("any other warning still marks the refit as failed", {
       bootstrap_mediation(stat, method = "nonparametric", data = d,
                           n_boot = 60L, seed = 2, cluster = "cluster"),
       medfit_few_clusters = function(w) invokeRestart("muffleWarning"),
+      medfit_warning_bootstrap_extreme_endpoints = function(w) invokeRestart("muffleWarning"),
       # the statistic also warns on the observed data, outside the per-sample refit that counts failures
       warning = function(w) if (identical(conditionMessage(w), "did not converge")) invokeRestart("muffleWarning")
     ),

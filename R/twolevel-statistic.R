@@ -97,7 +97,7 @@
 #'                       mediation_data = td, n_boot = 200, seed = 1)
 #'   bootstrap_mediation(
 #'     twolevel_statistic(fit, "nie_between", treatment = "X", mediator = "M", outcome = "Y"),
-#'     method = "nonparametric", data = d, cluster = "id", n_boot = 20, seed = 1
+#'     method = "nonparametric", data = d, cluster = "id", n_boot = 50, seed = 1
 #'   )
 #' }
 #' }

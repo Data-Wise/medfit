@@ -49,9 +49,9 @@ the number of replicates. See `R/bootstrap.R`.
 library(medfit)
 stat <- function(d) mean(d$mediator1)
 a <- bootstrap_mediation(stat, method = "nonparametric",
-                         data = mediation_demo, n_boot = 12, seed = 41)
+                         data = mediation_demo, n_boot = 50, seed = 41)
 b <- bootstrap_mediation(stat, method = "nonparametric",
-                         data = mediation_demo, n_boot = 12, seed = 41,
+                         data = mediation_demo, n_boot = 50, seed = 41,
                          parallel = TRUE, ncores = 2)
 identical(a@boot_estimates, b@boot_estimates)
 ```

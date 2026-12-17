@@ -197,7 +197,9 @@ test_that("the few-clusters warnings and the dropped-draws warning are real", {
     mean(dd$outcome)
   }
   expect_warning(
-    bootstrap_mediation(flaky, method = "nonparametric", data = mediation_demo, n_boot = 20, seed = 1),
+    muffle_extreme_endpoints(
+      bootstrap_mediation(flaky, method = "nonparametric", data = mediation_demo, n_boot = 20, seed = 1)
+    ),
     "bootstrap samples failed and were excluded",
     fixed = TRUE
   )
