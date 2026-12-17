@@ -186,3 +186,94 @@ test_that("a user bound on a variance that is not floored, or an unrelated activ
                c(0.48066437212399676, 0.29999999999999999, 0.2532682497823675, 0.53710934974860114,
                  0.97358979949785662), tolerance = 1e-6)
 })
+
+# Review follow-up (#685): the tie rule, the unit of the window, the `floor_active` field and the grammar.
+
+# `.fw_fit()` plus the `floor_active` field of `.sem_optimize()`'s internal return (the list `fit_sem()` does not keep).
+.fw_capture <- function(fx, bound = "") {
+  orig <- .sem_optimize
+  got <- NULL
+  r <- testthat::with_mocked_bindings(
+    .fw_fit(fx, bound),
+    .sem_optimize = function(...) {
+      out <- orig(...)
+      got <<- out
+      out
+    },
+    .package = "medfit"
+  )
+  c(r, list(floor_active = got$floor_active))
+}
+
+# The ordinary fixture with the mediator on a scale of `scale` (Vm's natural unit is then about scale^2 times larger).
+# The row is scale free, so the constrained optimum keeps its shape.
+.fw_ordinary_scaled <- function(scale) {
+  set.seed(11)
+  n <- 300
+  x <- stats::rnorm(n)
+  m0 <- 0.5 * x + stats::rnorm(n)
+  y <- 0.4 * m0 + 0.2 * x + stats::rnorm(n)
+  m <- scale * m0
+  ma <- stats::lm(m ~ x)
+  ya <- stats::lm(y ~ x + m)
+  a <- unname(stats::coef(ma)[2])
+  b <- unname(stats::coef(ya)[3])
+  vm <- mean(stats::residuals(ma)^2)
+  vy <- mean(stats::residuals(ya)^2)
+  list(data = data.frame(X = x, M = m, Y = y), vm = vm,
+       q = 0.8 * a * b / sqrt(2 * (b^2 * vm + vy)))
+}
+
+test_that("a user upper bound within the window above the solver floor does not hide the floor", {
+  fx <- .fw_extreme()
+  fl <- .sem_var_floor * .fw_unit(fx, "Y")
+  # the bound is 0.5% (5e-7 natural units) above the floor, inside the window: the variance sits on the floor, as with
+  # no bound, so the floor message must appear (the user's bound is named as well, it is also within the window)
+  r <- .fw_capture(fx, sprintf("Vy < %s\n", format(fl * 1.005, digits = 17)))
+  expect_identical(r$active, "Vy")
+  expect_equal(unname(r$coef["Vy"]), fl, tolerance = 1e-6)
+  expect_identical(grep("solver floor", r$warnings, value = TRUE), sprintf(.fw_floor_msg, "Vy"))
+  expect_length(grep("variance Vy is at the user's upper bound", r$warnings, fixed = TRUE), 1L)
+  expect_identical(r$floor_active, "Vy")
+})
+
+test_that("the window of the bound is in natural units, whatever the scale of the variable", {
+  fx <- .fw_ordinary_scaled(1e3)
+  unit <- .fw_unit(fx, "M")
+  expect_gt(unit, 1e5)
+  free <- .fw_fit(fx)
+  expect_identical(free$active, character())
+  # 5e-7 natural units is 0.65 in absolute terms here, far outside an absolute window of 1e-6
+  ub <- unname(free$coef["Vm"]) + 5e-7 * unit
+  r <- .fw_capture(fx, sprintf("Vm < %s\n", format(ub, digits = 17)))
+  expect_identical(r$active, "Vm")
+  expect_gt(ub - unname(r$coef["Vm"]), 1e-3)
+  expect_false(any(grepl("solver floor", r$warnings, fixed = TRUE)))
+  expect_length(grep("variance Vm is at the user's upper bound", r$warnings, fixed = TRUE), 1L)
+  expect_identical(r$floor_active, character())
+})
+
+test_that("floor_active lists only the variances at the solver floor, not those at a user bound", {
+  fx <- .fw_ordinary()
+  r <- .fw_capture(fx, sprintf("Vm < %s\n", format(fx$vm / 2, digits = 17)))
+  expect_identical(r$active, "Vm")
+  expect_identical(r$floor_active, character())
+  r2 <- .fw_capture(fx, sprintf("Vm > %s\n", format(fx$vm * 2, digits = 17)))
+  expect_identical(r2$active, "Vm")
+  expect_identical(r2$floor_active, character())
+  # the real floor and a user bound in one fit: only Vy is the floor
+  fe <- .fw_extreme()
+  r3 <- .fw_capture(fe, sprintf("Vm < %s\n", format(fe$vm / 2, digits = 17)))
+  expect_setequal(r3$active, c("Vm", "Vy"))
+  expect_identical(r3$floor_active, "Vy")
+})
+
+test_that("the user-bound messages are grammatical for one name and for several", {
+  fx <- .fw_ordinary()
+  one <- .fw_fit(fx, sprintf("Vm < %s\n", format(fx$vm / 2, digits = 17)))
+  expect_length(grep("^variance Vm is at the user's upper bound;", one$warnings), 1L)
+  two <- .fw_fit(fx, sprintf("Vm < %s\nVy < 0.5\n", format(fx$vm / 2, digits = 17)))
+  expect_setequal(two$active, c("Vm", "Vy"))
+  expect_length(grep("^variances Vm, Vy are at the user's upper bound;", two$warnings), 1L)
+  expect_false(any(grepl("variance Vm, Vy is", two$warnings, fixed = TRUE)))
+})
