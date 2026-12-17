@@ -37,7 +37,8 @@
 #'   twice is refit as two clusters, not one bigger one. Singular fits and
 #'   convergence warnings from a refit count as failures: they are excluded,
 #'   their messages are suppressed, and their number is added to the warning.
-#'   `NULL` (default) resamples rows as before.
+#'   A missing cluster id (`NA`, `NaN`, or an explicit `NA` factor level) is an error of class
+#'   `medfit_error_bootstrap_cluster`: drop those rows first. `NULL` (default) resamples rows as before.
 #' @param n_boot Integer: number of bootstrap samples (default: 1000)
 #' @param ci_level Numeric: confidence level between 0 and 1 (default: 0.95)
 #' @param parallel Logical: use parallel processing? (default: FALSE)
@@ -445,6 +446,14 @@ bootstrap_mediation <- function(statistic_fn,
   if (!is.null(cluster)) {
     checkmate::assert_choice(cluster, choices = names(data),
                              .var.name = "cluster (must be in data)")
+    # Missing ids: split() leaves them out, so a drawn `NA` cluster would contribute no rows (#687). The raw test
+    # also catches NaN; the string test catches a factor with an explicit NA level.
+    if (anyNA(data[[cluster]]) || anyNA(as.character(data[[cluster]]))) {
+      rlang::abort(
+        sprintf("the cluster variable '%s' has missing values; drop those rows first", cluster),
+        class = "medfit_error_bootstrap_cluster"
+      )
+    }
     return(.bootstrap_nonparametric_cluster(
       data, statistic_fn, n_boot, ci_level, parallel, ncores, cluster
     ))
