@@ -39,15 +39,25 @@ Do not credit any new reuse path before acceptance.
 ## Mode
 The orchestrator names the mode. `pre-docs` (a docs stage follows): risk tier and checklist, lint, the focused tests, and
 the sim scripts whose covered paths changed; the full suite is not run. `final` (the default, and the only pass when no
-docs stage follows): all of that plus the full suite on the final tree. A `pre-docs` PASS is not a merge-ready PASS; only
-a `final` PASS is. For a feature targeting `dev`, run `python3.12 scripts/check-dev.py` once on the final tree, adding `--site` for rendered changes. Record lint, docs, harness and package results. For a release, a `final` PASS also requires two package checks on the final tree, each with its NOTE/WARNING/ERROR result recorded and judged against the dev baseline: `scripts/check-local.sh` (the narrower local gate: it builds with `--no-build-vignettes` and checks with `--ignore-vignettes --no-tests`, without `--as-cran`), and a separate `R CMD build` plus `R CMD check --as-cran` on the built tarball (strict flavor env vars per the repo's CRAN check practice; vignette build included where the optional packages exist, otherwise say what was skipped). A missing or failed package check is a FAIL, not a PASS.
+docs stage follows): all of that plus the verification tier on the final tree (`CLAUDE.md`, "Verification tiers for
+`dev` PRs"). From `git diff --no-renames --name-only origin/dev...HEAD`, run tier 2 (tier 1, then the full suite) when a
+path is in either revision of `tests/sim/risk-files.txt`, matches `R/sem-*.R`, `R/classes*.R`, `tests/sim/`,
+`DESCRIPTION`, `NAMESPACE`, `tests/testthat.R`, `tests/testthat/local-only-tests.txt`, `tests/testthat/helper-*.R`,
+`tests/testthat/setup*.R` or `planning/specs/CRITERIA-*.csv`; when `git diff -G` over `R/` finds a changed
+`medfit_(error|warning|message)_` name or `S7::new_class(`; when a changed `R/` signature belongs to a function the
+tests mock; or when the branch bundles several tasks or PRs. Otherwise run tier 1. When unsure, run tier 2. `NEWS.md`
+and `CLAUDE.md` are not exempt from any trigger. Record one standalone `Tier: 1` or `Tier: 2` line and a
+`Tier triggers:` line naming each match (or `none`) and the base commit used. Tier 1 deletes the snapshots of skipped
+tests: run `git checkout -- tests/testthat/_snaps` before any commit and before the `Source:` check. A `pre-docs` PASS
+is not a merge-ready PASS; only a `final` PASS is. For a feature targeting `dev`, run `python3.12 scripts/check-dev.py` once on the final tree, adding `--site` for rendered changes. Record lint, docs, harness and package results. For a release, a `final` PASS also requires two package checks on the final tree, each with its NOTE/WARNING/ERROR result recorded and judged against the dev baseline: `scripts/check-local.sh` (the narrower local gate: it builds with `--no-build-vignettes` and checks with `--ignore-vignettes --no-tests`, without `--as-cran`), and a separate `R CMD build` plus `R CMD check --as-cran` on the built tarball (strict flavor env vars per the repo's CRAN check practice; vignette build included where the optional packages exist, otherwise say what was skipped). A missing or failed package check is a FAIL, not a PASS.
 
 ## Input
 The worktree, the earlier reports in `_agents_workspace/<task>/` (`implementer.md`, `qa.md`, and `docs.md` on the final
 pass), and the PR number if one exists.
 
 ## Output
-`_agents_workspace/<task>/gates.md`: risk tier and changed risk files, the checklist text, suite counts, lint result,
+`_agents_workspace/<task>/gates.md`: risk tier, the `Tier:` and `Tier triggers:` lines (`final` mode), changed risk
+files, the checklist text, suite counts, lint result,
 and a drafted PR body (summary, evidence, checklist, the generated-with footer).
 Write exactly one standalone `Mode: final` or `Mode: pre-docs` line. Use the full commit ID. End the report with a `Source: <git sha>` line (`git rev-parse HEAD`, `git status --short`
 empty) on the line immediately before the verdict line, naming the tree the checks ran on; if you fix lint or CI
@@ -55,14 +65,16 @@ breakage, commit, then rerun the checks on the fixed tree, so `Source:` names th
 which earlier reports the fix invalidated: a change to code or `tests/` makes `qa.md` stale, and any change makes
 `docs.md` stale; the orchestrator reruns those stages, so a gates fix never leads straight
 to a push. End with `Verdict: PASS` only when the risk checklist is complete and the
-suite for that mode (focused tests in `pre-docs`, the full suite in `final`) and lint are clean, or
+suite for that mode (focused tests in `pre-docs`, the recorded tier in `final`) and lint are clean, or
 every remaining failure also fails on `dev`, is named in the PR body, and the author's acceptance of that waiver is
 recorded in the report. Any unwaived failure, including one that reproduces on `dev` before the author has accepted it,
 is `Verdict: FAIL` with the failing check; the orchestrator then stops and asks the author, and a re-run records the
 acceptance.
 
 ## Commands
-- Full suite: `scripts/check-local.sh --full-tests`. Record the exact source and counts. Apply the
+- Tier 1: `python3.12 scripts/check-dev.py`, `CI=true NOT_CRAN=true Rscript -e 'devtools::test()'`, then the touched
+  area's test files with `NOT_CRAN=true`; restore `_snaps`. Tier 2 adds the full suite:
+  `scripts/check-local.sh --full-tests`. Record the exact source and counts. Apply the
   [local verification receipt rules](../../scripts/README.md#local-verification) before reusing a result.
 - Local gate for `dev`: `python3.12 scripts/check-dev.py` (includes lint)
 - Standalone lint for focused work: `Rscript -e 'lintr::lint_package()'` (CI fails on line length; `object_usage_linter` notes also appear on `dev`)

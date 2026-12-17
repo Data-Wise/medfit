@@ -735,6 +735,7 @@ with the same inputs and stage contract.
 | 2026-12-09 | Standing merge authorization: adversarial review, then squash-merge of the orchestrator's own PR to `dev` on green checks (both copies, same text) | `.claude/skills/medfit-orchestrator/`, `.agents/skills/medfit-orchestrator/`, `CLAUDE.md` | The maintainer authorized the orchestrator to open and merge its PRs; Phase 5 step 3 asked before every merge |
 | 2026-12-13 | Supersede shared merge permission | Both orchestrators and CLAUDE.md | Codex requires explicit approval per integration. Both guard the reviewed head. |
 | 2026-12-13 | H1 and task-scoped auto mode | Both orchestrators, scripts/integration_guard.py | User-selected auto removes only the eligible merge prompt. Manual stays explicit. |
+| 2026-12-17 | Gates `final` picks tier 1 or 2 from the diff | `.claude/agents/medfit-gates.md`, both orchestrators, both risk-tier skills, `scripts/README.md` | The `final` mode ran the full suite regardless of the 2026-12-16 tier table in `CLAUDE.md` |
 
 ---
 

@@ -67,6 +67,13 @@ A PR to `dev` has no hosted checks. Pick the tier by change shape (the rule and 
 | 2 | risk files, `R/sem-*.R`, conditions, gates, registries, shared files, batches | tier 1, then `scripts/check-local.sh --full-tests` | 25 to 33 min |
 | release | the release commit | `scripts/check-local-full.sh` and a green full-run receipt | unchanged |
 
+The `medfit-gates` role picks the tier in `final` mode from `git diff --no-renames --name-only origin/dev...HEAD` and
+records a `Tier:` line and a `Tier triggers:` line in `gates.md`. Tier 2 applies when the diff touches a path in either
+revision of `tests/sim/risk-files.txt`, `R/sem-*.R`, `R/classes*.R`, `tests/sim/`, `DESCRIPTION`, `NAMESPACE`,
+`tests/testthat.R`, `local-only-tests.txt`, a shared test helper or setup file or `planning/specs/CRITERIA-*.csv`;
+adds or changes a condition name or an `S7::new_class(` in `R/`; changes the signature of a function the tests mock;
+or bundles several PRs. Otherwise tier 1; when unsure, tier 2. `NEWS.md` and `CLAUDE.md` are not exempt.
+
 Before pushing a feature to `dev`, use Python 3.12 with R, lintr, the package
 dependencies and an Rforge checkout. Set `RFORGE_ROOT` if the checkout is
 outside `~/projects/dev-tools/rforge`. Use a clean candidate for final evidence.

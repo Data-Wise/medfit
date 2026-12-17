@@ -68,11 +68,12 @@ Spawn `medfit-gates` in `pre-docs` mode when a docs stage follows, else in `fina
 worktree and the reports. It follows `medfit-risk-tier`. `pre-docs`: risk tier and checklist, lint, the focused tests
 (test files the diff changes or that cover the changed `R/` files, plus `test-gate-coverage.R`, `test-adr-front-matter.R`
 and the docs-consistency tests), and the `tests/sim` scripts whose covered paths the diff changes; no full suite. `final`:
-everything in `pre-docs` plus the full suite, and the drafted PR body.
+everything in `pre-docs` plus the verification tier the gates role selects from the diff (tier 2, the full suite, where
+`CLAUDE.md` requires it), and the drafted PR body.
 
 ## Phase 4: docs, then final gates
 If the task changes user-visible behavior, messages or defaults, spawn `medfit-docs` with the gates report (docs-only
-tasks start here, with no earlier gates report). Then run `medfit-gates` in `final` mode on the final tree: the one full-suite run, plus lint and the
+tasks start here, with no earlier gates report). Then run `medfit-gates` in `final` mode on the final tree: the one tier run, plus lint and the
 docs-consistency tests over the docs edits; a docs-caused failure goes back to `medfit-docs`. A final-gates fix
 stales `docs.md` (see "Source revision"), so docs and final gates rerun in turn; after two such cycles stop and report
 to the user. Skip this phase only when no docs changed.
