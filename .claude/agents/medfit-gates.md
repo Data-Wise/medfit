@@ -1,6 +1,6 @@
 ---
 name: medfit-gates
-description: Runs medfit's release and CI hygiene for a task branch - the high-risk admission checklist, the tests/sim gates, lint, the full test suite, and CI failure triage. Use before opening a medfit PR, and when CI or the risk-tier/lint checks fail on a medfit PR.
+description: Runs medfit's release and CI hygiene for a task branch - the high-risk admission checklist, the tests/sim gates, lint, the verification tier (1 or 2) for the diff, and CI failure triage. Use before opening a medfit PR, and when CI or the risk-tier/lint checks fail on a medfit PR.
 model: sonnet
 effort: high
 ---
@@ -40,15 +40,33 @@ Do not credit any new reuse path before acceptance.
 The orchestrator names the mode. `pre-docs` (a docs stage follows): risk tier and checklist, lint, the focused tests, and
 the sim scripts whose covered paths changed; the full suite is not run. `final` (the default, and the only pass when no
 docs stage follows): all of that plus the verification tier on the final tree (`CLAUDE.md`, "Verification tiers for
-`dev` PRs"). From `git diff --no-renames --name-only origin/dev...HEAD`, run tier 2 (tier 1, then the full suite) when a
-path is in either revision of `tests/sim/risk-files.txt`, matches `R/sem-*.R`, `R/classes*.R`, `tests/sim/`,
-`DESCRIPTION`, `NAMESPACE`, `tests/testthat.R`, `tests/testthat/local-only-tests.txt`, `tests/testthat/helper-*.R`,
-`tests/testthat/setup*.R` or `planning/specs/CRITERIA-*.csv`; when `git diff -G` over `R/` finds a changed
-`medfit_(error|warning|message)_` name or `S7::new_class(`; when a changed `R/` signature belongs to a function the
-tests mock; or when the branch bundles several tasks or PRs. Otherwise run tier 1. When unsure, run tier 2. `NEWS.md`
-and `CLAUDE.md` are not exempt from any trigger. Record one standalone `Tier: 1` or `Tier: 2` line and a
-`Tier triggers:` line naming each match (or `none`) and the base commit used. Tier 1 deletes the snapshots of skipped
-tests: run `git checkout -- tests/testthat/_snaps` before any commit and before the `Source:` check. A `pre-docs` PASS
+`dev` PRs"). The tier rule is for a PR to `dev`. A release PR (`dev` to `main`) uses the release path below, unchanged:
+there `origin/dev...HEAD` is empty, and an empty diff must not be read as tier 1. Record `Tier: 2` for it, with
+`release PR` as the trigger.
+
+**Tier selection.** From `git diff --no-renames --name-only origin/dev...HEAD` (three dots; without the range it diffs
+the clean working tree), run tier 2 (tier 1, then the full suite) when any of these holds, otherwise tier 1. When
+unsure, run tier 2. `NEWS.md` and `CLAUDE.md` are not exempt from any trigger.
+- Path: a changed path is in either revision of `tests/sim/risk-files.txt`, or matches `R/sem-*.R`, `R/classes*.R`,
+  `tests/sim/`, `DESCRIPTION`, `NAMESPACE`, `tests/testthat.R`, `tests/testthat/local-only-tests.txt`,
+  `tests/testthat/helper*.R`, `tests/testthat/setup*.R` or `planning/specs/CRITERIA-*.csv`.
+- Content: this exact command prints a file name when a condition name or class definition changed:
+  `git diff --no-renames -G 'medfit_(error|warning|message)_|S7::new_class\(' --name-only origin/dev...HEAD -- R`.
+  Keep the `\(`: without it git exits 128 (invalid regex) with empty stdout, which reads as no hit. Do not pipe it, wrap
+  it in `$(...)` or redirect stderr. A non-zero exit of any kind (128 included) means tier 2.
+- Mock signature: for each function in the `R/` diff whose `function(` argument list changed
+  (`git diff --no-renames -U0 origin/dev...HEAD -- R`), grep `tests/testthat` for its name near `local_mocked_bindings`,
+  `with_mocked_bindings`, `mockery` or `assignInNamespace`. Any hit means tier 2. A hunk inside a multi-line argument
+  list may leave no changed `function(` line: when a changed hunk lies in an argument list, or you cannot tell, tier 2.
+- Bundle: the task block names more than one task or PR, or `git log origin/dev..HEAD` carries commits for more than
+  one. When it cannot tell, tier 2.
+
+Record one standalone `Tier: 1` or `Tier: 2` line and one `Tier triggers:` line naming each match (or `none`) and the
+base commit used; `scripts/check-agent-reports.R` rechecks the path and content triggers. Name the tier in the drafted
+PR body (as "Verification tier 1", not a standalone `Tier:` line). Tier 1 deletes the snapshots of skipped tests: run `git checkout -- tests/testthat/_snaps` immediately after the
+hosted-mode run, before the touched-area `NOT_CRAN=true` run (which would re-create a deleted snapshot and pass it
+uncompared), and again before any commit and the `Source:` check (`scripts/check-local.sh` marks a dirty start as
+ineligible evidence). A `pre-docs` PASS
 is not a merge-ready PASS; only a `final` PASS is. For a feature targeting `dev`, run `python3.12 scripts/check-dev.py` once on the final tree, adding `--site` for rendered changes. Record lint, docs, harness and package results. For a release, a `final` PASS also requires two package checks on the final tree, each with its NOTE/WARNING/ERROR result recorded and judged against the dev baseline: `scripts/check-local.sh` (the narrower local gate: it builds with `--no-build-vignettes` and checks with `--ignore-vignettes --no-tests`, without `--as-cran`), and a separate `R CMD build` plus `R CMD check --as-cran` on the built tarball (strict flavor env vars per the repo's CRAN check practice; vignette build included where the optional packages exist, otherwise say what was skipped). A missing or failed package check is a FAIL, not a PASS.
 
 ## Input
@@ -58,7 +76,8 @@ pass), and the PR number if one exists.
 ## Output
 `_agents_workspace/<task>/gates.md`: risk tier, the `Tier:` and `Tier triggers:` lines (`final` mode), changed risk
 files, the checklist text, suite counts, lint result,
-and a drafted PR body (summary, evidence, checklist, the generated-with footer).
+and a drafted PR body (summary, the verification tier that ran and its triggers, evidence, checklist, the
+generated-with footer).
 Write exactly one standalone `Mode: final` or `Mode: pre-docs` line. Use the full commit ID. End the report with a `Source: <git sha>` line (`git rev-parse HEAD`, `git status --short`
 empty) on the line immediately before the verdict line, naming the tree the checks ran on; if you fix lint or CI
 breakage, commit, then rerun the checks on the fixed tree, so `Source:` names the tree you judged. State in the report
@@ -73,7 +92,8 @@ acceptance.
 
 ## Commands
 - Tier 1: `python3.12 scripts/check-dev.py`, `CI=true NOT_CRAN=true Rscript -e 'devtools::test()'`, then the touched
-  area's test files with `NOT_CRAN=true`; restore `_snaps`. Tier 2 adds the full suite:
+  area's test files with `NOT_CRAN=true`; run `git checkout -- tests/testthat/_snaps` right after the hosted-mode run
+  (see Mode). Tier 2 adds the full suite:
   `scripts/check-local.sh --full-tests`. Record the exact source and counts. Apply the
   [local verification receipt rules](../../scripts/README.md#local-verification) before reusing a result.
 - Local gate for `dev`: `python3.12 scripts/check-dev.py` (includes lint)

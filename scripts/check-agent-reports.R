@@ -87,6 +87,35 @@ qa_stale <- function(source, head) {
   FALSE
 }
 
+# Tier rule (gates final, implementation runs). Recompute the path and content triggers of the tier-2 rule from
+# the diff of the checked commit against its merge base with origin/dev (this script has no other base notion).
+# The mock-signature and bundle triggers need judgment and are not recomputed. Fail closed: any git problem, or a
+# path git had to quote, is a trigger.
+tier_triggers <- function(source) {
+  tryCatch({
+    base <- git("merge-base", "origin/dev", source)[1]
+    if (!sha(base)) fail("no base")
+    revs <- c(base, source)
+    risk <- unlist(lapply(revs, function(rev) {
+      path <- "tests/sim/risk-files.txt"
+      if (!length(git("ls-tree", "--name-only", rev, "--", path))) return(character())
+      trimws(git("cat-file", "blob", paste0(rev, ":", path)))
+    }))
+    changed <- git("-c", "core.quotepath=off", "diff", "--no-renames", "--name-only", paste0(base, "..", source))
+    patterns <- c("^R/sem-.*[.][Rr]$", "^R/classes.*[.][Rr]$", "^tests/sim/", "^(DESCRIPTION|NAMESPACE)$",
+                  "^tests/testthat[.]R$", "^tests/testthat/local-only-tests[.]txt$",
+                  "^tests/testthat/helper.*[.][Rr]$", "^tests/testthat/setup.*[.][Rr]$",
+                  "^planning/specs/CRITERIA-.*[.]csv$")
+    by_path <- changed[nzchar(changed) &
+                         (grepl('^"', changed) | changed %in% risk[nzchar(risk)] |
+                            Reduce(`|`, lapply(patterns, grepl, x = changed)))]
+    # git -G takes a POSIX regex: the paren is escaped, or git exits 128 with empty output.
+    by_content <- git("diff", "--no-renames", "-G", "medfit_(error|warning|message)_|S7::new_class\\(",
+                      "--name-only", paste0(base, "..", source), "--", "R")
+    c(if (length(by_path)) paste("path", by_path), if (length(by_content)) paste("content", by_content))
+  }, error = function(e) NA_character_)
+}
+
 stages <- c(if (kind == "implementation") c("implementer", "qa"), if (docs == "yes") "docs", "gates")
 check <- function(stage) {
   path <- file.path("_agents_workspace", task, paste0(stage, ".md"))
@@ -110,6 +139,19 @@ check <- function(stage) {
   if (!identical(git("cat-file", "-t", source), "commit")) fail("invalid commit")
   git("merge-base", "--is-ancestor", source, tip)
   if (stage %in% c("docs", "gates") && source != tip) fail("exact HEAD required")
+  if (stage == "gates" && kind == "implementation") {
+    tier <- grep("^\\s*Tier\\s*:", x, ignore.case = TRUE, value = TRUE)
+    if (length(tier) != 1L || !grepl("^Tier: [12]$", tier)) fail("invalid tier")
+    triggers <- grep("^\\s*Tier triggers\\s*:", x, ignore.case = TRUE, value = TRUE)
+    if (length(triggers) != 1L || !grepl("^Tier triggers: [^ ].*$", triggers)) fail("invalid tier triggers")
+    if (tier == "Tier: 1") {
+      hits <- tier_triggers(source)
+      if (anyNA(hits)) fail("Tier: 1 but the triggers could not be recomputed (git error counts as tier 2)")
+      if (length(hits)) {
+        fail("Tier: 1 conflicts with trigger ", paste(utils::head(hits, 5L), collapse = ", "), "; tier 2 required")
+      }
+    }
+  }
   if (stage == "qa" && qa_stale(source, tip)) fail("QA inputs changed")
 }
 clean()

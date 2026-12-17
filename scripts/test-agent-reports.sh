@@ -16,7 +16,7 @@ base=$(git rev-parse HEAD)
 dir=_agents_workspace/t
 mkdir -p "$dir"
 report() {
-  { if [ "$1" = gates ]; then echo 'Mode: final'; fi
+  { if [ "$1" = gates ]; then printf '%s\n' 'Mode: final' 'Tier: 2' 'Tier triggers: fixture'; fi
     echo "Source: $2"
     echo 'Verdict: PASS'
   } > "$dir/$1.md"
@@ -164,4 +164,115 @@ report qa "$(git rev-parse HEAD)"
 mv R/a.R elsewhere
 commit
 reject 'qa: QA inputs changed'
+
+# Tier rule. A gates report of an implementation run needs one Tier line and one Tier triggers line, and
+# Tier: 1 is refused when a path or content trigger is recomputed from the diff against origin/dev.
+tier=$tmp/tier
+mkdir "$tier"
+cd "$tier"
+git init -q
+git config user.email fixture
+git config user.name fixture
+mkdir -p R tests/sim tests/testthat planning/specs
+echo '_agents_workspace/' > .gitignore
+echo 'R/fit-risky.R' > tests/sim/risk-files.txt
+echo 'f <- function(x) 1' > R/a.R
+echo 'Package: x' > DESCRIPTION
+echo '# news' > NEWS.md
+commit
+git update-ref refs/remotes/origin/dev HEAD
+tbase=$(git rev-parse HEAD)
+mkdir -p "$dir"
+tier_reset() { git reset -q --hard "$tbase"; }
+tier_reports() {
+  tip=$(git rev-parse HEAD)
+  for stage in implementer qa; do printf 'Source: %s\nVerdict: PASS\n' "$tip" > "$dir/$stage.md"; done
+  { echo 'Mode: final'; if [ "$#" -gt 0 ]; then printf '%s\n' "$@"; fi
+    printf 'Source: %s\nVerdict: PASS\n' "$tip"; } > "$dir/gates.md"
+}
+tier_run() { Rscript --vanilla "$checker" t "$1" "$2" "$(git rev-parse HEAD)"; }
+tier_ok() {
+  tier_reports "$@"
+  if ! msg=$(tier_run implementation no 2>&1); then echo "unexpected failure: $*"; echo "$msg"; exit 1; fi
+}
+tier_reject() {
+  want=$1
+  shift
+  tier_reports "$@"
+  if msg=$(tier_run implementation no 2>&1); then echo "unexpected pass: $want ($*)"; exit 1; fi
+  echo "$msg" | grep -F "$want" >/dev/null || { echo "$want"; echo "$msg"; exit 1; }
+}
+t1='Tier: 1'
+tt='Tier triggers: none, base origin/dev'
+tier_ok "$t1" "$tt"
+tier_ok 'Tier: 2' 'Tier triggers: anything'
+# Malformed or missing tier lines.
+tier_reject 'gates: invalid tier'
+tier_reject 'gates: invalid tier' "$tt"
+for bad in 'Tier: 3' 'Tier: one' 'tier: 1' ' Tier: 1' 'Tier: 1 ' 'Tier: 1 or 2' 'Tier:' 'Tier: 12'; do
+  tier_reject 'gates: invalid tier' "$bad" "$tt"
+done
+tier_reject 'gates: invalid tier' 'Tier: 1' 'Tier: 1' "$tt"
+tier_reject 'gates: invalid tier' 'Tier: 1' 'Tier: 2' "$tt"
+tier_reject 'gates: invalid tier triggers' "$t1"
+tier_reject 'gates: invalid tier triggers' "$t1" 'Tier triggers:'
+tier_reject 'gates: invalid tier triggers' "$t1" "$tt" 'Tier triggers: again'
+# A docs-only run is unaffected.
+printf 'Source: %s\nVerdict: PASS\n' "$(git rev-parse HEAD)" > "$dir/docs.md"
+{ echo 'Mode: final'; printf 'Source: %s\nVerdict: PASS\n' "$(git rev-parse HEAD)"; } > "$dir/gates.md"
+tier_run docs-only yes >/dev/null
+# Path triggers: each one refuses Tier: 1, names the path, and passes under Tier: 2.
+for path in R/sem-foo.R R/classes-x.R tests/sim/gates.csv DESCRIPTION NAMESPACE tests/testthat.R \
+  tests/testthat/local-only-tests.txt tests/testthat/helper-a.R tests/testthat/helpers.R \
+  tests/testthat/setup-x.R planning/specs/CRITERIA-a.csv R/fit-risky.R; do
+  tier_reset
+  mkdir -p "$(dirname "$path")"
+  echo "changed" >> "$path"
+  commit
+  tier_reject 'Tier: 1 conflicts with trigger' "$t1" "$tt"
+  tier_reject "$path" "$t1" "$tt"
+  tier_ok 'Tier: 2' 'Tier triggers: path'
+done
+# A risk file listed only in the head revision of the list is caught (the list itself is under tests/sim/).
+tier_reset
+echo 'R/fit-new.R' >> tests/sim/risk-files.txt
+echo changed > R/fit-new.R
+commit
+tier_reject 'Tier: 1 conflicts with trigger' "$t1" "$tt"
+# Content triggers in R/: a condition name or a class definition.
+for line in 'stop(.cond("medfit_error_new"))' 'warning(.cond("medfit_warning_new"))' 'message(.cond("medfit_message_new"))' \
+  'K <- S7::new_class("K")'; do
+  tier_reset
+  echo "$line" > R/b.R
+  commit
+  tier_reject 'Tier: 1 conflicts with trigger' "$t1" "$tt"
+  tier_reject 'content R/b.R' "$t1" "$tt"
+  tier_ok 'Tier: 2' 'Tier triggers: content'
+done
+# Changes that carry no trigger keep Tier: 1: docs, a plain R edit, a test file naming a condition, snapshots.
+tier_reset
+mkdir -p R tests/testthat
+echo 'f <- function(x) 2' > R/a.R
+echo '# more news' >> NEWS.md
+echo 'plain' > README.md
+echo 'expect_error(x, class = "medfit_error_old")' > tests/testthat/test-gate-coverage.R
+mkdir -p tests/testthat/_snaps
+echo snap > tests/testthat/_snaps/x.md
+commit
+tier_ok "$t1" "$tt"
+# A path git must quote cannot be matched reliably, so it counts as a trigger.
+tier_reset
+mkdir -p tests/testthat
+printf 'x\n' > 'tests/testthat/we"ird.txt'
+commit
+tier_reject 'Tier: 1 conflicts with trigger' "$t1" "$tt"
+tier_ok 'Tier: 2' 'Tier triggers: quoted path'
+tier_reset
+# A git error while recomputing counts as a trigger.
+git update-ref -d refs/remotes/origin/dev
+tier_reject 'Tier: 1 but the triggers could not be recomputed' "$t1" "$tt"
+tier_ok 'Tier: 2' 'Tier triggers: no base'
+git update-ref refs/remotes/origin/dev "$tbase"
+tier_ok "$t1" "$tt"
+echo 'Tier fixtures passed'
 echo 'Report fixtures passed'

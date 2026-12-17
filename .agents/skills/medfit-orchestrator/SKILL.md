@@ -183,7 +183,7 @@ file the reports cite; otherwise commit or investigate first.
    `python3.12 -B scripts/check-merge-evidence.py post "$PR" "$REVIEWED_SHA" "$BASE_SHA" "$TREE" "$EVIDENCE_DIR"`
    from the clean detached checkout with the same task-owned evidence directory. This checks the actual merge
    and runs an isolated install, namespace load and focused docs tests when the evidence matches. Absent,
-   stale or mismatched evidence requires the ordinary full gates. Append `--full` for a trial that requires
+   stale or mismatched evidence requires the ordinary gates at the recorded tier. Append `--full` for a trial that requires
    both full runs. Otherwise run the standard post guard
    `python3 scripts/integration_guard.py post "$PR" "$REVIEWED_SHA" "$BASE_SHA" "$TREE"`
    and final gates, including any applicable site checks.
