@@ -11,8 +11,10 @@ snapshot files, restore them with git checkout -- tests/testthat/_snaps). Last f
 SKIP 8 | PASS 30424 ]. Issues #672 to #674, #679, #680 and #687 are closed by hand (dev is not the default branch).
 Merged later the same day: #693 (#686, per-task seeds so a drawing statistic does not depend on ncores, squash-merged
 as 1254ed48; full suite on the tested tree: PASS 30482, FAIL 0, SKIP 8; #686 closed by hand, worktree and branch
-removed). Not started: #685 (floor warning on a user bound, R/sem-optim.R, risk file), ADR checks C2, C4, C5. Open:
-#685, #670, #667, #622. CRAN and
+removed). #695 (#685, a floored variance at a user bound is reported as the user's bound, not the solver floor, and
+several variances read "variances A, B are"; warning text only; squash-merged as 0f0dd67f; full suite on the tested
+tree: PASS 30588, FAIL 0, SKIP 8; its test file is local-only; #685 closed by hand, worktree and branch removed).
+Not started: ADR checks C2, C4, C5. Open: #670, #667, #622. CRAN and
 #635 remain on hold.
 
 # 2026-12-16 MST · development version
