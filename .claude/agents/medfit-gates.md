@@ -41,8 +41,10 @@ The orchestrator names the mode. `pre-docs` (a docs stage follows): risk tier an
 the sim scripts whose covered paths changed; the full suite is not run. `final` (the default, and the only pass when no
 docs stage follows): all of that plus the verification tier on the final tree (`CLAUDE.md`, "Verification tiers for
 `dev` PRs"). The tier rule is for a PR to `dev`. A release PR (`dev` to `main`) uses the release path below, unchanged:
-there `origin/dev...HEAD` is empty, and an empty diff must not be read as tier 1. Record `Tier: 2` for it, with
-`release PR` as the trigger.
+there `origin/dev...HEAD` is empty, and any empty diff (a release PR, or a run after merge, where the merge SHA is
+already on `origin/dev`) means tier 2: never read an empty diff as tier 1. Record `Tier: 2` for a release PR, with
+`release PR` as the trigger. A run after merge reuses the tier recorded for the reviewed head, with `empty diff` as the
+trigger.
 
 **Tier selection.** From `git diff --no-renames --name-only origin/dev...HEAD` (three dots; without the range it diffs
 the clean working tree), run tier 2 (tier 1, then the full suite) when any of these holds, otherwise tier 1. When
@@ -51,8 +53,9 @@ unsure, run tier 2. `NEWS.md` and `CLAUDE.md` are not exempt from any trigger.
   `tests/sim/`, `DESCRIPTION`, `NAMESPACE`, `tests/testthat.R`, `tests/testthat/local-only-tests.txt`,
   `tests/testthat/helper*.R`, `tests/testthat/setup*.R` or `planning/specs/CRITERIA-*.csv`.
 - Content: this exact command prints a file name when a condition name or class definition changed:
-  `git diff --no-renames -G 'medfit_(error|warning|message)_|S7::new_class\(' --name-only origin/dev...HEAD -- R`.
-  Keep the `\(`: without it git exits 128 (invalid regex) with empty stdout, which reads as no hit. Do not pipe it, wrap
+  `git diff --no-renames --text -G 'medfit_(error|warning|message)_|S7::new_class\(' --name-only origin/dev...HEAD -- R`.
+  Keep `--text` (a `-diff` attribute makes git skip a file as binary) and the `\(` (without it git exits 128, invalid
+  regex, with empty stdout, which reads as no hit). Do not pipe it, wrap
   it in `$(...)` or redirect stderr. A non-zero exit of any kind (128 included) means tier 2.
 - Mock signature: for each function in the `R/` diff whose `function(` argument list changed
   (`git diff --no-renames -U0 origin/dev...HEAD -- R`), grep `tests/testthat` for its name near `local_mocked_bindings`,

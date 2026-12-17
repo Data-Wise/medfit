@@ -106,13 +106,17 @@ tier_triggers <- function(source) {
                   "^tests/testthat[.]R$", "^tests/testthat/local-only-tests[.]txt$",
                   "^tests/testthat/helper.*[.][Rr]$", "^tests/testthat/setup.*[.][Rr]$",
                   "^planning/specs/CRITERIA-.*[.]csv$")
+    # An empty diff is no evidence for tier 1: after a merge the checked commit is its own merge base.
+    empty <- !any(nzchar(changed))
     by_path <- changed[nzchar(changed) &
                          (grepl('^"', changed) | changed %in% risk[nzchar(risk)] |
                             Reduce(`|`, lapply(patterns, grepl, x = changed)))]
-    # git -G takes a POSIX regex: the paren is escaped, or git exits 128 with empty output.
-    by_content <- git("diff", "--no-renames", "-G", "medfit_(error|warning|message)_|S7::new_class\\(",
+    # git -G takes a POSIX regex: the paren is escaped, or git exits 128 with empty output. --text keeps a file
+    # with a -diff attribute (treated as binary) in the search.
+    by_content <- git("diff", "--no-renames", "--text", "-G", "medfit_(error|warning|message)_|S7::new_class\\(",
                       "--name-only", paste0(base, "..", source), "--", "R")
-    c(if (length(by_path)) paste("path", by_path), if (length(by_content)) paste("content", by_content))
+    c(if (empty) "empty diff", if (length(by_path)) paste("path", by_path),
+      if (length(by_content)) paste("content", by_content))
   }, error = function(e) NA_character_)
 }
 

@@ -128,6 +128,8 @@ The advisory checker also flags execution inputs, Rd, paths, modes and ambiguous
 It accepts only equal-line plain description replacements with unchanged parsed code in untagged blocks.
 Keep manual enforcement until ten archived tasks and maintainer acceptance. Investigate disagreement.
 Inspect actual command results, receipt modes, dependencies and CI IDs. A report cannot prove execution.
+A tier conflict (a `Tier: 1` report whose diff matches a tier-2 trigger, or a missing or malformed tier line) means
+rerunning gates at tier 2 before Phase 5 proceeds.
 
 Enter only when every report required for the run type states PASS: implementation runs need implementer, QA, docs
 (when applicable) and final gates; docs-only runs need `docs.md` and final `gates.md`. Any other state stops here and
@@ -186,7 +188,8 @@ file the reports cite; otherwise commit or investigate first.
    stale or mismatched evidence requires the ordinary gates at the recorded tier. Append `--full` for a trial that requires
    both full runs. Otherwise run the standard post guard
    `python3 scripts/integration_guard.py post "$PR" "$REVIEWED_SHA" "$BASE_SHA" "$TREE"`
-   and final gates, including any applicable site checks.
+   and final gates at the tier recorded for the reviewed head (the merge SHA is on `origin/dev`, so its diff is
+   empty and cannot select a tier), including any applicable site checks.
    Block downstream work on missing evidence. Report MERGE-DRIFT on parent, tree or check mismatch and never
    roll back automatically. Announce MERGED only after verification.
 4. Tick the task in the plan file only when the plan lives on the same branch or after the PR merges; otherwise note

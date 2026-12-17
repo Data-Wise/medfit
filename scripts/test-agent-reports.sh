@@ -184,6 +184,8 @@ git update-ref refs/remotes/origin/dev HEAD
 tbase=$(git rev-parse HEAD)
 mkdir -p "$dir"
 tier_reset() { git reset -q --hard "$tbase"; }
+# A neutral commit on top of the base: the diff is not empty and carries no trigger.
+tier_neutral() { tier_reset; echo "neutral" >> NEWS.md; commit; }
 tier_reports() {
   tip=$(git rev-parse HEAD)
   for stage in implementer qa; do printf 'Source: %s\nVerdict: PASS\n' "$tip" > "$dir/$stage.md"; done
@@ -204,6 +206,7 @@ tier_reject() {
 }
 t1='Tier: 1'
 tt='Tier triggers: none, base origin/dev'
+tier_neutral
 tier_ok "$t1" "$tt"
 tier_ok 'Tier: 2' 'Tier triggers: anything'
 # Malformed or missing tier lines.
@@ -249,6 +252,25 @@ for line in 'stop(.cond("medfit_error_new"))' 'warning(.cond("medfit_warning_new
   tier_reject 'content R/b.R' "$t1" "$tt"
   tier_ok 'Tier: 2' 'Tier triggers: content'
 done
+# An empty diff (a run after merge, where the merge base is the source itself, or a net-zero branch) is never
+# tier 1: the diff carries no evidence, so the full suite runs.
+tier_reset
+tier_reject 'Tier: 1 conflicts with trigger empty diff' "$t1" "$tt"
+tier_ok 'Tier: 2' 'Tier triggers: empty diff'
+echo 'f <- function(x) 3' > R/a.R
+commit
+tier_ok "$t1" "$tt"
+git revert --no-edit HEAD >/dev/null
+tier_reject 'Tier: 1 conflicts with trigger empty diff' "$t1" "$tt"
+tier_ok 'Tier: 2' 'Tier triggers: empty diff'
+# A content trigger hidden by a -diff attribute is still found (git -G skips files it treats as binary without
+# --text).
+tier_reset
+echo 'R/b.R -diff' > .gitattributes
+echo 'stop(.cond("medfit_error_hidden"))' > R/b.R
+commit
+tier_reject 'content R/b.R' "$t1" "$tt"
+tier_ok 'Tier: 2' 'Tier triggers: content'
 # Changes that carry no trigger keep Tier: 1: docs, a plain R edit, a test file naming a condition, snapshots.
 tier_reset
 mkdir -p R tests/testthat
@@ -273,6 +295,7 @@ git update-ref -d refs/remotes/origin/dev
 tier_reject 'Tier: 1 but the triggers could not be recomputed' "$t1" "$tt"
 tier_ok 'Tier: 2' 'Tier triggers: no base'
 git update-ref refs/remotes/origin/dev "$tbase"
+tier_neutral
 tier_ok "$t1" "$tt"
 echo 'Tier fixtures passed'
 echo 'Report fixtures passed'

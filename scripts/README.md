@@ -76,14 +76,15 @@ this command prints a file name (keep the `\(`: unescaped, git exits 128 with em
 tier 2):
 
 ```sh
-git diff --no-renames -G 'medfit_(error|warning|message)_|S7::new_class\(' --name-only origin/dev...HEAD -- R
+git diff --no-renames --text -G 'medfit_(error|warning|message)_|S7::new_class\(' --name-only origin/dev...HEAD -- R
 ```
 
 Tier 2 also applies when a changed `R/` function's argument list belongs to a function the tests mock (compare the
 changed `function(` argument lists with the names near `local_mocked_bindings`, `with_mocked_bindings`, `mockery` or
 `assignInNamespace` in `tests/testthat`), or when the task block names more than one task or PR. Otherwise tier 1; when
 unsure, tier 2. `NEWS.md` and `CLAUDE.md` are not exempt. A release PR (`dev` to `main`) is not tier-selected: its
-`origin/dev...HEAD` diff is empty, so it takes the release path, unchanged. `scripts/check-agent-reports.R` rechecks the
+`origin/dev...HEAD` diff is empty, so it takes the release path, unchanged. Any empty diff is tier 2, including a
+run after merge (it reuses the recorded tier). `scripts/check-agent-reports.R` rechecks the
 path and content triggers against the recorded `Tier:` line.
 
 Before pushing a feature to `dev`, use Python 3.12 with R, lintr, the package
@@ -335,7 +336,7 @@ Implementer and QA sources must be HEAD or an ancestor. QA also goes stale
 when checked inputs change. Docs and gates must match HEAD exactly.
 
 For an implementation run, `gates.md` also carries exactly one `Tier: 1` or `Tier: 2` line and one `Tier triggers:`
-line. The checker refuses `Tier: 1` when a path or content trigger of the tier rule matches the diff from the merge base
+line. The checker refuses `Tier: 1` for an empty diff, or when a path or content trigger of the tier rule matches the diff from the merge base
 with `origin/dev` to the checked commit; a git error or a path git must quote counts as a trigger. It does not recompute
 the mock-signature or bundle triggers. A docs-only run needs neither line.
 
