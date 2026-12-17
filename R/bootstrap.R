@@ -175,8 +175,10 @@
 #' cluster methods (earlier versions drew inside each worker). The statistic is still computed in the
 #' workers, but each task runs under its own seed drawn in the parent after the resamples, so a
 #' `statistic_fn` that uses random numbers gives the same replicates for any `ncores` and for a
-#' sequential run (its stream differs from earlier versions, and a statistic that draws no longer
-#' advances the caller's random number stream). Floating-point results can differ in the last digits
+#' sequential run (its stream differs from earlier versions). The caller's random number state after a
+#' bootstrap also differs from earlier versions for every statistic: it advances by the task-seed
+#' draws and by the point-estimate call, no longer by the replicates, so a second call without `seed`
+#' gives different results. Floating-point results can differ in the last digits
 #' when BLAS threads differ. The resamples are held in memory before the refits start: `n_boot` integer vectors of length
 #' `n` (about `4 * n * n_boot` bytes; 800 MB for `n = 100000` and `n_boot = 2000`).
 #'

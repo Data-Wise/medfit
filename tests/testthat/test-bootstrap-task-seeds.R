@@ -36,6 +36,7 @@ test_that("the caller's RNG state after a bootstrap does not depend on ncores", 
 # so the task seeds must stay drawn after the resamples. Comparing runs only with each other cannot see that.
 test_that("a non-drawing statistic keeps its pre-#686 replicates", {
   skip_on_os("windows")
+  skip_on_cran() # pins computed on macOS; MASS::mvrnorm() eigen output is not guaranteed to 1e-8 across BLAS
   pinned <- list(
     parametric = list(run = nc_run_parametric, first = c(0.083466425639, 0.0781368756147, 0.067321361272)),
     nonparametric = list(run = nc_run_nonparametric, first = c(0.0016846719357, 0.0404824270947, 0.0918173398633)),

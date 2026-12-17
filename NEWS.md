@@ -18,9 +18,11 @@ Development version after 0.23.1.
   without a warning, so the replicates mixed sample sizes (#687). Drop those rows first.
 * `bootstrap_mediation()` with a `statistic_fn` that draws random numbers now gives the same replicates for any
   `ncores`, and for a sequential run (#686, ADR N-6). Each task runs under a seed drawn in the parent after the
-  resamples, so a statistic that does not draw keeps its results exactly. Behavior change: a seeded run of a statistic
-  that draws gives different replicates from 0.23.x (sequential runs included), and the caller's random number state
-  afterwards differs: it advances by the task-seed draws and no longer by the statistic's own draws.
+  resamples, so a statistic that does not draw keeps its replicates exactly. Behavior change: a seeded run of a statistic
+  that draws gives different replicates from 0.23.x (sequential runs included). The caller's random number state after a
+  bootstrap also differs from 0.23.x for every statistic, drawing or not: it advances by the task-seed draws, and the
+  replicates no longer advance it. Only the one point-estimate call still does. So a second `bootstrap_mediation()`
+  call without `seed =` gives different results from 0.23.x.
 * A native two-level fit refuses a numeric cluster column that holds `NaN` again, with the
   `medfit_error_twolevel_cluster` error. The explicit-`NA`-level check of #679 had turned `NaN` into the string
   `"NaN"`, which passed, and the fit then failed with a misleading ledger error.
