@@ -2,6 +2,8 @@
 # (an upper bound, or a lower bound stricter than the solver floor) is reported as the user's bound, not as the solver
 # floor. The warning is the only change: the estimates are the ones the solver always returned.
 
+skip_unless_local() # local tier (3.8 s hosted-mode on the maintainer's machine); tests/testthat/local-only-tests.txt
+
 # Ordinary-scale fixture: Vm and Vy sit in a nonlinear row (so the solver floors them) with no variance near the floor.
 .fw_ordinary <- function() {
   set.seed(11)
