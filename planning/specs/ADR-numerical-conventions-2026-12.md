@@ -110,10 +110,12 @@ then spec.
   its own "is at the user's upper bound" or "lower bound" warning (a fit with both kinds warns once for each; a user
   upper bound inside the window just above the floor names both, so the floor is never dropped; a variance within the
   window of both user bounds is reported once, at the nearer one, the upper one on a tie). Estimates, SEs,
-  log-likelihood and status are unchanged. Scope, unchanged from before: both warnings cover only the variances in a
-  nonlinear row (the floored set in `.sem_optimize()`); an active user bound elsewhere, or on a path, is silent and is
-  reported only in `diagnostics$active_bounds` (printed as "Active bounds" by the SEMFit summary method). Widening the
-  warning is a separate decision.
+  log-likelihood and status are unchanged. Scope, unchanged from before: both warnings cover only the free variances
+  in a nonlinear row that the solver floors (`.sem_floor_ids()`: the floor, 1e-4 x the natural unit, is below the
+  variance's upper bound); a variance whose upper bound is at or below the floor is not floored and gives no warning
+  even when active at that bound. An active user bound elsewhere, or on a path, is likewise silent and is reported
+  only in `diagnostics$active_bounds` (printed as "Active bounds" by the SEMFit summary method). Widening the warning
+  is a separate decision.
 
 **N-3. Relative thresholds; status is not a certificate.** Scope: medfit only (the acceptance gate), principle
 MediationVerse. Owner: implementation, checked in review.
