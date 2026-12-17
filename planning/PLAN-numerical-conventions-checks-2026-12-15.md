@@ -52,14 +52,14 @@ Order is by value per cost. Size: S under half a day, M about a day, L more.
    the gates log selects the alternative "in auto mode"; neither shows the mapped library. The reference BLAS has no CI run, only
    the local Docker image. The release protocol is an open decision in the ADR (N-8).
 
-## Candidate defects and docs fixes found by the review (verified 2026-12-15; R item 1 fixed by #685)
+## Candidate defects and docs fixes found by the review (verified 2026-12-15; R item 1 fixed by PR #695 (issue #685))
 
 R behavior (a maintainer call whether to file):
 
-1. **Floor warning names a user bound.** Fixed by #685. `.sem_optimize()` intersected the floored ids with
+1. **Floor warning names a user bound.** Fixed by PR #695 (issue #685). `.sem_optimize()` intersected the floored ids with
    `fit$active` (`at_lb | at_ub`), so a user upper bound or a stricter user lower bound on a variance in a nonlinear
    row was reported as "at the solver floor". Reproduced on a nonlinear-constraint fit with `Vm < 0.5 * vm` and
-   `Vm > 1.5 * vm`. Since #685 the floor message is kept for the real floor and a user bound gets its own warning;
+   `Vm > 1.5 * vm`. Since #695 the floor message is kept for the real floor and a user bound gets its own warning;
    estimates are unchanged.
 2. **MLM-family accuracy with location, on one chain model.** The `"MLM"` statistic and robust SEs lose accuracy with location
    (robust SEs 1e-5 to 2e-4 at mean/SD 1e6, 0.18 at 1e7; `tr(U Gamma)` 2e-4 at 1e6), first in the raw-unit V and meat; the `"MLMV"`
