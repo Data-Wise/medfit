@@ -282,10 +282,18 @@ mechanism and the restore rule are medfit's. Owner: spec, then implementation.
   a margin of about 50 on its fixture as an observation. A relative tolerance is not used where the quantity can be near zero
   (a difference between nested log-likelihoods): use an absolute one. Tests state their tolerance explicitly where it matters.
 - Evidence: TL-1 to TL-7; the `tol_est` and `tol_se` columns of `tests/sim/gates.csv`.
-- Detection: exists for the two-level oracles. To add: a review checklist line "which planted defect fails this tolerance,
-  and by what margin?". The `source` column of `tests/sim/gates.csv` already exists and is non-empty on 34 of 34 rows (16
-  carry a `tol_est` or `tol_se`), as free text with the baseline run, so a non-empty check adds nothing; plan C4 needs a
-  rule on what the text must contain.
+- Detection: exists for the two-level oracles, and for the gate table through plan C4. Review-checklist line: "Which planted
+  defect (a `mutants` token) fails this tolerance, what is the clean error, and by what margin?" C4 is enforced by
+  `tests/testthat/test-gate-coverage.R` on the `source` column of `tests/sim/gates.csv` (no new column, so no risk-tier
+  change), for each of the 16 rows with a `tol_est` or `tol_se`: R1, `source` names a non-driver token of the row's own
+  `mutants` (`driver` and `driver:*` do not count); R2, it states `baseline` or `measured` followed by a number (dates
+  excluded); R3, it carries a literal `margin <number>` token. Known gaps sit in allowlists in that test: six rows fail R1
+  or R2 today (`parity`, `constrained`, `se`, `stationarity`, `restoration`, `nonlinear-profile`) and all 16 fail R3, which is
+  deferred for the existing rows. Each entry carries its reason, and a ratchet fails the test when a listed row now passes or
+  no longer exists, so the entry must then be removed. A row whose `mutants` are driver-only is a true N-7 gap, not a wording
+  gap: the defects that bracket its tolerance are not in the table, and only a tier-2 PR that edits `gates.csv` (a risk file)
+  with real defects can fix it. The test checks that the text names a defect and states numbers, not that the numbers are
+  right; the review-checklist line stays the human check.
 - Planted defect: the one that moves the quantity the tolerance checks, with the bracket recorded. The first draft asked
   for a tenfold-widened tolerance that the defect then passes; that would reject TL-7's own validated bound. Verified
   2026-12-15 on the `unb40` fixture: the zeroed cross-level block moves the contrast SE from 0.1641 to 0.1567; the
@@ -409,7 +417,7 @@ release checklist line.
 | N-4 | MediationVerse | method, implementation | partly: centering yes (mechanism corrected), `noLD` no | exists in part |
 | N-5 | medfit | implementation | NEWS 64-branch cap | partial |
 | N-6 | invariance MediationVerse, mechanism medfit | spec, implementation | #247, #251 | exists (#665) |
-| N-7 | medfit, offered to the MediationVerse | spec | TL-1 to TL-7 | exists for two-level, to add elsewhere |
+| N-7 | medfit, offered to the MediationVerse | spec | TL-1 to TL-7 | exists for two-level; gate table checked by C4 with known gaps |
 | N-8 | medfit | CI | partly: reference BLAS and OpenBLAS yes, MKL smoke subset only, `noLD` no | partial, protocol open |
 | N-9 | medfit | CI | TL-6 | exists for marked fixtures (C3), unmarked fixtures are not seen |
 | N-10 | MediationVerse | implementation, CI | #594, #595 | partial (textual presence, tests only) |
