@@ -9,9 +9,10 @@ marker scan); #692 (verification tiers for dev PRs: tier 1 for every PR, the 25 
 files, the sem engine, conditions, gates, registries, shared files and batches; the hosted-mode run deletes two
 snapshot files, restore them with git checkout -- tests/testthat/_snaps). Last full suite on dev: [ FAIL 0 | WARN 0 |
 SKIP 8 | PASS 30424 ]. Issues #672 to #674, #679, #680 and #687 are closed by hand (dev is not the default branch).
-In flight: #686 (per-task seeds so a drawing statistic does not depend on ncores) is committed as e7b19c37 on
-fix/bootstrap-task-seeds in the fix-boot-task-seeds worktree, full suite running, no PR yet. Not started: #685 (floor
-warning on a user bound, R/sem-optim.R, risk file), ADR checks C2, C4, C5. Open: #685, #686, #670, #667, #622. CRAN and
+Merged later the same day: #693 (#686, per-task seeds so a drawing statistic does not depend on ncores, squash-merged
+as 1254ed48; full suite on the tested tree: PASS 30482, FAIL 0, SKIP 8; #686 closed by hand, worktree and branch
+removed). Not started: #685 (floor warning on a user bound, R/sem-optim.R, risk file), ADR checks C2, C4, C5. Open:
+#685, #670, #667, #622. CRAN and
 #635 remain on hold.
 
 # 2026-12-16 MST · development version
