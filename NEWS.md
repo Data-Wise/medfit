@@ -16,8 +16,9 @@ Development version after 0.23.1.
 * The native SEM optimizer no longer calls a user bound the solver floor. A variance at a user upper bound, or at a
   user lower bound at least as strict as the solver floor, now warns "variance <name> is at the user's upper bound"
   (or "lower bound"; "variances <names> are" for several); `solver floor` is kept for a variance active at the floor
-  itself, and a fit with both kinds gives one warning for each. Only the warning wording changes: estimates,
-  standard errors, log-likelihood and status are unchanged (#685, ADR N-2).
+  itself, and a fit with both kinds gives one warning for each (a variance at the floor with a user upper bound within
+  the same window gets both). Only the warning wording changes: estimates, standard errors, log-likelihood and status
+  are unchanged (#685, ADR N-2).
 * `bootstrap_mediation(cluster = )` now refuses a cluster column that holds a missing id (`NA`, `NaN` or an explicit `NA`
   factor level) with the `medfit_error_bootstrap_cluster` error. A resample that drew the missing id had no rows for it,
   without a warning, so the replicates mixed sample sizes (#687). Drop those rows first.

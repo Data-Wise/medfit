@@ -105,11 +105,11 @@ then spec.
   a variable that has a floor, not for the floor alone (`.sem_optimize()` intersected the floored ids with
   `fit$active`, which is `at_lb | at_ub`, `R/sem-constraints.R:378-380, 421`). A user upper bound (`Vm < 0.5 * vm`) and a
   user lower bound above the floor (`Vm > 1.5 * vm`) each produced "variance Vm is at the solver floor (1e-04 x its
-  natural unit)" on a nonlinear-constraint fit. Since #685 the message says "solver floor" only for a variance active at
-  a lower bound that is the floor; a user upper bound, or a user lower bound at least as strict as the floor, gets its own
-  "is at the user's upper bound" or "lower bound" warning (a fit with both kinds warns once for each; a user upper bound
-  inside the window just above the floor names both, so the floor is never dropped). Estimates, SEs, log-likelihood
-  and status are unchanged.
+  natural unit)" on a nonlinear-constraint fit. Since #685 the message says "solver floor" only for a variance active
+  at a lower bound that is the floor; a user upper bound, or a user lower bound at least as strict as the floor, gets
+  its own "is at the user's upper bound" or "lower bound" warning (a fit with both kinds warns once for each; a user
+  upper bound inside the window just above the floor names both, so the floor is never dropped). Estimates, SEs,
+  log-likelihood and status are unchanged.
 
 **N-3. Relative thresholds; status is not a certificate.** Scope: medfit only (the acceptance gate), principle
 MediationVerse. Owner: implementation, checked in review.
