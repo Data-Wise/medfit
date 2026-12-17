@@ -62,6 +62,117 @@ test_that("planted defect: an empty oracle, an empty mutants list and a stale mu
   expect_match(gc_check_row(transform(row, mutants = "driver:never_planted"))[1L], "not planted by run-gates.R")
 })
 
+# ADR N-7 (planning/specs/ADR-numerical-conventions-2026-12.md): a tolerance is the midpoint of a clean-side measurement
+# and a defect-side measurement, so a gate row with a `tol_est` or `tol_se` must say what it was measured against.
+#   R1  `source` names at least one real (non-driver) token of the row's own `mutants`, as a whole word: the planted
+#       defect that brackets the tolerance. `driver` and `driver:<kind>` plant fixed values in the results, so they
+#       prove the comparator rejects, not that a model defect lands above the tolerance.
+#   R2  `source` states the clean-side measurement: `baseline` or `measured` followed by a number (not a date).
+#   R3  `source` states the margin as a literal `margin <number>` token (for example `margin 10x`).
+# The allowlists below are the known gaps (ADR checks plan C4). A row on one that now passes, or that no longer exists,
+# fails the test, so an entry is removed as soon as its row is fixed; a new tolerance row has no entry and must pass.
+gc_tol_gap_core <- c(
+  parity = "R1: only the driver defects; the driver plants fixed values, no model defect brackets 1e-6",
+  constrained = "R1: only the driver defects; no model defect brackets 1e-6",
+  se = "R1: only the driver defects; no model defect brackets the 1e-3 relative SE rule",
+  stationarity = "R1: driver and driver:scale_* defects only; the margin is stated as 10x in prose, no model defect",
+  restoration = "R1: names no MUTANT; the six defects are in the gate script, the source gives measurements in prose",
+  `nonlinear-profile` = "R2: states no clean-side baseline number"
+)
+gc_tol_gap_margin <- c(
+  parity = "no `margin <number>` token yet",
+  constrained = "no `margin <number>` token yet",
+  se = "no `margin <number>` token yet",
+  stationarity = "states `10x` in prose, not the `margin <number>` token",
+  `product-null` = "no `margin <number>` token yet",
+  `product-null-colon` = "no `margin <number>` token yet",
+  `product-fixed-var` = "no `margin <number>` token yet",
+  `product-fixed-var-colon` = "no `margin <number>` token yet",
+  `product-corr` = "states `tenfold` in prose, not the `margin <number>` token",
+  `product-corr-colon` = "no `margin <number>` token yet",
+  `four-way-kat` = "gives the defect effects, not the `margin <number>` token",
+  `nonlinear-profile` = "no `margin <number>` token yet",
+  `nonlinear-parity` = "no `margin <number>` token yet",
+  `bootstrap-coverage` = "gives the defect effects, not the `margin <number>` token",
+  restoration = "states `4x` and `4.2x` in prose, not the `margin <number>` token",
+  semopy = "states `1.35x` in prose, not the `margin <number>` token"
+)
+gc_is_tol_row <- function(gates) !is.na(gates$tol_est) | !is.na(gates$tol_se)
+# the reasons a tolerance row breaks R1, R2 and R3, each prefixed with its rule
+gc_check_tol <- function(row) {
+  src <- if (is.na(row$source)) "" else row$source
+  bad <- character()
+  toks <- if (is.na(row$mutants)) character() else gc_tokens(row$mutants)
+  toks <- toks[toks != "driver" & !startsWith(toks, "driver:")]
+  if (!any(vapply(toks, function(t) gc_has_word(src, t), TRUE))) {
+    bad <- c(bad, "R1: source names no non-driver mutant of this row")
+  }
+  # a date such as 2026-12-15 is not a measurement
+  undated <- gsub("[0-9]{4}-[0-9]{2}-[0-9]{2}", "", src)
+  if (!grepl("(baseline|measured)[^0-9;]{0,60}[0-9]", undated, ignore.case = TRUE)) {
+    bad <- c(bad, "R2: source states no baseline or measured number")
+  }
+  if (!grepl("(^|[^A-Za-z])margin [0-9]", src)) bad <- c(bad, "R3: source has no `margin <number>` token")
+  bad
+}
+# every unexcused failure and every stale allowlist entry, as "gate: reason"
+gc_tol_problems <- function(gates, core = gc_tol_gap_core, margin = gc_tol_gap_margin) {
+  rows <- gates[gc_is_tol_row(gates), , drop = FALSE]
+  say <- function(id, what) if (length(what)) paste0(id, ": ", what) else character()
+  out <- character()
+  for (i in seq_len(nrow(rows))) {
+    id <- rows$gate[i]
+    bad <- gc_check_tol(rows[i, ])
+    is_margin <- startsWith(bad, "R3")
+    if (!id %in% names(core)) out <- c(out, say(id, bad[!is_margin]))
+    if (!id %in% names(margin)) out <- c(out, say(id, bad[is_margin]))
+    if (id %in% names(core) && all(is_margin)) {
+      out <- c(out, say(id, "stale core allowlist entry, the row passes R1 and R2"))
+    }
+    if (id %in% names(margin) && !any(is_margin)) {
+      out <- c(out, say(id, "stale margin allowlist entry, the row has a margin token"))
+    }
+  }
+  gone <- setdiff(union(names(core), names(margin)), rows$gate)
+  c(out, if (length(gone)) say(gone, "allowlist entry is not a tolerance row of gates.csv"))
+}
+
+test_that("every tolerance row names a planted defect and a clean-side measurement (ADR N-7), outside known gaps", {
+  expect_true(all(c("tol_est", "tol_se", "source") %in% names(gc_gates)))
+  problems <- gc_tol_problems(gc_gates)
+  expect_length(problems, 0L)
+  if (length(problems)) message(paste(problems, collapse = "\n"))
+})
+
+test_that("planted defect: a tolerance source with no mutant, no baseline number or no margin, or a stale entry", {
+  row <- gc_gates[gc_gates$gate == "product-corr", ]
+  # the real row passes R1 and R2 (its margin is a known gap)
+  expect_identical(gc_check_tol(row), "R3: source has no `margin <number>` token")
+  # R1: the source names no mutant, or only a token absent from this row's `mutants`
+  r1 <- function(src) gc_tol_problems(transform(gc_gates, source = ifelse(gate == "product-corr", src, source)))
+  expect_match(r1("baseline 1e-7; no defect named margin 10x"), "product-corr: R1", all = FALSE)
+  expect_match(r1("baseline 1e-7; MUTANT=wrongvar exits 1; margin 10x"), "product-corr: R1", all = FALSE)
+  expect_false(any(grepl("R1", r1("baseline 1e-7; MUTANT=nocorr exits 1"))))
+  # R2: `baseline` with no number, or with only a date
+  expect_match(r1("MUTANT=nocorr exits 1; baseline run only"), "product-corr: R2", all = FALSE)
+  expect_match(r1("MUTANT=nocorr exits 1; baseline run 2026-12-15 only"), "product-corr: R2", all = FALSE)
+  expect_false(any(grepl("R2", r1("MUTANT=nocorr exits 1; baseline run 2026-12-15: max gap 5.2e-7"))))
+  # R3: a new row has no allowlist entry, so it needs the margin token
+  fresh <- transform(row, gate = "new-gate", source = "MUTANT=nocorr exits 1; baseline max gap 5.2e-7")
+  expect_match(gc_tol_problems(rbind(gc_gates, fresh)), "new-gate: R3", all = FALSE)
+  fresh$source <- paste(fresh$source, "margin 10x")
+  expect_false(any(grepl("new-gate", gc_tol_problems(rbind(gc_gates, fresh)))))
+  # ratchet: an entry for a row that passes, for a row without the gap, and for a gate that is gone
+  expect_match(gc_tol_problems(gc_gates, core = c(gc_tol_gap_core, `product-corr` = "x")),
+               "product-corr: stale core allowlist", all = FALSE)
+  with_margin <- transform(gc_gates, source = ifelse(gate == "product-corr", paste(source, "margin 10x"), source))
+  expect_match(gc_tol_problems(with_margin), "product-corr: stale margin allowlist", all = FALSE)
+  expect_match(gc_tol_problems(gc_gates, core = c(gc_tol_gap_core, renamed = "x")),
+               "renamed: allowlist entry is not a tolerance row", all = FALSE)
+  expect_match(gc_tol_problems(gc_gates[gc_gates$gate != "parity", ]),
+               "parity: allowlist entry is not a tolerance row", all = FALSE)
+})
+
 test_that("the registry names real gates and real model pages, and every gate is covered by a structure", {
   skip_if_not(dir.exists(file.path(root, "vignettes", "articles")), "vignettes are not shipped here")
   gates <- gc_gates$gate
