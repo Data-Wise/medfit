@@ -344,7 +344,9 @@ release checklist line.
   pin fails across platforms for no statistical reason. A fixture records the platform and BLAS it was generated on and the
   seed. Bit identity is checked locally only, never in CI.
 - Evidence: TL-6.
-- Detection: to add: a test that reads the tolerance of every frozen optimizer-output fixture and refuses one below `1e-6`.
+- Detection: exists for marked fixtures (`tests/testthat/test-fixture-tolerances.R`, plan C3): a block that compares a frozen
+  optimizer output carries the comment `# frozen-fixture: platform=...; blas=...; seed=...` directly above it, and the scan refuses a
+  tolerance below `1e-6` in it. An unmarked fixture is not seen. A test that reads the tolerance of every frozen optimizer-output fixture and refuses one below `1e-6`.
   The scan must read two forms: `tolerance =` arguments, and absolute bounds such as `expect_lt(max(abs(x - frozen)), 1e-6)`.
   The TL-6 frozen two-level test itself is of the second form (`test-twolevel-native-fit.R:275-277`; the file has no
   `tolerance =` and 11 `expect_lt()` calls), so a `tolerance =` scanner would miss it. Deterministic arithmetic pins
@@ -401,7 +403,7 @@ release checklist line.
 | N-6 | invariance MediationVerse, mechanism medfit | spec, implementation | #247, #251 | exists (#665) |
 | N-7 | medfit, offered to the MediationVerse | spec | TL-1 to TL-7 | exists for two-level, to add elsewhere |
 | N-8 | medfit | CI | partly: reference BLAS and OpenBLAS yes, MKL smoke subset only, `noLD` no | partial, protocol open |
-| N-9 | medfit | CI | TL-6 | to add (scan both forms) |
+| N-9 | medfit | CI | TL-6 | exists for marked fixtures (C3), unmarked fixtures are not seen |
 | N-10 | MediationVerse | implementation, CI | #594, #595 | partial (textual presence, tests only) |
 | N-11 | rule MediationVerse, cutoffs medfit | method | NEWS 0.23.0 | exists, the cutoff itself unpinned |
 
