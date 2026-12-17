@@ -65,7 +65,7 @@ test_that("the model page runs and its claims hold against lm and lavaan", {
   # the bootstrap section: both public routes return the object's own between NIE as the estimate
   expect_equal(env$b_par@estimate, as.numeric(nie(td, level = "between")))
   expect_equal(env$b_cl@estimate, as.numeric(nie(td, level = "between")))
-  expect_true(env$b_cl@n_boot <= 30L && env$b_cl@n_boot >= 20L)
+  expect_true(env$b_cl@n_boot <= 50L && env$b_cl@n_boot >= 40L)
   expect_lt(env$b_par@ci_lower, env$b_par@estimate)
   expect_gt(env$b_par@ci_upper, env$b_par@estimate)
   expect_identical(env$err_within_only, "medfit_between_unidentified")

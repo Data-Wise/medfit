@@ -84,7 +84,7 @@ guarantee. Pre-drawn row indices require roughly $4nB$ bytes. See
 library(medfit)
 boot <- bootstrap_mediation(function(d) mean(d$mediator1),
                             method = "nonparametric", data = mediation_demo,
-                            n_boot = 12, seed = 7)
+                            n_boot = 50, seed = 7)
 c(estimate = boot@estimate, lower = boot@ci_lower, upper = boot@ci_upper)
 ```
 

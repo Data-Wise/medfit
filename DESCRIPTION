@@ -37,6 +37,7 @@ Imports:
     nloptr (>= 1.0.4),
     rlang
 Suggests:
+    boot,
     knitr,
     lavaan (>= 0.7-3),
     lme4,

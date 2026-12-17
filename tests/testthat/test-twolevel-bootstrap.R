@@ -168,7 +168,7 @@ test_that("the exact public nonparametric cluster call reproduces a hand cluster
   fit <- tl_fixture("base")
   td <- tl_extract(fit)
 
-  res <- tl_cluster_call(d, fit, "nie_between", n_boot = 12L)
+  res <- muffle_extreme_endpoints(tl_cluster_call(d, fit, "nie_between", n_boot = 12L))
   expect_s7_class(res, BootstrapResult)
   expect_identical(res@method, "nonparametric")
   expect_identical(res@n_boot, 12L)
@@ -287,7 +287,7 @@ test_that("failed refits and unidentified between resamples are counted and repo
     },
     .package = "medfit"
   )
-  expect_warning(res <- tl_cluster_call(d, fit, "nie_within", n_boot = 14L),
+  expect_warning(res <- muffle_extreme_endpoints(tl_cluster_call(d, fit, "nie_within", n_boot = 14L)),
                  "3 bootstrap samples failed and were excluded")
   expect_identical(res@n_boot, 11L)
   expect_true(all(is.finite(res@boot_estimates)))
@@ -326,7 +326,7 @@ test_that("a between effect is NA on a resample whose between level is unidentif
     },
     .package = "medfit"
   )
-  expect_warning(res <- tl_cluster_call(d, fit, "nie_between", n_boot = 14L),
+  expect_warning(res <- muffle_extreme_endpoints(tl_cluster_call(d, fit, "nie_between", n_boot = 14L)),
                  "2 bootstrap samples failed and were excluded")
   expect_identical(res@n_boot, 12L)
 })
