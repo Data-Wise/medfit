@@ -322,6 +322,27 @@ Before pushing to a `dev` PR, follow [local verification](scripts/README.md#loca
 Use Rforge via `python3.12 scripts/check-dev.py` with `--site` for rendered changes.
 Run the local integration guard with `--local-risk` for these PRs. Keep the release checks for `main`.
 
+**Verification tiers for `dev` PRs (decided 2026-12-16).** A PR to `dev` has no hosted checks, so the full suite is a
+local choice, not a CI requirement. Pick the tier by change shape and name the tier that ran in the PR body:
+
+- **Tier 1, every PR (about 5 to 8 minutes):** `python3.12 scripts/check-dev.py`; the hosted-mode suite
+  `CI=true NOT_CRAN=true Rscript -e 'devtools::test()'` (everything except the local-only tier: 221 files, 14,463
+  assertions, 213 s on 2026-12-16); and, with `NOT_CRAN=true`, the test files of the touched area, local-only ones
+  included (filter by file prefix).
+- **Tier 2, the full local suite** (`sh scripts/check-local.sh --full-tests`, 25 to 33 minutes), required when a PR
+  touches a file in `tests/sim/risk-files.txt` or `R/sem-*.R`; adds or changes a condition class, gate, structure or
+  registry (`tests/sim/`, condition docs, the criteria CSV); changes `DESCRIPTION`, `NAMESPACE`, class definitions,
+  shared test helpers, `tests/testthat.R` or `local-only-tests.txt`; changes the arity of a function that tests mock; or
+  bundles several PRs.
+- **Safety net:** run tier 2 on `dev` after about five merged tier-1 PRs (a starting count, not a measured one) and
+  before a release candidate; a failure there is fixed by a PR that names the commit that introduced it.
+- **Release:** unchanged, the local full-run receipt for the release commit.
+
+Why: the hosted-mode suite is 14,463 of about 30,400 assertions in 3.5 of 25 to 33 minutes, the rest being the 62
+local-only files. Six timed full runs on 2026-12-16 (2.7 hours in all) found nothing that tier 1 and review had not;
+the full suite did catch real problems in #623, a PR that added an estimator, a gate and a condition family, which is
+the tier 2 list above.
+
 ### pkgdown Configuration
 
 **Initial setup:**

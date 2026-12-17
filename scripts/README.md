@@ -58,6 +58,15 @@ Run `python3 -B scripts/test-site-publication.py` for the local guard tests.
 
 ## Local verification
 
+A PR to `dev` has no hosted checks. Pick the tier by change shape (the rule and its reasons are in `CLAUDE.md`,
+"Verification tiers for `dev` PRs"):
+
+| Tier | When | Commands | Time |
+| --- | --- | --- | --- |
+| 1 | every PR | `python3.12 scripts/check-dev.py`, then `CI=true NOT_CRAN=true Rscript -e 'devtools::test()'` (the hosted-mode suite: every file except the local-only tier), then the touched area's files with `NOT_CRAN=true` | about 5 to 8 min |
+| 2 | risk files, `R/sem-*.R`, conditions, gates, registries, shared files, batches | tier 1, then `scripts/check-local.sh --full-tests` | 25 to 33 min |
+| release | the release commit | `scripts/check-local-full.sh` and a green full-run receipt | unchanged |
+
 Before pushing a feature to `dev`, use Python 3.12 with R, lintr, the package
 dependencies and an Rforge checkout. Set `RFORGE_ROOT` if the checkout is
 outside `~/projects/dev-tools/rforge`. Use a clean candidate for final evidence.
