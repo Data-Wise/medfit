@@ -158,7 +158,8 @@
 #' ## Parallel Processing
 #'
 #' Set `parallel = TRUE` to use multiple cores:
-#' - Uses `parallel::mclapply()` on Unix systems
+#' - Uses `parallel::mclapply()` on Unix systems; each task runs under its own seed drawn in the parent, so a
+#'   `statistic_fn` that draws random numbers gives the same replicates for any `ncores`
 #' - Falls back to sequential on Windows
 #' - Automatically detects available cores
 #'
@@ -172,11 +173,14 @@
 #' A fixed seed gives the same resamples for any `ncores`, and for sequential runs, because every
 #' resample is drawn before the work is split across cores. This holds for the nonparametric and
 #' cluster methods (earlier versions drew inside each worker). The statistic is still computed in the
-#' workers, so a `statistic_fn` that uses random numbers itself is not covered (in a sequential run its
-#' draws now follow all the resampling draws instead of interleaving with them, so its stream differs
-#' from earlier versions), and floating-point results can differ in the last digits when BLAS threads
-#' differ. The resamples are held in memory before the refits start: `n_boot` integer vectors of length
-#' `n` (about `4 * n * n_boot` bytes; 800 MB for `n = 100000` and `n_boot = 2000`).
+#' workers, but each task runs under its own seed drawn in the parent after the resamples, so a
+#' `statistic_fn` that uses random numbers gives the same replicates for any `ncores` and for a
+#' sequential run (its stream differs from earlier versions). The caller's random number state after a
+#' bootstrap also differs from earlier versions for every statistic: it advances by the task-seed
+#' draws and by the point-estimate call, no longer by the replicates, so a second call without `seed`
+#' gives different results. Floating-point results can differ in the last digits
+#' when BLAS threads differ. The resamples are held in memory before the refits start: `n_boot` integer
+#' vectors of length `n` (about `4 * n * n_boot` bytes; 800 MB for `n = 100000` and `n_boot = 2000`).
 #'
 #' @examples
 #' # Fit mediation model
@@ -383,6 +387,9 @@ bootstrap_mediation <- function(statistic_fn,
   # Preserve column names
   colnames(boot_params) <- names(mu)
 
+  # One seed per task, drawn in the parent after the parameter draws (a statistic that draws cannot depend on ncores)
+  task_seeds <- .task_seeds(n_boot)
+
   # Compute statistic for each bootstrap sample
   if (parallel && .Platform$OS.type != "windows") {
     # Parallel processing (Unix only)
@@ -390,14 +397,15 @@ bootstrap_mediation <- function(statistic_fn,
 
     boot_estimates <- unlist(parallel::mclapply(
       seq_len(n_boot),
-      function(i) statistic_fn(boot_params[i, ]),
-      mc.cores = n_cores
+      function(i) .with_task_seed(task_seeds[i], statistic_fn(boot_params[i, ])),
+      mc.cores = n_cores,
+      mc.set.seed = FALSE
     ))
   } else {
     # Sequential processing
     boot_estimates <- vapply(
       seq_len(n_boot),
-      function(i) statistic_fn(boot_params[i, ]),
+      function(i) .with_task_seed(task_seeds[i], statistic_fn(boot_params[i, ])),
       numeric(1)
     )
   }
@@ -472,6 +480,7 @@ bootstrap_mediation <- function(statistic_fn,
   # Draw every resample in the parent, in order, before dispatch: a fixed seed then gives the same
   # resamples for any `ncores` and for sequential runs (workers would each draw from their own stream).
   draws <- lapply(seq_len(n_boot), function(i) sample.int(n, size = n, replace = TRUE))
+  task_seeds <- .task_seeds(n_boot)
 
   # Bootstrap function
   boot_fn <- function(i) {
@@ -479,7 +488,7 @@ bootstrap_mediation <- function(statistic_fn,
 
     # Compute statistic
     tryCatch(
-      statistic_fn(boot_data),
+      .with_task_seed(task_seeds[i], statistic_fn(boot_data)),
       error = function(e) NA_real_
     )
   }
@@ -492,7 +501,8 @@ bootstrap_mediation <- function(statistic_fn,
     boot_estimates <- unlist(parallel::mclapply(
       seq_len(n_boot),
       boot_fn,
-      mc.cores = n_cores
+      mc.cores = n_cores,
+      mc.set.seed = FALSE
     ))
   } else {
     # Sequential processing
@@ -586,6 +596,47 @@ bootstrap_mediation <- function(statistic_fn,
 }
 
 
+#' Seeds for the Bootstrap Tasks
+#'
+#' @description
+#' ADR N-6: a task that draws random numbers must see a stream that does not depend on which worker ran it. The seeds
+#' are drawn in the parent, after the resamples, and each task runs under its own (`.with_task_seed()`), in the
+#' sequential path too, so a fixed `seed` gives the same replicates for any `ncores`. Drawing them after the resamples
+#' leaves the resamples, and so the results of a statistic that does not draw, unchanged.
+#'
+#' @param n Number of tasks.
+#' @return Integer vector of `n` seeds.
+#' @keywords internal
+#' @noRd
+.task_seeds <- function(n) {
+  sample.int(.Machine$integer.max, n)
+}
+
+
+#' Run an Expression Under a Task Seed
+#'
+#' @param seed Integer seed of the task.
+#' @param expr Expression to evaluate.
+#' @return The value of `expr`; the caller's RNG state is restored afterwards.
+#' @keywords internal
+#' @noRd
+.with_task_seed <- function(seed, expr) {
+  envir <- globalenv()
+  had_seed <- exists(".Random.seed", envir = envir, inherits = FALSE)
+  old <- if (had_seed) get(".Random.seed", envir = envir, inherits = FALSE)
+  on.exit(
+    if (had_seed) {
+      assign(".Random.seed", old, envir = envir) # nolint: object_name_linter.
+    } else if (exists(".Random.seed", envir = envir, inherits = FALSE)) {
+      rm(".Random.seed", envir = envir)
+    },
+    add = TRUE
+  )
+  set.seed(seed)
+  expr
+}
+
+
 #' Give Each Drawn Cluster a Fresh Id
 #'
 #' @description
@@ -641,13 +692,14 @@ bootstrap_mediation <- function(statistic_fn,
 
   # Pre-drawn in the parent so a fixed seed does not depend on `ncores` (see .bootstrap_nonparametric()).
   draws <- lapply(seq_len(n_boot), function(i) sample(values, J, replace = TRUE))
+  task_seeds <- .task_seeds(n_boot)
 
   boot_fn <- function(i) {
     ids <- draws[[i]]
     boot_data <- .relabel_clusters(data, cluster, ids)
     flagged <- FALSE
     est <- withCallingHandlers(
-      tryCatch(statistic_fn(boot_data), error = function(e) NA_real_),
+      tryCatch(.with_task_seed(task_seeds[i], statistic_fn(boot_data)), error = function(e) NA_real_),
       warning = function(w) {
         # The few-cluster advisory (extract-lmer.R) is not a failed refit: a cluster bootstrap exists
         # because of it, and counting it would discard every replicate below 25 clusters.
@@ -665,7 +717,7 @@ bootstrap_mediation <- function(statistic_fn,
   if (parallel && .Platform$OS.type != "windows") {
     n_cores <- ncores %||% max(1, parallel::detectCores() - 1)
     res <- do.call(rbind, parallel::mclapply(seq_len(n_boot), boot_fn,
-                                             mc.cores = n_cores))
+                                             mc.cores = n_cores, mc.set.seed = FALSE))
   } else {
     res <- t(vapply(seq_len(n_boot), boot_fn, numeric(2)))
   }

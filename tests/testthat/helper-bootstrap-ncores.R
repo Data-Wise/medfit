@@ -103,3 +103,30 @@ nc_parent_rng_state <- function(run, parallel, ncores) {
   run(parallel, ncores)
   get(".Random.seed", envir = globalenv())
 }
+
+# Runners with a statistic that draws random numbers (#686): the replicates must still not depend on ncores.
+# nolint start: object_usage_linter. indirect_effect comes from helper-test-data.R.
+nc_draw_param <- function(theta) indirect_effect(theta) + stats::rnorm(1)
+# nolint end
+nc_draw_data <- function(d) mean(d$y) + stats::rnorm(1)
+
+nc_run_draw_parametric <- function(parallel, ncores, log = NULL) {
+  # nolint start: object_usage_linter. These come from helper-test-data.R.
+  med_data <- create_test_mediation_data(generate_mediation_data())
+  # nolint end
+  unname(bootstrap_mediation(statistic_fn = nc_logged(nc_draw_param, log), method = "parametric",
+                             mediation_data = med_data, n_boot = nc_n[["parametric"]], parallel = parallel,
+                             ncores = ncores, seed = 123)@boot_estimates)
+}
+
+nc_run_draw_nonparametric <- function(parallel, ncores, log = NULL) {
+  unname(bootstrap_mediation(statistic_fn = nc_logged(nc_draw_data, log), method = "nonparametric", data = nc_data,
+                             n_boot = nc_n[["nonparametric"]], parallel = parallel, ncores = ncores,
+                             seed = 11)@boot_estimates)
+}
+
+nc_run_draw_cluster <- function(parallel, ncores, log = NULL) {
+  unname(bootstrap_mediation(statistic_fn = nc_logged(nc_draw_data, log), method = "nonparametric", data = nc_data,
+                             n_boot = nc_n[["cluster"]], cluster = "g", parallel = parallel, ncores = ncores,
+                             seed = 11)@boot_estimates)
+}

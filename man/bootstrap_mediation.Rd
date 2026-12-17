@@ -203,7 +203,8 @@ indirect_fn <- function(theta) \{
 
 Set \code{parallel = TRUE} to use multiple cores:
 \itemize{
-\item Uses \code{parallel::mclapply()} on Unix systems
+\item Uses \code{parallel::mclapply()} on Unix systems; each task runs under its own seed drawn in the parent, so a
+\code{statistic_fn} that draws random numbers gives the same replicates for any \code{ncores}
 \item Falls back to sequential on Windows
 \item Automatically detects available cores
 }
@@ -219,11 +220,14 @@ Always set a seed for reproducible results:
 A fixed seed gives the same resamples for any \code{ncores}, and for sequential runs, because every
 resample is drawn before the work is split across cores. This holds for the nonparametric and
 cluster methods (earlier versions drew inside each worker). The statistic is still computed in the
-workers, so a \code{statistic_fn} that uses random numbers itself is not covered (in a sequential run its
-draws now follow all the resampling draws instead of interleaving with them, so its stream differs
-from earlier versions), and floating-point results can differ in the last digits when BLAS threads
-differ. The resamples are held in memory before the refits start: \code{n_boot} integer vectors of length
-\code{n} (about \code{4 * n * n_boot} bytes; 800 MB for \code{n = 100000} and \code{n_boot = 2000}).
+workers, but each task runs under its own seed drawn in the parent after the resamples, so a
+\code{statistic_fn} that uses random numbers gives the same replicates for any \code{ncores} and for a
+sequential run (its stream differs from earlier versions). The caller's random number state after a
+bootstrap also differs from earlier versions for every statistic: it advances by the task-seed
+draws and by the point-estimate call, no longer by the replicates, so a second call without \code{seed}
+gives different results. Floating-point results can differ in the last digits
+when BLAS threads differ. The resamples are held in memory before the refits start: \code{n_boot} integer
+vectors of length \code{n} (about \code{4 * n * n_boot} bytes; 800 MB for \code{n = 100000} and \code{n_boot = 2000}).
 }
 }
 \examples{
