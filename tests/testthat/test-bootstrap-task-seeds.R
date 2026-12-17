@@ -31,3 +31,18 @@ test_that("the caller's RNG state after a bootstrap does not depend on ncores", 
   # (resamples and task seeds) and the point estimate's own draw, so a statistic that draws only there changes it
   expect_false(identical(after(nc_run_nonparametric, FALSE, NULL), seq_state))
 })
+
+# Pre-#686 values (computed on origin/dev a6ab9716, ncores 1 and 2): a statistic that does not draw must keep its results,
+# so the task seeds must stay drawn after the resamples. Comparing runs only with each other cannot see that.
+test_that("a non-drawing statistic keeps its pre-#686 replicates", {
+  skip_on_os("windows")
+  pinned <- list(
+    parametric = list(run = nc_run_parametric, first = c(0.083466425639, 0.0781368756147, 0.067321361272)),
+    nonparametric = list(run = nc_run_nonparametric, first = c(0.0016846719357, 0.0404824270947, 0.0918173398633)),
+    cluster = list(run = nc_run_cluster, first = c(0.131311612546, 0.0507853844901, -0.226598923571))
+  )
+  for (route in names(pinned)) {
+    expect_equal(pinned[[route]]$run(FALSE, NULL)[1:3], pinned[[route]]$first, tolerance = 1e-8, info = route)
+    expect_equal(pinned[[route]]$run(TRUE, 2L)[1:3], pinned[[route]]$first, tolerance = 1e-8, info = route)
+  }
+})

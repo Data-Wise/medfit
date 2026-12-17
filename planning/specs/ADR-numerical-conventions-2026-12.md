@@ -239,9 +239,10 @@ mechanism and the restore rule are medfit's. Owner: spec, then implementation.
   code (medfit's bootstrap routes); or each task's seed is derived from its own id, so no stream depends on the worker
   (medsim's `medsim_run()` per its own comment in `R/parallel.R`: `.medsim_det_seed(scenario, rep_id)`; `runner.R` was not read). A per-worker stream is not acceptable (see the
   verification below). `mc.set.seed = FALSE` belongs on every `mclapply()` over a user function: `R/bootstrap-fiml.R`
-  passes it; the three calls in `R/bootstrap.R` (parametric, nonparametric, cluster) rely on the default. That changes
-  nothing for deterministic workers (every route passes at `ncores` 1, 2 and 4: 27 expectations, 0 failures, run 2026-12-15) and matters only for a user
-  `statistic_fn` that draws random numbers, which is outside the guarantee; the help page says so. BLAS thread effects in
+  and, since #686, the three calls in `R/bootstrap.R` (parametric, nonparametric, cluster) pass it. Deterministic workers
+  were unaffected (every route passed at `ncores` 1, 2 and 4: 27 expectations, 0 failures, run 2026-12-15). For a user
+  `statistic_fn` that draws random numbers, #686 takes the second route above: each task runs under a seed drawn in the
+  parent after the resamples (`.task_seeds()`, `.with_task_seed()` in `R/bootstrap.R`), so the guarantee covers it too. BLAS thread effects in
   the last digits are also outside it.
 - RNG restoration: an internal use of the RNG that the caller did not ask for saves and restores `.Random.seed` and the
   RNG kind (the optimizer's start generation, `R/sem-optim.R`). An explicit `seed` is another case: medfit's bootstrap
