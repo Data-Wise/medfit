@@ -30,10 +30,36 @@ test_that("the caller's RNG state after a bootstrap does not depend on ncores", 
   # the replicates ran under task seeds, not on the caller's stream: the state is the one after the parent's draws
   # (resamples and task seeds) and the point estimate's own draw, so a statistic that draws only there changes it
   expect_false(identical(after(nc_run_nonparametric, FALSE, NULL), seq_state))
+  # hand-built stream: resamples, task seeds, then the point estimate's one normal draw; the replicates add nothing
+  set.seed(11)
+  n_boot <- nc_n[["nonparametric"]]
+  invisible(lapply(seq_len(n_boot), function(i) sample.int(nrow(nc_data), nrow(nc_data), replace = TRUE)))
+  invisible(sample.int(.Machine$integer.max, n_boot))
+  invisible(stats::rnorm(1))
+  replayed <- stats::runif(1)
+  set.seed(11)
+  nc_run_draw_nonparametric(FALSE, NULL)
+  expect_identical(stats::runif(1), replayed)
 })
 
-# Pre-#686 values (computed on origin/dev a6ab9716, ncores 1 and 2): a statistic that does not draw must keep its results,
-# so the task seeds must stay drawn after the resamples. Comparing runs only with each other cannot see that.
+with_task_seed_fn <- .with_task_seed
+
+test_that(".with_task_seed() restores the caller's RNG state, and its absence", {
+  withr::with_seed(3, {
+    before <- get(".Random.seed", envir = globalenv())
+    expect_error(with_task_seed_fn(9L, stop("boom")), "boom")
+    expect_identical(get(".Random.seed", envir = globalenv()), before)
+  })
+  # no seed in the caller's session: none is left behind
+  withr::with_preserve_seed({
+    rm(".Random.seed", envir = globalenv())
+    expect_identical(with_task_seed_fn(9L, stats::runif(1)), withr::with_seed(9L, stats::runif(1)))
+    expect_false(exists(".Random.seed", envir = globalenv(), inherits = FALSE))
+  })
+})
+
+# Pre-#686 values (computed on origin/dev a6ab9716, ncores 1 and 2): a statistic that does not draw must keep its
+# results, so the task seeds must stay drawn after the resamples. Comparing runs only with each other cannot see that.
 test_that("a non-drawing statistic keeps its pre-#686 replicates", {
   skip_on_os("windows")
   skip_on_cran() # pins computed on macOS; MASS::mvrnorm() eigen output is not guaranteed to 1e-8 across BLAS
