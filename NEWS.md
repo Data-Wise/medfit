@@ -13,6 +13,9 @@ Development version after 0.23.1.
 
 ## Bug fixes
 
+* `bootstrap_mediation(cluster = )` now refuses a cluster column that holds a missing id (`NA`, `NaN` or an explicit `NA`
+  factor level) with the `medfit_error_bootstrap_cluster` error. A resample that drew the missing id had no rows for it,
+  without a warning, so the replicates mixed sample sizes (#687). Drop those rows first.
 * A native two-level fit refuses a numeric cluster column that holds `NaN` again, with the
   `medfit_error_twolevel_cluster` error. The explicit-`NA`-level check of #679 had turned `NaN` into the string
   `"NaN"`, which passed, and the fit then failed with a misleading ledger error.

@@ -271,3 +271,30 @@ test_that("a cluster whose id is the empty string keeps its rows (#680)", {
   df$cluster <- factor(df$cluster)
   expect_identical(run(df), run(d))
 })
+
+test_that("a missing cluster id is refused before any resampling (#687)", {
+  d <- boot_data(J = 6, size = 4)
+  id <- as.integer(as.character(d$cluster))
+  chr <- letters[id]
+  chr[id == 6L] <- NA
+  num <- id
+  num[id == 6L] <- NA
+  nan <- as.numeric(id)
+  nan[id == 6L] <- NaN
+  cases <- list(character = chr, integer = num, nan = nan, factor = factor(chr),
+                factor_na_level = factor(chr, exclude = NULL))
+  for (nm in names(cases)) {
+    dm <- d
+    dm$cluster <- cases[[nm]]
+    called <- 0L
+    stat <- function(x) {
+      called <<- called + 1L
+      mean(x$Y)
+    }
+    expect_error(
+      bootstrap_mediation(stat, method = "nonparametric", data = dm, n_boot = 60L, seed = 1, cluster = "cluster"),
+      "has missing values", class = "medfit_error_bootstrap_cluster", info = nm
+    )
+    expect_identical(called, 0L, info = nm)
+  }
+})

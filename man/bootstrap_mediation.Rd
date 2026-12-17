@@ -66,7 +66,8 @@ a fresh cluster id before \code{statistic_fn} sees the data, so a cluster drawn
 twice is refit as two clusters, not one bigger one. Singular fits and
 convergence warnings from a refit count as failures: they are excluded,
 their messages are suppressed, and their number is added to the warning.
-\code{NULL} (default) resamples rows as before.}
+A missing cluster id (\code{NA}, \code{NaN}, or an explicit \code{NA} factor level) is an error of class
+\code{medfit_error_bootstrap_cluster}: drop those rows first. \code{NULL} (default) resamples rows as before.}
 
 \item{...}{Additional arguments (reserved for future use); must be empty with \code{source_fit}.}
 

@@ -88,6 +88,7 @@ you may have 0.3.2. See
 |---|---|---|
 | `mediation_data is required for parametric bootstrap` | the parametric and plugin methods need a fitted result | pass `mediation_data = fit`, or use `method = "nonparametric"` with `data` |
 | `resamples whole clusters and needs method = "nonparametric"` | `cluster =` was combined with another method | set `method = "nonparametric"` |
+| `the cluster variable ... has missing values` (an error, class `medfit_error_bootstrap_cluster`) | `cluster =` names a column with a missing id; a resample that drew it would have no rows | drop the rows with a missing cluster id before bootstrapping |
 | `Too many bootstrap samples failed` | your statistic function errors on most resamples | run `statistic_fn` once on your data and fix the error it raises |
 | `bootstrap samples failed and were excluded` (a warning, class `medfit_warning_bootstrap_failed`) | a few refits failed; the message gives their share of the requested replicates; the interval uses the rest | no action if it is a small share; otherwise check the statistic and the model |
 | `has endpoints that rest on the most extreme replicates` (a warning, class `medfit_warning_bootstrap_extreme_endpoints`) | the valid replicates are too few for the requested `ci_level` (the rule of `boot`) | raise `n_boot` or lower `ci_level` |
