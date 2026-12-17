@@ -101,12 +101,19 @@ then spec.
 - Planted defect: a floor in absolute units (fixed `1e-4`); the extreme-scale floor fixture must fail it (the profile gate
   has the `absfloor`, `nofloor` and `halffloor` switches). The `mutants` column of `tests/sim/gates.csv` is where the
   switch lives.
-- Gap (verified 2026-12-15, candidate issue, not filed): the "at the solver floor" warning fires for any active bound on
-  a variable that has a floor, not for the floor alone (`R/sem-optim.R:584-585` intersects the floored ids with
+- Gap (verified 2026-12-15), fixed by PR #695 (issue #685): the "at the solver floor" warning fired for any active bound on
+  a variable that has a floor, not for the floor alone (`.sem_optimize()` intersected the floored ids with
   `fit$active`, which is `at_lb | at_ub`, `R/sem-constraints.R:378-380, 421`). A user upper bound (`Vm < 0.5 * vm`) and a
   user lower bound above the floor (`Vm > 1.5 * vm`) each produced "variance Vm is at the solver floor (1e-04 x its
-  natural unit)" on a nonlinear-constraint fit. The rule's "an active floor is reported" holds; the report can name a
-  user bound as the solver floor.
+  natural unit)" on a nonlinear-constraint fit. Since #695 the message says "solver floor" only for a variance active
+  at a lower bound that is the floor; a user upper bound, or a user lower bound at least as strict as the floor, gets
+  its own "is at the user's upper bound" or "lower bound" warning (a fit with both kinds warns once for each; a user
+  upper bound inside the window just above the floor names both, so the floor is never dropped; a variance within the
+  window of both user bounds is reported once, at the nearer one, the upper one on a tie). Estimates, SEs,
+  log-likelihood and status are unchanged. Scope, unchanged from before: both warnings cover only the variances in a
+  nonlinear row (the floored set in `.sem_optimize()`); an active user bound elsewhere, or on a path, is silent and is
+  reported only in `diagnostics$active_bounds` (printed as "Active bounds" by the SEMFit summary method). Widening the
+  warning is a separate decision.
 
 **N-3. Relative thresholds; status is not a certificate.** Scope: medfit only (the acceptance gate), principle
 MediationVerse. Owner: implementation, checked in review.
@@ -427,7 +434,7 @@ A Codex adversarial review (read-only and static; no R run) returned BLOCK on th
 | B1 N-7 contradicts TL-7 | Partly: the contradiction holds, the arithmetic as stated does not | The zeroed block changes the contrast SE by 4.5% (`unb40`), so it fails 1e-3 and 1e-2 and passes only 1e-1; Codex said it passes 1e-2. N-7 required the defect to pass a tenfold-widened tolerance, which rejects TL-7 anyway. A bracket is kept only as a proposed check. |
 | B2 N-4 vs plan C2, and the mechanism | Confirmed, mechanism re-derived after PR review, claims narrowed to one model | Scaled statistics drift or become `NA` at k = 1e4 to 1e7; `.sem_mlm_gamma()` centers (Gamma moves 5e-9 at 1e7). My first mechanism, "`D'WD` inverted at raw intercepts", was wrong: the shipped information is inverted in centered coordinates. The stage table in N-4 shows the loss first appears in the raw-unit V and meat (`eps * k^2`); exact summation does not recover it, but a material summation contribution is not ruled out. For the MLMV expression, building `U Gamma` in centered coordinates removes the `df_excess` error (4e-15 at 1e4); nothing is claimed beyond the one chain model, and no equivalence between the two expressions' errors. Robust SEs drift too (0.18 at 1e7). |
 | B3 N-8 reverses the BLAS history | Partly: the Evidence sentence was true for the fix and false for the Context row; the runner is consistent with OpenBLAS, not verified as such | #238 as filed: OpenBLAS passed, reference failed. #276: the CI runner failed. `qc-history.csv` and run 49645683259 are consistent with OpenBLAS; `rst_blas()` labels MKL "ref". The second review added that the rule needs positive identification; confirmed by reading. Later rounds: a name is not provenance and installing is not loading. N-8 was then narrowed to the verified facts, one rule (unknown or mismatch fails; verify the active library) and one open decision (the gate-verification protocol). The six-clause protocol and the mapped-filename claim were removed. |
-| N-2 floor warning on either bound | Confirmed (R behavior) | A user upper bound and a stricter user lower bound each gave "variance Vm is at the solver floor". The D4 covariance test, not the profile gate, pins the covariance. |
+| N-2 floor warning on either bound | Confirmed (R behavior), fixed by PR #695 (issue #685) | A user upper bound and a stricter user lower bound each gave "variance Vm is at the solver floor"; since #695 each gets its own user-bound warning and the floor message is kept for the real floor. The D4 covariance test, not the profile gate, pins the covariance. |
 | N-3 status rejected before stationarity | Confirmed, the rule overclaimed | A converged fit with status forced to 5 is refused. Allowlist `{1, 3, 4, -4}` is a conservative choice, not a bug. |
 | N-5 `prod()` mutant survives | Confirmed; not an equivalence in general (long double against double above 2^53) | `test-sem-branch-map.R` with `prod()`: 9 tests, 211 passes, 0 failures. Dropping "approximately": 4 failures; `as.integer()` above the cap: 9 failures, 1 error. |
 | N-6 `mc.set.seed = FALSE` omitted | Partly | 3 of 4 `mclapply()` calls lack it; no invariance failure (27 expectations pass); matters only for a user `statistic_fn` that draws. |

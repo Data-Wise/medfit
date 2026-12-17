@@ -352,6 +352,29 @@
   ids[.sem_var_floor * .sem_step_floor(ram, smp)[ids] < ub[ids]]
 }
 
+# Splits the floored variances that are active at a bound (`ids`) by whose bound it is. `floor`: within the window of
+# the lower bound, and that bound is the solver floor (strictly above the user's lower bound); it is reported whenever
+# the floor is active, also when a user upper bound lies inside the same window, because the variance then sits on the
+# floor exactly as it would with no bound. `upper`: within the window of the upper bound, always the user's (the floor
+# is applied only where it is below the upper bound); it is named in addition to the floor in that tie. `lower`: at the
+# user's own lower bound (at least as strict as the floor) and not within the window of the upper bound, so a variance
+# within the window of both user bounds is reported once, at the nearer one (the upper one on a tie). `lb` is the
+# effective lower bound (with the floor), `lb_user` the one the caller passed.
+.sem_floored_bound_kind <- function(theta, lb, ub, lb_user, u, ids) {
+  at_lb <- (theta[ids] - lb[ids]) / u[ids] <= .sem_bound_window
+  at_ub <- (ub[ids] - theta[ids]) / u[ids] <= .sem_bound_window
+  at_floor <- at_lb & lb[ids] > lb_user[ids]
+  near_ub <- ub[ids] - theta[ids] <= theta[ids] - lb[ids]
+  upper <- at_ub & (at_floor | !at_lb | near_ub)
+  list(floor = ids[at_floor], lower = ids[at_lb & !at_floor & !upper], upper = ids[upper])
+}
+
+# "variance Vm is" or "variances Vm, Vy are": the subject of the bound warnings.
+.sem_var_subject <- function(names) {
+  many <- length(names) > 1L
+  sprintf("variance%s %s %s", if (many) "s" else "", paste(names, collapse = ", "), if (many) "are" else "is")
+}
+
 # The fit without the nonlinear rows (linear rows and the user's bounds kept, no floor), or NULL when it fails. Its
 # objective is a lower bound for the constrained discrepancy, and its estimate satisfies the nonlinear rows whenever
 # the constraint value is the one at the unconstrained optimum.
@@ -437,6 +460,7 @@
   # Every other fit takes none of these steps.
   ref <- NULL
   floored <- integer()
+  lb_user <- lb
   if (best_of) {
     nl_idx <- sort(unique(c(constraints$nl$idx, constraints$nli$idx)))
     floored <- .sem_floor_ids(ram, smp, nl_idx, ub)
@@ -581,13 +605,27 @@
       format(signif(ref$f, 6)), format(signif(fit$f, 6))
     ), call. = FALSE)
   }
-  floor_active <- ram$par_names[intersect(floored, which(fit$active))]
+  # A floored variance at its lower bound is the solver floor only when that bound is the floor; a user upper bound,
+  # or a user lower bound at least as strict as the floor, is the user's own bound and is named as such (#685).
+  kind <- .sem_floored_bound_kind(fit$theta, lb, ub, lb_user, .sem_step_floor(ram, smp),
+                                  intersect(floored, which(fit$active)))
+  floor_active <- ram$par_names[kind$floor]
   if (length(floor_active)) {
     warning(sprintf(
-      paste0("variance %s is at the solver floor (%s x its natural unit); the constrained optimum may be improper ",
+      paste0("%s at the solver floor (%s x its natural unit); the constrained optimum may be improper ",
              "or on the boundary, so the likelihood-ratio statistic and the standard errors treat it as a bound"),
-      paste(floor_active, collapse = ", "), format(.sem_var_floor)
+      .sem_var_subject(floor_active), format(.sem_var_floor)
     ), call. = FALSE)
+  }
+  for (side in c("lower", "upper")) {
+    user_active <- ram$par_names[kind[[side]]]
+    if (length(user_active)) {
+      warning(sprintf(
+        paste0("%s at the user's %s bound; the constrained optimum is on the boundary, so the ",
+               "likelihood-ratio statistic and the standard errors treat it as a bound"),
+        .sem_var_subject(user_active), side
+      ), call. = FALSE)
+    }
   }
   improper <- .sem_improper(fit$theta, ram)
   # a two-level fit does not warn: its caller refuses an inadmissible solution with a classed error (S4a.4)
