@@ -16,6 +16,10 @@ Development version after 0.23.1.
 * `bootstrap_mediation(cluster = )` now refuses a cluster column that holds a missing id (`NA`, `NaN` or an explicit `NA`
   factor level) with the `medfit_error_bootstrap_cluster` error. A resample that drew the missing id had no rows for it,
   without a warning, so the replicates mixed sample sizes (#687). Drop those rows first.
+* `bootstrap_mediation()` with a `statistic_fn` that draws random numbers now gives the same replicates for any
+  `ncores`, and for a sequential run (#686, ADR N-6). Each task runs under a seed drawn in the parent after the
+  resamples, so a statistic that does not draw keeps its results exactly. The caller's random number state afterwards
+  advances by `n_boot` more draws than before.
 * A native two-level fit refuses a numeric cluster column that holds `NaN` again, with the
   `medfit_error_twolevel_cluster` error. The explicit-`NA`-level check of #679 had turned `NaN` into the string
   `"NaN"`, which passed, and the fit then failed with a misleading ledger error.

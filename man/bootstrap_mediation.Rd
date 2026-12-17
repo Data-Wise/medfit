@@ -203,7 +203,8 @@ indirect_fn <- function(theta) \{
 
 Set \code{parallel = TRUE} to use multiple cores:
 \itemize{
-\item Uses \code{parallel::mclapply()} on Unix systems
+\item Uses \code{parallel::mclapply()} on Unix systems; each task runs under its own seed drawn in the parent, so a
+\code{statistic_fn} that draws random numbers gives the same replicates for any \code{ncores}
 \item Falls back to sequential on Windows
 \item Automatically detects available cores
 }

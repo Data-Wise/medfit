@@ -43,3 +43,10 @@ test_that("ncores = 4 and the default use worker processes on the routes that ta
     nc_expect_dispatch(run, NULL)
   }
 })
+
+test_that("a drawing statistic does not depend on ncores = 4 or the default (#686)", {
+  skip_on_os("windows")
+  nc_expect_invariant(nc_run_draw_parametric, nc_local_cores, nc_n[["parametric"]])
+  nc_expect_invariant(nc_run_draw_nonparametric, nc_local_cores, nc_n[["nonparametric"]])
+  nc_expect_invariant(nc_run_draw_cluster, nc_local_cores, nc_n[["cluster"]])
+})
