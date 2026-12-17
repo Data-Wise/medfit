@@ -63,7 +63,7 @@ A PR to `dev` has no hosted checks. Pick the tier by change shape (the rule and 
 
 | Tier | When | Commands | Time |
 | --- | --- | --- | --- |
-| 1 | every PR | `python3.12 scripts/check-dev.py`, then `CI=true NOT_CRAN=true Rscript -e 'devtools::test()'` (the hosted-mode suite: every file except the local-only tier), then the touched area's files with `NOT_CRAN=true` | about 5 to 8 min |
+| 1 | every PR | `python3.12 scripts/check-dev.py`, then `CI=true NOT_CRAN=true Rscript -e 'devtools::test()'` (the hosted-mode suite: every file except the local-only tier), then the touched area's files with `NOT_CRAN=true`; the hosted-mode run deletes the snapshots of tests it skips, so end with `git checkout -- tests/testthat/_snaps` | about 5 to 8 min |
 | 2 | risk files, `R/sem-*.R`, conditions, gates, registries, shared files, batches | tier 1, then `scripts/check-local.sh --full-tests` | 25 to 33 min |
 | release | the release commit | `scripts/check-local-full.sh` and a green full-run receipt | unchanged |
 

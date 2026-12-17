@@ -328,7 +328,8 @@ local choice, not a CI requirement. Pick the tier by change shape and name the t
 - **Tier 1, every PR (about 5 to 8 minutes):** `python3.12 scripts/check-dev.py`; the hosted-mode suite
   `CI=true NOT_CRAN=true Rscript -e 'devtools::test()'` (everything except the local-only tier: 221 files, 14,463
   assertions, 213 s on 2026-12-16); and, with `NOT_CRAN=true`, the test files of the touched area, local-only ones
-  included (filter by file prefix).
+  included (filter by file prefix). The hosted-mode run deletes the snapshot files of tests it skips (`cluster-211.md`,
+  `extract-joint.md` on 2026-12-16), so finish it with `git checkout -- tests/testthat/_snaps`.
 - **Tier 2, the full local suite** (`sh scripts/check-local.sh --full-tests`, 25 to 33 minutes), required when a PR
   touches a file in `tests/sim/risk-files.txt` or `R/sem-*.R`; adds or changes a condition class, gate, structure or
   registry (`tests/sim/`, condition docs, the criteria CSV); changes `DESCRIPTION`, `NAMESPACE`, class definitions,
