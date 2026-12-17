@@ -286,11 +286,13 @@ mechanism and the restore rule are medfit's. Owner: spec, then implementation.
   defect (a `mutants` token) fails this tolerance, what is the clean error, and by what margin?" C4 is enforced by
   `tests/testthat/test-gate-coverage.R` on the `source` column of `tests/sim/gates.csv` (no new column, so no risk-tier
   change), for each of the 16 rows with a `tol_est` or `tol_se`: R1, `source` names a non-driver token of the row's own
-  `mutants` (`driver` and `driver:*` do not count); R2, it states `baseline` or `measured` followed by a number (dates
-  excluded); R3, it carries a literal `margin <number>` token. Known gaps sit in allowlists in that test: six rows fail R1
-  or R2 today (`parity`, `constrained`, `se`, `stationarity`, `restoration`, `nonlinear-profile`) and all 16 fail R3, which is
-  deferred for the existing rows. Each entry carries its reason, and a ratchet fails the test when a listed row now passes or
-  no longer exists, so the entry must then be removed. A row whose `mutants` are driver-only is a true N-7 gap, not a wording
+  `mutants` (`driver` and `driver:*` do not count); R2, it states `baseline` or `measured` followed, within 150 characters,
+  by a decimal or e-notation number (a date, an issue reference such as `#213` and a bare integer such as a row count are
+  not measurements); R3, it carries a literal `margin <number>` token. Known gaps sit in allowlists in that test: seven
+  rows fail R1 or R2 today (R1: `parity`, `constrained`, `se`, `stationarity`, `restoration`; R2: `nonlinear-profile`,
+  `nonlinear-parity`) and all 16 fail R3, which is deferred for the existing rows. Each core entry names the one rule it
+  excuses, so a row that also fails the other rule is still reported. Each entry carries its reason, and a ratchet fails the
+  test when a listed row now passes that rule or no longer exists, so the entry must then be removed. A row whose `mutants` are driver-only is a true N-7 gap, not a wording
   gap: the defects that bracket its tolerance are not in the table, and only a tier-2 PR that edits `gates.csv` (a risk file)
   with real defects can fix it. The test checks that the text names a defect and states numbers, not that the numbers are
   right; the review-checklist line stays the human check.
