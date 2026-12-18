@@ -284,6 +284,7 @@ test_that("B3: the attribute leaves the single-fit values, df and nobs unchanged
   expect_identical(attr(logLik(fs1), "df"), 7L)
   # the default print and as.numeric do not show the attribute
   expect_false(grepl("medfit_basis", paste(utils::capture.output(print(ll)), collapse = "\n"), fixed = TRUE))
+  expect_null(attributes(as.numeric(ll)))
 })
 
 test_that("B4: the basis partition is the cluster codes and differs for merged clusters", {
