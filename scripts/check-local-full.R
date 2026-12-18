@@ -87,7 +87,8 @@ lf_sim_files <- function(root) {
   if (!length(ids) || anyNA(prefixes) || !all(file.exists(scripts))) return(all)
   found <- unique(c(shared, scripts))
   repeat {
-    named <- unlist(lapply(found, function(f) basename(lf_strings(f)$all)), use.names = FALSE)
+    # run-gates.R names every gate script, so it is not followed; the gate scripts and libraries are
+    named <- unlist(lapply(found[basename(found) != "run-gates.R"], function(f) basename(lf_strings(f)$all)), use.names = FALSE)
     more <- setdiff(all[basename(all) %in% named], found)
     if (!length(more)) break
     found <- c(found, more)
