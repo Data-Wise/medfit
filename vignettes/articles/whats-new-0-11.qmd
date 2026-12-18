@@ -8,17 +8,6 @@ execute:
   echo: true
 ---
 
-```{r}
-#| label: native-defaults-setup
-#| include: false
-# medfit 0.14.0 warns once per session that fit_sem()'s fixed_x and meanstructure defaults change in 0.15.0.
-# This hidden fit consumes that warning so the results below print on the 0.14 defaults without it.
-invisible(withCallingHandlers(
-  medfit::fit_sem("mediator1 ~ treatment\noutcome ~ mediator1 + treatment", data = medfit::mediation_demo),
-  medfit_warning_default_change = function(w) invokeRestart("muffleWarning")
-))
-```
-
 This is a practical guide to the changes recorded in
 [NEWS](https://github.com/data-wise/medfit/blob/dev/NEWS.md). The
 native engine's public interface graduated from experimental status in 0.11.0;
@@ -38,8 +27,11 @@ Examples use the bundled `mediation_demo` data. Native fits are marked
 calling R process before refits are sent to workers. **Why:** A fixed `seed`
 now selects the same resamples and `boot_estimates` regardless of `ncores`.
 Sequential statistics that do not draw random numbers retain the 0.11.0
-stream. A statistic that draws its own random numbers is outside this guarantee;
-its sequential stream changes because those draws follow all resample draws.
+stream. A statistic that draws its own random numbers was outside this guarantee
+in 0.11.1: its sequential stream changed because those draws followed all resample
+draws. After 0.23.1 each task runs under a seed drawn in the parent, so such a
+statistic also gives the same replicates for any `ncores`
+([Reproducibility](bootstrap.html#reproducibility)).
 The pre-drawn indices also use memory proportional to the number of rows times
 the number of replicates. See `R/bootstrap.R`.
 
@@ -49,9 +41,9 @@ the number of replicates. See `R/bootstrap.R`.
 library(medfit)
 stat <- function(d) mean(d$mediator1)
 a <- bootstrap_mediation(stat, method = "nonparametric",
-                         data = mediation_demo, n_boot = 12, seed = 41)
+                         data = mediation_demo, n_boot = 50, seed = 41)
 b <- bootstrap_mediation(stat, method = "nonparametric",
-                         data = mediation_demo, n_boot = 12, seed = 41,
+                         data = mediation_demo, n_boot = 50, seed = 41,
                          parallel = TRUE, ncores = 2)
 identical(a@boot_estimates, b@boot_estimates)
 ```
@@ -182,5 +174,5 @@ fit@diagnostics$optimum$status
 ```
 
 ::: {.next-action}
-**Next:** The whole upgrade table: [What changed since CRAN 0.3.2](guide-changes.html)
+**Next:** The whole upgrade table: [What changed since CRAN 0.3.2 and 0.21.3](guide-changes.html)
 :::

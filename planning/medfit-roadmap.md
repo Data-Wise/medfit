@@ -1,4 +1,4 @@
-> [Current board · December 14](#current-board) · [Current task index](TODOS.md)
+> [Current board · December 18](#current-board) · [Current task index](TODOS.md)
 >
 > **Historical checkpoint (2026-11-01):** FI-B1/FI-B2 merged into dev through PR #379 at `0bd99134`; local numerical QA and verification passed before integration. Statistical admission is deferred. Next-release planning targets covariate, parallel and serial FIML; implementation activation, admission gates, pilots, studies and release remain deferred. Earlier local-only and blocked-status statements below are historical.
 > Earlier status statements below are historical where inconsistent with this checkpoint.
@@ -1875,7 +1875,66 @@ Integration is successful when:
 
 ## Current board
 
-### Package work · December 14, 2026
+### Package work · December 18, 2026
+
+**Release 0.24.0 in progress.** The docs gap-analysis packages WP1 ([#709](https://github.com/Data-Wise/medfit/pull/709))
+and WP2 ([#710](https://github.com/Data-Wise/medfit/pull/710)) and the #670 follow-ups (#704, #705, #707) are merged into
+`dev`. Release prep (version 0.24.0, NEWS, release notes) is on `feature/release-0.24.0`; the tier-2 suite, the local
+full-run receipt and a diff review precede the dev-to-main PR. [#670](https://github.com/Data-Wise/medfit/issues/670)
+is closed; Stage 2 (valid comparisons of two-level fits) is [#708](https://github.com/Data-Wise/medfit/issues/708).
+Still open from December 17: #667, #622, ADR checks C2 and C5, the `abs()` tie label, the review nits and the local
+branches. CRAN and #635 stay on hold.
+
+### Package work · December 17, 2026
+
+**Merged into `dev` today.** #693 (per-task bootstrap seeds, #686), #695 and its docs follow-up #699 (the #685 floor
+warning names a user bound; the only tier-2 run of the day), #697 and #700 (ADR check C4: each tolerance gate's `source`
+must name a real planted defect, a clean-side measurement and a margin, with the checker hardened after an independent
+review), #701 (the gates agent picks tier 1 or tier 2 from the diff, and `scripts/check-agent-reports.R` refuses a
+`Tier: 1` report when a tier-2 trigger matches) and the `.STATUS` records #696, #698 and #702. Local worktrees and
+branches were batch-cleaned: only clean, merged items were removed. Per-PR detail is in `.STATUS`.
+
+**Open items.**
+
+1. [#670](https://github.com/Data-Wise/medfit/issues/670): two-level `anova()`, `AIC` and `BIC` accept fits to
+   different data and never check cluster partitions. A correctness bug; write the failing test first.
+2. [#667](https://github.com/Data-Wise/medfit/issues/667): the `.sem_sign_bounds()` log-scale margin ignores
+   cancellation in the bound logs and can prove a feasible branch empty. It touches `R/sem-*.R`, so it needs the full
+   local suite and the admission checklist.
+3. [#622](https://github.com/Data-Wise/medfit/issues/622): S7 1.0.1 readiness is verified locally; the issue remains
+   open for closeout.
+4. ADR checks C2 (a plain-ML mean-shift metamorphic test in `test-sem-mean-scale.R`) and C5 (the gate verification
+   protocol, not sized: it depends on the open N-8 decision).
+5. The `abs()` tie label in `.sem_floored_bound_kind()`: a pinned `lb == ub` variance can read "lower" instead of
+   "upper" by one rounding step. A label only; it needs an `R/sem-optim.R` change (risk file), so it waits for the next
+   change to that file.
+6. Nits left from the #697 and #701 reviews: `scripts/check_selection.py` still shows the full suite for `final`;
+   `scripts/check-dev.py` still prints "Run the full source suite separately" on every PASS; `abort(msg, "what")` builds
+   a condition class from a suffix that the content trigger cannot match (the path rules catch every such helper
+   today); the checker's R1 rule can pass on a mutant word in prose; the "either revision" risk-files case has no
+   separate test.
+7. Fifteen local branches hold commits that are not in `dev` (for example `claude/ci-parallel-tests-*`,
+   `claude/fix-lavaan-074-*`, `claude/plan-multilevel-394-f40512`, `codex/issue360-doc-records`, `probe/ci-timeouts`).
+   They are the maintainer's to keep or drop. Worktrees managed by Codex or the desktop app were not touched.
+8. On hold: CRAN submission and [#635](https://github.com/Data-Wise/medfit/pull/635).
+
+### Package work · December 15, 2026
+
+[GitHub release 0.23.1](https://github.com/Data-Wise/medfit/releases/tag/v0.23.1)
+shipped from main at `32bdf15b` (#658). All four main workflows,
+60 local test files and 11 simulation gates passed. The tagged source
+installed successfully. The [release site](https://data-wise.github.io/medfit/)
+serves 0.23.1 with the source and key asset hashes verified. CRAN submission
+remains on hold.
+
+**Numerical conventions ADR.** [PR #662](https://github.com/Data-Wise/medfit/pull/662) merged
+`planning/specs/ADR-numerical-conventions-2026-12.md` into `dev` (`c4e8e525`): 11 decisions, N-1 to N-11,
+all `proposed`. N-1 has no medfit finding behind it; N-4 and N-8 have one only in part. N-6 and N-7 were checked on 2026-12-15
+(R 4.6.2): L'Ecuyer streams are not invariant to `ncores`, so indices are drawn in the parent, and
+`testthat_tolerance()` is `1.49e-8`. The detection checks marked "to add" are not scheduled. The ADR changes no
+code, test or CI.
+
+### Previous release · 0.23.0
 
 [GitHub release 0.23.0](https://github.com/Data-Wise/medfit/releases/tag/v0.23.0)
 shipped from main at `868b5dce` (#643). CRAN submission remains on hold.
@@ -1900,12 +1959,12 @@ jade in light mode and midnight indigo in dark mode. Readers can follow
 the system theme or save a preference. The [pkgdown deployment](https://github.com/Data-Wise/medfit/actions/runs/49340729387)
 succeeded on main.
 
-**Homepage changes on dev only.** PR #645 added a results panel and package
-badges. PR #646 included available badge values in accessible link names.
-PR #647 extended the 24 px minimum link height to desktop model cards.
-The merged build passed all five headless accessibility cases. Review
-contrast manually and verify the badges and model links on the live site
-after the next deployment.
+**Homepage and documentation in 0.23.1.** PR #645 added a results panel and
+package badges. PR #646 included available badge values in accessible link
+names. PR #647 extended the 24 px minimum link height to desktop model cards.
+The merged build passed all five headless accessibility cases. Manual
+contrast review remains open. The comparison article uses tagged probmed
+0.5.0 (#651, #657).
 
 **Maintenance**
 
@@ -1921,7 +1980,7 @@ by the simulation driver for this run. A crash before writing leaves a
 blank metric and a failed verdict. A fresh result still supplies diagnostics
 when a gate fails. Hosted verification of this fix remains pending.
 
-**Beyond 0.23.0**
+**Beyond 0.23.1**
 
 - **0.24.0 design target.** Scope scaled tests for `anova()` and `mbco_sem()` under
   MLR, MLM, MLMV and MLMVS. Comparisons currently warn and use the plain ML
@@ -1955,11 +2014,19 @@ reuse matching full pre-merge evidence and run a fresh install, namespace
 load and focused docs tests after verifying the squash parent and tree.
 See the [runner instructions](../scripts/README.md#post-merge-checks-for-roadmap-and-status-edits).
 
-**Next harness item.** Give website publication one owner and verify
-recovery after a failed deploy and during concurrent runs. Measure
-R-devel download and compilation time separately before changing cache
-policy. See the
-[workflow audit](REPORT-workflow-audit-2026-12-14.md#proposed-refactor-and-decision-points).
+**Website publication in 0.23.1.** A main push owns normal publication,
+with manual recovery for the current main or dev tip. The production
+build and published files passed verification. Local guard tests covered stale writers and manual recovery. Live recovery
+and queue behavior remain unverified.
+
+**Release CI.** The [R-devel benchmark](REPORT-r-devel-cache-2026-12-15.md)
+found 22–24 minutes of dependency setup on successful cold runs and 70–79
+seconds with a restored cache in 0.23.1. Keep the existing pak cache and
+revisit a release-window warm-up only if R-devel misses recur. A local
+Apple Silicon trial omitting Quarto from the macOS package job matched
+all 52 check stages and the smoke test results. pkgdown still uses Quarto.
+Verify the macOS job and measure its setup time on the next final release
+PR.
 
 **Parked.** The [advisory pilot](PROPOSAL-harness-evidence-2026-12-13.md#advisory-pilot)
 stays at 7/10 across both hosts. H2–H3 report and receipt checks remain

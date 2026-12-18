@@ -68,11 +68,12 @@ Spawn `medfit-gates` in `pre-docs` mode when a docs stage follows, else in `fina
 worktree and the reports. It follows `medfit-risk-tier`. `pre-docs`: risk tier and checklist, lint, the focused tests
 (test files the diff changes or that cover the changed `R/` files, plus `test-gate-coverage.R`, `test-adr-front-matter.R`
 and the docs-consistency tests), and the `tests/sim` scripts whose covered paths the diff changes; no full suite. `final`:
-everything in `pre-docs` plus the full suite, and the drafted PR body.
+everything in `pre-docs` plus the verification tier the gates role selects from the diff (tier 2, the full suite, where
+`CLAUDE.md` requires it), and the drafted PR body.
 
 ## Phase 4: docs, then final gates
 If the task changes user-visible behavior, messages or defaults, spawn `medfit-docs` with the gates report (docs-only
-tasks start here, with no earlier gates report). Then run `medfit-gates` in `final` mode on the final tree: the one full-suite run, plus lint and the
+tasks start here, with no earlier gates report). Then run `medfit-gates` in `final` mode on the final tree: the one tier run, plus lint and the
 docs-consistency tests over the docs edits; a docs-caused failure goes back to `medfit-docs`. A final-gates fix
 stales `docs.md` (see "Source revision"), so docs and final gates rerun in turn; after two such cycles stop and report
 to the user. Skip this phase only when no docs changed.
@@ -127,6 +128,8 @@ The advisory checker also flags execution inputs, Rd, paths, modes and ambiguous
 It accepts only equal-line plain description replacements with unchanged parsed code in untagged blocks.
 Keep manual enforcement until ten archived tasks and maintainer acceptance. Investigate disagreement.
 Inspect actual command results, receipt modes, dependencies and CI IDs. A report cannot prove execution.
+A tier conflict (a `Tier: 1` report whose diff matches a tier-2 trigger, or a missing or malformed tier line) means
+rerunning gates at tier 2 before Phase 5 proceeds.
 
 Enter only when every report required for the run type states PASS: implementation runs need implementer, QA, docs
 (when applicable) and final gates; docs-only runs need `docs.md` and final `gates.md`. Any other state stops here and
@@ -188,10 +191,11 @@ file the reports cite; otherwise commit or investigate first.
    `python3.12 -B scripts/check-merge-evidence.py post "$PR" "$REVIEWED_SHA" "$BASE_SHA" "$TREE" "$EVIDENCE_DIR"`
    from the clean detached checkout with the same task-owned evidence directory. This checks the actual merge
    and runs an isolated install, namespace load and focused docs tests when the evidence matches. Absent,
-   stale or mismatched evidence requires the ordinary full gates. Append `--full` for a trial that requires
+   stale or mismatched evidence requires the ordinary gates at the recorded tier. Append `--full` for a trial that requires
    both full runs. Otherwise run the standard post guard
    `python3 scripts/integration_guard.py post "$PR" "$REVIEWED_SHA" "$BASE_SHA" "$TREE"`
-   and final gates, including any applicable site checks.
+   and final gates at the tier recorded for the reviewed head (the merge SHA is on `origin/dev`, so its diff is
+   empty and cannot select a tier), including any applicable site checks.
    Block downstream work on missing evidence. Report MERGE-DRIFT on parent, tree or check mismatch and never
    roll back automatically. Announce MERGED only after verification.
 4. Tick the task in the plan file only when the plan lives on the same branch or after the PR merges; otherwise note

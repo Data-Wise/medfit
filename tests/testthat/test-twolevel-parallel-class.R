@@ -71,6 +71,15 @@ test_that("the validator rejects duplicate, missing or empty mediator names", {
   expect_error(tlp_td(mediators = c("M1", "")), "mediators")
 })
 
+test_that("the validator rejects the reserved mediator name `total` (#674)", {
+  # `total` names the aggregate row of decompose(), `type = "total"` and the aggregate contrast flag; a mediator
+  # with that name made the availability vector ambiguous and wrongly suppressed the aggregate contrast.
+  expect_error(tlp_td(mediators = c("M1", "total")), "reserved")
+  expect_error(tlp_td(mediators = c("total", "M2")), "reserved")
+  # the reserved check fires before the path-name checks, so the message names the cause, not a name mismatch
+  expect_error(tlp_td(mediators = c("M1", "total")), "`total`", fixed = TRUE)
+})
+
 test_that("the validator rejects path names that do not match mediators", {
   td <- tlp_td(k = 2L)
   for (nm in c("a_within", "b_within", "a_between", "b_between")) {

@@ -41,7 +41,7 @@ covr::package_coverage()          # Target: >90%
 **medfit** is the foundation package for the mediationverse ecosystem, providing:
 - **S7 classes**: `MediationData`, `InteractionMediationData`, `SerialMediationData`, `ParallelMediationData`, `JointMediationData`, `ClusterMediationData`, `TwoLevelMediationData`, `BootstrapResult`, `SEMFit` (native SEM fit)
 - **Extraction**: Generic `extract_mediation()` with methods for lm/glm/lavaan/lmer and `SEMFit` (sem engine)
-- **Fitting**: Formula-based `fit_mediation()` with the `glm`, `regmedint` and `lmer` (cluster-level treatment, `cluster =`) engines, case `weights`, and `se_type = "sandwich"` (HC3); `fit_sem()` and `fit_mediation(engine = "sem", model = )` fit medfit model syntax with the sem engine, medfit's own ML SEM fitter (`"native"` is the silent alias; `SEMFit`; `fixed_x = TRUE` or names fixes exogenous moments at the sample values, as lavaan's `fixed.x = TRUE`: same structural results, conditional logLik; `estimator = "MLF"` (first-order-information SEs), `"MLM"` (robust.sem SEs, Satorra-Bentler scaled chi-square), `"MLMV"` (the same SEs, scaled-and-shifted statistic, `shift_parameter` in `glance()`) and `"MLMVS"` (the same SEs, mean-and-variance adjusted statistic with Satterthwaite df, `df_scaled` in `glance()`; refusals `medfit_error_mlmvs_*`; PR in flight, not yet merged) keep the ML estimates and refuse weights, FIML, two-level, nonlinear and inequality constraints, bounds and, for MLM, MLMV and MLMVS, an endogenous-factor product and a `fixed_x` subset that leaves an exogenous variable free in a latent or nonrecursive model (an observed-variable recursive partial subset runs: each fixed-free exogenous covariance is a nuisance parameter of the scaled statistic, `R/sem-fixedx-nuisance.R`, gate `mlr-partial`, D1; `"MLR"` reports `NA` with `medfit_warning_mlr_fixed_x` outside that case: a latent or nonrecursive model, or a fixed or tied mean of a paired free exogenous variable, a scope limit; the MLM family refuses a latent or nonrecursive subset before the fit) (`R/sem-mlr.R`, gate `mlfamily`, PR #623); `estimator = "MLR"`: ML estimates, sandwich SEs by default, Yuan-Bentler scaled chi-square in `glance()` as `chisq_scaled`/`scaling_factor`/`p_value_scaled`, single-level complete data and linear equality constraints only, `R/sem-mlr.R`)
+- **Fitting**: Formula-based `fit_mediation()` with the `glm`, `regmedint` and `lmer` (cluster-level treatment, `cluster =`) engines, case `weights`, and `se_type = "sandwich"` (HC3); `fit_sem()` and `fit_mediation(engine = "sem", model = )` fit medfit model syntax with the sem engine, medfit's own ML SEM fitter (`"native"` is the silent alias; `SEMFit`; `fixed_x = TRUE` or names fixes exogenous moments at the sample values, as lavaan's `fixed.x = TRUE`: same structural results, conditional logLik; `estimator = "MLF"` (first-order-information SEs), `"MLM"` (robust.sem SEs, Satorra-Bentler scaled chi-square), `"MLMV"` (the same SEs, scaled-and-shifted statistic, `shift_parameter` in `glance()`) and `"MLMVS"` (the same SEs, mean-and-variance adjusted statistic with Satterthwaite df, `df_scaled` in `glance()`; refusals `medfit_error_mlmvs_*`, #625) keep the ML estimates and refuse weights, FIML, two-level, nonlinear and inequality constraints, bounds and, for MLM, MLMV and MLMVS, an endogenous-factor product and a `fixed_x` subset that leaves an exogenous variable free in a latent or nonrecursive model (an observed-variable recursive partial subset runs: each fixed-free exogenous covariance is a nuisance parameter of the scaled statistic, `R/sem-fixedx-nuisance.R`, gate `mlr-partial`, D1; `"MLR"` reports `NA` with `medfit_warning_mlr_fixed_x` outside that case: a latent or nonrecursive model, or a fixed or tied mean of a paired free exogenous variable, a scope limit; the MLM family refuses a latent or nonrecursive subset before the fit) (`R/sem-mlr.R`, gate `mlfamily`, PR #623); `estimator = "MLR"`: ML estimates, sandwich SEs by default, Yuan-Bentler scaled chi-square in `glance()` as `chisq_scaled`/`scaling_factor`/`p_value_scaled`, single-level complete data and linear equality constraints only, `R/sem-mlr.R`)
 - **Inference**: delta-method effect SEs in `tidy()`/`confint()`; bootstrap (parametric, nonparametric, plugin)
 - **Data**: bundled simulated `mediation_demo` for every workflow
 - **Math**: every formula lives in `vignettes/articles/methods.qmd` (Methods and Formulas) and, for the sem engine, `vignettes/articles/methods-sem.qmd`
@@ -322,6 +322,28 @@ Before pushing to a `dev` PR, follow [local verification](scripts/README.md#loca
 Use Rforge via `python3.12 scripts/check-dev.py` with `--site` for rendered changes.
 Run the local integration guard with `--local-risk` for these PRs. Keep the release checks for `main`.
 
+**Verification tiers for `dev` PRs (decided 2026-12-16).** A PR to `dev` has no hosted checks, so the full suite is a
+local choice, not a CI requirement. Pick the tier by change shape and name the tier that ran in the PR body:
+
+- **Tier 1, every PR (about 5 to 8 minutes):** `python3.12 scripts/check-dev.py`; the hosted-mode suite
+  `CI=true NOT_CRAN=true Rscript -e 'devtools::test()'` (everything except the local-only tier: 221 files, 14,463
+  assertions, 213 s on 2026-12-16); and, with `NOT_CRAN=true`, the test files of the touched area, local-only ones
+  included (filter by file prefix). The hosted-mode run deletes the snapshot files of tests it skips (`cluster-211.md`,
+  `extract-joint.md` on 2026-12-16), so finish it with `git checkout -- tests/testthat/_snaps`.
+- **Tier 2, the full local suite** (`sh scripts/check-local.sh --full-tests`, 25 to 33 minutes), required when a PR
+  touches a file in `tests/sim/risk-files.txt` or `R/sem-*.R`; adds or changes a condition class, gate, structure or
+  registry (`tests/sim/`, condition docs, the criteria CSV); changes `DESCRIPTION`, `NAMESPACE`, class definitions,
+  shared test helpers, `tests/testthat.R` or `local-only-tests.txt`; changes the arity of a function that tests mock; or
+  bundles several PRs.
+- **Safety net:** run tier 2 on `dev` after about five merged tier-1 PRs (a starting count, not a measured one) and
+  before a release candidate; a failure there is fixed by a PR that names the commit that introduced it.
+- **Release:** unchanged, the local full-run receipt for the release commit.
+
+Why: the hosted-mode suite is 14,463 of about 30,400 assertions in 3.5 of 25 to 33 minutes, the rest being the 62
+local-only files. Six timed full runs on 2026-12-16 (2.7 hours in all) found nothing that tier 1 and review had not;
+the full suite did catch real problems in #623, a PR that added an estimator, a gate and a condition family, which is
+the tier 2 list above.
+
 ### pkgdown Configuration
 
 **Initial setup:**
@@ -430,6 +452,8 @@ failing gate or a changed environment. QC reads only the results the driver vali
 A gate that crashes before writing keeps its FAIL verdict and leaves the metric blank. A fresh file can supply
 diagnostics even when the gate fails. Decisions live in `planning/specs/ADR-*.md`; each carries a `decisions:` list
 in its front matter (`test-adr-front-matter.R`). Plan and ledger: `planning/specs/BRAINSTORM-optimizer-quality-control-2026-10-23.md`.
+Numerical conventions (log scale, floors, accumulators, overflow, RNG streams, tolerances, BLAS flavors, fixture pins):
+`planning/specs/ADR-numerical-conventions-2026-12.md` (N-1 to N-11); cite the id where a spec sets a threshold.
 
 ### What to Test
 
@@ -711,6 +735,7 @@ with the same inputs and stage contract.
 | 2026-12-09 | Standing merge authorization: adversarial review, then squash-merge of the orchestrator's own PR to `dev` on green checks (both copies, same text) | `.claude/skills/medfit-orchestrator/`, `.agents/skills/medfit-orchestrator/`, `CLAUDE.md` | The maintainer authorized the orchestrator to open and merge its PRs; Phase 5 step 3 asked before every merge |
 | 2026-12-13 | Supersede shared merge permission | Both orchestrators and CLAUDE.md | Codex requires explicit approval per integration. Both guard the reviewed head. |
 | 2026-12-13 | H1 and task-scoped auto mode | Both orchestrators, scripts/integration_guard.py | User-selected auto removes only the eligible merge prompt. Manual stays explicit. |
+| 2026-12-17 | Gates `final` picks tier 1 or 2 from the diff (#701) | `.claude/agents/medfit-gates.md`, both orchestrators, both risk-tier skills, `scripts/README.md` | The `final` mode ran the full suite regardless of the 2026-12-16 tier table in `CLAUDE.md` |
 
 ---
 
@@ -721,8 +746,8 @@ with the same inputs and stage contract.
 **Package:** `planning/medfit-roadmap.md`
 **FIML (2026-11-11):** bounded inference (#379) and the covariate, parallel and serial fitting slices (#383 to #392) are merged into dev; statistical admission, studies, release and CRAN stay unauthorized. Contract: `planning/DECISION-FI-B0-existing-model-inference-2026-10-31.md`; the roadmap's current board owns the queue.
 
-**Release plan:** [GitHub 0.23.1 candidate](planning/releases/0.23.1/release-notes.md).
-No release action is authorized by the plan. See `planning/TODOS.md` for the sequence.
+**Release plan:** [GitHub 0.24.0](planning/releases/0.24.0/release-notes.md) is the release in progress (the previous release is
+0.23.1, tag `v0.23.1`, 2026-12-15). CRAN and PR #635 stay on hold. See `planning/TODOS.md` for open work.
 
 **Harness pilot:** Parked at 7/10 in `planning/PROPOSAL-harness-evidence-2026-12-13.md`. Resume only on maintainer request. Keep manual checks in both runtimes.
 **Historical plan record (2026-11-24 snapshot; none of it is an active plan pointer):** `planning/PLAN-lavaan-parity-0.21.0-2026-11-24.md` (lavaan parity for 0.21.0: P1a MLR (#542) and P2(c) product conditions (#540) are done and shipped in 0.21.0 (tag `v0.21.0`); 0.22.0 then closed P2(b) by retaining the `NA` global test for product models with an endogenous factor (population argument in the plan; a replacement test is optional future research) and deferred the P3 two-level refusal lifts, so the plan holds no open implementation task; supersedes the 2026-11-17 plan's release grouping). Previous plan: `planning/PLAN-multilevel-remainder-2026-11-18.md` (multilevel remainder: U1, U3, U2, S4; no release until T6/U4). S4a (native two-level core, `planning/PLAN-S4a-native-twolevel-core-2026-11-18.md`) is done (#489, #491-#493, #495); IG2 cluster-robust SEs is done (#499, `planning/specs/SCOPE-IG2-cluster-robust-se-2026-11-19.md`); IG3 two-level tests are done (T-A #501, T-B #502, `planning/specs/SCOPE-IG3-twolevel-tests-2026-11-19.md`). The release gate (few-clusters T8, #520) is met and the 0.20.0 release is in prep (R1 done on `feature/release-0.20.0`, no tag yet; T7 dropped, M2); S4b is next cycle (the plan's "Release gate" section). Parallel: `planning/PLAN-lavaan-parity-2026-11-17.md` (lavaan parity, T0-T6; nothing implemented yet).
@@ -746,8 +771,10 @@ No release action is authorized by the plan. See `planning/TODOS.md` for the seq
 **Last Updated**: 2026-12-15
 **Maintained by**: medfit development team
 
-**Current status:** GitHub 0.23.0 is published. The 0.23.1 candidate updates the
-website, documentation and maintainer workflow. See the
+**Current status:** GitHub 0.24.0 is the release in progress (dev carries 0.24.0 until the tag). It makes a drawing
+bootstrap statistic reproducible for any `ncores`, adds bootstrap diagnostics, refuses `anova()`/`AIC()`/`BIC()` of native
+two-level fits, fixes six two-level and cluster-bootstrap defects and corrects the documentation site. Numerical-conventions
+ADR checks C1, C3, C4, C6 and C7 are merged (`planning/PLAN-numerical-conventions-checks-2026-12-15.md`). See the
 [current board](planning/medfit-roadmap.md#current-board) for QC reporting
 and statistical decisions. CRAN remains on hold.
 

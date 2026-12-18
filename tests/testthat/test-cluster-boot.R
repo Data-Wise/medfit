@@ -82,8 +82,10 @@ test_that("failed refits are counted in the warning and excluded (D14)", {
     mean(x$Y)
   }
   expect_warning(
-    res <- bootstrap_mediation(stat, method = "nonparametric", data = d,
-                               n_boot = 60L, seed = 2, cluster = "cluster"),
+    res <- muffle_extreme_endpoints(
+      bootstrap_mediation(stat, method = "nonparametric", data = d,
+                          n_boot = 60L, seed = 2, cluster = "cluster")
+    ),
     "bootstrap samples failed and were excluded \\([0-9]+ of them singular or non-convergent"
   )
   # 60 draws: 20 warn, 12 singular, 4 overlap -> 28 flagged, 32 kept.
@@ -105,6 +107,7 @@ test_that("a forced singular mixed-model fit is counted in the warning", {
   res <- withCallingHandlers(
     bootstrap_mediation(stat, method = "nonparametric", data = d, n_boot = 60L,
                         seed = 4, cluster = "cluster"),
+    medfit_warning_bootstrap_extreme_endpoints = function(cond) invokeRestart("muffleWarning"),
     warning = function(cond) {
       w <<- conditionMessage(cond)
       invokeRestart("muffleWarning")
@@ -182,6 +185,7 @@ test_that("a statistic that raises only the advisory keeps every replicate", {
   warned <- character()
   res <- withCallingHandlers(
     bootstrap_mediation(stat, method = "nonparametric", data = d, n_boot = 30L, seed = 1, cluster = "cluster"),
+    medfit_warning_bootstrap_extreme_endpoints = function(w) invokeRestart("muffleWarning"),
     warning = function(w) {
       warned <<- c(warned, conditionMessage(w))
       invokeRestart("muffleWarning")
@@ -203,6 +207,7 @@ test_that("any other warning still marks the refit as failed", {
       bootstrap_mediation(stat, method = "nonparametric", data = d,
                           n_boot = 60L, seed = 2, cluster = "cluster"),
       medfit_few_clusters = function(w) invokeRestart("muffleWarning"),
+      medfit_warning_bootstrap_extreme_endpoints = function(w) invokeRestart("muffleWarning"),
       # the statistic also warns on the observed data, outside the per-sample refit that counts failures
       warning = function(w) if (identical(conditionMessage(w), "did not converge")) invokeRestart("muffleWarning")
     ),
@@ -245,4 +250,51 @@ test_that("bootstrapping through fit_mediation() with 20 clusters works", {
   expect_gte(res@n_boot, 25L)
   expect_identical(sum(grepl("fewer than 25", warned)), 1L)
   expect_true(is.finite(res@ci_lower) && is.finite(res@ci_upper))
+})
+
+test_that("a cluster whose id is the empty string keeps its rows (#680)", {
+  d <- boot_data(J = 6, size = 4)
+  d$cluster <- letters[as.integer(as.character(d$cluster))]
+  de <- d
+  de$cluster[de$cluster == "c"] <- ""
+  out <- medfit:::.relabel_clusters(de, "cluster", c("", "a", ""))
+  expect_identical(out$cluster, rep(c("1", "2", "3"), each = 4))
+  expect_equal(out$Y, de$Y[c(which(de$cluster == ""), which(de$cluster == "a"), which(de$cluster == ""))])
+  # Renaming one cluster to "" must not change the bootstrap, character or factor.
+  stat <- function(x) mean(x$Y)
+  run <- function(data) {
+    bootstrap_mediation(stat, method = "nonparametric", data = data, n_boot = 60L,
+                        seed = 3, cluster = "cluster")@boot_estimates
+  }
+  expect_identical(run(de), run(d))
+  df <- de
+  df$cluster <- factor(df$cluster)
+  expect_identical(run(df), run(d))
+})
+
+test_that("a missing cluster id is refused before any resampling (#687)", {
+  d <- boot_data(J = 6, size = 4)
+  id <- as.integer(as.character(d$cluster))
+  chr <- letters[id]
+  chr[id == 6L] <- NA
+  num <- id
+  num[id == 6L] <- NA
+  nan <- as.numeric(id)
+  nan[id == 6L] <- NaN
+  cases <- list(character = chr, integer = num, nan = nan, factor = factor(chr),
+                factor_na_level = factor(chr, exclude = NULL))
+  for (nm in names(cases)) {
+    dm <- d
+    dm$cluster <- cases[[nm]]
+    called <- 0L
+    stat <- function(x) {
+      called <<- called + 1L
+      mean(x$Y)
+    }
+    expect_error(
+      bootstrap_mediation(stat, method = "nonparametric", data = dm, n_boot = 60L, seed = 1, cluster = "cluster"),
+      "has missing values", class = "medfit_error_bootstrap_cluster", info = nm
+    )
+    expect_identical(called, 0L, info = nm)
+  }
 })

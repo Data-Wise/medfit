@@ -14,7 +14,9 @@
 #'
 #' Internal function for extracting mediation structure from lavaan models.
 #' This function is registered as an S7 method in `.onLoad()` when lavaan
-#' is available.
+#' is available. It has no Rd page: the arguments and limits users see are
+#' under "Arguments for lavaan models" in [extract_mediation()] (see
+#' `R/aab-generics.R`), so change the two together.
 #'
 #' @param object Fitted lavaan model object
 #' @param treatment Character: name of the treatment variable
@@ -22,7 +24,8 @@
 #'   mediation (X -> M -> Y), OR an ordered character vector of length >= 2 for
 #'   serial mediation (X -> M1 -> M2 -> ... -> Y). When a vector is supplied the
 #'   function returns a [SerialMediationData] object instead of [MediationData].
-#' @param outcome Character: name of the outcome variable (optional, auto-detected)
+#' @param outcome Character: name of the outcome variable (optional; when omitted, the left side of the b
+#'   path or the first variable regressed on the mediator)
 #' @param a_label Character: label for the a path in lavaan model (default: "a")
 #' @param b_label Character: label for the b path in lavaan model (default: "b")
 #' @param cp_label Character: label for the c' path in lavaan model (default: "cp")
@@ -30,7 +33,8 @@
 #' @param structure Character: one of `"auto"` (default), `"serial"`, or
 #'   `"parallel"`. Selects the multi-mediator structure when `mediator` has
 #'   length >= 2. `"auto"` infers it from the SEM's regression rows: a mediator
-#'   regressed on another mediator implies `"serial"`, otherwise `"parallel"`.
+#'   regressed on another mediator implies `"serial"`, and `"parallel"` needs one
+#'   outcome equation that holds every mediator; any other pattern is `"serial"`.
 #'   The explicit values are authoritative and skip detection.
 #' @param decomposition Character: `"auto"` (default) uses the four-way
 #'   decomposition when a single mediator's outcome equation has a
@@ -82,8 +86,9 @@
 #' ## Alternative: Unlabeled Paths
 #'
 #' If paths are not labeled, the function will attempt to identify them
-#' by variable names. This requires specifying `treatment`, `mediator`,
-#' and `outcome` arguments.
+#' by variable names. This requires `treatment` and `mediator`; `outcome` is
+#' detected when omitted (name it when several variables are regressed on
+#' the mediator).
 #'
 #' @examples
 #' \donttest{
@@ -124,7 +129,7 @@
 #' Multigroup fits (`group =`) are refused with `medfit_error_lavaan_multigroup`; extraction would otherwise
 #' return the first group's paths with the total sample size.
 #'
-#' @keywords internal
+#' @noRd
 extract_mediation_lavaan <- function(object,
                                      treatment,
                                      mediator,
@@ -507,7 +512,7 @@ extract_mediation_lavaan <- function(object,
 #' Extract Serial Mediation Structure from a lavaan Model
 #'
 #' Internal worker for the serial branch of [extract_mediation()] on lavaan
-#' objects. It is invoked by [extract_mediation_lavaan()] when `mediator` is a
+#' objects. It is invoked by `extract_mediation_lavaan()` when `mediator` is a
 #' character vector of length >= 2, and returns a [SerialMediationData] object
 #' describing the chain X -> M1 -> M2 -> ... -> Mk -> Y.
 #'

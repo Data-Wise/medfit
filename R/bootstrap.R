@@ -37,7 +37,8 @@
 #'   twice is refit as two clusters, not one bigger one. Singular fits and
 #'   convergence warnings from a refit count as failures: they are excluded,
 #'   their messages are suppressed, and their number is added to the warning.
-#'   `NULL` (default) resamples rows as before.
+#'   A missing cluster id (`NA`, `NaN`, or an explicit `NA` factor level) is an error of class
+#'   `medfit_error_bootstrap_cluster`: drop those rows first. `NULL` (default) resamples rows as before.
 #' @param n_boot Integer: number of bootstrap samples (default: 1000)
 #' @param ci_level Numeric: confidence level between 0 and 1 (default: 0.95)
 #' @param parallel Logical: use parallel processing? (default: FALSE)
@@ -59,6 +60,13 @@
 #'   - Method used
 #'
 #' @details
+#' **Replicate diagnostics.** A warning of class `medfit_warning_bootstrap_failed` reports the replicates that failed
+#' and their share of `n_boot`. A warning of class `medfit_warning_bootstrap_extreme_endpoints` means the valid
+#' replicates are too few for `ci_level`: with `R` non-missing replicates an interval probability `alpha` needs
+#' `1 < (R + 1) * alpha < R` (the rule of `boot::norm.inter()`), so a 95% interval needs 40 valid replicates and a 99%
+#' interval 200. The interval is computed either way; the warning says its endpoints rest on the most extreme
+#' replicates.
+#'
 #' ## Bounded FIML source intervals (unavailable pending admission)
 #'
 #' **Unavailable.** While statistical admission is undecided, every non-`NULL`
@@ -150,7 +158,8 @@
 #' ## Parallel Processing
 #'
 #' Set `parallel = TRUE` to use multiple cores:
-#' - Uses `parallel::mclapply()` on Unix systems
+#' - Uses `parallel::mclapply()` on Unix systems; each task runs under its own seed drawn in the parent, so a
+#'   `statistic_fn` that draws random numbers gives the same replicates for any `ncores`
 #' - Falls back to sequential on Windows
 #' - Automatically detects available cores
 #'
@@ -164,11 +173,14 @@
 #' A fixed seed gives the same resamples for any `ncores`, and for sequential runs, because every
 #' resample is drawn before the work is split across cores. This holds for the nonparametric and
 #' cluster methods (earlier versions drew inside each worker). The statistic is still computed in the
-#' workers, so a `statistic_fn` that uses random numbers itself is not covered (in a sequential run its
-#' draws now follow all the resampling draws instead of interleaving with them, so its stream differs
-#' from earlier versions), and floating-point results can differ in the last digits when BLAS threads
-#' differ. The resamples are held in memory before the refits start: `n_boot` integer vectors of length
-#' `n` (about `4 * n * n_boot` bytes; 800 MB for `n = 100000` and `n_boot = 2000`).
+#' workers, but each task runs under its own seed drawn in the parent after the resamples, so a
+#' `statistic_fn` that uses random numbers gives the same replicates for any `ncores` and for a
+#' sequential run (its stream differs from earlier versions). The caller's random number state after a
+#' bootstrap also differs from earlier versions for every statistic: it advances by the task-seed
+#' draws and by the point-estimate call, no longer by the replicates, so a second call without `seed`
+#' gives different results. Floating-point results can differ in the last digits
+#' when BLAS threads differ. The resamples are held in memory before the refits start: `n_boot` integer
+#' vectors of length `n` (about `4 * n * n_boot` bytes; 800 MB for `n = 100000` and `n_boot = 2000`).
 #'
 #' @examples
 #' # Fit mediation model
@@ -241,7 +253,7 @@
 #' }
 #' result_cluster <- bootstrap_mediation(
 #'   nie_of, method = "nonparametric", data = cdat, cluster = "school",
-#'   n_boot = 20, seed = 1
+#'   n_boot = 50, seed = 1
 #' )
 #' print(result_cluster)
 #' }
@@ -375,6 +387,9 @@ bootstrap_mediation <- function(statistic_fn,
   # Preserve column names
   colnames(boot_params) <- names(mu)
 
+  # One seed per task, drawn in the parent after the parameter draws (a statistic that draws cannot depend on ncores)
+  task_seeds <- .task_seeds(n_boot)
+
   # Compute statistic for each bootstrap sample
   if (parallel && .Platform$OS.type != "windows") {
     # Parallel processing (Unix only)
@@ -382,20 +397,22 @@ bootstrap_mediation <- function(statistic_fn,
 
     boot_estimates <- unlist(parallel::mclapply(
       seq_len(n_boot),
-      function(i) statistic_fn(boot_params[i, ]),
-      mc.cores = n_cores
+      function(i) .with_task_seed(task_seeds[i], statistic_fn(boot_params[i, ])),
+      mc.cores = n_cores,
+      mc.set.seed = FALSE
     ))
   } else {
     # Sequential processing
     boot_estimates <- vapply(
       seq_len(n_boot),
-      function(i) statistic_fn(boot_params[i, ]),
+      function(i) .with_task_seed(task_seeds[i], statistic_fn(boot_params[i, ])),
       numeric(1)
     )
   }
 
   # Compute point estimate and CI
   estimate <- statistic_fn(mu)
+  .bootstrap_warn_extreme(boot_estimates, ci_level)
   alpha <- 1 - ci_level
   ci <- stats::quantile(boot_estimates, probs = c(alpha / 2, 1 - alpha / 2),
                         names = FALSE)
@@ -445,6 +462,14 @@ bootstrap_mediation <- function(statistic_fn,
   if (!is.null(cluster)) {
     checkmate::assert_choice(cluster, choices = names(data),
                              .var.name = "cluster (must be in data)")
+    # Missing ids: split() leaves them out, so a drawn `NA` cluster would contribute no rows (#687). The raw test
+    # also catches NaN; the string test catches a factor with an explicit NA level.
+    if (anyNA(data[[cluster]]) || anyNA(as.character(data[[cluster]]))) {
+      rlang::abort(
+        sprintf("the cluster variable '%s' has missing values; drop those rows first", cluster),
+        class = "medfit_error_bootstrap_cluster"
+      )
+    }
     return(.bootstrap_nonparametric_cluster(
       data, statistic_fn, n_boot, ci_level, parallel, ncores, cluster
     ))
@@ -455,6 +480,7 @@ bootstrap_mediation <- function(statistic_fn,
   # Draw every resample in the parent, in order, before dispatch: a fixed seed then gives the same
   # resamples for any `ncores` and for sequential runs (workers would each draw from their own stream).
   draws <- lapply(seq_len(n_boot), function(i) sample.int(n, size = n, replace = TRUE))
+  task_seeds <- .task_seeds(n_boot)
 
   # Bootstrap function
   boot_fn <- function(i) {
@@ -462,7 +488,7 @@ bootstrap_mediation <- function(statistic_fn,
 
     # Compute statistic
     tryCatch(
-      statistic_fn(boot_data),
+      .with_task_seed(task_seeds[i], statistic_fn(boot_data)),
       error = function(e) NA_real_
     )
   }
@@ -475,7 +501,8 @@ bootstrap_mediation <- function(statistic_fn,
     boot_estimates <- unlist(parallel::mclapply(
       seq_len(n_boot),
       boot_fn,
-      mc.cores = n_cores
+      mc.cores = n_cores,
+      mc.set.seed = FALSE
     ))
   } else {
     # Sequential processing
@@ -485,7 +512,7 @@ bootstrap_mediation <- function(statistic_fn,
   # Remove NA values (failed bootstrap samples)
   n_failed <- sum(is.na(boot_estimates))
   if (n_failed > 0) {
-    warning(sprintf("%d bootstrap samples failed and were excluded", n_failed))
+    .bootstrap_warn_failed(n_failed, n_boot)
     boot_estimates <- boot_estimates[!is.na(boot_estimates)]
   }
 
@@ -499,6 +526,7 @@ bootstrap_mediation <- function(statistic_fn,
   estimate <- statistic_fn(data)
 
   # Compute CI
+  .bootstrap_warn_extreme(boot_estimates, ci_level)
   alpha <- 1 - ci_level
   ci <- stats::quantile(boot_estimates, probs = c(alpha / 2, 1 - alpha / 2),
                         names = FALSE)
@@ -514,6 +542,98 @@ bootstrap_mediation <- function(statistic_fn,
     method = "nonparametric",
     call = NULL
   )
+}
+
+
+#' Warn When the Replicates Cannot Support the Interval
+#'
+#' @description
+#' The `boot` package's rule (`boot:::norm.inter()`): with `R` replicates, the interval probabilities `alpha` need
+#' `1 < (R + 1) * alpha < R`. Below that an endpoint rests on the one or two most extreme replicates (medfit's type-7
+#' quantile interpolates between them). `R` counts the non-missing replicates, the ones `quantile()` uses, so `Inf`
+#' counts (unlike in `boot`, which drops it).
+#'
+#' @param boot_estimates Numeric vector of replicates.
+#' @param ci_level Confidence level in (0, 1).
+#' @return `TRUE` invisibly when the warning was signaled, else `FALSE`.
+#' @keywords internal
+#' @noRd
+.bootstrap_warn_extreme <- function(boot_estimates, ci_level) {
+  R <- sum(!is.na(boot_estimates))
+  rk <- (R + 1) * c((1 - ci_level) / 2, (1 + ci_level) / 2)
+  if (all(rk > 1 & rk < R)) {
+    return(invisible(FALSE))
+  }
+  rlang::warn(
+    sprintf(paste0("A %s%% interval from %d valid bootstrap replicates has endpoints that rest on the most extreme ",
+                   "replicates; use a larger n_boot or a lower ci_level"),
+            format(100 * ci_level, digits = 3), R),
+    class = "medfit_warning_bootstrap_extreme_endpoints"
+  )
+  invisible(TRUE)
+}
+
+
+#' Warn About Failed Bootstrap Replicates
+#'
+#' @param n_failed Number of failed replicates.
+#' @param n_boot Number requested.
+#' @param n_flagged Number of those that were singular or non-convergent refits (cluster bootstrap), or `NULL`.
+#' @return `NULL` invisibly.
+#' @keywords internal
+#' @noRd
+.bootstrap_warn_failed <- function(n_failed, n_boot, n_flagged = NULL) {
+  pct <- 100 * n_failed / n_boot
+  share <- sprintf("%d of %d replicates, %s%%", n_failed, n_boot, if (pct < 1) "<1" else format(round(pct)))
+  detail <- if (is.null(n_flagged)) {
+    sprintf("(%s)", share)
+  } else {
+    sprintf("(%d of them singular or non-convergent refits; %s)", n_flagged, share)
+  }
+  rlang::warn(sprintf("%d bootstrap samples failed and were excluded %s", n_failed, detail),
+              class = "medfit_warning_bootstrap_failed")
+  invisible(NULL)
+}
+
+
+#' Seeds for the Bootstrap Tasks
+#'
+#' @description
+#' ADR N-6: a task that draws random numbers must see a stream that does not depend on which worker ran it. The seeds
+#' are drawn in the parent, after the resamples, and each task runs under its own (`.with_task_seed()`), in the
+#' sequential path too, so a fixed `seed` gives the same replicates for any `ncores`. Drawing them after the resamples
+#' leaves the resamples, and so the results of a statistic that does not draw, unchanged.
+#'
+#' @param n Number of tasks.
+#' @return Integer vector of `n` seeds.
+#' @keywords internal
+#' @noRd
+.task_seeds <- function(n) {
+  sample.int(.Machine$integer.max, n)
+}
+
+
+#' Run an Expression Under a Task Seed
+#'
+#' @param seed Integer seed of the task.
+#' @param expr Expression to evaluate.
+#' @return The value of `expr`; the caller's RNG state is restored afterwards.
+#' @keywords internal
+#' @noRd
+.with_task_seed <- function(seed, expr) {
+  envir <- globalenv()
+  had_seed <- exists(".Random.seed", envir = envir, inherits = FALSE)
+  old <- if (had_seed) get(".Random.seed", envir = envir, inherits = FALSE)
+  on.exit(
+    if (had_seed) {
+      assign(".Random.seed", old, envir = envir) # nolint: object_name_linter.
+    } else if (exists(".Random.seed", envir = envir, inherits = FALSE)) {
+      rm(".Random.seed", envir = envir)
+    },
+    add = TRUE
+  )
+  set.seed(seed)
+  expr
 }
 
 
@@ -535,7 +655,8 @@ bootstrap_mediation <- function(statistic_fn,
 #' @noRd
 .relabel_clusters <- function(data, cluster, ids) {
   rows <- split(seq_len(nrow(data)), as.character(data[[cluster]]))
-  picked <- rows[as.character(ids)]
+  # By position: indexing a list by the name "" returns NULL, which would drop that cluster's rows.
+  picked <- rows[match(as.character(ids), names(rows))]
   out <- data[unlist(picked, use.names = FALSE), , drop = FALSE]
   draw <- rep(seq_along(picked), lengths(picked))
   out[[cluster]] <- if (is.factor(data[[cluster]])) {
@@ -571,13 +692,14 @@ bootstrap_mediation <- function(statistic_fn,
 
   # Pre-drawn in the parent so a fixed seed does not depend on `ncores` (see .bootstrap_nonparametric()).
   draws <- lapply(seq_len(n_boot), function(i) sample(values, J, replace = TRUE))
+  task_seeds <- .task_seeds(n_boot)
 
   boot_fn <- function(i) {
     ids <- draws[[i]]
     boot_data <- .relabel_clusters(data, cluster, ids)
     flagged <- FALSE
     est <- withCallingHandlers(
-      tryCatch(statistic_fn(boot_data), error = function(e) NA_real_),
+      tryCatch(.with_task_seed(task_seeds[i], statistic_fn(boot_data)), error = function(e) NA_real_),
       warning = function(w) {
         # The few-cluster advisory (extract-lmer.R) is not a failed refit: a cluster bootstrap exists
         # because of it, and counting it would discard every replicate below 25 clusters.
@@ -595,7 +717,7 @@ bootstrap_mediation <- function(statistic_fn,
   if (parallel && .Platform$OS.type != "windows") {
     n_cores <- ncores %||% max(1, parallel::detectCores() - 1)
     res <- do.call(rbind, parallel::mclapply(seq_len(n_boot), boot_fn,
-                                             mc.cores = n_cores))
+                                             mc.cores = n_cores, mc.set.seed = FALSE))
   } else {
     res <- t(vapply(seq_len(n_boot), boot_fn, numeric(2)))
   }
@@ -603,9 +725,7 @@ bootstrap_mediation <- function(statistic_fn,
   n_flagged <- sum(res[, "flagged"] == 1)
   n_failed <- sum(is.na(boot_estimates))
   if (n_failed > 0) {
-    warning(sprintf(paste0("%d bootstrap samples failed and were excluded ",
-                           "(%d of them singular or non-convergent refits)"),
-                    n_failed, n_flagged))
+    .bootstrap_warn_failed(n_failed, n_boot, n_flagged)
     boot_estimates <- boot_estimates[!is.na(boot_estimates)]
   }
   if (length(boot_estimates) < 10) {
@@ -614,6 +734,7 @@ bootstrap_mediation <- function(statistic_fn,
   }
 
   estimate <- statistic_fn(data)
+  .bootstrap_warn_extreme(boot_estimates, ci_level)
   alpha <- 1 - ci_level
   ci <- stats::quantile(boot_estimates, probs = c(alpha / 2, 1 - alpha / 2),
                         names = FALSE)

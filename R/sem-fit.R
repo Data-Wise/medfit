@@ -302,6 +302,8 @@
                     n_dropped, nrow(data)))
   }
   x <- data[keep, c(vars, cluster), drop = FALSE]
+  # A factor cluster keeps the levels of rows listwise deletion removed; every count of clusters reads these ids.
+  if (is.factor(x[[cluster]])) x[[cluster]] <- droplevels(x[[cluster]])
   smp <- .sem_sample_ml2(x, sets, cluster)
   # one table over both levels, each row keyed to theta through its level's index (`k1`, `k2`)
   ks <- list(tl$k1, tl$k2)
@@ -320,7 +322,12 @@
     out
   }
   cons <- .sem_constraint_rows(parsed$constraints, tl)
-  eq_rank <- .sem_eq_rank(cons$eq)
+  u0 <- .sem_step_floor(tl, smp)
+  start <- .sem_default_start(tl, smp)
+  given <- per_theta("start")
+  start[!is.na(given)] <- given[!is.na(given)]
+  # a nonlinear equality removes a parameter where its gradient is: count at the start here, at the solution below
+  eq_rank <- if (is.null(cons$nl)) .sem_eq_rank(cons$eq) else .sem_eq_rank_at(cons, start, u0)
   p_w <- length(sets$within)
   p_b <- p_w + length(sets$between)
   moments <- p_w * (p_w + 1L) / 2L + p_b * (p_b + 1L) / 2L + p_b
@@ -329,9 +336,6 @@
     stop(sprintf("the model has more free parameters (%d) than observed moments (%d): df = %d",
                  tl$q - eq_rank, as.integer(moments), df), call. = FALSE)
   }
-  start <- .sem_default_start(tl, smp)
-  given <- per_theta("start")
-  start[!is.na(given)] <- given[!is.na(given)]
   lb <- per_theta("lower")
   ub <- per_theta("upper")
   lb[is.na(lb)] <- -Inf
@@ -349,6 +353,10 @@
   }
   lb <- fit$effective_lower
   fit$effective_lower <- NULL
+  if (!is.null(cons$nl)) {
+    eq_rank <- .sem_eq_rank_at(cons, fit$theta, u0)
+    df <- as.integer(moments - (tl$q - eq_rank))
+  }
   # se_type = "sandwich": the cluster-robust CR0 meat from per-cluster scores (IG2, R/sem-sandwich-twolevel.R)
   meat <- if (se_type == "sandwich") .sem_meat_ml2(fit$theta, tl, x, cluster)
   vc <- tryCatch(.sem_vcov(fit$theta, tl, smp, information, cons, lb, ub, se_type, meat), error = function(e) e)

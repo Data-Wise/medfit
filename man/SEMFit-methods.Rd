@@ -33,7 +33,36 @@ or data stop instead of ranking them; the same holds for \code{anova()} and
 \code{\link[=mbco_sem]{mbco_sem()}}. A \code{fixed_x} fit also lists its fixed moments after the free
 parameters in \code{tidy()} (\code{fixed_x} column \code{TRUE}, no standard error) and in
 \code{summary()}; \code{coef()} and \code{vcov()} leave them out. \code{print()} and \code{summary()}
-say what the log likelihood is conditional on.
+say what the log likelihood is conditional on. The \code{"logLik"} object also
+carries the likelihood kind and data set it came from (an advisory \code{medfit_basis}
+attribute: whether the fit is two-level, its \code{fixed_x} set, its row count and its cluster
+assignment), of which medfit's own \code{AIC()} and \code{BIC()} read the two-level flag and the
+\code{fixed_x} set; its value, \code{df} and \code{nobs} are unchanged. A \code{logLik()} that has lost the
+attribute (after \code{unclass()} or arithmetic on it) is not checked.
+\item \strong{Comparisons built on \code{logLik()} and \code{nobs()}.} medfit's own \code{anova()},
+and \code{AIC()} and \code{BIC()} of several fits, apply the comparability checks
+that exist for them. They refuse a native two-level fit, because the checks
+that would make such a comparison valid (same rows, same cluster
+assignment, nesting level by level) do not exist yet. A function from
+another package that builds a likelihood-ratio test or an
+information-criterion table from \code{logLik()} and \code{nobs()} of each fit runs
+none of medfit's checks and can return a number for fits on different rows
+or cluster partitions, or for non-nested fits. medfit's own \code{AIC()} and
+\code{BIC()} also check a \code{logLik()} passed beside a fit
+(\code{AIC(fit, logLik(other_fit))}), and refuse two things: the \code{logLik()} of a
+native two-level fit, and one whose \code{fixed_x} set differs from the fits'.
+Nothing else about that \code{logLik()} is compared. Among the cases that stay
+unchecked are a \code{logLik()} with a different row count, one from a fit with
+different observed variables (a product column included), and one from a
+bounded FIML fit against listwise fits of the same rows;
+\code{AIC(logLik(a), logLik(b))}, which base R answers with one number for the
+first, never reaching medfit; a first argument that is not a \code{SEMFit}; a
+function from another package that reads \code{logLik()} and \code{nobs()}, which
+ignores the attribute; a \code{logLik()} that has lost the attribute; and an object whose own
+\code{logLik()} method returns the \code{logLik()} of another fit (a user-defined wrapper class), because
+medfit reads the attribute from the argument itself. For a two-level fit, test
+with \code{\link[=mbco_sem]{mbco_sem()}} or \code{\link[=twolevel_equal_indirect]{twolevel_equal_indirect()}}, which refit on the fit's
+own data and clusters.
 \item \strong{Bounded FIML.} Raw total Gaussian \code{logLik()} includes constants; its \code{df}
 attribute counts the free parameters (8 or 9; 13 or 14 with one covariate; 19 or 20 with two). AIC/BIC use
 retained N.
@@ -90,7 +119,11 @@ chi-square difference test, not a scaled difference test (lavaan's \code{lavTest
 for these estimators; medfit does not); \code{\link[=mbco_sem]{mbco_sem()}} likewise uses the plain ML likelihood ratios. Such a
 call raises the classed warning \code{medfit_warning_robust_difference}, once per call, and returns the same
 numbers as without it; fits with \code{"ML"} or \code{"MLF"} do not raise it. Suppress it with
-\code{suppressWarnings(expr, classes = "medfit_warning_robust_difference")}.
+\code{suppressWarnings(expr, classes = "medfit_warning_robust_difference")}. A native two-level fit
+(\code{fit_sem(cluster = )}, experimental) is refused with \code{medfit_error_twolevel_unsupported}, alone or mixed with a
+single-level fit, because the rows, the cluster assignment and the nesting by level are not checked; use
+\code{\link[=mbco_sem]{mbco_sem()}} or \code{\link[=twolevel_equal_indirect]{twolevel_equal_indirect()}} for a test on one fit. \code{AIC(fit_a, fit_b)} and \code{BIC()} of several
+fits refuse such a fit the same way.
 \item \code{confint()} returns Wald (normal) intervals for the free parameters and
 the defined parameters, \code{confint(fit, parm, level = 0.95)}; \code{parm} takes
 names or positions. A parameter pinned by a constraint or sitting on a

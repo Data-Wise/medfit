@@ -36,7 +36,8 @@ cross-level and cross-mediator covariances are carried.}
 \item{treatment, outcome, cluster}{Character scalars: variable names.}
 
 \item{mediators}{Character vector of length \eqn{k \ge 2}{k >= 2}: unique mediator names, in the order of the
-path vectors.}
+path vectors. The name \code{total} is reserved: it names the aggregate row of \code{\link[=decompose]{decompose()}} and the aggregate
+contrast, so an object with a mediator named \code{total} is refused (rename the mediator).}
 
 \item{n_obs, n_clusters}{Integer scalars: rows used and number of clusters.}
 

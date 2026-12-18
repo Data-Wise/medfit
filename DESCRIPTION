@@ -1,8 +1,8 @@
 Package: medfit
 Type: Package
 Title: Infrastructure for Mediation Model Fitting and Extraction
-Version: 0.23.1
-Date: 2026-12-15
+Version: 0.24.0
+Date: 2026-12-18
 Authors@R: person("Davood", "Tofighi",
     email = "dtofighi@gmail.com",
     role = c("aut", "cre", "cph"),
@@ -37,6 +37,7 @@ Imports:
     nloptr (>= 1.0.4),
     rlang
 Suggests:
+    boot,
     knitr,
     lavaan (>= 0.7-3),
     lme4,

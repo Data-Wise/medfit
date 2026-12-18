@@ -66,7 +66,8 @@ a fresh cluster id before \code{statistic_fn} sees the data, so a cluster drawn
 twice is refit as two clusters, not one bigger one. Singular fits and
 convergence warnings from a refit count as failures: they are excluded,
 their messages are suppressed, and their number is added to the warning.
-\code{NULL} (default) resamples rows as before.}
+A missing cluster id (\code{NA}, \code{NaN}, or an explicit \code{NA} factor level) is an error of class
+\code{medfit_error_bootstrap_cluster}: drop those rows first. \code{NULL} (default) resamples rows as before.}
 
 \item{...}{Additional arguments (reserved for future use); must be empty with \code{source_fit}.}
 
@@ -93,6 +94,12 @@ mediation statistics. Supports parametric, nonparametric, and
 plugin methods.
 }
 \details{
+\strong{Replicate diagnostics.} A warning of class \code{medfit_warning_bootstrap_failed} reports the replicates that failed
+and their share of \code{n_boot}. A warning of class \code{medfit_warning_bootstrap_extreme_endpoints} means the valid
+replicates are too few for \code{ci_level}: with \code{R} non-missing replicates an interval probability \code{alpha} needs
+\verb{1 < (R + 1) * alpha < R} (the rule of \code{boot::norm.inter()}), so a 95\% interval needs 40 valid replicates and a 99\%
+interval 200. The interval is computed either way; the warning says its endpoints rest on the most extreme
+replicates.
 \subsection{Bounded FIML source intervals (unavailable pending admission)}{
 
 \strong{Unavailable.} While statistical admission is undecided, every non-\code{NULL}
@@ -196,7 +203,8 @@ indirect_fn <- function(theta) \{
 
 Set \code{parallel = TRUE} to use multiple cores:
 \itemize{
-\item Uses \code{parallel::mclapply()} on Unix systems
+\item Uses \code{parallel::mclapply()} on Unix systems; each task runs under its own seed drawn in the parent, so a
+\code{statistic_fn} that draws random numbers gives the same replicates for any \code{ncores}
 \item Falls back to sequential on Windows
 \item Automatically detects available cores
 }
@@ -212,11 +220,14 @@ Always set a seed for reproducible results:
 A fixed seed gives the same resamples for any \code{ncores}, and for sequential runs, because every
 resample is drawn before the work is split across cores. This holds for the nonparametric and
 cluster methods (earlier versions drew inside each worker). The statistic is still computed in the
-workers, so a \code{statistic_fn} that uses random numbers itself is not covered (in a sequential run its
-draws now follow all the resampling draws instead of interleaving with them, so its stream differs
-from earlier versions), and floating-point results can differ in the last digits when BLAS threads
-differ. The resamples are held in memory before the refits start: \code{n_boot} integer vectors of length
-\code{n} (about \code{4 * n * n_boot} bytes; 800 MB for \code{n = 100000} and \code{n_boot = 2000}).
+workers, but each task runs under its own seed drawn in the parent after the resamples, so a
+\code{statistic_fn} that uses random numbers gives the same replicates for any \code{ncores} and for a
+sequential run (its stream differs from earlier versions). The caller's random number state after a
+bootstrap also differs from earlier versions for every statistic: it advances by the task-seed
+draws and by the point-estimate call, no longer by the replicates, so a second call without \code{seed}
+gives different results. Floating-point results can differ in the last digits
+when BLAS threads differ. The resamples are held in memory before the refits start: \code{n_boot} integer
+vectors of length \code{n} (about \code{4 * n * n_boot} bytes; 800 MB for \code{n = 100000} and \code{n_boot = 2000}).
 }
 }
 \examples{
@@ -290,7 +301,7 @@ nie_of <- function(d) {
 }
 result_cluster <- bootstrap_mediation(
   nie_of, method = "nonparametric", data = cdat, cluster = "school",
-  n_boot = 20, seed = 1
+  n_boot = 50, seed = 1
 )
 print(result_cluster)
 }

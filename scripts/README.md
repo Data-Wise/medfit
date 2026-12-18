@@ -58,6 +58,35 @@ Run `python3 -B scripts/test-site-publication.py` for the local guard tests.
 
 ## Local verification
 
+A PR to `dev` has no hosted checks. Pick the tier by change shape (the rule and its reasons are in `CLAUDE.md`,
+"Verification tiers for `dev` PRs"):
+
+| Tier | When | Commands | Time |
+| --- | --- | --- | --- |
+| 1 | every PR | `python3.12 scripts/check-dev.py`, then `CI=true NOT_CRAN=true Rscript -e 'devtools::test()'` (the hosted-mode suite: every file except the local-only tier), then `git checkout -- tests/testthat/_snaps` right away (the hosted-mode run deletes the snapshots of tests it skips; a later `NOT_CRAN=true` run would re-create them and pass uncompared), then the touched area's files with `NOT_CRAN=true` | about 5 to 8 min |
+| 2 | risk files, `R/sem-*.R`, conditions, gates, registries, shared files, batches | tier 1, then `scripts/check-local.sh --full-tests` | 25 to 33 min |
+| release | the release commit | `scripts/check-local-full.sh` and a green full-run receipt | unchanged |
+
+The `medfit-gates` role picks the tier in `final` mode for a PR to `dev` from
+`git diff --no-renames --name-only origin/dev...HEAD` and records a `Tier:` line and a `Tier triggers:` line in
+`gates.md`; the drafted PR body names the tier. Tier 2 applies when the diff touches a path in either revision of
+`tests/sim/risk-files.txt`, `R/sem-*.R`, `R/classes*.R`, `tests/sim/`, `DESCRIPTION`, `NAMESPACE`, `tests/testthat.R`,
+`local-only-tests.txt`, `tests/testthat/helper*.R`, `tests/testthat/setup*.R` or `planning/specs/CRITERIA-*.csv`; or when
+this command prints a file name (keep the `\(`: unescaped, git exits 128 with empty output, and any non-zero exit means
+tier 2):
+
+```sh
+git diff --no-renames --text -G 'medfit_(error|warning|message)_|S7::new_class\(' --name-only origin/dev...HEAD -- R
+```
+
+Tier 2 also applies when a changed `R/` function's argument list belongs to a function the tests mock (compare the
+changed `function(` argument lists with the names near `local_mocked_bindings`, `with_mocked_bindings`, `mockery` or
+`assignInNamespace` in `tests/testthat`), or when the task block names more than one task or PR. Otherwise tier 1; when
+unsure, tier 2. `NEWS.md` and `CLAUDE.md` are not exempt. A release PR (`dev` to `main`) is not tier-selected: its
+`origin/dev...HEAD` diff is empty, so it takes the release path, unchanged. Any empty diff is tier 2, including a
+run after merge (it reuses the recorded tier). `scripts/check-agent-reports.R` rechecks the
+path and content triggers against the recorded `Tier:` line.
+
 Before pushing a feature to `dev`, use Python 3.12 with R, lintr, the package
 dependencies and an Rforge checkout. Set `RFORGE_ROOT` if the checkout is
 outside `~/projects/dev-tools/rforge`. Use a clean candidate for final evidence.
@@ -112,7 +141,7 @@ reusable evidence only after both pass and the input fingerprints match.
 Use the same host and Rforge checkout on both sides. Keep Rforge clean
 and the receipt directory under the current user’s control. These are local
 snapshots of the inputs around the checks. The selector still lists the
-full gates because it cannot verify a receipt.
+full suite because it cannot verify a receipt and does not see the tier rule's content triggers.
 Keep the normal local risk check, live pre-merge guard, approval, and
 required target check verification.
 
@@ -305,6 +334,11 @@ Every required report must end with `Source: <full commit ID>` followed
 by `Verdict: PASS`. Only `gates.md` carries a standalone `Mode: final` line.
 Implementer and QA sources must be HEAD or an ancestor. QA also goes stale
 when checked inputs change. Docs and gates must match HEAD exactly.
+
+For an implementation run, `gates.md` also carries exactly one `Tier: 1` or `Tier: 2` line and one `Tier triggers:`
+line. The checker refuses `Tier: 1` for an empty diff, or when a path or content trigger of the tier rule matches the diff from the merge base
+with `origin/dev` to the checked commit; a git error or a path git must quote counts as a trigger. It does not recompute
+the mock-signature or bundle triggers. A docs-only run needs neither line.
 
 If a report is stale, rerun that stage and every later applicable stage.
 Commit any changes before recording each stage’s source, then check again.

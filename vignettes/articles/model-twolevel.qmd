@@ -366,8 +366,8 @@ the standard errors lavaan reports and does not adjust them; `summary()` prints 
 ## The sem engine route
 
 medfit's own maximum-likelihood SEM engine (the sem engine) fits the same model from the same `level:` syntax,
-without lavaan: give `fit_sem()` the cluster column. This route is experimental, and new in the development
-version. `level: 1` and `level: within` name the within block; `level: 2`, `level: between` and the cluster
+without lavaan: give `fit_sem()` the cluster column. This route is experimental, and new in 0.20.0.
+`level: 1` and `level: within` name the within block; `level: 2`, `level: between` and the cluster
 column's name name the between block.
 
 ```{r}
@@ -496,7 +496,7 @@ b_par <- bootstrap_mediation(
 b_par
 b_cl <- bootstrap_mediation(
   twolevel_statistic(fit, "nie_between", treatment = "X", mediator = "M", outcome = "Y"),
-  method = "nonparametric", data = d, cluster = "id", n_boot = 30, seed = 1
+  method = "nonparametric", data = d, cluster = "id", n_boot = 50, seed = 1
 )
 c(estimate = b_cl@estimate, n_boot = b_cl@n_boot)
 ```
@@ -717,7 +717,21 @@ levels (`mbco_sem(fit, "a_w", "b_b")`) stop with class `medfit_error_twolevel_un
 inadmissible solution gives statistic `NA` with the warning `medfit_warning_twolevel_inadmissible`; one that does
 not converge gives statistic `NA` with a warning. A warning also flags a level-2 variance below 0.01 of its implied between plus
 within variance at a refit, where chi-square(1) may not hold. `compare_lr()` is not available for a two-level fit
-yet. A test that the two levels' indirect effects are equal is a separate function,
+yet, and neither are `anova()` or `AIC()` and `BIC()` of several fits with a two-level fit (the fits are not checked
+for the same rows and cluster assignment, so a comparison could mix data); both stop with class
+`medfit_error_twolevel_unsupported`. `AIC()`, `BIC()` and `logLik()` of one fit are available. medfit's own `anova()`, `AIC()` and `BIC()` of
+several fits apply the comparability checks that exist for them, and refuse a two-level fit because the checks that
+would make such a comparison valid (same rows, same cluster assignment, nesting level by level) do not exist yet. A
+function from another package that builds a likelihood-ratio test or an information-criterion table from `logLik()`
+and `nobs()` of each fit runs none of medfit's checks and can return a number for fits on different rows or cluster
+partitions, or for non-nested fits. medfit's own `AIC()` and `BIC()` also check a `logLik()` passed beside a fit
+(`AIC(fit, logLik(other_fit))`) and refuse two things: the `logLik()` of a two-level fit, and one whose `fixed_x` set
+differs from the fits'. Nothing else about that `logLik()` is compared; among the cases that stay unchecked are a
+`logLik()` with a different row count, one from a fit with different observed variables (a product column included),
+one from a bounded FIML fit against listwise fits of the same rows, `AIC(logLik(a), logLik(b))` (base R returns one
+number for the first), a first argument that is not a `SEMFit`, a `logLik()` that has lost its advisory
+`medfit_basis` attribute, and an object whose own `logLik()` method returns the `logLik()` of another fit. For a two-level fit, test with `mbco_sem()` or `twolevel_equal_indirect()`, which
+refit on the fit's own data and clusters. A test that the two levels' indirect effects are equal is a separate function,
 `twolevel_equal_indirect(fit)`: the likelihood ratio of the free fit against the fit with
 `a_w*b_w == a_b*b_b`, referred to chi-square(1) (singular where all four paths are 0, and asymptotic in the number of
 clusters; `n_boot` gives a parametric bootstrap p-value for few clusters; replications whose refit is not admissible are dropped and counted in `boot$n_dropped`, so that
@@ -780,11 +794,17 @@ you have decided to accept can be muffled by class (see [Troubleshooting](guide-
 | `medfit_warning_twolevel_labels_ignored` | warning | `a_label`, `b_label` or `cp_label` was set: the paths are read by variable names and level, not by label |
 | `medfit_error_twolevel_standardized` | error | `standardized = TRUE` |
 | `medfit_error_twolevel_product` | error | a product term or `interaction =` |
-| `medfit_error_twolevel_unsupported` | error | a mediator regressed on another mediator (serial), a covariate passed as a mediator, a duplicate or overlapping role, a variable missing at a level (2-1-1), or an argument that does not apply |
+| `medfit_error_twolevel_unsupported` | error | a mediator regressed on another mediator (serial), a covariate passed as a mediator, a duplicate or overlapping role, a variable missing at a level (2-1-1), an argument that does not apply, or `anova()` or `AIC()`/`BIC()` of several fits with a native fit |
 | `medfit_error_twolevel_path_missing` | error | a, b or c' absent at a level |
 | `medfit_error_twolevel_unusable` | error | the within block is unusable: the fit did not converge, or the within covariance is missing or not positive definite |
 | `medfit_error_twolevel_level` | error | `level = "contrast"` for `nde()`, `te()` or `pm()`; from `twolevel_statistic()` with several mediators, an invalid `level` or `level = "contrast"` with `"nde"` or `"te"` |
 | `medfit_error_twolevel_constrained` | error | `twolevel_statistic(effect = "nie_contrast")` for a fit that equates both a and b across levels; with several mediators, `level = "contrast"` when both a and b of the mediator (`"nie_j"`) or of every mediator (`"nie"`) are equated |
+| `medfit_error_twolevel_cluster` | error | sem engine route: `level:` blocks without `cluster =`, or `cluster =` without `level:` blocks; a cluster column that is not in `data`, holds a missing id or holds fewer than 2 clusters; more than two levels |
+| `medfit_error_twolevel_syntax` | error | sem engine route: a row before the first `level:` line, a level written twice, or level-2 rows without a `level: 1` block |
+| `medfit_error_twolevel_varset` | error | sem engine route: a variable named only in `level: 1` rows, a within variable that is constant in every cluster, or a between-only variable that varies within a cluster |
+| `medfit_error_twolevel_required` | error | `twolevel_equal_indirect()` was given a single-level fit |
+| `medfit_warning_twolevel_equal_singular` | warning | `twolevel_equal_indirect()` on a fit whose four paths are all within two standard errors of 0: the null is near its singular point, where the statistic is not chi-square(1) |
+| `medfit_warning_twolevel_equal_bootstrap_failed` | warning | `twolevel_equal_indirect(n_boot = )`: no bootstrap replication resolved, so the bootstrap p-value is `NA` |
 
 The messages they carry are quoted in [Troubleshooting](guide-troubleshooting.html#two-level-mediation).
 

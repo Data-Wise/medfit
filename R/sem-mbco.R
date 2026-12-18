@@ -10,18 +10,25 @@
 # A native two-level fit (fit_sem(cluster = )) is refused up front with a classed error by the
 # functions that do not support it yet (`compare_lr()`, IG3 D6); `mbco_sem()` routes the cluster
 # into its refits instead (IG3 T-A).
-.sem_twolevel_refuse <- function(x, operation) {
+.sem_twolevel_effects_hint <- "use extract_mediation() for the per-level effects and their delta-method intervals"
+.sem_twolevel_refuse <- function(x, operation, hint = .sem_twolevel_effects_hint) {
   if (S7::S7_inherits(x, SEMFit) && isTRUE(x@internals$ram$twolevel)) {
     .twolevel_abort(
-      paste0(
-        operation, " is not available for a native two-level fit yet; ",
-        "use extract_mediation() for the per-level effects and their delta-method intervals"
-      ),
+      paste0(operation, " is not available for a native two-level fit yet; ", hint),
       "medfit_error_twolevel_unsupported"
     )
   }
   invisible(NULL)
 }
+
+# anova(), AIC() and BIC() of several fits (#670): the checks that the fits share their rows and cluster assignment
+# and nest level by level do not exist for a two-level fit, so the comparison is refused (the same-data statistic
+# itself is right; a later stage can lift this behind those checks). A refit on the fit's own data is the way to test.
+.sem_twolevel_compare_hint <- paste0(
+  "the fits are not checked for the same rows and cluster assignment or, for anova(), for nesting level by level; ",
+  "for a test on one fit use mbco_sem() or twolevel_equal_indirect(), which refit on the fit's own data and ",
+  "clusters (AIC(), BIC() and logLik() of a single fit are available)"
+)
 
 #' Minimum-of-k Likelihood-Ratio Test for an Indirect Effect (MBCO)
 #'

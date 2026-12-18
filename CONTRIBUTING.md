@@ -31,6 +31,9 @@ Record the test counts and link to the run log in the pull request.
 See [local verification](https://github.com/Data-Wise/medfit/blob/dev/scripts/README.md#local-verification) for the run modes and receipt guidance.
 Verify a numeric claim against an independent oracle (lavaan, a hand calculation, a fit without
 the feature) and plant a defect the test must catch.
+For a tolerance or a gate row, the review question is: which planted defect (a `mutants` token) fails
+this tolerance, what is the clean error, and by what margin? `tests/testthat/test-gate-coverage.R`
+enforces the wording for `tests/sim/gates.csv` (ADR N-7).
 
 ## What the hosted checks do
 

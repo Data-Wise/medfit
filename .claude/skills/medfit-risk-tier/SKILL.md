@@ -24,7 +24,8 @@ An `n/a` needs a real reason (for example, "the gates run on the release PR to `
 structure needs at least items 1, 2 and 3 for real (`test-gate-coverage.R` enforces registration).
 
 ## 2. Evidence
-- Full suite with counts: `scripts/check-local.sh --full-tests`. Reuse a successful receipt only for the same
+- Suite with counts, by tier (`CLAUDE.md`, "Verification tiers for `dev` PRs"; the gates role's rule): tier 2 adds
+  `scripts/check-local.sh --full-tests`. Reuse a successful receipt only for the same
   verified tree, run mode and environment. Record the log, counts and exit status.
 - Local gate for `dev` work: `python3.12 scripts/check-dev.py`. Add `--site` for rendered changes including examples.
   Record results before pushing. Use the local integration guard with `--local-risk` on `dev` immediately before merging. Reserve `run-qc` for requested trials.

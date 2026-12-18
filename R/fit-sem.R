@@ -107,9 +107,10 @@
 #'   [medfit-syntax]. Unset `fixed_x`
 #'   means `FALSE` on this route; an explicit `fixed_x = TRUE`, `meanstructure = FALSE`, `weights`,
 #'   `missing = "fiml"`, `information = "expected"`, latent variables, product terms and
-#'   nonlinear constraints are refused with classed errors (`medfit_error_twolevel_*`); the one nonlinear row admitted
-#'   is the equality of the within and between indirect effects (`a_w*b_w == a_b*b_b`, the null of
-#'   [twolevel_equal_indirect()]). `se_type = "sandwich"` gives
+#'   nonlinear constraints are refused with classed errors (`medfit_error_twolevel_*`), as are `compare_lr()` and
+#'   `anova()`, `AIC()` or `BIC()` of several fits with such a fit (`medfit_error_twolevel_unsupported`); the one
+#'   nonlinear row admitted is the equality of the within and between indirect effects (`a_w*b_w == a_b*b_b`, the
+#'   null of [twolevel_equal_indirect()]). `se_type = "sandwich"` gives
 #'   the cluster-robust sandwich (see `se_type`), and `glance()` then reports `se_type`. Appended last to preserve
 #'   positional calls.
 #' @param estimator One of `"ML"` (the default), `"MLR"`, `"MLF"`, `"MLM"`, `"MLMV"` and `"MLMVS"`, the
@@ -692,7 +693,9 @@ fit_sem <- function(model, data, information = c("observed", "expected"), n_star
   if (!cluster %in% names(data)) {
     abort(sprintf("`cluster`: '%s' is not a column of `data`", cluster), "cluster")
   }
-  if (anyNA(data[[cluster]])) {
+  # as.character() so that a factor with an explicit NA level (`exclude = NULL`), where is.na() is FALSE, counts too;
+  # the raw test stays because as.character(NaN) is the string "NaN"
+  if (anyNA(data[[cluster]]) || anyNA(as.character(data[[cluster]]))) {
     abort(sprintf("the cluster variable '%s' has missing values; drop those rows first", cluster), "cluster")
   }
   if (length(unique(data[[cluster]])) < 2L) {

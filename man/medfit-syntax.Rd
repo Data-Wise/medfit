@@ -259,9 +259,25 @@ solution (a negative variance or a non-positive-definite implied covariance at e
    \code{information = "expected"} \tab "information = ... is not supported in a two-level model; use" \cr
    An inadmissible solution \tab "the two-level solution is inadmissible" \cr
    \code{compare_lr()} on the fit \tab "is not available for a native two-level fit yet" \cr
+   \code{anova()}, or \code{AIC()}/\code{BIC()} of several fits, with the fit \tab "is not available for a native two-level fit yet" \cr
    \code{mbco_sem()} with paths from different levels \tab "tests a product of paths at one level of a two-level fit" \cr
 }
 
+
+medfit's own \code{anova()}, \code{AIC()} and \code{BIC()} of several fits apply the comparability checks that exist for them, and
+refuse a native two-level fit because the checks that would make such a comparison valid (same rows, same cluster
+assignment, nesting level by level) do not exist yet. A function from another package that builds a
+likelihood-ratio test or an information-criterion table from \code{logLik()} and \code{nobs()} of each fit runs none of
+medfit's checks and can return a number for fits on different rows or cluster partitions, or for non-nested fits.
+medfit's own \code{AIC()} and \code{BIC()} also check a \code{logLik()} passed beside a fit, and refuse two things: the
+\code{logLik()} of a native two-level fit, and one whose \code{fixed_x} set differs from the fits'. Nothing else about that
+\code{logLik()} is compared; among the cases that stay unchecked are a \code{logLik()} with a different row count, one from
+a fit with different observed variables (a product column included), one from a bounded FIML fit against listwise
+fits of the same rows, \code{AIC(logLik(a), logLik(b))} (base R returns one number for the first), a first argument
+that is not a \code{SEMFit}, a \code{logLik()} that has lost its advisory \code{medfit_basis} attribute, and an object whose own
+\code{logLik()} method returns the \code{logLik()} of another fit.
+For a two-level fit, test with \code{\link[=mbco_sem]{mbco_sem()}} or \code{\link[=twolevel_equal_indirect]{twolevel_equal_indirect()}}, which refit on the fit's own data and
+clusters.
 
 \code{mbco_sem(fit, "a_w", "b_w")} and \code{mbco_sem(fit, "a_b", "b_b")} test the indirect effect at one level: the minimum
 likelihood ratio over the refits with each labeled path set to 0, referred to chi-square(1), as for a single-level
