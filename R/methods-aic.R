@@ -11,16 +11,6 @@
   sort(fit@internals$fixed_x %||% character())
 }
 
-# Error when the named fixed sets (sorted character vectors) differ.
-.sem_check_fixed_sets <- function(sets) {
-  if (!all(vapply(sets[-1L], identical, logical(1), sets[[1L]]))) {
-    desc <- vapply(sets, function(s) if (length(s)) paste(s, collapse = ", ") else "none", character(1))
-    stop("the fits have different `fixed_x` sets (", paste(sprintf("%s: %s", names(sets), desc), collapse = "; "),
-         "): their likelihoods condition on different variables, so they cannot be compared", call. = FALSE)
-  }
-  invisible(TRUE)
-}
-
 # Error when the fits do not share a fixed set, or (when anything is fixed) the estimation data.
 .sem_check_comparable <- function(models) {
   if (length(models) < 2L) {
@@ -35,12 +25,28 @@
     }
   }
   sets <- lapply(models, .sem_fixed_signature)
-  .sem_check_fixed_sets(sets)
+  if (!all(vapply(sets[-1L], identical, logical(1), sets[[1L]]))) {
+    desc <- vapply(sets, function(s) if (length(s)) paste(s, collapse = ", ") else "none", character(1))
+    stop("the fits have different `fixed_x` sets (", paste(sprintf("%s: %s", names(models), desc), collapse = "; "),
+         "): their likelihoods condition on different variables, so they cannot be compared", call. = FALSE)
+  }
   if (length(sets[[1L]])) {
     tryCatch(.sem_anova_same_data(models), error = function(e) {
       stop(conditionMessage(e), " With `fixed_x` the likelihood conditions on the data's fixed block.",
            call. = FALSE)
     })
+  }
+  invisible(TRUE)
+}
+
+# The fixed-set check for a logLik passed beside SEMFits (`.sem_ic_table()`): `sets` are the named sorted fixed sets
+# of the fits and of the logLik bases. The message is deliberately duplicated from `.sem_check_comparable()`:
+# test-sem-fixed-x-compare.R and tests/sim/sem-fixed-x-gate.R mutate that function's text, so it must stay unchanged.
+.sem_check_basis_fixed_sets <- function(sets) {
+  if (!all(vapply(sets[-1L], identical, logical(1), sets[[1L]]))) {
+    desc <- vapply(sets, function(s) if (length(s)) paste(s, collapse = ", ") else "none", character(1))
+    stop("the fits have different `fixed_x` sets (", paste(sprintf("%s: %s", names(sets), desc), collapse = "; "),
+         "): their likelihoods condition on different variables, so they cannot be compared", call. = FALSE)
   }
   invisible(TRUE)
 }
@@ -103,7 +109,7 @@
     }
   }
   if (length(basis)) {
-    .sem_check_fixed_sets(c(lapply(models[sem], .sem_fixed_signature), lapply(basis, function(b) b$fixed_x)))
+    .sem_check_basis_fixed_sets(c(lapply(models[sem], .sem_fixed_signature), lapply(basis, function(b) b$fixed_x)))
   }
   if (any(vapply(models[sem], .sem_fiml_is, logical(1))) && !all(sem)) {
     stop("FIML likelihood comparisons require supported SEMFit contexts; cannot compare another class: ",

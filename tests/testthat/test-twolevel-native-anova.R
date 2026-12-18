@@ -309,3 +309,14 @@ test_that("B5: the basis carries no estimator, so an ML and a robust fit of the 
   expect_identical(logLik(mlm), logLik(ml))
   expect_identical(attr(logLik(mlm), "medfit_basis"), attr(logLik(ml), "medfit_basis"))
 })
+
+test_that("the bounded-FIML branch of logLik() carries the basis too", {
+  ff <- tla_fiml_fit("M ~ X\nY ~ M + X")
+  b <- attr(logLik(ff), "medfit_basis")
+  expect_false(is.null(b))
+  expect_false(b$twolevel)
+  expect_null(b$partition)
+  expect_identical(b$fixed_x, character())
+  expect_identical(b$n_obs, attr(logLik(ff), "nobs"))
+  expect_identical(b$n_obs, as.integer(nrow(tla_data())))
+})
