@@ -15,10 +15,10 @@ S7::method(anova, SEMFit) <- function(object, ...) {
   dots <- list(...)
   exprs <- c(list(substitute(object)), as.list(substitute(list(...)))[-1L])
   models <- c(list(object), dots)
-  for (m in models) .sem_fiml_refuse(m, "anova()")
   # #670: the same-data and nesting checks read single-level fields (`ram$obs`, level-free keys), so a comparison
   # that involves a native two-level fit, mixed pairs included, is refused before any helper runs
   for (m in models) .sem_twolevel_refuse(m, "anova()", hint = .sem_twolevel_compare_hint)
+  for (m in models) .sem_fiml_refuse(m, "anova()")
   nm <- names(models)
   if (is.null(nm)) {
     nm <- rep("", length(models))
