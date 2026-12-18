@@ -31,9 +31,8 @@ CRAN remains on hold. Order below is the recommended one; each line names its ti
 - [ ] **#708, Stage 2 of #670: valid comparisons of two-level fits.** Needs a spec before code (Opus): what makes
   `anova()`, `AIC()` and `BIC()` of two native two-level fits valid (same rows and cluster assignment, nesting level by
   level, the equality-constrained fits), where the check lives, and what stays refused. Tier 2, risk file.
-- [ ] **Mediationverse pkgdown standard** (session `mv-pkgdown-standard`, Opus): read the proposal it saves in the
-  private vault, then decide the architecture and DevOps page question and the rollout order. No repository change until
-  you decide.
+- [ ] **Mediationverse pkgdown standard** (kept in the maintainer's private notes): decide the architecture and DevOps
+  page question and the rollout order. No repository change in medfit until you decide.
 - [ ] Remaining wording and site items: the "native fit" to "sem engine" sweep (audit T-9), refresh or remove the stale
   `/dev/` preview (A6, maintainer action), the `.github` pkgdown PR build plus the main-push build compile the same tree
   (about 9 min each; reuse the PR artifact), split the eight test files over 60 s.

@@ -13,7 +13,7 @@ interval of a fit or a bootstrap that ran correctly before changes.
   parametric, nonparametric and cluster routes discard the caller's cached normal draw in every path, so the caller's later normal
   draws no longer depend on `parallel` (the limit is stated in `?bootstrap_mediation`).
 - **Other.** `AIC()`/`BIC()` ignore a forged `medfit_basis` with a non-atomic `fixed_x`; `glance()` of a two-level fit saved by 0.23.x
-  counts observed clusters only. The website's menus show every entry (#724).
+  counts observed clusters only. The website's menus are no longer cut off at 280px (#724).
 
 ## Maintainer-side changes (no user effect)
 
