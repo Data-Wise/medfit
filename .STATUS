@@ -17,8 +17,21 @@ tree: PASS 30588, FAIL 0, SKIP 8; its test file is local-only; #685 closed by ha
 #697 (ADR check C4: test-gate-coverage.R now requires each tolerance gate's `source` to name a real planted defect,
 state a clean-side measurement and, for new rows, a margin; 7 known core gaps and the margin token for all 16 existing
 rows are allowlisted with a ratchet; gates.csv unchanged; squash-merged as 57f65c19; tier 1 only: hosted suite
-PASS 14545, FAIL 0, no sims). Not started: ADR checks C2, C5. Open: #670, #667, #622. CRAN and
-#635 remain on hold.
+PASS 14545, FAIL 0, no sims). Follow-ups from two adversarial reviews (agy, Opus): #699 (NEWS and ADR N-2 say the
+#685 warnings cover only the nonlinear-row variances the solver floors, those whose upper bound is above the floor;
+docs only, squash-merged as f8811776) and #700 (hardened the C4 checker: empty mutant token, word boundaries and
+version and SHA stripping in R2, the margin token in R3, the ratchet for invalid and duplicate entries, regex
+escaping; no real gates.csv row changed; squash-merged as 54ad1587; tier 1). #701 (the gates agent's `final` mode now
+picks tier 1 or 2 from the diff, recorded as `Tier:` and `Tier triggers:` lines in gates.md, and
+scripts/check-agent-reports.R refuses `Tier: 1` when a tier-2 trigger or an empty diff matches; both runtimes;
+squash-merged as 9a7fe209; check-dev only, no pins changed; check_selection.py still shows `full` for `final`).
+Not done from those reviews: the `abs()` tie label in `.sem_floored_bound_kind()` (a pinned lb == ub variance can read
+"lower" instead of "upper"; needs an R/sem-optim.R change, tier 2). Batch cleanup of local worktrees and branches
+(scripts plan.sh and apply.sh, clean and merged items only): 5 worktrees under ~/.git-worktrees/medfit and 24 merged
+local branches removed; kept: Codex and desktop-managed worktrees, `claude/*` branches and 15 branches with unmerged
+commits (claude/ci-parallel-tests-*, claude/fix-lavaan-074-*, claude/plan-multilevel-394-f40512,
+codex/issue360-doc-records, probe/ci-timeouts and others) for the maintainer. Not started: ADR checks C2, C5. Open:
+#670, #667, #622. CRAN and #635 remain on hold.
 
 # 2026-12-16 MST · development version
 Dev is 0.23.1.9000 after the GitHub release of v0.23.1 (tag v0.23.1 at 32bdf15b, release PR #658).
