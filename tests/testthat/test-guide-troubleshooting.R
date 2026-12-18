@@ -743,20 +743,30 @@ test_that("MLR with a partial fixed_x subset outside the validated case warns wi
   expect_true(grepl("`fixed_x` fixes only some of the exogenous observed variables and", conditionMessage(seen),
                     fixed = TRUE))
   expect_true(is.na(generics::glance(fit)$scaling_factor))
-  # a negative control: with every exogenous variable fixed the scaled statistic is defined and nothing warns
-  # (an overidentified model with no statement on the exogenous variables; a saturated one has no scaling factor)
+  # a negative control that reaches the same check: a valid partial subset (`x` fixed, `z` free: one nuisance
+  # covariance) of an overidentified observed-variable recursive model with no statement on the exogenous variables.
+  # The scaled statistic is defined and nothing warns. The control can fail: with `.sem_nuisance_refusal()` forced to
+  # give a reason, the same fit warns with the class the guide names.
   m <- 0.5 * x + 0.2 * z + stats::rexp(n) - 1
   d2 <- data.frame(x = x, z = z, m = m, y = 0.3 * m + 0.4 * x + stats::rexp(n) - 1)
-  quiet <- NULL
-  ok <- withCallingHandlers(
-    fit_sem("m ~ x + z\ny ~ m + x", d2, estimator = "MLR", fixed_x = TRUE),
-    warning = function(w) {
-      if (inherits(w, "medfit_warning_mlr")) quiet <<- w
-      invokeRestart("muffleWarning")
-    }
-  )
-  expect_null(quiet)
-  expect_true(is.finite(generics::glance(ok)$scaling_factor))
+  partial <- function() {
+    quiet <- NULL
+    fit2 <- withCallingHandlers(
+      fit_sem("m ~ x + z\ny ~ m + x", d2, estimator = "MLR", fixed_x = "x"),
+      warning = function(w) {
+        if (inherits(w, "medfit_warning_mlr")) quiet <<- w
+        invokeRestart("muffleWarning")
+      }
+    )
+    list(fit = fit2, warning = quiet)
+  }
+  ok <- partial()
+  expect_equal(ok$fit@internals$fixed_x, "x")
+  expect_false(is.null(medfit:::.sem_nuisance_pairs(ok$fit@internals$partable, ok$fit@internals$fixed_x)))
+  expect_null(ok$warning)
+  expect_true(is.finite(generics::glance(ok$fit)$scaling_factor))
+  testthat::local_mocked_bindings(.sem_nuisance_refusal = function(...) "a forced reason")
+  expect_s3_class(partial()$warning, "medfit_warning_mlr_fixed_x")
   skip_if_not(file.exists(guide_path()), "vignettes are not available (installed or built package)")
   txt <- paste(readLines(guide_path(), warn = FALSE), collapse = "\n")
   for (frag in c("`medfit_warning_mlr_fixed_x`", "`medfit_warning_mlr`",

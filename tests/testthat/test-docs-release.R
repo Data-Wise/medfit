@@ -14,9 +14,13 @@ desc_version <- function() read.dcf(root_path("DESCRIPTION"), fields = "Version"
 # a release version has three parts; a development version carries a fourth (0.17.0.9000)
 is_release <- function(v) length(strsplit(v, "[.-]")[[1L]]) == 3L
 
-# Whole words (`\\b`); the two words may be split by spaces or by one hard wrap, with indentation and a blockquote
-# marker ("development\n> version"), but not by a blank line. Compiled with perl = TRUE wherever it is used.
-stale_words <- "\\bdevelopment(?:[ \\t]+|[ \\t]*\\n[ \\t]*(?:>[ \\t]*)?)version\\b|\\bunreleased\\b"
+# Whole words (`\\b`); the two words may be split by spaces, a hyphen or one hard wrap (LF or CRLF), with
+# indentation and blockquote markers ("development\n> > version"), but not by a blank line. Compiled with
+# perl = TRUE wherever it is used.
+stale_words <- paste0(
+  "\\bdevelopment(?:[ \\t]+|-|[ \\t]*\\r?\\n[ \\t]*(?:>[ \\t]*)*)version\\b|",
+  "\\bunreleased\\b"
+)
 
 # RD-4: NEWS opens with a heading for the version, and that section no longer says
 # "unreleased" or "development version" once the version is a release
@@ -57,7 +61,9 @@ home_problems <- function(readme, citation, v) {
   if (!any(grepl(paste0("What's new in ", v), readme, fixed = TRUE))) {
     bad <- c(bad, sprintf("README has no \"What's new in %s\"", v))
   }
-  if (!any(grepl("meta$Version", citation, fixed = TRUE)) || any(grepl("version [0-9]+\\.[0-9]+", citation))) {
+  from_desc <- any(grepl("meta$Version", citation, fixed = TRUE)) ||
+    any(grepl("medfit_field(\"Version\")", citation, fixed = TRUE))
+  if (!from_desc || any(grepl("version [0-9]+\\.[0-9]+", citation))) {
     bad <- c(bad, "inst/CITATION does not take its version from DESCRIPTION")
   }
   bad
@@ -491,6 +497,9 @@ test_that("planted defects: the prose gate catches a stale version claim and sta
   # the articles are collapsed with "\n", so a phrase split by the wrap must be found too (it passed before)
   expect_match(prose_problems(list(a = "in the development\nversion"), "1.2.0"), "development version")
   expect_match(prose_problems(list(a = "in the development\n  version"), "1.2.0"), "development version")
+  expect_match(prose_problems(list(a = "in the development-version"), "1.2.0"), "development version")
+  expect_match(prose_problems(list(a = "in the development\r\n> > version"), "1.2.0"), "development version")
+  expect_identical(prose_problems(list(a = "in the development\r\n\r\nversion"), "1.2.0"), character())
   expect_identical(prose_problems(list(a = "in the development\nversion"), "1.2.0.9000"), character())
   expect_identical(prose_problems(list(a = "a development of the version"), "1.2.0"), character())
   expect_match(prose_problems(list(a = "in the development\n> version"), "1.2.0"), "development version")
@@ -590,6 +599,8 @@ test_that("planted defects: the home gate catches a stale What's new and a hard-
   cit <- "note = sprintf(\"R package version %s\", meta$Version)"
   expect_identical(home_problems("What's new in 1.2.0", cit, "1.2.0"), character())
   expect_match(home_problems("What's new in 1.1.0", cit, "1.2.0"), "What's new in 1.2.0")
+  expect_identical(home_problems("What's new in 1.2.0", "note = sprintf(\"v %s\", medfit_field(\"Version\"))", "1.2.0"),
+                   character())
   expect_match(home_problems("What's new in 1.2.0", "note = \"R package version 1.1.0\"", "1.2.0"), "CITATION")
 })
 
@@ -993,5 +1004,14 @@ test_that("inst/CITATION loads without metadata and reads its fields by exact na
   expect_identical(utils::readCitationFile(cit, meta = pub)[1L]$year, "2031")
   expect_identical(utils::readCitationFile(cit, meta = list(Date = "2029-06-01"))[1L]$year, "2029")
   expect_identical(utils::readCitationFile(cit, meta = list(`Date/Publication` = "2030-06-01"))[1L]$year, "2030")
-  expect_match(utils::readCitationFile(cit, meta = list(Date = ""))[1L]$year, "^[0-9]{4}$")
+  # an empty `Date` falls back to the static year; `Packaged` alone supplies one; no partial matching of `$`
+  expect_identical(utils::readCitationFile(cit, meta = list(Date = ""))[1L]$year, "2026")
+  expect_identical(utils::readCitationFile(cit, meta = list(Packaged = "2025-05-05 10:00:00 UTC; someone"))[1L]$year,
+                   "2025")
+  # an empty or missing Version does not break the note
+  expect_identical(utils::readCitationFile(cit, meta = list(Version = ""))[1L]$note, "R package")
+  expect_identical(utils::readCitationFile(cit, meta = list(Version = "3.4.5"))[1L]$note, "R package version 3.4.5")
+  withr::local_options(warnPartialMatchDollar = TRUE)
+  expect_no_warning(utils::readCitationFile(cit, meta = list(`Date/Publication` = "2030-06-01", `Version/x` = "9")))
+  expect_no_warning(utils::readCitationFile(cit, meta = NULL))
 })
