@@ -1,4 +1,4 @@
-> [Current board · December 15](#current-board) · [Current task index](TODOS.md)
+> [Current board · December 17](#current-board) · [Current task index](TODOS.md)
 >
 > **Historical checkpoint (2026-11-01):** FI-B1/FI-B2 merged into dev through PR #379 at `0bd99134`; local numerical QA and verification passed before integration. Statistical admission is deferred. Next-release planning targets covariate, parallel and serial FIML; implementation activation, admission gates, pilots, studies and release remain deferred. Earlier local-only and blocked-status statements below are historical.
 > Earlier status statements below are historical where inconsistent with this checkpoint.
@@ -1874,6 +1874,39 @@ Integration is successful when:
 ---
 
 ## Current board
+
+### Package work · December 17, 2026
+
+**Merged into `dev` today.** #693 (per-task bootstrap seeds, #686), #695 and its docs follow-up #699 (the #685 floor
+warning names a user bound; the only tier-2 run of the day), #697 and #700 (ADR check C4: each tolerance gate's `source`
+must name a real planted defect, a clean-side measurement and a margin, with the checker hardened after an independent
+review), #701 (the gates agent picks tier 1 or tier 2 from the diff, and `scripts/check-agent-reports.R` refuses a
+`Tier: 1` report when a tier-2 trigger matches) and the `.STATUS` records #696, #698 and #702. Local worktrees and
+branches were batch-cleaned: only clean, merged items were removed. Per-PR detail is in `.STATUS`.
+
+**Open items.**
+
+1. [#670](https://github.com/Data-Wise/medfit/issues/670): two-level `anova()`, `AIC` and `BIC` accept fits to
+   different data and never check cluster partitions. A correctness bug; write the failing test first.
+2. [#667](https://github.com/Data-Wise/medfit/issues/667): the `.sem_sign_bounds()` log-scale margin ignores
+   cancellation in the bound logs and can prove a feasible branch empty. It touches `R/sem-*.R`, so it needs the full
+   local suite and the admission checklist.
+3. [#622](https://github.com/Data-Wise/medfit/issues/622): S7 1.0.1 readiness is verified locally; the issue remains
+   open for closeout.
+4. ADR checks C2 (a plain-ML mean-shift metamorphic test in `test-sem-mean-scale.R`) and C5 (the gate verification
+   protocol, not sized: it depends on the open N-8 decision).
+5. The `abs()` tie label in `.sem_floored_bound_kind()`: a pinned `lb == ub` variance can read "lower" instead of
+   "upper" by one rounding step. A label only; it needs an `R/sem-optim.R` change (risk file), so it waits for the next
+   change to that file.
+6. Nits left from the #697 and #701 reviews: `scripts/check_selection.py` still shows the full suite for `final`;
+   `scripts/check-dev.py` still prints "Run the full source suite separately" on every PASS; `abort(msg, "what")` builds
+   a condition class from a suffix that the content trigger cannot match (the path rules catch every such helper
+   today); the checker's R1 rule can pass on a mutant word in prose; the "either revision" risk-files case has no
+   separate test.
+7. Fifteen local branches hold commits that are not in `dev` (for example `claude/ci-parallel-tests-*`,
+   `claude/fix-lavaan-074-*`, `claude/plan-multilevel-394-f40512`, `codex/issue360-doc-records`, `probe/ci-timeouts`).
+   They are the maintainer's to keep or drop. Worktrees managed by Codex or the desktop app were not touched.
+8. On hold: CRAN submission and [#635](https://github.com/Data-Wise/medfit/pull/635).
 
 ### Package work · December 15, 2026
 
