@@ -269,6 +269,6 @@ optimizer failure (see `?compare_lr`).
 
 ## See also
 
-- [What changed since CRAN 0.3.2](guide-changes.html) for the release-by-release table.
+- [What changed since CRAN 0.3.2 and 0.21.3](guide-changes.html) for the release-by-release table.
 - [Troubleshooting](guide-troubleshooting.html) for the warning and message texts.
 - [The sem engine guide](sem-guide.html) and [medfit and lavaan](lavaan-comparison.html).

@@ -72,10 +72,11 @@ The row method refits and therefore can capture features the parameter-normal
 approximation misses. The cluster method preserves within-cluster rows and
 keeps repeated draws separate. The resamples and parametric vectors are drawn
 in the parent process before `parallel::mclapply()` on Unix; Windows uses a
-sequential fallback. A fixed `seed` gives the same nonparametric resamples for
-any `ncores` and sequential runs. Randomness inside `statistic_fn` and
-last-digit differences from threaded numerical libraries are outside that
-guarantee. Pre-drawn row indices require roughly $4nB$ bytes. See
+sequential fallback. A fixed `seed` gives the same resamples for
+any `ncores` and sequential runs. Each task of the parametric, nonparametric and cluster methods then runs under its own seed,
+also drawn in the parent after the resamples or parametric vectors, so a `statistic_fn` that draws random numbers gives the same
+replicates for any `ncores` too; only last-digit differences from threaded numerical
+libraries are outside that guarantee. Pre-drawn row indices require roughly $4nB$ bytes. See
 `R/bootstrap.R`.
 
 ```{r}
