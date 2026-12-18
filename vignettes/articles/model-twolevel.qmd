@@ -366,8 +366,8 @@ the standard errors lavaan reports and does not adjust them; `summary()` prints 
 ## The sem engine route
 
 medfit's own maximum-likelihood SEM engine (the sem engine) fits the same model from the same `level:` syntax,
-without lavaan: give `fit_sem()` the cluster column. This route is experimental, and new in the development
-version. `level: 1` and `level: within` name the within block; `level: 2`, `level: between` and the cluster
+without lavaan: give `fit_sem()` the cluster column. This route is experimental, and new in 0.20.0.
+`level: 1` and `level: within` name the within block; `level: 2`, `level: between` and the cluster
 column's name name the between block.
 
 ```{r}

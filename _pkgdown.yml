@@ -26,7 +26,7 @@ home:
     latent variables.
   strip_header: false
   sidebar:
-    structure: [package, links, license, community, citation, authors, dev]
+    structure: [package, links, license, community, citation, authors]
     components:
       package:
         title: Package
@@ -156,7 +156,7 @@ navbar:
         href: articles/guide-glossary.html
       - text: "─────────────"
       - text: "Upgrade and learn"
-      - text: "Upgrading: what changed since CRAN 0.3.2"
+      - text: "Upgrading: what changed since CRAN 0.3.2 and 0.21.3"
         href: articles/guide-changes.html
       - text: "Two-level workflow, step by step"
         href: articles/guide-twolevel-tutorial.html
@@ -291,7 +291,6 @@ reference:
     contents:
       - tidy_s7_object
       - SEMFit-methods
-      - starts_with("print")
 
 articles:
   - title: "Start here"
@@ -345,9 +344,8 @@ articles:
       - '`articles/probmed-comparison`'
       - '`articles/rmediation-comparison`'
   - title: "The sem engine"
-    desc: "Fit models from syntax: quickstart, tutorial, guide and defaults"
+    desc: "Fit models from syntax: quickstart, tutorial, guide and a worked example"
     contents:
-      - '`articles/sem-defaults-0-15`'
       - '`articles/sem-quickstart`'
       - '`articles/sem-tutorial`'
       - '`articles/sem-guide`'
@@ -360,8 +358,12 @@ articles:
       - '`articles/methods`'
       - '`articles/methods-sem`'
       - '`articles/computation-algorithms`'
-      - '`articles/whats-new-0-11`'
       - '`articles/quality-control`'
+  - title: "Release history"
+    desc: "What changed in a release, with the numbers"
+    contents:
+      - '`articles/whats-new-0-11`'
+      - '`articles/sem-defaults-0-15`'
 
 # The sem engine articles were renamed in 0.18.0 (ADR-engine-vocabulary V-8). Each old address redirects and keeps
 # its #fragment through pkgdown/templates/layout-redirect.html.

@@ -7,25 +7,12 @@ Development version after 0.23.1.
 * `bootstrap_mediation()` now warns, with class `medfit_warning_bootstrap_extreme_endpoints`, when the valid replicates
   cannot support the requested interval: an interval probability `alpha` needs `1 < (R + 1) * alpha < R` for `R` non-missing
   replicates, the rule of `boot::norm.inter()`. A 95% interval needs at least 40 valid replicates. `confint()` on a
-  `BootstrapResult` warns the same way at a level the stored replicates cannot support. `med(boot = TRUE)` warns too, through `bootstrap_mediation()`. The interval itself is unchanged.
+  `BootstrapResult` warns the same way at a level the stored replicates cannot support. `med(boot = TRUE)` warns too, through `bootstrap_mediation()`. The interval itself is unchanged (#688).
 * The warning for failed bootstrap replicates now has class `medfit_warning_bootstrap_failed` and reports the share of
-  the requested replicates that failed, for example `(10 of 100 replicates, 10%)`.
+  the requested replicates that failed, for example `(10 of 100 replicates, 10%)` (#688).
 
-## Bug fixes
+## Behavior change
 
-* The native SEM optimizer no longer calls a user bound the solver floor. A variance at a user upper bound, or at a
-  user lower bound at least as strict as the solver floor, now warns "variance <name> is at the user's upper bound"
-  (or "lower bound"; "variances <names> are" for several); `solver floor` is kept for a variance active at the floor
-  itself, and a fit with both kinds gives one warning for each (a variance at the floor with a user upper bound within
-  the same window gets both). The floor warning now also reads "variances <names> are" for several. A variance within
-  the window of both user bounds is named at the nearer one (the upper one on a tie). As before, these warnings
-  cover only the variances in a nonlinear constraint that the solver floors, those whose upper bound is above the
-  floor; an active bound on any other variance gives no warning and is listed under "Active bounds" by `summary()`.
-  Only the warning wording changes: estimates, standard errors, log-likelihood and status are unchanged (#685,
-  ADR N-2).
-* `bootstrap_mediation(cluster = )` now refuses a cluster column that holds a missing id (`NA`, `NaN` or an explicit `NA`
-  factor level) with the `medfit_error_bootstrap_cluster` error. A resample that drew the missing id had no rows for it,
-  without a warning, so the replicates mixed sample sizes (#687). Drop those rows first.
 * `bootstrap_mediation()` with a `statistic_fn` that draws random numbers now gives the same replicates for any
   `ncores`, and for a sequential run (#686, ADR N-6). Each task runs under a seed drawn in the parent after the
   resamples, so a statistic that does not draw keeps its replicates exactly. Behavior change: a seeded run of a statistic
@@ -33,29 +20,6 @@ Development version after 0.23.1.
   bootstrap also differs from 0.23.x for every statistic, drawing or not: it advances by the task-seed draws, and the
   replicates no longer advance it. Only the one point-estimate call still does. So a second `bootstrap_mediation()`
   call without `seed =` gives different results from 0.23.x.
-* A native two-level fit refuses a numeric cluster column that holds `NaN` again, with the
-  `medfit_error_twolevel_cluster` error. The explicit-`NA`-level check of #679 had turned `NaN` into the string
-  `"NaN"`, which passed, and the fit then failed with a misleading ledger error.
-* `bootstrap_mediation(cluster = )` no longer drops a cluster whose id is the empty string. Each resample that drew
-  the cluster lost its rows, without a warning, so the replicates and the interval were wrong (#680).
-* A native two-level fit now refuses a factor cluster column that holds a missing id in an explicit `NA` level
-  (`factor(x, exclude = NULL)`), with the same `medfit_error_twolevel_cluster` error as an ordinary `NA` id. The
-  level passed the check before, because `is.na()` is `FALSE` for it, and the fit then failed with a misleading
-  optimizer error (#679).
-* `twolevel_equal_indirect(n_boot = )` no longer reports a bootstrap p-value of 1 when no replication resolves.
-  With zero valid replications `boot$p.value` is now `NA` with a `medfit_warning_twolevel_equal_bootstrap_failed`
-  warning, and `print()` says that no replication resolved. Results with at least one valid replication are
-  unchanged (#672).
-* `TwoLevelParallelMediationData` now rejects a mediator named `total`. The name is the aggregate row of
-  `decompose()` and the aggregate contrast flag, so such a mediator made the aggregate contrast come back `NA`
-  and produced two rows named `total`. Rename the mediator (experimental API, #674).
-* `glance()` on a native two-level fit no longer counts a cluster that listwise deletion removed. With a factor
-  cluster column, `n_clusters` included the unused level and `cluster_size_min` could be 0; the fitter now drops
-  unused cluster levels, so every count of clusters agrees (#673).
-* Native two-level fits with a nonlinear equality constraint (for example
-  `a_w * b_w == a_b * b_b`) now count that constraint in the model degrees of
-  freedom, `npar`, `AIC` and `BIC`. The constraint was omitted before, so these
-  numbers matched the unconstrained fit (#671).
 * `anova()`, and `AIC()` and `BIC()` of several fits, now refuse a native two-level fit (`fit_sem(cluster = )`,
   experimental) with the `medfit_error_twolevel_unsupported` error, mixed with a single-level fit included. They
   compared fits to different data without noticing: nothing checked the cluster assignment, the retained rows or the
@@ -86,6 +50,58 @@ Development version after 0.23.1.
   `SEMFit`, a function from another package that reads `logLik()` and `nobs()`, a `logLik()` that has lost the
   attribute (after `unclass()` or arithmetic on it), and an object whose own `logLik()` method returns the `logLik()`
   of another fit (the attribute is read from the argument itself) (#670).
+
+## Bug fixes
+
+* The native SEM optimizer no longer calls a user bound the solver floor. A variance at a user upper bound, or at a
+  user lower bound at least as strict as the solver floor, now warns "variance <name> is at the user's upper bound"
+  (or "lower bound"; "variances <names> are" for several); `solver floor` is kept for a variance active at the floor
+  itself, and a fit with both kinds gives one warning for each (a variance at the floor with a user upper bound within
+  the same window gets both). The floor warning now also reads "variances <names> are" for several. A variance within
+  the window of both user bounds is named at the nearer one (the upper one on a tie). As before, these warnings
+  cover only the variances in a nonlinear constraint that the solver floors, those whose upper bound is above the
+  floor; an active bound on any other variance gives no warning and is listed under "Active bounds" by `summary()`.
+  Only the warning wording changes: estimates, standard errors, log-likelihood and status are unchanged (#685,
+  ADR N-2).
+* `bootstrap_mediation(cluster = )` now refuses a cluster column that holds a missing id (`NA`, `NaN` or an explicit `NA`
+  factor level) with the `medfit_error_bootstrap_cluster` error. A resample that drew the missing id had no rows for it,
+  without a warning, so the replicates mixed sample sizes (#687). Drop those rows first.
+* A native two-level fit refuses a numeric cluster column that holds `NaN` again, with the
+  `medfit_error_twolevel_cluster` error. The explicit-`NA`-level check of #679 had turned `NaN` into the string
+  `"NaN"`, which passed, and the fit then failed with a misleading ledger error (#684).
+* `bootstrap_mediation(cluster = )` no longer drops a cluster whose id is the empty string. Each resample that drew
+  the cluster lost its rows, without a warning, so the replicates and the interval were wrong (#680).
+* A native two-level fit now refuses a factor cluster column that holds a missing id in an explicit `NA` level
+  (`factor(x, exclude = NULL)`), with the same `medfit_error_twolevel_cluster` error as an ordinary `NA` id. The
+  level passed the check before, because `is.na()` is `FALSE` for it, and the fit then failed with a misleading
+  optimizer error (#679).
+* `twolevel_equal_indirect(n_boot = )` no longer reports a bootstrap p-value of 1 when no replication resolves.
+  With zero valid replications `boot$p.value` is now `NA` with a `medfit_warning_twolevel_equal_bootstrap_failed`
+  warning, and `print()` says that no replication resolved. Results with at least one valid replication are
+  unchanged (#672).
+* `TwoLevelParallelMediationData` now rejects a mediator named `total`. The name is the aggregate row of
+  `decompose()` and the aggregate contrast flag, so such a mediator made the aggregate contrast come back `NA`
+  and produced two rows named `total`. Rename the mediator (experimental API, #674).
+* `glance()` on a native two-level fit no longer counts a cluster that listwise deletion removed. With a factor
+  cluster column, `n_clusters` included the unused level and `cluster_size_min` could be 0; the fitter now drops
+  unused cluster levels, so every count of clusters agrees (#673).
+* Native two-level fits with a nonlinear equality constraint (for example
+  `a_w * b_w == a_b * b_b`) now count that constraint in the model degrees of
+  freedom, `npar`, `AIC` and `BIC`. The constraint was omitted before, so these
+  numbers matched the unconstrained fit (#671).
+
+## Website and documentation
+
+* The install, getting-started, start-here and upgrade pages no longer say that CRAN carries 0.3.2. They say that CRAN
+  published 0.21.3 on 2026-11-28 and that the `"MLF"`, `"MLM"`, `"MLMV"` and `"MLMVS"` estimators need 0.23.0 or later. The
+  upgrade guide gains a note for readers coming from 0.21.3 and rows for the changes above.
+* The bootstrap article explains how to read the failed-replicate and extreme-endpoint warnings. It and the
+  computation-algorithms and 0.11 pages now say that a statistic that draws random numbers is inside the `ncores` seed
+  guarantee.
+* The sem engine guide lists the ML-family estimators and their refusals, and the parallel and serial forms of bounded
+  FIML, where it said "ML only" and one random-X model. The reference card and the lavaan comparison say that `anova()`
+  and `AIC()`/`BIC()` of several fits refuse a native two-level fit. The introduction counts the ten exported
+  classes.
 
 # medfit 0.23.1
 
