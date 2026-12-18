@@ -22,9 +22,12 @@ CRAN remains on hold. Order below is the recommended one; each line names its ti
   fixed. Not done: moving the eight release checklists into `planning/releases/` (a dozen files link to them; the README
   indexes them in place), and the stale `/dev/` preview (a maintainer action). The gap file itself stays on the local
   branch `docs/website-gap-analysis`; WP1 to WP3 are done.
-- [ ] **#711 review follow-ups, one batch** for a 0.24.2 candidate: restore the Box-Muller RNG state, a singleton numeric
-  cluster id, a named scalar statistic, `unlist` names under `parallel`, a forged `medfit_basis`, saved 0.23.x two-level
-  `glance()`, the `confint()` stored-level warning, test nits. Code, tier 2. Write each failing test first.
+- [x] **#711 review follow-ups merged** (#730, `4203d5aa`): the single numeric cluster id, the named scalar statistic on the
+  cluster route, `use.names = FALSE` under `parallel`, the Box-Muller caller-state divergence (every task and the parent
+  now discard the cached normal; the limit is stated in `?bootstrap_mediation`), the forged `medfit_basis`, the saved
+  two-level `glance()` cluster size, the test nits, and the `confint()` decision (silent at the stored level). Full
+  suite on the final tree: 31,063 assertions, 0 failures. Unreleased: a 0.24.2 candidate with #650. Not claimed: the
+  FIML route under Box-Muller with perturbed starts (untested).
 - [ ] **#708, Stage 2 of #670: valid comparisons of two-level fits.** Needs a spec before code (Opus): what makes
   `anova()`, `AIC()` and `BIC()` of two native two-level fits valid (same rows and cluster assignment, nesting level by
   level, the equality-constrained fits), where the check lives, and what stays refused. Tier 2, risk file.
