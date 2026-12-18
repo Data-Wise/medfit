@@ -112,17 +112,22 @@
 #' - `treatment`: name of the treatment variable.
 #' - `mediator`: name of the mediator, or an ordered character vector of two
 #'   or more mediator names (a serial chain or parallel mediators).
-#' - `outcome`: name of the outcome variable (optional, auto-detected).
+#' - `outcome`: name of the outcome variable (optional). When omitted it is
+#'   the left side of the labeled b path, else the first variable regressed
+#'   on the mediator (on the last mediator for a chain). Name it when several
+#'   variables are regressed on the mediator.
 #' - `a_label`, `b_label`, `cp_label`: the labels of the a, b and c' paths in
 #'   the lavaan model (defaults `"a"`, `"b"` and `"cp"`). Paths without labels
-#'   are located by variable name, which needs `treatment`, `mediator` and
-#'   `outcome`.
+#'   are located by variable name from `treatment` and `mediator`, with
+#'   `outcome` detected as above.
 #' - `standardized`: extract standardized coefficients? (default `FALSE`).
 #' - `structure`: `"auto"` (default), `"serial"` or `"parallel"`. It selects
 #'   the multi-mediator structure when `mediator` has length two or more;
-#'   `"auto"` reads it from the regression rows (a mediator regressed on
-#'   another mediator implies `"serial"`, otherwise `"parallel"`), and an
-#'   explicit value is authoritative and skips detection.
+#'   `"auto"` reads it from the regression rows: a mediator regressed on
+#'   another mediator implies `"serial"`, and `"parallel"` needs one outcome
+#'   equation that holds every mediator as a predictor; any other pattern is
+#'   read as `"serial"`. An explicit value is authoritative and skips
+#'   detection.
 #' - `decomposition`: `"auto"` (default) uses the four-way decomposition when a
 #'   single mediator's outcome equation has a treatment-by-mediator product;
 #'   `"four_way"` requires that product; `"two_way"` ignores it.
