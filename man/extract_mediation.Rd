@@ -61,7 +61,7 @@ A fit made with \verb{cluster =} (the native two-level route, experimental)
 returns a \link{TwoLevelMediationData} object for one mediator and a
 \link{TwoLevelParallelMediationData} object when \code{mediator} names two or more
 (see the two-level paragraph below).
-A fit with two parallel mediators extracts to a \code{FIMLParallelMediationData}
+A FIML fit with two parallel mediators extracts to a \code{FIMLParallelMediationData}
 object when \code{mediator} names both mediators (\code{structure = "parallel"} or
 \code{"auto"}); it carries the full covariance of the paths, and a refusal has
 class \code{medfit_error_fiml_extract_unsupported}. With one or two covariates

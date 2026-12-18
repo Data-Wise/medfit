@@ -837,7 +837,7 @@ result (statistic `NA`) below.
 ### The h1 ICC and the within-only rule
 
 The between level is treated as not identified (a within-only result) when the treatment's or any mediator's intraclass
-correlation is below 0.01 (or the between-level covariance of the paths is not finite or not positive definite, or the fit
+correlation is below 0.01 (or the joint covariance of the paths is not finite or not positive definite, or the fit
 did not converge), and extraction warns that the between level is weak below 0.05; both cutoffs are judgments and
 options. The ICC of a variable
 $v$ is $\Sigma_B[v,v] / (\Sigma_B[v,v] + \Sigma_W[v,v])$ at the unrestricted (h1) moments, which put no structure on

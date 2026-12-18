@@ -973,7 +973,7 @@ boot26 <- bootstrap_mediation(
 c(estimate = boot26@estimate, lower = boot26@ci_lower, upper = boot26@ci_upper)
 ```
 
-A refit that errors (a resample whose between level is not identified) or warns counts as failed and is excluded, with a
+A refit that errors (an inadmissible resample) or warns (a resample whose between level is not identified) counts as failed and is excluded, with a
 warning. Report the percentile interval; `n_boot = 50` only keeps the page fast, so use at least several hundred. More:
 [The sem engine route](model-twolevel.html#the-sem-engine-route),
 [testing the indirect effect at one level](model-twolevel.html#testing-the-indirect-effect-at-one-level),
@@ -996,7 +996,7 @@ Every exported class appears in a recipe, or the table says why not; the three `
 | `FIMLMediationData`, `FIMLParallelMediationData`, `FIMLSerialMediationData` | 22 (the simple model; the parallel and serial forms are in [Bounded FIML](model-fiml.html)) |
 | `TwoLevelMediationData` | 23 and 26 (an `extract_mediation()` on a two-level `lavaan` fit or a native `fit_sem(cluster = )` fit, and `twolevel_statistic()` for its bootstrap; see [Two-level mediation](model-twolevel.html)) |
 | `TwoLevelParallelMediationData` | 24 (an `extract_mediation()` on a two-level `lavaan` fit with two or more mediators, and `twolevel_statistic()` for its bootstrap; see [Several parallel mediators](model-twolevel.html#several-parallel-mediators)) |
-| `twolevel_equal_indirect()`, `mbco_sem()` at one level | 23, 26 (the test that the within and between indirect effects of a `fit_sem(cluster = )` fit are equal; see [Two-level mediation](model-twolevel.html)) |
+| `twolevel_equal_indirect()`, `mbco_sem()` at one level | 23 (prose), 26 (the test that the within and between indirect effects of a `fit_sem(cluster = )` fit are equal; see [Two-level mediation](model-twolevel.html)) |
 
 ::: {.next-action}
 **Next:** Look up one call: [Reference Card](refcard.html). Pick a model page: [Models](models.html)

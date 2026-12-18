@@ -55,7 +55,7 @@
 #'   returns a [TwoLevelMediationData] object for one mediator and a
 #'   [TwoLevelParallelMediationData] object when `mediator` names two or more
 #'   (see the two-level paragraph below).
-#'   A fit with two parallel mediators extracts to a `FIMLParallelMediationData`
+#'   A FIML fit with two parallel mediators extracts to a `FIMLParallelMediationData`
 #'   object when `mediator` names both mediators (`structure = "parallel"` or
 #'   `"auto"`); it carries the full covariance of the paths, and a refusal has
 #'   class `medfit_error_fiml_extract_unsupported`. With one or two covariates

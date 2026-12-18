@@ -560,7 +560,7 @@ b_nat <- bootstrap_mediation(
 c(estimate = b_nat@estimate, n_boot = b_nat@n_boot)
 ```
 
-A refit that errors (for example a resample whose between level is not identified) or warns counts as failed and
+A refit that errors (an inadmissible resample) or warns (a resample whose between level is not identified) counts as failed and
 is excluded, with the warning described above; the same advice applies: report the percentile interval and use at
 least several hundred replicates. `parallel = TRUE` with `ncores` gives the same replicates as a sequential run
 for the same `seed` ([Reproducibility](bootstrap.html#reproducibility)).
