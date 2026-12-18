@@ -338,8 +338,7 @@ local choice, not a CI requirement. Pick the tier by change shape and name the t
 - **Safety net:** run tier 2 on `dev` after about five merged tier-1 PRs (a starting count, not a measured one) and
   before a release candidate; a failure there is fixed by a PR that names the commit that introduced it.
 - **Release:** the local full-run receipt for the release commit, run with `scripts/check-release-local.sh` (about 16 min: the suite without the
-  local-only files runs at the same time as the local-only tier, each file once; `--reuse-from` writes a REUSED receipt after a docs-only
-  change, see `scripts/README.md`).
+  local-only files runs at the same time as the local-only tier, each file once; see `scripts/README.md`).
 
 Why: the hosted-mode suite is 14,463 of about 30,400 assertions in 3.5 of 25 to 33 minutes, the rest being the 62
 local-only files. Six timed full runs on 2026-12-16 (2.7 hours in all) found nothing that tier 1 and review had not;

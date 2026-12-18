@@ -454,19 +454,24 @@ if command -v python3.12 >/dev/null 2>&1; then
   fi
 fi
 
-# check-release-local.sh against stub runners: exit codes, the reuse order and signal handling.
+# check-release-local.sh against stub runners: exit codes, refusals and signal handling.
 stubs() {
   mkdir -p "$1/scripts"
   cp "$scripts/check-release-local.sh" "$1/scripts/"
   cat > "$1/scripts/check-local.sh" <<'STUB'
 #!/bin/sh
 echo $$ > "$STUB_DIR/suite.pid"
-sleep "${STUB_SUITE_SLEEP:-0}"
+sleep "${STUB_SUITE_SLEEP:-0}" &
+echo $! > "$STUB_DIR/suite.child"
+wait $!
 exit "${STUB_SUITE_RC:-0}"
 STUB
   cat > "$1/scripts/check-local-full.sh" <<'STUB'
 #!/bin/sh
 echo "$*" > "$STUB_DIR/tier.args"
+sleep "${STUB_TIER_SLEEP:-0}" &
+echo $! > "$STUB_DIR/tier.child"
+wait $!
 exit "${STUB_TIER_RC:-0}"
 STUB
   git -C "$1" -c init.defaultBranch=fixture init -q
@@ -486,17 +491,15 @@ rc=0
 [ "$rc" -eq 1 ]
 require_text 'RED \(suite exit 1, tier exit 0\)' "$tmp/out-rel-red"
 rc=0
-(cd "$tmp/rel" && TMPDIR="$tmp" sh scripts/check-release-local.sh --tests-only) > "$tmp/out-rel-partial" 2>&1 || rc=$?
-[ "$rc" -eq 2 ]
-require_text 'not release evidence' "$tmp/out-rel-partial"
-# With --reuse-from the receipt step must not run when the suite failed.
-rm -f "$STUB_DIR/tier.args"
-rc=0
-(cd "$tmp/rel" && STUB_SUITE_RC=1 TMPDIR="$tmp" sh scripts/check-release-local.sh --reuse-from x.md) > "$tmp/out-rel-reuse-red" 2>&1 || rc=$?
+(cd "$tmp/rel" && STUB_TIER_RC=1 TMPDIR="$tmp" sh scripts/check-release-local.sh) > "$tmp/out-rel-red2" 2>&1 || rc=$?
 [ "$rc" -eq 1 ]
-[ ! -e "$STUB_DIR/tier.args" ]
-(cd "$tmp/rel" && TMPDIR="$tmp" sh scripts/check-release-local.sh --reuse-from x.md) > "$tmp/out-rel-reuse-ok" 2>&1
-require_text '.*--reuse-from x.md' "$STUB_DIR/tier.args"
+require_text 'RED \(suite exit 0, tier exit 1\)' "$tmp/out-rel-red2"
+for flag in --tests-only --gates-only --dry-run; do
+  rc=0
+  (cd "$tmp/rel" && TMPDIR="$tmp" sh scripts/check-release-local.sh "$flag") > "$tmp/out-rel-partial" 2>&1 || rc=$?
+  [ "$rc" -eq 2 ]
+  require_text 'not release evidence' "$tmp/out-rel-partial"
+done
 # A dirty tree and an untracked file are both refused.
 echo x >> "$tmp/rel/scripts/check-local.sh"
 rc=0
@@ -508,19 +511,28 @@ rc=0
 (cd "$tmp/rel" && TMPDIR="$tmp" sh scripts/check-release-local.sh) > "$tmp/out-rel-untracked" 2>&1 || rc=$?
 [ "$rc" -eq 2 ]
 rm -f "$tmp/rel/stray.R"
-# SIGTERM to the wrapper stops the running suite.
-rm -f "$STUB_DIR/suite.pid"
-(cd "$tmp/rel" && exec env STUB_SUITE_SLEEP=30 STUB_TIER_RC=0 TMPDIR="$tmp" sh scripts/check-release-local.sh) > "$tmp/out-rel-term" 2>&1 &
+# SIGTERM to the wrapper stops both jobs and the processes they started (the stubs each leave a sleeping child).
+rm -f "$STUB_DIR/suite.pid" "$STUB_DIR/suite.child" "$STUB_DIR/tier.child"
+(cd "$tmp/rel" && exec env STUB_SUITE_SLEEP=60 STUB_TIER_SLEEP=60 TMPDIR="$tmp" sh scripts/check-release-local.sh) \
+  > "$tmp/out-rel-term" 2>&1 &
 wrapper=$!
 n=0
-while [ ! -s "$STUB_DIR/suite.pid" ] && [ "$n" -lt 50 ]; do sleep 0.2; n=$((n + 1)); done
+while { [ ! -s "$STUB_DIR/suite.child" ] || [ ! -s "$STUB_DIR/tier.child" ]; } && [ "$n" -lt 100 ]; do sleep 0.2; n=$((n + 1)); done
 suite_pid=$(cat "$STUB_DIR/suite.pid")
+suite_child=$(cat "$STUB_DIR/suite.child")
+tier_child=$(cat "$STUB_DIR/tier.child")
 kill -TERM "$wrapper"
 wait "$wrapper" 2>/dev/null || :
 sleep 1
-if kill -0 "$suite_pid" 2>/dev/null; then
-  kill "$suite_pid" 2>/dev/null || :
-  echo 'SIGTERM to check-release-local.sh left the suite running' >&2
+left=''
+for pid in $suite_pid $suite_child $tier_child; do
+  if kill -0 "$pid" 2>/dev/null; then
+    left="$left $pid"
+    kill "$pid" 2>/dev/null || :
+  fi
+done
+if [ -n "$left" ]; then
+  echo "SIGTERM to check-release-local.sh left processes running:$left" >&2
   exit 1
 fi
 unset STUB_DIR
