@@ -22,7 +22,11 @@ make_repo <- function() {
   put(d, "DESCRIPTION", c("Package: x", "Version: 0.1.0", "Date: 2026-01-01", "Imports: a"))
   put(d, "R/f.R", c("#' Title", "#' @export", "f <- function() 1"))
   put(d, "tests/testthat/test-quick.R", "test_that('a', expect_true(TRUE))")
-  put(d, "tests/testthat/test-heavy.R", "skip_unless_local()")
+  put(d, "tests/testthat/test-heavy.R",
+      c("skip_unless_local()", "readLines('vignettes/gpa.qmd')", "readLines('R/g.R')", "# vignettes/b.qmd in a comment"))
+  put(d, "vignettes/gpa.qmd", "old")
+  put(d, "vignettes/b.qmd", "old")
+  put(d, "R/g.R", c("#' G", "g <- function() 1"))
   put(d, "tests/testthat/helper-x.R", "helper <- 1")
   put(d, "tests/sim/gate.R", "g <- 1")
   put(d, "vignettes/a.qmd", "old")
@@ -39,7 +43,8 @@ verdict_after <- function(edit) {
   edit(d)
   git(d, "add", "-A")
   git(d, "commit", "-qm", "change")
-  withr::with_dir(d, lf$lf_reuse_verdict(from, git(d, "rev-parse", "HEAD"), "test-heavy.R"))
+  withr::with_dir(d, lf$lf_reuse_verdict(from, git(d, "rev-parse", "HEAD"), "test-heavy.R",
+                                         corpus = lf$lf_string_corpus(d, "test-heavy.R")))
 }
 
 test_that("docs, roxygen-only R, Version/Date and non-local-only test files are reusable", {
@@ -64,6 +69,10 @@ test_that("a planted executable change, dependency, helper, gate or local-only t
   expect_true(refused("tests/sim/gate.R", "g <- 2"))
   expect_true(refused("tests/testthat/test-heavy.R", c("skip_unless_local()", "1")))
   expect_true(refused("NAMESPACE", "x"))
+  # a doc or R file that a local-only test names as a string is not reusable, a comment does not count
+  expect_true(refused("vignettes/gpa.qmd", "new"))
+  expect_true(refused("R/g.R", c("#' G, changed", "g <- function() 1")))
+  expect_false(refused("vignettes/b.qmd", "new"))
   r <- verdict_after(function(d) put(d, "tests/sim/gate.R", "g <- 2"))
   expect_match(r$reasons, "tests/sim/gate.R: not an allowed path", fixed = TRUE)
 })
@@ -81,4 +90,13 @@ test_that("a receipt is read for its commit, result and reuse flag", {
   expect_false(lf$lf_read_receipt(f)$green)
   writeLines(c(sprintf("- Commit: `%s`", sha), "- Reused from `x.md` (commit `b`)", "- **Result: GREEN**"), f)
   expect_true(lf$lf_read_receipt(f)$reused)
+})
+
+test_that("a partial run is not a green receipt and cannot be reused", {
+  f <- withr::local_tempfile(fileext = ".md")
+  ok <- data.frame(file = "test-a.R", tests = 1, expectations = 1, failed = 0, errors = 0, skipped = 0, seconds = 1, ok = TRUE)
+  now <- Sys.time()
+  lf$lf_receipt(f, strrep("b", 40), FALSE, ok, data.frame(), now, now)
+  expect_match(paste(readLines(f), collapse = "\n"), "PARTIAL", fixed = TRUE)
+  expect_false(lf$lf_read_receipt(f)$green)
 })

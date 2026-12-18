@@ -4,7 +4,8 @@
 # Writes planning/local-full-runs/RECEIPT-<date>-<sha>.md (commit, list, pass counts, seconds) and exits 1 on any
 # failure, error or missing result. Called by scripts/check-local-full.sh. Run from the package root.
 # Options: --workers N (concurrent test files, default min(5, cores)), --tests-only, --gates-only, --dry-run (print the
-# list, run nothing, write nothing), --receipt-dir DIR, --reuse-from RECEIPT.md (run nothing: verify that nothing between
+# list, run nothing, write nothing), --gates-wait-file F (start the gates only once F exists, so a suite running at the
+# same time finishes first), --receipt-dir DIR, --reuse-from RECEIPT.md (run nothing: verify that nothing between
 # the receipt's commit and HEAD can change a local-only test or gate, then write a REUSED receipt for HEAD).
 
 lf_read_list <- function(path) {
@@ -58,6 +59,28 @@ lf_reuse_docs_paths <- function(p) {
     p %in% c("README.md", "NEWS.md", "CLAUDE.md", "CONTRIBUTING.md", ".STATUS", "_pkgdown.yml")
 }
 
+# String constants of the files that decide what the local-only tier runs: the local-only test files, helpers, setup files
+# and the simulation scripts. A changed path whose file name (or, for a doc path, directory) appears in one of them may be
+# read by a test or a gate, so it is not reusable. A file that does not parse is read as text (the conservative side).
+lf_string_corpus <- function(root = ".", local_only_tests) {
+  files <- c(file.path(root, "tests/testthat", local_only_tests),
+             list.files(file.path(root, "tests/testthat"), "^(helper|setup).*\\.[rR]$", full.names = TRUE),
+             list.files(file.path(root, "tests/sim"), "\\.[rR]$", full.names = TRUE))
+  unlist(lapply(files[file.exists(files)], function(f) {
+    pd <- tryCatch(utils::getParseData(parse(f, keep.source = TRUE)), error = function(e) NULL)
+    if (is.null(pd)) return(readLines(f, warn = FALSE))
+    gsub("^[\"']|[\"']$", "", pd$text[pd$token == "STR_CONST"])
+  }), use.names = FALSE)
+}
+
+lf_referenced <- function(p, corpus, by_dir) {
+  named <- any(grepl(basename(p), corpus, fixed = TRUE))
+  # a whole-directory reference is a string that is exactly the directory (or its last component), as in list.files("dir")
+  dir_named <- function(x) any(corpus %in% c(x, paste0(x, "/")))
+  d <- dirname(p)
+  named || (by_dir && d != "." && (dir_named(d) || dir_named(basename(d))))
+}
+
 # Lines a diff adds or removes in one path, headers dropped.
 lf_diff_body <- function(from, to, path) {
   d <- system2("git", c("diff", "-U0", "--no-color", "--no-renames", from, to, "--", shQuote(path)), stdout = TRUE)
@@ -65,11 +88,14 @@ lf_diff_body <- function(from, to, path) {
 }
 
 # Returns list(ok, files, reasons): files = every changed path with the rule that admitted it; reasons = why not ok.
-lf_reuse_verdict <- function(from, to, local_only_tests, diff_body = lf_diff_body) {
+lf_reuse_verdict <- function(from, to, local_only_tests, diff_body = lf_diff_body,
+                             corpus = lf_string_corpus(".", local_only_tests)) {
   changed <- system2("git", c("diff", "--name-only", "--no-renames", from, to), stdout = TRUE)
   rule <- character(); reasons <- character()
   for (p in changed) {
-    if (lf_reuse_docs_paths(p)) {
+    if ((lf_reuse_docs_paths(p) || grepl("^R/[^/]+\\.R$", p)) && lf_referenced(p, corpus, by_dir = lf_reuse_docs_paths(p))) {
+      reasons <- c(reasons, sprintf("%s: named by a local-only test, helper or simulation script", p))
+    } else if (lf_reuse_docs_paths(p)) {
       rule[p] <- "docs"
     } else if (grepl("^R/[^/]+\\.R$", p)) {
       b <- diff_body(from, to, p)
@@ -111,14 +137,16 @@ lf_reuse_receipt <- function(path, head, src_path, src_sha, verdict) {
 lf_receipt <- function(path, sha, dirty, tests, gates, started, finished) {
   tbl <- function(d, cols) c(paste0("| ", paste(cols, collapse = " | "), " |"), paste0("|", strrep("---|", length(cols))),
     apply(d[, cols, drop = FALSE], 1, function(r) paste0("| ", paste(r, collapse = " | "), " |")))
-  all_ok <- all(tests$ok) && all(gates$ok)
+  all_ok <- nrow(tests) > 0 && nrow(gates) > 0 && all(tests$ok) && all(gates$ok)
+  partial <- !nrow(tests) || !nrow(gates)
   writeLines(c(
     sprintf("# Local full-run receipt: %s", substr(sha, 1, 12)),
     "", sprintf("- Commit: `%s`%s", sha, if (dirty) " (WORKING TREE DIRTY: not valid for a release)" else ""),
     sprintf("- Started: %s, finished: %s, total %.0f s", format(started, "%F %T"), format(finished, "%F %T"),
             as.numeric(difftime(finished, started, units = "secs"))),
     sprintf("- Machine: %s, %d cores, R %s", Sys.info()[["nodename"]], parallel::detectCores(), getRversion()),
-    sprintf("- **Result: %s**", if (all_ok && !dirty) "GREEN" else if (all_ok) "green but dirty tree" else "RED"),
+    sprintf("- **Result: %s**", if (partial && all(tests$ok) && all(gates$ok)) "PARTIAL (tests or gates not run): not a release receipt"
+            else if (all_ok && !dirty) "GREEN" else if (all_ok) "green but dirty tree" else "RED"),
     "", "## Local-only testthat files (tests/testthat/local-only-tests.txt)", "",
     if (nrow(tests)) tbl(transform(tests, seconds = round(seconds), ok = ifelse(ok, "ok", "FAIL")),
       c("file", "tests", "expectations", "failed", "errors", "skipped", "seconds", "ok")) else "(not run)",
@@ -143,6 +171,7 @@ if (sys.nframe() == 0L) {
     if (is.na(src$sha)) why <- c(why, "the receipt names no commit")
     if (!src$green) why <- c(why, "the receipt is not GREEN")
     if (src$reused) why <- c(why, "the receipt is itself a reused one (reuse only from a real run)")
+    if (identical(src$sha, head)) why <- c(why, "the receipt is for HEAD itself: nothing to reuse")
     if (!is.na(src$sha) && system2("git", c("merge-base", "--is-ancestor", src$sha, head)) != 0L) why <- c(why, "the receipt's commit is not an ancestor of HEAD")
     if (!length(why)) {
       v <- lf_reuse_verdict(src$sha, head, basename(lf_read_list("tests/testthat/local-only-tests.txt")))
@@ -150,7 +179,7 @@ if (sys.nframe() == 0L) {
     }
     if (length(why)) { cat("reuse refused:\n", paste0("  - ", why, "\n"), sep = ""); quit(status = 1L) }
     rdir <- opt("--receipt-dir", "planning/local-full-runs"); dir.create(rdir, showWarnings = FALSE, recursive = TRUE)
-    rp <- file.path(rdir, sprintf("RECEIPT-%s-%s.md", format(Sys.Date()), substr(head, 1, 10)))
+    rp <- file.path(rdir, sprintf("RECEIPT-%s-%s-reused.md", format(Sys.Date()), substr(head, 1, 10)))
     lf_reuse_receipt(rp, head, src_path, src$sha, v)
     cat(sprintf("reused %s for %s (%d changed path(s))\nreceipt: %s\nLOCAL FULL RUN: GREEN (REUSED)\n", basename(src_path), substr(head, 1, 10), length(v$files), rp))
     quit(status = 0L)
@@ -169,6 +198,13 @@ if (sys.nframe() == 0L) {
   tests <- if (length(files)) do.call(rbind, parallel::mclapply(files, lf_run_test_file, out_dir = work, mc.cores = workers,
                                                                mc.preschedule = FALSE)) else data.frame()
   if (nrow(tests)) { cat("\ntestthat:\n"); print(tests[, c("file", "tests", "expectations", "failed", "errors", "skipped", "seconds", "ok")]) }
+  wf <- opt("--gates-wait-file", NA_character_)
+  if (!is.na(wf) && length(gates)) {
+    cat(sprintf("waiting for %s before the gates\n", wf))
+    waited <- 0
+    while (!file.exists(wf) && waited < 7200) { Sys.sleep(2); waited <- waited + 2 }
+    if (!file.exists(wf)) { cat("gates not started: the wait file never appeared\n"); quit(status = 1L) }
+  }
   # the gate scripts parallelize inside (detectCores() - 1), so the gates run one after another
   gres <- if (length(gates)) do.call(rbind, lapply(gates, function(g) { r <- lf_run_gate(g, work); cat(sprintf("gate %s: %s (%.0f s)\n", g, r$verdict, r$seconds)); r })) else data.frame()
   finished <- Sys.time()
