@@ -198,6 +198,30 @@ require_text 'test_totals files=4 .* failed=0 errors=0 warnings=0 skipped=0' "$l
 require_text 'run finish .*status=passed exit=0' "$log"
 cmp "$tmp/heavy-snap.good" "$tmp/ci-full/tests/testthat/_snaps/heavy.md"
 
+# --exclude-local-only: a NOT_CRAN=true run that leaves the guarded local-only files to check-local-full.sh.
+if ! (unset CI; run "$tmp/ci-full" --full-tests --exclude-local-only) > "$tmp/out-excl" 2>&1; then
+  cat "$(log_path "$tmp/out-excl")" >&2
+  echo 'Full mode with --exclude-local-only failed' >&2
+  exit 1
+fi
+log=$(log_path "$tmp/out-excl")
+require_text 'NOT_CRAN=true' "$log"
+require_text '^exclude_local_only=yes$' "$log"
+require_text '^test_quick_excluded files=1$' "$log"
+require_text 'test_file start file="test-heavy-extra.R"' "$log"
+require_text 'test_totals files=3 ' "$log"
+require_text 'run finish .*status=passed exit=0' "$log"
+if grep -q 'file="test-heavy.R"' "$log"; then
+  echo '--exclude-local-only ran a local-only file' >&2
+  exit 1
+fi
+cmp "$tmp/heavy-snap.good" "$tmp/ci-full/tests/testthat/_snaps/heavy.md"
+# An inherited MEDFIT_EXCLUDE_LOCAL_ONLY must not leak into a plain full run.
+(unset CI; MEDFIT_EXCLUDE_LOCAL_ONLY=1 run "$tmp/ci-full" --full-tests) > "$tmp/out-noleak" 2>&1
+log=$(log_path "$tmp/out-noleak")
+require_text '^exclude_local_only=no$' "$log"
+require_text '^test_quick_excluded files=0$' "$log"
+
 # False, zero and empty markers are not hosted; with CI unset nothing is inherited or cleared.
 if ! (unset CI; GITHUB_ACTIONS=false GITLAB_CI=0 CIRCLECI='' TRAVIS=False \
   run "$tmp/ci-full" --full-tests) > "$tmp/out-false-markers" 2>&1; then
@@ -373,7 +397,7 @@ wait "$runner" || status=$?
 [ "$status" -eq 143 ]
 require_text 'run finish .*status=incomplete exit=143' "$log"
 
-echo 'Local gate fixture checks passed'
+
 
 # A real two-worker run over a tiny tracked suite, including a fallback and failure.
 if command -v python3.12 >/dev/null 2>&1; then
@@ -429,3 +453,87 @@ if command -v python3.12 >/dev/null 2>&1; then
     exit 1
   fi
 fi
+
+# check-release-local.sh against stub runners: exit codes, refusals and signal handling.
+stubs() {
+  mkdir -p "$1/scripts"
+  cp "$scripts/check-release-local.sh" "$1/scripts/"
+  cat > "$1/scripts/check-local.sh" <<'STUB'
+#!/bin/sh
+echo $$ > "$STUB_DIR/suite.pid"
+sleep "${STUB_SUITE_SLEEP:-0}" &
+echo $! > "$STUB_DIR/suite.child"
+wait $!
+exit "${STUB_SUITE_RC:-0}"
+STUB
+  cat > "$1/scripts/check-local-full.sh" <<'STUB'
+#!/bin/sh
+echo "$*" > "$STUB_DIR/tier.args"
+sleep "${STUB_TIER_SLEEP:-0}" &
+echo $! > "$STUB_DIR/tier.child"
+wait $!
+exit "${STUB_TIER_RC:-0}"
+STUB
+  git -C "$1" -c init.defaultBranch=fixture init -q
+  git -C "$1" add scripts
+  git -C "$1" -c user.name='Gate Fixture' -c user.email=gate@example.org commit -qm 'test: stubs'
+}
+stubs "$tmp/rel"
+STUB_DIR="$tmp/stub"
+mkdir -p "$STUB_DIR"
+export STUB_DIR
+rm -f "$STUB_DIR/tier.args"
+(cd "$tmp/rel" && TMPDIR="$tmp" sh scripts/check-release-local.sh) > "$tmp/out-rel-ok" 2>&1
+require_text 'GREEN at' "$tmp/out-rel-ok"
+require_text '.*--gates-wait-file .*suite.rc --gates-wait-pid' "$STUB_DIR/tier.args"
+rc=0
+(cd "$tmp/rel" && STUB_SUITE_RC=1 TMPDIR="$tmp" sh scripts/check-release-local.sh) > "$tmp/out-rel-red" 2>&1 || rc=$?
+[ "$rc" -eq 1 ]
+require_text 'RED \(suite exit 1, tier exit 0\)' "$tmp/out-rel-red"
+rc=0
+(cd "$tmp/rel" && STUB_TIER_RC=1 TMPDIR="$tmp" sh scripts/check-release-local.sh) > "$tmp/out-rel-red2" 2>&1 || rc=$?
+[ "$rc" -eq 1 ]
+require_text 'RED \(suite exit 0, tier exit 1\)' "$tmp/out-rel-red2"
+for flag in --tests-only --gates-only --dry-run; do
+  rc=0
+  (cd "$tmp/rel" && TMPDIR="$tmp" sh scripts/check-release-local.sh "$flag") > "$tmp/out-rel-partial" 2>&1 || rc=$?
+  [ "$rc" -eq 2 ]
+  require_text 'not release evidence' "$tmp/out-rel-partial"
+done
+# A dirty tree and an untracked file are both refused.
+echo x >> "$tmp/rel/scripts/check-local.sh"
+rc=0
+(cd "$tmp/rel" && TMPDIR="$tmp" sh scripts/check-release-local.sh) > "$tmp/out-rel-dirty" 2>&1 || rc=$?
+[ "$rc" -eq 2 ]
+git -C "$tmp/rel" checkout -q -- scripts
+touch "$tmp/rel/stray.R"
+rc=0
+(cd "$tmp/rel" && TMPDIR="$tmp" sh scripts/check-release-local.sh) > "$tmp/out-rel-untracked" 2>&1 || rc=$?
+[ "$rc" -eq 2 ]
+rm -f "$tmp/rel/stray.R"
+# SIGTERM to the wrapper stops both jobs and the processes they started (the stubs each leave a sleeping child).
+rm -f "$STUB_DIR/suite.pid" "$STUB_DIR/suite.child" "$STUB_DIR/tier.child"
+(cd "$tmp/rel" && exec env STUB_SUITE_SLEEP=60 STUB_TIER_SLEEP=60 TMPDIR="$tmp" sh scripts/check-release-local.sh) \
+  > "$tmp/out-rel-term" 2>&1 &
+wrapper=$!
+n=0
+while { [ ! -s "$STUB_DIR/suite.child" ] || [ ! -s "$STUB_DIR/tier.child" ]; } && [ "$n" -lt 100 ]; do sleep 0.2; n=$((n + 1)); done
+suite_pid=$(cat "$STUB_DIR/suite.pid")
+suite_child=$(cat "$STUB_DIR/suite.child")
+tier_child=$(cat "$STUB_DIR/tier.child")
+kill -TERM "$wrapper"
+wait "$wrapper" 2>/dev/null || :
+sleep 1
+left=''
+for pid in $suite_pid $suite_child $tier_child; do
+  if kill -0 "$pid" 2>/dev/null; then
+    left="$left $pid"
+    kill "$pid" 2>/dev/null || :
+  fi
+done
+if [ -n "$left" ]; then
+  echo "SIGTERM to check-release-local.sh left processes running:$left" >&2
+  exit 1
+fi
+unset STUB_DIR
+echo 'Local gate fixture checks passed'

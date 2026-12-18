@@ -4,7 +4,8 @@
 # Writes planning/local-full-runs/RECEIPT-<date>-<sha>.md (commit, list, pass counts, seconds) and exits 1 on any
 # failure, error or missing result. Called by scripts/check-local-full.sh. Run from the package root.
 # Options: --workers N (concurrent test files, default min(5, cores)), --tests-only, --gates-only, --dry-run (print the
-# list, run nothing, write nothing), --receipt-dir DIR.
+# list, run nothing, write nothing), --gates-wait-file F [--gates-wait-pid PID] (start the gates only once F holds exit
+# status 0, so a suite running at the same time finishes first; stop waiting when PID is gone), --receipt-dir DIR.
 
 lf_read_list <- function(path) {
   x <- trimws(sub("#.*$", "", readLines(path, warn = FALSE)))
@@ -47,17 +48,40 @@ lf_run_gate <- function(g, log_dir) {
              ok = identical(status, 0L) && length(overall) > 0 && grepl("^OVERALL: PASS", overall[length(overall)]))
 }
 
+
+# --- Helpers ----------------------------------------------------------------------------------------------------------
+# Every argument is shell-quoted (system2 goes through a shell).
+lf_git <- function(args) {
+  out <- suppressWarnings(system2("git", shQuote(args), stdout = TRUE, stderr = TRUE))
+  st <- attr(out, "status")
+  list(out = as.character(out), ok = is.null(st) || identical(st, 0L))
+}
+
+# Tracked changes and untracked files that are not receipts: either can change what a test or a gate loads.
+lf_tree_dirty <- function() {
+  x <- lf_git(c("status", "--porcelain", "--untracked-files=all"))
+  !x$ok || any(!grepl("^\\?\\? planning/local-full-runs/", x$out) & nzchar(x$out))
+}
+
+# Tracked files only: a run writes untracked results (tests/sim/results), so the end-of-run check ignores them.
+lf_tracked_dirty <- function() {
+  x <- lf_git(c("status", "--porcelain", "--untracked-files=no"))
+  !x$ok || any(nzchar(x$out))
+}
+
 lf_receipt <- function(path, sha, dirty, tests, gates, started, finished) {
   tbl <- function(d, cols) c(paste0("| ", paste(cols, collapse = " | "), " |"), paste0("|", strrep("---|", length(cols))),
     apply(d[, cols, drop = FALSE], 1, function(r) paste0("| ", paste(r, collapse = " | "), " |")))
-  all_ok <- all(tests$ok) && all(gates$ok)
+  all_ok <- nrow(tests) > 0 && nrow(gates) > 0 && all(tests$ok) && all(gates$ok)
+  partial <- !nrow(tests) || !nrow(gates)
   writeLines(c(
     sprintf("# Local full-run receipt: %s", substr(sha, 1, 12)),
     "", sprintf("- Commit: `%s`%s", sha, if (dirty) " (WORKING TREE DIRTY: not valid for a release)" else ""),
     sprintf("- Started: %s, finished: %s, total %.0f s", format(started, "%F %T"), format(finished, "%F %T"),
             as.numeric(difftime(finished, started, units = "secs"))),
     sprintf("- Machine: %s, %d cores, R %s", Sys.info()[["nodename"]], parallel::detectCores(), getRversion()),
-    sprintf("- **Result: %s**", if (all_ok && !dirty) "GREEN" else if (all_ok) "green but dirty tree" else "RED"),
+    sprintf("- **Result: %s**", if (partial && all(tests$ok) && all(gates$ok)) "PARTIAL (tests or gates not run): not a release receipt"
+            else if (all_ok && !dirty) "GREEN" else if (all_ok) "green but dirty tree" else "RED"),
     "", "## Local-only testthat files (tests/testthat/local-only-tests.txt)", "",
     if (nrow(tests)) tbl(transform(tests, seconds = round(seconds), ok = ifelse(ok, "ok", "FAIL")),
       c("file", "tests", "expectations", "failed", "errors", "skipped", "seconds", "ok")) else "(not run)",
@@ -70,7 +94,6 @@ if (sys.nframe() == 0L) {
   a <- commandArgs(trailingOnly = TRUE)
   opt <- function(f, d) { i <- match(f, a); if (is.na(i) || i == length(a)) d else a[i + 1L] }
   stopifnot(file.exists("DESCRIPTION"), file.exists("tests/testthat/local-only-tests.txt"))
-  Sys.setenv(NOT_CRAN = "true"); Sys.unsetenv("CI")
   files <- if ("--gates-only" %in% a) character() else lf_read_list("tests/testthat/local-only-tests.txt")
   gates <- if ("--tests-only" %in% a) character() else lf_read_list("tests/sim/gates-local-only.txt")
   cat(sprintf("local-only tier: %d test file(s), %d gate(s)\n", length(files), length(gates)))
@@ -78,15 +101,30 @@ if (sys.nframe() == 0L) {
   if ("--dry-run" %in% a) quit(status = 0L)
   workers <- as.integer(opt("--workers", min(5L, parallel::detectCores())))
   sha <- system2("git", c("rev-parse", "HEAD"), stdout = TRUE)
-  dirty <- length(system2("git", c("status", "--porcelain", "--untracked-files=no"), stdout = TRUE)) > 0
+  dirty <- lf_tree_dirty()
   work <- file.path(Sys.getenv("TMPDIR", "/tmp"), paste0("medfit-local-full-", substr(sha, 1, 10))); dir.create(work, showWarnings = FALSE)
   started <- Sys.time()
   tests <- if (length(files)) do.call(rbind, parallel::mclapply(files, lf_run_test_file, out_dir = work, mc.cores = workers,
                                                                mc.preschedule = FALSE)) else data.frame()
   if (nrow(tests)) { cat("\ntestthat:\n"); print(tests[, c("file", "tests", "expectations", "failed", "errors", "skipped", "seconds", "ok")]) }
+  wf <- opt("--gates-wait-file", NA_character_)
+  wpid <- opt("--gates-wait-pid", NA_character_)
+  if (!is.na(wpid) && !grepl("^[0-9]+$", wpid)) stop("--gates-wait-pid must be a process id")
+  if (!is.na(wf) && length(gates)) {
+    cat(sprintf("waiting for %s before the gates\n", wf))
+    alive <- function() is.na(wpid) || system2("kill", c("-0", wpid), stdout = FALSE, stderr = FALSE) == 0L
+    waited <- 0
+    while (!file.exists(wf) && alive() && waited < 7200) { Sys.sleep(2); waited <- waited + 2 }
+    suite_rc <- if (file.exists(wf)) trimws(paste(readLines(wf, warn = FALSE), collapse = "")) else ""
+    if (!identical(suite_rc, "0")) {
+      cat(sprintf("gates not started: the suite did not finish green (exit file: '%s')\n", suite_rc)); quit(status = 1L)
+    }
+  }
   # the gate scripts parallelize inside (detectCores() - 1), so the gates run one after another
   gres <- if (length(gates)) do.call(rbind, lapply(gates, function(g) { r <- lf_run_gate(g, work); cat(sprintf("gate %s: %s (%.0f s)\n", g, r$verdict, r$seconds)); r })) else data.frame()
   finished <- Sys.time()
+  # a tracked file or the commit changed during the run: the result no longer belongs to the commit it names
+  if (lf_tracked_dirty() || !identical(sha, lf_git(c("rev-parse", "HEAD"))$out)) dirty <- TRUE
   rdir <- opt("--receipt-dir", "planning/local-full-runs"); dir.create(rdir, showWarnings = FALSE, recursive = TRUE)
   rp <- file.path(rdir, sprintf("RECEIPT-%s-%s.md", format(Sys.Date()), substr(sha, 1, 10)))
   lf_receipt(rp, sha, dirty, tests, gres, started, finished)
