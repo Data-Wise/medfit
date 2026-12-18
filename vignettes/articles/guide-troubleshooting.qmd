@@ -57,7 +57,7 @@ you may have 0.3.2. See
 | `Must be element of set {'glm','regmedint','lmer','sem','native'}` | `engine` is misspelled | use one of the four engines: `"glm"`, `"regmedint"`, `"lmer"` or `"sem"` (the sem engine; `"native"` is its legacy spelling) |
 | `is only used with engine = "sem"` | `model =` was given to another engine | use `engine = "sem"`, or pass formulas instead of `model` |
 | `engine = "lmer" needs` | the `lmer` engine has no `cluster` | add `cluster = "school"` (the cluster variable's name) |
-| `is only used with engine = "lmer"` | `cluster =` was given to another engine | add `engine = "lmer"`, or drop `cluster` |
+| `` `cluster` is only used with engine = "lmer" or engine = "sem" `` | `cluster =` was given to another engine | add `engine = "lmer"` (treatment assigned to whole clusters) or `engine = "sem"` with a two-level model (see [Two-level mediation](#two-level-mediation)), or drop `cluster` |
 | `contains the random-effect term` | a random-effect term (written with a vertical bar) is in a formula for the `lmer` engine | write fixed effects only; the engine adds the random intercept. For a slope use `engine_args = list(random_y = ~ M)` |
 
 ## The `regmedint` engine
@@ -105,8 +105,10 @@ you may have 0.3.2. See
 ## Two-level mediation
 
 The two-level route is `extract_mediation()` on a `lavaan` fit with `level:` blocks (see
-[Two-level mediation](model-twolevel.html)); with several mediators, `mediator = c("M1", "M2")`. Each condition
-carries a class, so you can handle or silence one kind.
+[Two-level mediation](model-twolevel.html)); with several mediators, `mediator = c("M1", "M2")`. The sem engine
+fits the same model from `fit_sem(model, data, cluster = )`; the rows from `medfit_error_twolevel_cluster` on (after
+the multigroup row) are what it, `twolevel_equal_indirect()` and the comparison functions refuse or warn about. Each
+condition carries a class, so you can handle or silence one kind.
 
 | You see | Class | Cause | Fix |
 |---|---|---|---|
@@ -140,6 +142,16 @@ carries a class, so you can handle or silence one kind.
 | `must be one of "within", "between" or "contrast"` | `medfit_error_twolevel_level` | `twolevel_statistic()` with several mediators got another `level` | use one of the three levels |
 | `The lavaan fit has more than two levels` | `medfit_error_lavaan_multilevel` | a three-level fit | fit a one- or two-level model |
 | `The lavaan fit has more than one group` | `medfit_error_lavaan_multigroup` | a multigroup fit | fit each group as its own model |
+| `` the model uses `level:` blocks but `cluster` is not given `` | `medfit_error_twolevel_cluster` | `fit_sem()` got a model with `level:` blocks and no `cluster =` | name the cluster column: `fit_sem(model, data, cluster = "school")` |
+| `` `cluster` is given but the model has no `level:` blocks `` | `medfit_error_twolevel_cluster` | `cluster =` was given with a one-level model | write `level: 1` and `level: 2` blocks, or drop `cluster` |
+| `` is not a column of `data` ``, `has missing values; drop those rows first` or `has fewer than 2 clusters` | `medfit_error_twolevel_cluster` | the cluster column is not in `data`, holds a missing id (`NA`, `NaN` or an explicit `NA` factor level), or holds a single cluster | fix the name, drop the rows with a missing cluster id, or use data with at least two clusters (many more, in practice) |
+| `the model has more than two levels` | `medfit_error_twolevel_cluster` | a `level: 3` block: the sem engine fits two levels | fit a one- or two-level model |
+| `` has statements before the first `level:` line ``, `appears more than once` or `` rows but no `level: 1` block `` | `medfit_error_twolevel_syntax` | a row sits before the first `level:` line, a level is written twice (`level: 2` and `level: between`), or there are level-2 rows and no level-1 block | put every row in a block, one block per level, and add the `level: 1` block |
+| `` every level-1 variable also needs a `level: 2` row ``, `` a cluster-level variable belongs only in `level: 2` rows `` or `must be constant within each cluster` | `medfit_error_twolevel_varset` | a variable is named only in `level: 1` rows; a variable that is constant in every cluster is in a `level: 1` row; or a variable named only in `level: 2` rows varies within a cluster | write every level-1 variable in a `level: 2` row too, keep a cluster attribute in `level: 2` rows only, and make a between-only variable one value per cluster |
+| `needs a two-level fit` | `medfit_error_twolevel_required` | `twolevel_equal_indirect()` was given a single-level fit | fit the model with `level:` blocks and `cluster = ` |
+| `is not available for a native two-level fit yet` | `medfit_error_twolevel_unsupported` | `anova()` or `AIC()`/`BIC()` of several fits was given a native two-level fit (`fit_sem(cluster = )`, experimental), alone or mixed with a single-level fit, or `AIC()`/`BIC()` got the `logLik()` of one beside a fit (`AIC(fit, logLik(other_fit))`). Nothing checks that such fits share their rows and cluster assignment or nest level by level | for a test on one fit use `mbco_sem()` or `twolevel_equal_indirect()`, which refit on the fit's own data and clusters; `AIC()`, `BIC()` and `logLik()` of a single fit are available |
+| `all four paths are within two standard errors of 0` (a warning) | `medfit_warning_twolevel_equal_singular` | `twolevel_equal_indirect()` on a fit with no clear effect at either level: the null `a_w*b_w == a_b*b_b` is near its singular point, where the statistic is not chi-square(1) | do not read the p-value as chi-square(1); use `n_boot` for a bootstrap p-value |
+| `so the bootstrap p-value is NA` (a warning) | `medfit_warning_twolevel_equal_bootstrap_failed` | `twolevel_equal_indirect(n_boot = )`: no bootstrap replication resolved (each refit was inadmissible, did not converge or failed) | the asymptotic result is unchanged; check the fit, or raise the number of clusters |
 
 ## The sem engine {#native-engine}
 
@@ -149,7 +161,7 @@ carries a class, so you can handle or silence one kind.
 | `meanstructure = FALSE, but the model writes an intercept` | `meanstructure = FALSE` was given with an intercept statement (`y ~ 1`) | drop the statement, or leave `meanstructure` unset |
 | `` `fixed_x` names variables that are not exogenous observed variables `` | `fixed_x` named a variable that is an outcome, a mediator or a latent variable | name only variables that appear as predictors and are never outcomes |
 | `` `fixed_x` fixes the moments of the selected variables, but the model has a statement on them `` | the model writes `x ~~ x` or `x ~ 1` for a selected variable (lavaan would keep it free) | remove the statement, or leave that variable out of `fixed_x`. An unset `fixed_x` does this for you and sends a message instead of an error |
-| `have different `fixed_x` sets` | `AIC()`, `BIC()`, `anova()` or `mbco_sem()` got fits whose fixed sets differ, so their likelihoods condition on different variables | refit with the same `fixed_x`, or compare only fits that share it |
+| `` have different `fixed_x` sets `` | `AIC()`, `BIC()`, `anova()` or `mbco_sem()` got fits whose fixed sets differ, or `AIC()`/`BIC()` got a `logLik()` beside a fit whose `fixed_x` set differs from the fits' (`AIC(fit, logLik(other_fit))`), so their likelihoods condition on different variables | refit with the same `fixed_x`, or compare only fits that share it |
 | `variables in the model are not columns of` | the syntax names a variable that is not in `data` | check the names against `names(data)` |
 | `Must have length 1` | `fit_mediation(engine = "sem")` was given several mediators | fit with `fit_sem()` and call `extract_mediation()`; see [several mediators](model-sem-multi.html) |
 | `latent means are planned for a later release` | a latent variable has a free or nonzero mean (`eta ~ 1`, `eta ~ 2*1`) | leave the latent mean at its default of 0 (`eta ~ 0*1` is accepted) |
@@ -158,6 +170,9 @@ carries a class, so you can handle or silence one kind.
 | `disagree; give n_starts in one place` | class `medfit_error_sem_control_conflict`: `n_starts` was given at the top level and in `sem_control(n_starts = )` with different values | give it in one place, or the same value in both |
 | `conflicts with nloptr algorithm` | class `medfit_error_sem_control_conflict`: `sem_control(optimizer = "slsqp")` was given an `nloptr` list naming another `algorithm` | drop one of the two |
 | `the starts disagree` (a warning) | a model with a nonlinear inequality such as `a*b > 0.4` has more than one local optimum, and the starts reached different ones | the lowest discrepancy is kept; raise `n_starts` to search further |
+| `at the solver floor (1e-04 x its natural unit)` (a warning, "variance Vy is" or "variances Vm, Vy are") | a variance in a nonlinear constraint (`a*b == k`, a ratio of paths and variances) ended on the floor the solver puts under it, 1e-4 times its natural unit (the variable's own variance), so the constrained optimum may be improper or on the boundary; the likelihood-ratio statistic and the standard errors treat it as a bound | check that the constraint value is attainable, and read the statistic and standard errors as conditional on the bound; `summary()` lists it under "Active bounds" |
+| ``at the user's upper bound`` or ``at the user's lower bound`` (a warning, "variance Vm is" or "variances Vm, Vy are") | a variance in a nonlinear constraint ended on a bound you wrote (`Vm < 0.5`), or on a lower bound at least as strict as the solver floor, so the constrained optimum is on the boundary; the statistic and the standard errors treat it as a bound. The warning is not the solver floor: a fit can give both, one for each kind. A bound on a variance outside a nonlinear constraint gives no warning | relax the bound or the constraint if the boundary is not intended; `summary()` lists the active bound under "Active bounds" |
+| `the scaled statistic is not defined for this fit and is reported as NA` (a warning, class `medfit_warning_mlfamily_degenerate`, parent `medfit_warning_mlfamily`) | `estimator = "MLM"`, `"MLMV"` or `"MLMVS"`: the scaling of the statistic is numerically degenerate (for example a restriction on the variance of a balanced binary predictor), and the message names the check that fired | the plain chi-square, the estimates and the standard errors are unchanged; use them, and leave the scaled fields (`chisq_scaled`, `scaling_factor`, `p_value_scaled`, and `shift_parameter` or `df_scaled`) as `NA` |
 | `is not nested in` | `anova()` got a restricted model that frees a parameter the larger model leaves out, or does not keep one of its constraints | fit the restricted model by constraining or fixing parameters of the larger one |
 | `the null lies on the boundary of the parameter space` (a warning) | `anova()` or `mbco_sem()` tested a null that sits on an active bound or inequality, so the statistic is a mixture of chi-squares | do not read the p-value as chi-square(df); bootstrap, or compare on a model without the bound |
 | `The MBCO statistic is not available (NA)` (a warning) | a refit inside `mbco_sem()` could not be fitted, usually because the null (`a == 0`) lies outside the constraints (`a > 0.3`) | read `$tests`: the failing row has `converged = FALSE` and the reason in `note`; the statistic and p-value are `NA`, never the minimum of the refits that worked; see [an unresolved result](#an-unresolved-mbco-result) |
