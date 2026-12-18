@@ -284,7 +284,8 @@ likelihood ratio over the refits with each labeled path set to 0, referred to ch
 fit. The test is conservative when both paths are zero, and it is not a test of the between-minus-within
 contrast. The result adds \code{level} and \code{n_clusters}; see \code{\link[=mbco_sem]{mbco_sem()}}.
 
-\code{extract_mediation()} on the fit returns a \code{TwoLevelMediationData}, the same class as the lavaan two-level adapter
+\code{extract_mediation()} on the fit returns a \code{TwoLevelMediationData} for one mediator and a
+\code{TwoLevelParallelMediationData} for two or more (experimental), the same classes as the lavaan two-level adapter
 gives, with \verb{@source} \code{"native"}. \code{glance()} reports \code{df}, the total log likelihood, \code{nobs}, \code{n_clusters} and the
 cluster-size range; \code{chisq} and \code{p_value} are \code{NA} with a note, because the engine fits no saturated two-level
 model. The model page "Two-level mediation (1-1-1)" has a worked example.

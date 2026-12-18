@@ -2,6 +2,21 @@
 
 Development version after 0.24.0.
 
+## Documentation
+
+* Cookbook recipe 26 fits a two-level model with the sem engine (`fit_sem(cluster = )`) and tests the indirect effect at one
+  level; it also shows the cluster bootstrap of a native two-level fit with a hand-written `statistic_fn`, because
+  `twolevel_statistic()` builds the refit callback from a `lavaan` fit only. The two-level page has the same note.
+* The pages say that `extract_mediation()` of a `fit_sem(cluster = )` fit with two or more mediators returns
+  `TwoLevelParallelMediationData` (experimental, 0.20.0), as a two-level `lavaan` fit does; the page also lists the one
+  nonlinear row the native two-level route admits (`a_w*b_w == a_b*b_b`) and the condition classes of its other refusals.
+* The glossary defines FIML, starts, admissible and inadmissible, and the bootstrap replicate, failed share and extreme
+  endpoints; the Reference Card lists the bootstrap options (`seed`, `parallel`, `ncores`), `med(boot = TRUE)` and the
+  two-level, scaled-statistic and FIML warnings; the README function table lists `sem_control()`, `compare_lr()`,
+  `twolevel_statistic()` and `twolevel_equal_indirect()`.
+* Version labels: the rows and callouts for the 0.24.0 bootstrap and comparison changes say 0.24.0, the start page no longer
+  points to the `dev` branch for them, and the troubleshooting page names the versions the estimator and bootstrap examples need.
+
 # medfit 0.24.0
 
 ## Release summary

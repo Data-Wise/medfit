@@ -29,7 +29,7 @@ objects. For a first look, read
 | | |
 |---|---|
 | **Entry points** | `fit_sem(syntax, data)`; `fit_mediation(model = syntax, engine = "sem")` for one mediator |
-| **Class returned** | `fit_sem()`: a `SEMFit`, which `extract_mediation()` turns into a `MediationData`, `SerialMediationData` or `ParallelMediationData`; `fit_mediation(engine = "sem")`: that extracted object directly |
+| **Class returned** | `fit_sem()`: a `SEMFit`, which `extract_mediation()` turns into a `MediationData`, `SerialMediationData` or `ParallelMediationData`, an `InteractionMediationData` (an `x:m` product, [four-way](model-sem.html#product-terms)), a `TwoLevelMediationData` or `TwoLevelParallelMediationData` (`cluster =`, experimental, [two-level](model-twolevel.html#the-sem-engine-route)) or a `FIML*MediationData` (`missing = "fiml"`, [bounded FIML](model-fiml.html)); `fit_mediation(engine = "sem")`: that extracted object directly |
 | **Syntax reference** | `?"medfit-syntax"` |
 | **Not covered** | latent means, latent products, groups, categorical outcomes, estimators outside the ML family (`"GLS"`, `"ULS"`, `"WLS"`, `"DWLS"`, `"WLSMV"`); see [the limits](#limits) |
 

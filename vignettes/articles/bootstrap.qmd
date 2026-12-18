@@ -397,7 +397,7 @@ if (boot_result@ci_lower > 0 || boot_result@ci_upper < 0) {
 
 ### Reading the bootstrap diagnostics
 
-Two warnings say that the interval rests on less than you asked for. After 0.23.1 the first
+Two warnings say that the interval rests on less than you asked for. Since 0.24.0 the first
 gained its class and the failed share, and the second is new; the interval itself is the same
 with or without them.
 
@@ -525,8 +525,8 @@ run_par <- bootstrap_mediation(noisy, method = "nonparametric",
 identical(run_seq@boot_estimates, run_par@boot_estimates)
 ```
 
-::: {.callout-note title="Changed after 0.23.1"}
-Before this change a statistic that drew random numbers was outside the `ncores`
+::: {.callout-note title="Changed in 0.24.0"}
+Before 0.24.0 a statistic that drew random numbers was outside the `ncores`
 guarantee: its replicates could differ with the number of workers. A seeded run of such a
 statistic now gives different replicates from 0.23.x, sequential runs included. A statistic that does not draw
 keeps its replicates exactly. The parametric, nonparametric and cluster methods also draw one
