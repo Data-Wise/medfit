@@ -501,7 +501,8 @@ print_summary_twolevel_mediation_data <- function(x, ...) {
 #'   `free`, `est`, `se`), kept for audit.
 #' @param treatment,outcome,cluster Character scalars: variable names.
 #' @param mediators Character vector of length \eqn{k \ge 2}{k >= 2}: unique mediator names, in the order of the
-#'   path vectors.
+#'   path vectors. The name `total` is reserved: it names the aggregate row of [decompose()] and the aggregate
+#'   contrast, so an object with a mediator named `total` is refused (rename the mediator).
 #' @param n_obs,n_clusters Integer scalars: rows used and number of clusters.
 #' @param cluster_sizes Integer vector of cluster sizes (length `n_clusters`).
 #' @param icc Named numeric vector: intraclass correlation of the treatment, each mediator and the outcome. It is

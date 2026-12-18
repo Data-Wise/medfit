@@ -20,14 +20,32 @@
 #' [stats::confint()], and [stats::nobs()] also have methods for every
 #' mediation class; see Details.
 #'
+#' Call the generics from the generics package (also re-exported by broom);
+#' medfit registers a method for each and exports no function of its own:
+#'
+#' ```
+#' tidy(x, ...)
+#' glance(x, ...)
+#' ```
+#'
+#' @aliases tidy.S7_object glance.S7_object
+#' @usage NULL
+#'
 #' @param x A [MediationData], [SerialMediationData], [ParallelMediationData],
 #'   [InteractionMediationData], [JointMediationData], [ClusterMediationData],
-#'   [TwoLevelMediationData], [BootstrapResult], or [SEMFit] object (a `SEMFit`
+#'   [TwoLevelMediationData], [TwoLevelParallelMediationData],
+#'   [BootstrapResult], or [SEMFit] object (a `SEMFit`
 #'   has its own columns; see [SEMFit-methods]). A `TwoLevelMediationData` has
 #'   within and between rows (`nie_within`, `nie_between`, `nie_contrast`, ...);
 #'   the between effect rows and the contrast are `NA` with a classed warning
 #'   when the between level is unidentified (the contrast also when both `a` and `b` are equated across levels)
-#'   (between path rows are `NA` without one).
+#'   (between path rows are `NA` without one). A `TwoLevelParallelMediationData`
+#'   has the same rows, with path rows `a_<mediator>_within` and so on, one
+#'   specific indirect effect per mediator (`nie_<mediator>_within`,
+#'   `nie_<mediator>_between`, `nie_<mediator>_contrast`) and the total effects,
+#'   and the same `NA` rules and classed warnings; its `glance()` row holds
+#'   `nie_within`, `nie_between`, `nie_contrast`, `n_mediators`, `n_clusters`,
+#'   `nobs`, `converged`, `between_identified` and `admissible`.
 #' @param ... Passed to the class method: `type` (`"all"`, `"paths"`,
 #'   `"effects"`, and for interaction objects `"components"`), `conf_int`
 #'   (logical, add `conf_low`/`conf_high`), and `conf_level` (default 0.95).
@@ -133,6 +151,7 @@ tidy_s7_object <- function(x, ...) {
 
 
 #' @rdname tidy_s7_object
+#' @usage NULL
 glance_s7_object <- function(x, ...) {
   if (S7::S7_inherits(x, MediationData)) {
     return(.glance_mediation_data(x, ...))

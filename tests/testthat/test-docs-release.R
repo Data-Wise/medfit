@@ -14,7 +14,13 @@ desc_version <- function() read.dcf(root_path("DESCRIPTION"), fields = "Version"
 # a release version has three parts; a development version carries a fourth (0.17.0.9000)
 is_release <- function(v) length(strsplit(v, "[.-]")[[1L]]) == 3L
 
-stale_words <- "development version|unreleased"
+# Whole words (`\\b`); the two words may be split by spaces, a hyphen or one hard wrap (LF or CRLF), with
+# indentation and blockquote markers ("development\n> > version"), but not by a blank line. Compiled with
+# perl = TRUE wherever it is used.
+stale_words <- paste0(
+  "\\bdevelopment(?:[ \\t]+|-|[ \\t]*\\r?\\n[ \\t]*(?:>[ \\t]*)*)version\\b|",
+  "\\bunreleased\\b"
+)
 
 # RD-4: NEWS opens with a heading for the version, and that section no longer says
 # "unreleased" or "development version" once the version is a release
@@ -24,10 +30,11 @@ news_problems <- function(lines, v) {
     return(sprintf("NEWS.md does not open with '# medfit %s'", v))
   }
   end <- if (length(heads) > 1L) heads[2L] - 1L else length(lines)
-  top <- lines[heads[1L]:end]
-  hit <- grep(stale_words, top, ignore.case = TRUE, value = TRUE)
-  if (is_release(v) && length(hit)) {
-    return(paste("NEWS top section has stale wording:", substr(hit[1L], 1L, 60L)))
+  # one string, so the pattern also sees a phrase split across a line break
+  top <- paste(lines[heads[1L]:end], collapse = "\n")
+  at <- regexpr(stale_words, top, ignore.case = TRUE, perl = TRUE)
+  if (is_release(v) && at > 0L) {
+    return(paste("NEWS top section has stale wording:", gsub("\\s+", " ", substr(top, at, at + 59L))))
   }
   character()
 }
@@ -41,7 +48,7 @@ prose_problems <- function(texts, v) {
     claims <- regmatches(texts[[n]], gregexpr(pat, texts[[n]]))[[1L]]
     wrong <- claims[!grepl(paste0(" ", v, "$"), claims)]
     if (length(wrong)) bad <- c(bad, sprintf("%s says '%s', DESCRIPTION is %s", n, wrong[1L], v))
-    if (is_release(v) && grepl(stale_words, texts[[n]], ignore.case = TRUE)) {
+    if (is_release(v) && grepl(stale_words, texts[[n]], ignore.case = TRUE, perl = TRUE)) {
       bad <- c(bad, sprintf("%s has 'development version' or 'unreleased' in a release", n))
     }
   }
@@ -54,7 +61,9 @@ home_problems <- function(readme, citation, v) {
   if (!any(grepl(paste0("What's new in ", v), readme, fixed = TRUE))) {
     bad <- c(bad, sprintf("README has no \"What's new in %s\"", v))
   }
-  if (!any(grepl("meta$Version", citation, fixed = TRUE)) || any(grepl("version [0-9]+\\.[0-9]+", citation))) {
+  from_desc <- any(grepl("meta$Version", citation, fixed = TRUE)) ||
+    any(grepl("medfit_field(\"Version\")", citation, fixed = TRUE))
+  if (!from_desc || any(grepl("version [0-9]+\\.[0-9]+", citation))) {
     bad <- c(bad, "inst/CITATION does not take its version from DESCRIPTION")
   }
   bad
@@ -457,13 +466,25 @@ test_that("planted defects: the NEWS gate catches a missing heading and stale wo
   expect_identical(news_problems(ok, "1.2.0"), character())
   expect_match(news_problems(c("# medfit 1.1.0", "* x"), "1.2.0"), "does not open")
   expect_match(news_problems(c("# medfit 1.2.0", "* (the adapter is unreleased)"), "1.2.0"), "stale wording")
+  # a hard wrap between the two words does not hide the phrase, nor does indentation on the next line
+  wrapped <- c("# medfit 1.2.0", "* only in the development", "  version")
+  expect_match(news_problems(wrapped, "1.2.0"), "development version")
+  expect_match(news_problems(c("# medfit 1.2.0", "* only in the development", "version"), "1.2.0"), "stale wording")
+  # a blockquote wrap is found; a blank line between the words, a partial word and "unreleased" inside a longer
+  # word are not
+  quoted <- c("# medfit 1.2.0", "> only in the development", "> version")
+  expect_match(news_problems(quoted, "1.2.0"), "stale wording")
+  expect_identical(news_problems(c("# medfit 1.2.0", "* the development", "", "version of x"), "1.2.0"), character())
+  expect_identical(news_problems(c("# medfit 1.2.0", "* redevelopment version"), "1.2.0"), character())
+  expect_identical(news_problems(c("# medfit 1.2.0", "* a preunreleased name"), "1.2.0"), character())
   # a development version may still say it
   expect_identical(news_problems(c("# medfit 1.2.0.9000", "* unreleased"), "1.2.0.9000"), character())
 })
 
 test_that("README and articles name the DESCRIPTION version and carry no stale wording", {
   skip_if_not(have_tree(), "source tree not available")
-  files <- c(list.files(root_path("vignettes", "articles"), "\\.qmd$", full.names = TRUE), root_path("README.md"))
+  files <- c(list.files(root_path("vignettes", "articles"), "\\.qmd$", full.names = TRUE), root_path("README.md"),
+             root_path("pkgdown", "index.md"))
   one <- function(f) paste(readLines(f, warn = FALSE), collapse = "\n")
   texts <- stats::setNames(lapply(files, one), basename(files))
   expect_identical(prose_problems(texts, desc_version()), character())
@@ -473,6 +494,17 @@ test_that("planted defects: the prose gate catches a stale version claim and sta
   expect_identical(prose_problems(list(a = "This site documents medfit 1.2.0."), "1.2.0"), character())
   expect_match(prose_problems(list(a = "This card describes medfit 1.1.0"), "1.2.0"), "DESCRIPTION is 1.2.0")
   expect_match(prose_problems(list(a = "in the development version"), "1.2.0"), "development version")
+  # the articles are collapsed with "\n", so a phrase split by the wrap must be found too (it passed before)
+  expect_match(prose_problems(list(a = "in the development\nversion"), "1.2.0"), "development version")
+  expect_match(prose_problems(list(a = "in the development\n  version"), "1.2.0"), "development version")
+  expect_match(prose_problems(list(a = "in the development-version"), "1.2.0"), "development version")
+  expect_match(prose_problems(list(a = "in the development\r\n> > version"), "1.2.0"), "development version")
+  expect_identical(prose_problems(list(a = "in the development\r\n\r\nversion"), "1.2.0"), character())
+  expect_identical(prose_problems(list(a = "in the development\nversion"), "1.2.0.9000"), character())
+  expect_identical(prose_problems(list(a = "a development of the version"), "1.2.0"), character())
+  expect_match(prose_problems(list(a = "in the development\n> version"), "1.2.0"), "development version")
+  expect_identical(prose_problems(list(a = "in the development\n\nversion"), "1.2.0"), character())
+  expect_identical(prose_problems(list(a = "a redevelopment version"), "1.2.0"), character())
   expect_identical(prose_problems(list(a = "in the development version"), "1.2.0.9000"), character())
   expect_identical(prose_problems(list(a = "This site documents medfit 1.2.0.9000."), "1.2.0.9000"), character())
   expect_match(prose_problems(list(a = "This site documents medfit 1.2.0."), "1.2.0.9000"), "DESCRIPTION is 1.2.0.9000")
@@ -567,6 +599,8 @@ test_that("planted defects: the home gate catches a stale What's new and a hard-
   cit <- "note = sprintf(\"R package version %s\", meta$Version)"
   expect_identical(home_problems("What's new in 1.2.0", cit, "1.2.0"), character())
   expect_match(home_problems("What's new in 1.1.0", cit, "1.2.0"), "What's new in 1.2.0")
+  expect_identical(home_problems("What's new in 1.2.0", "note = sprintf(\"v %s\", medfit_field(\"Version\"))", "1.2.0"),
+                   character())
   expect_match(home_problems("What's new in 1.2.0", "note = \"R package version 1.1.0\"", "1.2.0"), "CITATION")
 })
 
@@ -874,7 +908,7 @@ test_that("planted defects: the redirect gate catches a missing redirect, a bad 
 
 # The estimator docs (plan M5b): every value fit_sem() offers is named where the docs list the estimators, and the
 # estimators the docs call "not offered" really stop with medfit_error_estimator.
-estimator_doc_pages <- c("model-sem", "lavaan-comparison", "refcard", "guide-glossary")
+estimator_doc_pages <- c("model-sem", "lavaan-comparison", "refcard", "guide-glossary", "sem-guide")
 estimator_doc_files <- c("NEWS.md", file.path("vignettes", "articles", paste0(estimator_doc_pages, ".qmd")))
 estimator_doc_problems <- function(texts, offered) {
   bad <- character()
@@ -951,4 +985,33 @@ test_that("the website exposes the pkgdown light, dark and auto switch", {
   config <- yaml::read_yaml(root_path("_pkgdown.yml"))
   expect_true(config$template[["light-switch"]])
   expect_equal(sum(config$navbar$structure$right == "lightswitch"), 1L)
+})
+
+test_that("inst/CITATION loads without metadata and reads its fields by exact name", {
+  skip_if_not(have_tree(), "source tree not available")
+  cit <- root_path("inst", "CITATION")
+  desc <- as.list(read.dcf(root_path("DESCRIPTION"))[1L, ])
+  # no metadata (meta = NULL): a literal title and a static year instead of an error
+  bare <- utils::readCitationFile(cit, meta = NULL)[1L]
+  expect_identical(bare$title, "{medfit}: Infrastructure for Mediation Model Fitting and Extraction")
+  expect_match(bare$year, "^[0-9]{4}$")
+  # the title and the version come from DESCRIPTION
+  full <- utils::readCitationFile(cit, meta = desc)[1L]
+  expect_identical(full$title, paste0("{medfit}: ", desc$Title))
+  expect_match(full$note, desc$Version, fixed = TRUE)
+  # the year: `Date/Publication` wins over `Date`, `Date` is not matched by prefix, an empty field is skipped
+  pub <- c(desc, `Date/Publication` = "2031-01-02 03:04:05 UTC")
+  expect_identical(utils::readCitationFile(cit, meta = pub)[1L]$year, "2031")
+  expect_identical(utils::readCitationFile(cit, meta = list(Date = "2029-06-01"))[1L]$year, "2029")
+  expect_identical(utils::readCitationFile(cit, meta = list(`Date/Publication` = "2030-06-01"))[1L]$year, "2030")
+  # an empty `Date` falls back to the static year; `Packaged` alone supplies one; no partial matching of `$`
+  expect_identical(utils::readCitationFile(cit, meta = list(Date = ""))[1L]$year, "2026")
+  expect_identical(utils::readCitationFile(cit, meta = list(Packaged = "2025-05-05 10:00:00 UTC; someone"))[1L]$year,
+                   "2025")
+  # an empty or missing Version does not break the note
+  expect_identical(utils::readCitationFile(cit, meta = list(Version = ""))[1L]$note, "R package")
+  expect_identical(utils::readCitationFile(cit, meta = list(Version = "3.4.5"))[1L]$note, "R package version 3.4.5")
+  withr::local_options(warnPartialMatchDollar = TRUE)
+  expect_no_warning(utils::readCitationFile(cit, meta = list(`Date/Publication` = "2030-06-01", `Version/x` = "9")))
+  expect_no_warning(utils::readCitationFile(cit, meta = NULL))
 })
