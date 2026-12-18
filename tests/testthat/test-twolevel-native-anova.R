@@ -11,6 +11,9 @@ skip_if_not_installed("lavaan")
 tla_frag <- "is not available for a native two-level fit yet"
 tla_cls <- "medfit_error_twolevel_unsupported"
 tla_c <- "\n  a_w == a_b\n"
+# stable fragments of the comparison hint (R/sem-mbco.R) and of the default per-level-effects hint
+tla_hint <- "use mbco_sem() or twolevel_equal_indirect()"
+tla_default_hint <- "use extract_mediation() for the per-level effects"
 
 # nolint start: object_usage_linter. tl_data_balanced() and tl_lavaan_model are in helper-twolevel-likelihood.R;
 # expect_*() are testthat functions this file does not attach for the linter.
@@ -94,6 +97,9 @@ test_that("fits with the same n but different retained rows are refused", {
 })
 
 test_that("AIC() across different observed sets is refused", {
+  # a fixed seed makes the extra observed column, and so the fit, the same on every run; the caller's RNG state
+  # is restored when the test ends
+  withr::local_seed(670L)
   d <- tla_data()
   d$W <- stats::ave(stats::rnorm(nrow(d)), d$cluster)
   f_w <- tla_fit(paste0(tl_lavaan_model, "  W ~ X\n"), d)
@@ -151,4 +157,22 @@ test_that("single-level anova(), AIC() and BIC() of several fits are unchanged",
   expect_equal(ai$AIC, c(AIC(restr), AIC(full)), ignore_attr = TRUE)
   bi <- BIC(restr, full)
   expect_equal(bi$BIC, c(BIC(restr), BIC(full)), ignore_attr = TRUE)
+})
+
+test_that("the anova(), AIC() and BIC() refusals carry the comparison hint; compare_lr() keeps the default hint", {
+  fit0 <- tla_fit()
+  fitc <- tla_fit(paste0(tl_lavaan_model, tla_c))
+  for (err in list(
+    tryCatch(anova(fit0, fitc), error = function(e) e),
+    tryCatch(AIC(fit0, fitc), error = function(e) e),
+    tryCatch(BIC(fit0, fitc), error = function(e) e)
+  )) {
+    expect_s3_class(err, tla_cls)
+    expect_match(conditionMessage(err), tla_hint, fixed = TRUE)
+    expect_false(grepl(tla_default_hint, conditionMessage(err), fixed = TRUE))
+  }
+  err <- tryCatch(compare_lr(fit0, c("a_w", "b_w")), error = function(e) e)
+  expect_s3_class(err, tla_cls)
+  expect_match(conditionMessage(err), tla_default_hint, fixed = TRUE)
+  expect_false(grepl(tla_hint, conditionMessage(err), fixed = TRUE))
 })
