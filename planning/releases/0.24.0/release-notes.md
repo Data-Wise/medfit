@@ -28,3 +28,5 @@ dev-to-main PR. Then publish the tag and release and verify the site with
 [the publication check](../../../scripts/README.md#publish-and-verify-the-website).
 
 Not in this release: Stage 2 of #670 (valid comparisons of two-level fits to the same data, #708).
+
+Open follow-ups from the release review (none blocks it): [#711](https://github.com/Data-Wise/medfit/issues/711).

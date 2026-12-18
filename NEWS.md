@@ -4,7 +4,7 @@
 
 A GitHub release (CRAN stays on hold at 0.21.3). It makes a bootstrap that draws random numbers reproducible for any
 `ncores`, adds diagnostics for bootstrap replicates that cannot support an interval, stops `anova()`, `AIC()` and `BIC()`
-from comparing native two-level fits, fixes six two-level and cluster-bootstrap defects, and brings the documentation
+from comparing native two-level fits, fixes two-level and cluster-bootstrap defects, and brings the documentation
 site in line with the code. See "Behavior change" for the results that differ from 0.23.1.
 
 ## New features
@@ -12,7 +12,8 @@ site in line with the code. See "Behavior change" for the results that differ fr
 * `bootstrap_mediation()` now warns, with class `medfit_warning_bootstrap_extreme_endpoints`, when the valid replicates
   cannot support the requested interval: an interval probability `alpha` needs `1 < (R + 1) * alpha < R` for `R` non-missing
   replicates, the rule of `boot::norm.inter()`. A 95% interval needs at least 40 valid replicates. `confint()` on a
-  `BootstrapResult` warns the same way at a level the stored replicates cannot support. `med(boot = TRUE)` warns too, through `bootstrap_mediation()`. The interval itself is unchanged (#688).
+  `BootstrapResult` warns the same way when it recomputes the interval at a level other than the stored one and the stored
+  replicates cannot support that level (the stored interval itself warned when `bootstrap_mediation()` built it). `med(boot = TRUE)` warns too, through `bootstrap_mediation()`. The interval itself is unchanged (#688).
 * The warning for failed bootstrap replicates now has class `medfit_warning_bootstrap_failed` and reports the share of
   the requested replicates that failed, for example `(10 of 100 replicates, 10%)` (#688).
 
@@ -22,9 +23,13 @@ site in line with the code. See "Behavior change" for the results that differ fr
   `ncores`, and for a sequential run (#686, ADR N-6). Each task runs under a seed drawn in the parent after the
   resamples, so a statistic that does not draw keeps its replicates exactly. Behavior change: a seeded run of a statistic
   that draws gives different replicates from 0.23.x (sequential runs included). The caller's random number state after a
-  bootstrap also differs from 0.23.x for every statistic, drawing or not: it advances by the task-seed draws, and the
+  bootstrap also differs from 0.23.x for every statistic, drawing or not, except with `method = "plugin"`, which draws nothing: it advances by the task-seed draws, and the
   replicates no longer advance it. Only the one point-estimate call still does. So a second `bootstrap_mediation()`
   call without `seed =` gives different results from 0.23.x.
+* `bootstrap_mediation()` with the default `ci_level = 0.95` and fewer than 40 valid replicates now warns, with class
+  `medfit_warning_bootstrap_extreme_endpoints` (see New features). Code that runs a small bootstrap under
+  `options(warn = 2)` or `expect_no_warning()` (a test in a package that calls `bootstrap_mediation()` or `med(boot = TRUE)`
+  with `n_boot` below 40) now fails: raise `n_boot` to at least 40, or muffle that class. The interval itself is unchanged.
 * `anova()`, and `AIC()` and `BIC()` of several fits, now refuse a native two-level fit (`fit_sem(cluster = )`,
   experimental) with the `medfit_error_twolevel_unsupported` error, mixed with a single-level fit included. They
   compared fits to different data without noticing: nothing checked the cluster assignment, the retained rows or the
@@ -33,7 +38,8 @@ site in line with the code. See "Behavior change" for the results that differ fr
   Behavior change, a correctness fix: such calls used to return a table, and now stop. The two-level API is
   experimental, so there is no deprecation period. For a likelihood-ratio test on one fit use `mbco_sem()` or
   `twolevel_equal_indirect()`, which refit on the fit's own data and clusters. `AIC()`, `BIC()`, `logLik()` and
-  `nobs()` of a single two-level fit are unchanged. Comparisons of two-level fits to the same data, behind those
+  `nobs()` of a single two-level fit are unchanged, except that a fit with a nonlinear equality constraint now counts it
+  in `df` (see the bug fixes below). Comparisons of two-level fits to the same data, behind those
   checks, are planned. medfit's own `anova()`, `AIC()` and `BIC()` of several fits apply the comparability checks that exist for
   them, and refuse a two-level fit because the checks that would make such a comparison valid (same rows, same cluster
   assignment, nesting level by level) do not exist yet. A function from another package that builds a test or an
