@@ -82,6 +82,9 @@
   if (anyNA(nm) || anyDuplicated(nm)) nm <- paste0("model", seq_along(models))
   names(models) <- nm
   sem <- vapply(models, function(m) S7::S7_inherits(m, SEMFit), logical(1))
+  # #670: a comparison that involves a native two-level fit (a mixed pair too) is refused before the same-data
+  # checks, which read single-level fields (`ram$obs`); single-fit AIC() and BIC() never reach this table
+  for (m in models[sem]) .sem_twolevel_refuse(m, "AIC() or BIC() of several fits", hint = .sem_twolevel_compare_hint)
   if (any(vapply(models[sem], .sem_fiml_is, logical(1))) && !all(sem)) {
     stop("FIML likelihood comparisons require supported SEMFit contexts; cannot compare another class: ",
          paste(names(models)[!sem], collapse = ", "), call. = FALSE)

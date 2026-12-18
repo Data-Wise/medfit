@@ -56,6 +56,16 @@ Development version after 0.23.1.
   `a_w * b_w == a_b * b_b`) now count that constraint in the model degrees of
   freedom, `npar`, `AIC` and `BIC`. The constraint was omitted before, so these
   numbers matched the unconstrained fit (#671).
+* `anova()`, and `AIC()` and `BIC()` of several fits, now refuse a native two-level fit (`fit_sem(cluster = )`,
+  experimental) with the `medfit_error_twolevel_unsupported` error, mixed with a single-level fit included. They
+  compared fits to different data without noticing: nothing checked the cluster assignment, the retained rows or the
+  observed variables, and the nesting check could not tell the two levels apart, so a different cluster partition,
+  swapped level-specific restrictions or a dropped cross-level label tie got a likelihood-ratio table (#670).
+  Behavior change, a correctness fix: such calls used to return a table, and now stop. The two-level API is
+  experimental, so there is no deprecation period. For a likelihood-ratio test on one fit use `mbco_sem()` or
+  `twolevel_equal_indirect()`, which refit on the fit's own data and clusters. `AIC()`, `BIC()`, `logLik()` and
+  `nobs()` of a single two-level fit are unchanged. Comparisons of two-level fits to the same data, behind those
+  checks, are planned.
 
 # medfit 0.23.1
 
