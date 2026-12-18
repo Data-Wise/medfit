@@ -88,7 +88,11 @@
 #'   for these estimators; medfit does not); [mbco_sem()] likewise uses the plain ML likelihood ratios. Such a
 #'   call raises the classed warning `medfit_warning_robust_difference`, once per call, and returns the same
 #'   numbers as without it; fits with `"ML"` or `"MLF"` do not raise it. Suppress it with
-#'   `suppressWarnings(expr, classes = "medfit_warning_robust_difference")`.
+#'   `suppressWarnings(expr, classes = "medfit_warning_robust_difference")`. A native two-level fit
+#'   (`fit_sem(cluster = )`, experimental) is refused with `medfit_error_twolevel_unsupported`, alone or mixed with a
+#'   single-level fit, because the rows, the cluster assignment and the nesting by level are not checked; use
+#'   [mbco_sem()] or [twolevel_equal_indirect()] for a test on one fit. `AIC(fit_a, fit_b)` and `BIC()` of several
+#'   fits refuse such a fit the same way.
 #' * `confint()` returns Wald (normal) intervals for the free parameters and
 #'   the defined parameters, `confint(fit, parm, level = 0.95)`; `parm` takes
 #'   names or positions. A parameter pinned by a constraint or sitting on a
