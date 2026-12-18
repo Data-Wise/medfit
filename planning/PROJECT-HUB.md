@@ -1,5 +1,7 @@
 # 🎯 medfit - Project Control Hub
 
+> **Historical snapshot (frozen at 0.5.0, 2026-09-25).** Not current. The live state is in `.STATUS`, the roadmap's [current board](medfit-roadmap.md#current-board) and `TODOS.md`; see `planning/README.md`.
+
 > **Quick Status:** 🟢 Feature-complete | **CRAN:** 0.3.2 accepted (2026-07-23) | **main:** 0.5.0 (GitHub + r-universe, 2026-09-25)
 
 **Last Updated:** 2026-09-25  

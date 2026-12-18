@@ -1,6 +1,8 @@
 # PLAN: detection checks for the numerical conventions ADR
 
-Status: DRAFT, 2026-12-15, revised the same day after several review rounds (the ADR's "Review record"). Nothing here is scheduled or authorized. It sizes the "to add" checks of
+Status: IN PROGRESS (updated 2026-12-18). C1, C3, C4, C6 and C7 are done (merged to `dev`); C2 and C5 are open (C2 is sized and
+not scheduled; C5 is unsized). Drafted 2026-12-15 and revised the same day after several review rounds (the ADR's "Review
+record"). Each remaining check needs the maintainer's go-ahead. It sizes the "to add" checks of
 [`ADR-numerical-conventions-2026-12.md`](specs/ADR-numerical-conventions-2026-12.md) (N-1 to N-11, all `proposed`) so the
 maintainer can pick. Each check is a separate task and a separate PR to `dev`.
 

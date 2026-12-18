@@ -49,8 +49,9 @@ CRAN remains on hold. Order below is the recommended one; each line names its ti
   merged into `dev`.
 - [x] Settle the ADR's unverified items (2026-12-15, R 4.6.2): N-6 `mc.set.seed = TRUE` with L'Ecuyer streams is not
   invariant to `ncores`; N-7 `testthat_tolerance()` is `1.49e-8`. The rules stand.
-- [ ] Decide which of the ADR's "to add" detection checks to schedule, starting with an `ncores` 1, 2 and 4 equality
-  assertion for every bootstrap path (only 1 against 2 on two paths today).
+- [x] Decide which of the ADR's "to add" detection checks to schedule: C1 (the `ncores` equality assertion, #665), C3, C4,
+  C6 (#666) and C7 are done; C2 (a plain-ML metamorphic shift test) and C5 (needs the ADR's gate-verification protocol)
+  stay open and are listed above.
 - [ ] Move the ADR decisions from `proposed` to `decided` after the maintainer's review.
 
 ## GitHub-first 0.23.0 · December 13, 2026 (released December 14, #643)
