@@ -30,12 +30,8 @@ Not done from those reviews: the `abs()` tie label in `.sem_floored_bound_kind()
 (scripts plan.sh and apply.sh, clean and merged items only): 5 worktrees under ~/.git-worktrees/medfit and 24 merged
 local branches removed; kept: Codex and desktop-managed worktrees, `claude/*` branches and 15 branches with unmerged
 commits (claude/ci-parallel-tests-*, claude/fix-lavaan-074-*, claude/plan-multilevel-394-f40512,
-codex/issue360-doc-records, probe/ci-timeouts and others) for the maintainer. Open items (mirrored in planning/medfit-roadmap.md, Current board, December 17): #670 (two-level anova(), AIC and BIC
-accept fits to different data and never check cluster partitions), #667 (`.sem_sign_bounds()` log-scale margin ignores
-cancellation and can prove a feasible branch empty; touches R/sem-*.R, tier 2), #622 (S7 1.0.1 readiness closeout);
-ADR checks C2 (plain-ML mean-shift metamorphic test) and C5 (gate verification protocol, not sized); the deferred
-`abs()` tie label; the small nits left from the #697 and #701 reviews; and 15 local branches with unmerged commits for
-the maintainer. CRAN and #635 remain on hold.
+codex/issue360-doc-records, probe/ci-timeouts and others) for the maintainer. Open items: the roadmap's Current board (December 17) lists them (#670, #667, #622, ADR checks C2 and C5, the deferred
+`abs()` tie label, review nits, 15 unmerged local branches). CRAN and #635 remain on hold.
 
 # 2026-12-16 MST · development version
 Dev is 0.23.1.9000 after the GitHub release of v0.23.1 (tag v0.23.1 at 32bdf15b, release PR #658).
