@@ -571,10 +571,11 @@ test_that("the withCallingHandlers recipe silences the lenient fixed_x note by c
   expect_true(grepl("medfit_message_fixed_x_lenient = function(m) invokeRestart(\"muffleMessage\")", txt, fixed = TRUE))
 })
 
-# ---- the bound warnings of a nonlinear constraint (#685), the degenerate scaled statistic, a logLik() beside a fit ----
+# ---- the bound warnings of a nonlinear constraint (#685), the degenerate scaled statistic, logLik() beside a fit ----
 
 # Fixtures of test-sem-optim-floor-warning.R. Vm and Vy sit in the nonlinear row a*b/sqrt(2*(b^2*Vm+Vy)) == q, so the
-# solver floors them. The ordinary-scale data leave every variance far from the floor; the extreme-scale data put Vy on it.
+# solver floors them. The ordinary-scale data leave every variance far from the floor; the extreme-scale data put Vy
+# on it.
 gt_bound_fixture <- function(extreme) {
   if (extreme) {
     set.seed(7)

@@ -471,7 +471,8 @@ tl_doc_cases <- function() {
              },
              .package = "medfit"
            )
-           tl_catch(twolevel_equal_indirect(fit, n_boot = 4L, seed = 1), "medfit_warning_twolevel_equal_bootstrap_failed")
+           tl_catch(twolevel_equal_indirect(fit, n_boot = 4L, seed = 1),
+                    "medfit_warning_twolevel_equal_bootstrap_failed")
          })
   )
 }

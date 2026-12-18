@@ -460,7 +460,8 @@ test_that("planted defects: the NEWS gate catches a missing heading and stale wo
   expect_match(news_problems(c("# medfit 1.1.0", "* x"), "1.2.0"), "does not open")
   expect_match(news_problems(c("# medfit 1.2.0", "* (the adapter is unreleased)"), "1.2.0"), "stale wording")
   # a hard wrap between the two words does not hide the phrase, nor does indentation on the next line
-  expect_match(news_problems(c("# medfit 1.2.0", "* only in the development", "  version"), "1.2.0"), "development version")
+  wrapped <- c("# medfit 1.2.0", "* only in the development", "  version")
+  expect_match(news_problems(wrapped, "1.2.0"), "development version")
   expect_match(news_problems(c("# medfit 1.2.0", "* only in the development", "version"), "1.2.0"), "stale wording")
   # a development version may still say it
   expect_identical(news_problems(c("# medfit 1.2.0.9000", "* unreleased"), "1.2.0.9000"), character())
