@@ -18,7 +18,7 @@ CRAN remains on hold. Order below is the recommended one; each line names its ti
   the measured time.
 - [ ] **Gap analysis WP4 and WP5** (maintainer docs, `planning/GAP-ANALYSIS-website-docs-2026-12-17.md`, kept on the local
   branch `docs/website-gap-analysis`): `.STATUS` trim (C11, C14), `CLAUDE.md` history line and stale counts (C5 to C9, M12,
-  M13), `CONTRIBUTING.md` tiers (C10), `planning/README.md` and specs index (C12), roadmap history archive (C13), this file
+  M13), `planning/README.md` and specs index (C12), roadmap history archive (C13), this file
   and the numerical-conventions plan (C14 to C16), release records (C17). Docs only, tier 1. Rebase the gap file on `dev`
   first: WP1 to WP3 and most audit rows are done.
 - [ ] **#711 review follow-ups, one batch** for a 0.24.2 candidate: restore the Box-Muller RNG state, a singleton numeric
