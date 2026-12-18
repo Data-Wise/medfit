@@ -58,14 +58,14 @@ med(mediation_demo, treatment = "treatment", mediator = "mediator1",
 | Exogenous covariates on a sem engine fit | fixed at the sample moments by default (`fixed_x` left unset); `fixed_x = FALSE` estimates them, a character vector fixes a subset; `glance(fit)$fixed_x` lists what was fixed |
 | Factor, character or logical covariates on a sem engine fit | Name the column on a regression's right side: it becomes dummies `g_b`, `g_c` (reference: first level); label one dummy (`b*g_b`), not `g` |
 | Intercepts and means on a sem engine fit | on by default (`meanstructure = TRUE`), with a free intercept for every observed variable you did not write; `y ~ 0*1` restricts one; `meanstructure = NULL` or `FALSE` turns the default off |
-| Log likelihood, AIC and BIC of a `SEMFit` | `logLik(fit)`, `AIC(fit1, fit2)`, `BIC(fit1, fit2)`; `AIC()` of a fit with a product term and one without are not comparable; the log likelihood is conditional on the fixed exogenous variables, so compare fits only with the same `fixed_x` |
+| Log likelihood, AIC and BIC of a `SEMFit` | `logLik(fit)`, `AIC(fit1, fit2)`, `BIC(fit1, fit2)`; `AIC()` of a fit with a product term and one without are not comparable; the log likelihood is conditional on the fixed exogenous variables, so compare fits only with the same `fixed_x`. A native two-level fit is refused in a comparison of several fits (`medfit_error_twolevel_unsupported`), and so is its `logLik()` passed beside a fit; a function from another package that reads `logLik()` and `nobs()` runs none of medfit's checks |
 | Test of the indirect effect on a `SEMFit` (MBCO) | `mbco_sem(fit, "a", "b")`; `paths = c("a", "d", "b")` for a serial product |
 | Test that the within and between indirect effects of a two-level fit are equal | `twolevel_equal_indirect(fit)` (likelihood ratio of `a_w*b_w == a_b*b_b`; `n_boot = 200` adds a parametric bootstrap p-value; experimental) |
 | Robust standard errors and a scaled chi-square for a sem engine fit (lavaan's MLR) | `fit_sem(model, data, estimator = "MLR")` or `fit_mediation(engine = "sem", model = , engine_args = list(estimator = "MLR"))`; `glance(fit)` adds `chisq_scaled`, `scaling_factor`, `p_value_scaled`; `estimator = "MLM"` (Satorra-Bentler), `"MLMV"` (scaled and shifted, also `shift_parameter`), `"MLMVS"` (mean and variance adjusted, also `df_scaled`) and `"MLF"` (first-order standard errors, no scaled test) are the other ML-family values; `"GLS"`, `"ULS"`, `"WLS"`, `"DWLS"`, `"WLSMV"` and the other estimators are refused (`medfit_error_estimator`) |
 | Optimizer settings for a sem engine fit | `fit_sem(model, data, control = sem_control(n_starts = 7, nloptr = list(maxeval = 20000L)))`; a plain `nloptr` list still works; `fit@diagnostics$protocol` records what ran |
 | Rows with missing values on the mediator or outcome, continuous Gaussian model | `fit_sem(model, data, missing = "fiml", fixed_x = FALSE)`, then `extract_mediation()` (bounded FIML; refuses outside its scope, never falls back) |
 | Check the product-null LR against lavaan or OpenMx | `compare_lr(fit, paths = c("a", "b"), engine = "lavaan")`; warns only on observed evidence |
-| Compare nested `SEMFit`s (likelihood-ratio test) | `anova(fit_full, fit_restricted)` |
+| Compare nested `SEMFit`s (likelihood-ratio test) | `anova(fit_full, fit_restricted)`; a native two-level fit is refused (`medfit_error_twolevel_unsupported`), so test one with `mbco_sem()` or `twolevel_equal_indirect()` |
 | Parameter table, one-row fit summary and intervals for a `SEMFit` | `tidy(fit)`, `glance(fit)`, `confint(fit)` |
 
 ## Which object
@@ -147,11 +147,13 @@ Every call returns a `BootstrapResult`: use `print()`, `summary()`, `coef()`, `c
 | Fewer than 25 clusters, model SEs | Use `se_type = "kr"`, bootstrap clusters |
 | Fewer than 10 clusters | Treat intervals as rough |
 | Own-effect approximation gap | Read the split with care, small clusters |
-| Bootstrap samples failed | Check the count, interval uses the rest |
+| Bootstrap samples failed (`medfit_warning_bootstrap_failed`) | Check the share of the requested replicates; the interval uses the rest |
+| Bootstrap interval endpoints rest on the most extreme replicates (`medfit_warning_bootstrap_extreme_endpoints`) | Too few valid replicates for the level (40 at 95%, 200 at 99%): raise `n_boot` or lower `ci_level`; `confint(level = )` on a `BootstrapResult` can raise it too |
 | Normal approximation for the indirect effect | Prefer `bootstrap_mediation()` |
 | Total effect near zero | Proportion mediated undefined |
 | Native fit: the model test is not valid for this model | A product factor is a regression target or the exogenous block is restricted: `glance()` reports `NA`, and `anova()` and `mbco_sem()` refuse |
 | Native fit: the starts disagree | Several accepted optima: the lowest was kept; raise `n_starts` |
+| Native fit: a variance is at the solver floor, or at the user's upper or lower bound | A variance in a nonlinear constraint sits on a bound, so the likelihood-ratio statistic and the standard errors treat it as a bound: check the model or relax the bound |
 | Native `anova()`: not nested | The restricted model frees or drops something the larger one does not: constrain or fix parameters of the larger model instead |
 
 ::: {.next-action}

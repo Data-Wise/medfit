@@ -117,6 +117,18 @@ quick(result_boot)
 <details>
 <summary><strong>What's new in 0.23.1.9000</strong></summary>
 
+* **Since 0.23.1, bootstrap:** each task runs under its own seed, so a statistic that draws random numbers gives the
+  same replicates for any `ncores`; a seeded run of such a statistic differs from 0.23.x. `bootstrap_mediation()` warns when the valid
+  replicates cannot support the interval (a 95% interval needs 40) and reports the share of failed replicates, and a
+  cluster bootstrap refuses a missing cluster id. See [Reading the bootstrap diagnostics](https://data-wise.github.io/medfit/articles/bootstrap.html#reading-the-bootstrap-diagnostics)
+  and the [upgrade guide](https://data-wise.github.io/medfit/articles/guide-changes.html).
+* **Since 0.23.1, two-level (experimental):** `anova()` and `AIC()`/`BIC()` of several fits refuse a native two-level fit,
+  because nothing checks that the fits share their rows and clusters; test one fit with `mbco_sem()` or
+  `twolevel_equal_indirect()`. `logLik()` of a `SEMFit` carries an advisory basis attribute that medfit's own `AIC()` and
+  `BIC()` read. A `NaN` cluster id, a cluster id in an explicit `NA` factor level and a mediator named `total` are
+  refused. See the
+  [model page](https://data-wise.github.io/medfit/articles/model-twolevel.html#the-sem-engine-route).
+* **Since 0.23.1, warnings:** a variance at a user bound is now named as the user's bound, not the solver floor.
 * **0.23.1** updates the homepage, accessibility and the probmed 0.5.0 comparison.
 * **0.23.0** corrects the MLR scaled test for models with only some exogenous variables fixed.
   Refit affected models from 0.21.0 through 0.22.2. The correction applies to single models.
@@ -148,7 +160,7 @@ quick(result_boot)
 * **Two-level mediation (0.17.0, experimental):** `extract_mediation()` on a two-level `lavaan` fit returns `TwoLevelMediationData`; lavaan floor 0.7-3. See the [model page](https://data-wise.github.io/medfit/articles/model-twolevel.html).
 * **Before that:** 0.16.0 (both sign branches of a nonzero-product equality, corrected constrained standard errors) and 0.15.0 (native defaults flip: `fixed_x` and `meanstructure` on when unset).
 
-Every release is listed in [NEWS](https://data-wise.github.io/medfit/news/index.html); upgrading from an older CRAN release (0.3.2 or 0.21.3)? See [What changed since CRAN 0.3.2](https://data-wise.github.io/medfit/articles/guide-changes.html), which lists each change by the version that made it.
+Every release is listed in [NEWS](https://data-wise.github.io/medfit/news/index.html); upgrading from an older CRAN release (0.3.2 or 0.21.3)? See [What changed since CRAN 0.3.2 and 0.21.3](https://data-wise.github.io/medfit/articles/guide-changes.html), which lists each change by the version that made it.
 
 </details>
 
