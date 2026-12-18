@@ -1877,13 +1877,7 @@ Integration is successful when:
 
 ### Package work · December 18, 2026
 
-**Release 0.24.0 in progress.** The docs gap-analysis packages WP1 ([#709](https://github.com/Data-Wise/medfit/pull/709))
-and WP2 ([#710](https://github.com/Data-Wise/medfit/pull/710)) and the #670 follow-ups (#704, #705, #707) are merged into
-`dev`. Release prep (version 0.24.0, NEWS, release notes) is on `feature/release-0.24.0`; the tier-2 suite, the local
-full-run receipt and a diff review precede the dev-to-main PR. [#670](https://github.com/Data-Wise/medfit/issues/670)
-is closed; Stage 2 (valid comparisons of two-level fits) is [#708](https://github.com/Data-Wise/medfit/issues/708).
-Still open from December 17: #667, #622, ADR checks C2 and C5, the `abs()` tie label, the review nits and the local
-branches. CRAN and #635 stay on hold.
+**Release 0.24.0 published** ([GitHub release](https://github.com/Data-Wise/medfit/releases/tag/v0.24.0), tag `v0.24.0` at `c4bb3654`, release PR [#713](https://github.com/Data-Wise/medfit/pull/713)). The docs gap-analysis packages WP1 ([#709](https://github.com/Data-Wise/medfit/pull/709)) and WP2 ([#710](https://github.com/Data-Wise/medfit/pull/710)) and the #670 follow-ups (#704, #705, #707) shipped in it. [#670](https://github.com/Data-Wise/medfit/issues/670) is closed; Stage 2 (valid comparisons of two-level fits) is [#708](https://github.com/Data-Wise/medfit/issues/708); review follow-ups are [#711](https://github.com/Data-Wise/medfit/issues/711). Still open from December 17: #667, #622, ADR checks C2 and C5, the `abs()` tie label, the review nits and the local branches. CRAN and #635 stay on hold.
 
 ### Package work · December 17, 2026
 

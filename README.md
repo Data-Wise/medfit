@@ -115,7 +115,7 @@ quick(result_boot)
 ## More, when you need it
 
 <details>
-<summary><strong>What's new in 0.24.0</strong></summary>
+<summary><strong>What's new in 0.24.0.9000</strong></summary>
 
 * **New in 0.24.0, bootstrap:** each task runs under its own seed, so a statistic that draws random numbers gives the
   same replicates for any `ncores`; a seeded run of such a statistic differs from 0.23.x. `bootstrap_mediation()` warns when the valid
