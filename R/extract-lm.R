@@ -465,8 +465,10 @@ S7::method(extract_mediation, glm_class) <- function(
 
   # --- Get Predictor Names ---
 
-  mediator_predictors <- names(coef_m)[-1]  # Exclude intercept
-  outcome_predictors <- names(coef_y)[-1]   # Exclude intercept
+  # Drop the intercept by name: a model fitted without one (`M ~ 0 + X`) has
+  # no intercept to drop, and position 1 is then a real predictor.
+  mediator_predictors <- names(coef_m)[names(coef_m) != "(Intercept)"]
+  outcome_predictors <- names(coef_y)[names(coef_y) != "(Intercept)"]
 
   # --- Determine Source Package ---
 
