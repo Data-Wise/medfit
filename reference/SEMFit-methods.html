@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.23.1</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -80,7 +80,7 @@
     <li><a class="dropdown-item" href="../articles/guide-glossary.html">Glossary and symbols</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Upgrade and learn</h6></li>
-    <li><a class="dropdown-item" href="../articles/guide-changes.html">Upgrading: what changed since CRAN 0.3.2</a></li>
+    <li><a class="dropdown-item" href="../articles/guide-changes.html">Upgrading: what changed since CRAN 0.3.2 and 0.21.3</a></li>
     <li><a class="dropdown-item" href="../articles/guide-twolevel-tutorial.html">Two-level workflow, step by step</a></li>
     <li><a class="dropdown-item" href="../articles/sem-quickstart.html">The sem engine in five minutes</a></li>
     <li><a class="dropdown-item" href="../articles/sem-tutorial.html">The sem engine, step by step</a></li>
@@ -180,7 +180,36 @@ or data stop instead of ranking them; the same holds for <code><a href="https://
 <code><a href="mbco_sem.html">mbco_sem()</a></code>. A <code>fixed_x</code> fit also lists its fixed moments after the free
 parameters in <code>tidy()</code> (<code>fixed_x</code> column <code>TRUE</code>, no standard error) and in
 <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>; <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> and <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> leave them out. <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>
-say what the log likelihood is conditional on.</p></li>
+say what the log likelihood is conditional on. The <code>"logLik"</code> object also
+carries the likelihood kind and data set it came from (an advisory <code>medfit_basis</code>
+attribute: whether the fit is two-level, its <code>fixed_x</code> set, its row count and its cluster
+assignment), of which medfit's own <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code> and <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> read the two-level flag and the
+<code>fixed_x</code> set; its value, <code>df</code> and <code>nobs</code> are unchanged. A <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> that has lost the
+attribute (after <code><a href="https://rdrr.io/r/base/class.html" class="external-link">unclass()</a></code> or arithmetic on it) is not checked.</p></li>
+<li><p><strong>Comparisons built on <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> and <code><a href="https://rdrr.io/r/stats/nobs.html" class="external-link">nobs()</a></code>.</strong> medfit's own <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>,
+and <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code> and <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> of several fits, apply the comparability checks
+that exist for them. They refuse a native two-level fit, because the checks
+that would make such a comparison valid (same rows, same cluster
+assignment, nesting level by level) do not exist yet. A function from
+another package that builds a likelihood-ratio test or an
+information-criterion table from <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> and <code><a href="https://rdrr.io/r/stats/nobs.html" class="external-link">nobs()</a></code> of each fit runs
+none of medfit's checks and can return a number for fits on different rows
+or cluster partitions, or for non-nested fits. medfit's own <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code> and
+<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> also check a <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> passed beside a fit
+(<code>AIC(fit, logLik(other_fit))</code>), and refuse two things: the <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> of a
+native two-level fit, and one whose <code>fixed_x</code> set differs from the fits'.
+Nothing else about that <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> is compared. Among the cases that stay
+unchecked are a <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> with a different row count, one from a fit with
+different observed variables (a product column included), and one from a
+bounded FIML fit against listwise fits of the same rows;
+<code>AIC(logLik(a), logLik(b))</code>, which base R answers with one number for the
+first, never reaching medfit; a first argument that is not a <code>SEMFit</code>; a
+function from another package that reads <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> and <code><a href="https://rdrr.io/r/stats/nobs.html" class="external-link">nobs()</a></code>, which
+ignores the attribute; a <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> that has lost the attribute; and an object whose own
+<code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> method returns the <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> of another fit (a user-defined wrapper class), because
+medfit reads the attribute from the argument itself. For a two-level fit, test
+with <code><a href="mbco_sem.html">mbco_sem()</a></code> or <code><a href="twolevel_equal_indirect.html">twolevel_equal_indirect()</a></code>, which refit on the fit's
+own data and clusters.</p></li>
 <li><p><strong>Bounded FIML.</strong> Raw total Gaussian <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> includes constants; its <code>df</code>
 attribute counts the free parameters (8 or 9; 13 or 14 with one covariate; 19 or 20 with two). AIC/BIC use
 retained N.
@@ -237,7 +266,11 @@ chi-square difference test, not a scaled difference test (lavaan's <code>lavTest
 for these estimators; medfit does not); <code><a href="mbco_sem.html">mbco_sem()</a></code> likewise uses the plain ML likelihood ratios. Such a
 call raises the classed warning <code>medfit_warning_robust_difference</code>, once per call, and returns the same
 numbers as without it; fits with <code>"ML"</code> or <code>"MLF"</code> do not raise it. Suppress it with
-<code>suppressWarnings(expr, classes = "medfit_warning_robust_difference")</code>.</p></li>
+<code>suppressWarnings(expr, classes = "medfit_warning_robust_difference")</code>. A native two-level fit
+(<code>fit_sem(cluster = )</code>, experimental) is refused with <code>medfit_error_twolevel_unsupported</code>, alone or mixed with a
+single-level fit, because the rows, the cluster assignment and the nesting by level are not checked; use
+<code><a href="mbco_sem.html">mbco_sem()</a></code> or <code><a href="twolevel_equal_indirect.html">twolevel_equal_indirect()</a></code> for a test on one fit. <code>AIC(fit_a, fit_b)</code> and <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> of several
+fits refuse such a fit the same way.</p></li>
 <li><p><code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> returns Wald (normal) intervals for the free parameters and
 the defined parameters, <code>confint(fit, parm, level = 0.95)</code>; <code>parm</code> takes
 names or positions. A parameter pinned by a constraint or sitting on a

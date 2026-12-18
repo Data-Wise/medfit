@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.23.1</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -114,7 +114,7 @@
     <li><a class="dropdown-item" href="../articles/guide-glossary.html">Glossary and symbols</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Upgrade and learn</h6></li>
-    <li><a class="dropdown-item" href="../articles/guide-changes.html">Upgrading: what changed since CRAN 0.3.2</a></li>
+    <li><a class="dropdown-item" href="../articles/guide-changes.html">Upgrading: what changed since CRAN 0.3.2 and 0.21.3</a></li>
     <li><a class="dropdown-item" href="../articles/guide-twolevel-tutorial.html">Two-level workflow, step by step</a></li>
     <li><a class="dropdown-item" href="../articles/sem-quickstart.html">The sem engine in five minutes</a></li>
     <li><a class="dropdown-item" href="../articles/sem-tutorial.html">The sem engine, step by step</a></li>
@@ -228,7 +228,7 @@
 <p><code><a href="../reference/fit_sem.html">fit_sem()</a></code> and <code>fit_mediation(engine = "sem")</code> fit a model written in medfit model syntax (<code><a href="../reference/medfit-syntax.html">?"medfit-syntax"</a></code>) by maximum likelihood to raw data. By default, rows with missing values in the model variables are dropped once (listwise deletion) and counted. The separate bounded FIML opt-in uses the observed components instead; the complete-data formulas below describe the listwise path unless stated otherwise.</p>
 <section class="level2"><h2 id="bounded-fiml">Bounded FIML<a class="anchor" aria-label="anchor" href="#bounded-fiml"></a>
 </h2>
-<p>The separate <code>missing = "fiml"</code> route supports only Gaussian random-X simple mediation with three continuous numeric observed variables (or the development-version variants with one or two covariates and a free joint exogenous covariance, or with two parallel mediators, alone or with one or two such covariates, or with two serial mediators in the saturated graph or the pure chain, with up to two covariates), independent disturbances (the parallel form also allows a free mediator residual covariance), free intercepts and a free or exactly zero direct path. It assumes ignorable missingness under that model; choosing FIML does not validate MAR or protect against nonignorable missingness. See the <a href="sem-guide.html#bounded-fiml">sem engine guide</a> for settings and API limits.</p>
+<p>The separate <code>missing = "fiml"</code> route supports only Gaussian random-X simple mediation with three continuous numeric observed variables (or the variants with one or two covariates and a free joint exogenous covariance, or with two parallel mediators, alone or with one or two such covariates, or with two serial mediators in the saturated graph or the pure chain, with up to two covariates), independent disturbances (the parallel form also allows a free mediator residual covariance), free intercepts and a free or exactly zero direct path. It assumes ignorable missingness under that model; choosing FIML does not validate MAR or protect against nonignorable missingness. See the <a href="sem-guide.html#bounded-fiml">sem engine guide</a> for settings and API limits.</p>
 <p>For retained row <span class="math inline">\(i\)</span>, let <span class="math inline">\(O_i\)</span> select its observed components, with implied mean <span class="math inline">\(\mu_{O_i}(\theta)\)</span> and covariance <span class="math inline">\(\Sigma_{O_i O_i}(\theta)\)</span>. The minimized total negative log likelihood includes the full Gaussian constants:</p>
 <p><span class="math display">\[
 -\ell(\theta) = \frac{1}{2}\sum_{i:|O_i|&gt;0}

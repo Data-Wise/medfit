@@ -9,11 +9,21 @@
 tidy tibble, one row per path coefficient or effect. glance() returns a
 one-row summary. The base generics stats::coef(), stats::vcov(),
 stats::confint(), and stats::nobs() also have methods for every
-mediation class; see Details."><meta property="og:description" content="tidy() converts a mediation data object or a BootstrapResult into a
+mediation class; see Details.
+Call the generics from the generics package (also re-exported by broom);
+medfit registers a method for each and exports no function of its own:
+tidy(x, ...)
+glance(x, ...)
+"><meta property="og:description" content="tidy() converts a mediation data object or a BootstrapResult into a
 tidy tibble, one row per path coefficient or effect. glance() returns a
 one-row summary. The base generics stats::coef(), stats::vcov(),
 stats::confint(), and stats::nobs() also have methods for every
-mediation class; see Details."><meta property="og:image" content="https://data-wise.github.io/medfit/logo.png"></head><body>
+mediation class; see Details.
+Call the generics from the generics package (also re-exported by broom);
+medfit registers a method for each and exports no function of its own:
+tidy(x, ...)
+glance(x, ...)
+"><meta property="og:image" content="https://data-wise.github.io/medfit/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -21,7 +31,7 @@ mediation class; see Details."><meta property="og:image" content="https://data-w
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.23.1</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -88,7 +98,7 @@ mediation class; see Details."><meta property="og:image" content="https://data-w
     <li><a class="dropdown-item" href="../articles/guide-glossary.html">Glossary and symbols</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Upgrade and learn</h6></li>
-    <li><a class="dropdown-item" href="../articles/guide-changes.html">Upgrading: what changed since CRAN 0.3.2</a></li>
+    <li><a class="dropdown-item" href="../articles/guide-changes.html">Upgrading: what changed since CRAN 0.3.2 and 0.21.3</a></li>
     <li><a class="dropdown-item" href="../articles/guide-twolevel-tutorial.html">Two-level workflow, step by step</a></li>
     <li><a class="dropdown-item" href="../articles/sem-quickstart.html">The sem engine in five minutes</a></li>
     <li><a class="dropdown-item" href="../articles/sem-tutorial.html">The sem engine, step by step</a></li>
@@ -162,14 +172,12 @@ tidy tibble, one row per path coefficient or effect. <code>glance()</code> retur
 one-row summary. The base generics <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">stats::coef()</a></code>, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">stats::vcov()</a></code>,
 <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">stats::confint()</a></code>, and <code><a href="https://rdrr.io/r/stats/nobs.html" class="external-link">stats::nobs()</a></code> also have methods for every
 mediation class; see Details.</p>
+<p>Call the generics from the generics package (also re-exported by broom);
+medfit registers a method for each and exports no function of its own:</p>
+<p></p><div class="sourceCode"><pre><code><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">tidy</span>(x, ...)</span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="fu">glance</span>(x, ...)</span></code></pre><p></p></div>
     </div>
 
-    <div class="section level2">
-    <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">tidy_s7_object</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu">glance_s7_object</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
-    </div>
 
     <div class="section level2">
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
@@ -178,12 +186,19 @@ mediation class; see Details.</p>
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
 <dd><p>A <a href="MediationData.html">MediationData</a>, <a href="SerialMediationData.html">SerialMediationData</a>, <a href="ParallelMediationData.html">ParallelMediationData</a>,
 <a href="InteractionMediationData.html">InteractionMediationData</a>, <a href="JointMediationData.html">JointMediationData</a>, <a href="ClusterMediationData.html">ClusterMediationData</a>,
-<a href="TwoLevelMediationData.html">TwoLevelMediationData</a>, <a href="BootstrapResult.html">BootstrapResult</a>, or <a href="SEMFit.html">SEMFit</a> object (a <code>SEMFit</code>
+<a href="TwoLevelMediationData.html">TwoLevelMediationData</a>, <a href="TwoLevelParallelMediationData.html">TwoLevelParallelMediationData</a>,
+<a href="BootstrapResult.html">BootstrapResult</a>, or <a href="SEMFit.html">SEMFit</a> object (a <code>SEMFit</code>
 has its own columns; see <a href="SEMFit-methods.html">SEMFit-methods</a>). A <code>TwoLevelMediationData</code> has
 within and between rows (<code>nie_within</code>, <code>nie_between</code>, <code>nie_contrast</code>, ...);
 the between effect rows and the contrast are <code>NA</code> with a classed warning
 when the between level is unidentified (the contrast also when both <code>a</code> and <code>b</code> are equated across levels)
-(between path rows are <code>NA</code> without one).</p></dd>
+(between path rows are <code>NA</code> without one). A <code>TwoLevelParallelMediationData</code>
+has the same rows, with path rows <code>a_&lt;mediator&gt;_within</code> and so on, one
+specific indirect effect per mediator (<code>nie_&lt;mediator&gt;_within</code>,
+<code>nie_&lt;mediator&gt;_between</code>, <code>nie_&lt;mediator&gt;_contrast</code>) and the total effects,
+and the same <code>NA</code> rules and classed warnings; its <code>glance()</code> row holds
+<code>nie_within</code>, <code>nie_between</code>, <code>nie_contrast</code>, <code>n_mediators</code>, <code>n_clusters</code>,
+<code>nobs</code>, <code>converged</code>, <code>between_identified</code> and <code>admissible</code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>

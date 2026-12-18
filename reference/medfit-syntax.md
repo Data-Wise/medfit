@@ -306,7 +306,43 @@ its outcome ledger (`ledger`). Unset `fixed_x` means `FALSE` and unset
 | `information = "expected"` | "information = ... is not supported in a two-level model; use" |
 | An inadmissible solution | "the two-level solution is inadmissible" |
 | [`compare_lr()`](https://data-wise.github.io/medfit/reference/compare_lr.md) on the fit | "is not available for a native two-level fit yet" |
+| [`anova()`](https://rdrr.io/r/stats/anova.html), or [`AIC()`](https://rdrr.io/r/stats/AIC.html)/[`BIC()`](https://rdrr.io/r/stats/AIC.html) of several fits, with the fit | "is not available for a native two-level fit yet" |
 | [`mbco_sem()`](https://data-wise.github.io/medfit/reference/mbco_sem.md) with paths from different levels | "tests a product of paths at one level of a two-level fit" |
+
+medfit's own [`anova()`](https://rdrr.io/r/stats/anova.html),
+[`AIC()`](https://rdrr.io/r/stats/AIC.html) and
+[`BIC()`](https://rdrr.io/r/stats/AIC.html) of several fits apply the
+comparability checks that exist for them, and refuse a native two-level
+fit because the checks that would make such a comparison valid (same
+rows, same cluster assignment, nesting level by level) do not exist yet.
+A function from another package that builds a likelihood-ratio test or
+an information-criterion table from
+[`logLik()`](https://rdrr.io/r/stats/logLik.html) and
+[`nobs()`](https://rdrr.io/r/stats/nobs.html) of each fit runs none of
+medfit's checks and can return a number for fits on different rows or
+cluster partitions, or for non-nested fits. medfit's own
+[`AIC()`](https://rdrr.io/r/stats/AIC.html) and
+[`BIC()`](https://rdrr.io/r/stats/AIC.html) also check a
+[`logLik()`](https://rdrr.io/r/stats/logLik.html) passed beside a fit,
+and refuse two things: the
+[`logLik()`](https://rdrr.io/r/stats/logLik.html) of a native two-level
+fit, and one whose `fixed_x` set differs from the fits'. Nothing else
+about that [`logLik()`](https://rdrr.io/r/stats/logLik.html) is
+compared; among the cases that stay unchecked are a
+[`logLik()`](https://rdrr.io/r/stats/logLik.html) with a different row
+count, one from a fit with different observed variables (a product
+column included), one from a bounded FIML fit against listwise fits of
+the same rows, `AIC(logLik(a), logLik(b))` (base R returns one number
+for the first), a first argument that is not a `SEMFit`, a
+[`logLik()`](https://rdrr.io/r/stats/logLik.html) that has lost its
+advisory `medfit_basis` attribute, and an object whose own
+[`logLik()`](https://rdrr.io/r/stats/logLik.html) method returns the
+[`logLik()`](https://rdrr.io/r/stats/logLik.html) of another fit. For a
+two-level fit, test with
+[`mbco_sem()`](https://data-wise.github.io/medfit/reference/mbco_sem.md)
+or
+[`twolevel_equal_indirect()`](https://data-wise.github.io/medfit/reference/twolevel_equal_indirect.md),
+which refit on the fit's own data and clusters.
 
 `mbco_sem(fit, "a_w", "b_w")` and `mbco_sem(fit, "a_b", "b_b")` test the
 indirect effect at one level: the minimum likelihood ratio over the

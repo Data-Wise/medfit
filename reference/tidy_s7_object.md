@@ -10,13 +10,11 @@ returns a one-row summary. The base generics
 [`stats::nobs()`](https://rdrr.io/r/stats/nobs.html) also have methods
 for every mediation class; see Details.
 
-## Usage
+Call the generics from the generics package (also re-exported by broom);
+medfit registers a method for each and exports no function of its own:
 
-``` r
-tidy_s7_object(x, ...)
-
-glance_s7_object(x, ...)
-```
+    tidy(x, ...)
+    glance(x, ...)
 
 ## Arguments
 
@@ -30,6 +28,7 @@ glance_s7_object(x, ...)
   [JointMediationData](https://data-wise.github.io/medfit/reference/JointMediationData.md),
   [ClusterMediationData](https://data-wise.github.io/medfit/reference/ClusterMediationData.md),
   [TwoLevelMediationData](https://data-wise.github.io/medfit/reference/TwoLevelMediationData.md),
+  [TwoLevelParallelMediationData](https://data-wise.github.io/medfit/reference/TwoLevelParallelMediationData.md),
   [BootstrapResult](https://data-wise.github.io/medfit/reference/BootstrapResult.md),
   or [SEMFit](https://data-wise.github.io/medfit/reference/SEMFit.md)
   object (a `SEMFit` has its own columns; see
@@ -38,7 +37,14 @@ glance_s7_object(x, ...)
   `nie_between`, `nie_contrast`, ...); the between effect rows and the
   contrast are `NA` with a classed warning when the between level is
   unidentified (the contrast also when both `a` and `b` are equated
-  across levels) (between path rows are `NA` without one).
+  across levels) (between path rows are `NA` without one). A
+  `TwoLevelParallelMediationData` has the same rows, with path rows
+  `a_<mediator>_within` and so on, one specific indirect effect per
+  mediator (`nie_<mediator>_within`, `nie_<mediator>_between`,
+  `nie_<mediator>_contrast`) and the total effects, and the same `NA`
+  rules and classed warnings; its `glance()` row holds `nie_within`,
+  `nie_between`, `nie_contrast`, `n_mediators`, `n_clusters`, `nobs`,
+  `converged`, `between_identified` and `admissible`.
 
 - ...:
 

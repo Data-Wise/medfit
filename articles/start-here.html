@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.23.1</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -114,7 +114,7 @@
     <li><a class="dropdown-item" href="../articles/guide-glossary.html">Glossary and symbols</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Upgrade and learn</h6></li>
-    <li><a class="dropdown-item" href="../articles/guide-changes.html">Upgrading: what changed since CRAN 0.3.2</a></li>
+    <li><a class="dropdown-item" href="../articles/guide-changes.html">Upgrading: what changed since CRAN 0.3.2 and 0.21.3</a></li>
     <li><a class="dropdown-item" href="../articles/guide-twolevel-tutorial.html">Two-level workflow, step by step</a></li>
     <li><a class="dropdown-item" href="../articles/sem-quickstart.html">The sem engine in five minutes</a></li>
     <li><a class="dropdown-item" href="../articles/sem-tutorial.html">The sem engine, step by step</a></li>
@@ -213,9 +213,9 @@
 </div>
 <section class="level2"><h2 id="before-anything-else-install-the-github-version">Before anything else: install the GitHub version<a class="anchor" aria-label="anchor" href="#before-anything-else-install-the-github-version"></a>
 </h2>
-<p>Releases up to 0.3.2 do not run the examples on this site: they lack <code>mediation_demo</code>, <code><a href="../reference/fit_sem.html">fit_sem()</a></code> and most model classes. CRAN now carries a later release, so check which version you have. To track the newest changes instead, install from r-universe or GitHub (see <a href="../index.html#install">Install</a>).</p>
-<pre class="r"><code><span><span class="fu"><a href="https://rdrr.io/r/utils/packageDescription.html" class="external-link">packageVersion</a></span><span class="op">(</span><span class="st">"medfit"</span><span class="op">)</span>  <span class="co"># should be 0.21 or later</span></span></code></pre>
-<p>If you must stay on 0.3.2, read <a href="guide-changes.html">Upgrading: what changed since CRAN 0.3.2</a> first.</p>
+<p>Releases up to 0.3.2 do not run the examples on this site: they lack <code>mediation_demo</code>, <code><a href="../reference/fit_sem.html">fit_sem()</a></code> and most model classes. CRAN published 0.21.3 on 2026-11-28; later releases are GitHub releases unless the <a href="https://cran.r-project.org/package=medfit" class="external-link">CRAN page</a> shows a newer one, so check which version you have. Install from GitHub to get the newest changes (see <a href="../index.html#install">Install</a>).</p>
+<pre class="r"><code><span><span class="fu"><a href="https://rdrr.io/r/utils/packageDescription.html" class="external-link">packageVersion</a></span><span class="op">(</span><span class="st">"medfit"</span><span class="op">)</span>  <span class="co"># 0.23.0 or later runs the estimator examples</span></span></code></pre>
+<p>Each page says when a feature needs a particular version: the <code>"MLF"</code>, <code>"MLM"</code>, <code>"MLMV"</code> and <code>"MLMVS"</code> estimators need 0.23.0, the two-level route of the sem engine 0.20.0. The bootstrap seeding and warnings and the two-level comparison refusals are in the GitHub <code>dev</code> branch (<code>pak::pak("data-wise/medfit@dev")</code>) and will be in the next release. If you must stay on an older release, read <a href="guide-changes.html">Upgrading: what changed since CRAN 0.3.2 and 0.21.3</a> first.</p>
 </section><section class="level2"><h2 id="pick-your-row">Pick your row<a class="anchor" aria-label="anchor" href="#pick-your-row"></a>
 </h2>
 <table class="table caption-top">

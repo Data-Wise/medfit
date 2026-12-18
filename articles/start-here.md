@@ -16,17 +16,25 @@ until it works.
 Releases up to 0.3.2 do not run the examples on this site: they lack
 `mediation_demo`,
 [`fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.md)
-and most model classes. CRAN now carries a later release, so check which
-version you have. To track the newest changes instead, install from
-r-universe or GitHub (see
+and most model classes. CRAN published 0.21.3 on 2026-11-28; later
+releases are GitHub releases unless the [CRAN
+page](https://cran.r-project.org/package=medfit) shows a newer one, so
+check which version you have. Install from GitHub to get the newest
+changes (see
 [Install](https://data-wise.github.io/medfit/index.html#install)).
 
 ``` r
-packageVersion("medfit")  # should be 0.21 or later
+packageVersion("medfit")  # 0.23.0 or later runs the estimator examples
 ```
 
-If you must stay on 0.3.2, read [Upgrading: what changed since CRAN
-0.3.2](https://data-wise.github.io/medfit/articles/guide-changes.md)
+Each page says when a feature needs a particular version: the `"MLF"`,
+`"MLM"`, `"MLMV"` and `"MLMVS"` estimators need 0.23.0, the two-level
+route of the sem engine 0.20.0. The bootstrap seeding and warnings and
+the two-level comparison refusals are in the GitHub `dev` branch
+(`pak::pak("data-wise/medfit@dev")`) and will be in the next release. If
+you must stay on an older release, read [Upgrading: what changed since
+CRAN 0.3.2 and
+0.21.3](https://data-wise.github.io/medfit/articles/guide-changes.md)
 first.
 
 ## Pick your row

@@ -94,8 +94,10 @@ Functions for fitting and extracting mediation models
 tidy() and glance() for medfit classes; print, summary, anova, confint
 and logLik methods for SEMFit
 
-- [`tidy_s7_object()`](https://data-wise.github.io/medfit/reference/tidy_s7_object.md)
-  [`glance_s7_object()`](https://data-wise.github.io/medfit/reference/tidy_s7_object.md)
+- [`tidy_s7_object`](https://data-wise.github.io/medfit/reference/tidy_s7_object.md)
+  [`tidy.S7_object`](https://data-wise.github.io/medfit/reference/tidy_s7_object.md)
+  [`glance.S7_object`](https://data-wise.github.io/medfit/reference/tidy_s7_object.md)
+  [`glance_s7_object`](https://data-wise.github.io/medfit/reference/tidy_s7_object.md)
   : Tidy, Glance, and Inference Methods for medfit Objects
 - [`SEMFit-methods`](https://data-wise.github.io/medfit/reference/SEMFit-methods.md)
   : Methods for SEMFit objects

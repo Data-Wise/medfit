@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.23.1</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -114,7 +114,7 @@
     <li><a class="dropdown-item" href="../articles/guide-glossary.html">Glossary and symbols</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Upgrade and learn</h6></li>
-    <li><a class="dropdown-item" href="../articles/guide-changes.html">Upgrading: what changed since CRAN 0.3.2</a></li>
+    <li><a class="dropdown-item" href="../articles/guide-changes.html">Upgrading: what changed since CRAN 0.3.2 and 0.21.3</a></li>
     <li><a class="dropdown-item" href="../articles/guide-twolevel-tutorial.html">Two-level workflow, step by step</a></li>
     <li><a class="dropdown-item" href="../articles/sem-quickstart.html">The sem engine in five minutes</a></li>
     <li><a class="dropdown-item" href="../articles/sem-tutorial.html">The sem engine, step by step</a></li>
@@ -214,7 +214,7 @@
 <div id="first-check-your-version">
 <blockquote>
 <p><strong>First, check your version</strong></p>
-<p>Examples on this site need medfit 0.21 or later, not the old 0.3.2. If <code>mediation_demo</code> or <code><a href="../reference/fit_sem.html">fit_sem()</a></code> is “not found”, run <code>packageVersion("medfit")</code>: you may have 0.3.2. See <a href="guide-changes.html">What changed since CRAN 0.3.2</a>.</p>
+<p>Examples on this site need medfit 0.21 or later, not the old 0.3.2. If <code>mediation_demo</code> or <code><a href="../reference/fit_sem.html">fit_sem()</a></code> is “not found”, run <code>packageVersion("medfit")</code>: you may have 0.3.2. See <a href="guide-changes.html">What changed since CRAN 0.3.2 and 0.21.3</a>.</p>
 </blockquote>
 </div>
 <section class="level2"><h2 id="most-common-errors">Most common errors<a class="anchor" aria-label="anchor" href="#most-common-errors"></a>
@@ -267,11 +267,6 @@
 <a class="anchor" aria-label="anchor" href="#fitting-with-fit_mediation-and-med"></a>
 </h2>
 <table class="table caption-top">
-<colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
-</colgroup>
 <thead><tr class="header">
 <th>You see</th>
 <th>Cause</th>
@@ -316,10 +311,10 @@
 <td>add <code>cluster = "school"</code> (the cluster variable’s name)</td>
 </tr>
 <tr class="odd">
-<td><code>is only used with engine = "lmer"</code></td>
+<td><code>`cluster` is only used with engine = "lmer" or engine = "sem"</code></td>
 <td>
 <code>cluster =</code> was given to another engine</td>
-<td>add <code>engine = "lmer"</code>, or drop <code>cluster</code>
+<td>add <code>engine = "lmer"</code> (treatment assigned to whole clusters) or <code>engine = "sem"</code> with a two-level model (see <a href="#two-level-mediation">Two-level mediation</a>), or drop <code>cluster</code>
 </td>
 </tr>
 <tr class="even">
@@ -455,15 +450,29 @@
 </td>
 </tr>
 <tr class="odd">
+<td>
+<code>the cluster variable ... has missing values</code> (an error, class <code>medfit_error_bootstrap_cluster</code>)</td>
+<td>
+<code>cluster =</code> names a column with a missing id; a resample that drew it would have no rows</td>
+<td>drop the rows with a missing cluster id before bootstrapping</td>
+</tr>
+<tr class="even">
 <td><code>Too many bootstrap samples failed</code></td>
 <td>your statistic function errors on most resamples</td>
 <td>run <code>statistic_fn</code> once on your data and fix the error it raises</td>
 </tr>
+<tr class="odd">
+<td>
+<code>bootstrap samples failed and were excluded</code> (a warning, class <code>medfit_warning_bootstrap_failed</code>)</td>
+<td>a few refits failed; the message gives their share of the requested replicates; the interval uses the rest</td>
+<td>no action if it is a small share; otherwise check the statistic and the model</td>
+</tr>
 <tr class="even">
 <td>
-<code>bootstrap samples failed and were excluded</code> (a warning)</td>
-<td>a few refits failed; the interval uses the rest</td>
-<td>no action if it is a small share; otherwise check the statistic and the model</td>
+<code>has endpoints that rest on the most extreme replicates</code> (a warning, class <code>medfit_warning_bootstrap_extreme_endpoints</code>)</td>
+<td>the valid replicates are too few for the requested <code>ci_level</code> (the rule of <code>boot</code>)</td>
+<td>raise <code>n_boot</code> or lower <code>ci_level</code>
+</td>
 </tr>
 </tbody>
 </table></section><section class="level2"><h2 id="cluster-engine">Cluster engine<a class="anchor" aria-label="anchor" href="#cluster-engine"></a>
@@ -501,7 +510,7 @@
 </tbody>
 </table></section><section class="level2"><h2 id="two-level-mediation">Two-level mediation<a class="anchor" aria-label="anchor" href="#two-level-mediation"></a>
 </h2>
-<p>The two-level route is <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> on a <code>lavaan</code> fit with <code>level:</code> blocks (see <a href="model-twolevel.html">Two-level mediation</a>); with several mediators, <code>mediator = c("M1", "M2")</code>. Each condition carries a class, so you can handle or silence one kind.</p>
+<p>The two-level route is <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> on a <code>lavaan</code> fit with <code>level:</code> blocks (see <a href="model-twolevel.html">Two-level mediation</a>); with several mediators, <code>mediator = c("M1", "M2")</code>. The sem engine fits the same model from <code>fit_sem(model, data, cluster = )</code>; the rows from <code>medfit_error_twolevel_cluster</code> on (after the multigroup row) are what it, <code><a href="../reference/twolevel_equal_indirect.html">twolevel_equal_indirect()</a></code> and the comparison functions refuse or warn about. Each condition carries a class, so you can handle or silence one kind.</p>
 <table class="table caption-top">
 <thead><tr class="header">
 <th>You see</th>
@@ -727,6 +736,84 @@
 <td>a multigroup fit</td>
 <td>fit each group as its own model</td>
 </tr>
+<tr class="odd">
+<td><code>the model uses `level:` blocks but `cluster` is not given</code></td>
+<td><code>medfit_error_twolevel_cluster</code></td>
+<td>
+<code><a href="../reference/fit_sem.html">fit_sem()</a></code> got a model with <code>level:</code> blocks and no <code>cluster =</code>
+</td>
+<td>name the cluster column: <code>fit_sem(model, data, cluster = "school")</code>
+</td>
+</tr>
+<tr class="even">
+<td><code>`cluster` is given but the model has no `level:` blocks</code></td>
+<td><code>medfit_error_twolevel_cluster</code></td>
+<td>
+<code>cluster =</code> was given with a one-level model</td>
+<td>write <code>level: 1</code> and <code>level: 2</code> blocks, or drop <code>cluster</code>
+</td>
+</tr>
+<tr class="odd">
+<td>
+<code>is not a column of `data`</code>, <code>has missing values; drop those rows first</code> or <code>has fewer than 2 clusters</code>
+</td>
+<td><code>medfit_error_twolevel_cluster</code></td>
+<td>the cluster column is not in <code>data</code>, holds a missing id (<code>NA</code>, <code>NaN</code> or an explicit <code>NA</code> factor level), or holds a single cluster</td>
+<td>fix the name, drop the rows with a missing cluster id, or use data with at least two clusters (many more, in practice)</td>
+</tr>
+<tr class="even">
+<td><code>the model has more than two levels</code></td>
+<td><code>medfit_error_twolevel_cluster</code></td>
+<td>a <code>level: 3</code> block: the sem engine fits two levels</td>
+<td>fit a one- or two-level model</td>
+</tr>
+<tr class="odd">
+<td>
+<code>has statements before the first `level:` line</code>, <code>appears more than once</code> or <code>rows but no `level: 1` block</code>
+</td>
+<td><code>medfit_error_twolevel_syntax</code></td>
+<td>a row sits before the first <code>level:</code> line, a level is written twice (<code>level: 2</code> and <code>level: between</code>), or there are level-2 rows and no level-1 block</td>
+<td>put every row in a block, one block per level, and add the <code>level: 1</code> block</td>
+</tr>
+<tr class="even">
+<td>
+<code>every level-1 variable also needs a `level: 2` row</code>, <code>a cluster-level variable belongs only in `level: 2` rows</code> or <code>must be constant within each cluster</code>
+</td>
+<td><code>medfit_error_twolevel_varset</code></td>
+<td>a variable is named only in <code>level: 1</code> rows; a variable that is constant in every cluster is in a <code>level: 1</code> row; or a variable named only in <code>level: 2</code> rows varies within a cluster</td>
+<td>write every level-1 variable in a <code>level: 2</code> row too, keep a cluster attribute in <code>level: 2</code> rows only, and make a between-only variable one value per cluster</td>
+</tr>
+<tr class="odd">
+<td><code>needs a two-level fit</code></td>
+<td><code>medfit_error_twolevel_required</code></td>
+<td>
+<code><a href="../reference/twolevel_equal_indirect.html">twolevel_equal_indirect()</a></code> was given a single-level fit</td>
+<td>fit the model with <code>level:</code> blocks and <code>cluster =</code>
+</td>
+</tr>
+<tr class="even">
+<td><code>is not available for a native two-level fit yet</code></td>
+<td><code>medfit_error_twolevel_unsupported</code></td>
+<td>
+<code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>, <code><a href="../reference/compare_lr.html">compare_lr()</a></code> or <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>/<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> of several fits was given a native two-level fit (<code>fit_sem(cluster = )</code>, experimental; <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>/<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> and <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> also when it is mixed with a single-level fit), or <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>/<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> got the <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> of one beside a fit (<code>AIC(fit, logLik(other_fit))</code>). Nothing checks that such fits share their rows and cluster assignment or nest level by level</td>
+<td>for a test on one fit use <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> or <code><a href="../reference/twolevel_equal_indirect.html">twolevel_equal_indirect()</a></code>, which refit on the fit’s own data and clusters; <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>, <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> and <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> of a single fit are available</td>
+</tr>
+<tr class="odd">
+<td>
+<code>all four paths are within two standard errors of 0</code> (a warning)</td>
+<td><code>medfit_warning_twolevel_equal_singular</code></td>
+<td>
+<code><a href="../reference/twolevel_equal_indirect.html">twolevel_equal_indirect()</a></code> on a fit with no clear effect at either level: the null <code>a_w*b_w == a_b*b_b</code> is near its singular point, where the statistic is not chi-square(1)</td>
+<td>do not read the p-value as chi-square(1); use <code>n_boot</code> for a bootstrap p-value</td>
+</tr>
+<tr class="even">
+<td>
+<code>so the bootstrap p-value is NA</code> (a warning)</td>
+<td><code>medfit_warning_twolevel_equal_bootstrap_failed</code></td>
+<td>
+<code>twolevel_equal_indirect(n_boot = )</code>: no bootstrap replication resolved (each refit was inadmissible, did not converge or failed)</td>
+<td>the asymptotic result is unchanged; check the fit, or raise the number of clusters</td>
+</tr>
 </tbody>
 </table></section><section class="level2"><h2 id="native-engine">The sem engine<a class="anchor" aria-label="anchor" href="#native-engine"></a>
 </h2>
@@ -761,121 +848,152 @@
 <td>remove the statement, or leave that variable out of <code>fixed_x</code>. An unset <code>fixed_x</code> does this for you and sends a message instead of an error</td>
 </tr>
 <tr class="odd">
+<td><code>have different `fixed_x` sets</code></td>
 <td>
-<code>have different</code>fixed_x<code>sets</code>
-</td>
-<td>
-<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>, <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code>, <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> or <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> got fits whose fixed sets differ, so their likelihoods condition on different variables</td>
-<td>refit with the same <code>fixed_x</code>, or compare only fits that share it</td>
+<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>, <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code>, <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> or <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> got fits whose fixed sets differ, or <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>/<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> got fits without a <code>fixed_x</code> set beside the <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> of a fit that had one (<code>AIC(free_fit, logLik(fixed_fit))</code>), so their likelihoods condition on different variables</td>
+<td>refit with the same <code>fixed_x</code> and pass the fits themselves (<code>AIC(fit_a, fit_b)</code>), not a <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> taken from another fit</td>
 </tr>
 <tr class="even">
+<td><code>a SEMFit with `fixed_x` has a conditional likelihood and cannot be compared with a model of another class</code></td>
+<td>
+<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code> or <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> was given a fit with a <code>fixed_x</code> set and, beside it, anything that is not a <code>SEMFit</code>: a model of another class or a <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code>, even the <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> of that same fit (<code>AIC(fixed_fit, logLik(fixed_fit))</code>). Any object that is not a <code>SEMFit</code> is refused beside a fit with a <code>fixed_x</code> set, a <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> included: this check comes before the one that reads the fixed set a <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> carries</td>
+<td>pass <code>SEMFit</code> objects directly, with the same <code>fixed_x</code> (<code>AIC(fixed_fit, other_fixed_fit)</code>); to compare with a model of another class, refit without <code>fixed_x</code> (<code>fixed_x = FALSE</code>)</td>
+</tr>
+<tr class="odd">
 <td><code>variables in the model are not columns of</code></td>
 <td>the syntax names a variable that is not in <code>data</code>
 </td>
 <td>check the names against <code>names(data)</code>
 </td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>Must have length 1</code></td>
 <td>
 <code>fit_mediation(engine = "sem")</code> was given several mediators</td>
 <td>fit with <code><a href="../reference/fit_sem.html">fit_sem()</a></code> and call <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code>; see <a href="model-sem-multi.html">several mediators</a>
 </td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>latent means are planned for a later release</code></td>
 <td>a latent variable has a free or nonzero mean (<code>eta ~ 1</code>, <code>eta ~ 2*1</code>)</td>
 <td>leave the latent mean at its default of 0 (<code>eta ~ 0*1</code> is accepted)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>no start converged</code></td>
 <td>no start satisfied the gates; the tail of the message says why, such as <code>is violated by</code> when two constraints contradict each other</td>
 <td>read the tail; remove or correct the contradicting constraint, or check the scale of the data</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>literal zero/nonzero contradiction</code></td>
 <td>the model holds an explicit <code>a == 0</code> and an explicit nonzero literal equality on the same label (<code>a == 1</code>, even <code>a == 1e-9</code>); the check is exact, with no tolerance, and the error also carries <code>$ledger</code>
 </td>
 <td>remove or correct one of the two equalities</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>disagree; give n_starts in one place</code></td>
 <td>class <code>medfit_error_sem_control_conflict</code>: <code>n_starts</code> was given at the top level and in <code>sem_control(n_starts = )</code> with different values</td>
 <td>give it in one place, or the same value in both</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>conflicts with nloptr algorithm</code></td>
 <td>class <code>medfit_error_sem_control_conflict</code>: <code>sem_control(optimizer = "slsqp")</code> was given an <code>nloptr</code> list naming another <code>algorithm</code>
 </td>
 <td>drop one of the two</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>
 <code>the starts disagree</code> (a warning)</td>
 <td>a model with a nonlinear inequality such as <code>a*b &gt; 0.4</code> has more than one local optimum, and the starts reached different ones</td>
 <td>the lowest discrepancy is kept; raise <code>n_starts</code> to search further</td>
 </tr>
+<tr class="odd">
+<td>
+<code>at the solver floor (1e-04 x its natural unit)</code> (a warning; “variance Vy is” for one variance, “variances Vm, Vy are” for several)</td>
+<td>a variance that appears in a nonlinear constraint (<code>a*b/sqrt(2*(b^2*Vm+Vy)) == q</code>, a standardized effect written with its variances) ended on the floor the solver puts under it, 1e-4 times its natural unit (the variable’s own variance), so the constrained optimum may be improper or on the boundary; the likelihood-ratio statistic and the standard errors treat it as a bound</td>
+<td>check that the constraint value is attainable, and read the statistic and standard errors as conditional on the bound; <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> lists it under “Active bounds”</td>
+</tr>
 <tr class="even">
+<td>
+<code>at the user's upper bound</code> or <code>at the user's lower bound</code> (a warning; “variance Vm is” for one variance, “variances Vm, Vy are” for several)</td>
+<td>a variance in a nonlinear constraint ended on a bound you wrote (<code>Vm &lt; 0.5</code>), or on a lower bound at least as strict as the solver floor, so the constrained optimum is on the boundary; the statistic and the standard errors treat it as a bound. The warning is not the solver floor: a fit can give both, one for each kind. A bound on a variance that is not in a nonlinear constraint gives no warning, and a constraint on paths alone (<code>a*b == k</code>) floors nothing</td>
+<td>relax the bound or the constraint if the boundary is not intended; <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> lists the active bound under “Active bounds”</td>
+</tr>
+<tr class="odd">
+<td>
+<code>the scaled statistic is not defined for this fit and is reported as NA</code> (a warning, class <code>medfit_warning_mlfamily_degenerate</code>, parent <code>medfit_warning_mlfamily</code>)</td>
+<td>
+<code>estimator = "MLM"</code>, <code>"MLMV"</code>, <code>"MLMVS"</code> or <code>"MLR"</code>: the scaling of the statistic is numerically degenerate (for example a restriction on the variance of a balanced binary predictor), and the message names the check that fired after “Check that fired:”</td>
+<td>the plain chi-square, the estimates and the standard errors are unchanged; use them, and leave the scaled fields (<code>chisq_scaled</code>, <code>scaling_factor</code>, <code>p_value_scaled</code>, and <code>shift_parameter</code> for <code>"MLMV"</code> or <code>df_scaled</code> for <code>"MLMVS"</code>) as <code>NA</code>
+</td>
+</tr>
+<tr class="even">
+<td>
+<code>the scaled statistic is not defined for this fit and is reported as NA</code> followed by <code>`fixed_x` fixes only some of the exogenous observed variables and</code> (a warning, class <code>medfit_warning_mlr_fixed_x</code>, parent <code>medfit_warning_mlr</code>)</td>
+<td>
+<code>estimator = "MLR"</code> with <code>fixed_x</code> fixing only some of the exogenous observed variables, in a model outside the validated case: a latent-variable or nonrecursive model; a fixed or tied mean (<code>z ~ 0*1</code>) of a free exogenous variable beside a fixed one; or a constraint or restriction that ties a parameter of the free exogenous variables. The message ends with the reason. The same words as the row above, but a different cause and class</td>
+<td>the plain chi-square, the estimates and the standard errors are unchanged. To keep the scaled statistic use <code>fixed_x = TRUE</code> or <code>FALSE</code>, or name every exogenous variable; if the model writes a statement on an exogenous variable (<code>z ~ 0*1</code>, <code>x ~~ z</code>), <code>fixed_x = TRUE</code> and a full vector are refused too (“the model has a statement on them”), so use <code>fixed_x = FALSE</code>. <code>"MLM"</code>, <code>"MLMV"</code> and <code>"MLMVS"</code> refuse a latent or nonrecursive model before the fit, and the mean and tied-parameter cases after it (an error, not a warning)</td>
+</tr>
+<tr class="odd">
 <td><code>is not nested in</code></td>
 <td>
 <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> got a restricted model that frees a parameter the larger model leaves out, or does not keep one of its constraints</td>
 <td>fit the restricted model by constraining or fixing parameters of the larger one</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>
 <code>the null lies on the boundary of the parameter space</code> (a warning)</td>
 <td>
 <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> or <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> tested a null that sits on an active bound or inequality, so the statistic is a mixture of chi-squares</td>
 <td>do not read the p-value as chi-square(df); bootstrap, or compare on a model without the bound</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>
 <code>The MBCO statistic is not available (NA)</code> (a warning)</td>
 <td>a refit inside <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> could not be fitted, usually because the null (<code>a == 0</code>) lies outside the constraints (<code>a &gt; 0.3</code>)</td>
 <td>read <code>$tests</code>: the failing row has <code>converged = FALSE</code> and the reason in <code>note</code>; the statistic and p-value are <code>NA</code>, never the minimum of the refits that worked; see <a href="#an-unresolved-mbco-result">an unresolved result</a>
 </td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>
 <code>zero-product branches did not converge</code> (an error)</td>
 <td>a model with <code>a*b == 0</code> is fitted as one linear fit per factor, and at least one fit failed, so the best of the others need not be the constrained optimum and no fit is returned; the message lists each failed branch and the best survivor’s discrepancy; the error carries <code>$ledger</code> and <code>$best_survivor</code> (see <a href="#errors-that-carry-evidence">errors that carry evidence</a>)</td>
 <td>fit the model without the product constraint, or raise <code>n_starts</code>; <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> reports the same situation in a refit as an unresolved row</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>a product ':' needs a variable name on each side</code></td>
 <td>a space around the colon in a product (<code>x :m</code>)</td>
 <td>write the product without spaces: <code>x:m</code>
 </td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>(rule 8: no outcome-derived regressors)</code></td>
 <td>a product has a factor that is its own outcome or downstream of it (<code>y ~ x + x:y</code>)</td>
 <td>build the product from variables that are not outcomes of that equation</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>cannot have a residual covariance (rule 9)</code></td>
 <td>a model with a product has <code>m1 ~~ m2</code> between outcomes</td>
 <td>drop the residual covariance, or fit without the product</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>has a fixed coefficient (rule 9)</code></td>
 <td>a regression in a model with a product has a fixed value (<code>0.3*x</code>, <code>0*x</code>); the same rule covers bounds, shared labels and loops</td>
 <td>free the coefficient; the full list is in the table in <a href="model-sem.html#product-terms">the sem engine model page</a>
 </td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>names the coefficient label</code></td>
 <td>
 <code>==</code>, <code>&lt;</code> or <code>&gt;</code> in a model with a product names a coefficient label (<code>a == b</code>)</td>
 <td>constrain a defined parameter (<code>:=</code>) instead, or fit without the product</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>
 <code>the model test is not valid for this model</code> (a warning)</td>
 <td>a product has a factor that is itself an outcome, so the chi-square is not valid</td>
 <td>the test is reported as NA and <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> and <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> refuse; the coefficients and the sandwich standard errors are unaffected</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>
 <code>model-based standard errors assume normality, which a product violates</code> (a warning)</td>
 <td>a model with a product was fitted without <code>se_type = "sandwich"</code>
@@ -883,52 +1001,52 @@
 <td>add <code>se_type = "sandwich"</code>
 </td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>is an ordered factor</code></td>
 <td>a categorical covariate is an ordered factor; polynomial contrasts are not dummies</td>
 <td>recode it with <code>factor(x, ordered = FALSE)</code>
 </td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>has only one level</code></td>
 <td>a categorical covariate has a single level, so it carries no information</td>
 <td>drop it from the model</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>makes the invalid name</code></td>
 <td>a level gives a dummy name that is not valid (a space, a leading digit)</td>
 <td>rename the level; the message shows the dummy name</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>is already a column of</code></td>
 <td>
 <code>data</code> already has a column named like a dummy (<code>group_mid</code>)</td>
 <td>rename that column or the level</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>expands to 2 terms</code></td>
 <td>a label, fixed value, start or bound sits on a categorical covariate (<code>b*group</code>)</td>
 <td>put it on one dummy: <code>b*group_mid</code>
 </td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>is a categorical column, which a regression expands to dummies</code></td>
 <td>a constraint names the categorical covariate (<code>group == 0</code>)</td>
 <td>label one dummy (<code>z*group_mid</code>) and constrain the label (<code>z == 0</code>)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>both sides are categorical columns</code></td>
 <td>a product of two categorical columns (<code>group:site</code>)</td>
 <td>write the dummy products you need, such as <code>group_mid:site_s</code>
 </td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>is constant in the rows the fit uses</code></td>
 <td>a dummy has no variation: an unused factor level, or a level only in rows dropped for missing values</td>
 <td>
 <code><a href="https://rdrr.io/r/base/droplevels.html" class="external-link">droplevels()</a></code> the column, or check the missing values</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>must be numeric: group</code></td>
 <td>a categorical column is an outcome or a mediator (only a covariate on a right side is expanded), or a column is a date or another type</td>
 <td>recode it as a numeric column</td>

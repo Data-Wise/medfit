@@ -179,7 +179,7 @@ if (requireNamespace("lavaan", quietly = TRUE) && requireNamespace("MASS", quiet
                       mediation_data = td, n_boot = 200, seed = 1)
   bootstrap_mediation(
     twolevel_statistic(fit, "nie_between", treatment = "X", mediator = "M", outcome = "Y"),
-    method = "nonparametric", data = d, cluster = "id", n_boot = 20, seed = 1
+    method = "nonparametric", data = d, cluster = "id", n_boot = 50, seed = 1
   )
 }
 #> BootstrapResult object
@@ -187,10 +187,10 @@ if (requireNamespace("lavaan", quietly = TRUE) && requireNamespace("MASS", quiet
 #> 
 #> Method:   nonparametric
 #> Estimate:   0.0994
-#> N bootstrap samples: 20
+#> N bootstrap samples: 50
 #> 
 #> 95% Confidence Interval:
-#>   Lower:  -0.0833
-#>   Upper:   0.3506
+#>   Lower:  -0.1994
+#>   Upper:   0.3430
 # }
 ```

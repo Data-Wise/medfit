@@ -60,7 +60,59 @@ arguments in `...`, except that
   [`vcov()`](https://rdrr.io/r/stats/vcov.html) leave them out.
   [`print()`](https://rdrr.io/r/base/print.html) and
   [`summary()`](https://rdrr.io/r/base/summary.html) say what the log
-  likelihood is conditional on.
+  likelihood is conditional on. The `"logLik"` object also carries the
+  likelihood kind and data set it came from (an advisory `medfit_basis`
+  attribute: whether the fit is two-level, its `fixed_x` set, its row
+  count and its cluster assignment), of which medfit's own
+  [`AIC()`](https://rdrr.io/r/stats/AIC.html) and
+  [`BIC()`](https://rdrr.io/r/stats/AIC.html) read the two-level flag
+  and the `fixed_x` set; its value, `df` and `nobs` are unchanged. A
+  [`logLik()`](https://rdrr.io/r/stats/logLik.html) that has lost the
+  attribute (after [`unclass()`](https://rdrr.io/r/base/class.html) or
+  arithmetic on it) is not checked.
+
+- **Comparisons built on
+  [`logLik()`](https://rdrr.io/r/stats/logLik.html) and
+  [`nobs()`](https://rdrr.io/r/stats/nobs.html).** medfit's own
+  [`anova()`](https://rdrr.io/r/stats/anova.html), and
+  [`AIC()`](https://rdrr.io/r/stats/AIC.html) and
+  [`BIC()`](https://rdrr.io/r/stats/AIC.html) of several fits, apply the
+  comparability checks that exist for them. They refuse a native
+  two-level fit, because the checks that would make such a comparison
+  valid (same rows, same cluster assignment, nesting level by level) do
+  not exist yet. A function from another package that builds a
+  likelihood-ratio test or an information-criterion table from
+  [`logLik()`](https://rdrr.io/r/stats/logLik.html) and
+  [`nobs()`](https://rdrr.io/r/stats/nobs.html) of each fit runs none of
+  medfit's checks and can return a number for fits on different rows or
+  cluster partitions, or for non-nested fits. medfit's own
+  [`AIC()`](https://rdrr.io/r/stats/AIC.html) and
+  [`BIC()`](https://rdrr.io/r/stats/AIC.html) also check a
+  [`logLik()`](https://rdrr.io/r/stats/logLik.html) passed beside a fit
+  (`AIC(fit, logLik(other_fit))`), and refuse two things: the
+  [`logLik()`](https://rdrr.io/r/stats/logLik.html) of a native
+  two-level fit, and one whose `fixed_x` set differs from the fits'.
+  Nothing else about that
+  [`logLik()`](https://rdrr.io/r/stats/logLik.html) is compared. Among
+  the cases that stay unchecked are a
+  [`logLik()`](https://rdrr.io/r/stats/logLik.html) with a different row
+  count, one from a fit with different observed variables (a product
+  column included), and one from a bounded FIML fit against listwise
+  fits of the same rows; `AIC(logLik(a), logLik(b))`, which base R
+  answers with one number for the first, never reaching medfit; a first
+  argument that is not a `SEMFit`; a function from another package that
+  reads [`logLik()`](https://rdrr.io/r/stats/logLik.html) and
+  [`nobs()`](https://rdrr.io/r/stats/nobs.html), which ignores the
+  attribute; a [`logLik()`](https://rdrr.io/r/stats/logLik.html) that
+  has lost the attribute; and an object whose own
+  [`logLik()`](https://rdrr.io/r/stats/logLik.html) method returns the
+  [`logLik()`](https://rdrr.io/r/stats/logLik.html) of another fit (a
+  user-defined wrapper class), because medfit reads the attribute from
+  the argument itself. For a two-level fit, test with
+  [`mbco_sem()`](https://data-wise.github.io/medfit/reference/mbco_sem.md)
+  or
+  [`twolevel_equal_indirect()`](https://data-wise.github.io/medfit/reference/twolevel_equal_indirect.md),
+  which refit on the fit's own data and clusters.
 
 - **Bounded FIML.** Raw total Gaussian
   [`logLik()`](https://rdrr.io/r/stats/logLik.html) includes constants;
@@ -141,6 +193,16 @@ arguments in `...`, except that
   returns the same numbers as without it; fits with `"ML"` or `"MLF"` do
   not raise it. Suppress it with
   `suppressWarnings(expr, classes = "medfit_warning_robust_difference")`.
+  A native two-level fit (`fit_sem(cluster = )`, experimental) is
+  refused with `medfit_error_twolevel_unsupported`, alone or mixed with
+  a single-level fit, because the rows, the cluster assignment and the
+  nesting by level are not checked; use
+  [`mbco_sem()`](https://data-wise.github.io/medfit/reference/mbco_sem.md)
+  or
+  [`twolevel_equal_indirect()`](https://data-wise.github.io/medfit/reference/twolevel_equal_indirect.md)
+  for a test on one fit. `AIC(fit_a, fit_b)` and
+  [`BIC()`](https://rdrr.io/r/stats/AIC.html) of several fits refuse
+  such a fit the same way.
 
 - [`confint()`](https://rdrr.io/r/stats/confint.html) returns Wald
   (normal) intervals for the free parameters and the defined parameters,

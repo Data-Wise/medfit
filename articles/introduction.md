@@ -62,11 +62,16 @@ medfit defines S7 classes for each mediation structure: `MediationData`
 treatment-by-mediator interaction), `SerialMediationData`,
 `ParallelMediationData`, `JointMediationData` (several mediators with
 treatment-by-mediator products), `ClusterMediationData` (treatment
-assigned to whole clusters, from `lmer` fits), and `BootstrapResult`. An
-eighth class, `SEMFit`, holds a model fitted from syntax by the sem
-engine
+assigned to whole clusters, from `lmer` fits), `TwoLevelMediationData`
+and `TwoLevelParallelMediationData` (a two-level fit with within and
+between parts; experimental, see [two-level
+mediation](https://data-wise.github.io/medfit/articles/model-twolevel.md)),
+and `BootstrapResult`. A tenth exported class, `SEMFit`, holds a model
+fitted from syntax by the sem engine
 ([`fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.md)).
-The three most common classes are introduced here; see [Model
+Bounded FIML extraction returns further classes (see [bounded
+FIML](https://data-wise.github.io/medfit/articles/model-fiml.md)). The
+three most common classes are introduced here; see [Model
 Extraction](https://data-wise.github.io/medfit/articles/extraction.md)
 for the others.
 
@@ -459,7 +464,7 @@ summary(boot_result)
 
     Bootstrap Distribution Summary:
        Min. 1st Qu.  Median    Mean 3rd Qu.    Max.
-    0.02694 0.12252 0.15145 0.15000 0.17656 0.27010 
+    0.02516 0.12279 0.15087 0.15110 0.17785 0.26755 
 
 ## Main Functions
 

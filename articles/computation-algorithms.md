@@ -72,10 +72,13 @@ preserves within-cluster rows and keeps repeated draws separate. The
 resamples and parametric vectors are drawn in the parent process before
 [`parallel::mclapply()`](https://rdrr.io/r/parallel/mclapply.html) on
 Unix; Windows uses a sequential fallback. A fixed `seed` gives the same
-nonparametric resamples for any `ncores` and sequential runs. Randomness
-inside `statistic_fn` and last-digit differences from threaded numerical
-libraries are outside that guarantee. Pre-drawn row indices require
-roughly \\4nB\\ bytes. See `R/bootstrap.R`.
+resamples for any `ncores` and sequential runs. Each task of the
+parametric, nonparametric and cluster methods then runs under its own
+seed, also drawn in the parent after the resamples or parametric
+vectors, so a `statistic_fn` that draws random numbers gives the same
+replicates for any `ncores` too; only last-digit differences from
+threaded numerical libraries are outside that guarantee. Pre-drawn row
+indices require roughly \\4nB\\ bytes. See `R/bootstrap.R`.
 
 ``` r
 
@@ -93,12 +96,12 @@ library(medfit)
 
 boot <- bootstrap_mediation(function(d) mean(d$mediator1),
                             method = "nonparametric", data = mediation_demo,
-                            n_boot = 12, seed = 7)
+                            n_boot = 50, seed = 7)
 c(estimate = boot@estimate, lower = boot@ci_lower, upper = boot@ci_upper)
 ```
 
      estimate     lower     upper
-    0.3843265 0.3386462 0.4693752 
+    0.3843265 0.2490474 0.4707103 
 
 ## The sem engine: from a model to a discrepancy
 

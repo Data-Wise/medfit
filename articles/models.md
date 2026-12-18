@@ -79,7 +79,7 @@ explains engines, estimators and optimizers.
 | Case `weights` | yes | no | no | yes (weighted maximum likelihood) |
 | `se_type = "sandwich"` | yes, HC3 | no (`"model"` only) | no (`"model"` or `"kr"`) | yes, HC0-type, a little smaller than HC3 in finite samples |
 | Rows with missing values | dropped once, both models share the sample | dropped by the engine | dropped once | listwise by default; the separate bounded FIML opt-in drops only all-empty model rows |
-| Returns | `MediationData` or `InteractionMediationData` | the same two classes | `ClusterMediationData` | `SEMFit`, then [`extract_mediation()`](https://data-wise.github.io/medfit/reference/extract_mediation.md) |
+| Returns | `MediationData` or `InteractionMediationData` | the same two classes | `ClusterMediationData` | `fit_mediation(engine = "sem")`: the extracted mediation object; [`fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.md): a `SEMFit`, which [`extract_mediation()`](https://data-wise.github.io/medfit/reference/extract_mediation.md) turns into one |
 
 The `sem` column describes the default listwise path. The separate
 [bounded FIML

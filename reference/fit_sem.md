@@ -205,8 +205,13 @@ fit_sem(
   `fixed_x = TRUE`, `meanstructure = FALSE`, `weights`,
   `missing = "fiml"`, `information = "expected"`, latent variables,
   product terms and nonlinear constraints are refused with classed
-  errors (`medfit_error_twolevel_*`); the one nonlinear row admitted is
-  the equality of the within and between indirect effects
+  errors (`medfit_error_twolevel_*`), as are
+  [`compare_lr()`](https://data-wise.github.io/medfit/reference/compare_lr.md)
+  and [`anova()`](https://rdrr.io/r/stats/anova.html),
+  [`AIC()`](https://rdrr.io/r/stats/AIC.html) or
+  [`BIC()`](https://rdrr.io/r/stats/AIC.html) of several fits with such
+  a fit (`medfit_error_twolevel_unsupported`); the one nonlinear row
+  admitted is the equality of the within and between indirect effects
   (`a_w*b_w == a_b*b_b`, the null of
   [`twolevel_equal_indirect()`](https://data-wise.github.io/medfit/reference/twolevel_equal_indirect.md)).
   `se_type = "sandwich"` gives the cluster-robust sandwich (see

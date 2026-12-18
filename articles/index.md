@@ -154,11 +154,11 @@ Treatment assigned to clusters, lavaan fits, and the sem engine
 
 Upgrading, errors, engines, intervals and terms
 
-- [What changed since CRAN
-  0.3.2](https://data-wise.github.io/medfit/articles/guide-changes.md):
+- [What changed since CRAN 0.3.2 and
+  0.21.3](https://data-wise.github.io/medfit/articles/guide-changes.md):
 
-  Use this page when you used CRAN’s 0.3.2 and want to know what changes
-  before you upgrade.
+  Use this page when you used CRAN’s 0.3.2 or 0.21.3 and want to know
+  what changes before you upgrade.
 
 - [Troubleshooting: errors and
   warnings](https://data-wise.github.io/medfit/articles/guide-troubleshooting.md):
@@ -221,13 +221,7 @@ Upgrading, errors, engines, intervals and terms
 
 ### The sem engine
 
-Fit models from syntax: quickstart, tutorial, guide and defaults
-
-- [Native defaults in
-  0.15.0](https://data-wise.github.io/medfit/articles/sem-defaults-0-15.md):
-
-  Use this page when a sem engine number moved after 0.15.0, or you
-  compare a default medfit fit with a default lavaan fit.
+Fit models from syntax: quickstart, tutorial, guide and a worked example
 
 - [The sem engine in five
   minutes](https://data-wise.github.io/medfit/articles/sem-quickstart.md):
@@ -292,14 +286,24 @@ Fit models from syntax: quickstart, tutorial, guide and defaults
   error, a bootstrap draw or a sem engine fit, for example to check or
   reproduce a number.
 
+- [Quality control of the
+  optimizer](https://data-wise.github.io/medfit/articles/quality-control.md):
+
+  Use this page when you want to see how the sem engine’s optimizer is
+  tested and where its decisions are recorded.
+
+### Release history
+
+What changed in a release, with the numbers
+
 - [What changed in medfit 0.11.0 and
   0.11.1](https://data-wise.github.io/medfit/articles/whats-new-0-11.md):
 
   Use this page when you are upgrading across 0.11.0 and 0.11.1 and want
   the practical consequences.
 
-- [Quality control of the
-  optimizer](https://data-wise.github.io/medfit/articles/quality-control.md):
+- [Native defaults in
+  0.15.0](https://data-wise.github.io/medfit/articles/sem-defaults-0-15.md):
 
-  Use this page when you want to see how the sem engine’s optimizer is
-  tested and where its decisions are recorded.
+  Use this page when a sem engine number moved after 0.15.0, or you
+  compare a default medfit fit with a default lavaan fit.

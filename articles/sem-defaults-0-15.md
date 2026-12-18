@@ -377,8 +377,8 @@ guide](https://data-wise.github.io/medfit/articles/sem-guide.md)
 
 ## See also
 
-- [What changed since CRAN
-  0.3.2](https://data-wise.github.io/medfit/articles/guide-changes.md)
+- [What changed since CRAN 0.3.2 and
+  0.21.3](https://data-wise.github.io/medfit/articles/guide-changes.md)
   for the release-by-release table.
 - [Troubleshooting](https://data-wise.github.io/medfit/articles/guide-troubleshooting.md)
   for the warning and message texts.

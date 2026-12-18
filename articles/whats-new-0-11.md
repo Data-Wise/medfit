@@ -22,10 +22,13 @@ the calling R process before refits are sent to workers. **Why:** A
 fixed `seed` now selects the same resamples and `boot_estimates`
 regardless of `ncores`. Sequential statistics that do not draw random
 numbers retain the 0.11.0 stream. A statistic that draws its own random
-numbers is outside this guarantee; its sequential stream changes because
-those draws follow all resample draws. The pre-drawn indices also use
-memory proportional to the number of rows times the number of
-replicates. See `R/bootstrap.R`.
+numbers was outside this guarantee in 0.11.1: its sequential stream
+changed because those draws followed all resample draws. After 0.23.1
+each task runs under a seed drawn in the parent, so such a statistic
+also gives the same replicates for any `ncores`
+([Reproducibility](https://data-wise.github.io/medfit/articles/bootstrap.html#reproducibility)).
+The pre-drawn indices also use memory proportional to the number of rows
+times the number of replicates. See `R/bootstrap.R`.
 
 ``` r
 
@@ -43,9 +46,9 @@ library(medfit)
 
 stat <- function(d) mean(d$mediator1)
 a <- bootstrap_mediation(stat, method = "nonparametric",
-                         data = mediation_demo, n_boot = 12, seed = 41)
+                         data = mediation_demo, n_boot = 50, seed = 41)
 b <- bootstrap_mediation(stat, method = "nonparametric",
-                         data = mediation_demo, n_boot = 12, seed = 41,
+                         data = mediation_demo, n_boot = 50, seed = 41,
                          parallel = TRUE, ncores = 2)
 identical(a@boot_estimates, b@boot_estimates)
 ```
@@ -182,5 +185,5 @@ fit <- fit_sem(base, mediation_demo)
 fit@diagnostics$optimum$status
 ```
 
-**Next:** The whole upgrade table: [What changed since CRAN
-0.3.2](https://data-wise.github.io/medfit/articles/guide-changes.md)
+**Next:** The whole upgrade table: [What changed since CRAN 0.3.2 and
+0.21.3](https://data-wise.github.io/medfit/articles/guide-changes.md)

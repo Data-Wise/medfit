@@ -17,7 +17,7 @@ plugin methods."><meta property="og:image" content="https://data-wise.github.io/
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.23.1</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -84,7 +84,7 @@ plugin methods."><meta property="og:image" content="https://data-wise.github.io/
     <li><a class="dropdown-item" href="../articles/guide-glossary.html">Glossary and symbols</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Upgrade and learn</h6></li>
-    <li><a class="dropdown-item" href="../articles/guide-changes.html">Upgrading: what changed since CRAN 0.3.2</a></li>
+    <li><a class="dropdown-item" href="../articles/guide-changes.html">Upgrading: what changed since CRAN 0.3.2 and 0.21.3</a></li>
     <li><a class="dropdown-item" href="../articles/guide-twolevel-tutorial.html">Two-level workflow, step by step</a></li>
     <li><a class="dropdown-item" href="../articles/sem-quickstart.html">The sem engine in five minutes</a></li>
     <li><a class="dropdown-item" href="../articles/sem-tutorial.html">The sem engine, step by step</a></li>
@@ -241,7 +241,8 @@ a fresh cluster id before <code>statistic_fn</code> sees the data, so a cluster 
 twice is refit as two clusters, not one bigger one. Singular fits and
 convergence warnings from a refit count as failures: they are excluded,
 their messages are suppressed, and their number is added to the warning.
-<code>NULL</code> (default) resamples rows as before.</p></dd>
+A missing cluster id (<code>NA</code>, <code>NaN</code>, or an explicit <code>NA</code> factor level) is an error of class
+<code>medfit_error_bootstrap_cluster</code>: drop those rows first. <code>NULL</code> (default) resamples rows as before.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -269,8 +270,12 @@ required with <code>source_fit</code> and unavailable without it. Supplied by na
 </ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-
-<div class="section">
+    <p><strong>Replicate diagnostics.</strong> A warning of class <code>medfit_warning_bootstrap_failed</code> reports the replicates that failed
+and their share of <code>n_boot</code>. A warning of class <code>medfit_warning_bootstrap_extreme_endpoints</code> means the valid
+replicates are too few for <code>ci_level</code>: with <code>R</code> non-missing replicates an interval probability <code>alpha</code> needs
+<code>1 &lt; (R + 1) * alpha &lt; R</code> (the rule of <code>boot::norm.inter()</code>), so a 95% interval needs 40 valid replicates and a 99%
+interval 200. The interval is computed either way; the warning says its endpoints rest on the most extreme
+replicates.</p><div class="section">
 <h3 id="bounded-fiml-source-intervals-unavailable-pending-admission-">Bounded FIML source intervals (unavailable pending admission)<a class="anchor" aria-label="anchor" href="#bounded-fiml-source-intervals-unavailable-pending-admission-"></a></h3>
 
 
@@ -358,7 +363,8 @@ These source intervals are development code added after 0.16.0 and are withheld.
 <h3 id="parallel-processing">Parallel Processing<a class="anchor" aria-label="anchor" href="#parallel-processing"></a></h3>
 
 
-<p>Set <code>parallel = TRUE</code> to use multiple cores:</p><ul><li><p>Uses <code><a href="https://rdrr.io/r/parallel/mclapply.html" class="external-link">parallel::mclapply()</a></code> on Unix systems</p></li>
+<p>Set <code>parallel = TRUE</code> to use multiple cores:</p><ul><li><p>Uses <code><a href="https://rdrr.io/r/parallel/mclapply.html" class="external-link">parallel::mclapply()</a></code> on Unix systems; each task runs under its own seed drawn in the parent, so a
+<code>statistic_fn</code> that draws random numbers gives the same replicates for any <code>ncores</code></p></li>
 <li><p>Falls back to sequential on Windows</p></li>
 <li><p>Automatically detects available cores</p></li>
 </ul></div>
@@ -372,11 +378,14 @@ These source intervals are development code added after 0.16.0 and are withheld.
 <p>A fixed seed gives the same resamples for any <code>ncores</code>, and for sequential runs, because every
 resample is drawn before the work is split across cores. This holds for the nonparametric and
 cluster methods (earlier versions drew inside each worker). The statistic is still computed in the
-workers, so a <code>statistic_fn</code> that uses random numbers itself is not covered (in a sequential run its
-draws now follow all the resampling draws instead of interleaving with them, so its stream differs
-from earlier versions), and floating-point results can differ in the last digits when BLAS threads
-differ. The resamples are held in memory before the refits start: <code>n_boot</code> integer vectors of length
-<code>n</code> (about <code>4 * n * n_boot</code> bytes; 800 MB for <code>n = 100000</code> and <code>n_boot = 2000</code>).</p>
+workers, but each task runs under its own seed drawn in the parent after the resamples, so a
+<code>statistic_fn</code> that uses random numbers gives the same replicates for any <code>ncores</code> and for a
+sequential run (its stream differs from earlier versions). The caller's random number state after a
+bootstrap also differs from earlier versions for every statistic: it advances by the task-seed
+draws and by the point-estimate call, no longer by the replicates, so a second call without <code>seed</code>
+gives different results. Floating-point results can differ in the last digits
+when BLAS threads differ. The resamples are held in memory before the refits start: <code>n_boot</code> integer
+vectors of length <code>n</code> (about <code>4 * n * n_boot</code> bytes; 800 MB for <code>n = 100000</code> and <code>n_boot = 2000</code>).</p>
 </div>
 
     </div>
@@ -484,21 +493,21 @@ differ. The resamples are held in memory before the refits start: <code>n_boot</
 <span class="r-in"><span><span class="op">}</span></span></span>
 <span class="r-in"><span><span class="va">result_cluster</span> <span class="op">&lt;-</span> <span class="fu">bootstrap_mediation</span><span class="op">(</span></span></span>
 <span class="r-in"><span>  <span class="va">nie_of</span>, method <span class="op">=</span> <span class="st">"nonparametric"</span>, data <span class="op">=</span> <span class="va">cdat</span>, cluster <span class="op">=</span> <span class="st">"school"</span>,</span></span>
-<span class="r-in"><span>  n_boot <span class="op">=</span> <span class="fl">20</span>, seed <span class="op">=</span> <span class="fl">1</span></span></span>
+<span class="r-in"><span>  n_boot <span class="op">=</span> <span class="fl">50</span>, seed <span class="op">=</span> <span class="fl">1</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">result_cluster</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>3 bootstrap samples failed and were excluded (3 of them singular or non-convergent refits)</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>5 bootstrap samples failed and were excluded (5 of them singular or non-convergent refits; 5 of 50 replicates, 10%)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> BootstrapResult object</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ======================</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Method:   nonparametric</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimate:   0.2927</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> N bootstrap samples: 17</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> N bootstrap samples: 45</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 95% Confidence Interval:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Lower:   0.0631</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Upper:   0.5778</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Lower:   0.0152</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Upper:   0.5334</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

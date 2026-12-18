@@ -58,6 +58,10 @@ install.packages("medfit",
 You can also install from GitHub with `pak::pak("data-wise/medfit")`. If
 you use version 0.3.2 or earlier, [upgrade before running these
 examples](https://data-wise.github.io/medfit/articles/guide-changes.md).
+CRAN published 0.21.3 on 2026-11-28; the `"MLF"`, `"MLM"`, `"MLMV"` and
+`"MLMVS"` estimators need 0.23.0 or later, which is a GitHub release
+unless the [CRAN page](https://cran.r-project.org/package=medfit) shows
+a newer release.
 
 ## Pick your model
 
@@ -77,10 +81,12 @@ examples](https://data-wise.github.io/medfit/articles/guide-changes.md).
   schools, clinics;
   [two-level](https://data-wise.github.io/medfit/articles/model-twolevel.md)
   (experimental)
-- [**Use a lavaan
-  fit**](https://data-wise.github.io/medfit/articles/model-lavaan.md)
+- [**Use a lavaan fit or model
+  syntax**](https://data-wise.github.io/medfit/articles/model-lavaan.md)
   [latent
-  mediator](https://data-wise.github.io/medfit/articles/model-sem-latent.md)
+  mediator](https://data-wise.github.io/medfit/articles/model-sem-latent.md),
+  [the sem
+  engine](https://data-wise.github.io/medfit/articles/model-sem.md)
 - [**Handle missing
   data**](https://data-wise.github.io/medfit/articles/model-fiml.md)
   bounded FIML, not statistically admitted
@@ -222,8 +228,10 @@ Functions for fitting and extracting mediation models
 tidy() and glance() for medfit classes; print, summary, anova, confint
 and logLik methods for SEMFit
 
-- [`tidy_s7_object()`](https://data-wise.github.io/medfit/reference/tidy_s7_object.md)
-  [`glance_s7_object()`](https://data-wise.github.io/medfit/reference/tidy_s7_object.md)
+- [`tidy_s7_object`](https://data-wise.github.io/medfit/reference/tidy_s7_object.md)
+  [`tidy.S7_object`](https://data-wise.github.io/medfit/reference/tidy_s7_object.md)
+  [`glance.S7_object`](https://data-wise.github.io/medfit/reference/tidy_s7_object.md)
+  [`glance_s7_object`](https://data-wise.github.io/medfit/reference/tidy_s7_object.md)
   : Tidy, Glance, and Inference Methods for medfit Objects
 - [`SEMFit-methods`](https://data-wise.github.io/medfit/reference/SEMFit-methods.md)
   : Methods for SEMFit objects
@@ -384,11 +392,11 @@ Treatment assigned to clusters, lavaan fits, and the sem engine
 
 Upgrading, errors, engines, intervals and terms
 
-- [What changed since CRAN
-  0.3.2](https://data-wise.github.io/medfit/articles/guide-changes.md):
+- [What changed since CRAN 0.3.2 and
+  0.21.3](https://data-wise.github.io/medfit/articles/guide-changes.md):
 
-  Use this page when you used CRAN’s 0.3.2 and want to know what changes
-  before you upgrade.
+  Use this page when you used CRAN’s 0.3.2 or 0.21.3 and want to know
+  what changes before you upgrade.
 
 - [Troubleshooting: errors and
   warnings](https://data-wise.github.io/medfit/articles/guide-troubleshooting.md):
@@ -451,13 +459,7 @@ Upgrading, errors, engines, intervals and terms
 
 ### The sem engine
 
-Fit models from syntax: quickstart, tutorial, guide and defaults
-
-- [Native defaults in
-  0.15.0](https://data-wise.github.io/medfit/articles/sem-defaults-0-15.md):
-
-  Use this page when a sem engine number moved after 0.15.0, or you
-  compare a default medfit fit with a default lavaan fit.
+Fit models from syntax: quickstart, tutorial, guide and a worked example
 
 - [The sem engine in five
   minutes](https://data-wise.github.io/medfit/articles/sem-quickstart.md):
@@ -522,14 +524,24 @@ Fit models from syntax: quickstart, tutorial, guide and defaults
   error, a bootstrap draw or a sem engine fit, for example to check or
   reproduce a number.
 
+- [Quality control of the
+  optimizer](https://data-wise.github.io/medfit/articles/quality-control.md):
+
+  Use this page when you want to see how the sem engine’s optimizer is
+  tested and where its decisions are recorded.
+
+### Release history
+
+What changed in a release, with the numbers
+
 - [What changed in medfit 0.11.0 and
   0.11.1](https://data-wise.github.io/medfit/articles/whats-new-0-11.md):
 
   Use this page when you are upgrading across 0.11.0 and 0.11.1 and want
   the practical consequences.
 
-- [Quality control of the
-  optimizer](https://data-wise.github.io/medfit/articles/quality-control.md):
+- [Native defaults in
+  0.15.0](https://data-wise.github.io/medfit/articles/sem-defaults-0-15.md):
 
-  Use this page when you want to see how the sem engine’s optimizer is
-  tested and where its decisions are recorded.
+  Use this page when a sem engine number moved after 0.15.0, or you
+  compare a default medfit fit with a default lavaan fit.

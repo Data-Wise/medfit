@@ -58,6 +58,10 @@ install.packages("medfit",
 You can also install from GitHub with `pak::pak("data-wise/medfit")`. If
 you use version 0.3.2 or earlier, [upgrade before running these
 examples](https://data-wise.github.io/medfit/articles/guide-changes.md).
+CRAN published 0.21.3 on 2026-11-28; the `"MLF"`, `"MLM"`, `"MLMV"` and
+`"MLMVS"` estimators need 0.23.0 or later, which is a GitHub release
+unless the [CRAN page](https://cran.r-project.org/package=medfit) shows
+a newer release.
 
 ## Pick your model
 
@@ -77,10 +81,12 @@ examples](https://data-wise.github.io/medfit/articles/guide-changes.md).
   schools, clinics;
   [two-level](https://data-wise.github.io/medfit/articles/model-twolevel.md)
   (experimental)
-- [**Use a lavaan
-  fit**](https://data-wise.github.io/medfit/articles/model-lavaan.md)
+- [**Use a lavaan fit or model
+  syntax**](https://data-wise.github.io/medfit/articles/model-lavaan.md)
   [latent
-  mediator](https://data-wise.github.io/medfit/articles/model-sem-latent.md)
+  mediator](https://data-wise.github.io/medfit/articles/model-sem-latent.md),
+  [the sem
+  engine](https://data-wise.github.io/medfit/articles/model-sem.md)
 - [**Handle missing
   data**](https://data-wise.github.io/medfit/articles/model-fiml.md)
   bounded FIML, not statistically admitted

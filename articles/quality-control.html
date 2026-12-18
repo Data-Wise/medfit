@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.23.1</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -114,7 +114,7 @@
     <li><a class="dropdown-item" href="../articles/guide-glossary.html">Glossary and symbols</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Upgrade and learn</h6></li>
-    <li><a class="dropdown-item" href="../articles/guide-changes.html">Upgrading: what changed since CRAN 0.3.2</a></li>
+    <li><a class="dropdown-item" href="../articles/guide-changes.html">Upgrading: what changed since CRAN 0.3.2 and 0.21.3</a></li>
     <li><a class="dropdown-item" href="../articles/guide-twolevel-tutorial.html">Two-level workflow, step by step</a></li>
     <li><a class="dropdown-item" href="../articles/sem-quickstart.html">The sem engine in five minutes</a></li>
     <li><a class="dropdown-item" href="../articles/sem-tutorial.html">The sem engine, step by step</a></li>
@@ -452,10 +452,10 @@
 <table class="table caption-top">
 <colgroup>
 <col style="width: 2%">
-<col style="width: 68%">
-<col style="width: 5%">
+<col style="width: 72%">
 <col style="width: 4%">
-<col style="width: 19%">
+<col style="width: 4%">
+<col style="width: 16%">
 </colgroup>
 <thead><tr class="header">
 <th style="text-align: left;">Id</th>
@@ -816,48 +816,125 @@
 <td style="text-align: left;">ADR-native-solver-and-engines-2026-10-23</td>
 </tr>
 <tr class="odd">
+<td style="text-align: left;">N-1</td>
+<td style="text-align: left;">Products, ratios and determinants of quantities that can over- or underflow are computed and compared on the log scale</td>
+<td style="text-align: left;">proposed</td>
+<td style="text-align: left;">2026-12-15</td>
+<td style="text-align: left;">ADR-numerical-conventions-2026-12</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">N-2</td>
+<td style="text-align: left;">Variance and boundary parameters get a floor in the variable’s natural unit, never in absolute units, and an active floor is reported</td>
+<td style="text-align: left;">proposed</td>
+<td style="text-align: left;">2026-12-15</td>
+<td style="text-align: left;">ADR-numerical-conventions-2026-12</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">N-3</td>
+<td style="text-align: left;">A threshold on a scale-dependent quantity is relative to that quantity’s own scale; a solver status code is not a certificate</td>
+<td style="text-align: left;">proposed</td>
+<td style="text-align: left;">2026-12-15</td>
+<td style="text-align: left;">ADR-numerical-conventions-2026-12</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">N-4</td>
+<td style="text-align: left;">No result may depend on extended-precision accumulation; location-invariant quantities are formed in centered coordinates</td>
+<td style="text-align: left;">proposed</td>
+<td style="text-align: left;">2026-12-15</td>
+<td style="text-align: left;">ADR-numerical-conventions-2026-12</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">N-5</td>
+<td style="text-align: left;">Counts are checked for overflow before each multiply, typed by size, and labeled approximate above 2^53</td>
+<td style="text-align: left;">proposed</td>
+<td style="text-align: left;">2026-12-15</td>
+<td style="text-align: left;">ADR-numerical-conventions-2026-12</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">N-6</td>
+<td style="text-align: left;">A seed gives the same result for any ncores: random indices are drawn in the parent process, or each task is seeded from its own id, never per worker</td>
+<td style="text-align: left;">proposed</td>
+<td style="text-align: left;">2026-12-15</td>
+<td style="text-align: left;">ADR-numerical-conventions-2026-12</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">N-7</td>
+<td style="text-align: left;">Every tolerance is derived from the measured error of the reference, fixed before the comparison, and bracketed by a planted defect</td>
+<td style="text-align: left;">proposed</td>
+<td style="text-align: left;">2026-12-15</td>
+<td style="text-align: left;">ADR-numerical-conventions-2026-12</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">N-8</td>
+<td style="text-align: left;">A numerical gate is valid for the BLAS it ran on, which a name does not identify: unknown or mismatched backends fail the gate; the release protocol is an open decision; noLD and MKL are named gaps</td>
+<td style="text-align: left;">proposed</td>
+<td style="text-align: left;">2026-12-15</td>
+<td style="text-align: left;">ADR-numerical-conventions-2026-12</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">N-9</td>
+<td style="text-align: left;">Frozen optimizer fixtures are pinned at 1e-6 and record their platform; bit identity is checked locally only</td>
+<td style="text-align: left;">proposed</td>
+<td style="text-align: left;">2026-12-15</td>
+<td style="text-align: left;">ADR-numerical-conventions-2026-12</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">N-10</td>
+<td style="text-align: left;">No result depends on locale collation; a test that changes the locale must prove the change took effect</td>
+<td style="text-align: left;">proposed</td>
+<td style="text-align: left;">2026-12-15</td>
+<td style="text-align: left;">ADR-numerical-conventions-2026-12</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">N-11</td>
+<td style="text-align: left;">A statistic computed through cancellation is refused or returned as NA below a documented cutoff, never returned as roundoff</td>
+<td style="text-align: left;">proposed</td>
+<td style="text-align: left;">2026-12-15</td>
+<td style="text-align: left;">ADR-numerical-conventions-2026-12</td>
+</tr>
+<tr class="even">
 <td style="text-align: left;">TL-1</td>
 <td style="text-align: left;">Two-level estimates match lavaan to 0.01 SE with a 1e-4 absolute floor; adapter arithmetic to 1e-10; a closed form to about 1e-5</td>
 <td style="text-align: left;">decided</td>
 <td style="text-align: left;">2026-11-18</td>
 <td style="text-align: left;">ADR-twolevel-oracle-tolerances-2026-11-18</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">TL-2</td>
 <td style="text-align: left;">Two-level SEs match to 1e-3 relative only against fixed.x = FALSE at the same information</td>
 <td style="text-align: left;">decided</td>
 <td style="text-align: left;">2026-11-18</td>
 <td style="text-align: left;">ADR-twolevel-oracle-tolerances-2026-11-18</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">TL-3</td>
 <td style="text-align: left;">Native two-level fits are compared with lavaan fixed.x = FALSE</td>
 <td style="text-align: left;">decided</td>
 <td style="text-align: left;">2026-11-18</td>
 <td style="text-align: left;">ADR-twolevel-oracle-tolerances-2026-11-18</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">TL-4</td>
 <td style="text-align: left;">Hand-built O8 log-likelihood: absolute logLik without Z, nested-fit differences with Z, both to 1e-6</td>
 <td style="text-align: left;">decided</td>
 <td style="text-align: left;">2026-11-18</td>
 <td style="text-align: left;">ADR-twolevel-oracle-tolerances-2026-11-18</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">TL-5</td>
 <td style="text-align: left;">OpenMx is a third oracle under the same rules; a disagreement beyond them stops the work</td>
 <td style="text-align: left;">decided</td>
 <td style="text-align: left;">2026-11-18</td>
 <td style="text-align: left;">ADR-twolevel-oracle-tolerances-2026-11-18</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">TL-6</td>
 <td style="text-align: left;">Frozen SLSQP fixtures are pinned at 1e-6 across platforms</td>
 <td style="text-align: left;">decided</td>
 <td style="text-align: left;">2026-11-18</td>
 <td style="text-align: left;">ADR-twolevel-oracle-tolerances-2026-11-18</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">TL-7</td>
 <td style="text-align: left;">Each tolerance is valid only if its matching planted defect fails it; the zeroed cross-level vcov block validates the SE bound</td>
 <td style="text-align: left;">decided</td>

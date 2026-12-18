@@ -104,7 +104,10 @@ bootstrap_mediation(
   cluster drawn twice is refit as two clusters, not one bigger one.
   Singular fits and convergence warnings from a refit count as failures:
   they are excluded, their messages are suppressed, and their number is
-  added to the warning. `NULL` (default) resamples rows as before.
+  added to the warning. A missing cluster id (`NA`, `NaN`, or an
+  explicit `NA` factor level) is an error of class
+  `medfit_error_bootstrap_cluster`: drop those rows first. `NULL`
+  (default) resamples rows as before.
 
 - ...:
 
@@ -141,6 +144,16 @@ object containing:
 - Method used
 
 ## Details
+
+**Replicate diagnostics.** A warning of class
+`medfit_warning_bootstrap_failed` reports the replicates that failed and
+their share of `n_boot`. A warning of class
+`medfit_warning_bootstrap_extreme_endpoints` means the valid replicates
+are too few for `ci_level`: with `R` non-missing replicates an interval
+probability `alpha` needs `1 < (R + 1) * alpha < R` (the rule of
+`boot::norm.inter()`), so a 95% interval needs 40 valid replicates and a
+99% interval 200. The interval is computed either way; the warning says
+its endpoints rest on the most extreme replicates.
 
 ### Bounded FIML source intervals (unavailable pending admission)
 
@@ -265,7 +278,9 @@ Set `parallel = TRUE` to use multiple cores:
 
 - Uses
   [`parallel::mclapply()`](https://rdrr.io/r/parallel/mclapply.html) on
-  Unix systems
+  Unix systems; each task runs under its own seed drawn in the parent,
+  so a `statistic_fn` that draws random numbers gives the same
+  replicates for any `ncores`
 
 - Falls back to sequential on Windows
 
@@ -281,13 +296,17 @@ A fixed seed gives the same resamples for any `ncores`, and for
 sequential runs, because every resample is drawn before the work is
 split across cores. This holds for the nonparametric and cluster methods
 (earlier versions drew inside each worker). The statistic is still
-computed in the workers, so a `statistic_fn` that uses random numbers
-itself is not covered (in a sequential run its draws now follow all the
-resampling draws instead of interleaving with them, so its stream
-differs from earlier versions), and floating-point results can differ in
-the last digits when BLAS threads differ. The resamples are held in
-memory before the refits start: `n_boot` integer vectors of length `n`
-(about `4 * n * n_boot` bytes; 800 MB for `n = 100000` and
+computed in the workers, but each task runs under its own seed drawn in
+the parent after the resamples, so a `statistic_fn` that uses random
+numbers gives the same replicates for any `ncores` and for a sequential
+run (its stream differs from earlier versions). The caller's random
+number state after a bootstrap also differs from earlier versions for
+every statistic: it advances by the task-seed draws and by the
+point-estimate call, no longer by the replicates, so a second call
+without `seed` gives different results. Floating-point results can
+differ in the last digits when BLAS threads differ. The resamples are
+held in memory before the refits start: `n_boot` integer vectors of
+length `n` (about `4 * n * n_boot` bytes; 800 MB for `n = 100000` and
 `n_boot = 2000`).
 
 ## See also
@@ -396,20 +415,20 @@ nie_of <- function(d) {
 }
 result_cluster <- bootstrap_mediation(
   nie_of, method = "nonparametric", data = cdat, cluster = "school",
-  n_boot = 20, seed = 1
+  n_boot = 50, seed = 1
 )
 print(result_cluster)
 }
-#> Warning: 3 bootstrap samples failed and were excluded (3 of them singular or non-convergent refits)
+#> Warning: 5 bootstrap samples failed and were excluded (5 of them singular or non-convergent refits; 5 of 50 replicates, 10%)
 #> BootstrapResult object
 #> ======================
 #> 
 #> Method:   nonparametric
 #> Estimate:   0.2927
-#> N bootstrap samples: 17
+#> N bootstrap samples: 45
 #> 
 #> 95% Confidence Interval:
-#>   Lower:   0.0631
-#>   Upper:   0.5778
+#>   Lower:   0.0152
+#>   Upper:   0.5334
 # }
 ```

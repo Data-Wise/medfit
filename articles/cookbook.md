@@ -365,9 +365,8 @@ boot_c <- bootstrap_mediation(
 )
 ```
 
-    Warning in .bootstrap_nonparametric_cluster(data, statistic_fn, n_boot, : 3
-    bootstrap samples failed and were excluded (3 of them singular or
-    non-convergent refits)
+    Warning: 3 bootstrap samples failed and were excluded (3 of them singular or
+    non-convergent refits; 3 of 200 replicates, 2%)
 
 ``` r
 boot_c

@@ -61,7 +61,11 @@ TwoLevelParallelMediationData(
 - mediators:
 
   Character vector of length \\k \ge 2\\: unique mediator names, in the
-  order of the path vectors.
+  order of the path vectors. The name `total` is reserved: it names the
+  aggregate row of
+  [`decompose()`](https://data-wise.github.io/medfit/reference/decompose.md)
+  and the aggregate contrast, so an object with a mediator named `total`
+  is refused (rename the mediator).
 
 - n_obs, n_clusters:
 

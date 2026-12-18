@@ -123,9 +123,8 @@ bootstrap_mediation(nie_of, method = "nonparametric", data = cdat,
                     cluster = "school", n_boot = 200, seed = 123)
 ```
 
-    Warning in .bootstrap_nonparametric_cluster(data, statistic_fn, n_boot, : 3
-    bootstrap samples failed and were excluded (3 of them singular or
-    non-convergent refits)
+    Warning: 3 bootstrap samples failed and were excluded (3 of them singular or
+    non-convergent refits; 3 of 200 replicates, 2%)
 
     BootstrapResult object
     ======================

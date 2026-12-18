@@ -130,6 +130,17 @@ its script does not contain, or when a structure has no gate.
 | D-12 | The D1 outcome ledger rides on the D-11 error as \$ledger | decided | 2026-10-24 | ADR-native-solver-and-engines-2026-10-23 |
 | D-13 | semopy as a monthly third oracle for estimates and SEs | decided | 2026-10-26 | ADR-native-solver-and-engines-2026-10-23 |
 | D-14 | D18: SLSQP stays a permanent user-selectable option, never the default (#276) | decided | 2026-10-21 | ADR-native-solver-and-engines-2026-10-23 |
+| N-1 | Products, ratios and determinants of quantities that can over- or underflow are computed and compared on the log scale | proposed | 2026-12-15 | ADR-numerical-conventions-2026-12 |
+| N-2 | Variance and boundary parameters get a floor in the variable’s natural unit, never in absolute units, and an active floor is reported | proposed | 2026-12-15 | ADR-numerical-conventions-2026-12 |
+| N-3 | A threshold on a scale-dependent quantity is relative to that quantity’s own scale; a solver status code is not a certificate | proposed | 2026-12-15 | ADR-numerical-conventions-2026-12 |
+| N-4 | No result may depend on extended-precision accumulation; location-invariant quantities are formed in centered coordinates | proposed | 2026-12-15 | ADR-numerical-conventions-2026-12 |
+| N-5 | Counts are checked for overflow before each multiply, typed by size, and labeled approximate above 2^53 | proposed | 2026-12-15 | ADR-numerical-conventions-2026-12 |
+| N-6 | A seed gives the same result for any ncores: random indices are drawn in the parent process, or each task is seeded from its own id, never per worker | proposed | 2026-12-15 | ADR-numerical-conventions-2026-12 |
+| N-7 | Every tolerance is derived from the measured error of the reference, fixed before the comparison, and bracketed by a planted defect | proposed | 2026-12-15 | ADR-numerical-conventions-2026-12 |
+| N-8 | A numerical gate is valid for the BLAS it ran on, which a name does not identify: unknown or mismatched backends fail the gate; the release protocol is an open decision; noLD and MKL are named gaps | proposed | 2026-12-15 | ADR-numerical-conventions-2026-12 |
+| N-9 | Frozen optimizer fixtures are pinned at 1e-6 and record their platform; bit identity is checked locally only | proposed | 2026-12-15 | ADR-numerical-conventions-2026-12 |
+| N-10 | No result depends on locale collation; a test that changes the locale must prove the change took effect | proposed | 2026-12-15 | ADR-numerical-conventions-2026-12 |
+| N-11 | A statistic computed through cancellation is refused or returned as NA below a documented cutoff, never returned as roundoff | proposed | 2026-12-15 | ADR-numerical-conventions-2026-12 |
 | TL-1 | Two-level estimates match lavaan to 0.01 SE with a 1e-4 absolute floor; adapter arithmetic to 1e-10; a closed form to about 1e-5 | decided | 2026-11-18 | ADR-twolevel-oracle-tolerances-2026-11-18 |
 | TL-2 | Two-level SEs match to 1e-3 relative only against fixed.x = FALSE at the same information | decided | 2026-11-18 | ADR-twolevel-oracle-tolerances-2026-11-18 |
 | TL-3 | Native two-level fits are compared with lavaan fixed.x = FALSE | decided | 2026-11-18 | ADR-twolevel-oracle-tolerances-2026-11-18 |
