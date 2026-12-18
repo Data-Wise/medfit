@@ -115,20 +115,20 @@ quick(result_boot)
 ## More, when you need it
 
 <details>
-<summary><strong>What's new in 0.23.1.9000</strong></summary>
+<summary><strong>What's new in 0.24.0</strong></summary>
 
-* **Since 0.23.1, bootstrap:** each task runs under its own seed, so a statistic that draws random numbers gives the
+* **New in 0.24.0, bootstrap:** each task runs under its own seed, so a statistic that draws random numbers gives the
   same replicates for any `ncores`; a seeded run of such a statistic differs from 0.23.x. `bootstrap_mediation()` warns when the valid
   replicates cannot support the interval (a 95% interval needs 40) and reports the share of failed replicates, and a
   cluster bootstrap refuses a missing cluster id. See [Reading the bootstrap diagnostics](https://data-wise.github.io/medfit/articles/bootstrap.html#reading-the-bootstrap-diagnostics)
   and the [upgrade guide](https://data-wise.github.io/medfit/articles/guide-changes.html).
-* **Since 0.23.1, two-level (experimental):** `anova()` and `AIC()`/`BIC()` of several fits refuse a native two-level fit,
+* **New in 0.24.0, two-level (experimental):** `anova()` and `AIC()`/`BIC()` of several fits refuse a native two-level fit,
   because nothing checks that the fits share their rows and clusters; test one fit with `mbco_sem()` or
   `twolevel_equal_indirect()`. `logLik()` of a `SEMFit` carries an advisory basis attribute that medfit's own `AIC()` and
   `BIC()` read. A `NaN` cluster id, a cluster id in an explicit `NA` factor level and a mediator named `total` are
   refused. See the
   [model page](https://data-wise.github.io/medfit/articles/model-twolevel.html#the-sem-engine-route).
-* **Since 0.23.1, warnings:** a variance at a user bound is now named as the user's bound, not the solver floor.
+* **New in 0.24.0, warnings:** a variance at a user bound is now named as the user's bound, not the solver floor.
 * **0.23.1** updates the homepage, accessibility and the probmed 0.5.0 comparison.
 * **0.23.0** corrects the MLR scaled test for models with only some exogenous variables fixed.
   Refit affected models from 0.21.0 through 0.22.2. The correction applies to single models.

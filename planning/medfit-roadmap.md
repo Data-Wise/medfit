@@ -1,4 +1,4 @@
-> [Current board · December 17](#current-board) · [Current task index](TODOS.md)
+> [Current board · December 18](#current-board) · [Current task index](TODOS.md)
 >
 > **Historical checkpoint (2026-11-01):** FI-B1/FI-B2 merged into dev through PR #379 at `0bd99134`; local numerical QA and verification passed before integration. Statistical admission is deferred. Next-release planning targets covariate, parallel and serial FIML; implementation activation, admission gates, pilots, studies and release remain deferred. Earlier local-only and blocked-status statements below are historical.
 > Earlier status statements below are historical where inconsistent with this checkpoint.
@@ -1874,6 +1874,16 @@ Integration is successful when:
 ---
 
 ## Current board
+
+### Package work · December 18, 2026
+
+**Release 0.24.0 in progress.** The docs gap-analysis packages WP1 ([#709](https://github.com/Data-Wise/medfit/pull/709))
+and WP2 ([#710](https://github.com/Data-Wise/medfit/pull/710)) and the #670 follow-ups (#704, #705, #707) are merged into
+`dev`. Release prep (version 0.24.0, NEWS, release notes) is on `feature/release-0.24.0`; the tier-2 suite, the local
+full-run receipt and a diff review precede the dev-to-main PR. [#670](https://github.com/Data-Wise/medfit/issues/670)
+is closed; Stage 2 (valid comparisons of two-level fits) is [#708](https://github.com/Data-Wise/medfit/issues/708).
+Still open from December 17: #667, #622, ADR checks C2 and C5, the `abs()` tie label, the review nits and the local
+branches. CRAN and #635 stay on hold.
 
 ### Package work · December 17, 2026
 
