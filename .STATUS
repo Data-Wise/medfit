@@ -1,4 +1,4 @@
-# 2026-12-16 MST · two-level and bootstrap fixes, bootstrap diagnostics, verification tiers
+# 2026-12-16 MST · two-level and bootstrap fixes, bootstrap diagnostics, verification tiers (dev 0.23.1.9000)
 Merged into dev, each with a failing test first: two-level fixes #675 (nonlinear equality in df and npar, #671), #677
 (glance() counts observed clusters, #673), #678 (reserved mediator name total, #674), #681 (all-failed equal-indirect
 bootstrap reports p NA, #672), #682 and #684 (cluster-column guard: explicit NA level, then the NaN regression, #679);
@@ -30,8 +30,19 @@ Not done from those reviews: the `abs()` tie label in `.sem_floored_bound_kind()
 (scripts plan.sh and apply.sh, clean and merged items only): 5 worktrees under ~/.git-worktrees/medfit and 24 merged
 local branches removed; kept: Codex and desktop-managed worktrees, `claude/*` branches and 15 branches with unmerged
 commits (claude/ci-parallel-tests-*, claude/fix-lavaan-074-*, claude/plan-multilevel-394-f40512,
-codex/issue360-doc-records, probe/ci-timeouts and others) for the maintainer. Open items: the roadmap's Current board (December 17) lists them (#670, #667, #622, ADR checks C2 and C5, the deferred
-`abs()` tie label, review nits, 15 unmerged local branches). CRAN and #635 remain on hold.
+codex/issue360-doc-records, probe/ci-timeouts and others) for the maintainer.
+#704 (#670 stage 1: anova(), AIC() and BIC() of several fits refuse a native two-level fit, mixed pairs included, with
+medfit_error_twolevel_unsupported; the same-data statistic itself is right, the bug was the missing guard; squash-merged
+as b9f88d83; tier 2, full suite PASS 30743, FAIL 0, SKIP 8 on the code tree, later commits roxygen- or test-only; reviewed
+by agy (Neon) and Fable, whose review found the logLik() limits below) and #705 (anova() refuses a two-level fit before
+the FIML check, so anova(two-level, bounded-FIML) gives the classed error in either order; a docs note that functions
+from other packages built on logLik() and nobs() run none of medfit's comparability checks; squash-merged as 9179eb64;
+tier 2, PASS 30746, FAIL 0, SKIP 8; the Neon review of #705 caught an overstated claim in the first wording, fixed
+before the merge). Known limits, not closed: AIC(<fit>, logLik(<two-level>)) and AIC(lm, <two-level>) return a table, and
+tools that read logLik() and nobs() are unguarded; a medfit_basis attribute on logLik() (spec F3) is a separate small PR.
+Worktrees of both PRs removed; the website audit worktree (audit-website-docs) is kept, it holds three unsaved reports.
+Open items: the roadmap's Current board (December 17) lists them (#670 Stage 2, the F3 attribute, #667, #622, ADR checks C2
+and C5, the deferred `abs()` tie label, review nits, 15 unmerged local branches). CRAN and #635 remain on hold.
 
 # 2026-12-16 MST · development version
 Dev is 0.23.1.9000 after the GitHub release of v0.23.1 (tag v0.23.1 at 32bdf15b, release PR #658).
