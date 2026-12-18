@@ -248,6 +248,7 @@
 #' | `information = "expected"` | "information = ... is not supported in a two-level model; use" |
 #' | An inadmissible solution | "the two-level solution is inadmissible" |
 #' | `compare_lr()` on the fit | "is not available for a native two-level fit yet" |
+#' | `anova()`, or `AIC()`/`BIC()` of several fits, with the fit | "is not available for a native two-level fit yet" |
 #' | `mbco_sem()` with paths from different levels | "tests a product of paths at one level of a two-level fit" |
 #'
 #' `mbco_sem(fit, "a_w", "b_w")` and `mbco_sem(fit, "a_b", "b_b")` test the indirect effect at one level: the minimum

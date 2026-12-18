@@ -259,6 +259,7 @@ solution (a negative variance or a non-positive-definite implied covariance at e
    \code{information = "expected"} \tab "information = ... is not supported in a two-level model; use" \cr
    An inadmissible solution \tab "the two-level solution is inadmissible" \cr
    \code{compare_lr()} on the fit \tab "is not available for a native two-level fit yet" \cr
+   \code{anova()}, or \code{AIC()}/\code{BIC()} of several fits, with the fit \tab "is not available for a native two-level fit yet" \cr
    \code{mbco_sem()} with paths from different levels \tab "tests a product of paths at one level of a two-level fit" \cr
 }
 
