@@ -1,6 +1,11 @@
-# medfit 0.23.1.9000
+# medfit 0.24.0
 
-Development version after 0.23.1.
+## Release summary
+
+A GitHub release (CRAN stays on hold at 0.21.3). It makes a bootstrap that draws random numbers reproducible for any
+`ncores`, adds diagnostics for bootstrap replicates that cannot support an interval, stops `anova()`, `AIC()` and `BIC()`
+from comparing native two-level fits, fixes six two-level and cluster-bootstrap defects, and brings the documentation
+site in line with the code. See "Behavior change" for the results that differ from 0.23.1.
 
 ## New features
 
@@ -102,6 +107,16 @@ Development version after 0.23.1.
   FIML, where it said "ML only" and one random-X model. The reference card and the lavaan comparison say that `anova()`
   and `AIC()`/`BIC()` of several fits refuse a native two-level fit. The introduction counts the ten exported
   classes.
+* The reference pages for `tidy()`/`glance()` methods, the lavaan arguments of `extract_mediation()` and the reserved
+  mediator name are added or corrected, `citation("medfit")` takes its title and year from the package metadata, and the
+  troubleshooting guide lists the warnings and errors of the bound, scaled-statistic, conditional-likelihood and
+  two-level cases with a test that triggers each one. The release gates reject stale pre-release wording in the pages and NEWS, a phrase wrapped across lines included.
+
+## Maintainer workflow
+
+* The final-gates stage picks verification tier 1 or 2 from the diff, and the dev-PR verification tiers are documented in
+  `scripts/README.md`. Gate tolerance sources (ADR N-7), frozen optimizer fixtures (N-9), the MLM trace-ratio cutoff
+  (N-11), the extreme-scale fixture (N-1) and `ncores` invariance (N-6) have checks.
 
 # medfit 0.23.1
 
