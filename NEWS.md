@@ -1,3 +1,7 @@
+# medfit 0.24.0.9000
+
+Development version after 0.24.0.
+
 # medfit 0.24.0
 
 ## Release summary

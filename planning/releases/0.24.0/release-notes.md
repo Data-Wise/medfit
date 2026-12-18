@@ -1,6 +1,6 @@
 # medfit 0.24.0
 
-A GitHub release; CRAN stays on hold at 0.21.3 and PR #635 stays shelved.
+A GitHub release (tag `v0.24.0` at `c4bb3654`, 2026-12-18); CRAN stays on hold at 0.21.3 and PR #635 stays shelved.
 
 ## What changes for users
 
@@ -19,7 +19,7 @@ A GitHub release; CRAN stays on hold at 0.21.3 and PR #635 stays shelved.
   bootstrap article explains the new diagnostics; the sem guide lists the ML-family estimators; new reference pages and
   troubleshooting rows (each with a test that triggers it); `citation("medfit")` reads the package metadata.
 
-## Release preparation
+## Release record
 
 Gap-analysis work packages WP1 (#709) and WP2 (#710) and the #670 follow-ups (#704, #705, #707) are merged into `dev`.
 Run `python3.12 scripts/check-dev.py --site`, the tier-2 suite and the local full-run receipt

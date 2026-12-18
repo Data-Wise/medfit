@@ -746,8 +746,8 @@ with the same inputs and stage contract.
 **Package:** `planning/medfit-roadmap.md`
 **FIML (2026-11-11):** bounded inference (#379) and the covariate, parallel and serial fitting slices (#383 to #392) are merged into dev; statistical admission, studies, release and CRAN stay unauthorized. Contract: `planning/DECISION-FI-B0-existing-model-inference-2026-10-31.md`; the roadmap's current board owns the queue.
 
-**Release plan:** [GitHub 0.24.0](planning/releases/0.24.0/release-notes.md) is the release in progress (the previous release is
-0.23.1, tag `v0.23.1`, 2026-12-15). CRAN and PR #635 stay on hold. See `planning/TODOS.md` for open work.
+**Release plan:** [GitHub 0.24.0](planning/releases/0.24.0/release-notes.md) is published (tag `v0.24.0` at `c4bb3654`, 2026-12-18; the
+previous release is 0.23.1). CRAN and PR #635 stay on hold. See `planning/TODOS.md` for open work.
 
 **Harness pilot:** Parked at 7/10 in `planning/PROPOSAL-harness-evidence-2026-12-13.md`. Resume only on maintainer request. Keep manual checks in both runtimes.
 **Historical plan record (2026-11-24 snapshot; none of it is an active plan pointer):** `planning/PLAN-lavaan-parity-0.21.0-2026-11-24.md` (lavaan parity for 0.21.0: P1a MLR (#542) and P2(c) product conditions (#540) are done and shipped in 0.21.0 (tag `v0.21.0`); 0.22.0 then closed P2(b) by retaining the `NA` global test for product models with an endogenous factor (population argument in the plan; a replacement test is optional future research) and deferred the P3 two-level refusal lifts, so the plan holds no open implementation task; supersedes the 2026-11-17 plan's release grouping). Previous plan: `planning/PLAN-multilevel-remainder-2026-11-18.md` (multilevel remainder: U1, U3, U2, S4; no release until T6/U4). S4a (native two-level core, `planning/PLAN-S4a-native-twolevel-core-2026-11-18.md`) is done (#489, #491-#493, #495); IG2 cluster-robust SEs is done (#499, `planning/specs/SCOPE-IG2-cluster-robust-se-2026-11-19.md`); IG3 two-level tests are done (T-A #501, T-B #502, `planning/specs/SCOPE-IG3-twolevel-tests-2026-11-19.md`). The release gate (few-clusters T8, #520) is met and the 0.20.0 release is in prep (R1 done on `feature/release-0.20.0`, no tag yet; T7 dropped, M2); S4b is next cycle (the plan's "Release gate" section). Parallel: `planning/PLAN-lavaan-parity-2026-11-17.md` (lavaan parity, T0-T6; nothing implemented yet).
@@ -771,7 +771,7 @@ with the same inputs and stage contract.
 **Last Updated**: 2026-12-15
 **Maintained by**: medfit development team
 
-**Current status:** GitHub 0.24.0 is the release in progress (dev carries 0.24.0 until the tag). It makes a drawing
+**Current status:** GitHub 0.24.0 is published and dev is 0.24.0.9000. It makes a drawing
 bootstrap statistic reproducible for any `ncores`, adds bootstrap diagnostics, refuses `anova()`/`AIC()`/`BIC()` of native
 two-level fits, fixes six two-level and cluster-bootstrap defects and corrects the documentation site. Numerical-conventions
 ADR checks C1, C3, C4, C6 and C7 are merged (`planning/PLAN-numerical-conventions-checks-2026-12-15.md`). See the
