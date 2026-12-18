@@ -28,6 +28,14 @@ tla_merged <- function() {
   d
 }
 
+# The message starts with the operation's own prefix (R/sem-anova.R, R/methods-aic.R). The comparison hint after it
+# also names anova(), AIC() and BIC(), so an unanchored match would pass on the wrong operation.
+tla_prefix <- c(
+  "anova()" = paste0("anova() ", tla_frag, "; "),
+  "AIC()" = paste0("AIC() or BIC() of several fits ", tla_frag, "; "),
+  "BIC()" = paste0("AIC() or BIC() of several fits ", tla_frag, "; ")
+)
+
 tla_expect_refused <- function(expr, operation) {
   err <- tryCatch({
     expr
@@ -35,8 +43,8 @@ tla_expect_refused <- function(expr, operation) {
   }, error = function(e) e)
   expect_s3_class(err, tla_cls)
   if (inherits(err, "condition")) {
-    expect_match(conditionMessage(err), operation, fixed = TRUE)
-    expect_match(conditionMessage(err), tla_frag, fixed = TRUE)
+    prefix <- tla_prefix[[operation]]
+    expect_identical(substr(conditionMessage(err), 1L, nchar(prefix)), prefix)
   }
   invisible(err)
 }
@@ -116,7 +124,12 @@ test_that("a single-level and a two-level fit are refused with the two-level cla
   tla_expect_refused(anova(fit0, fs), "anova()")
   tla_expect_refused(AIC(fit0, fs), "AIC()")
   tla_expect_refused(AIC(fs, fit0), "AIC()")
+  tla_expect_refused(BIC(fit0, fs), "BIC()")
   tla_expect_refused(BIC(fs, fit0), "BIC()")
+  # a two-level fit first, a non-SEMFit second: still the two-level refusal (an lm first dispatches to stats, not here)
+  fl <- stats::lm(Y ~ X, d)
+  tla_expect_refused(anova(fit0, fl), "anova()")
+  tla_expect_refused(AIC(fit0, fl), "AIC()")
   # not the product-term class the old accident raised
   err <- tryCatch(AIC(fs, fit0), error = function(e) e)
   expect_false(inherits(err, "medfit_error_product_observed"))
