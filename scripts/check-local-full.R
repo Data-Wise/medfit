@@ -62,10 +62,24 @@ lf_reuse_docs_paths <- function(p) {
 # String constants of the files that decide what the local-only tier runs: the local-only test files, helpers, setup files
 # and the simulation scripts. A changed path whose file name (or, for a doc path, directory) appears in one of them may be
 # read by a test or a gate, so it is not reusable. A file that does not parse is read as text (the conservative side).
+# The simulation scripts the local-only gates run (results_prefix of each local-only gate in gates.csv), the shared
+# libraries and run-gates.R; every script in tests/sim when a gate's script cannot be found.
+lf_sim_files <- function(root) {
+  sim <- file.path(root, "tests/sim")
+  all <- list.files(sim, "\\.[rR]$", full.names = TRUE)
+  shared <- all[grepl("(-lib|-common)\\.[rR]$", all) | basename(all) == "run-gates.R"]
+  ids <- tryCatch(lf_read_list(file.path(sim, "gates-local-only.txt")), error = function(e) character())
+  csv <- tryCatch(utils::read.csv(file.path(sim, "gates.csv"), stringsAsFactors = FALSE), error = function(e) NULL)
+  prefixes <- if (is.null(csv)) character() else csv$results_prefix[match(ids, csv$gate)]
+  scripts <- file.path(sim, paste0(prefixes, ".R"))
+  if (!length(ids) || anyNA(prefixes) || !all(file.exists(scripts))) return(all)
+  unique(c(shared, scripts))
+}
+
 lf_string_corpus <- function(root = ".", local_only_tests) {
   files <- c(file.path(root, "tests/testthat", local_only_tests),
              list.files(file.path(root, "tests/testthat"), "^(helper|setup).*\\.[rR]$", full.names = TRUE),
-             list.files(file.path(root, "tests/sim"), "\\.[rR]$", full.names = TRUE))
+             lf_sim_files(root))
   parts <- lapply(files[file.exists(files)], function(f) {
     pd <- tryCatch(utils::getParseData(parse(f, keep.source = TRUE)), error = function(e) NULL)
     if (is.null(pd)) return(list(all = readLines(f, warn = FALSE), listing = readLines(f, warn = FALSE)))
@@ -77,10 +91,11 @@ lf_string_corpus <- function(root = ".", local_only_tests) {
        listing = unlist(lapply(parts, `[[`, "listing"), use.names = FALSE))
 }
 
-# A path is named when its file name is a string in the corpus. A doc path is also named when a file that lists
+# A path is named when its file name is a string in the corpus (the whole string or its last path component). A doc path is also named when a file that lists
 # directories (list.files, dir, Sys.glob) has a string that is exactly its directory or the last directory component.
 lf_referenced <- function(p, corpus, by_dir) {
-  named <- any(grepl(basename(p), corpus$all, fixed = TRUE))
+  bn <- basename(p)
+  named <- any(corpus$all == bn | endsWith(corpus$all, paste0("/", bn)))
   dir_named <- function(x) any(corpus$listing %in% c(x, paste0(x, "/")))
   d <- dirname(p)
   named || (by_dir && d != "." && (dir_named(d) || dir_named(basename(d))))
