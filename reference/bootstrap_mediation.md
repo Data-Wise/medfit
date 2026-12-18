@@ -292,6 +292,13 @@ Always set a seed for reproducible results:
 
     bootstrap_mediation(..., seed = 12345)
 
+Without `seed`, a bootstrap advances your session's random-number stream
+(the resamples and the task seeds are drawn in it). Under
+`RNGkind(normal.kind = "Box-Muller")` R also keeps a cached normal draw
+outside `.Random.seed`; the parametric, nonparametric and cluster routes
+discard it, so your next normal draws are the same for every `parallel`
+and `ncores` but differ from a session that never ran the bootstrap.
+
 A fixed seed gives the same resamples for any `ncores`, and for
 sequential runs, because every resample is drawn before the work is
 split across cores. This holds for the nonparametric and cluster methods

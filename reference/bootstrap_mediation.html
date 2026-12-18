@@ -17,7 +17,7 @@ plugin methods."><meta property="og:image" content="https://data-wise.github.io/
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.1</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -375,6 +375,10 @@ These source intervals are development code added after 0.16.0 and are withheld.
 
 <p>Always set a seed for reproducible results:</p>
 <p></p><div class="sourceCode r"><pre><code><span><span class="fu"><a href="../reference/bootstrap_mediation.html">bootstrap_mediation</a></span><span class="op">(</span><span class="va">...</span>, seed <span class="op">=</span> <span class="fl">12345</span><span class="op">)</span></span></code></pre><p></p></div>
+<p>Without <code>seed</code>, a bootstrap advances your session's random-number stream (the resamples and the task seeds are
+drawn in it). Under <code>RNGkind(normal.kind = "Box-Muller")</code> R also keeps a cached normal draw outside
+<code>.Random.seed</code>; the parametric, nonparametric and cluster routes discard it, so your next normal draws are the same
+for every <code>parallel</code> and <code>ncores</code> but differ from a session that never ran the bootstrap.</p>
 <p>A fixed seed gives the same resamples for any <code>ncores</code>, and for sequential runs, because every
 resample is drawn before the work is split across cores. This holds for the nonparametric and
 cluster methods (earlier versions drew inside each worker). The statistic is still computed in the

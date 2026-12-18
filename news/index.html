@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.1</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -147,6 +147,26 @@
       <small>Source: <a href="https://github.com/data-wise/medfit/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.24.2" id="medfit-0242">medfit 0.24.2<a class="anchor" aria-label="anchor" href="#medfit-0242"></a></h2>
+<div class="section level3">
+<h3 id="release-summary-0-24-2">Release summary<a class="anchor" aria-label="anchor" href="#release-summary-0-24-2"></a></h3>
+<ul><li>A patch release (GitHub only; CRAN stays on hold at 0.21.3). It fixes the predictor lists of a no-intercept lm/glm extraction (<a href="https://github.com/data-wise/medfit/issues/650" class="external-link">#650</a>), several bootstrap edge cases (a single numeric cluster id, a named scalar statistic, names under <code>parallel = TRUE</code>, the caller’s random numbers under Box-Muller) and the <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> cluster size of a saved two-level fit (<a href="https://github.com/data-wise/medfit/issues/711" class="external-link">#711</a>), and it makes every website menu entry visible. No estimate, standard error or interval of a fit or a bootstrap that ran correctly before changes.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="bug-fixes-0-24-2">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-24-2"></a></h3>
+<ul><li>
+<code><a href="../reference/bootstrap_mediation.html">bootstrap_mediation()</a></code> review follow-ups (<a href="https://github.com/data-wise/medfit/issues/711" class="external-link">#711</a>). A cluster bootstrap with a single numeric cluster id (for example <code>7</code>) resampled from <code>1:7</code>; it now resamples that one cluster. A named scalar statistic (<code>coef(fit)["x"]</code>) no longer fails the cluster route (the extraction of <code>"estimate"</code> found <code>estimate.x</code>). <code>boot_estimates</code> no longer keeps the names of a named statistic under <code>parallel = TRUE</code>, so it is identical to the sequential result. Under <code>RNGkind(normal.kind = "Box-Muller")</code> the parametric, nonparametric and cluster routes discard the caller’s cached normal draw in every path (also after a statistic that draws), so the caller’s later normal draws no longer depend on <code>parallel</code>; this limit is now stated in <code><a href="../reference/bootstrap_mediation.html">?bootstrap_mediation</a></code>.</li>
+<li>
+<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code> and <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> ignore a forged <code>medfit_basis</code> attribute whose <code>fixed_x</code> is not atomic instead of failing. <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> of a native two-level fit saved by 0.23.x counts only the observed clusters when the stored cluster ids are a factor with an unused level (it reported <code>cluster_size_min = 0</code>).</li>
+<li>
+<code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> on a single-mediator lm/glm fit without an intercept (<code>M ~ 0 + X + C</code>) no longer drops the first real predictor from <code>@mediator_predictors</code> and <code>@outcome_predictors</code>: the intercept is now removed by name, as the serial, parallel, four-way and regmedint extractors already did. Paths and <code>@vcov</code> were not affected; code that read the predictor lists (for example probmed’s <code>pmed()</code>, which stopped for lack of the treatment) now gets the full set. Thanks to <a href="https://github.com/hanming5" class="external-link">@hanming5</a> (<a href="https://github.com/data-wise/medfit/issues/650" class="external-link">#650</a>).</li>
+</ul></div>
+<div class="section level3">
+<h3 id="documentation-0-24-2">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-24-2"></a></h3>
+<ul><li>The website’s navbar menus are no longer cut off at 280px: the height cap that pkgdown’s Bootstrap sets on dropdown menus is lifted to the window height on desktop and removed in the collapsed phone navbar. At 1280x800 the Models menu showed 36% of its entries and Guides 46%; at that size Guides now shows all of them and Models 95%.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.24.1" id="medfit-0241">medfit 0.24.1<a class="anchor" aria-label="anchor" href="#medfit-0241"></a></h2>
 <div class="section level3">
