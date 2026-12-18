@@ -68,8 +68,9 @@ lf_sim_files <- function(root) {
   sim <- file.path(root, "tests/sim")
   all <- list.files(sim, "\\.[rR]$", full.names = TRUE)
   shared <- all[grepl("(-lib|-common)\\.[rR]$", all) | basename(all) == "run-gates.R"]
-  ids <- tryCatch(lf_read_list(file.path(sim, "gates-local-only.txt")), error = function(e) character())
-  csv <- tryCatch(utils::read.csv(file.path(sim, "gates.csv"), stringsAsFactors = FALSE), error = function(e) NULL)
+  has <- file.exists(file.path(sim, c("gates-local-only.txt", "gates.csv")))
+  ids <- if (has[1L]) lf_read_list(file.path(sim, "gates-local-only.txt")) else character()
+  csv <- if (has[2L]) utils::read.csv(file.path(sim, "gates.csv"), stringsAsFactors = FALSE) else NULL
   prefixes <- if (is.null(csv)) character() else csv$results_prefix[match(ids, csv$gate)]
   scripts <- file.path(sim, paste0(prefixes, ".R"))
   if (!length(ids) || anyNA(prefixes) || !all(file.exists(scripts))) return(all)
