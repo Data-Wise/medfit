@@ -14,7 +14,8 @@ desc_version <- function() read.dcf(root_path("DESCRIPTION"), fields = "Version"
 # a release version has three parts; a development version carries a fourth (0.17.0.9000)
 is_release <- function(v) length(strsplit(v, "[.-]")[[1L]]) == 3L
 
-stale_words <- "development version|unreleased"
+# `\\s+` so a phrase that a hard wrap splits across lines ("development\nversion", also with indentation) is found
+stale_words <- "development\\s+version|unreleased"
 
 # RD-4: NEWS opens with a heading for the version, and that section no longer says
 # "unreleased" or "development version" once the version is a release
@@ -24,10 +25,11 @@ news_problems <- function(lines, v) {
     return(sprintf("NEWS.md does not open with '# medfit %s'", v))
   }
   end <- if (length(heads) > 1L) heads[2L] - 1L else length(lines)
-  top <- lines[heads[1L]:end]
-  hit <- grep(stale_words, top, ignore.case = TRUE, value = TRUE)
-  if (is_release(v) && length(hit)) {
-    return(paste("NEWS top section has stale wording:", substr(hit[1L], 1L, 60L)))
+  # one string, so the pattern also sees a phrase split across a line break
+  top <- paste(lines[heads[1L]:end], collapse = "\n")
+  at <- regexpr(stale_words, top, ignore.case = TRUE)
+  if (is_release(v) && at > 0L) {
+    return(paste("NEWS top section has stale wording:", gsub("\\s+", " ", substr(top, at, at + 59L))))
   }
   character()
 }
@@ -457,6 +459,9 @@ test_that("planted defects: the NEWS gate catches a missing heading and stale wo
   expect_identical(news_problems(ok, "1.2.0"), character())
   expect_match(news_problems(c("# medfit 1.1.0", "* x"), "1.2.0"), "does not open")
   expect_match(news_problems(c("# medfit 1.2.0", "* (the adapter is unreleased)"), "1.2.0"), "stale wording")
+  # a hard wrap between the two words does not hide the phrase, nor does indentation on the next line
+  expect_match(news_problems(c("# medfit 1.2.0", "* only in the development", "  version"), "1.2.0"), "development version")
+  expect_match(news_problems(c("# medfit 1.2.0", "* only in the development", "version"), "1.2.0"), "stale wording")
   # a development version may still say it
   expect_identical(news_problems(c("# medfit 1.2.0.9000", "* unreleased"), "1.2.0.9000"), character())
 })
@@ -473,6 +478,11 @@ test_that("planted defects: the prose gate catches a stale version claim and sta
   expect_identical(prose_problems(list(a = "This site documents medfit 1.2.0."), "1.2.0"), character())
   expect_match(prose_problems(list(a = "This card describes medfit 1.1.0"), "1.2.0"), "DESCRIPTION is 1.2.0")
   expect_match(prose_problems(list(a = "in the development version"), "1.2.0"), "development version")
+  # the articles are collapsed with "\n", so a phrase split by the wrap must be found too (it passed before)
+  expect_match(prose_problems(list(a = "in the development\nversion"), "1.2.0"), "development version")
+  expect_match(prose_problems(list(a = "in the development\n  version"), "1.2.0"), "development version")
+  expect_identical(prose_problems(list(a = "in the development\nversion"), "1.2.0.9000"), character())
+  expect_identical(prose_problems(list(a = "a development of the version"), "1.2.0"), character())
   expect_identical(prose_problems(list(a = "in the development version"), "1.2.0.9000"), character())
   expect_identical(prose_problems(list(a = "This site documents medfit 1.2.0.9000."), "1.2.0.9000"), character())
   expect_match(prose_problems(list(a = "This site documents medfit 1.2.0."), "1.2.0.9000"), "DESCRIPTION is 1.2.0.9000")

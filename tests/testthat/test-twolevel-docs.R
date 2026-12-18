@@ -207,6 +207,32 @@ tl_ex <- function(class, fixture = "base", ...) {
   tl_catch(extract_mediation(tl_fixture(fixture), "X", "M", "Y", ...), class)
 }
 
+# The sem engine route (fit_sem(cluster = )): the 1-1-1 balanced data of helper-twolevel-likelihood.R with a
+# between-only column Zc (constant in each cluster) and a within column Q (varies in each cluster).
+tld_native_data <- function() {
+  dat <- tl_data_balanced()
+  withr::local_seed(23)
+  dat$Zc <- stats::rnorm(40)[dat$cluster]
+  dat$Q <- stats::rnorm(nrow(dat))
+  dat
+}
+tld_fit <- function(model = tl_lavaan_model, data = tld_native_data(), cluster = "cluster") {
+  suppressWarnings(fit_sem(model, data, cluster = cluster))
+}
+# A native two-level fit, caught for the class and the message of the refusal `expr` raises
+tld_refuse <- function(class, model = tl_lavaan_model, data = tld_native_data(), cluster = "cluster") {
+  tl_catch(fit_sem(model, data, cluster = cluster), class)
+}
+# the null a_w*b_w == a_b*b_b near its singular point: no mediation at either level, real cluster variation
+tld_null_data <- function() {
+  withr::with_seed(5, {
+    cl <- rep(1:40, each = 6)
+    u <- matrix(stats::rnorm(40 * 3, sd = 0.8), ncol = 3)[cl, ]
+    z <- u + matrix(stats::rnorm(240 * 3), ncol = 3)
+    data.frame(cluster = cl, X = z[, 1], M = z[, 2], Y = z[, 3])
+  })
+}
+
 tl_doc_cases <- function() {
   list(
     list("medfit_between_unidentified",
@@ -356,6 +382,96 @@ tl_doc_cases <- function() {
          function() {
            testthat::local_mocked_bindings(.lavaan_is_multigroup = function(object) TRUE, .package = "medfit")
            tl_catch(extract_mediation(tl_fixture("base"), "X", "M", "Y"), "medfit_error_lavaan_multigroup")
+         }),
+    # --- the sem engine route (fit_sem(cluster = )) and twolevel_equal_indirect() ---
+    list("medfit_error_twolevel_cluster", "the model uses `level:` blocks but `cluster` is not given",
+         function() tl_catch(fit_sem(tl_lavaan_model, tld_native_data()), "medfit_error_twolevel_cluster")),
+    list("medfit_error_twolevel_cluster", "`cluster` is given but the model has no `level:` blocks",
+         function() tld_refuse("medfit_error_twolevel_cluster", "M ~ X\nY ~ M + X")),
+    list("medfit_error_twolevel_cluster", "is not a column of `data`",
+         function() tld_refuse("medfit_error_twolevel_cluster", cluster = "school")),
+    list("medfit_error_twolevel_cluster", "has missing values; drop those rows first",
+         function() {
+           d <- tld_native_data()
+           d$cluster[5] <- NA
+           tld_refuse("medfit_error_twolevel_cluster", data = d)
+         }),
+    list("medfit_error_twolevel_cluster", "has fewer than 2 clusters",
+         function() {
+           d <- tld_native_data()
+           d$cluster <- 1L
+           tld_refuse("medfit_error_twolevel_cluster", data = d)
+         }),
+    list("medfit_error_twolevel_cluster", "the model has more than two levels",
+         function() tld_refuse("medfit_error_twolevel_cluster", paste(tl_lavaan_model, "level: 3\nY ~ X", sep = "\n"))),
+    list("medfit_error_twolevel_syntax", "has statements before the first `level:` line",
+         function() tld_refuse("medfit_error_twolevel_syntax", paste("X ~~ X", tl_lavaan_model, sep = "\n"))),
+    list("medfit_error_twolevel_syntax", "appears more than once",
+         function() {
+           tld_refuse("medfit_error_twolevel_syntax",
+                      "level: 1\nM ~ X\nY ~ M + X\nlevel: 2\nM ~ X\nlevel: between\nY ~ M + X")
+         }),
+    list("medfit_error_twolevel_syntax", "rows but no `level: 1` block",
+         function() tld_refuse("medfit_error_twolevel_syntax", "level: 2\nM ~ X\nY ~ M + X")),
+    list("medfit_error_twolevel_varset", "every level-1 variable also needs a `level: 2` row",
+         function() {
+           tld_refuse("medfit_error_twolevel_varset",
+                      "level: 1\nM ~ X\nY ~ M + X + Q\nlevel: 2\nM ~ X\nY ~ M + X")
+         }),
+    list("medfit_error_twolevel_varset", "a cluster-level variable belongs only in `level: 2` rows",
+         function() {
+           tld_refuse("medfit_error_twolevel_varset",
+                      "level: 1\nM ~ X + Zc\nY ~ M + X\nlevel: 2\nM ~ X + Zc\nY ~ M + X")
+         }),
+    list("medfit_error_twolevel_varset", "must be constant within each cluster",
+         function() {
+           d <- tld_native_data()
+           d$Zc[2] <- d$Zc[2] + 1
+           tld_refuse("medfit_error_twolevel_varset",
+                      "level: 1\nM ~ X\nY ~ M + X\nlevel: 2\nM ~ X + Zc\nY ~ M + X + Zc", data = d)
+         }),
+    list("medfit_error_twolevel_required", "needs a two-level fit",
+         function() {
+           single <- suppressWarnings(fit_sem("M ~ a*X\nY ~ b*M + cp*X", tld_native_data()))
+           tl_catch(twolevel_equal_indirect(single, a_within = "a", b_within = "b", a_between = "a", b_between = "b"),
+                    "medfit_error_twolevel_required")
+         }),
+    list("medfit_error_twolevel_unsupported", "is not available for a native two-level fit yet",
+         function() {
+           fit <- tld_fit()
+           tl_catch(anova(fit, fit), "medfit_error_twolevel_unsupported")
+         }),
+    list("medfit_error_twolevel_unsupported", "is not available for a native two-level fit yet",
+         function() {
+           fit <- tld_fit()
+           tl_catch(stats::AIC(fit, fit), "medfit_error_twolevel_unsupported")
+         }),
+    # a two-level logLik() passed beside a single-level fit
+    list("medfit_error_twolevel_unsupported", "is not available for a native two-level fit yet",
+         function() {
+           single <- suppressWarnings(fit_sem("M ~ X\nY ~ M + X", tld_native_data()))
+           tl_catch(stats::AIC(single, stats::logLik(tld_fit())), "medfit_error_twolevel_unsupported")
+         }),
+    list("medfit_warning_twolevel_equal_singular", "all four paths are within two standard errors of 0",
+         function() {
+           fit <- tld_fit(data = tld_null_data())
+           tl_catch(twolevel_equal_indirect(fit), "medfit_warning_twolevel_equal_singular")
+         }),
+    list("medfit_warning_twolevel_equal_bootstrap_failed", "so the bootstrap p-value is NA",
+         function() {
+           fit <- suppressWarnings(
+             fit_sem(tl_lavaan_model, tl_simulate(rep(5, 20), seed = 8), cluster = "cluster")
+           )
+           real <- .tle_refit
+           calls <- 0L
+           testthat::local_mocked_bindings(
+             .tle_refit = function(...) {
+               calls <<- calls + 1L
+               if (calls == 1L) real(...) else list(failure = "error")
+             },
+             .package = "medfit"
+           )
+           tl_catch(twolevel_equal_indirect(fit, n_boot = 4L, seed = 1), "medfit_warning_twolevel_equal_bootstrap_failed")
          })
   )
 }

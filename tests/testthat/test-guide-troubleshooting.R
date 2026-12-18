@@ -46,7 +46,7 @@ cases <- list(
   ),
   case("is only used with engine = \"sem\"", fit_glm(model = "y ~ x")),
   case("engine = \"lmer\" needs", fit_glm(engine = "lmer")),
-  case("is only used with engine = \"lmer\"", fit_glm(cluster = "covariate1")),
+  case("is only used with engine = \"lmer\" or engine = \"sem\"", fit_glm(cluster = "covariate1")),
   case(
     "engine = \"regmedint\" does not support",
     fit_glm(engine = "regmedint", weights = rep(1, nrow(mediation_demo))),
@@ -569,4 +569,107 @@ test_that("the withCallingHandlers recipe silences the lenient fixed_x note by c
   skip_if_not(file.exists(guide_path()), "vignettes are not available (installed or built package)")
   txt <- paste(readLines(guide_path(), warn = FALSE), collapse = "\n")
   expect_true(grepl("medfit_message_fixed_x_lenient = function(m) invokeRestart(\"muffleMessage\")", txt, fixed = TRUE))
+})
+
+# ---- the bound warnings of a nonlinear constraint (#685), the degenerate scaled statistic, a logLik() beside a fit ----
+
+# Fixtures of test-sem-optim-floor-warning.R. Vm and Vy sit in the nonlinear row a*b/sqrt(2*(b^2*Vm+Vy)) == q, so the
+# solver floors them. The ordinary-scale data leave every variance far from the floor; the extreme-scale data put Vy on it.
+gt_bound_fixture <- function(extreme) {
+  if (extreme) {
+    set.seed(7)
+    n <- 250
+    x <- stats::rbinom(n, 1, 0.5)
+    m <- 1e3 * stats::rnorm(n)
+    y <- 0.3 * x + 1e-3 * m + 1e-3 * stats::rnorm(n)
+    share <- 1
+  } else {
+    set.seed(11)
+    n <- 300
+    x <- stats::rnorm(n)
+    m <- 0.5 * x + stats::rnorm(n)
+    y <- 0.4 * m + 0.2 * x + stats::rnorm(n)
+    share <- 0.8
+  }
+  ma <- stats::lm(m ~ x)
+  ya <- stats::lm(y ~ x + m)
+  a <- unname(stats::coef(ma)[2])
+  b <- unname(stats::coef(ya)[3])
+  vm <- mean(stats::residuals(ma)^2)
+  vy <- mean(stats::residuals(ya)^2)
+  list(data = data.frame(X = x, M = m, Y = y), vm = vm, q = share * a * b / sqrt(2 * (b^2 * vm + vy)))
+}
+# every warning message of the fit, with an optional bound line (`Vm < 0.5`)
+gt_bound_warnings <- function(fx, bound = "") {
+  model <- paste0("M ~ a*X\nY ~ cp*X + b*M\nM ~~ Vm*M\nY ~~ Vy*Y\n", bound,
+                  "a*b/sqrt(2*(b^2*Vm+Vy)) == ", format(fx$q, digits = 17))
+  msgs <- character()
+  withCallingHandlers(
+    fit_sem(model, fx$data, fixed_x = FALSE, meanstructure = NULL),
+    warning = function(w) {
+      msgs <<- c(msgs, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    }
+  )
+  msgs
+}
+
+test_that("a variance on a user bound or on the solver floor warns as the troubleshooting guide says", {
+  ord <- gt_bound_fixture(FALSE)
+  up <- gt_bound_warnings(ord, sprintf("Vm < %s\n", format(ord$vm / 2, digits = 17)))
+  expect_true(any(grepl("variance Vm is at the user's upper bound", up, fixed = TRUE)))
+  expect_false(any(grepl("solver floor", up, fixed = TRUE)))
+  lo <- gt_bound_warnings(ord, sprintf("Vm > %s\n", format(ord$vm * 2, digits = 17)))
+  expect_true(any(grepl("variance Vm is at the user's lower bound", lo, fixed = TRUE)))
+  expect_false(any(grepl("solver floor", lo, fixed = TRUE)))
+  # a fit with a variance on the real floor keeps the solver-floor wording and has no user bound in it
+  fl <- gt_bound_warnings(gt_bound_fixture(TRUE))
+  expect_true(any(grepl("variance Vy is at the solver floor (1e-04 x its natural unit)", fl, fixed = TRUE)))
+  expect_false(any(grepl("user's", fl, fixed = TRUE)))
+  # the ordinary fit without a bound warns about neither
+  none <- gt_bound_warnings(ord)
+  expect_false(any(grepl("solver floor|user's", none)))
+  skip_if_not(file.exists(guide_path()), "vignettes are not available (installed or built package)")
+  txt <- paste(readLines(guide_path(), warn = FALSE), collapse = "\n")
+  for (frag in c("at the solver floor (1e-04 x its natural unit)", "at the user's upper bound",
+                 "at the user's lower bound")) {
+    expect_true(grepl(frag, txt, fixed = TRUE), info = frag)
+  }
+})
+
+test_that("a degenerate scaled statistic warns with the classes and the message the guide quotes", {
+  # `y ~ x` with `x ~~ 0.3*x` restricts the variance of a balanced binary predictor (test-sem-mlfamily-guards.R)
+  set.seed(8)
+  d <- data.frame(x = c(rep(0, 100L), rep(1, 100L)))
+  d$y <- 0.4 * d$x + stats::rt(200, 5)
+  cnd <- NULL
+  withCallingHandlers(
+    fit_sem("y ~ x\nx ~~ 0.3*x", d, estimator = "MLM", fixed_x = FALSE, n_starts = 1),
+    warning = function(w) {
+      if (inherits(w, "medfit_warning_mlfamily_degenerate")) cnd <<- w
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_s3_class(cnd, "medfit_warning_mlfamily")
+  expect_true(grepl("the scaled statistic is not defined for this fit and is reported as NA", conditionMessage(cnd),
+                    fixed = TRUE))
+  skip_if_not(file.exists(guide_path()), "vignettes are not available (installed or built package)")
+  txt <- paste(readLines(guide_path(), warn = FALSE), collapse = "\n")
+  for (frag in c("the scaled statistic is not defined for this fit and is reported as NA",
+                 "`medfit_warning_mlfamily_degenerate`", "`medfit_warning_mlfamily`")) {
+    expect_true(grepl(frag, txt, fixed = TRUE), info = frag)
+  }
+})
+
+test_that("AIC() of a fit and the logLik() of a fit with another fixed_x set stops as the guide says", {
+  syn <- "mediator1 ~ treatment\noutcome ~ mediator1 + treatment"
+  free <- fit_sem(syn, mediation_demo, fixed_x = FALSE)
+  fixed <- fit_sem(syn, mediation_demo, fixed_x = TRUE)
+  expect_error(stats::AIC(free, stats::logLik(fixed)), "have different `fixed_x` sets", fixed = TRUE)
+  # the same fixed set is not refused, so the check can fail
+  expect_no_error(stats::AIC(free, stats::logLik(free)))
+  skip_if_not(file.exists(guide_path()), "vignettes are not available (installed or built package)")
+  txt <- paste(readLines(guide_path(), warn = FALSE), collapse = "\n")
+  expect_true(grepl("have different `fixed_x` sets", txt, fixed = TRUE))
+  expect_true(grepl("AIC(fit, logLik(other_fit))", txt, fixed = TRUE))
 })
