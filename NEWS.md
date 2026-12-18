@@ -2,6 +2,14 @@
 
 Development version after 0.24.1.
 
+## Bug fixes
+
+* `extract_mediation()` on a single-mediator lm/glm fit without an intercept (`M ~ 0 + X + C`) no longer drops the
+  first real predictor from `@mediator_predictors` and `@outcome_predictors`: the intercept is now removed by name, as
+  the serial, parallel, four-way and regmedint extractors already did. Paths and `@vcov` were not affected; code that
+  read the predictor lists (for example probmed's `pmed()`, which stopped for lack of the treatment) now gets the full
+  set. Thanks to @hanming5 (#650).
+
 ## Documentation
 
 * The website's navbar menus show every entry: the 280px height cap that pkgdown's Bootstrap sets on dropdown menus
