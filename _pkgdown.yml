@@ -127,7 +127,7 @@ navbar:
     cookbook:
       text: Cookbook
       menu:
-      - text: "All 25 recipes"
+      - text: "All 26 recipes"
         href: articles/cookbook.html
       - text: "─────────────"
       - text: "Recipes by task"
@@ -135,7 +135,7 @@ navbar:
         href: articles/cookbook.html#one-line-mediation
       - text: "Several mediators and interactions (5-8)"
         href: articles/cookbook.html#two-mediators-in-a-chain
-      - text: "Clusters, two-level and lavaan (9, 10, 23, 24)"
+      - text: "Clusters, two-level and lavaan (9, 10, 23, 24, 26)"
         href: articles/cookbook.html#cluster-randomized-trial
       - text: "The sem engine: latent, constraints, checks, four-way (11, 12, 14-21)"
         href: articles/cookbook.html#a-latent-mediator-native-engine
@@ -286,7 +286,7 @@ reference:
       - twolevel_statistic
       - twolevel_equal_indirect
 
-  - title: "Methods"
+  - title: "tidy(), glance() and SEMFit methods"
     desc: "tidy() and glance() for medfit classes; print, summary, anova, confint and logLik methods for SEMFit"
     contents:
       - tidy_s7_object

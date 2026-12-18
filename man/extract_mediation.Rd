@@ -57,7 +57,11 @@ name any exogenous variable when no outcome path is fixed at zero; with
 exactly one outcome path fixed at zero, that variable is the treatment. The
 other exogenous variables are the covariates; three or more covariates, a
 covariate on one equation only and every other structure are refused.
-A fit with two parallel mediators extracts to a \code{FIMLParallelMediationData}
+A fit made with \verb{cluster =} (the native two-level route, experimental)
+returns a \link{TwoLevelMediationData} object for one mediator and a
+\link{TwoLevelParallelMediationData} object when \code{mediator} names two or more
+(see the two-level paragraph below).
+A FIML fit with two parallel mediators extracts to a \code{FIMLParallelMediationData}
 object when \code{mediator} names both mediators (\code{structure = "parallel"} or
 \code{"auto"}); it carries the full covariance of the paths, and a refusal has
 class \code{medfit_error_fiml_extract_unsupported}. With one or two covariates
@@ -150,7 +154,10 @@ A two-level fit (\code{lavaan::sem(..., cluster = )} with \verb{level:} blocks) 
 \link{TwoLevelMediationData} object with the a, b and c' paths at the within and
 the between level (linear paths, no products, \code{standardized = FALSE}); see
 that class for the identification rules. Two or more mediators return a
-\link{TwoLevelParallelMediationData} object (experimental); serial mediators, a
+\link{TwoLevelParallelMediationData} object (experimental). A native two-level fit
+(\code{\link[=fit_sem]{fit_sem()}} with \verb{cluster =}) is extracted the same way: one mediator gives a
+\link{TwoLevelMediationData} and two or more give a \link{TwoLevelParallelMediationData},
+with \verb{@source} \code{"native"}. Serial mediators, a
 covariate passed as a mediator, and duplicate or overlapping roles are
 refused with \code{medfit_error_twolevel_unsupported}. Fits with more than two
 levels are refused with the classed error \code{medfit_error_lavaan_multilevel};

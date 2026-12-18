@@ -115,8 +115,11 @@ quick(result_boot)
 ## More, when you need it
 
 <details>
-<summary><strong>What's new in 0.24.0</strong></summary>
+<summary><strong>What's new in 0.24.1</strong></summary>
 
+* **New in 0.24.1, documentation only:** cookbook recipe 26 (a native two-level fit, a test at one level and the cluster bootstrap),
+  the native two-or-more-mediator two-level route, a methods section for the two-level model in the sem engine, and glossary
+  and Reference Card rows. No function changes.
 * **New in 0.24.0, bootstrap:** each task runs under its own seed, so a statistic that draws random numbers gives the
   same replicates for any `ncores`; a seeded run of such a statistic differs from 0.23.x. `bootstrap_mediation()` warns when the valid
   replicates cannot support the interval (a 95% interval needs 40) and reports the share of failed replicates, and a
@@ -153,7 +156,7 @@ quick(result_boot)
 * **Native two-level fit (0.20.0, experimental):** `fit_sem(model, data, cluster = )` fits a two-level (1-1-1) model written in `level:` blocks with the sem engine, and `extract_mediation()` on the fit returns `TwoLevelMediationData`; `fit_mediation(engine = "sem", model = , cluster = )` returns the same object. `se_type = "sandwich"` gives cluster-robust standard errors. See the [model page](https://data-wise.github.io/medfit/articles/model-twolevel.html).
 * **Tests on native two-level fits (0.20.0, experimental):** `mbco_sem()` tests the indirect effect at one level, and `twolevel_equal_indirect()` tests that the within and between indirect effects are equal; a pair-sign twin certificate stops a worse local optimum from standing in the equality refit.
 * **Behavior change (0.20.0, experimental):** the within-only rule for a two-level fit now reads the unrestricted (h1) ICC on both routes, so within-only results are rarer. See the [NEWS](https://data-wise.github.io/medfit/news/index.html).
-* **Two-level parallel mediation (0.19.0, experimental):** `extract_mediation()` on a two-level `lavaan` fit with two or more mediators returns `TwoLevelParallelMediationData`, with per-mediator and total effects at each level, delta-method SEs and `twolevel_statistic()` for the bootstrap. One-mediator results are unchanged. See the [model page](https://data-wise.github.io/medfit/articles/model-twolevel.html#several-parallel-mediators).
+* **Two-level parallel mediation (0.19.0, experimental):** `extract_mediation()` on a two-level `lavaan` fit with two or more mediators returns `TwoLevelParallelMediationData`, with per-mediator and total effects at each level, delta-method SEs and `twolevel_statistic()` for the bootstrap; since 0.20.0 a `fit_sem(cluster = )` fit with two or more mediators returns it too. One-mediator results are unchanged. See the [model page](https://data-wise.github.io/medfit/articles/model-twolevel.html#several-parallel-mediators).
 * **The sem engine (0.18.0):** `fit_mediation(engine = "sem")` names medfit's own SEM fitter; `engine = "native"` still works, with identical results. `sem_control()` collects its optimizer settings. See [Which engine should I use?](https://data-wise.github.io/medfit/articles/guide-engines.html).
 * **Renamed pages (0.18.0):** the sem engine articles moved (`native-guide` is now `sem-guide`, and so on); old links redirect.
 * **Bounded FIML expansion (0.17.0):** one or two covariates, two parallel and two serial mediators (numerically verified, not statistically admitted). See the [model page](https://data-wise.github.io/medfit/articles/model-fiml.html).
@@ -293,8 +296,8 @@ mbco_sem(fit_sem(syntax, ldat), "a", "b")  # minimum of two likelihood-ratio tes
 | `ParallelMediationData` | Mediators side by side; indirect effect is the sum of a_j * b_j |
 | `JointMediationData` | Joint natural effects of several mediators with products |
 | `ClusterMediationData` | Treatment assigned to clusters (2-1-1): own-mediator and spillover parts |
-| `TwoLevelMediationData` | A two-level `lavaan` fit with X, M and Y on level-1 units (1-1-1): the indirect effect at the within and the between level (0.17.0, experimental) |
-| `TwoLevelParallelMediationData` | The same two-level fit with two or more parallel mediators: per-mediator and total effects at each level (0.19.0, experimental) |
+| `TwoLevelMediationData` | A two-level `lavaan` or sem engine fit with X, M and Y on level-1 units (1-1-1): the indirect effect at the within and the between level (0.17.0, experimental) |
+| `TwoLevelParallelMediationData` | The same two-level `lavaan` or sem engine fit with two or more parallel mediators: per-mediator and total effects at each level (0.19.0, experimental) |
 | `FIMLMediationData`, `FIMLParallelMediationData`, `FIMLSerialMediationData` | Bounded FIML fits (`fit_sem(missing = "fiml")`): X to M to Y, two parallel mediators, two serial mediators (see above) |
 | `SEMFit` | A sem engine fit; `extract_mediation()` turns it into the classes above |
 | `BootstrapResult` | Point estimates, intervals and the bootstrap distribution |
@@ -306,8 +309,9 @@ mbco_sem(fit_sem(syntax, ldat), "a", "b")  # minimum of two likelihood-ratio tes
 | Get a table | `tidy()`, `glance()`, `confint()`, `coef()`, `vcov()`, `nobs()` |
 | Fit with control | `fit_mediation()` (engines `glm`, `regmedint`, `lmer`, `sem`) |
 | Use fitted models | `extract_mediation()` (lm, glm, lmer, lavaan, `SEMFit`) |
-| Write a model as syntax | `fit_sem()`, `mbco_sem()` |
-| Bootstrap | `bootstrap_mediation()` (parametric, nonparametric, plugin) |
+| Write a model as syntax | `fit_sem()`, `sem_control()`, `mbco_sem()`, `compare_lr()` |
+| Test that the within and between indirect effects are equal | `twolevel_equal_indirect()` |
+| Bootstrap | `bootstrap_mediation()` (parametric, nonparametric, plugin), `twolevel_statistic()` |
 
 Every function is on the [Reference Card](https://data-wise.github.io/medfit/articles/refcard.html). For the classes, see the [Introduction](https://data-wise.github.io/medfit/articles/introduction.html); for resampling, [Bootstrap Inference](https://data-wise.github.io/medfit/articles/bootstrap.html).
 

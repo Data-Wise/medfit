@@ -34,9 +34,8 @@ packageVersion("medfit")  # 0.23.0 or later runs the estimator examples
 
 Each page says when a feature needs a particular version: the `"MLF"`, `"MLM"`,
 `"MLMV"` and `"MLMVS"` estimators need 0.23.0, the two-level route of the sem
-engine 0.20.0. The bootstrap seeding and warnings and the two-level comparison
-refusals are in the GitHub `dev` branch (`pak::pak("data-wise/medfit@dev")`) and
-will be in the next release. If you must stay on an
+engine 0.20.0, the bootstrap seeding and warnings and the two-level comparison
+refusals 0.24.0. If you must stay on an
 older release, read
 [Upgrading: what changed since CRAN 0.3.2 and 0.21.3](guide-changes.html) first.
 
@@ -51,7 +50,7 @@ older release, read
 | **Working with clusters** (schools, clinics) | [Cluster-randomized trial](model-cluster.html) | [Two-level mediation](model-twolevel.html) (experimental) |
 | **Writing model syntax** (latent mediators, constraints) | [The sem engine in five minutes](sem-quickstart.html) | [The sem engine, step by step](sem-tutorial.html) |
 | **Facing missing data** | [Missing data: bounded FIML](model-fiml.html) | [Which interval should I use?](guide-intervals.html) |
-| **Looking for a code snippet** | [Cookbook](cookbook.html): 25 recipes, find yours in its table | [Reference Card](refcard.html) |
+| **Looking for a code snippet** | [Cookbook](cookbook.html): 26 recipes, find yours in its table | [Reference Card](refcard.html) |
 | **Stuck on an error** | [When something fails](guide-troubleshooting.html) | [Glossary and symbols](guide-glossary.html) |
 | **Building a package on medfit** | [How medfit is organized](guide-architecture.html) | [Reference](../reference/index.html) |
 | **Checking the math** | [Methods and formulas](methods.html) | [Computation algorithms](computation-algorithms.html) |

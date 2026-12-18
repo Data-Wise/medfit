@@ -5,13 +5,12 @@
 #' TwoLevelMediationData Class
 #'
 #' **Experimental.** This class, [twolevel_statistic()] and the `level` argument of the effect generics may
-#' change without the usual deprecation period (a two-level fitter in the sem engine, a later milestone, could change
-#' the object).
+#' change without the usual deprecation period.
 #'
 #' S7 class for two-level mediation in which treatment, mediator and outcome are all measured on level-1
 #' units nested in clusters (1-1-1), with the paths estimated separately at the within and the between
 #' level (latent cluster means, fixed slopes). Built by [extract_mediation()] from a `lavaan` two-level
-#' fit; the same class is the target of a sem engine fitter later (`source` says which).
+#' fit or from a [fit_sem()] fit with `cluster =` (`source` says which: `"lavaan"` or `"native"`).
 #'
 #' Per level the indirect effect is \eqn{NIE_l = a_l b_l}{NIE_l = a_l * b_l}, the direct effect is
 #' \eqn{c'_l}{c'_l}, and the contrast \eqn{NIE_w - NIE_b}{NIE_w - NIE_b} is descriptive, not a test. When the
@@ -475,7 +474,8 @@ print_summary_twolevel_mediation_data <- function(x, ...) {
 #' nested in clusters (1-1-1), with the paths estimated separately at the within and the between level (latent
 #' cluster means, fixed slopes). It is the parallel counterpart of [TwoLevelMediationData]: a separate class, so
 #' the one-mediator object keeps its scalar paths. Every property other than the paths and `mediators` has the
-#' meaning it has there.
+#' meaning it has there. Built by [extract_mediation()] from a `lavaan` two-level fit or from a [fit_sem()] fit with
+#' `cluster =`, in both cases when `mediator` names two or more mediators (`source` says which).
 #'
 #' Per level \eqn{l} the specific indirect effect through \eqn{M_j} is
 #' \eqn{a_{jl} b_{jl}}{a_jl * b_jl}, the total indirect effect is
