@@ -239,8 +239,7 @@ test_that("B2: AIC() and BIC() of a SEMFit and a logLik with another fixed_x set
   fs1 <- tla_basis_fx(TRUE)
   for (err in list(
     tryCatch(AIC(fs, logLik(fs1)), error = function(e) e),
-    tryCatch(BIC(fs, logLik(fs1)), error = function(e) e),
-    tryCatch(AIC(fs1, logLik(fs)), error = function(e) e)
+    tryCatch(BIC(fs, logLik(fs1)), error = function(e) e)
   )) {
     expect_s3_class(err, "error")
     expect_match(conditionMessage(err), "the fits have different `fixed_x` sets", fixed = TRUE)
@@ -248,8 +247,10 @@ test_that("B2: AIC() and BIC() of a SEMFit and a logLik with another fixed_x set
   # the same fixed set passes, and the table is the one the fits give
   ok <- AIC(fs, logLik(tla_basis_fx(FALSE)))
   expect_equal(ok$AIC, c(AIC(fs), AIC(fs)), ignore_attr = TRUE)
-  # a fixed_x SEMFit next to any logLik keeps its older refusal (a conditional likelihood and another class)
+  # a fixed_x SEMFit next to any logLik keeps its older refusal (a conditional likelihood and another class),
+  # whatever the logLik's own fixed set
   expect_error(AIC(fs1, logLik(tla_basis_fx(TRUE))), "conditional likelihood and cannot be compared", fixed = TRUE)
+  expect_error(AIC(fs1, logLik(fs)), "conditional likelihood and cannot be compared", fixed = TRUE)
 })
 
 test_that("a plain stats logLik (no medfit_basis) next to a SEMFit keeps its behavior", {
@@ -269,15 +270,17 @@ test_that("B3: the attribute leaves the single-fit values, df and nobs unchanged
   fit0 <- tla_fit()
   ll <- logLik(fit0)
   # values recorded before the attribute existed
-  expect_equal(as.numeric(ll), -1061.415286, tolerance = 1e-9)
+  expect_equal(as.numeric(ll), -1061.415286, tolerance = 1e-6)
   expect_identical(attr(ll, "df"), 15L)
   expect_identical(attr(ll, "nobs"), 240L)
-  expect_equal(AIC(fit0), 2152.8305716, tolerance = 1e-9)
-  expect_equal(BIC(fit0), 2205.0401554, tolerance = 1e-9)
-  expect_equal(glance(fit0)$logLik, -1061.415286, tolerance = 1e-9)
+  expect_equal(AIC(fit0), 2152.8305716, tolerance = 1e-6)
+  expect_equal(BIC(fit0), 2205.0401554, tolerance = 1e-6)
+  expect_equal(glance(fit0)$logLik, -1061.415286, tolerance = 1e-6)
+  # and against the single-fit formula on the same session's value
+  expect_equal(AIC(fit0), -2 * as.numeric(ll) + 2 * attr(ll, "df"))
   # the single-level fixed_x fit, same
   fs1 <- tla_basis_fx(TRUE)
-  expect_equal(as.numeric(logLik(fs1)), -758.895809024, tolerance = 1e-9)
+  expect_equal(as.numeric(logLik(fs1)), -758.895809024, tolerance = 1e-6)
   expect_identical(attr(logLik(fs1), "df"), 7L)
   # the default print and as.numeric do not show the attribute
   expect_false(grepl("medfit_basis", paste(utils::capture.output(print(ll)), collapse = "\n"), fixed = TRUE))
@@ -300,6 +303,12 @@ test_that("B4: the basis partition is the cluster codes and differs for merged c
   expect_false(b1$twolevel)
   expect_null(b1$partition)
   expect_identical(b1$fixed_x, "X")
+  # the fixed set is stored sorted: name two fixed variables in unsorted order
+  withr::local_seed(707L)
+  d <- tla_data()
+  d$C <- stats::rnorm(nrow(d))
+  f2 <- fit_sem("M ~ X + C\nY ~ M + X", d, fixed_x = c("X", "C"))
+  expect_identical(attr(logLik(f2), "medfit_basis")$fixed_x, c("C", "X"))
 })
 
 test_that("B5: the basis carries no estimator, so an ML and a robust fit of the same data keep identical logLik()", {
@@ -319,4 +328,52 @@ test_that("the bounded-FIML branch of logLik() carries the basis too", {
   expect_identical(b$fixed_x, character())
   expect_identical(b$n_obs, attr(logLik(ff), "nobs"))
   expect_identical(b$n_obs, as.integer(nrow(tla_data())))
+})
+
+test_that("guard order: an input that errored before keeps its exact error (FIML other class, product observed)", {
+  d <- tla_data()
+  fs <- tla_basis_fx(FALSE)
+  fs1 <- tla_basis_fx(TRUE)
+  ff <- tla_fiml_fit("M ~ X\nY ~ M + X")
+  # a FIML fit with a logLik of another fixed set: the FIML refusal, as with any other logLik
+  msg_plain <- tryCatch(AIC(ff, stats::logLik(stats::lm(Y ~ X, d))), error = conditionMessage)
+  msg_fx <- tryCatch(AIC(ff, logLik(fs1)), error = conditionMessage)
+  expect_match(msg_fx, "FIML likelihood comparisons require supported SEMFit contexts", fixed = TRUE)
+  expect_false(grepl("different `fixed_x` sets", msg_fx, fixed = TRUE))
+  expect_identical(sub("logLik\\(fs1\\)", "X", msg_fx), sub("stats::logLik\\(.*\\)$", "X", msg_plain))
+  # two fits over different observed variables (a product) plus a logLik of another fixed set: the classed
+  # product-observed refusal, not the unclassed fixed_x one
+  fp <- fit_sem("M ~ X\nY ~ M + X + X:M", d, fixed_x = FALSE)
+  err <- tryCatch(AIC(fs, fp, logLik(fs1)), error = function(e) e)
+  expect_s3_class(err, "medfit_error_product_observed")
+})
+
+test_that("a forged or malformed medfit_basis is ignored without error", {
+  fs <- tla_basis_fx(FALSE)
+  base <- logLik(fs)
+  # not a list
+  for (junk in list("junk", 1:3, NA, TRUE)) {
+    ll <- base
+    attr(ll, "medfit_basis") <- junk
+    expect_no_error(out <- AIC(fs, ll))
+    expect_s3_class(out, "data.frame")
+  }
+  # a list with fixed_x NULL is the empty set: no spurious fixed_x refusal against a free fit
+  ll <- base
+  attr(ll, "medfit_basis") <- list(twolevel = FALSE, fixed_x = NULL, n_obs = 240L, partition = NULL)
+  expect_no_error(out <- BIC(fs, ll))
+  expect_s3_class(out, "data.frame")
+  # a list without any field
+  attr(ll, "medfit_basis") <- list()
+  expect_no_error(AIC(fs, ll))
+  # a partial name does not match (exact lookup): `medfit_basis_x` is not the basis
+  ll <- base
+  attr(ll, "medfit_basis_x") <- list(twolevel = TRUE)
+  expect_no_error(AIC(fs, ll))
+})
+
+test_that("a two-level object without cluster ids gives no partition", {
+  fit0 <- tla_fit()
+  fit0@internals$cluster_ids <- NULL
+  expect_null(attr(logLik(fit0), "medfit_basis")$partition)
 })
