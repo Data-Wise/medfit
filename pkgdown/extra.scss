@@ -67,6 +67,9 @@ nav.navbar { background-color: $yz-indigo !important; box-shadow: inset 0 -3px 0
 .navbar-toggler:focus { box-shadow: none; }
 html[data-bs-theme="light"] .navbar-toggler-icon { filter: invert(1); }
 .navbar .dropdown-menu { background-color: var(--yz-panel); border-color: $yz-ochre; }
+/* pkgdown's Bootstrap caps every dropdown at 280px with its own scroll bar, which hid most of the Models and Guides
+   menus (36% and 46% visible at 1280x800). Let a menu grow to the viewport; the collapsed navbar scrolls as a whole. */
+.navbar .dropdown-menu { max-height: calc(100vh - 4rem); overflow-y: auto; }
 .navbar .dropdown-item { color: var(--yz-ink); }
 .navbar .dropdown-item:hover, .navbar .dropdown-item:focus, .navbar .dropdown-item.active { background-color: $yz-teal; color: #fff; }
 .navbar .dropdown-item:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
@@ -77,6 +80,7 @@ html[data-bs-theme="light"] .navbar-toggler-icon { filter: invert(1); }
   box-shadow: 0 0 0 0.2rem rgba(200, 144, 46, 0.55); color: #fff; }
 @media (max-width: 991.98px) {
   .navbar .navbar-collapse { max-height: calc(100vh - 4rem); overflow-y: auto; }
+  .navbar .dropdown-menu { max-height: none; overflow-y: visible; }
   .navbar .nav-link { width: 100%; padding-inline: 0.75rem; text-align: left; }
 }
 /* Home sidebar: an understated ivory panel (stacks below the content under 768px). */

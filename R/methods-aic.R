@@ -94,7 +94,11 @@
   if (!is.list(b)) {
     return(NULL)
   }
-  list(twolevel = isTRUE(b[["twolevel"]]), fixed_x = sort(as.character(b[["fixed_x"]] %||% character())))
+  fixed_x <- b[["fixed_x"]] %||% character()
+  if (!is.atomic(fixed_x)) {
+    return(NULL)
+  }
+  list(twolevel = isTRUE(b[["twolevel"]]), fixed_x = sort(as.character(fixed_x)))
 }
 
 .sem_ic_table <- function(object, dots, exprs, penalty) {

@@ -678,7 +678,8 @@ S7::method(confint, SEMFit) <- function(object, parm = NULL, level = 0.95, ...) 
     out <- cbind(out[seq_len(at)], scaled, out[-seq_len(at)])
   }
   if (twolevel) {
-    sizes <- as.integer(table(x@internals$cluster_ids))
+    ids <- x@internals$cluster_ids
+    sizes <- as.integer(table(factor(ids, levels = unique(ids))))
     out$n_clusters <- length(sizes)
     out$cluster_size_min <- min(sizes)
     out$cluster_size_max <- max(sizes)

@@ -1,3 +1,37 @@
+# medfit 0.24.2
+
+## Release summary
+
+* A patch release (GitHub only; CRAN stays on hold at 0.21.3). It fixes the predictor lists of a no-intercept lm/glm
+  extraction (#650), several bootstrap edge cases (a single numeric cluster id, a named scalar statistic, names under
+  `parallel = TRUE`, the caller's random numbers under Box-Muller) and the `glance()` cluster size of a saved two-level
+  fit (#711), and it makes every website menu entry visible. No estimate, standard error or interval of a fit or a
+  bootstrap that ran correctly before changes.
+
+## Bug fixes
+
+* `bootstrap_mediation()` review follow-ups (#711). A cluster bootstrap with a single numeric cluster id (for example
+  `7`) resampled from `1:7`; it now resamples that one cluster. A named scalar statistic (`coef(fit)["x"]`) no longer
+  fails the cluster route (the extraction of `"estimate"` found `estimate.x`). `boot_estimates` no longer keeps the
+  names of a named statistic under `parallel = TRUE`, so it is identical to the sequential result. Under
+  `RNGkind(normal.kind = "Box-Muller")` the parametric, nonparametric and cluster routes discard the caller's cached
+  normal draw in every path (also after a statistic that draws), so the caller's later normal draws no longer depend
+  on `parallel`; this limit is now stated in `?bootstrap_mediation`.
+* `AIC()` and `BIC()` ignore a forged `medfit_basis` attribute whose `fixed_x` is not atomic instead of failing.
+  `glance()` of a native two-level fit saved by 0.23.x counts only the observed clusters when the stored cluster ids
+  are a factor with an unused level (it reported `cluster_size_min = 0`).
+* `extract_mediation()` on a single-mediator lm/glm fit without an intercept (`M ~ 0 + X + C`) no longer drops the
+  first real predictor from `@mediator_predictors` and `@outcome_predictors`: the intercept is now removed by name, as
+  the serial, parallel, four-way and regmedint extractors already did. Paths and `@vcov` were not affected; code that
+  read the predictor lists (for example probmed's `pmed()`, which stopped for lack of the treatment) now gets the full
+  set. Thanks to @hanming5 (#650).
+
+## Documentation
+
+* The website's navbar menus are no longer cut off at 280px: the height cap that pkgdown's Bootstrap sets on dropdown menus
+  is lifted to the window height on desktop and removed in the collapsed phone navbar. At 1280x800 the Models menu
+  showed 36% of its entries and Guides 46%; at that size Guides now shows all of them and Models 95%.
+
 # medfit 0.24.1
 
 ## Release summary

@@ -4,6 +4,45 @@ Active tasks, implementation plan, and progress tracking.
 
 ---
 
+## GitHub 0.24.1 · December 18, 2026
+
+[Released](https://github.com/Data-Wise/medfit/releases/tag/v0.24.1) from main at `d65ce03d` (#719); documentation only,
+after [0.24.0](https://github.com/Data-Wise/medfit/releases/tag/v0.24.0). See the [current board](medfit-roadmap.md#current-board).
+CRAN remains on hold. Order below is the recommended one; each line names its tier (CLAUDE.md verification tiers).
+
+- [x] **#722 merged** (`8cc25dd9`): shorter local release run, `scripts/check-release-local.sh` (the suite without the
+  local-only files at the same time as the local-only tier, then the gates alone, about 16 min instead of 41; partial
+  runs never write a GREEN receipt; no policy change, the release still needs a receipt for the same tree). An opt-in
+  receipt-reuse mode for docs-only releases was tried and dropped after reviews kept finding changes it would accept that
+  a local-only test reads; it stays in the branch history (`3a47dcc3`). Use it for the next release candidate and record
+  the measured time.
+- [x] **Gap analysis WP4 and WP5 merged** (#727 and #728): `.STATUS` and roadmap history archived under `planning/archive/`,
+  `CLAUDE.md` classes, file tree, counts and native two-level wording corrected and its release log archived,
+  `planning/README.md` and the specs index refreshed, the ADR-checks plan and `tasks/PLAN-restoration-bound` status lines
+  fixed. Not done: moving the eight release checklists into `planning/releases/` (a dozen files link to them; the README
+  indexes them in place), and the stale `/dev/` preview (a maintainer action). The gap file itself stays on the local
+  branch `docs/website-gap-analysis`; WP1 to WP3 are done.
+- [x] **#711 review follow-ups merged** (#730, `4203d5aa`): the single numeric cluster id, the named scalar statistic on the
+  cluster route, `use.names = FALSE` under `parallel`, the Box-Muller caller-state divergence (every task and the parent
+  now discard the cached normal; the limit is stated in `?bootstrap_mediation`), the forged `medfit_basis`, the saved
+  two-level `glance()` cluster size, the test nits, and the `confint()` decision (silent at the stored level). Full
+  suite on the final tree: 31,063 assertions, 0 failures. Unreleased: a 0.24.2 candidate with #650. Not claimed: the
+  FIML route under Box-Muller with perturbed starts (untested).
+- [ ] **#708, Stage 2 of #670: valid comparisons of two-level fits.** Needs a spec before code (Opus): what makes
+  `anova()`, `AIC()` and `BIC()` of two native two-level fits valid (same rows and cluster assignment, nesting level by
+  level, the equality-constrained fits), where the check lives, and what stays refused. Tier 2, risk file.
+- [ ] **Mediationverse pkgdown standard** (kept in the maintainer's private notes): decide the architecture and DevOps
+  page question and the rollout order. No repository change in medfit until you decide.
+- [ ] Remaining wording and site items: the "native fit" to "sem engine" sweep (audit T-9), refresh or remove the stale
+  `/dev/` preview (A6, maintainer action), the `.github` pkgdown PR build plus the main-push build compile the same tree
+  (about 9 min each; reuse the PR artifact), split the eight test files over 60 s.
+- [ ] Open from December 17: #667, #622 closeout, ADR checks C2 and C5, the `abs()` tie label, review nits, 15 local
+  branches.
+- [ ] CRAN stays on hold at 0.21.3 and PR #635 stays shelved; revisit only on your word (the 0.22 to 0.24 changes are
+  GitHub-only).
+
+---
+
 ## GitHub 0.23.1 · December 15, 2026
 
 [Released](https://github.com/Data-Wise/medfit/releases/tag/v0.23.1) from main at `32bdf15b` (#658). See the
@@ -13,8 +52,9 @@ Active tasks, implementation plan, and progress tracking.
   merged into `dev`.
 - [x] Settle the ADR's unverified items (2026-12-15, R 4.6.2): N-6 `mc.set.seed = TRUE` with L'Ecuyer streams is not
   invariant to `ncores`; N-7 `testthat_tolerance()` is `1.49e-8`. The rules stand.
-- [ ] Decide which of the ADR's "to add" detection checks to schedule, starting with an `ncores` 1, 2 and 4 equality
-  assertion for every bootstrap path (only 1 against 2 on two paths today).
+- [x] Decide which of the ADR's "to add" detection checks to schedule: C1 (the `ncores` equality assertion, #665), C3, C4,
+  C6 (#666) and C7 are done; C2 (a plain-ML metamorphic shift test) and C5 (needs the ADR's gate-verification protocol)
+  stay open and are listed above.
 - [ ] Move the ADR decisions from `proposed` to `decided` after the maintainer's review.
 
 ## GitHub-first 0.23.0 · December 13, 2026 (released December 14, #643)

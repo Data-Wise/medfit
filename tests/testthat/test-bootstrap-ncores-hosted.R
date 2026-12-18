@@ -43,8 +43,16 @@ test_that("a parallel run uses worker processes on the routes that take a statis
 
 test_that("the parent process advances the RNG: parallel and sequential runs leave the same state", {
   skip_on_os("windows")
-  for (run in list(nc_run_parametric, nc_run_nonparametric, nc_run_cluster)) {
-    expect_identical(nc_parent_rng_state(run, TRUE, 2L), nc_parent_rng_state(run, FALSE, NULL))
+  # (run, the seed the runner passes): the final state must equal across modes and differ from the state right after
+  # set.seed(seed), which is what a run that drew nothing in the parent would leave (equality alone cannot show that)
+  routes <- list(list(nc_run_parametric, 123L), list(nc_run_nonparametric, 11L), list(nc_run_cluster, 11L))
+  for (r in routes) {
+    run <- r[[1L]]
+    final <- nc_parent_rng_state(run, TRUE, 2L)
+    expect_identical(final, nc_parent_rng_state(run, FALSE, NULL))
+    withr::local_preserve_seed()
+    set.seed(r[[2L]])
+    expect_false(identical(final, get(".Random.seed", envir = globalenv())))
   }
 })
 
