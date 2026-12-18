@@ -65,11 +65,13 @@ Development version after 0.23.1.
   experimental, so there is no deprecation period. For a likelihood-ratio test on one fit use `mbco_sem()` or
   `twolevel_equal_indirect()`, which refit on the fit's own data and clusters. `AIC()`, `BIC()`, `logLik()` and
   `nobs()` of a single two-level fit are unchanged. Comparisons of two-level fits to the same data, behind those
-  checks, are planned. These checks run only inside medfit's own `anova()`, `AIC()` and `BIC()`: a function from
-  another package that builds a test or an information-criterion table from `logLik()` and `nobs()` of each fit runs
-  none of them and returns a number for fits on different rows or cluster partitions (see `?SEMFit-methods`). Detail:
+  checks, are planned. medfit's own `anova()`, `AIC()` and `BIC()` of several fits apply the comparability checks that exist for
+  them, and refuse a two-level fit because the checks that would make such a comparison valid (same rows, same cluster
+  assignment, nesting level by level) do not exist yet. A function from another package that builds a test or an
+  information-criterion table from `logLik()` and `nobs()` of each fit runs none of medfit's checks and can return a
+  number for fits on different rows or cluster partitions, or for non-nested fits (see `?SEMFit-methods`). Detail:
   `anova()` of a two-level fit and a bounded-FIML fit now raises the classed `medfit_error_twolevel_unsupported`
-  error in either argument order; before, the bounded-FIML refusal, which had no class, came first.
+  error in either argument order; before, the bounded-FIML refusal, an error without a medfit class, came first.
 
 # medfit 0.23.1
 

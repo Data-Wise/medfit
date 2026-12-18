@@ -32,15 +32,17 @@
 #'   parameters in `tidy()` (`fixed_x` column `TRUE`, no standard error) and in
 #'   `summary()`; `coef()` and `vcov()` leave them out. `print()` and `summary()`
 #'   say what the log likelihood is conditional on.
-#' * **Comparing fits with `logLik()` by hand.** medfit checks that fits are
-#'   comparable (same rows, same cluster assignment, nesting) only inside its
-#'   own `anova()`, and `AIC()` and `BIC()` of several fits. A function from
+#' * **Comparisons built on `logLik()` and `nobs()`.** medfit's own `anova()`,
+#'   and `AIC()` and `BIC()` of several fits, apply the comparability checks
+#'   that exist for them. They refuse a native two-level fit, because the checks
+#'   that would make such a comparison valid (same rows, same cluster
+#'   assignment, nesting level by level) do not exist yet. A function from
 #'   another package that builds a likelihood-ratio test or an
 #'   information-criterion table from `logLik()` and `nobs()` of each fit runs
-#'   none of these checks. It returns a number for fits on different rows or
-#'   cluster partitions, or for non-nested fits. For a two-level fit, test with
-#'   [mbco_sem()] or [twolevel_equal_indirect()], which refit on the fit's own
-#'   data and clusters.
+#'   none of medfit's checks and can return a number for fits on different rows
+#'   or cluster partitions, or for non-nested fits. For a two-level fit, test
+#'   with [mbco_sem()] or [twolevel_equal_indirect()], which refit on the fit's
+#'   own data and clusters.
 #' * **Bounded FIML.** Raw total Gaussian `logLik()` includes constants; its `df`
 #'   attribute counts the free parameters (8 or 9; 13 or 14 with one covariate; 19 or 20 with two). AIC/BIC use
 #'   retained N.

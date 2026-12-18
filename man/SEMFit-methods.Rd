@@ -34,15 +34,17 @@ or data stop instead of ranking them; the same holds for \code{anova()} and
 parameters in \code{tidy()} (\code{fixed_x} column \code{TRUE}, no standard error) and in
 \code{summary()}; \code{coef()} and \code{vcov()} leave them out. \code{print()} and \code{summary()}
 say what the log likelihood is conditional on.
-\item \strong{Comparing fits with \code{logLik()} by hand.} medfit checks that fits are
-comparable (same rows, same cluster assignment, nesting) only inside its
-own \code{anova()}, and \code{AIC()} and \code{BIC()} of several fits. A function from
+\item \strong{Comparisons built on \code{logLik()} and \code{nobs()}.} medfit's own \code{anova()},
+and \code{AIC()} and \code{BIC()} of several fits, apply the comparability checks
+that exist for them. They refuse a native two-level fit, because the checks
+that would make such a comparison valid (same rows, same cluster
+assignment, nesting level by level) do not exist yet. A function from
 another package that builds a likelihood-ratio test or an
 information-criterion table from \code{logLik()} and \code{nobs()} of each fit runs
-none of these checks. It returns a number for fits on different rows or
-cluster partitions, or for non-nested fits. For a two-level fit, test with
-\code{\link[=mbco_sem]{mbco_sem()}} or \code{\link[=twolevel_equal_indirect]{twolevel_equal_indirect()}}, which refit on the fit's own
-data and clusters.
+none of medfit's checks and can return a number for fits on different rows
+or cluster partitions, or for non-nested fits. For a two-level fit, test
+with \code{\link[=mbco_sem]{mbco_sem()}} or \code{\link[=twolevel_equal_indirect]{twolevel_equal_indirect()}}, which refit on the fit's
+own data and clusters.
 \item \strong{Bounded FIML.} Raw total Gaussian \code{logLik()} includes constants; its \code{df}
 attribute counts the free parameters (8 or 9; 13 or 14 with one covariate; 19 or 20 with two). AIC/BIC use
 retained N.
