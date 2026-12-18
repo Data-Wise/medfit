@@ -744,9 +744,12 @@ test_that("MLR with a partial fixed_x subset outside the validated case warns wi
                     fixed = TRUE))
   expect_true(is.na(generics::glance(fit)$scaling_factor))
   # a negative control: with every exogenous variable fixed the scaled statistic is defined and nothing warns
+  # (an overidentified model with no statement on the exogenous variables; a saturated one has no scaling factor)
+  m <- 0.5 * x + 0.2 * z + stats::rexp(n) - 1
+  d2 <- data.frame(x = x, z = z, m = m, y = 0.3 * m + 0.4 * x + stats::rexp(n) - 1)
   quiet <- NULL
   ok <- withCallingHandlers(
-    fit_sem("y ~ x + z\nz ~ 0*1", d, estimator = "MLR", fixed_x = TRUE),
+    fit_sem("m ~ x + z\ny ~ m + x", d2, estimator = "MLR", fixed_x = TRUE),
     warning = function(w) {
       if (inherits(w, "medfit_warning_mlr")) quiet <<- w
       invokeRestart("muffleWarning")
