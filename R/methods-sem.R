@@ -257,7 +257,7 @@ S7::method(logLik, SEMFit) <- function(object, ...) { # nolint: object_name_lint
   if (.sem_fiml_is(object)) {
     .sem_fiml_require(object)
     l <- object@internals$likelihood
-    return(structure(-l$nll, df = l$k, nobs = l$n_obs, class = "logLik"))
+    return(.sem_loglik_basis(structure(-l$nll, df = l$k, nobs = l$n_obs, class = "logLik"), object))
   }
   if (!is.null(object@internals$weights)) {
     stop("logLik() is not defined for a fit with sampling weights: the weighted likelihood is a pseudo likelihood",
@@ -266,8 +266,8 @@ S7::method(logLik, SEMFit) <- function(object, ...) { # nolint: object_name_lint
   ram <- object@internals$ram
   if (isTRUE(ram$twolevel)) {
     # the two-level objective is f = -2 log L / N itself (`.sem_eval_ml2()`), with the means in theta
-    return(structure(-0.5 * object@n_obs * object@f, df = .sem_n_free(object), nobs = object@n_obs,
-                     class = "logLik"))
+    return(.sem_loglik_basis(structure(-0.5 * object@n_obs * object@f, df = .sem_n_free(object),
+                                       nobs = object@n_obs, class = "logLik"), object))
   }
   smp <- .sem_sample(object@data, ram)
   ll <- -0.5 * smp$n * (object@f + smp$logdet + smp$p + smp$p * log(2 * pi))
@@ -279,7 +279,22 @@ S7::method(logLik, SEMFit) <- function(object, ...) { # nolint: object_name_lint
     sx <- smp$s[match(fx, ram$obs), match(fx, ram$obs), drop = FALSE]
     ll <- ll + 0.5 * smp$n * (as.numeric(determinant(sx, logarithm = TRUE)$modulus) + k + k * log(2 * pi))
   }
-  structure(ll, df = .sem_loglik_df(object, smp$p), nobs = smp$n, class = "logLik")
+  .sem_loglik_basis(structure(ll, df = .sem_loglik_df(object, smp$p), nobs = smp$n, class = "logLik"), object)
+}
+
+# What a logLik value is a likelihood of, kept on the object as `medfit_basis` (#670): AIC() and BIC() read it when a
+# logLik is passed beside a SEMFit (`.sem_ic_table()`). It holds the data and the likelihood kind only, never the
+# estimator or `se_type` (an ML and a robust fit of the same data have identical logLik()). `partition` stores the
+# cluster codes themselves, not the ledger `sample_hash`, which does not separate two partitions of the same rows.
+# A reader that ignores the attribute (another package's AIC() on a bare logLik) is not protected.
+.sem_loglik_basis <- function(ll, object) {
+  tl <- isTRUE(object@internals$ram$twolevel)
+  ids <- if (tl) object@internals$cluster_ids
+  attr(ll, "medfit_basis") <- list(
+    twolevel = tl, fixed_x = .sem_fixed_signature(object), n_obs = attr(ll, "nobs"),
+    partition = if (tl) match(ids, unique(ids))
+  )
+  ll
 }
 
 # Parameter count behind AIC and BIC (see logLik above). Without a mean structure the means of the variables that

@@ -11,6 +11,16 @@
   sort(fit@internals$fixed_x %||% character())
 }
 
+# Error when the named fixed sets (sorted character vectors) differ.
+.sem_check_fixed_sets <- function(sets) {
+  if (!all(vapply(sets[-1L], identical, logical(1), sets[[1L]]))) {
+    desc <- vapply(sets, function(s) if (length(s)) paste(s, collapse = ", ") else "none", character(1))
+    stop("the fits have different `fixed_x` sets (", paste(sprintf("%s: %s", names(sets), desc), collapse = "; "),
+         "): their likelihoods condition on different variables, so they cannot be compared", call. = FALSE)
+  }
+  invisible(TRUE)
+}
+
 # Error when the fits do not share a fixed set, or (when anything is fixed) the estimation data.
 .sem_check_comparable <- function(models) {
   if (length(models) < 2L) {
@@ -25,11 +35,7 @@
     }
   }
   sets <- lapply(models, .sem_fixed_signature)
-  if (!all(vapply(sets[-1L], identical, logical(1), sets[[1L]]))) {
-    desc <- vapply(sets, function(s) if (length(s)) paste(s, collapse = ", ") else "none", character(1))
-    stop("the fits have different `fixed_x` sets (", paste(sprintf("%s: %s", names(models), desc), collapse = "; "),
-         "): their likelihoods condition on different variables, so they cannot be compared", call. = FALSE)
-  }
+  .sem_check_fixed_sets(sets)
   if (length(sets[[1L]])) {
     tryCatch(.sem_anova_same_data(models), error = function(e) {
       stop(conditionMessage(e), " With `fixed_x` the likelihood conditions on the data's fixed block.",
@@ -85,6 +91,20 @@
   # #670: a comparison that involves a native two-level fit (a mixed pair too) is refused before the same-data
   # checks, which read single-level fields (`ram$obs`); single-fit AIC() and BIC() never reach this table
   for (m in models[sem]) .sem_twolevel_refuse(m, "AIC() or BIC() of several fits", hint = .sem_twolevel_compare_hint)
+  # a logLik passed beside a SEMFit carries the basis of the fit it came from (`.sem_loglik_basis()`): refuse a
+  # two-level one the same way, and one whose fixed set differs from the fits' (a conditional against a joint
+  # likelihood). A logLik without the attribute (stats::logLik of an lm) is not checked.
+  basis <- lapply(models[!sem], function(m) attr(m, "medfit_basis"))
+  basis <- basis[!vapply(basis, is.null, logical(1))]
+  for (b in basis) {
+    if (isTRUE(b$twolevel)) {
+      .twolevel_abort(paste0("AIC() or BIC() of several fits is not available for a native two-level fit yet; ",
+                             .sem_twolevel_compare_hint), "medfit_error_twolevel_unsupported")
+    }
+  }
+  if (length(basis)) {
+    .sem_check_fixed_sets(c(lapply(models[sem], .sem_fixed_signature), lapply(basis, function(b) b$fixed_x)))
+  }
   if (any(vapply(models[sem], .sem_fiml_is, logical(1))) && !all(sem)) {
     stop("FIML likelihood comparisons require supported SEMFit contexts; cannot compare another class: ",
          paste(names(models)[!sem], collapse = ", "), call. = FALSE)
