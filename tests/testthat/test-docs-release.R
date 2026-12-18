@@ -464,7 +464,8 @@ test_that("planted defects: the NEWS gate catches a missing heading and stale wo
   wrapped <- c("# medfit 1.2.0", "* only in the development", "  version")
   expect_match(news_problems(wrapped, "1.2.0"), "development version")
   expect_match(news_problems(c("# medfit 1.2.0", "* only in the development", "version"), "1.2.0"), "stale wording")
-  # a blockquote wrap is found; a blank line between the words, a partial word and "unreleased" inside a longer word are not
+  # a blockquote wrap is found; a blank line between the words, a partial word and "unreleased" inside a longer
+  # word are not
   quoted <- c("# medfit 1.2.0", "> only in the development", "> version")
   expect_match(news_problems(quoted, "1.2.0"), "stale wording")
   expect_identical(news_problems(c("# medfit 1.2.0", "* the development", "", "version of x"), "1.2.0"), character())
@@ -988,8 +989,8 @@ test_that("inst/CITATION loads without metadata and reads its fields by exact na
   expect_identical(full$title, paste0("{medfit}: ", desc$Title))
   expect_match(full$note, desc$Version, fixed = TRUE)
   # the year: `Date/Publication` wins over `Date`, `Date` is not matched by prefix, an empty field is skipped
-  expect_identical(utils::readCitationFile(cit, meta = c(desc, `Date/Publication` = "2031-01-02 03:04:05 UTC"))[1L]$year,
-                   "2031")
+  pub <- c(desc, `Date/Publication` = "2031-01-02 03:04:05 UTC")
+  expect_identical(utils::readCitationFile(cit, meta = pub)[1L]$year, "2031")
   expect_identical(utils::readCitationFile(cit, meta = list(Date = "2029-06-01"))[1L]$year, "2029")
   expect_identical(utils::readCitationFile(cit, meta = list(`Date/Publication` = "2030-06-01"))[1L]$year, "2030")
   expect_match(utils::readCitationFile(cit, meta = list(Date = ""))[1L]$year, "^[0-9]{4}$")
