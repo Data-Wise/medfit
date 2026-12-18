@@ -291,10 +291,15 @@ test_that("a missing cluster id is refused before any resampling (#687)", {
       called <<- called + 1L
       mean(x$Y)
     }
+    # no `seed`: a refusal that came after resampling would have advanced the caller's RNG state
+    withr::local_preserve_seed()
+    set.seed(2)
+    before <- get(".Random.seed", envir = globalenv())
     expect_error(
-      bootstrap_mediation(stat, method = "nonparametric", data = dm, n_boot = 60L, seed = 1, cluster = "cluster"),
+      bootstrap_mediation(stat, method = "nonparametric", data = dm, n_boot = 60L, cluster = "cluster"),
       "has missing values", class = "medfit_error_bootstrap_cluster", info = nm
     )
     expect_identical(called, 0L, info = nm)
+    expect_identical(get(".Random.seed", envir = globalenv()), before, info = nm)
   }
 })
