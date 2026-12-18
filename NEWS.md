@@ -72,6 +72,15 @@ Development version after 0.23.1.
   number for fits on different rows or cluster partitions, or for non-nested fits (see `?SEMFit-methods`). Detail:
   `anova()` of a two-level fit and a bounded-FIML fit now raises the classed `medfit_error_twolevel_unsupported`
   error in either argument order; before, the bounded-FIML refusal, an error without a medfit class, came first.
+* `logLik()` of a `SEMFit` now carries the basis it is a likelihood of (a `medfit_basis` attribute: whether the fit is
+  two-level, its `fixed_x` set, the rows and the cluster assignment), and medfit's own `AIC()` and `BIC()` read it when a
+  `logLik()` is passed beside a fit: they refuse the `logLik()` of a native two-level fit
+  (`medfit_error_twolevel_unsupported`) and one whose `fixed_x` set differs from the fits' (the "different `fixed_x`
+  sets" error). Behavior change, a correctness fix: `AIC(fit, logLik(other_fit))` used to return a table that ranked a
+  joint likelihood against a conditional one, or a two-level likelihood against another, and now stops. The value, `df`
+  and `nobs` of `logLik()` are unchanged. Not checked: `AIC(logLik(a), logLik(b))` (base R returns one number for the
+  first), a first argument that is not a `SEMFit`, a function from another package that reads `logLik()` and `nobs()`, and
+  a complete-case fit against a `logLik()` of a bounded FIML fit with a different number of rows (#670).
 
 # medfit 0.23.1
 

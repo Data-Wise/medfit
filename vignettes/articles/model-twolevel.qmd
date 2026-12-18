@@ -724,7 +724,11 @@ several fits apply the comparability checks that exist for them, and refuse a tw
 would make such a comparison valid (same rows, same cluster assignment, nesting level by level) do not exist yet. A
 function from another package that builds a likelihood-ratio test or an information-criterion table from `logLik()`
 and `nobs()` of each fit runs none of medfit's checks and can return a number for fits on different rows or cluster
-partitions, or for non-nested fits. For a two-level fit, test with `mbco_sem()` or `twolevel_equal_indirect()`, which
+partitions, or for non-nested fits. medfit's own `AIC()` and `BIC()` also check a `logLik()` passed beside a fit
+(`AIC(fit, logLik(other_fit))`): they refuse the `logLik()` of a two-level fit, and one whose `fixed_x` set differs from
+the fits'. `AIC(logLik(a), logLik(b))` (base R returns one number for the first), a first argument that is not a
+`SEMFit`, and a complete-case fit against a `logLik()` of a bounded FIML fit with a different number of rows are not
+checked. For a two-level fit, test with `mbco_sem()` or `twolevel_equal_indirect()`, which
 refit on the fit's own data and clusters. A test that the two levels' indirect effects are equal is a separate function,
 `twolevel_equal_indirect(fit)`: the likelihood ratio of the free fit against the fit with
 `a_w*b_w == a_b*b_b`, referred to chi-square(1) (singular where all four paths are 0, and asymptotic in the number of

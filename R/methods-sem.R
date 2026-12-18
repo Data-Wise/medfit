@@ -31,7 +31,10 @@
 #'   [mbco_sem()]. A `fixed_x` fit also lists its fixed moments after the free
 #'   parameters in `tidy()` (`fixed_x` column `TRUE`, no standard error) and in
 #'   `summary()`; `coef()` and `vcov()` leave them out. `print()` and `summary()`
-#'   say what the log likelihood is conditional on.
+#'   say what the log likelihood is conditional on. The `"logLik"` object also
+#'   carries the basis it is a likelihood of (a `medfit_basis` attribute: whether the fit
+#'   is two-level, its `fixed_x` set, the rows and the cluster assignment), which medfit's own
+#'   `AIC()` and `BIC()` read; its value, `df` and `nobs` are unchanged.
 #' * **Comparisons built on `logLik()` and `nobs()`.** medfit's own `anova()`,
 #'   and `AIC()` and `BIC()` of several fits, apply the comparability checks
 #'   that exist for them. They refuse a native two-level fit, because the checks
@@ -40,7 +43,15 @@
 #'   another package that builds a likelihood-ratio test or an
 #'   information-criterion table from `logLik()` and `nobs()` of each fit runs
 #'   none of medfit's checks and can return a number for fits on different rows
-#'   or cluster partitions, or for non-nested fits. For a two-level fit, test
+#'   or cluster partitions, or for non-nested fits. medfit's own `AIC()` and
+#'   `BIC()` also check a `logLik()` passed beside a fit: they refuse the
+#'   `logLik()` of a native two-level fit, and one whose `fixed_x` set differs
+#'   from the fits' (`AIC(fit, logLik(other_fit))`). Four forms stay unchecked:
+#'   `AIC(logLik(a), logLik(b))`, which base R answers with one number for the
+#'   first, never reaching medfit; a first argument that is not a `SEMFit`;
+#'   a function from another package that reads `logLik()` and `nobs()`, which
+#'   ignores the attribute; and a complete-case fit against a `logLik()` of a
+#'   bounded FIML fit with a different number of rows. For a two-level fit, test
 #'   with [mbco_sem()] or [twolevel_equal_indirect()], which refit on the fit's
 #'   own data and clusters.
 #' * **Bounded FIML.** Raw total Gaussian `logLik()` includes constants; its `df`
