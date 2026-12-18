@@ -1,5 +1,3 @@
-skip_if_not_installed("lavaan")
-
 # Issue 670: anova, AIC and BIC of several fits compared two native two-level fits fitted to different data (a
 # different cluster partition, other retained rows, another observed set) and tested swapped or dropped level
 # restrictions: the two-level RAM has no top-level `obs`, so the same-data helpers read NULL, and the nesting keys

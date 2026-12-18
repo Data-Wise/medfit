@@ -170,6 +170,11 @@
 #' bootstrap_mediation(..., seed = 12345)
 #' ```
 #'
+#' Your own random-number state is restored after the call. One exception: under
+#' `RNGkind(normal.kind = "Box-Muller")` R keeps a cached normal draw outside `.Random.seed`, which a bootstrap
+#' discards (the same for every `parallel` and `ncores`), so your next normal draws differ from a run without the
+#' bootstrap.
+#'
 #' A fixed seed gives the same resamples for any `ncores`, and for sequential runs, because every
 #' resample is drawn before the work is split across cores. This holds for the nonparametric and
 #' cluster methods (earlier versions drew inside each worker). The statistic is still computed in the
@@ -400,7 +405,8 @@ bootstrap_mediation <- function(statistic_fn,
       function(i) .with_task_seed(task_seeds[i], statistic_fn(boot_params[i, ])),
       mc.cores = n_cores,
       mc.set.seed = FALSE
-    ))
+    ), use.names = FALSE)
+    .discard_normal_cache()
   } else {
     # Sequential processing
     boot_estimates <- vapply(
@@ -503,7 +509,8 @@ bootstrap_mediation <- function(statistic_fn,
       boot_fn,
       mc.cores = n_cores,
       mc.set.seed = FALSE
-    ))
+    ), use.names = FALSE)
+    .discard_normal_cache()
   } else {
     # Sequential processing
     boot_estimates <- vapply(seq_len(n_boot), boot_fn, numeric(1))
@@ -637,6 +644,29 @@ bootstrap_mediation <- function(statistic_fn,
 }
 
 
+#' Discard the Cached Normal Draw of Box-Muller
+#'
+#' @description
+#' Under `RNGkind(normal.kind = "Box-Muller")` R keeps the second normal of a pair outside `.Random.seed`, and
+#' `set.seed()` (so every task run under `.with_task_seed()`) discards it, while a forked worker never touches the
+#' parent's copy. Calling this in the parent after a parallel run discards the cache there too, so the caller's later
+#' normal draws are the same for any `parallel` and `ncores` (#711). Nothing changes for other normal generators or
+#' when no random seed exists. The caller's cached normal is lost in every path; it cannot be restored from R.
+#'
+#' @return `NULL`, invisibly.
+#' @keywords internal
+#' @noRd
+.discard_normal_cache <- function() {
+  envir <- globalenv()
+  if (identical(RNGkind()[2L], "Box-Muller") && exists(".Random.seed", envir = envir, inherits = FALSE)) {
+    old <- get(".Random.seed", envir = envir, inherits = FALSE)
+    set.seed(1L)
+    assign(".Random.seed", old, envir = envir) # nolint: object_name_linter.
+  }
+  invisible(NULL)
+}
+
+
 #' Give Each Drawn Cluster a Fresh Id
 #'
 #' @description
@@ -691,7 +721,7 @@ bootstrap_mediation <- function(statistic_fn,
   J <- length(values)
 
   # Pre-drawn in the parent so a fixed seed does not depend on `ncores` (see .bootstrap_nonparametric()).
-  draws <- lapply(seq_len(n_boot), function(i) sample(values, J, replace = TRUE))
+  draws <- lapply(seq_len(n_boot), function(i) values[sample.int(J, J, replace = TRUE)])
   task_seeds <- .task_seeds(n_boot)
 
   boot_fn <- function(i) {
@@ -711,13 +741,14 @@ bootstrap_mediation <- function(statistic_fn,
         invokeRestart("muffleMessage")
       }
     )
-    c(estimate = if (flagged) NA_real_ else est, flagged = flagged)
+    c(estimate = if (flagged) NA_real_ else unname(est), flagged = flagged)
   }
 
   if (parallel && .Platform$OS.type != "windows") {
     n_cores <- ncores %||% max(1, parallel::detectCores() - 1)
     res <- do.call(rbind, parallel::mclapply(seq_len(n_boot), boot_fn,
                                              mc.cores = n_cores, mc.set.seed = FALSE))
+    .discard_normal_cache()
   } else {
     res <- t(vapply(seq_len(n_boot), boot_fn, numeric(2)))
   }

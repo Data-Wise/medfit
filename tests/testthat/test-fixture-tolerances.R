@@ -29,7 +29,10 @@ fixture_tolerances <- function(e) {
     if (!is.call(x)) {
       return(invisible(NULL))
     }
-    fn <- if (is.name(x[[1L]])) as.character(x[[1L]]) else ""
+    head <- x[[1L]]
+    # `testthat::expect_lt()` is a call whose head is a `::` call: read the function name from it
+    if (is.call(head) && identical(as.character(head[[1L]]), "::") && length(head) == 3L) head <- head[[3L]]
+    fn <- if (is.name(head)) as.character(head) else ""
     args <- as.list(x)[-1L]
     nms <- names(args)
     if (is.null(nms)) nms <- rep("", length(args))
@@ -40,7 +43,8 @@ fixture_tolerances <- function(e) {
     }
     if (fn %in% c("expect_lt", "expect_lte")) {
       pos <- args[nms == ""]
-      v <- if (length(pos) >= 2L) pos[[2L]] else NULL
+      # the bound is the named `expected` argument when given, else the second positional one
+      v <- if ("expected" %in% nms) args[[which(nms == "expected")[1L]]] else if (length(pos) >= 2L) pos[[2L]] else NULL
       if (!is.null(v)) {
         out[[length(out) + 1L]] <<- list(form = fn, value = if (is.numeric(v)) v else NA_real_,
                                          readable = is.numeric(v))
@@ -108,6 +112,15 @@ test_that("a tolerance tighter than 1e-6 on a marked fixture is reported, in bot
   # a looser pin and the boundary itself are fine
   expect_length(fixture_problems(sub("1e-10", "1e-6", tol_arg)), 0L)
   expect_length(fixture_problems(sub("1e-10", "1e-5", bound)), 0L)
+})
+
+test_that("a namespaced expect_lt() and a named `expected` bound are scanned too (#711)", {
+  ns <- paste(fx_marker, 'test_that("x", { testthat::expect_lt(max(abs(a - b)), 1e-10) })', sep = "\n")
+  named <- paste(fx_marker, 'test_that("x", { expect_lt(max(abs(a - b)), expected = 1e-10) })', sep = "\n")
+  expect_match(fixture_problems(ns), "expect_lt 1e-10 is tighter", all = FALSE)
+  expect_match(fixture_problems(named), "expect_lt 1e-10 is tighter", all = FALSE)
+  expect_length(fixture_problems(sub("1e-10", "1e-5", ns)), 0L)
+  expect_length(fixture_problems(sub("1e-10", "1e-5", named)), 0L)
 })
 
 test_that("an unmarked block is not scanned, and a marker with nothing to check is reported", {
