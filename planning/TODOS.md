@@ -4,6 +4,41 @@ Active tasks, implementation plan, and progress tracking.
 
 ---
 
+## GitHub 0.24.1 · December 18, 2026
+
+[Released](https://github.com/Data-Wise/medfit/releases/tag/v0.24.1) from main at `d65ce03d` (#719); documentation only,
+after [0.24.0](https://github.com/Data-Wise/medfit/releases/tag/v0.24.0). See the [current board](medfit-roadmap.md#current-board).
+CRAN remains on hold. Order below is the recommended one; each line names its tier (CLAUDE.md verification tiers).
+
+- [ ] **Decide #722** (shorter local release run: the suite without the local-only files runs at the same time as the
+  local-only tier, about 16 min instead of 41, plus an opt-in `--reuse-from` receipt for a docs-only release). Merge when
+  you accept the one policy change: a REUSED receipt for a later commit, allowed only when every changed path is docs,
+  roxygen comments, `Version`/`Date`, or a test file outside the local-only tier, and no local-only test, helper or gate
+  script names the path. Reject the reuse mode and keep the rest if you do not. Tier 1, scripts only.
+- [ ] **Gap analysis WP4 and WP5** (maintainer docs, `planning/GAP-ANALYSIS-website-docs-2026-12-17.md`, kept on the local
+  branch `docs/website-gap-analysis`): `.STATUS` trim (C11, C14), `CLAUDE.md` history line and stale counts (C5 to C9, M12,
+  M13), `CONTRIBUTING.md` tiers (C10), `planning/README.md` and specs index (C12), roadmap history archive (C13), this file
+  and the numerical-conventions plan (C14 to C16), release records (C17). Docs only, tier 1. Rebase the gap file on `dev`
+  first: WP1 to WP3 and most audit rows are done.
+- [ ] **#711 review follow-ups, one batch** for a 0.24.2 candidate: restore the Box-Muller RNG state, a singleton numeric
+  cluster id, a named scalar statistic, `unlist` names under `parallel`, a forged `medfit_basis`, saved 0.23.x two-level
+  `glance()`, the `confint()` stored-level warning, test nits. Code, tier 2. Write each failing test first.
+- [ ] **#708, Stage 2 of #670: valid comparisons of two-level fits.** Needs a spec before code (Opus): what makes
+  `anova()`, `AIC()` and `BIC()` of two native two-level fits valid (same rows and cluster assignment, nesting level by
+  level, the equality-constrained fits), where the check lives, and what stays refused. Tier 2, risk file.
+- [ ] **Mediationverse pkgdown standard** (session `mv-pkgdown-standard`, Opus): read the proposal it saves in the
+  private vault, then decide the architecture and DevOps page question and the rollout order. No repository change until
+  you decide.
+- [ ] Remaining wording and site items: the "native fit" to "sem engine" sweep (audit T-9), refresh or remove the stale
+  `/dev/` preview (A6, maintainer action), the `.github` pkgdown PR build plus the main-push build compile the same tree
+  (about 9 min each; reuse the PR artifact), split the eight test files over 60 s.
+- [ ] Open from December 17: #667, #622 closeout, ADR checks C2 and C5, the `abs()` tie label, review nits, 15 local
+  branches.
+- [ ] CRAN stays on hold at 0.21.3 and PR #635 stays shelved; revisit only on your word (the 0.22 to 0.24 changes are
+  GitHub-only).
+
+---
+
 ## GitHub 0.23.1 · December 15, 2026
 
 [Released](https://github.com/Data-Wise/medfit/releases/tag/v0.23.1) from main at `32bdf15b` (#658). See the
