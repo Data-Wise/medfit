@@ -343,7 +343,8 @@ test_that("guard order: an input that errored before keeps its exact error (FIML
   expect_identical(sub("logLik\\(fs1\\)", "X", msg_fx), sub("stats::logLik\\(.*\\)$", "X", msg_plain))
   # two fits over different observed variables (a product) plus a logLik of another fixed set: the classed
   # product-observed refusal, not the unclassed fixed_x one
-  fp <- fit_sem("M ~ X\nY ~ M + X + X:M", d, fixed_x = FALSE)
+  # the two expected product notices (model test not valid, se_type = "model" with a product) are not under test
+  fp <- suppressWarnings(fit_sem("M ~ X\nY ~ M + X + X:M", d, fixed_x = FALSE))
   err <- tryCatch(AIC(fs, fp, logLik(fs1)), error = function(e) e)
   expect_s3_class(err, "medfit_error_product_observed")
 })
