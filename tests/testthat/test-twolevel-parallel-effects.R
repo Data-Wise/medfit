@@ -244,8 +244,14 @@ test_that("k = 1 TwoLevelMediationData results match the pre-T3 snapshot", {
       )
     })
   }
+  # the printed text names the lavaan version that fit the model; the snapshot holds 0.7.3, so compare it without
+  nov <- function(x) {
+    x$summ <- sub("lavaan [0-9][0-9.]*", "lavaan <version>", x$summ)
+    x$prt <- sub("lavaan [0-9][0-9.]*", "lavaan <version>", x$prt)
+    x
+  }
   for (name in names(snap)) {
-    expect_equal(now(name), snap[[name]], tolerance = 1e-8, label = name)
+    expect_equal(nov(now(name)), nov(snap[[name]]), tolerance = 1e-8, label = name)
   }
 })
 
