@@ -115,8 +115,12 @@ quick(result_boot)
 ## More, when you need it
 
 <details>
-<summary><strong>What's new in 0.24.1.9000</strong></summary>
+<summary><strong>What's new in 0.24.2</strong></summary>
 
+* **New in 0.24.2, fixes:** `extract_mediation()` of a lm/glm fit without an intercept keeps every predictor in
+  `@mediator_predictors` and `@outcome_predictors`; a cluster bootstrap with one numeric cluster id and a named scalar
+  statistic now work; `boot_estimates` is identical for `parallel = TRUE` and `FALSE`; `glance()` of a saved two-level fit
+  counts observed clusters only. No estimate changes. The website's menus show every entry.
 * **New in 0.24.1, documentation only:** cookbook recipe 26 (a native two-level fit, a test at one level and the cluster bootstrap),
   the native two-or-more-mediator two-level route, a methods section for the two-level model in the sem engine, and glossary
   and Reference Card rows. No function changes.

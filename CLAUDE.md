@@ -776,7 +776,7 @@ previous release is 0.23.1). CRAN and PR #635 stay on hold. See `planning/TODOS.
 **Last Updated**: 2026-12-15
 **Maintained by**: medfit development team
 
-**Current status:** GitHub 0.24.1 is published (documentation only) and dev is 0.24.1.9000. 0.24.0 made a drawing
+**Current status:** medfit 0.24.2 is prepared (fixes only: #650, the #711 bootstrap and `glance()` fixes, the site menus; GitHub only) and the last published release is 0.24.1. 0.24.0 made a drawing
 bootstrap statistic reproducible for any `ncores`, adds bootstrap diagnostics, refuses `anova()`/`AIC()`/`BIC()` of native
 two-level fits, fixes six two-level and cluster-bootstrap defects and corrects the documentation site. Numerical-conventions
 ADR checks C1, C3, C4, C6 and C7 are merged (`planning/PLAN-numerical-conventions-checks-2026-12-15.md`). See the
