@@ -1,3 +1,7 @@
+# medfit 0.24.2.9000
+
+Development version after 0.24.2.
+
 # medfit 0.24.2
 
 ## Release summary
@@ -5,7 +9,7 @@
 * A patch release (GitHub only; CRAN stays on hold at 0.21.3). It fixes the predictor lists of a no-intercept lm/glm
   extraction (#650), several bootstrap edge cases (a single numeric cluster id, a named scalar statistic, names under
   `parallel = TRUE`, the caller's random numbers under Box-Muller) and the `glance()` cluster size of a saved two-level
-  fit (#711), and it makes every website menu entry visible. No estimate, standard error or interval of a fit or a
+  fit (#711), and the website menus are no longer cut off at 280px. No estimate, standard error or interval of a fit or a
   bootstrap that ran correctly before changes.
 
 ## Bug fixes

@@ -4,10 +4,10 @@ Active tasks, implementation plan, and progress tracking.
 
 ---
 
-## GitHub 0.24.1 · December 18, 2026
+## GitHub 0.24.2 · December 18, 2026
 
-[Released](https://github.com/Data-Wise/medfit/releases/tag/v0.24.1) from main at `d65ce03d` (#719); documentation only,
-after [0.24.0](https://github.com/Data-Wise/medfit/releases/tag/v0.24.0). See the [current board](medfit-roadmap.md#current-board).
+[Released](https://github.com/Data-Wise/medfit/releases/tag/v0.24.2) from main at `ccc3e1f6` (#734); fixes only, after
+[0.24.1](https://github.com/Data-Wise/medfit/releases/tag/v0.24.1) (the receipt and simulation gates were waived by the maintainer). Before that: [0.24.0](https://github.com/Data-Wise/medfit/releases/tag/v0.24.0). See the [current board](medfit-roadmap.md#current-board).
 CRAN remains on hold. Order below is the recommended one; each line names its tier (CLAUDE.md verification tiers).
 
 - [x] **#722 merged** (`8cc25dd9`): shorter local release run, `scripts/check-release-local.sh` (the suite without the

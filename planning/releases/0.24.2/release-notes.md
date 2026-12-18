@@ -22,4 +22,7 @@ docs and archives (#727, #728).
 
 ## Release record
 
-To be completed after the tag: tag, release PR, local full-run receipt, hosted checks and the site verifier.
+Tag `v0.24.2` at `ccc3e1f6` (release PR #734, merge commit; main back-merged into dev as #735). No local full-run receipt and no
+simulation-gate run: the maintainer waived them. Instead: the full local suite on the final #730 tree (31,063 assertions, 0 failures,
+local-only files included), an independent review of the release diff (PASS), 23 hosted PR checks passing, the four main workflows green
+(lint, test-coverage, R-CMD-check, pkgdown), tagged-install smoke (version 0.24.2, nie 0.325, nde 0.041) and the root-site verifier.

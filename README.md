@@ -115,7 +115,7 @@ quick(result_boot)
 ## More, when you need it
 
 <details>
-<summary><strong>What's new in 0.24.2</strong></summary>
+<summary><strong>What's new in 0.24.2.9000</strong></summary>
 
 * **New in 0.24.2, fixes:** `extract_mediation()` of a lm/glm fit without an intercept keeps every predictor in
   `@mediator_predictors` and `@outcome_predictors`; a cluster bootstrap with one numeric cluster id and a named scalar
