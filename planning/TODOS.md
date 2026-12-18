@@ -16,11 +16,12 @@ CRAN remains on hold. Order below is the recommended one; each line names its ti
   receipt-reuse mode for docs-only releases was tried and dropped after reviews kept finding changes it would accept that
   a local-only test reads; it stays in the branch history (`3a47dcc3`). Use it for the next release candidate and record
   the measured time.
-- [ ] **Gap analysis WP4 and WP5** (maintainer docs, `planning/GAP-ANALYSIS-website-docs-2026-12-17.md`, kept on the local
-  branch `docs/website-gap-analysis`): `.STATUS` trim (C11, C14), `CLAUDE.md` history line and stale counts (C5 to C9, M12,
-  M13), `planning/README.md` and specs index (C12), roadmap history archive (C13), this file
-  and the numerical-conventions plan (C14 to C16), release records (C17). Docs only, tier 1. Rebase the gap file on `dev`
-  first: WP1 to WP3 and most audit rows are done.
+- [x] **Gap analysis WP4 and WP5 merged** (#727 and #728): `.STATUS` and roadmap history archived under `planning/archive/`,
+  `CLAUDE.md` classes, file tree, counts and native two-level wording corrected and its release log archived,
+  `planning/README.md` and the specs index refreshed, the ADR-checks plan and `tasks/PLAN-restoration-bound` status lines
+  fixed. Not done: moving the eight release checklists into `planning/releases/` (a dozen files link to them; the README
+  indexes them in place), and the stale `/dev/` preview (a maintainer action). The gap file itself stays on the local
+  branch `docs/website-gap-analysis`; WP1 to WP3 are done.
 - [ ] **#711 review follow-ups, one batch** for a 0.24.2 candidate: restore the Box-Muller RNG state, a singleton numeric
   cluster id, a named scalar statistic, `unlist` names under `parallel`, a forged `medfit_basis`, saved 0.23.x two-level
   `glance()`, the `confint()` stored-level warning, test nits. Code, tier 2. Write each failing test first.
