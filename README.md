@@ -115,8 +115,11 @@ quick(result_boot)
 ## More, when you need it
 
 <details>
-<summary><strong>What's new in 0.24.0.9000</strong></summary>
+<summary><strong>What's new in 0.24.1</strong></summary>
 
+* **New in 0.24.1, documentation only:** cookbook recipe 26 (a native two-level fit, a test at one level and the cluster bootstrap),
+  the native two-or-more-mediator two-level route, a methods section for the two-level model in the sem engine, and glossary
+  and Reference Card rows. No function changes.
 * **New in 0.24.0, bootstrap:** each task runs under its own seed, so a statistic that draws random numbers gives the
   same replicates for any `ncores`; a seeded run of such a statistic differs from 0.23.x. `bootstrap_mediation()` warns when the valid
   replicates cannot support the interval (a 95% interval needs 40) and reports the share of failed replicates, and a

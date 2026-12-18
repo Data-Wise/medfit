@@ -1,6 +1,10 @@
-# medfit 0.24.0.9000
+# medfit 0.24.1
 
-Development version after 0.24.0.
+## Release summary
+
+A documentation-only GitHub release (CRAN stays on hold at 0.21.3): no function returns a different result from 0.24.0.
+It adds cookbook recipe 26 and brings the pages for the sem engine's two-level route, the methods article, the glossary
+and the Reference Card in line with the code.
 
 ## Documentation
 
