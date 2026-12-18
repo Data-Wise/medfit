@@ -10,11 +10,12 @@ Active tasks, implementation plan, and progress tracking.
 after [0.24.0](https://github.com/Data-Wise/medfit/releases/tag/v0.24.0). See the [current board](medfit-roadmap.md#current-board).
 CRAN remains on hold. Order below is the recommended one; each line names its tier (CLAUDE.md verification tiers).
 
-- [ ] **Merge #722** (shorter local release run: the suite without the local-only files runs at the same time as the
-  local-only tier, then the gates alone, about 16 min instead of 41; partial runs never write a GREEN receipt; no policy
-  change, the release still needs a receipt for the same tree). Ready: two Opus and Neon xhigh reviews, every applicable
-  finding fixed. An opt-in receipt-reuse mode for docs-only releases was tried and dropped: reviews kept finding changes
-  it would accept that a local-only test reads; it stays in the branch history (`3a47dcc3`). Tier 1, scripts only.
+- [x] **#722 merged** (`8cc25dd9`): shorter local release run, `scripts/check-release-local.sh` (the suite without the
+  local-only files at the same time as the local-only tier, then the gates alone, about 16 min instead of 41; partial
+  runs never write a GREEN receipt; no policy change, the release still needs a receipt for the same tree). An opt-in
+  receipt-reuse mode for docs-only releases was tried and dropped after reviews kept finding changes it would accept that
+  a local-only test reads; it stays in the branch history (`3a47dcc3`). Use it for the next release candidate and record
+  the measured time.
 - [ ] **Gap analysis WP4 and WP5** (maintainer docs, `planning/GAP-ANALYSIS-website-docs-2026-12-17.md`, kept on the local
   branch `docs/website-gap-analysis`): `.STATUS` trim (C11, C14), `CLAUDE.md` history line and stale counts (C5 to C9, M12,
   M13), `CONTRIBUTING.md` tiers (C10), `planning/README.md` and specs index (C12), roadmap history archive (C13), this file
