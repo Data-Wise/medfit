@@ -1,7 +1,7 @@
 # Roadmap history and earlier board snapshots (through 2026-12-18)
 
 Moved out of `planning/medfit-roadmap.md` on 2026-12-18 (docs gap analysis, WP4). These sections are history: none is the
-current queue. The live priorities are in the roadmap's [current board](../medfit-roadmap.md#current-board).
+current queue. The live priorities are in the roadmap's [current board](../medfit-roadmap.md#current-board). Relative links were rebased for this folder.
 
 ### Earlier board snapshots
 
@@ -26,7 +26,7 @@ current queue. The live priorities are in the roadmap's [current board](../medfi
 
 **Reconciliation 2026-11-21 (supersedes the 2026-11-17 line on open work).** Merged to `dev` since 0.19.0, all
 experimental and unreleased: the multilevel remainder's sim-independent tasks
-([plan](PLAN-multilevel-remainder-2026-11-18.md)): U1 tolerances (#482), U3 three-way oracle (#483), the U2 and S4-dec
+([plan](../PLAN-multilevel-remainder-2026-11-18.md)): U1 tolerances (#482), U3 three-way oracle (#483), the U2 and S4-dec
 decisions, S4a native two-level fit (`fit_sem(cluster = )`; #486, #489, #491 to #493, refusals #495), IG2 cluster-robust
 SEs (#499), IG3 T-A `mbco_sem()` on two-level fits (#501) and T-B `twolevel_equal_indirect()` (#502, #505, #507);
 sem-engine wording (#496, #497); ADR 4b boundary evidence (#509). The few-clusters study ran T5 (#480, #490) and T6
@@ -38,11 +38,11 @@ mediators (IG5s, decision only). Unchanged: IG4 and IG6 NO-GO, FIML admission un
 **Reconciliation 2026-11-23 (supersedes the 2026-11-21 line on open work and the release gate).** Merged to `dev` since
 2026-11-21: T8, the few-clusters decision table and U4 package (#520; U4 marked met, with limits: no cluster-bootstrap
 arm beyond six pilot cells, the lavaan P1 arm a proxy); the 0.20.0 release grill (#521,
-[decisions](DECISIONS-0.20.0-release-grill-2026-11-23.md), R20-1 to R20-5); the few-clusters note and the Known limits
+[decisions](../DECISIONS-0.20.0-release-grill-2026-11-23.md), R20-1 to R20-5); the few-clusters note and the Known limits
 draft (#522); the local verification runner (#519) and the rforge non-publishing branch declaration (#470). Listed as
 merged-dev on 2026-11-23, released in 0.20.0 on 2026-11-24: S4a (#486, #489, #491 to #493, #495), IG2 (#499), IG3 (#501, #502, #505, #507) and T8 (#520). **0.20.0 is
 released** (2026-11-24, tag `v0.20.0` at `4739e8e7`, release PR #526; authorized by the maintainer in words on 2026-11-23, "Release"): checklist
-[PLAN-0.20.0-release-checklist-2026-11-21.md](PLAN-0.20.0-release-checklist-2026-11-21.md). Still out of it: S4b
+[PLAN-0.20.0-release-checklist-2026-11-21.md](../PLAN-0.20.0-release-checklist-2026-11-21.md). Still out of it: S4b
 (next cycle), T7 (dropped), two-level `compare_lr()`, serial two-level mediators (IG5s); IG4 and IG6 NO-GO, FIML
 admission unresolved, CRAN on hold (#83).
 
@@ -59,15 +59,15 @@ release PR head, tagged-install smoke passed): S4a native two-level fit (experim
 `mbco_sem()` and `twolevel_equal_indirect()`, and T8 (the few-clusters records, not shipped code). `dev` is 0.20.0.9000 (back-merge #531).
 Not released: S4b (next cycle), T7 (dropped), two-level `compare_lr()`, serial two-level mediators (IG5s); IG4 and IG6
 NO-GO, FIML admission unresolved, CRAN on hold (#83). The release-ordering policy is in
-[PLAN-development-throughput-2026-11-23.md](PLAN-development-throughput-2026-11-23.md) (#529).
+[PLAN-development-throughput-2026-11-23.md](../PLAN-development-throughput-2026-11-23.md) (#529).
 
 **Reconciliation 2026-11-17 (supersedes the 2026-11-15 line that IG1 to IG7 and any 0.19.0 scope are
 unauthorized).** IG5, parallel mediators in the lavaan two-level adapter (`TwoLevelParallelMediationData`,
 experimental), is **merged-dev** (#458 to #465). The few-clusters design-study plan (#464) and harness (#467 to
 #469) are merged-dev, internal and not shipped; the study has no results. **0.19.0 is released** (tag `v0.19.0` at `2c334734`,
 release PR #472, GitHub-only; IG5 is released),
-authorized 2026-11-17 ([checklist](PLAN-0.19.0-release-checklist-2026-11-16.md), decisions
-[R19-1 to R19-5](DECISIONS-0.19.0-release-grill-2026-11-16.md)). Not in 0.19.0: IG6 and IG7, solver work D-14 and
+authorized 2026-11-17 ([checklist](../PLAN-0.19.0-release-checklist-2026-11-16.md), decisions
+[R19-1 to R19-5](../DECISIONS-0.19.0-release-grill-2026-11-16.md)). Not in 0.19.0: IG6 and IG7, solver work D-14 and
 D-6, serial two-level mediators, FIML statistical admission, CRAN. Open: issue #394 (S4 and S5, NO-GO as written).
 
 **Reconciliation 2026-11-15 (supersedes the release rows below).** 0.17.0 (tag `v0.17.0` at `6b9a943c`,
@@ -103,13 +103,13 @@ historical checklists. Current dispositions:
 Open on 2026-11-11: Dependabot #381; issues #320 and #394. On 2026-11-15 only #394 (retitled to S4 and S5) is open.
 
 1. **Roadmap reconciliation merged via PR #377 (2026-10-31):** one current board and
-   [clause-level issue dispositions](ISSUE-369-reconciliation-2026-10-31.md).
+   [clause-level issue dispositions](../ISSUE-369-reconciliation-2026-10-31.md).
    Issue #369's follow-through is recorded in its 2026-11-15 closure section: #249
    closed 2026-11-11, its solver and standardization clauses are decided (ADR D-14,
    D-6) but not implemented, and #320 remains a known external-engine limitation. FI-B1/FI-B2 are merged to dev; model-expansion implementation is not authorized.
 2. **Next-release FIML expansion, planning only:**
    **FIML inference and observed-model expansion**
-   ([paired plan](PLAN-FIML-inference-and-observed-models-2026-10-31.md)):
+   ([paired plan](../PLAN-FIML-inference-and-observed-models-2026-10-31.md)):
    FI-B0 contract -> FI-B1 incomplete-row bootstrap -> FI-B2 joint Gaussian
    parameter draws -> FI-G0 generic kernel -> FI-G1 covariates -> FI-G2 parallel
    -> FI-G3 serial. The 11-variant registry includes correlated parallel residuals
@@ -120,18 +120,18 @@ Open on 2026-11-11: Dependabot #381; issues #320 and #394. On 2026-11-15 only #3
    first admit inference for the existing simple FIML model, then admit each of
    the 11 approved variants through its own complete, preregistered stage. No
    pooling away failed cells or treating unadmitted variants as supported.
-   The [expansion plan](PLAN-FIML-next-release-model-expansion-2026-11-01.md)
+   The [expansion plan](../PLAN-FIML-next-release-model-expansion-2026-11-01.md)
    breaks FI-G0 into bounded steps before covariates, parallel and serial models.
    **FI-G0 to FI-G3 status (2026-11-11):** bounded FIML fitting and extraction for
    one or two covariates, two parallel mediators and two-mediator serial models are
    merged into dev (PRs #383, #384, #385 to #392; `git log` has the commits);
    statistical admission is still pending (the models are verified against lavaan,
    not calibrated for coverage) and source-fit intervals stay withheld.
-   The [stage-0 guard design](PLAN-FIML-stage0-release-guard-2026-11-01.md)
+   The [stage-0 guard design](../PLAN-FIML-stage0-release-guard-2026-11-01.md)
    addresses a candidate if simple-model inference remains unadmitted; the
-   [admission plan](PLAN-FIML-statistical-admission-2026-11-01.md) retains the
+   [admission plan](../PLAN-FIML-statistical-admission-2026-11-01.md) retains the
    separate statistical decisions and deferred studies.
-   The [FI-B0 checklist](DECISION-FI-B0-existing-model-inference-2026-10-31.md)
+   The [FI-B0 checklist](../DECISION-FI-B0-existing-model-inference-2026-10-31.md)
    now fixes the API/failure/test contract and three bounded numerical/resource
    defaults. Local read-only review found no blocking design findings; no runtime
    checks were run. The maintainer authorized bounded implementation on 2026-11-01 MST:
@@ -144,12 +144,12 @@ Open on 2026-11-11: Dependabot #381; issues #320 and #394. On 2026-11-15 only #3
    `5e845007`; bounded FI-B1/FI-B2 implementation then merged as #379
    (`0bd99134`). Expansion (FI-G0 onward) remains unauthorized, and FI-G0 must
    not merge to dev before the stage-0 decision (plan finding R2).
-   The [evidence index](studies/fiml-inference-gates/README.md) distinguishes
+   The [evidence index](../studies/fiml-inference-gates/README.md) distinguishes
    the preserved historical packet hashes from current reconciliation hashes.
-   The [bounded execution plan](PLAN-FIML-bounded-inference-implementation-2026-11-01.md)
+   The [bounded execution plan](../PLAN-FIML-bounded-inference-implementation-2026-11-01.md)
    preserves the implementation and verification history; statistical studies and release remain unauthorized.
    The separate eight-cell
-   [FIML efficiency baseline](PLAN-FIML-release-and-missing-data-followups-2026-10-30.md#d-computational-efficiency-baseline-measurement-before-optimization)
+   [FIML efficiency baseline](../PLAN-FIML-release-and-missing-data-followups-2026-10-30.md#d-computational-efficiency-baseline-measurement-before-optimization)
    retains 32 fits per implementation, 64 total with lavaan. No meaningful
    repeated-workflow bottleneck means stop optimization and reassess; no release
    just for a benchmark. It is not a prerequisite for inference design and does
@@ -232,7 +232,7 @@ history; old dates or incomplete task references are not the current queue:
 ## Historical status snapshot (2026-10-10; superseded)
 
 This retained snapshot is not the current queue or a live deployment receipt.
-Use the [Current board](#current-board) for priorities and release dispositions.
+Use the [Current board](../medfit-roadmap.md#current-board) for priorities and release dispositions.
 
 **Historical status**: ✅ ALL MVP PHASES COMPLETE + Extensions A, B, C COMPLETE (v0.4.0) + D8(b) (v0.5.0, GitHub + r-universe) → v0.3.2 on CRAN
 
