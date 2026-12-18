@@ -1,3 +1,11 @@
+# 2026-12-18 MST · medfit 0.24.2 prepared (patch release, branch chore/release-0.24.2)
+Version 0.24.2 (DESCRIPTION, NEWS, README What's new, getting-started, guide-changes, refcard, CLAUDE.md status, release notes). Contents
+since v0.24.1: #650 (predictor lists of a no-intercept lm/glm extraction, with its NEWS entry #726), #730 (the #711 follow-ups: single numeric
+cluster id, named scalar statistic, names under parallel, Box-Muller caller state, forged medfit_basis, saved two-level glance, test nits),
+#724 (navbar menus show every entry), plus harness and maintainer docs (#722, #725, #727 to #729, #731). Tier 2 suite on #730: 31,063
+assertions, 0 failures. Not yet done: the local full-run receipt (needs the maintainer's go-ahead for the simulation gates), the release PR,
+the tag and the site check. CRAN and #635 stay on hold.
+
 # 2026-12-18 MST · medfit 0.24.1 published (dev 0.24.1.9000)
 GitHub release v0.24.1 at d65ce03d (release PR #719, merge commit; main back-merged into dev as #720). Documentation only: the
 website update (#717, cookbook recipe 26, native two-level docs, methods section) plus release prep (#718). Gates: full local suite
