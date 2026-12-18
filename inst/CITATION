@@ -29,7 +29,7 @@ bibentry(
   author  = c(person("Davood", "Tofighi",
                      comment = c(ORCID = "0000-0001-8523-7776"))),
   year    = medfit_year,
-  note    = if (is.null(meta$Version)) "R package" else sprintf("R package version %s", meta$Version),
+  note    = if (is.null(medfit_field("Version"))) "R package" else sprintf("R package version %s", medfit_field("Version")),
   url     = "https://data-wise.github.io/medfit/"
 )
 

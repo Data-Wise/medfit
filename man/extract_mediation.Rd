@@ -121,9 +121,9 @@ With \code{object} a fitted lavaan model, the lavaan method takes:
 \item \code{mediator}: name of the mediator, or an ordered character vector of two
 or more mediator names (a serial chain or parallel mediators).
 \item \code{outcome}: name of the outcome variable (optional). When omitted it is
-the left side of the labeled b path, else the first variable regressed
-on the mediator (on the last mediator for a chain). Name it when several
-variables are regressed on the mediator.
+the left side of the b path if the a, b and cp paths are all labeled,
+else the first variable regressed on the mediator (on the last mediator
+for a chain). Name it when several variables are regressed on the mediator.
 \item \code{a_label}, \code{b_label}, \code{cp_label}: the labels of the a, b and c' paths in
 the lavaan model (defaults \code{"a"}, \code{"b"} and \code{"cp"}). Paths without labels
 are located by variable name from \code{treatment} and \code{mediator}, with

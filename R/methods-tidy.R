@@ -28,7 +28,7 @@
 #' glance(x, ...)
 #' ```
 #'
-#' @aliases tidy glance tidy.S7_object glance.S7_object
+#' @aliases tidy.S7_object glance.S7_object
 #' @usage NULL
 #'
 #' @param x A [MediationData], [SerialMediationData], [ParallelMediationData],

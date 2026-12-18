@@ -2,8 +2,6 @@
 % Please edit documentation in R/methods-tidy.R
 \name{tidy_s7_object}
 \alias{tidy_s7_object}
-\alias{tidy}
-\alias{glance}
 \alias{tidy.S7_object}
 \alias{glance.S7_object}
 \alias{glance_s7_object}
