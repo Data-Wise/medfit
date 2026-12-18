@@ -4,8 +4,8 @@
 # Writes planning/local-full-runs/RECEIPT-<date>-<sha>.md (commit, list, pass counts, seconds) and exits 1 on any
 # failure, error or missing result. Called by scripts/check-local-full.sh. Run from the package root.
 # Options: --workers N (concurrent test files, default min(5, cores)), --tests-only, --gates-only, --dry-run (print the
-# list, run nothing, write nothing), --gates-wait-file F (start the gates only once F exists, so a suite running at the
-# same time finishes first), --receipt-dir DIR, --reuse-from RECEIPT.md (run nothing: verify that nothing between
+# list, run nothing, write nothing), --gates-wait-file F [--gates-wait-pid PID] (start the gates only once F holds exit
+# status 0, so a suite running at the same time finishes first; stop waiting when PID is gone), --receipt-dir DIR, --reuse-from RECEIPT.md (run nothing: verify that nothing between
 # the receipt's commit and HEAD can change a local-only test or gate, then write a REUSED receipt for HEAD).
 
 lf_read_list <- function(path) {
@@ -51,19 +51,30 @@ lf_run_gate <- function(g, log_dir) {
 
 
 # --- Receipt reuse (docs-only releases) ------------------------------------------------------------------------------
-# A receipt for an earlier commit stands for HEAD only when every changed path is on the allowed list below. Anything
-# else (executable R, tests/sim, helpers, data, src, NAMESPACE, DESCRIPTION other than Version/Date, inst/, workflows)
-# needs a fresh run. The reused receipt covers the local-only tier only; the rest of the suite still runs.
+# A receipt for an earlier commit stands for HEAD only when every changed path is on the allowed list below and no
+# local-only test, helper or local-only gate script names it. Anything else (executable R, tests/sim, helpers, data, src,
+# NAMESPACE, DESCRIPTION other than Version/Date, inst/, workflows) needs a fresh run. The reused receipt covers the
+# local-only tier only; the rest of the suite still runs.
 lf_reuse_docs_paths <- function(p) {
   grepl("^(vignettes|man|planning|pkgdown|docs)/", p) ||
     p %in% c("README.md", "NEWS.md", "CLAUDE.md", "CONTRIBUTING.md", ".STATUS", "_pkgdown.yml")
 }
 
-# String constants of the files that decide what the local-only tier runs: the local-only test files, helpers, setup files
-# and the simulation scripts. A changed path whose file name (or, for a doc path, directory) appears in one of them may be
-# read by a test or a gate, so it is not reusable. A file that does not parse is read as text (the conservative side).
-# The simulation scripts the local-only gates run (results_prefix of each local-only gate in gates.csv), the shared
-# libraries and run-gates.R; every script in tests/sim when a gate's script cannot be found.
+lf_git <- function(args) {
+  out <- suppressWarnings(system2("git", args, stdout = TRUE, stderr = TRUE))
+  st <- attr(out, "status")
+  list(out = as.character(out), ok = is.null(st) || identical(st, 0L))
+}
+
+# Tracked changes and untracked files that are not receipts: either can change what a test or a gate loads.
+lf_tree_dirty <- function() {
+  x <- lf_git(c("status", "--porcelain", "--untracked-files=all"))
+  !x$ok || any(!grepl("^\\?\\? planning/local-full-runs/", x$out) & nzchar(x$out))
+}
+
+# The simulation scripts the local-only gates run: run-gates.R, the shared libraries, the script of each local-only
+# gate (results_prefix in gates.csv) and every tests/sim script those name as a string (the ones they source). Every
+# script in tests/sim when a gate's script cannot be found.
 lf_sim_files <- function(root) {
   sim <- file.path(root, "tests/sim")
   all <- list.files(sim, "\\.[rR]$", full.names = TRUE)
@@ -74,57 +85,88 @@ lf_sim_files <- function(root) {
   prefixes <- if (is.null(csv)) character() else csv$results_prefix[match(ids, csv$gate)]
   scripts <- file.path(sim, paste0(prefixes, ".R"))
   if (!length(ids) || anyNA(prefixes) || !all(file.exists(scripts))) return(all)
-  unique(c(shared, scripts))
+  found <- unique(c(shared, scripts))
+  repeat {
+    named <- unlist(lapply(found, function(f) basename(lf_strings(f)$all)), use.names = FALSE)
+    more <- setdiff(all[basename(all) %in% named], found)
+    if (!length(more)) break
+    found <- c(found, more)
+  }
+  found
 }
 
+# String constants of one file (the value of each literal, raw strings included), and the ones used where the file lists
+# directories (list.files, dir, list.dirs, Sys.glob). A file that does not parse is read as text (the conservative side).
+lf_strings <- function(f) {
+  pd <- tryCatch(utils::getParseData(parse(f, keep.source = TRUE)), error = function(e) NULL)
+  if (is.null(pd)) return(list(all = readLines(f, warn = FALSE), listing = readLines(f, warn = FALSE)))
+  lit <- pd$text[pd$token == "STR_CONST"]
+  strings <- vapply(lit, function(t) tryCatch(eval(parse(text = t)), error = function(e) t), character(1), USE.NAMES = FALSE)
+  lists <- any(pd$token == "SYMBOL_FUNCTION_CALL" & pd$text %in% c("list.files", "dir", "list.dirs", "Sys.glob"))
+  list(all = strings, listing = if (lists) strings else character())
+}
+
+# What the files that decide the local-only tier name: the local-only test files, helpers, setup files and the
+# simulation scripts above.
 lf_string_corpus <- function(root = ".", local_only_tests) {
   files <- c(file.path(root, "tests/testthat", local_only_tests),
              list.files(file.path(root, "tests/testthat"), "^(helper|setup).*\\.[rR]$", full.names = TRUE),
              lf_sim_files(root))
-  parts <- lapply(files[file.exists(files)], function(f) {
-    pd <- tryCatch(utils::getParseData(parse(f, keep.source = TRUE)), error = function(e) NULL)
-    if (is.null(pd)) return(list(all = readLines(f, warn = FALSE), listing = readLines(f, warn = FALSE)))
-    strings <- gsub("^[\"']|[\"']$", "", pd$text[pd$token == "STR_CONST"])
-    lists <- any(pd$token == "SYMBOL_FUNCTION_CALL" & pd$text %in% c("list.files", "dir", "list.dirs", "Sys.glob"))
-    list(all = strings, listing = if (lists) strings else character())
-  })
+  parts <- lapply(files[file.exists(files)], lf_strings)
   list(all = unlist(lapply(parts, `[[`, "all"), use.names = FALSE),
        listing = unlist(lapply(parts, `[[`, "listing"), use.names = FALSE))
 }
 
-# A path is named when its file name is a string in the corpus (the whole string or its last path component). A doc path is also named when a file that lists
-# directories (list.files, dir, Sys.glob) has a string that is exactly its directory or the last directory component.
+# A path is named when its file name is a string in the corpus (the whole string or its last path component). A doc path
+# is also named when a file that lists directories names one of its directories, or an ancestor of it (a glob such as
+# "vignettes/*.qmd" counts as "vignettes").
 lf_referenced <- function(p, corpus, by_dir) {
   bn <- basename(p)
   named <- any(corpus$all == bn | endsWith(corpus$all, paste0("/", bn)))
-  dir_named <- function(x) any(corpus$listing %in% c(x, paste0(x, "/")))
-  d <- dirname(p)
-  named || (by_dir && d != "." && (dir_named(d) || dir_named(basename(d))))
+  if (named || !by_dir) return(named)
+  listed <- sub("/+$", "", sub("/?[^/]*[*?\\[].*$", "", corpus$listing))
+  dirs <- character(); d <- dirname(p)
+  while (d != ".") { dirs <- c(dirs, d, basename(d)); d <- dirname(d) }
+  any(listed %in% dirs)
 }
 
-# Lines a diff adds or removes in one path, headers dropped.
+# TRUE when the R file parses to the same expressions before and after: only comments (roxygen lines) and layout changed.
+lf_same_code <- function(from, to, path) {
+  old <- lf_git(c("show", paste0(from, ":", path)))
+  new <- lf_git(c("show", paste0(to, ":", path)))
+  if (!old$ok || !new$ok) return(FALSE)
+  same <- tryCatch(identical(parse(text = old$out, keep.source = FALSE), parse(text = new$out, keep.source = FALSE)),
+                   error = function(e) FALSE)
+  isTRUE(same)
+}
+
+# Lines a diff adds or removes in one path, headers dropped; NULL when git failed.
 lf_diff_body <- function(from, to, path) {
-  d <- system2("git", c("diff", "-U0", "--no-color", "--no-renames", from, to, "--", shQuote(path)), stdout = TRUE)
-  d[grepl("^[+-]", d) & !grepl("^(\\+\\+\\+|---) ", d)]
+  d <- lf_git(c("diff", "-U0", "--no-color", "--no-renames", from, to, "--", shQuote(path)))
+  if (!d$ok) return(NULL)
+  d$out[grepl("^[+-]", d$out) & !grepl("^(\\+\\+\\+|---) ", d$out)]
 }
 
 # Returns list(ok, files, reasons): files = every changed path with the rule that admitted it; reasons = why not ok.
-lf_reuse_verdict <- function(from, to, local_only_tests, diff_body = lf_diff_body,
+lf_reuse_verdict <- function(from, to, local_only_tests, diff_body = lf_diff_body, same_code = lf_same_code,
                              corpus = lf_string_corpus(".", local_only_tests)) {
-  changed <- system2("git", c("diff", "--name-only", "--no-renames", from, to), stdout = TRUE)
-  rule <- character(); reasons <- character()
-  for (p in changed) {
-    if ((lf_reuse_docs_paths(p) || grepl("^R/[^/]+\\.R$", p)) && lf_referenced(p, corpus, by_dir = lf_reuse_docs_paths(p))) {
+  ch <- lf_git(c("diff", "--name-only", "--no-renames", from, to))
+  if (!ch$ok) return(list(ok = FALSE, files = character(), reasons = "git diff failed"))
+  rule <- character()
+  reasons <- character()
+  for (p in ch$out[nzchar(ch$out)]) {
+    is_r <- grepl("^R/[^/]+\\.R$", p)
+    docs <- lf_reuse_docs_paths(p)
+    if ((docs || is_r) && lf_referenced(p, corpus, by_dir = docs)) {
       reasons <- c(reasons, sprintf("%s: named by a local-only test, helper or simulation script", p))
-    } else if (lf_reuse_docs_paths(p)) {
+    } else if (docs) {
       rule[p] <- "docs"
-    } else if (grepl("^R/[^/]+\\.R$", p)) {
-      b <- diff_body(from, to, p)
-      if (all(grepl("^[+-]\\s*#'", b) | grepl("^[+-]\\s*$", b))) rule[p] <- "roxygen comments only"
-      else reasons <- c(reasons, sprintf("%s: an executable or non-roxygen line changed", p))
+    } else if (is_r) {
+      if (same_code(from, to, p)) rule[p] <- "roxygen comments only"
+      else reasons <- c(reasons, sprintf("%s: the code changed (not only comments)", p))
     } else if (identical(p, "DESCRIPTION")) {
       b <- diff_body(from, to, p)
-      if (all(grepl("^[+-](Version|Date): ", b))) rule[p] <- "Version/Date only"
+      if (length(b) && all(grepl("^[+-](Version|Date): ", b))) rule[p] <- "Version/Date only"
       else reasons <- c(reasons, "DESCRIPTION: a line other than Version or Date changed")
     } else if (grepl("^tests/testthat/test-[^/]+\\.R$", p) && !(basename(p) %in% local_only_tests)) {
       rule[p] <- "test file outside the local-only tier"
@@ -135,22 +177,25 @@ lf_reuse_verdict <- function(from, to, local_only_tests, diff_body = lf_diff_bod
   list(ok = !length(reasons), files = rule, reasons = reasons)
 }
 
-# Reads commit and result from a receipt written by lf_receipt().
+# Reads commit and result from a receipt written by lf_receipt(). Only a full GREEN run counts: a receipt with a
+# section that was not run, or a dirty one, is not.
 lf_read_receipt <- function(path) {
   x <- readLines(path, warn = FALSE)
   sha <- sub("^- Commit: `([0-9a-f]{40})`.*$", "\\1", grep("^- Commit: `[0-9a-f]{40}`", x, value = TRUE))
   list(sha = if (length(sha)) sha[[1L]] else NA_character_,
-       green = any(x == "- **Result: GREEN**"), reused = any(grepl("^- Reused from", x)))
+       green = any(x == "- **Result: GREEN**") && !any(x == "(not run)"),
+       reused = any(grepl("^- Reused from", x)))
 }
 
 lf_reuse_receipt <- function(path, head, src_path, src_sha, verdict) {
+  rows <- if (length(verdict$files)) paste0("| ", names(verdict$files), " | ", unname(verdict$files), " |") else "| (none) | no changed path |"
   writeLines(c(
     sprintf("# Local full-run receipt (REUSED): %s", substr(head, 1, 12)), "",
     sprintf("- Commit: `%s`", head),
     sprintf("- Reused from `%s` (commit `%s`): every path changed since then is on the allowed list; nothing was re-run", basename(src_path), src_sha),
     sprintf("- Date: %s", format(Sys.time(), "%F %T")),
     "- **Result: GREEN**", "", "## Paths changed since the reused receipt", "",
-    "| path | rule |", "|---|---|", paste0("| ", names(verdict$files), " | ", unname(verdict$files), " |"), "",
+    "| path | rule |", "|---|---|", rows, "",
     "This receipt covers the local-only tier only (local-only testthat files and gates). The rest of the suite is run",
     "separately for HEAD (`scripts/check-local.sh --full-tests --exclude-local-only`)."), path)
 }
@@ -184,8 +229,8 @@ if (sys.nframe() == 0L) {
     src_path <- opt("--reuse-from", NA_character_)
     stopifnot(!is.na(src_path), file.exists(src_path))
     head <- system2("git", c("rev-parse", "HEAD"), stdout = TRUE)
-    if (length(system2("git", c("status", "--porcelain", "--untracked-files=no"), stdout = TRUE))) {
-      cat("reuse refused: working tree dirty\n"); quit(status = 1L)
+    if (lf_tree_dirty()) {
+      cat("reuse refused: working tree dirty (tracked changes, or untracked files other than receipts)\n"); quit(status = 1L)
     }
     src <- lf_read_receipt(src_path)
     why <- character()
@@ -213,18 +258,23 @@ if (sys.nframe() == 0L) {
   if ("--dry-run" %in% a) quit(status = 0L)
   workers <- as.integer(opt("--workers", min(5L, parallel::detectCores())))
   sha <- system2("git", c("rev-parse", "HEAD"), stdout = TRUE)
-  dirty <- length(system2("git", c("status", "--porcelain", "--untracked-files=no"), stdout = TRUE)) > 0
+  dirty <- lf_tree_dirty()
   work <- file.path(Sys.getenv("TMPDIR", "/tmp"), paste0("medfit-local-full-", substr(sha, 1, 10))); dir.create(work, showWarnings = FALSE)
   started <- Sys.time()
   tests <- if (length(files)) do.call(rbind, parallel::mclapply(files, lf_run_test_file, out_dir = work, mc.cores = workers,
                                                                mc.preschedule = FALSE)) else data.frame()
   if (nrow(tests)) { cat("\ntestthat:\n"); print(tests[, c("file", "tests", "expectations", "failed", "errors", "skipped", "seconds", "ok")]) }
   wf <- opt("--gates-wait-file", NA_character_)
+  wpid <- opt("--gates-wait-pid", NA_character_)
   if (!is.na(wf) && length(gates)) {
     cat(sprintf("waiting for %s before the gates\n", wf))
+    alive <- function() is.na(wpid) || system2("kill", c("-0", wpid), stdout = FALSE, stderr = FALSE) == 0L
     waited <- 0
-    while (!file.exists(wf) && waited < 7200) { Sys.sleep(2); waited <- waited + 2 }
-    if (!file.exists(wf)) { cat("gates not started: the wait file never appeared\n"); quit(status = 1L) }
+    while (!file.exists(wf) && alive() && waited < 7200) { Sys.sleep(2); waited <- waited + 2 }
+    suite_rc <- if (file.exists(wf)) trimws(paste(readLines(wf, warn = FALSE), collapse = "")) else ""
+    if (!identical(suite_rc, "0")) {
+      cat(sprintf("gates not started: the suite did not finish green (exit file: '%s')\n", suite_rc)); quit(status = 1L)
+    }
   }
   # the gate scripts parallelize inside (detectCores() - 1), so the gates run one after another
   gres <- if (length(gates)) do.call(rbind, lapply(gates, function(g) { r <- lf_run_gate(g, work); cat(sprintf("gate %s: %s (%.0f s)\n", g, r$verdict, r$seconds)); r })) else data.frame()

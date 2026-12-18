@@ -64,7 +64,8 @@ test_that("docs, roxygen-only R, Version/Date and non-local-only test files are 
 test_that("a planted executable change, dependency, helper, gate or local-only test refuses the reuse", {
   refused <- function(path, lines) !verdict_after(function(d) put(d, path, lines))$ok
   expect_true(refused("R/f.R", c("#' Title", "#' @export", "f <- function() 2")))
-  expect_true(refused("R/f.R", c("#' Title", "#' @export", "f <- function() 1 # tail")))
+  # a blank or roxygen-looking line inside a string literal changes the code and is refused
+  expect_true(refused("R/f.R", c("#' Title", "#' @export", "f <- function() 'a", "#' b", "'")))
   expect_true(refused("DESCRIPTION", c("Package: x", "Version: 0.1.0", "Date: 2026-01-01", "Imports: a, b")))
   expect_true(refused("tests/testthat/helper-x.R", "helper <- 2"))
   expect_true(refused("tests/sim/gate.R", "g <- 2"))
@@ -109,4 +110,71 @@ test_that("a partial run is not a green receipt and cannot be reused", {
   lf$lf_receipt(f, strrep("b", 40), FALSE, ok, data.frame(), now, now)
   expect_match(paste(readLines(f), collapse = "\n"), "PARTIAL", fixed = TRUE)
   expect_false(lf$lf_read_receipt(f)$green)
+})
+
+test_that("a comment-only edit of an R file is reusable even with a trailing comment, a changed string is not", {
+  tail_ok <- verdict_after(function(d) put(d, "R/f.R", c("#' Title", "#' @export", "f <- function() 1 # tail")))
+  expect_true(tail_ok$ok)
+  base_str <- function(d) put(d, "R/f.R", c("#' Title", "f <- function() 'a", "", "b'"))
+  changed <- function(d) put(d, "R/f.R", c("#' Title", "f <- function() 'a", "#' b", "", "b'"))
+  d <- make_repo()
+  base_str(d)
+  git(d, "add", "-A")
+  git(d, "commit", "-qm", "multiline")
+  from <- git(d, "rev-parse", "HEAD")
+  changed(d)
+  git(d, "add", "-A")
+  git(d, "commit", "-qm", "insert")
+  v <- withr::with_dir(d, lf$lf_reuse_verdict(from, git(d, "rev-parse", "HEAD"), "test-heavy.R",
+                                              corpus = lf$lf_string_corpus(d, "test-heavy.R")))
+  expect_false(v$ok)
+  expect_match(v$reasons, "the code changed", fixed = TRUE)
+})
+
+test_that("untracked files other than receipts make the tree dirty", {
+  d <- make_repo()
+  dirty <- function() withr::with_dir(d, lf$lf_tree_dirty())
+  expect_false(dirty())
+  dir.create(file.path(d, "planning", "local-full-runs"), recursive = TRUE)
+  put(d, "planning/local-full-runs/RECEIPT-x.md", "r")
+  expect_false(dirty())
+  put(d, "R/zzz-untracked.R", "z <- 1")
+  expect_true(dirty())
+  unlink(file.path(d, "R", "zzz-untracked.R"))
+  put(d, "NEWS.md", "edited")
+  expect_true(dirty())
+})
+
+test_that("a glob or a recursive listing of an ancestor directory names the path", {
+  glob <- list(all = "vignettes/*.qmd", listing = "vignettes/*.qmd")
+  rec <- list(all = "planning", listing = "planning")
+  expect_true(lf$lf_referenced("vignettes/articles/a.qmd", glob, by_dir = TRUE))
+  expect_true(lf$lf_referenced("planning/studies/few-clusters/x.csv", rec, by_dir = TRUE))
+  expect_false(lf$lf_referenced("man/a.Rd", glob, by_dir = TRUE))
+})
+
+test_that("a gate script sourced by a local-only gate script is part of the corpus", {
+  d <- withr::local_tempdir()
+  dir.create(file.path(d, "tests", "sim"), recursive = TRUE)
+  dir.create(file.path(d, "tests", "testthat"), recursive = TRUE)
+  put(d, "tests/sim/run-gates.R", "x <- 1")
+  put(d, "tests/sim/gates-local-only.txt", "g1")
+  writeLines(c("gate,results_prefix", "g1,gate-one"), file.path(d, "tests/sim/gates.csv"))
+  put(d, "tests/sim/gate-one.R", "source('tests/sim/helper-sourced.R')")
+  put(d, "tests/sim/helper-sourced.R", "readLines('planning/read-by-helper.md')")
+  put(d, "tests/sim/unrelated.R", "readLines('planning/unrelated.md')")
+  files <- basename(lf$lf_sim_files(d))
+  expect_true("helper-sourced.R" %in% files)
+  expect_false("unrelated.R" %in% files)
+  corpus <- lf$lf_string_corpus(d, character())
+  expect_true(lf$lf_referenced("planning/read-by-helper.md", corpus, by_dir = FALSE))
+  expect_false(lf$lf_referenced("planning/unrelated.md", corpus, by_dir = FALSE))
+})
+
+test_that("a receipt with a section that was not run is not reusable, and an empty change set writes a row", {
+  f <- withr::local_tempfile(fileext = ".md")
+  writeLines(c(sprintf("- Commit: `%s`", strrep("c", 40)), "- **Result: GREEN**", "(not run)"), f)
+  expect_false(lf$lf_read_receipt(f)$green)
+  lf$lf_reuse_receipt(f, strrep("d", 40), "src.md", strrep("c", 40), list(files = character()))
+  expect_match(paste(readLines(f), collapse = "\n"), "| (none) |", fixed = TRUE)
 })
