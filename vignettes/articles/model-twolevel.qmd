@@ -729,8 +729,8 @@ partitions, or for non-nested fits. medfit's own `AIC()` and `BIC()` also check 
 differs from the fits'. Nothing else about that `logLik()` is compared; among the cases that stay unchecked are a
 `logLik()` with a different row count, one from a fit with different observed variables (a product column included),
 one from a bounded FIML fit against listwise fits of the same rows, `AIC(logLik(a), logLik(b))` (base R returns one
-number for the first), a first argument that is not a `SEMFit`, and a `logLik()` that has lost its advisory
-`medfit_basis` attribute. For a two-level fit, test with `mbco_sem()` or `twolevel_equal_indirect()`, which
+number for the first), a first argument that is not a `SEMFit`, a `logLik()` that has lost its advisory
+`medfit_basis` attribute, and an object whose own `logLik()` method returns the `logLik()` of another fit. For a two-level fit, test with `mbco_sem()` or `twolevel_equal_indirect()`, which
 refit on the fit's own data and clusters. A test that the two levels' indirect effects are equal is a separate function,
 `twolevel_equal_indirect(fit)`: the likelihood ratio of the free fit against the fit with
 `a_w*b_w == a_b*b_b`, referred to chi-square(1) (singular where all four paths are 0, and asymptotic in the number of

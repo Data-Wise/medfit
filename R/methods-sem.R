@@ -35,8 +35,8 @@
 #'   carries the likelihood kind and data set it came from (an advisory `medfit_basis`
 #'   attribute: whether the fit is two-level, its `fixed_x` set, its row count and its cluster
 #'   assignment), of which medfit's own `AIC()` and `BIC()` read the two-level flag and the
-#'   `fixed_x` set; its value, `df` and `nobs` are unchanged. A copy of the object without the
-#'   attribute (after `unclass()` or arithmetic on it, or returned by a wrapper) is not checked.
+#'   `fixed_x` set; its value, `df` and `nobs` are unchanged. A `logLik()` that has lost the
+#'   attribute (after `unclass()` or arithmetic on it) is not checked.
 #' * **Comparisons built on `logLik()` and `nobs()`.** medfit's own `anova()`,
 #'   and `AIC()` and `BIC()` of several fits, apply the comparability checks
 #'   that exist for them. They refuse a native two-level fit, because the checks
@@ -56,7 +56,9 @@
 #'   `AIC(logLik(a), logLik(b))`, which base R answers with one number for the
 #'   first, never reaching medfit; a first argument that is not a `SEMFit`; a
 #'   function from another package that reads `logLik()` and `nobs()`, which
-#'   ignores the attribute; and a `logLik()` that has lost the attribute. For a two-level fit, test
+#'   ignores the attribute; a `logLik()` that has lost the attribute; and an object whose own
+#'   `logLik()` method returns the `logLik()` of another fit (a user-defined wrapper class), because
+#'   medfit reads the attribute from the argument itself. For a two-level fit, test
 #'   with [mbco_sem()] or [twolevel_equal_indirect()], which refit on the fit's
 #'   own data and clusters.
 #' * **Bounded FIML.** Raw total Gaussian `logLik()` includes constants; its `df`

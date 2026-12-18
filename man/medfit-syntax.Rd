@@ -274,7 +274,8 @@ medfit's own \code{AIC()} and \code{BIC()} also check a \code{logLik()} passed b
 \code{logLik()} is compared; among the cases that stay unchecked are a \code{logLik()} with a different row count, one from
 a fit with different observed variables (a product column included), one from a bounded FIML fit against listwise
 fits of the same rows, \code{AIC(logLik(a), logLik(b))} (base R returns one number for the first), a first argument
-that is not a \code{SEMFit}, and a \code{logLik()} that has lost its advisory \code{medfit_basis} attribute.
+that is not a \code{SEMFit}, a \code{logLik()} that has lost its advisory \code{medfit_basis} attribute, and an object whose own
+\code{logLik()} method returns the \code{logLik()} of another fit.
 For a two-level fit, test with \code{\link[=mbco_sem]{mbco_sem()}} or \code{\link[=twolevel_equal_indirect]{twolevel_equal_indirect()}}, which refit on the fit's own data and
 clusters.
 

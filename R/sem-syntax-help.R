@@ -261,7 +261,8 @@
 #' `logLik()` is compared; among the cases that stay unchecked are a `logLik()` with a different row count, one from
 #' a fit with different observed variables (a product column included), one from a bounded FIML fit against listwise
 #' fits of the same rows, `AIC(logLik(a), logLik(b))` (base R returns one number for the first), a first argument
-#' that is not a `SEMFit`, and a `logLik()` that has lost its advisory `medfit_basis` attribute.
+#' that is not a `SEMFit`, a `logLik()` that has lost its advisory `medfit_basis` attribute, and an object whose own
+#' `logLik()` method returns the `logLik()` of another fit.
 #' For a two-level fit, test with [mbco_sem()] or [twolevel_equal_indirect()], which refit on the fit's own data and
 #' clusters.
 #'

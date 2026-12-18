@@ -37,8 +37,8 @@ say what the log likelihood is conditional on. The \code{"logLik"} object also
 carries the likelihood kind and data set it came from (an advisory \code{medfit_basis}
 attribute: whether the fit is two-level, its \code{fixed_x} set, its row count and its cluster
 assignment), of which medfit's own \code{AIC()} and \code{BIC()} read the two-level flag and the
-\code{fixed_x} set; its value, \code{df} and \code{nobs} are unchanged. A copy of the object without the
-attribute (after \code{unclass()} or arithmetic on it, or returned by a wrapper) is not checked.
+\code{fixed_x} set; its value, \code{df} and \code{nobs} are unchanged. A \code{logLik()} that has lost the
+attribute (after \code{unclass()} or arithmetic on it) is not checked.
 \item \strong{Comparisons built on \code{logLik()} and \code{nobs()}.} medfit's own \code{anova()},
 and \code{AIC()} and \code{BIC()} of several fits, apply the comparability checks
 that exist for them. They refuse a native two-level fit, because the checks
@@ -58,7 +58,9 @@ bounded FIML fit against listwise fits of the same rows;
 \code{AIC(logLik(a), logLik(b))}, which base R answers with one number for the
 first, never reaching medfit; a first argument that is not a \code{SEMFit}; a
 function from another package that reads \code{logLik()} and \code{nobs()}, which
-ignores the attribute; and a \code{logLik()} that has lost the attribute. For a two-level fit, test
+ignores the attribute; a \code{logLik()} that has lost the attribute; and an object whose own
+\code{logLik()} method returns the \code{logLik()} of another fit (a user-defined wrapper class), because
+medfit reads the attribute from the argument itself. For a two-level fit, test
 with \code{\link[=mbco_sem]{mbco_sem()}} or \code{\link[=twolevel_equal_indirect]{twolevel_equal_indirect()}}, which refit on the fit's
 own data and clusters.
 \item \strong{Bounded FIML.} Raw total Gaussian \code{logLik()} includes constants; its \code{df}
