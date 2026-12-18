@@ -13,7 +13,7 @@ execute:
   echo: true
 ---
 
-This site documents medfit 0.24.0.9000. CRAN published 0.21.3 on 2026-11-28, and
+This site documents medfit 0.24.1. CRAN published 0.21.3 on 2026-11-28, and
 the releases after it (0.22.0 and later) are GitHub releases unless the
 [CRAN page](https://cran.r-project.org/package=medfit) shows a newer one. The changes
 below are listed relative to 0.3.2, and every row names the version that made the
@@ -160,6 +160,7 @@ reuses one of medfit's alias names for a different path (0.5.0).
 | 0.22.2 | A test-only fix for CRAN's macOS builders; no function changes. |
 | 0.23.0 | `fit_sem(model, data, estimator = )` also takes `"MLF"` (first-order information standard errors), `"MLM"` (robust standard errors and the Satorra-Bentler scaled chi-square) and `"MLMV"` (the same standard errors and the scaled-and-shifted statistic) and `"MLMVS"` (the same standard errors and the mean-and-variance adjusted statistic): all keep the ML estimates, `chisq`, `df` and `p_value`; `glance()` adds `chisq_scaled`, `scaling_factor` and `p_value_scaled` for MLM, MLMV and MLMVS, `shift_parameter` for MLMV only and `df_scaled` for MLMVS only ([page](model-sem.html#ml-family)). Their refusals are classed (`medfit_error_mlf_*`, `medfit_error_mlm_*`, `medfit_error_mlmv_*`, `medfit_error_mlmvs_*`, each also of the parent class); `"GLS"`, `"ULS"`, `"WLS"`, `"DWLS"` and `"WLSMV"` still stop with `medfit_error_estimator`. `summary()` shows `Information: first-order` for an MLF fit. Additions only: the default `estimator = "ML"` and `"MLR"` results are unchanged. `summary()` of a `SEMFit` gains a `Settings:` table of the settings the fit used against lavaan's defaults, and `print()` gains one line when a difference can change a printed number ([page](model-sem.html#settings-vs-lavaan)); `settings = "none"` or `options(medfit.show_settings = "none")` prints the earlier text byte for byte, and no estimate, standard error or test statistic changes. |
 | 0.24.0 | `bootstrap_mediation()` warns, with class `medfit_warning_bootstrap_extreme_endpoints`, when the valid replicates cannot support `ci_level` (a 95% interval needs 40 valid replicates, a 99% interval 200), and `confint()` of a `BootstrapResult` warns the same way at a level its stored replicates cannot support; the failed-replicate warning now has class `medfit_warning_bootstrap_failed` and reports the share of the requested replicates (`10 of 100 replicates, 10%`). The interval itself is unchanged ([how to read them](bootstrap.html#reading-the-bootstrap-diagnostics)) |
+| 0.24.1 | documentation only: no function returns a different result; the cookbook gains recipe 26 and the methods article a section on the two-level model in the sem engine. |
 
 ## Dependencies
 
