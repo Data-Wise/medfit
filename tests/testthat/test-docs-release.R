@@ -885,7 +885,7 @@ test_that("planted defects: the redirect gate catches a missing redirect, a bad 
 
 # The estimator docs (plan M5b): every value fit_sem() offers is named where the docs list the estimators, and the
 # estimators the docs call "not offered" really stop with medfit_error_estimator.
-estimator_doc_pages <- c("model-sem", "lavaan-comparison", "refcard", "guide-glossary")
+estimator_doc_pages <- c("model-sem", "lavaan-comparison", "refcard", "guide-glossary", "sem-guide")
 estimator_doc_files <- c("NEWS.md", file.path("vignettes", "articles", paste0(estimator_doc_pages, ".qmd")))
 estimator_doc_problems <- function(texts, offered) {
   bad <- character()
