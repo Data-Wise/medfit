@@ -286,7 +286,7 @@ reference:
       - twolevel_statistic
       - twolevel_equal_indirect
 
-  - title: "Methods"
+  - title: "tidy(), glance() and SEMFit methods"
     desc: "tidy() and glance() for medfit classes; print, summary, anova, confint and logLik methods for SEMFit"
     contents:
       - tidy_s7_object

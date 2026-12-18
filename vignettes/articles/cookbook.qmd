@@ -242,7 +242,20 @@ boot_j <- bootstrap_mediation(
 c(estimate = unname(nie(xj)), lower = boot_j@ci_lower, upper = boot_j@ci_upper)
 ```
 
-More: [Methods and Formulas](methods.html).
+To use several cores, add `parallel = TRUE` and `ncores`. A fixed `seed` gives the same replicates for any number
+of cores and for a sequential run:
+
+```{r}
+#| label: r8-joint-ncores
+boot_j2 <- bootstrap_mediation(
+  function(theta) joint_effects(xj, theta)[["nie"]],
+  method = "parametric", mediation_data = xj, n_boot = 1000, seed = 1,
+  parallel = TRUE, ncores = 2
+)
+identical(boot_j@boot_estimates, boot_j2@boot_estimates)
+```
+
+More: [Methods and Formulas](methods.html) and [Reproducibility](bootstrap.html#reproducibility).
 
 ## 9. Cluster-randomized trial
 
@@ -941,13 +954,34 @@ likelihood-ratio test of `a_w*b_w == a_b*b_b` against chi-square(1); `n_boot = 2
 for few clusters. A refit that is inadmissible or does not converge gives an unresolved result (statistic `NA`) with a
 warning, never a number. `se_type = "sandwich"` gives cluster-robust standard errors. `anova()`, `compare_lr()` and
 `AIC()`/`BIC()` of several fits refuse a native two-level fit (`medfit_error_twolevel_unsupported`); use these two
-tests instead. A missing, `NaN` or single-valued cluster id stops with `medfit_error_twolevel_cluster`. More:
+tests instead. A missing, `NaN` or single-valued cluster id stops with `medfit_error_twolevel_cluster`.
+
+For an interval by resampling clusters, `twolevel_statistic()` builds the callback from a `lavaan` fit only and stops with
+`medfit_error_twolevel_unsupported` for a `fit_sem()` fit (it does accept the extracted `z26` for the parametric
+bootstrap, as in recipe 23). Write the callback yourself: `bootstrap_mediation(cluster = )` passes it the resampled data,
+with each drawn cluster relabeled as its own cluster, and it refits, extracts and returns one number.
+
+```{r}
+#| label: r26-native-bootstrap
+between_nie <- function(d) {
+  f <- fit_sem(model26, data = d, cluster = "id")
+  nie(extract_mediation(f, treatment = "X", mediator = "M", outcome = "Y"), level = "between")
+}
+boot26 <- bootstrap_mediation(
+  between_nie, method = "nonparametric", data = d26, cluster = "id", n_boot = 50, seed = 1
+)
+c(estimate = boot26@estimate, lower = boot26@ci_lower, upper = boot26@ci_upper)
+```
+
+A refit that errors (a resample whose between level is not identified) or warns counts as failed and is excluded, with a
+warning. Report the percentile interval; `n_boot = 50` only keeps the page fast, so use at least several hundred. More:
 [The sem engine route](model-twolevel.html#the-sem-engine-route),
-[testing the indirect effect at one level](model-twolevel.html#testing-the-indirect-effect-at-one-level).
+[testing the indirect effect at one level](model-twolevel.html#testing-the-indirect-effect-at-one-level),
+[Bootstrap](model-twolevel.html#bootstrap).
 
 ## Which recipe returns which object
 
-Every exported class and function appears in a recipe, or the table says why not.
+Every exported class appears in a recipe, or the table says why not; the three `FIML*` classes are returned by `extract_mediation()` and are not exported.
 
 | Object | Recipe |
 |---|---|

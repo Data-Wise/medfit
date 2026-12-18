@@ -29,7 +29,7 @@ now selects the same resamples and `boot_estimates` regardless of `ncores`.
 Sequential statistics that do not draw random numbers retain the 0.11.0
 stream. A statistic that draws its own random numbers was outside this guarantee
 in 0.11.1: its sequential stream changed because those draws followed all resample
-draws. After 0.23.1 each task runs under a seed drawn in the parent, so such a
+draws. From 0.24.0 each task runs under a seed drawn in the parent, so such a
 statistic also gives the same replicates for any `ncores`
 ([Reproducibility](bootstrap.html#reproducibility)).
 The pre-drawn indices also use memory proportional to the number of rows times

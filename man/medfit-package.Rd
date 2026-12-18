@@ -28,6 +28,9 @@ likelihood-ratio test of an indirect effect; the product-null LR compared
 with lavaan or OpenMx
 \item \code{\link{twolevel_statistic}}: Bootstrap callback for two-level
 fits (experimental)
+\item \code{\link{twolevel_equal_indirect}}: Likelihood-ratio test that
+the within and between indirect effects are equal, for a two-level
+fit from the sem engine (experimental)
 }
 
 Key classes:
@@ -43,7 +46,8 @@ mediators with treatment-by-mediator products
 (2-1-1)
 \item \code{\link{TwoLevelMediationData}},
 \code{\link{TwoLevelParallelMediationData}}: Two-level \code{lavaan}
-fits (1-1-1), one or several parallel mediators (experimental)
+or sem engine fits (1-1-1), one or several parallel mediators
+(experimental)
 \item \code{\link{SEMFit}}: A sem engine fit
 \item \code{\link{BootstrapResult}}: Bootstrap results
 }

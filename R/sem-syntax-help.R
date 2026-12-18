@@ -271,7 +271,8 @@
 #' fit. The test is conservative when both paths are zero, and it is not a test of the between-minus-within
 #' contrast. The result adds `level` and `n_clusters`; see [mbco_sem()].
 #'
-#' `extract_mediation()` on the fit returns a `TwoLevelMediationData`, the same class as the lavaan two-level adapter
+#' `extract_mediation()` on the fit returns a `TwoLevelMediationData` for one mediator and a
+#' `TwoLevelParallelMediationData` for two or more (experimental), the same classes as the lavaan two-level adapter
 #' gives, with `@source` `"native"`. `glance()` reports `df`, the total log likelihood, `nobs`, `n_clusters` and the
 #' cluster-size range; `chisq` and `p_value` are `NA` with a note, because the engine fits no saturated two-level
 #' model. The model page "Two-level mediation (1-1-1)" has a worked example.
