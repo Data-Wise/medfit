@@ -62,7 +62,7 @@ install.packages("medfit",
 )
 ```
 
-You can also install from GitHub with `pak::pak("data-wise/medfit")`. If you use version 0.3.2 or earlier, [upgrade before running these examples](articles/guide-changes.html). CRAN published 0.21.3 on 2026-11-28; the `"MLF"`, `"MLM"`, `"MLMV"` and `"MLMVS"` estimators need 0.23.0 or later, which comes from GitHub or r-universe unless the [CRAN page](https://cran.r-project.org/package=medfit) shows a newer release.
+You can also install from GitHub with `pak::pak("data-wise/medfit")`. If you use version 0.3.2 or earlier, [upgrade before running these examples](articles/guide-changes.html). CRAN published 0.21.3 on 2026-11-28; the `"MLF"`, `"MLM"`, `"MLMV"` and `"MLMVS"` estimators need 0.23.0 or later, which is a GitHub release unless the [CRAN page](https://cran.r-project.org/package=medfit) shows a newer release.
 
 ## Pick your model
 

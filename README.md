@@ -27,7 +27,7 @@ install.packages("medfit",
   repos = c("https://data-wise.r-universe.dev", "https://cloud.r-project.org"))
 ```
 
-Or from GitHub: `pak::pak("data-wise/medfit")`. Releases up to 0.3.2 are too old for the examples on this site. CRAN published 0.21.3 on 2026-11-28; releases after it (0.22.0 and later) are GitHub and r-universe releases unless the [CRAN page](https://cran.r-project.org/package=medfit) shows a newer one, and the `"MLF"`, `"MLM"`, `"MLMV"` and `"MLMVS"` estimators need 0.23.0 or later ([what changed](https://data-wise.github.io/medfit/articles/guide-changes.html)).
+Or from GitHub: `pak::pak("data-wise/medfit")`. Releases up to 0.3.2 are too old for the examples on this site. CRAN published 0.21.3 on 2026-11-28; releases after it (0.22.0 and later) are GitHub releases unless the [CRAN page](https://cran.r-project.org/package=medfit) shows a newer one, and the `"MLF"`, `"MLM"`, `"MLMV"` and `"MLMVS"` estimators need 0.23.0 or later ([what changed](https://data-wise.github.io/medfit/articles/guide-changes.html)).
 
 ## Start here in 60 seconds
 

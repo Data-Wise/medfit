@@ -28,7 +28,7 @@ test, so the wording matches what you see.
 Examples on this site need medfit 0.21 or later, not the old 0.3.2. If
 `mediation_demo` or `fit_sem()` is "not found", run `packageVersion("medfit")`:
 you may have 0.3.2. See
-[What changed since CRAN 0.3.2](guide-changes.html).
+[What changed since CRAN 0.3.2 and 0.21.3](guide-changes.html).
 :::
 
 ## Most common errors
