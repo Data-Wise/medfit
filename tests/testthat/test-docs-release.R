@@ -14,8 +14,9 @@ desc_version <- function() read.dcf(root_path("DESCRIPTION"), fields = "Version"
 # a release version has three parts; a development version carries a fourth (0.17.0.9000)
 is_release <- function(v) length(strsplit(v, "[.-]")[[1L]]) == 3L
 
-# `\\s+` so a phrase that a hard wrap splits across lines ("development\nversion", also with indentation) is found
-stale_words <- "development\\s+version|unreleased"
+# Whole words (`\\b`); the two words may be split by spaces or by one hard wrap, with indentation and a blockquote
+# marker ("development\n> version"), but not by a blank line. Compiled with perl = TRUE wherever it is used.
+stale_words <- "\\bdevelopment(?:[ \\t]+|[ \\t]*\\n[ \\t]*(?:>[ \\t]*)?)version\\b|\\bunreleased\\b"
 
 # RD-4: NEWS opens with a heading for the version, and that section no longer says
 # "unreleased" or "development version" once the version is a release
@@ -27,7 +28,7 @@ news_problems <- function(lines, v) {
   end <- if (length(heads) > 1L) heads[2L] - 1L else length(lines)
   # one string, so the pattern also sees a phrase split across a line break
   top <- paste(lines[heads[1L]:end], collapse = "\n")
-  at <- regexpr(stale_words, top, ignore.case = TRUE)
+  at <- regexpr(stale_words, top, ignore.case = TRUE, perl = TRUE)
   if (is_release(v) && at > 0L) {
     return(paste("NEWS top section has stale wording:", gsub("\\s+", " ", substr(top, at, at + 59L))))
   }
@@ -43,7 +44,7 @@ prose_problems <- function(texts, v) {
     claims <- regmatches(texts[[n]], gregexpr(pat, texts[[n]]))[[1L]]
     wrong <- claims[!grepl(paste0(" ", v, "$"), claims)]
     if (length(wrong)) bad <- c(bad, sprintf("%s says '%s', DESCRIPTION is %s", n, wrong[1L], v))
-    if (is_release(v) && grepl(stale_words, texts[[n]], ignore.case = TRUE)) {
+    if (is_release(v) && grepl(stale_words, texts[[n]], ignore.case = TRUE, perl = TRUE)) {
       bad <- c(bad, sprintf("%s has 'development version' or 'unreleased' in a release", n))
     }
   }
@@ -463,13 +464,20 @@ test_that("planted defects: the NEWS gate catches a missing heading and stale wo
   wrapped <- c("# medfit 1.2.0", "* only in the development", "  version")
   expect_match(news_problems(wrapped, "1.2.0"), "development version")
   expect_match(news_problems(c("# medfit 1.2.0", "* only in the development", "version"), "1.2.0"), "stale wording")
+  # a blockquote wrap is found; a blank line between the words, a partial word and "unreleased" inside a longer word are not
+  quoted <- c("# medfit 1.2.0", "> only in the development", "> version")
+  expect_match(news_problems(quoted, "1.2.0"), "stale wording")
+  expect_identical(news_problems(c("# medfit 1.2.0", "* the development", "", "version of x"), "1.2.0"), character())
+  expect_identical(news_problems(c("# medfit 1.2.0", "* redevelopment version"), "1.2.0"), character())
+  expect_identical(news_problems(c("# medfit 1.2.0", "* a preunreleased name"), "1.2.0"), character())
   # a development version may still say it
   expect_identical(news_problems(c("# medfit 1.2.0.9000", "* unreleased"), "1.2.0.9000"), character())
 })
 
 test_that("README and articles name the DESCRIPTION version and carry no stale wording", {
   skip_if_not(have_tree(), "source tree not available")
-  files <- c(list.files(root_path("vignettes", "articles"), "\\.qmd$", full.names = TRUE), root_path("README.md"))
+  files <- c(list.files(root_path("vignettes", "articles"), "\\.qmd$", full.names = TRUE), root_path("README.md"),
+             root_path("pkgdown", "index.md"))
   one <- function(f) paste(readLines(f, warn = FALSE), collapse = "\n")
   texts <- stats::setNames(lapply(files, one), basename(files))
   expect_identical(prose_problems(texts, desc_version()), character())
@@ -484,6 +492,9 @@ test_that("planted defects: the prose gate catches a stale version claim and sta
   expect_match(prose_problems(list(a = "in the development\n  version"), "1.2.0"), "development version")
   expect_identical(prose_problems(list(a = "in the development\nversion"), "1.2.0.9000"), character())
   expect_identical(prose_problems(list(a = "a development of the version"), "1.2.0"), character())
+  expect_match(prose_problems(list(a = "in the development\n> version"), "1.2.0"), "development version")
+  expect_identical(prose_problems(list(a = "in the development\n\nversion"), "1.2.0"), character())
+  expect_identical(prose_problems(list(a = "a redevelopment version"), "1.2.0"), character())
   expect_identical(prose_problems(list(a = "in the development version"), "1.2.0.9000"), character())
   expect_identical(prose_problems(list(a = "This site documents medfit 1.2.0.9000."), "1.2.0.9000"), character())
   expect_match(prose_problems(list(a = "This site documents medfit 1.2.0."), "1.2.0.9000"), "DESCRIPTION is 1.2.0.9000")
@@ -962,4 +973,24 @@ test_that("the website exposes the pkgdown light, dark and auto switch", {
   config <- yaml::read_yaml(root_path("_pkgdown.yml"))
   expect_true(config$template[["light-switch"]])
   expect_equal(sum(config$navbar$structure$right == "lightswitch"), 1L)
+})
+
+test_that("inst/CITATION loads without metadata and reads its fields by exact name", {
+  skip_if_not(have_tree(), "source tree not available")
+  cit <- root_path("inst", "CITATION")
+  desc <- as.list(read.dcf(root_path("DESCRIPTION"))[1L, ])
+  # no metadata (meta = NULL): a literal title and a static year instead of an error
+  bare <- utils::readCitationFile(cit, meta = NULL)[1L]
+  expect_identical(bare$title, "{medfit}: Infrastructure for Mediation Model Fitting and Extraction")
+  expect_match(bare$year, "^[0-9]{4}$")
+  # the title and the version come from DESCRIPTION
+  full <- utils::readCitationFile(cit, meta = desc)[1L]
+  expect_identical(full$title, paste0("{medfit}: ", desc$Title))
+  expect_match(full$note, desc$Version, fixed = TRUE)
+  # the year: `Date/Publication` wins over `Date`, `Date` is not matched by prefix, an empty field is skipped
+  expect_identical(utils::readCitationFile(cit, meta = c(desc, `Date/Publication` = "2031-01-02 03:04:05 UTC"))[1L]$year,
+                   "2031")
+  expect_identical(utils::readCitationFile(cit, meta = list(Date = "2029-06-01"))[1L]$year, "2029")
+  expect_identical(utils::readCitationFile(cit, meta = list(`Date/Publication` = "2030-06-01"))[1L]$year, "2030")
+  expect_match(utils::readCitationFile(cit, meta = list(Date = ""))[1L]$year, "^[0-9]{4}$")
 })
