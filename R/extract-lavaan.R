@@ -509,7 +509,7 @@ extract_mediation_lavaan <- function(object,
 #' Extract Serial Mediation Structure from a lavaan Model
 #'
 #' Internal worker for the serial branch of [extract_mediation()] on lavaan
-#' objects. It is invoked by [extract_mediation_lavaan()] when `mediator` is a
+#' objects. It is invoked by `extract_mediation_lavaan()` when `mediator` is a
 #' character vector of length >= 2, and returns a [SerialMediationData] object
 #' describing the chain X -> M1 -> M2 -> ... -> Mk -> Y.
 #'
