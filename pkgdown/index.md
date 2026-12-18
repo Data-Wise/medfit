@@ -62,7 +62,7 @@ install.packages("medfit",
 )
 ```
 
-You can also install from GitHub with `pak::pak("data-wise/medfit")`. If you use version 0.3.2 or earlier, [upgrade before running these examples](articles/guide-changes.html).
+You can also install from GitHub with `pak::pak("data-wise/medfit")`. If you use version 0.3.2 or earlier, [upgrade before running these examples](articles/guide-changes.html). CRAN published 0.21.3 on 2026-11-28; the `"MLF"`, `"MLM"`, `"MLMV"` and `"MLMVS"` estimators need 0.23.0 or later, which comes from GitHub or r-universe unless the [CRAN page](https://cran.r-project.org/package=medfit) shows a newer release.
 
 ## Pick your model
 
@@ -72,7 +72,7 @@ You can also install from GitHub with `pak::pak("data-wise/medfit")`. If you use
 - [**Model a binary or count outcome**](articles/model-glm-families.html) logistic, Poisson
 - [**Model several mediators**](articles/model-parallel.html) parallel, [serial](articles/model-serial.html), [joint](articles/model-joint.html)
 - [**Account for clusters**](articles/model-cluster.html) schools, clinics; [two-level](articles/model-twolevel.html) (experimental)
-- [**Use a lavaan fit**](articles/model-lavaan.html) [latent mediator](articles/model-sem-latent.html)
+- [**Use a lavaan fit or model syntax**](articles/model-lavaan.html) [latent mediator](articles/model-sem-latent.html), [the sem engine](articles/model-sem.html)
 - [**Handle missing data**](articles/model-fiml.html) bounded FIML, not statistically admitted
 
 </div>

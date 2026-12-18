@@ -1,12 +1,11 @@
 # medfit
 
+<!-- badges: start -->
 [![CRAN status](https://www.r-pkg.org/badges/version/medfit)](https://CRAN.R-project.org/package=medfit)
 [![Lifecycle: stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](https://lifecycle.r-lib.org/articles/stages.html#stable)
 [![R-CMD-check](https://github.com/Data-Wise/medfit/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/Data-Wise/medfit/actions/workflows/R-CMD-check.yaml)
 [![Codecov test coverage](https://codecov.io/gh/Data-Wise/medfit/graph/badge.svg)](https://app.codecov.io/gh/Data-Wise/medfit)
 [![pkgdown](https://github.com/Data-Wise/medfit/actions/workflows/pkgdown.yaml/badge.svg)](https://github.com/Data-Wise/medfit/actions/workflows/pkgdown.yaml)
-
-<!-- badges: start -->
 [![r-universe](https://data-wise.r-universe.dev/badges/medfit)](https://data-wise.r-universe.dev/medfit)
 <!-- badges: end -->
 
@@ -28,7 +27,7 @@ install.packages("medfit",
   repos = c("https://data-wise.r-universe.dev", "https://cloud.r-project.org"))
 ```
 
-Or from GitHub: `pak::pak("data-wise/medfit")`. Releases up to 0.3.2 are too old for the examples on this site (CRAN now carries a later one) ([what changed](https://data-wise.github.io/medfit/articles/guide-changes.html)).
+Or from GitHub: `pak::pak("data-wise/medfit")`. Releases up to 0.3.2 are too old for the examples on this site. CRAN published 0.21.3 on 2026-11-28; releases after it (0.22.0 and later) are GitHub and r-universe releases unless the [CRAN page](https://cran.r-project.org/package=medfit) shows a newer one, and the `"MLF"`, `"MLM"`, `"MLMV"` and `"MLMVS"` estimators need 0.23.0 or later ([what changed](https://data-wise.github.io/medfit/articles/guide-changes.html)).
 
 ## Start here in 60 seconds
 
@@ -56,7 +55,7 @@ quick(result)
 - [**Binary or count**](https://data-wise.github.io/medfit/articles/model-glm-families.html) logistic, Poisson
 - [**Several mediators**](https://data-wise.github.io/medfit/articles/model-parallel.html) parallel, [serial](https://data-wise.github.io/medfit/articles/model-serial.html), [joint](https://data-wise.github.io/medfit/articles/model-joint.html)
 - [**Clusters**](https://data-wise.github.io/medfit/articles/model-cluster.html) schools, clinics; [two-level](https://data-wise.github.io/medfit/articles/model-twolevel.html) (experimental)
-- [**lavaan or latent**](https://data-wise.github.io/medfit/articles/model-lavaan.html) [latent mediator](https://data-wise.github.io/medfit/articles/model-sem-latent.html)
+- [**lavaan or model syntax**](https://data-wise.github.io/medfit/articles/model-lavaan.html) [latent mediator](https://data-wise.github.io/medfit/articles/model-sem-latent.html), [the sem engine](https://data-wise.github.io/medfit/articles/model-sem.html)
 - [**Missing data**](https://data-wise.github.io/medfit/articles/model-fiml.html) bounded FIML, not statistically admitted
 
 </div>
@@ -149,7 +148,7 @@ quick(result_boot)
 * **Two-level mediation (0.17.0, experimental):** `extract_mediation()` on a two-level `lavaan` fit returns `TwoLevelMediationData`; lavaan floor 0.7-3. See the [model page](https://data-wise.github.io/medfit/articles/model-twolevel.html).
 * **Before that:** 0.16.0 (both sign branches of a nonzero-product equality, corrected constrained standard errors) and 0.15.0 (native defaults flip: `fixed_x` and `meanstructure` on when unset).
 
-Every release is listed in [NEWS](https://data-wise.github.io/medfit/news/index.html); upgrading from CRAN 0.3.2? See [What changed since CRAN 0.3.2](https://data-wise.github.io/medfit/articles/guide-changes.html).
+Every release is listed in [NEWS](https://data-wise.github.io/medfit/news/index.html); upgrading from an older CRAN release (0.3.2 or 0.21.3)? See [What changed since CRAN 0.3.2](https://data-wise.github.io/medfit/articles/guide-changes.html), which lists each change by the version that made it.
 
 </details>
 
