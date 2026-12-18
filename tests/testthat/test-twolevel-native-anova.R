@@ -189,3 +189,28 @@ test_that("the anova(), AIC() and BIC() refusals carry the comparison hint; comp
   expect_match(conditionMessage(err), tla_default_hint, fixed = TRUE)
   expect_false(grepl(tla_hint, conditionMessage(err), fixed = TRUE))
 })
+
+# Guard order (#670 follow-up): a native two-level fit paired with a bounded-FIML fit gets the classed two-level
+# refusal from anova(), as AIC() and BIC() already do, not the unclassed FIML refusal that used to run first. Two
+# single-level bounded-FIML fits keep the FIML refusal.
+tla_fiml_fit <- function(model) {
+  d <- tla_data()
+  d$M[seq(5L, nrow(d), by = 20L)] <- NA_real_
+  fit_sem(model, d, missing = "fiml", fixed_x = FALSE)
+}
+
+test_that("anova(two-level, bounded FIML) is refused with the two-level class, in either argument order", {
+  fit0 <- tla_fit()
+  ff <- tla_fiml_fit("M ~ X\nY ~ M + X")
+  tla_expect_refused(anova(fit0, ff), "anova()")
+  tla_expect_refused(anova(ff, fit0), "anova()")
+})
+
+test_that("anova() of two single-level bounded-FIML fits still raises the FIML refusal", {
+  ff <- tla_fiml_fit("M ~ X\nY ~ M + X")
+  ff2 <- tla_fiml_fit("M ~ X\nY ~ M")
+  err <- tryCatch(anova(ff, ff2), error = function(e) e)
+  expect_s3_class(err, "error")
+  expect_false(inherits(err, tla_cls))
+  expect_match(conditionMessage(err), "anova() is not supported for bounded FIML objects", fixed = TRUE)
+})

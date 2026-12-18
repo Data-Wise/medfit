@@ -264,6 +264,14 @@ solution (a negative variance or a non-positive-definite implied covariance at e
 }
 
 
+medfit's own \code{anova()}, \code{AIC()} and \code{BIC()} of several fits apply the comparability checks that exist for them, and
+refuse a native two-level fit because the checks that would make such a comparison valid (same rows, same cluster
+assignment, nesting level by level) do not exist yet. A function from another package that builds a
+likelihood-ratio test or an information-criterion table from \code{logLik()} and \code{nobs()} of each fit runs none of
+medfit's checks and can return a number for fits on different rows or cluster partitions, or for non-nested fits.
+For a two-level fit, test with \code{\link[=mbco_sem]{mbco_sem()}} or \code{\link[=twolevel_equal_indirect]{twolevel_equal_indirect()}}, which refit on the fit's own data and
+clusters.
+
 \code{mbco_sem(fit, "a_w", "b_w")} and \code{mbco_sem(fit, "a_b", "b_b")} test the indirect effect at one level: the minimum
 likelihood ratio over the refits with each labeled path set to 0, referred to chi-square(1), as for a single-level
 fit. The test is conservative when both paths are zero, and it is not a test of the between-minus-within
