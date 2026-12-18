@@ -1,7 +1,7 @@
 # medfit Reference Card
 
 Quick lookup for users who already know medfit. This card describes
-medfit 0.24.0. For installation instructions, see the [home
+medfit 0.24.1. For installation instructions, see the [home
 page](https://data-wise.github.io/medfit/#install). Explanations are in
 the
 [articles](https://data-wise.github.io/medfit/articles/getting-started.md);
@@ -77,7 +77,7 @@ med(mediation_demo, treatment = "treatment", mediator = "mediator1",
 | `lavaan` fit | `extract_mediation(lavaan_fit, ...)` |
 | Two-level `lavaan` fit (`level:` blocks, `cluster =`), X, M, Y on level-1 units (experimental) | `extract_mediation(lavaan_fit, treatment = , mediator = , outcome = )`, a `TwoLevelMediationData`; `nie(x, level = "within" \| "between" \| "contrast" \| "both")` |
 | The same two-level model fitted by the sem engine (0.20.0, experimental) | `fit_sem(model, data, cluster = )` or `fit_mediation(engine = "sem", model = , cluster = )`, then `extract_mediation(fit)`; `se_type = "sandwich"` for cluster-robust SEs; `mbco_sem(fit, "a_w", "b_w")` tests one level |
-| Two-level `lavaan` fit, two or more parallel mediators | `extract_mediation(lavaan_fit, treatment = , mediator = c("M1", "M2"), outcome = )`, a `TwoLevelParallelMediationData` (experimental); `nie(x, level = , type = "total" \| "specific")` |
+| Two-level `lavaan` or sem engine fit, two or more parallel mediators | `extract_mediation(fit, treatment = , mediator = c("M1", "M2"), outcome = )`, a `TwoLevelParallelMediationData` (experimental); `nie(x, level = , type = "total" \| "specific")` |
 | IPW weights | `fit_mediation(weights = , se_type = "sandwich")` |
 | Choose an engine, estimator and optimizer | [Which engine should I use?](https://data-wise.github.io/medfit/articles/guide-engines.md): `"glm"`, `"regmedint"`, `"lmer"` or `"sem"` (`"native"` is the earlier spelling) |
 | Model syntax and data (observed or latent variables, constraints, `:=`) | `fit_sem(model, data)`, a `SEMFit` |
@@ -110,7 +110,7 @@ med(mediation_demo, treatment = "treatment", mediator = "mediator1",
 | Bounded FIML fit, two parallel mediators | `FIMLParallelMediationData` | \\\sum a_j b_j\\ |
 | Bounded FIML fit, two serial mediators | `FIMLSerialMediationData` | \\a \\ d \\ b\\ |
 | Two-level fit (`lavaan` or sem engine), X, M, Y on level-1 units (experimental) | `TwoLevelMediationData` | \\a_w b_w\\ and \\a_b b_b\\ per level |
-| Two-level `lavaan` fit, parallel mediators (experimental) | `TwoLevelParallelMediationData` | \\\sum_j a\_{jw} b\_{jw}\\ and \\\sum_j a\_{jb} b\_{jb}\\ per level |
+| Two-level `lavaan` or sem engine fit, parallel mediators (experimental) | `TwoLevelParallelMediationData` | \\\sum_j a\_{jw} b\_{jw}\\ and \\\sum_j a\_{jb} b\_{jb}\\ per level |
 
 ## Effects
 
@@ -152,6 +152,8 @@ med(mediation_demo, treatment = "treatment", mediator = "mediator1",
 | `bootstrap_mediation(f, "nonparametric", data = d)` | Resampled rows, refit |
 | `bootstrap_mediation(f, "nonparametric", data = d, cluster = "id")` | Resampled clusters, refit |
 | `bootstrap_mediation(f, "plugin", mediation_data = x)` | Point estimate only |
+| `bootstrap_mediation(f, ..., n_boot = , ci_level = , seed = , parallel = TRUE, ncores = )` | Options. A fixed `seed` gives the same replicates for any `ncores` and for a sequential run, also when `f` draws random numbers ([Reproducibility](https://data-wise.github.io/medfit/articles/bootstrap.html#reproducibility)) |
+| `med(data, treatment, mediator, outcome, boot = TRUE, n_boot = , seed = )` | The bootstrap of the indirect effect in one call, through [`bootstrap_mediation()`](https://data-wise.github.io/medfit/reference/bootstrap_mediation.md) (it warns by the same rules) |
 | `twolevel_statistic(x, "nie_between")` | Parametric bootstrap for a two-level mediation data object. For a cluster refit, pass the `lavaan` fit and name the treatment, mediator and outcome. |
 | `twolevel_statistic(x, "nie_j", level = "between", specific = "M1")` | The same for parallel mediators: `effect` is `"nie"`, `"nie_j"`, `"nde"` or `"te"` |
 
@@ -182,6 +184,9 @@ Every call returns a `BootstrapResult`: use
 | Bootstrap samples failed (`medfit_warning_bootstrap_failed`) | Check the share of the requested replicates; the interval uses the rest |
 | Bootstrap interval endpoints rest on the most extreme replicates (`medfit_warning_bootstrap_extreme_endpoints`) | Too few valid replicates for the level (40 at 95%, 200 at 99%): raise `n_boot` or lower `ci_level`; `confint(level = )` on a `BootstrapResult` can raise it too |
 | Normal approximation for the indirect effect | Prefer [`bootstrap_mediation()`](https://data-wise.github.io/medfit/reference/bootstrap_mediation.md) |
+| Two-level: the between level is not identified (`medfit_between_unidentified`), or fewer than 50 clusters (`medfit_warning_twolevel_few_clusters`) | A within-only result, or between results that are unreliable: see [Troubleshooting](https://data-wise.github.io/medfit/articles/guide-troubleshooting.html#two-level-mediation) |
+| Scaled statistic not defined (`medfit_warning_mlfamily_degenerate`) or `"MLR"` with a partial `fixed_x` set outside its scope (`medfit_warning_mlr_fixed_x`) | The statistic is reported as `NA`: see [Troubleshooting](https://data-wise.github.io/medfit/articles/guide-troubleshooting.html#native-engine) |
+| Bounded FIML: a refusal (a `medfit_error_*` class) | Outside the validated scope; there is no fallback to listwise deletion: see [Bounded FIML refusals](https://data-wise.github.io/medfit/articles/guide-troubleshooting.html#bounded-fiml-refusals) |
 | Total effect near zero | Proportion mediated undefined |
 | Native fit: the model test is not valid for this model | A product factor is a regression target or the exogenous block is restricted: [`glance()`](https://generics.r-lib.org/reference/glance.html) reports `NA`, and [`anova()`](https://rdrr.io/r/stats/anova.html) and [`mbco_sem()`](https://data-wise.github.io/medfit/reference/mbco_sem.md) refuse |
 | Native fit: the starts disagree | Several accepted optima: the lowest was kept; raise `n_starts` |

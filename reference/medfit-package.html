@@ -17,7 +17,7 @@ Designed as a foundation package for probmed, RMediation, and medrobust."><meta 
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -65,12 +65,12 @@ Designed as a foundation package for probmed, RMediation, and medrobust."><meta 
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-cookbook" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Cookbook</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-cookbook"><li><a class="dropdown-item" href="../articles/cookbook.html">All 25 recipes</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-cookbook"><li><a class="dropdown-item" href="../articles/cookbook.html">All 26 recipes</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Recipes by task</h6></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#one-line-mediation">Basics: one line, lm fits, binary outcome, weights (1-4)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#two-mediators-in-a-chain">Several mediators and interactions (5-8)</a></li>
-    <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24)</a></li>
+    <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24, 26)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#a-latent-mediator-native-engine">The sem engine: latent, constraints, checks, four-way (11, 12, 14-21)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#joint-significance-for-a-binary-or-count-outcome">Inference, missing data and MLR (13, 22, 25)</a></li>
   </ul></li>
@@ -176,6 +176,9 @@ likelihood-ratio test of an indirect effect; the product-null LR compared
 with lavaan or OpenMx</p></li>
 <li><p><code><a href="twolevel_statistic.html">twolevel_statistic</a></code>: Bootstrap callback for two-level
 fits (experimental)</p></li>
+<li><p><code><a href="twolevel_equal_indirect.html">twolevel_equal_indirect</a></code>: Likelihood-ratio test that
+the within and between indirect effects are equal, for a two-level
+fit from the sem engine (experimental)</p></li>
 </ul><p>Key classes:</p><ul><li><p><code><a href="MediationData.html">MediationData</a></code>: Simple mediation</p></li>
 <li><p><code><a href="InteractionMediationData.html">InteractionMediationData</a></code>: Simple mediation with a
 treatment-by-mediator interaction (four-way decomposition)</p></li>
@@ -187,7 +190,8 @@ mediators with treatment-by-mediator products</p></li>
 (2-1-1)</p></li>
 <li><p><code><a href="TwoLevelMediationData.html">TwoLevelMediationData</a></code>,
 <code><a href="TwoLevelParallelMediationData.html">TwoLevelParallelMediationData</a></code>: Two-level <code>lavaan</code>
-fits (1-1-1), one or several parallel mediators (experimental)</p></li>
+or sem engine fits (1-1-1), one or several parallel mediators
+(experimental)</p></li>
 <li><p><code><a href="SEMFit.html">SEMFit</a></code>: A sem engine fit</p></li>
 <li><p><code><a href="BootstrapResult.html">BootstrapResult</a></code>: Bootstrap results</p></li>
 </ul></div>

@@ -80,14 +80,20 @@ types:
   outcome path is fixed at zero; with exactly one outcome path fixed at
   zero, that variable is the treatment. The other exogenous variables
   are the covariates; three or more covariates, a covariate on one
-  equation only and every other structure are refused. A fit with two
-  parallel mediators extracts to a `FIMLParallelMediationData` object
-  when `mediator` names both mediators (`structure = "parallel"` or
-  `"auto"`); it carries the full covariance of the paths, and a refusal
-  has class `medfit_error_fiml_extract_unsupported`. With one or two
-  covariates the same rules as for the one-mediator covariate fits
-  choose the treatment. A two-mediator serial fit (the saturated graph
-  or the pure chain, with no, one or two covariates) extracts to a
+  equation only and every other structure are refused. A fit made with
+  `cluster =` (the native two-level route, experimental) returns a
+  [TwoLevelMediationData](https://data-wise.github.io/medfit/reference/TwoLevelMediationData.md)
+  object for one mediator and a
+  [TwoLevelParallelMediationData](https://data-wise.github.io/medfit/reference/TwoLevelParallelMediationData.md)
+  object when `mediator` names two or more (see the two-level paragraph
+  below). A FIML fit with two parallel mediators extracts to a
+  `FIMLParallelMediationData` object when `mediator` names both
+  mediators (`structure = "parallel"` or `"auto"`); it carries the full
+  covariance of the paths, and a refusal has class
+  `medfit_error_fiml_extract_unsupported`. With one or two covariates
+  the same rules as for the one-mediator covariate fits choose the
+  treatment. A two-mediator serial fit (the saturated graph or the pure
+  chain, with no, one or two covariates) extracts to a
   `FIMLSerialMediationData` object when `mediator` names both mediators
   in the fitted order (a reversed order is refused with the same class);
   it carries the full covariance of `a`, `a2`, `d1`, `b1`, `b` and
@@ -209,7 +215,13 @@ object with the a, b and c' paths at the within and the between level
 (linear paths, no products, `standardized = FALSE`); see that class for
 the identification rules. Two or more mediators return a
 [TwoLevelParallelMediationData](https://data-wise.github.io/medfit/reference/TwoLevelParallelMediationData.md)
-object (experimental); serial mediators, a covariate passed as a
+object (experimental). A native two-level fit
+([`fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.md)
+with `cluster =`) is extracted the same way: one mediator gives a
+[TwoLevelMediationData](https://data-wise.github.io/medfit/reference/TwoLevelMediationData.md)
+and two or more give a
+[TwoLevelParallelMediationData](https://data-wise.github.io/medfit/reference/TwoLevelParallelMediationData.md),
+with `@source` `"native"`. Serial mediators, a covariate passed as a
 mediator, and duplicate or overlapping roles are refused with
 `medfit_error_twolevel_unsupported`. Fits with more than two levels are
 refused with the classed error `medfit_error_lavaan_multilevel`;

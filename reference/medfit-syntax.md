@@ -353,12 +353,13 @@ result adds `level` and `n_clusters`; see
 [`mbco_sem()`](https://data-wise.github.io/medfit/reference/mbco_sem.md).
 
 [`extract_mediation()`](https://data-wise.github.io/medfit/reference/extract_mediation.md)
-on the fit returns a `TwoLevelMediationData`, the same class as the
-lavaan two-level adapter gives, with `@source` `"native"`. `glance()`
-reports `df`, the total log likelihood, `nobs`, `n_clusters` and the
-cluster-size range; `chisq` and `p_value` are `NA` with a note, because
-the engine fits no saturated two-level model. The model page "Two-level
-mediation (1-1-1)" has a worked example.
+on the fit returns a `TwoLevelMediationData` for one mediator and a
+`TwoLevelParallelMediationData` for two or more (experimental), the same
+classes as the lavaan two-level adapter gives, with `@source`
+`"native"`. `glance()` reports `df`, the total log likelihood, `nobs`,
+`n_clusters` and the cluster-size range; `chisq` and `p_value` are `NA`
+with a note, because the engine fits no saturated two-level model. The
+model page "Two-level mediation (1-1-1)" has a worked example.
 
 ## Estimators (the ML family)
 

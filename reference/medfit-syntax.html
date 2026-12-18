@@ -17,7 +17,7 @@ One statement per line (or separated by ;).'><meta property="og:image" content="
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -65,12 +65,12 @@ One statement per line (or separated by ;).'><meta property="og:image" content="
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-cookbook" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Cookbook</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-cookbook"><li><a class="dropdown-item" href="../articles/cookbook.html">All 25 recipes</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-cookbook"><li><a class="dropdown-item" href="../articles/cookbook.html">All 26 recipes</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Recipes by task</h6></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#one-line-mediation">Basics: one line, lm fits, binary outcome, weights (1-4)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#two-mediators-in-a-chain">Several mediators and interactions (5-8)</a></li>
-    <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24)</a></li>
+    <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24, 26)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#a-latent-mediator-native-engine">The sem engine: latent, constraints, checks, four-way (11, 12, 14-21)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#joint-significance-for-a-binary-or-count-outcome">Inference, missing data and MLR (13, 22, 25)</a></li>
   </ul></li>
@@ -319,7 +319,8 @@ clusters.</p>
 likelihood ratio over the refits with each labeled path set to 0, referred to chi-square(1), as for a single-level
 fit. The test is conservative when both paths are zero, and it is not a test of the between-minus-within
 contrast. The result adds <code>level</code> and <code>n_clusters</code>; see <code><a href="mbco_sem.html">mbco_sem()</a></code>.</p>
-<p><code><a href="extract_mediation.html">extract_mediation()</a></code> on the fit returns a <code>TwoLevelMediationData</code>, the same class as the lavaan two-level adapter
+<p><code><a href="extract_mediation.html">extract_mediation()</a></code> on the fit returns a <code>TwoLevelMediationData</code> for one mediator and a
+<code>TwoLevelParallelMediationData</code> for two or more (experimental), the same classes as the lavaan two-level adapter
 gives, with <code>@source</code> <code>"native"</code>. <code>glance()</code> reports <code>df</code>, the total log likelihood, <code>nobs</code>, <code>n_clusters</code> and the
 cluster-size range; <code>chisq</code> and <code>p_value</code> are <code>NA</code> with a note, because the engine fits no saturated two-level
 model. The model page "Two-level mediation (1-1-1)" has a worked example.</p>

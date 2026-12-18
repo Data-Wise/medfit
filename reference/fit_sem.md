@@ -194,9 +194,10 @@ fit_sem(
   `medfit_error_twolevel_inadmissible`, which keeps the fit and its
   outcome ledger.
   [`extract_mediation()`](https://data-wise.github.io/medfit/reference/extract_mediation.md)
-  on a native two-level fit returns a `TwoLevelMediationData` (`@source`
-  is `"native"`), with the warnings of the lavaan two-level adapter.
-  `glance()` adds `n_clusters`, `cluster_size_min` and
+  on a native two-level fit returns a `TwoLevelMediationData` for one
+  mediator and a `TwoLevelParallelMediationData` for two or more
+  (`@source` is `"native"`), with the warnings of the lavaan two-level
+  adapter. `glance()` adds `n_clusters`, `cluster_size_min` and
   `cluster_size_max` (counted after listwise deletion); its `chisq` and
   `p_value` are `NA` with a note, because the engine fits no saturated
   two-level model. See the "Two-level models" section of

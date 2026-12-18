@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -93,12 +93,12 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-cookbook" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Cookbook</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-cookbook">
-<li><a class="dropdown-item" href="../articles/cookbook.html">All 25 recipes</a></li>
+<li><a class="dropdown-item" href="../articles/cookbook.html">All 26 recipes</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Recipes by task</h6></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#one-line-mediation">Basics: one line, lm fits, binary outcome, weights (1-4)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#two-mediators-in-a-chain">Several mediators and interactions (5-8)</a></li>
-    <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24)</a></li>
+    <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24, 26)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#a-latent-mediator-native-engine">The sem engine: latent, constraints, checks, four-way (11, 12, 14-21)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#joint-significance-for-a-binary-or-count-outcome">Inference, missing data and MLR (13, 22, 25)</a></li>
   </ul>
@@ -208,7 +208,7 @@
 <div>
 <blockquote>
 <p><strong>At a glance</strong></p>
-<p><strong>Use this when:</strong> you need the likelihood, the standard errors, the constraints or the tests behind a fit from the sem engine.<br><strong>You get:</strong> the discrepancy function, bounded FIML, the mean structure, products, standard errors, the ML-family estimators (MLR, MLF, MLM, MLMV, MLMVS), constraints, starts, MBCO and <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>.<br><strong>Reading time:</strong> 27 min</p>
+<p><strong>Use this when:</strong> you need the likelihood, the standard errors, the constraints or the tests behind a fit from the sem engine.<br><strong>You get:</strong> the discrepancy function, bounded FIML, the mean structure, products, standard errors, the ML-family estimators (MLR, MLF, MLM, MLMV, MLMVS), constraints, starts, MBCO, <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> and the two-level model.<br><strong>Reading time:</strong> 30 min</p>
 </blockquote>
 </div>
 <div>
@@ -217,11 +217,11 @@
 <ol type="1">
 <li><a href="#bounded-fiml">Bounded FIML</a></li>
 <li><a href="#discrepancy">Discrepancy</a></li>
-<li><a href="#mean-structure">Mean structure</a></li>
 <li><a href="#standard-errors">Standard errors</a></li>
 <li><a href="#constraints">Constraints</a></li>
 <li><a href="#testing-the-indirect-effect-mbco">Testing the indirect effect: MBCO</a></li>
 <li><a href="#comparing-nested-fits-anova">Comparing nested fits</a></li>
+<li><a href="#twolevel-sem">Two-level model</a></li>
 </ol>
 </blockquote>
 </div>
@@ -463,10 +463,43 @@ fit0  1 102.3      102.3       1  &lt; 2.2e-16 ***
 Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</code></pre>
 </div>
 </div>
+</section><section class="level2"><h2 id="twolevel-sem">Two-level model in the sem engine<a class="anchor" aria-label="anchor" href="#twolevel-sem"></a>
+</h2>
+<p><code>fit_sem(model, data, cluster = )</code> with <code>level:</code> blocks fits a two-level model with observed variables, fixed slopes and latent cluster means (experimental). The model page <a href="model-twolevel.html#the-sem-engine-route">The sem engine route</a> shows it in use; this section holds the formulas. Let <span class="math inline">\(W\)</span> be the <span class="math inline">\(p_w\)</span> variables measured on level-1 units and <span class="math inline">\(Z\)</span> the <span class="math inline">\(p_z\)</span> variables that exist only at level 2, and let cluster <span class="math inline">\(j\)</span> have <span class="math inline">\(n_j\)</span> rows <span class="math inline">\(y_{j,i}\)</span> over <span class="math inline">\(W\)</span> and one value <span class="math inline">\(z_j\)</span> over <span class="math inline">\(Z\)</span>. With <span class="math inline">\(y_{j,i} = \mu_W + u_{W,j} + e_{j,i}\)</span>, <span class="math inline">\(z_j = \mu_Z + u_{Z,j}\)</span>, <span class="math inline">\((u_{W,j}, u_{Z,j}) \sim N(0, \Sigma_B)\)</span> and <span class="math inline">\(e_{j,i} \sim N(0, \Sigma_W)\)</span>, the within contrasts of a cluster are independent of its mean vector <span class="math inline">\(c_j = (\bar y_j, z_j) \sim N(\mu_B, V_{n_j})\)</span>, with <span class="math inline">\(V_n = \Sigma_B + \operatorname{diag}(\Sigma_W / n,\, 0)\)</span>. <span class="math inline">\(\Sigma_W\)</span> comes from the level-1 RAM and <span class="math inline">\(\Sigma_B\)</span>, <span class="math inline">\(\mu_B\)</span> from the level-2 RAM, each as in the model form above.</p>
+<section class="level3"><h3 id="likelihood">Likelihood<a class="anchor" aria-label="anchor" href="#likelihood"></a>
+</h3>
+<p>With <span class="math inline">\(\text{SSW}_j\)</span> the within cross-products of cluster <span class="math inline">\(j\)</span> about <span class="math inline">\(\bar y_j\)</span>,</p>
+<p><span class="math display">\[
+\log L_j = -\tfrac12 \Big[ (n_j p_w + p_z) \log 2\pi + (n_j - 1) \log|\Sigma_W| + p_w \log n_j
++ \operatorname{tr}\left(\Sigma_W^{-1} \text{SSW}_j\right) + \log|V_{n_j}| + (c_j - \mu_B)^\top V_{n_j}^{-1} (c_j - \mu_B) \Big].
+\]</span></p>
+<p>The likelihood depends on the data only through <span class="math inline">\(\text{SSW}_j\)</span> and <span class="math inline">\(c_j\)</span>, so clusters of one size <span class="math inline">\(n\)</span> share <span class="math inline">\(V_n\)</span> and are summarized by their count, the pooled <span class="math inline">\(\text{SSW}\)</span> and the matrix of vectors <span class="math inline">\(c_j\)</span>. The engine minimizes <span class="math inline">\(-2 \log L / N\)</span> with <span class="math inline">\(N = \sum_j n_j\)</span> level-1 rows, with an analytic gradient, and <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> reports <span class="math inline">\(\log L = \sum_j \log L_j\)</span>. The model degrees of freedom are <span class="math inline">\(p_w(p_w+1)/2 + p_b(p_b+1)/2 + p_b\)</span> less the number of free parameters (after equality constraints), with <span class="math inline">\(p_b = p_w + p_z\)</span>; the engine fits no saturated two-level model, so <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> reports <code>chisq</code> and <code>p_value</code> as <code>NA</code>.</p>
+</section><section class="level3"><h3 id="level-2-variances-and-admissibility">Level-2 variances and admissibility<a class="anchor" aria-label="anchor" href="#level-2-variances-and-admissibility"></a>
+</h3>
+<p>Level-2 variances are fitted without a floor. After the solve each level gets a record: a level is <strong>inadmissible</strong> when one of its variance parameters is negative or its implied covariance (<span class="math inline">\(\Sigma_W\)</span> within, <span class="math inline">\(\Sigma_B\)</span> between) has a smallest eigenvalue at or below 0. <code><a href="../reference/fit_sem.html">fit_sem()</a></code> then stops with class <code>medfit_error_twolevel_inadmissible</code>, which keeps the fit and the per-level record (<code>within</code>, <code>between</code>, each with a state and its reasons) in the outcome ledger as evidence, not as a result. A refit inside <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> or <code><a href="../reference/twolevel_equal_indirect.html">twolevel_equal_indirect()</a></code> that ends inadmissible gives the unresolved result (statistic <code>NA</code>) below.</p>
+</section><section class="level3"><h3 id="the-h1-icc-and-the-within-only-rule">The h1 ICC and the within-only rule<a class="anchor" aria-label="anchor" href="#the-h1-icc-and-the-within-only-rule"></a>
+</h3>
+<p>The between level is treated as not identified (a within-only result) when the treatment’s or any mediator’s intraclass correlation is below 0.01 (or the joint covariance of the paths is not finite or not positive definite, or the fit did not converge), and extraction warns that the between level is weak below 0.05; both cutoffs are judgments and options. The ICC of a variable <span class="math inline">\(v\)</span> is <span class="math inline">\(\Sigma_B[v,v] / (\Sigma_B[v,v] + \Sigma_W[v,v])\)</span> at the unrestricted (h1) moments, which put no structure on <span class="math inline">\(\Sigma_W\)</span>, <span class="math inline">\(\Sigma_B\)</span> and <span class="math inline">\(\mu_B\)</span> and share the likelihood above; a variable that exists only at level 2 has ICC 1. The engine finds those moments by EM with the cluster effect <span class="math inline">\(b_j = (u_{W,j}, u_{Z,j}) + \mu_B\)</span> as the latent variable. With <span class="math inline">\(G_n = \Sigma_B V_n^{-1}\)</span> and <span class="math inline">\(C_n = \Sigma_B - G_n \Sigma_B\)</span>,</p>
+<p><span class="math display">\[
+m_j = \mu_B + G_{n_j} (c_j - \mu_B), \qquad
+\mu_B \gets \tfrac1J \sum_j m_j, \qquad
+\Sigma_B \gets \tfrac1J \sum_j \left[ (m_j - \mu_B)(m_j - \mu_B)^\top + C_{n_j} \right],
+\]</span></p>
+<p><span class="math display">\[
+\Sigma_W \gets \tfrac1N \sum_j \Big[ \text{SSW}_j + n_j \big( (\bar y_j - m_{W,j})(\bar y_j - m_{W,j})^\top + C_{n_j}[W, W] \big) \Big].
+\]</span></p>
+<p>Every step keeps <span class="math inline">\(\Sigma_W\)</span> and <span class="math inline">\(\Sigma_B\)</span> positive definite and does not lower the log likelihood; the engine accelerates the map with SQUAREM, and stops when the largest change of a plain step is below <code>1e-9</code> relative to the largest variance (a non-converged run warns with class <code>medfit_warning_twolevel_icc_h1_unconverged</code>; when no positive definite estimate exists the model-implied ICC is used with class <code>medfit_warning_twolevel_icc_h1_unavailable</code>). The closed form for balanced clusters is not used, because it gives a negative ICC exactly where the unrestricted maximum sits on the boundary.</p>
+</section><section class="level3"><h3 id="cluster-robust-standard-errors">Cluster-robust standard errors<a class="anchor" aria-label="anchor" href="#cluster-robust-standard-errors"></a>
+</h3>
+<p>With <code>se_type = "sandwich"</code> the covariance is <span class="math inline">\(A^{-1} B A^{-1}\)</span>, with <span class="math inline">\(A\)</span> the observed information and <span class="math inline">\(B = \sum_j s_j s_j^\top\)</span>, where <span class="math inline">\(s_j = \partial \log L_j / \partial \theta\)</span> is the score of cluster <span class="math inline">\(j\)</span> (the gradient of the likelihood of a one-cluster sample), with no small-sample factor (CR0). Pooling by cluster size gives the sum of the scores but not their outer products, so <span class="math inline">\(B\)</span> is built cluster by cluster. Under active linear constraints the sandwich is projected as in a single-level fit, <span class="math inline">\(Z (Z^\top A Z)^{-1} Z^\top B Z (Z^\top A Z)^{-1} Z^\top\)</span>. Weights, products, nonlinear constraints and <code>information = "expected"</code> are refused.</p>
+</section><section class="level3"><h3 id="tests-of-the-indirect-effect">Tests of the indirect effect<a class="anchor" aria-label="anchor" href="#tests-of-the-indirect-effect"></a>
+</h3>
+<p><code>mbco_sem(fit, "a_w", "b_w")</code> (or <code>"a_b"</code>, <code>"b_b"</code> for the between level) is the MBCO test of the previous section at one level: each refit sets one path to 0 and re-estimates both levels on the same clusters, with <span class="math inline">\(D_a = n\,(F_{a=0} - F)\)</span>, <span class="math inline">\(D_b = n\,(F_{b=0} - F)\)</span>, <span class="math inline">\(T = \min(D_a, D_b)\)</span> and <span class="math inline">\(n\)</span> the level-1 rows used, referred to <span class="math inline">\(\chi^2_1\)</span>. It is conservative when both paths are 0 and is not a test of the between-minus-within contrast. A refit that ends inadmissible or does not converge makes the result unresolved, never the minimum over the other refit, and a warning says when a level-2 variance at a refit is below 1% of its implied between plus within variance, where <span class="math inline">\(\chi^2_1\)</span> may not hold.</p>
+<p><code>twolevel_equal_indirect(fit)</code> tests <span class="math inline">\(H_0\colon a_w b_w = a_b b_b\)</span> by refitting with that one nonlinear equality row, which the nonlinear solver of the constraints section handles, and refers <span class="math inline">\(\text{LR} = n\,(F_0 - F)\)</span> to <span class="math inline">\(\chi^2_1\)</span>. The null surface is singular where all four paths are 0, so the function warns when all four estimates are within two standard errors of 0. The row is unchanged by flipping the signs of <span class="math inline">\((a_w, b_w)\)</span>, of <span class="math inline">\((a_b, b_b)\)</span> or of both, at a worse likelihood, so the refit has sign twins as separate local optima. After the refit the <strong>twin certificate</strong> fits once from the kept estimates with each such flip (up to three single-start solves, skipping a pair that has a zero) and keeps the lowest discrepancy; it is a local search, not a proof of a global optimum. A refit that is inadmissible, does not converge or beats the free fit gives an unresolved result (<code>NA</code>, with the reason). <code>n_boot &gt; 0</code> adds a parametric bootstrap p-value <span class="math inline">\((1 + \#\{\text{LR}^* \ge \text{LR}\}) / (n_{\text{valid}} + 1)\)</span> over the replications that resolve.</p>
 <div class="next-action">
 <p><strong>Next:</strong> See how the numbers are computed: <a href="computation-algorithms.html">Computation algorithms</a></p>
 </div>
-</section><script id="quarto-html-after-body" type="application/javascript">
+</section></section><script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
       var mailtoRegex = new RegExp(/^mailto:/);

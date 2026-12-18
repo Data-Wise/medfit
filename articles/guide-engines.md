@@ -132,7 +132,7 @@ does not return a different answer.
 | Layer | Question | Examples | Does swapping it change the meaning of the result? |
 |----|----|----|----|
 | Engine | which fitter, hence which models and effects exist | `glm`, `regmedint`, `lmer`, `sem` | yes |
-| Estimator | what is minimized | OLS, REML, listwise ML, bounded FIML | yes |
+| Estimator | what is minimized | OLS, REML, listwise ML (`"ML"`, `"MLR"`, `"MLF"`, `"MLM"`, `"MLMV"`, `"MLMVS"`), bounded FIML | yes |
 | Optimizer | which algorithm finds the minimum | SLSQP, `nlminb` | no: same objective; a failure is an error or an unresolved result |
 | Inference | how uncertainty is computed | delta method, sandwich, bootstrap, MBCO | the interval, not the estimate |
 

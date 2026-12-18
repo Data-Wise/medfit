@@ -19,7 +19,7 @@ model types (lm, glm, lavaan, lmer, and a SEMFit from the sem engine)."><meta pr
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -67,12 +67,12 @@ model types (lm, glm, lavaan, lmer, and a SEMFit from the sem engine)."><meta pr
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-cookbook" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Cookbook</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-cookbook"><li><a class="dropdown-item" href="../articles/cookbook.html">All 25 recipes</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-cookbook"><li><a class="dropdown-item" href="../articles/cookbook.html">All 26 recipes</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Recipes by task</h6></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#one-line-mediation">Basics: one line, lm fits, binary outcome, weights (1-4)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#two-mediators-in-a-chain">Several mediators and interactions (5-8)</a></li>
-    <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24)</a></li>
+    <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24, 26)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#a-latent-mediator-native-engine">The sem engine: latent, constraints, checks, four-way (11, 12, 14-21)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#joint-significance-for-a-binary-or-count-outcome">Inference, missing data and MLR (13, 22, 25)</a></li>
   </ul></li>
@@ -216,7 +216,11 @@ name any exogenous variable when no outcome path is fixed at zero; with
 exactly one outcome path fixed at zero, that variable is the treatment. The
 other exogenous variables are the covariates; three or more covariates, a
 covariate on one equation only and every other structure are refused.
-A fit with two parallel mediators extracts to a <code>FIMLParallelMediationData</code>
+A fit made with <code>cluster =</code> (the native two-level route, experimental)
+returns a <a href="TwoLevelMediationData.html">TwoLevelMediationData</a> object for one mediator and a
+<a href="TwoLevelParallelMediationData.html">TwoLevelParallelMediationData</a> object when <code>mediator</code> names two or more
+(see the two-level paragraph below).
+A FIML fit with two parallel mediators extracts to a <code>FIMLParallelMediationData</code>
 object when <code>mediator</code> names both mediators (<code>structure = "parallel"</code> or
 <code>"auto"</code>); it carries the full covariance of the paths, and a refusal has
 class <code>medfit_error_fiml_extract_unsupported</code>. With one or two covariates
@@ -301,7 +305,10 @@ the four-way decomposition (default 0).</p></li>
 <a href="TwoLevelMediationData.html">TwoLevelMediationData</a> object with the a, b and c' paths at the within and
 the between level (linear paths, no products, <code>standardized = FALSE</code>); see
 that class for the identification rules. Two or more mediators return a
-<a href="TwoLevelParallelMediationData.html">TwoLevelParallelMediationData</a> object (experimental); serial mediators, a
+<a href="TwoLevelParallelMediationData.html">TwoLevelParallelMediationData</a> object (experimental). A native two-level fit
+(<code><a href="fit_sem.html">fit_sem()</a></code> with <code>cluster =</code>) is extracted the same way: one mediator gives a
+<a href="TwoLevelMediationData.html">TwoLevelMediationData</a> and two or more give a <a href="TwoLevelParallelMediationData.html">TwoLevelParallelMediationData</a>,
+with <code>@source</code> <code>"native"</code>. Serial mediators, a
 covariate passed as a mediator, and duplicate or overlapping roles are
 refused with <code>medfit_error_twolevel_unsupported</code>. Fits with more than two
 levels are refused with the classed error <code>medfit_error_lavaan_multilevel</code>;

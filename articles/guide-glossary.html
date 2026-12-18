@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -93,12 +93,12 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-cookbook" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Cookbook</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-cookbook">
-<li><a class="dropdown-item" href="../articles/cookbook.html">All 25 recipes</a></li>
+<li><a class="dropdown-item" href="../articles/cookbook.html">All 26 recipes</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Recipes by task</h6></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#one-line-mediation">Basics: one line, lm fits, binary outcome, weights (1-4)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#two-mediators-in-a-chain">Several mediators and interactions (5-8)</a></li>
-    <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24)</a></li>
+    <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24, 26)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#a-latent-mediator-native-engine">The sem engine: latent, constraints, checks, four-way (11, 12, 14-21)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#joint-significance-for-a-binary-or-count-outcome">Inference, missing data and MLR (13, 22, 25)</a></li>
   </ul>
@@ -512,22 +512,41 @@
 <td><a href="bootstrap.html">Bootstrap Inference</a></td>
 </tr>
 <tr class="odd">
+<td><strong>bootstrap replicate</strong></td>
+<td>the value of the statistic on one resample (or one parameter draw); <code>@boot_estimates</code> holds the valid ones, and <code>n_boot</code> of the result counts them</td>
+<td><a href="bootstrap.html#reading-the-bootstrap-diagnostics">Bootstrap Inference</a></td>
+</tr>
+<tr class="even">
+<td>
+<strong>failed replicate</strong>, <strong>failed share</strong>
+</td>
+<td>a replicate whose refit errored or returned <code>NA</code> (in the cluster bootstrap also one that warned or was singular); it is dropped and the warning (class <code>medfit_warning_bootstrap_failed</code>) gives the share of the requested replicates, such as <code>10 of 100 replicates, 10%</code>
+</td>
+<td><a href="bootstrap.html#reading-the-bootstrap-diagnostics">Bootstrap Inference</a></td>
+</tr>
+<tr class="odd">
+<td><strong>extreme endpoints</strong></td>
+<td>an interval endpoint computed from the one or two most extreme replicates because there are too few valid ones for the level (a 95% interval needs 40, a 99% interval 200); class <code>medfit_warning_bootstrap_extreme_endpoints</code>
+</td>
+<td><a href="bootstrap.html#reading-the-bootstrap-diagnostics">Bootstrap Inference</a></td>
+</tr>
+<tr class="even">
 <td><strong>percentile interval</strong></td>
 <td>the 2.5th and 97.5th percentiles of the bootstrap draws, for a 95% interval</td>
 <td><a href="bootstrap.html">Bootstrap Inference</a></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><strong>sandwich</strong></td>
 <td>a robust standard error, used with weights (<code>se_type = "sandwich"</code>); HC3 for the <code>glm</code> engine, HC0-type for the sem engine</td>
 <td><a href="model-weights.html">Weights and robust SEs</a></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><strong>MLR</strong></td>
 <td>
 <code>estimator = "MLR"</code> in the sem engine: the ML estimates with sandwich standard errors and the Yuan-Bentler scaled chi-square (<code>chisq_scaled</code>, <code>scaling_factor</code>, <code>p_value_scaled</code> in <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>), as lavaan’s MLR</td>
 <td><a href="model-sem.html#mlr">The sem engine</a></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>
 <strong>MLF</strong>, <strong>MLM</strong>, <strong>MLMV</strong>, <strong>MLMVS</strong>
 </td>
@@ -535,7 +554,7 @@
 <code>estimator = "MLF"</code> (first-order information standard errors), <code>"MLM"</code> (robust standard errors and the Satorra-Bentler scaled chi-square) and <code>"MLMV"</code> (the same standard errors and a scaled-and-shifted statistic, with <code>shift_parameter</code> in <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>) and <code>"MLMVS"</code> (the same standard errors and a mean-and-variance adjusted statistic, with <code>df_scaled</code> in <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>) in the sem engine, as lavaan’s</td>
 <td><a href="model-sem.html#ml-family">The ML family</a></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><strong>MBCO</strong></td>
 <td>the minimum over the paths of the likelihood-ratio tests (two or k paths), for the hypothesis that an indirect effect is zero (<code><a href="../reference/mbco_sem.html">mbco_sem()</a></code>)</td>
 <td><a href="model-sem-constraints.html">constraints and MBCO</a></td>
@@ -620,16 +639,36 @@
 </tr>
 <tr class="odd">
 <td>
+<strong>FIML</strong> (full-information maximum likelihood)</td>
+<td>
+<code>missing = "fiml"</code>: keeps a row with at least one observed model variable and uses what it has, under joint normality and missingness that is ignorable; opt-in and narrow, and a failed fit never falls back to listwise deletion</td>
+<td><a href="model-fiml.html">Bounded FIML</a></td>
+</tr>
+<tr class="even">
+<td>
+<strong>starts</strong> (<code>n_starts</code>)</td>
+<td>the number of starting points the optimizer may try before a fit is declared failed (default 5; the FIML protocol uses 3), set through <code>n_starts</code> or <code><a href="../reference/sem_control.html">sem_control()</a></code>; with a nonlinear constraint every start is tried and the best accepted one is kept</td>
+<td><a href="guide-engines.html">Which engine?</a></td>
+</tr>
+<tr class="odd">
+<td>
+<strong>admissible</strong>, <strong>inadmissible</strong>
+</td>
+<td>a solution is admissible when its variances are not negative and its implied covariance matrix is positive definite; the sem engine two-level route stops with <code>medfit_error_twolevel_inadmissible</code> rather than return an inadmissible level-2 solution, and the <code>lavaan</code> route warns</td>
+<td><a href="model-twolevel.html#the-sem-engine-route">The sem engine route</a></td>
+</tr>
+<tr class="even">
+<td>
 <strong>nested comparison</strong> (<code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>)</td>
 <td>the likelihood-ratio test of a restricted fit against a fuller one; it refits nothing and refuses fits that are not nested</td>
 <td><a href="model-sem-constraints.html#compare-nested-fits">Compare nested fits</a></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><strong>conditional log likelihood</strong></td>
 <td>the log likelihood given the fixed variables under <code>fixed_x</code> (the default since 0.15.0), so <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code>, AIC and BIC of fits with different fixed sets cannot be compared</td>
 <td><a href="model-sem.html#limits">Limits</a></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>
 <strong>outcome ledger</strong> (<code>fit@diagnostics$ledger</code>)</td>
 <td>the record of how a native fit, each zero-product branch and each <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> null was reached; an unresolved node is unknown, and only a literal contradiction is certified empty</td>

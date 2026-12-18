@@ -89,7 +89,7 @@ Functions for fitting and extracting mediation models
   **\[experimental\]** : Test equal indirect effects across the two
   levels of a native two-level fit
 
-## Methods
+## tidy(), glance() and SEMFit methods
 
 tidy() and glance() for medfit classes; print, summary, anova, confint
 and logLik methods for SEMFit

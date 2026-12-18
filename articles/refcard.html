@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -93,12 +93,12 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-cookbook" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Cookbook</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-cookbook">
-<li><a class="dropdown-item" href="../articles/cookbook.html">All 25 recipes</a></li>
+<li><a class="dropdown-item" href="../articles/cookbook.html">All 26 recipes</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Recipes by task</h6></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#one-line-mediation">Basics: one line, lm fits, binary outcome, weights (1-4)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#two-mediators-in-a-chain">Several mediators and interactions (5-8)</a></li>
-    <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24)</a></li>
+    <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24, 26)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#a-latent-mediator-native-engine">The sem engine: latent, constraints, checks, four-way (11, 12, 14-21)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#joint-significance-for-a-binary-or-count-outcome">Inference, missing data and MLR (13, 22, 25)</a></li>
   </ul>
@@ -204,7 +204,7 @@
 
 
 
-    <p>Quick lookup for users who already know medfit. This card describes medfit 0.24.0. For installation instructions, see the <a href="https://data-wise.github.io/medfit/#install">home page</a>. Explanations are in the <a href="getting-started.html">articles</a>; formulas are in <a href="methods.html">Methods and Formulas</a>; task recipes are in the <a href="cookbook.html">Cookbook</a>; one page per model type is in <a href="models.html">Models</a>.</p>
+    <p>Quick lookup for users who already know medfit. This card describes medfit 0.24.1. For installation instructions, see the <a href="https://data-wise.github.io/medfit/#install">home page</a>. Explanations are in the <a href="getting-started.html">articles</a>; formulas are in <a href="methods.html">Methods and Formulas</a>; task recipes are in the <a href="cookbook.html">Cookbook</a>; one page per model type is in <a href="models.html">Models</a>.</p>
 <div>
 <blockquote>
 <p><strong>At a glance</strong></p>
@@ -321,9 +321,9 @@ Residual SDs:
 <code>fit_sem(model, data, cluster = )</code> or <code>fit_mediation(engine = "sem", model = , cluster = )</code>, then <code>extract_mediation(fit)</code>; <code>se_type = "sandwich"</code> for cluster-robust SEs; <code>mbco_sem(fit, "a_w", "b_w")</code> tests one level</td>
 </tr>
 <tr class="odd">
-<td>Two-level <code>lavaan</code> fit, two or more parallel mediators</td>
+<td>Two-level <code>lavaan</code> or sem engine fit, two or more parallel mediators</td>
 <td>
-<code>extract_mediation(lavaan_fit, treatment = , mediator = c("M1", "M2"), outcome = )</code>, a <code>TwoLevelParallelMediationData</code> (experimental); <code>nie(x, level = , type = "total" \| "specific")</code>
+<code>extract_mediation(fit, treatment = , mediator = c("M1", "M2"), outcome = )</code>, a <code>TwoLevelParallelMediationData</code> (experimental); <code>nie(x, level = , type = "total" \| "specific")</code>
 </td>
 </tr>
 <tr class="even">
@@ -483,7 +483,7 @@ Residual SDs:
 <span class="math inline">\(a_w b_w\)</span> and <span class="math inline">\(a_b b_b\)</span> per level</td>
 </tr>
 <tr class="even">
-<td>Two-level <code>lavaan</code> fit, parallel mediators (experimental)</td>
+<td>Two-level <code>lavaan</code> or sem engine fit, parallel mediators (experimental)</td>
 <td><code>TwoLevelParallelMediationData</code></td>
 <td>
 <span class="math inline">\(\sum_j a_{jw} b_{jw}\)</span> and <span class="math inline">\(\sum_j a_{jb} b_{jb}\)</span> per level</td>
@@ -593,10 +593,6 @@ Residual SDs:
 </table></section><section class="level2"><h2 id="bootstrap">Bootstrap<a class="anchor" aria-label="anchor" href="#bootstrap"></a>
 </h2>
 <table class="table caption-top">
-<colgroup>
-<col style="width: 50%">
-<col style="width: 50%">
-</colgroup>
 <thead><tr class="header">
 <th>Call</th>
 <th>Draws</th>
@@ -617,6 +613,14 @@ Residual SDs:
 <tr class="even">
 <td><code>bootstrap_mediation(f, "plugin", mediation_data = x)</code></td>
 <td>Point estimate only</td>
+</tr>
+<tr class="odd">
+<td><code>bootstrap_mediation(f, ..., n_boot = , ci_level = , seed = , parallel = TRUE, ncores = )</code></td>
+<td>Options. A fixed <code>seed</code> gives the same replicates for any <code>ncores</code> and for a sequential run, also when <code>f</code> draws random numbers (<a href="bootstrap.html#reproducibility">Reproducibility</a>)</td>
+</tr>
+<tr class="even">
+<td><code>med(data, treatment, mediator, outcome, boot = TRUE, n_boot = , seed = )</code></td>
+<td>The bootstrap of the indirect effect in one call, through <code><a href="../reference/bootstrap_mediation.html">bootstrap_mediation()</a></code> (it warns by the same rules)</td>
 </tr>
 <tr class="odd">
 <td><code>twolevel_statistic(x, "nie_between")</code></td>
@@ -663,10 +667,6 @@ Residual SDs:
 </table></section><section class="level2"><h2 id="warnings">Warnings<a class="anchor" aria-label="anchor" href="#warnings"></a>
 </h2>
 <table class="table caption-top">
-<colgroup>
-<col style="width: 50%">
-<col style="width: 50%">
-</colgroup>
 <thead><tr class="header">
 <th>Message</th>
 <th>Action</th>
@@ -698,23 +698,38 @@ Residual SDs:
 </td>
 </tr>
 <tr class="odd">
+<td>Two-level: the between level is not identified (<code>medfit_between_unidentified</code>), or fewer than 50 clusters (<code>medfit_warning_twolevel_few_clusters</code>)</td>
+<td>A within-only result, or between results that are unreliable: see <a href="guide-troubleshooting.html#two-level-mediation">Troubleshooting</a>
+</td>
+</tr>
+<tr class="even">
+<td>Scaled statistic not defined (<code>medfit_warning_mlfamily_degenerate</code>) or <code>"MLR"</code> with a partial <code>fixed_x</code> set outside its scope (<code>medfit_warning_mlr_fixed_x</code>)</td>
+<td>The statistic is reported as <code>NA</code>: see <a href="guide-troubleshooting.html#native-engine">Troubleshooting</a>
+</td>
+</tr>
+<tr class="odd">
+<td>Bounded FIML: a refusal (a <code>medfit_error_*</code> class)</td>
+<td>Outside the validated scope; there is no fallback to listwise deletion: see <a href="guide-troubleshooting.html#bounded-fiml-refusals">Bounded FIML refusals</a>
+</td>
+</tr>
+<tr class="even">
 <td>Total effect near zero</td>
 <td>Proportion mediated undefined</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Native fit: the model test is not valid for this model</td>
 <td>A product factor is a regression target or the exogenous block is restricted: <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> reports <code>NA</code>, and <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> and <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> refuse</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Native fit: the starts disagree</td>
 <td>Several accepted optima: the lowest was kept; raise <code>n_starts</code>
 </td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Native fit: a variance is at the solver floor, or at the user’s upper or lower bound</td>
 <td>A variance in a nonlinear constraint sits on a bound, so the likelihood-ratio statistic and the standard errors treat it as a bound: check the model or relax the bound</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Native <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>: not nested</td>
 <td>The restricted model frees or drops something the larger one does not: constrain or fix parameters of the larger model instead</td>
 </tr>

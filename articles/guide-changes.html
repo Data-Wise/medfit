@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -93,12 +93,12 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-cookbook" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Cookbook</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-cookbook">
-<li><a class="dropdown-item" href="../articles/cookbook.html">All 25 recipes</a></li>
+<li><a class="dropdown-item" href="../articles/cookbook.html">All 26 recipes</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Recipes by task</h6></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#one-line-mediation">Basics: one line, lm fits, binary outcome, weights (1-4)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#two-mediators-in-a-chain">Several mediators and interactions (5-8)</a></li>
-    <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24)</a></li>
+    <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24, 26)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#a-latent-mediator-native-engine">The sem engine: latent, constraints, checks, four-way (11, 12, 14-21)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#joint-significance-for-a-binary-or-count-outcome">Inference, missing data and MLR (13, 22, 25)</a></li>
   </ul>
@@ -204,7 +204,7 @@
 
 
 
-    <p>This site documents medfit 0.24.0. CRAN published 0.21.3 on 2026-11-28, and the releases after it (0.22.0 and later) are GitHub releases unless the <a href="https://cran.r-project.org/package=medfit" class="external-link">CRAN page</a> shows a newer one. The changes below are listed relative to 0.3.2, and every row names the version that made the change, so a reader on a later release can start at the rows after their own version. This page lists what a user of 0.3.2 or 0.21.3 needs to know before upgrading: numbers that change, calls that now stop with an error, and what is new. The full record is <a href="https://data-wise.github.io/medfit/news/index.html">NEWS</a>.</p>
+    <p>This site documents medfit 0.24.1. CRAN published 0.21.3 on 2026-11-28, and the releases after it (0.22.0 and later) are GitHub releases unless the <a href="https://cran.r-project.org/package=medfit" class="external-link">CRAN page</a> shows a newer one. The changes below are listed relative to 0.3.2, and every row names the version that made the change, so a reader on a later release can start at the rows after their own version. This page lists what a user of 0.3.2 or 0.21.3 needs to know before upgrading: numbers that change, calls that now stop with an error, and what is new. The full record is <a href="https://data-wise.github.io/medfit/news/index.html">NEWS</a>.</p>
 <div>
 <blockquote>
 <p><strong>At a glance</strong></p>
@@ -236,7 +236,7 @@
 <li>
 <strong>No result changes</strong> in 0.22.0, 0.22.1, 0.22.2 and 0.23.1: 0.22.0 adds worked examples, and the others fix a test, the homepage and the maintainer workflow.</li>
 <li>
-<strong>After 0.23.1</strong> (the rows marked <em>after 0.23.1</em>): the bootstrap seeds each task, warns about unusable intervals and refuses a missing cluster id, and the sem engine’s two-level route refuses <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> and <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>/<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> of several fits.</li>
+<strong>New in 0.24.0</strong> (the rows marked <em>0.24.0</em>): the bootstrap seeds each task, warns about unusable intervals and refuses a missing cluster id, and the sem engine’s two-level route refuses <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> and <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>/<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> of several fits.</li>
 </ul>
 </blockquote>
 </div>
@@ -359,14 +359,14 @@
 <td>equal lavaan’s recast model (each free exogenous variable regressed on the fixed ones) to about <code>1e-6</code>; <code>fixed_x = TRUE</code>, <code>FALSE</code> and a full vector are unchanged to the last bit, and so are the plain <code>chisq</code>, the estimates and the standard errors. <code>"MLM"</code>, <code>"MLMV"</code> and <code>"MLMVS"</code> now run such a fit in an observed-variable recursive model (they refused it); a latent or nonrecursive model, and a fixed or tied mean of a free exogenous variable beside a fixed one, are still refused by them (a scope limit), and <code>"MLR"</code> returns <code>NA</code> with the warning <code>medfit_warning_mlr_fixed_x</code> there (<a href="model-sem.html#partial-fixed-x-scaled">page</a>)</td>
 </tr>
 <tr class="odd">
-<td>after 0.23.1</td>
+<td>0.24.0</td>
 <td>the replicates of <code><a href="../reference/bootstrap_mediation.html">bootstrap_mediation()</a></code> when <code>statistic_fn</code> draws random numbers (<code><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm()</a></code>, <code><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample()</a></code>) and you fix <code>seed</code>
 </td>
 <td>outside the <code>ncores</code> guarantee: the replicates could change with the number of workers</td>
 <td>in the parametric, nonparametric and cluster methods each task runs under its own seed, drawn in the parent after the resamples or parameter draws: the same replicates for any <code>ncores</code> and for a sequential run, and <strong>different replicates from 0.23.x</strong> for the same seed (sequential runs included); a statistic that does not draw keeps its replicates exactly</td>
 </tr>
 <tr class="even">
-<td>after 0.23.1</td>
+<td>0.24.0</td>
 <td>the random number state of your session after <code><a href="../reference/bootstrap_mediation.html">bootstrap_mediation()</a></code> with <code>method = "parametric"</code> or <code>"nonparametric"</code> (rows or clusters), drawing statistic or not</td>
 <td>advanced by the parameter or resample draws, the one point-estimate call and, in a sequential run, whatever the statistic drew</td>
 <td>the call also draws one seed per task in the parent, each task restores your state when it ends, and the statistic’s own draws no longer reach it, so the state after the call differs from 0.23.x and a second call without <code>seed =</code> gives different results than before; <code>method = "plugin"</code> draws nothing and is unchanged</td>
@@ -514,7 +514,7 @@
 <td>it used to stop only after the optimizer failed; the check is now exact, with no tolerance, and runs before the optimizer; remove or correct one equality (see <a href="guide-troubleshooting.html#errors-that-carry-evidence">Troubleshooting</a>)</td>
 </tr>
 <tr class="odd">
-<td>after 0.23.1</td>
+<td>0.24.0</td>
 <td>
 <code>bootstrap_mediation(cluster = )</code> where the cluster column holds a missing id (<code>NA</code>, <code>NaN</code> or an explicit <code>NA</code> factor level)</td>
 <td>
@@ -522,7 +522,7 @@
 <td>a resample that drew the missing id had no rows for it, without a warning, so the replicates mixed sample sizes; drop the rows with a missing cluster id first</td>
 </tr>
 <tr class="even">
-<td>after 0.23.1</td>
+<td>0.24.0</td>
 <td>
 <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>, or <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code> and <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> of several fits, with a native two-level fit (<code>fit_sem(cluster = )</code>, experimental) among them, a single-level fit beside it included</td>
 <td>
@@ -530,7 +530,7 @@
 <td>these calls used to return a table without checking the cluster assignment, the retained rows or the observed variables, so a different cluster partition, swapped level-specific restrictions or a dropped cross-level label tie got a likelihood-ratio table. For a test on one fit use <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> or <code><a href="../reference/twolevel_equal_indirect.html">twolevel_equal_indirect()</a></code>; <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>, <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> and <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> of a single fit are unchanged. A function from another package that builds a table from <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> and <code><a href="https://rdrr.io/r/stats/nobs.html" class="external-link">nobs()</a></code> of each fit runs none of medfit’s checks (<a href="model-twolevel.html#the-sem-engine-route">page</a>, <code>?SEMFit-methods</code>)</td>
 </tr>
 <tr class="odd">
-<td>after 0.23.1</td>
+<td>0.24.0</td>
 <td>
 <code>AIC(fit, logLik(other_fit))</code> or <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> of the same form, when the <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> comes from a native two-level fit or from a fit whose <code>fixed_x</code> set differs from the fits’</td>
 <td>
@@ -573,7 +573,7 @@
 <td>inserted after <code>p_value</code>, so code that reads <code>logLik</code>, <code>AIC</code>, <code>BIC</code> or <code>fixed_x</code> of such a fit by position sees them move; code that looks columns up by name is fine; fits with <code>"ML"</code> and <code>"MLF"</code> have the columns they had</td>
 </tr>
 <tr class="even">
-<td>after 0.23.1</td>
+<td>0.24.0</td>
 <td>
 <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> of a <code>SEMFit</code> carries an advisory <code>medfit_basis</code> attribute (whether the fit is two-level, its <code>fixed_x</code> set, its row count and its cluster assignment)</td>
 <td>the value, <code>df</code> and <code>nobs</code> are unchanged; code that compares whole <code>logLik</code> objects with <code><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical()</a></code> or lists <code><a href="https://rdrr.io/r/base/attributes.html" class="external-link">attributes()</a></code> sees one more attribute, and medfit’s own <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code> and <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> read it when a <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> is passed beside a fit</td>
@@ -707,9 +707,13 @@
 <code>fit_sem(model, data, estimator = )</code> also takes <code>"MLF"</code> (first-order information standard errors), <code>"MLM"</code> (robust standard errors and the Satorra-Bentler scaled chi-square) and <code>"MLMV"</code> (the same standard errors and the scaled-and-shifted statistic) and <code>"MLMVS"</code> (the same standard errors and the mean-and-variance adjusted statistic): all keep the ML estimates, <code>chisq</code>, <code>df</code> and <code>p_value</code>; <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> adds <code>chisq_scaled</code>, <code>scaling_factor</code> and <code>p_value_scaled</code> for MLM, MLMV and MLMVS, <code>shift_parameter</code> for MLMV only and <code>df_scaled</code> for MLMVS only (<a href="model-sem.html#ml-family">page</a>). Their refusals are classed (<code>medfit_error_mlf_*</code>, <code>medfit_error_mlm_*</code>, <code>medfit_error_mlmv_*</code>, <code>medfit_error_mlmvs_*</code>, each also of the parent class); <code>"GLS"</code>, <code>"ULS"</code>, <code>"WLS"</code>, <code>"DWLS"</code> and <code>"WLSMV"</code> still stop with <code>medfit_error_estimator</code>. <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> shows <code>Information: first-order</code> for an MLF fit. Additions only: the default <code>estimator = "ML"</code> and <code>"MLR"</code> results are unchanged. <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> of a <code>SEMFit</code> gains a <code>Settings:</code> table of the settings the fit used against lavaan’s defaults, and <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> gains one line when a difference can change a printed number (<a href="model-sem.html#settings-vs-lavaan">page</a>); <code>settings = "none"</code> or <code>options(medfit.show_settings = "none")</code> prints the earlier text byte for byte, and no estimate, standard error or test statistic changes.</td>
 </tr>
 <tr class="even">
-<td>after 0.23.1</td>
+<td>0.24.0</td>
 <td>
 <code><a href="../reference/bootstrap_mediation.html">bootstrap_mediation()</a></code> warns, with class <code>medfit_warning_bootstrap_extreme_endpoints</code>, when the valid replicates cannot support <code>ci_level</code> (a 95% interval needs 40 valid replicates, a 99% interval 200), and <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> of a <code>BootstrapResult</code> warns the same way at a level its stored replicates cannot support; the failed-replicate warning now has class <code>medfit_warning_bootstrap_failed</code> and reports the share of the requested replicates (<code>10 of 100 replicates, 10%</code>). The interval itself is unchanged (<a href="bootstrap.html#reading-the-bootstrap-diagnostics">how to read them</a>)</td>
+</tr>
+<tr class="odd">
+<td>0.24.1</td>
+<td>documentation only: no function returns a different result; the cookbook gains recipe 26 and the methods article a section on the two-level model in the sem engine.</td>
 </tr>
 </tbody>
 </table></section><section class="level2"><h2 id="dependencies">Dependencies<a class="anchor" aria-label="anchor" href="#dependencies"></a>

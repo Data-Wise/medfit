@@ -494,7 +494,7 @@ if (boot_result@ci_lower > 0 || boot_result@ci_upper < 0) {
 ### Reading the bootstrap diagnostics
 
 Two warnings say that the interval rests on less than you asked for.
-After 0.23.1 the first gained its class and the failed share, and the
+Since 0.24.0 the first gained its class and the failed share, and the
 second is new; the interval itself is the same with or without them.
 
 **Failed replicates.** A refit can fail on a resample, for example when
@@ -666,10 +666,10 @@ identical(run_seq@boot_estimates, run_par@boot_estimates)
 
     [1] TRUE
 
-> **Changed after 0.23.1**
+> **Changed in 0.24.0**
 >
-> Before this change a statistic that drew random numbers was outside
-> the `ncores` guarantee: its replicates could differ with the number of
+> Before 0.24.0 a statistic that drew random numbers was outside the
+> `ncores` guarantee: its replicates could differ with the number of
 > workers. A seeded run of such a statistic now gives different
 > replicates from 0.23.x, sequential runs included. A statistic that
 > does not draw keeps its replicates exactly. The parametric,

@@ -20,7 +20,7 @@ quickstart](https://data-wise.github.io/medfit/articles/sem-quickstart.md).
 |  |  |
 |----|----|
 | **Entry points** | `fit_sem(syntax, data)`; `fit_mediation(model = syntax, engine = "sem")` for one mediator |
-| **Class returned** | [`fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.md): a `SEMFit`, which [`extract_mediation()`](https://data-wise.github.io/medfit/reference/extract_mediation.md) turns into a `MediationData`, `SerialMediationData` or `ParallelMediationData`; `fit_mediation(engine = "sem")`: that extracted object directly |
+| **Class returned** | [`fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.md): a `SEMFit`, which [`extract_mediation()`](https://data-wise.github.io/medfit/reference/extract_mediation.md) turns into a `MediationData`, `SerialMediationData` or `ParallelMediationData`, an `InteractionMediationData` (an `x:m` product, [four-way](https://data-wise.github.io/medfit/articles/model-sem.html#product-terms)), a `TwoLevelMediationData` or `TwoLevelParallelMediationData` (`cluster =`, experimental, [two-level](https://data-wise.github.io/medfit/articles/model-twolevel.html#the-sem-engine-route)) or a `FIML*MediationData` (`missing = "fiml"`, [bounded FIML](https://data-wise.github.io/medfit/articles/model-fiml.md)); `fit_mediation(engine = "sem")`: that extracted object directly |
 | **Syntax reference** | [`?"medfit-syntax"`](https://data-wise.github.io/medfit/reference/medfit-syntax.md) |
 | **Not covered** | latent means, latent products, groups, categorical outcomes, estimators outside the ML family (`"GLS"`, `"ULS"`, `"WLS"`, `"DWLS"`, `"WLSMV"`); see [the limits](#limits) |
 

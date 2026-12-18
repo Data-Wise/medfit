@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -93,12 +93,12 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-cookbook" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Cookbook</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-cookbook">
-<li><a class="dropdown-item" href="../articles/cookbook.html">All 25 recipes</a></li>
+<li><a class="dropdown-item" href="../articles/cookbook.html">All 26 recipes</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Recipes by task</h6></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#one-line-mediation">Basics: one line, lm fits, binary outcome, weights (1-4)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#two-mediators-in-a-chain">Several mediators and interactions (5-8)</a></li>
-    <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24)</a></li>
+    <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24, 26)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#a-latent-mediator-native-engine">The sem engine: latent, constraints, checks, four-way (11, 12, 14-21)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#joint-significance-for-a-binary-or-count-outcome">Inference, missing data and MLR (13, 22, 25)</a></li>
   </ul>
@@ -213,7 +213,7 @@
 </div>
 <section class="level2"><h2 id="reproducible-bootstrap-resamples-0-11-1">Reproducible bootstrap resamples (0.11.1)<a class="anchor" aria-label="anchor" href="#reproducible-bootstrap-resamples-0-11-1"></a>
 </h2>
-<p><strong>What:</strong> Nonparametric row and cluster resample indices are drawn in the calling R process before refits are sent to workers. <strong>Why:</strong> A fixed <code>seed</code> now selects the same resamples and <code>boot_estimates</code> regardless of <code>ncores</code>. Sequential statistics that do not draw random numbers retain the 0.11.0 stream. A statistic that draws its own random numbers was outside this guarantee in 0.11.1: its sequential stream changed because those draws followed all resample draws. After 0.23.1 each task runs under a seed drawn in the parent, so such a statistic also gives the same replicates for any <code>ncores</code> (<a href="bootstrap.html#reproducibility">Reproducibility</a>). The pre-drawn indices also use memory proportional to the number of rows times the number of replicates. See <code>R/bootstrap.R</code>.</p>
+<p><strong>What:</strong> Nonparametric row and cluster resample indices are drawn in the calling R process before refits are sent to workers. <strong>Why:</strong> A fixed <code>seed</code> now selects the same resamples and <code>boot_estimates</code> regardless of <code>ncores</code>. Sequential statistics that do not draw random numbers retain the 0.11.0 stream. A statistic that draws its own random numbers was outside this guarantee in 0.11.1: its sequential stream changed because those draws followed all resample draws. From 0.24.0 each task runs under a seed drawn in the parent, so such a statistic also gives the same replicates for any <code>ncores</code> (<a href="bootstrap.html#reproducibility">Reproducibility</a>). The pre-drawn indices also use memory proportional to the number of rows times the number of replicates. See <code>R/bootstrap.R</code>.</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://data-wise.github.io/medfit/">medfit</a></span><span class="op">)</span></span></code></pre></div>

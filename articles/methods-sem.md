@@ -14,20 +14,21 @@ page covers what the sem engine adds.
 > constraints or the tests behind a fit from the sem engine.  
 > **You get:** the discrepancy function, bounded FIML, the mean
 > structure, products, standard errors, the ML-family estimators (MLR,
-> MLF, MLM, MLMV, MLMVS), constraints, starts, MBCO and
-> [`anova()`](https://rdrr.io/r/stats/anova.html).  
-> **Reading time:** 27 min
+> MLF, MLM, MLMV, MLMVS), constraints, starts, MBCO,
+> [`anova()`](https://rdrr.io/r/stats/anova.html) and the two-level
+> model.  
+> **Reading time:** 30 min
 
 > **On this page**
 >
 > 1.  [Bounded FIML](#bounded-fiml)
 > 2.  [Discrepancy](#discrepancy)
-> 3.  [Mean structure](#mean-structure)
-> 4.  [Standard errors](#standard-errors)
-> 5.  [Constraints](#constraints)
-> 6.  [Testing the indirect effect:
+> 3.  [Standard errors](#standard-errors)
+> 4.  [Constraints](#constraints)
+> 5.  [Testing the indirect effect:
 >     MBCO](#testing-the-indirect-effect-mbco)
-> 7.  [Comparing nested fits](#comparing-nested-fits-anova)
+> 6.  [Comparing nested fits](#comparing-nested-fits-anova)
+> 7.  [Two-level model](#twolevel-sem)
 
 [`fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.md)
 and `fit_mediation(engine = "sem")` fit a model written in medfit model
@@ -900,6 +901,141 @@ anova(fit, fit0)
     fit0  1 102.3      102.3       1  < 2.2e-16 ***
     ---
     Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+## Two-level model in the sem engine
+
+`fit_sem(model, data, cluster = )` with `level:` blocks fits a two-level
+model with observed variables, fixed slopes and latent cluster means
+(experimental). The model page [The sem engine
+route](https://data-wise.github.io/medfit/articles/model-twolevel.html#the-sem-engine-route)
+shows it in use; this section holds the formulas. Let \\W\\ be the
+\\p_w\\ variables measured on level-1 units and \\Z\\ the \\p_z\\
+variables that exist only at level 2, and let cluster \\j\\ have \\n_j\\
+rows \\y\_{j,i}\\ over \\W\\ and one value \\z_j\\ over \\Z\\. With
+\\y\_{j,i} = \mu_W + u\_{W,j} + e\_{j,i}\\, \\z_j = \mu_Z + u\_{Z,j}\\,
+\\(u\_{W,j}, u\_{Z,j}) \sim N(0, \Sigma_B)\\ and \\e\_{j,i} \sim N(0,
+\Sigma_W)\\, the within contrasts of a cluster are independent of its
+mean vector \\c_j = (\bar y_j, z_j) \sim N(\mu_B, V\_{n_j})\\, with
+\\V_n = \Sigma_B + \operatorname{diag}(\Sigma_W / n,\\ 0)\\.
+\\\Sigma_W\\ comes from the level-1 RAM and \\\Sigma_B\\, \\\mu_B\\ from
+the level-2 RAM, each as in the model form above.
+
+### Likelihood
+
+With \\\text{SSW}\_j\\ the within cross-products of cluster \\j\\ about
+\\\bar y_j\\,
+
+\\ \log L_j = -\tfrac12 \Big\[ (n_j p_w + p_z) \log 2\pi + (n_j - 1)
+\log\|\Sigma_W\| + p_w \log n_j + \operatorname{tr}\left(\Sigma_W^{-1}
+\text{SSW}\_j\right) + \log\|V\_{n_j}\| + (c_j - \mu_B)^\top
+V\_{n_j}^{-1} (c_j - \mu_B) \Big\]. \\
+
+The likelihood depends on the data only through \\\text{SSW}\_j\\ and
+\\c_j\\, so clusters of one size \\n\\ share \\V_n\\ and are summarized
+by their count, the pooled \\\text{SSW}\\ and the matrix of vectors
+\\c_j\\. The engine minimizes \\-2 \log L / N\\ with \\N = \sum_j n_j\\
+level-1 rows, with an analytic gradient, and
+[`logLik()`](https://rdrr.io/r/stats/logLik.html) reports \\\log L =
+\sum_j \log L_j\\. The model degrees of freedom are \\p_w(p_w+1)/2 +
+p_b(p_b+1)/2 + p_b\\ less the number of free parameters (after equality
+constraints), with \\p_b = p_w + p_z\\; the engine fits no saturated
+two-level model, so
+[`glance()`](https://generics.r-lib.org/reference/glance.html) reports
+`chisq` and `p_value` as `NA`.
+
+### Level-2 variances and admissibility
+
+Level-2 variances are fitted without a floor. After the solve each level
+gets a record: a level is **inadmissible** when one of its variance
+parameters is negative or its implied covariance (\\\Sigma_W\\ within,
+\\\Sigma_B\\ between) has a smallest eigenvalue at or below 0.
+[`fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.md)
+then stops with class `medfit_error_twolevel_inadmissible`, which keeps
+the fit and the per-level record (`within`, `between`, each with a state
+and its reasons) in the outcome ledger as evidence, not as a result. A
+refit inside
+[`mbco_sem()`](https://data-wise.github.io/medfit/reference/mbco_sem.md)
+or
+[`twolevel_equal_indirect()`](https://data-wise.github.io/medfit/reference/twolevel_equal_indirect.md)
+that ends inadmissible gives the unresolved result (statistic `NA`)
+below.
+
+### The h1 ICC and the within-only rule
+
+The between level is treated as not identified (a within-only result)
+when the treatment’s or any mediator’s intraclass correlation is below
+0.01 (or the joint covariance of the paths is not finite or not positive
+definite, or the fit did not converge), and extraction warns that the
+between level is weak below 0.05; both cutoffs are judgments and
+options. The ICC of a variable \\v\\ is \\\Sigma_B\[v,v\] /
+(\Sigma_B\[v,v\] + \Sigma_W\[v,v\])\\ at the unrestricted (h1) moments,
+which put no structure on \\\Sigma_W\\, \\\Sigma_B\\ and \\\mu_B\\ and
+share the likelihood above; a variable that exists only at level 2 has
+ICC 1. The engine finds those moments by EM with the cluster effect
+\\b_j = (u\_{W,j}, u\_{Z,j}) + \mu_B\\ as the latent variable. With
+\\G_n = \Sigma_B V_n^{-1}\\ and \\C_n = \Sigma_B - G_n \Sigma_B\\,
+
+\\ m_j = \mu_B + G\_{n_j} (c_j - \mu_B), \qquad \mu_B \gets \tfrac1J
+\sum_j m_j, \qquad \Sigma_B \gets \tfrac1J \sum_j \left\[ (m_j -
+\mu_B)(m_j - \mu_B)^\top + C\_{n_j} \right\], \\
+
+\\ \Sigma_W \gets \tfrac1N \sum_j \Big\[ \text{SSW}\_j + n_j \big( (\bar
+y_j - m\_{W,j})(\bar y_j - m\_{W,j})^\top + C\_{n_j}\[W, W\] \big)
+\Big\]. \\
+
+Every step keeps \\\Sigma_W\\ and \\\Sigma_B\\ positive definite and
+does not lower the log likelihood; the engine accelerates the map with
+SQUAREM, and stops when the largest change of a plain step is below
+`1e-9` relative to the largest variance (a non-converged run warns with
+class `medfit_warning_twolevel_icc_h1_unconverged`; when no positive
+definite estimate exists the model-implied ICC is used with class
+`medfit_warning_twolevel_icc_h1_unavailable`). The closed form for
+balanced clusters is not used, because it gives a negative ICC exactly
+where the unrestricted maximum sits on the boundary.
+
+### Cluster-robust standard errors
+
+With `se_type = "sandwich"` the covariance is \\A^{-1} B A^{-1}\\, with
+\\A\\ the observed information and \\B = \sum_j s_j s_j^\top\\, where
+\\s_j = \partial \log L_j / \partial \theta\\ is the score of cluster
+\\j\\ (the gradient of the likelihood of a one-cluster sample), with no
+small-sample factor (CR0). Pooling by cluster size gives the sum of the
+scores but not their outer products, so \\B\\ is built cluster by
+cluster. Under active linear constraints the sandwich is projected as in
+a single-level fit, \\Z (Z^\top A Z)^{-1} Z^\top B Z (Z^\top A Z)^{-1}
+Z^\top\\. Weights, products, nonlinear constraints and
+`information = "expected"` are refused.
+
+### Tests of the indirect effect
+
+`mbco_sem(fit, "a_w", "b_w")` (or `"a_b"`, `"b_b"` for the between
+level) is the MBCO test of the previous section at one level: each refit
+sets one path to 0 and re-estimates both levels on the same clusters,
+with \\D_a = n\\(F\_{a=0} - F)\\, \\D_b = n\\(F\_{b=0} - F)\\, \\T =
+\min(D_a, D_b)\\ and \\n\\ the level-1 rows used, referred to
+\\\chi^2_1\\. It is conservative when both paths are 0 and is not a test
+of the between-minus-within contrast. A refit that ends inadmissible or
+does not converge makes the result unresolved, never the minimum over
+the other refit, and a warning says when a level-2 variance at a refit
+is below 1% of its implied between plus within variance, where
+\\\chi^2_1\\ may not hold.
+
+`twolevel_equal_indirect(fit)` tests \\H_0\colon a_w b_w = a_b b_b\\ by
+refitting with that one nonlinear equality row, which the nonlinear
+solver of the constraints section handles, and refers \\\text{LR} =
+n\\(F_0 - F)\\ to \\\chi^2_1\\. The null surface is singular where all
+four paths are 0, so the function warns when all four estimates are
+within two standard errors of 0. The row is unchanged by flipping the
+signs of \\(a_w, b_w)\\, of \\(a_b, b_b)\\ or of both, at a worse
+likelihood, so the refit has sign twins as separate local optima. After
+the refit the **twin certificate** fits once from the kept estimates
+with each such flip (up to three single-start solves, skipping a pair
+that has a zero) and keeps the lowest discrepancy; it is a local search,
+not a proof of a global optimum. A refit that is inadmissible, does not
+converge or beats the free fit gives an unresolved result (`NA`, with
+the reason). `n_boot > 0` adds a parametric bootstrap p-value \\(1 +
+\\\\\text{LR}^\* \ge \text{LR}\\) / (n\_{\text{valid}} + 1)\\ over the
+replications that resolve.
 
 **Next:** See how the numbers are computed: [Computation
 algorithms](https://data-wise.github.io/medfit/articles/computation-algorithms.md)

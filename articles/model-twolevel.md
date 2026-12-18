@@ -19,11 +19,11 @@ may change in a later release without the usual deprecation period.
 |  |  |
 |----|----|
 | **Structure** | X, M and Y on level-1 units, with a within part and a between (cluster) part each (a “1-1-1” design) |
-| **Class returned** | `TwoLevelMediationData` |
+| **Class returned** | `TwoLevelMediationData` (`TwoLevelParallelMediationData` for several parallel mediators) |
 | **Indirect effect** | \\a_w b_w\\ at the within level and \\a_b b_b\\ at the between level; their difference is a descriptive contrast |
 | **Route** | [`extract_mediation()`](https://data-wise.github.io/medfit/reference/extract_mediation.md) on a two-level `lavaan` fit (`level:` blocks, `cluster =`), or on a two-level fit from medfit’s sem engine, `fit_sem(model, data, cluster = )` ([The sem engine route](#the-sem-engine-route)) |
 | **Needs** | `lavaan` (Suggests) for the lavaan route; nothing extra for the sem engine |
-| **Availability** | lavaan route: version 0.17.0; sem engine route: version 0.20.0 (both **experimental**) |
+| **Availability** | lavaan route: version 0.17.0; sem engine route: version 0.20.0 (both **experimental**); several parallel mediators: lavaan route 0.19.0, sem engine route 0.20.0 |
 
 If the treatment is assigned to whole clusters (a 2-1-1 design), use the
 [cluster-randomized
@@ -585,7 +585,7 @@ ntd
 ```
 
     <TwoLevelMediationData>
-      X -> M -> Y  (clusters: id; native 0.24.0 fit; between level: latent cluster means)
+      X -> M -> Y  (clusters: id; native 0.24.1 fit; between level: latent cluster means)
       n = 500 in 100 clusters (sizes 5 to 5)   |   ICC: X 0.503, M 0.323, Y 0.400
       a_within = +0.4432   b_within = +0.5518   c_prime_within = +0.2685
       a_between = +0.5595   b_between = +0.9553   c_prime_between = +0.2289
@@ -605,10 +605,11 @@ returns the same `TwoLevelMediationData` as the lavaan route, with
 [`nie()`](https://data-wise.github.io/medfit/reference/nie.md),
 [`tidy()`](https://generics.r-lib.org/reference/tidy.html),
 [`decompose()`](https://data-wise.github.io/medfit/reference/decompose.md)
-and the bootstrap work on it unchanged. The engine fits every exogenous
-variable’s moments (the `fixed.x = FALSE` setting; an explicit
-`fixed_x = TRUE` is refused) and uses the observed information. It
-matches lavaan fitted with
+and the parametric bootstrap work on it unchanged (the cluster bootstrap
+needs a callback you write, see [Bootstrap](#bootstrap)). The engine
+fits every exogenous variable’s moments (the `fixed.x = FALSE` setting;
+an explicit `fixed_x = TRUE` is refused) and uses the observed
+information. It matches lavaan fitted with
 `fixed.x = FALSE, information = "observed", h1.information = "structured"`:
 
 ``` r
@@ -703,10 +704,14 @@ err$ledger$admissibility$between$reasons
 The lavaan route on the same data returns the estimates with the warning
 `medfit_warning_twolevel_inadmissible` instead. The sem engine route
 refuses latent variables, product terms, `weights`, `missing = "fiml"`,
-nonlinear constraints, `fixed_x = TRUE`, `meanstructure = FALSE`,
-`information = "expected"` and a variable named only in `level: 1` rows,
-each with a classed error whose name starts `medfit_error_twolevel_`;
-the full table of messages is in the “Two-level models” section of
+nonlinear constraints (the equality of the within and between indirect
+effects, `a_w*b_w == a_b*b_b`, is the one nonlinear row admitted: it is
+the null of
+[`twolevel_equal_indirect()`](https://data-wise.github.io/medfit/reference/twolevel_equal_indirect.md)),
+`fixed_x = TRUE`, `meanstructure = FALSE`, `information = "expected"`
+and a variable named only in `level: 1` rows, each with a classed error
+whose name starts `medfit_error_twolevel_`; the full table of messages
+is in the “Two-level models” section of
 [`?"medfit-syntax"`](https://data-wise.github.io/medfit/reference/medfit-syntax.md).
 A labeled path, a linear equality across levels and a variable named
 only in `level: 2` rows (constant within each cluster) are accepted.
@@ -811,7 +816,7 @@ c(estimate = b_cl@estimate, n_boot = b_cl@n_boot)
      0.5344197 50.0000000 
 
 Both routes report the point estimate of the original fit, which equals
-`nie(td, level = "between")`. The cluster call here uses 30 replicates
+`nie(td, level = "between")`. The cluster call here uses 50 replicates
 only to keep the page fast; use at least several hundred for an
 interval.
 
@@ -859,13 +864,48 @@ Passing an object to
 and having it choose the cluster route by itself is not available; the
 two calls above are the supported ones.
 
+**A fit from the sem engine.**
+[`twolevel_statistic()`](https://data-wise.github.io/medfit/reference/twolevel_statistic.md)
+accepts the extracted object for the parametric route, but for the
+cluster route it accepts only a `lavaan` fit: given a
+`fit_sem(cluster = )` fit it stops with class
+`medfit_error_twolevel_unsupported`. To resample the clusters of a sem
+engine fit, write the statistic yourself.
+`bootstrap_mediation(method = "nonparametric", cluster = )` hands it the
+resampled data, with each drawn cluster relabeled as its own cluster, so
+the function refits, extracts and returns one number:
+
+``` r
+nie_between_refit <- function(dat) {
+  f <- fit_sem(model, data = dat, cluster = "id")
+  nie(extract_mediation(f, treatment = "X", mediator = "M", outcome = "Y"), level = "between")
+}
+b_nat <- bootstrap_mediation(
+  nie_between_refit,
+  method = "nonparametric", data = d, cluster = "id", n_boot = 50, seed = 1
+)
+c(estimate = b_nat@estimate, n_boot = b_nat@n_boot)
+```
+
+      estimate     n_boot
+     0.5344199 50.0000000 
+
+A refit that errors (an inadmissible resample) or warns (a resample
+whose between level is not identified) counts as failed and is excluded,
+with the warning described above; the same advice applies: report the
+percentile interval and use at least several hundred replicates.
+`parallel = TRUE` with `ncores` gives the same replicates as a
+sequential run for the same `seed`
+([Reproducibility](https://data-wise.github.io/medfit/articles/bootstrap.html#reproducibility)).
+
 ## Several parallel mediators
 
 With two or more mediators, none regressed on another,
 [`extract_mediation()`](https://data-wise.github.io/medfit/reference/extract_mediation.md)
-returns the experimental `TwoLevelParallelMediationData`. Each mediator
-has its own `a` and `b` path at each level, and the effects come per
-level as for one mediator.
+returns the experimental `TwoLevelParallelMediationData`, from a
+two-level `lavaan` fit or from a `fit_sem(cluster = )` fit. Each
+mediator has its own `a` and `b` path at each level, and the effects
+come per level as for one mediator.
 [`nie()`](https://data-wise.github.io/medfit/reference/nie.md) adds
 `type`: `"total"` (the default) is the sum of the specific effects, and
 `"specific"` gives one value per mediator. The contrast is again within
@@ -959,6 +999,38 @@ covariance of `a_M1` and `a_M2`, which the lm/glm
 the ICC of the treatment and of every mediator is at least 0.01; one
 mediator without a between part makes the whole result within-only
 (`medfit_between_unidentified`).
+
+The sem engine route returns the same class for two or more mediators
+(experimental, from 0.20.0), with `@source` set to `"native"`. Fit the
+same model with `fit_sem(cluster = )`:
+
+``` r
+nfit_k <- fit_sem(model_k, data = d_k, cluster = "id")
+ntk <- extract_mediation(nfit_k, treatment = "X", mediator = c("M1", "M2"), outcome = "Y")
+class(ntk)[1]
+```
+
+    [1] "medfit::TwoLevelParallelMediationData"
+
+``` r
+ntk@source
+```
+
+    [1] "native"
+
+``` r
+nie(ntk, level = "both")
+```
+
+    Natural Indirect Effect (NIE), both levels: within = 0.3793, between = 1.4090
+
+The effects agree with the lavaan fit above to about three decimals (the
+two optimizers stop at slightly different points). The sem engine
+refusals listed in [The sem engine route](#the-sem-engine-route) apply,
+and
+[`twolevel_statistic()`](https://data-wise.github.io/medfit/reference/twolevel_statistic.md)
+builds a cluster bootstrap callback from a lavaan fit only (see
+[Bootstrap](#bootstrap)).
 
 ### Check it against lavaan
 
@@ -1304,7 +1376,7 @@ class (see
 | `medfit_error_twolevel_inadmissible` | error | sem engine route only: a negative level-2 variance or a non-positive-definite implied covariance at either level. Level-2 variances are fitted without a floor; the condition carries the fit (`fit`) and the ledger (`ledger`). Its message is shown in [The sem engine route](#the-sem-engine-route) |
 | `medfit_warning_twolevel_labels_ignored` | warning | `a_label`, `b_label` or `cp_label` was set: the paths are read by variable names and level, not by label |
 | `medfit_error_twolevel_standardized` | error | `standardized = TRUE` |
-| `medfit_error_twolevel_product` | error | a product term or `interaction =` |
+| `medfit_error_twolevel_product` | error | a product term or `interaction =` (the sem engine route: an `x:m` term) |
 | `medfit_error_twolevel_unsupported` | error | a mediator regressed on another mediator (serial), a covariate passed as a mediator, a duplicate or overlapping role, a variable missing at a level (2-1-1), an argument that does not apply, or [`anova()`](https://rdrr.io/r/stats/anova.html) or [`AIC()`](https://rdrr.io/r/stats/AIC.html)/[`BIC()`](https://rdrr.io/r/stats/AIC.html) of several fits with a native fit |
 | `medfit_error_twolevel_path_missing` | error | a, b or c’ absent at a level |
 | `medfit_error_twolevel_unusable` | error | the within block is unusable: the fit did not converge, or the within covariance is missing or not positive definite |
@@ -1313,6 +1385,14 @@ class (see
 | `medfit_error_twolevel_cluster` | error | sem engine route: `level:` blocks without `cluster =`, or `cluster =` without `level:` blocks; a cluster column that is not in `data`, holds a missing id or holds fewer than 2 clusters; more than two levels |
 | `medfit_error_twolevel_syntax` | error | sem engine route: a row before the first `level:` line, a level written twice, or level-2 rows without a `level: 1` block |
 | `medfit_error_twolevel_varset` | error | sem engine route: a variable named only in `level: 1` rows, a within variable that is constant in every cluster, or a between-only variable that varies within a cluster |
+| `medfit_error_twolevel_latent` | error | sem engine route: a latent variable (`=~`) |
+| `medfit_error_twolevel_weights` | error | sem engine route: `weights` |
+| `medfit_error_twolevel_missing` | error | sem engine route: `missing = "fiml"` (incomplete rows are dropped, listwise) |
+| `medfit_error_twolevel_nonlinear` | error | sem engine route: a nonlinear constraint other than the equality of the within and between indirect effects, `a_w*b_w == a_b*b_b` |
+| `medfit_error_twolevel_fixed_x` | error | sem engine route: `fixed_x = TRUE` or a vector of names (the default there is `FALSE`) |
+| `medfit_error_twolevel_meanstructure` | error | sem engine route: `meanstructure = FALSE` |
+| `medfit_error_twolevel_information` | error | sem engine route: `information = "expected"` |
+| `medfit_error_twolevel_not_implemented` | error | an internal guard: the single-level fitter was reached with `level:` blocks and no `cluster`. [`fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.md) stops such a call earlier, with class `medfit_error_twolevel_cluster` |
 | `medfit_error_twolevel_required` | error | [`twolevel_equal_indirect()`](https://data-wise.github.io/medfit/reference/twolevel_equal_indirect.md) was given a single-level fit |
 | `medfit_warning_twolevel_equal_singular` | warning | [`twolevel_equal_indirect()`](https://data-wise.github.io/medfit/reference/twolevel_equal_indirect.md) on a fit whose four paths are all within two standard errors of 0: the null is near its singular point, where the statistic is not chi-square(1) |
 | `medfit_warning_twolevel_equal_bootstrap_failed` | warning | `twolevel_equal_indirect(n_boot = )`: no bootstrap replication resolved, so the bootstrap p-value is `NA` |

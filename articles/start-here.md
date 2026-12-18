@@ -29,11 +29,9 @@ packageVersion("medfit")  # 0.23.0 or later runs the estimator examples
 
 Each page says when a feature needs a particular version: the `"MLF"`,
 `"MLM"`, `"MLMV"` and `"MLMVS"` estimators need 0.23.0, the two-level
-route of the sem engine 0.20.0. The bootstrap seeding and warnings and
-the two-level comparison refusals are in the GitHub `dev` branch
-(`pak::pak("data-wise/medfit@dev")`) and will be in the next release. If
-you must stay on an older release, read [Upgrading: what changed since
-CRAN 0.3.2 and
+route of the sem engine 0.20.0, the bootstrap seeding and warnings and
+the two-level comparison refusals 0.24.0. If you must stay on an older
+release, read [Upgrading: what changed since CRAN 0.3.2 and
 0.21.3](https://data-wise.github.io/medfit/articles/guide-changes.md)
 first.
 
@@ -48,7 +46,7 @@ first.
 | **Working with clusters** (schools, clinics) | [Cluster-randomized trial](https://data-wise.github.io/medfit/articles/model-cluster.md) | [Two-level mediation](https://data-wise.github.io/medfit/articles/model-twolevel.md) (experimental) |
 | **Writing model syntax** (latent mediators, constraints) | [The sem engine in five minutes](https://data-wise.github.io/medfit/articles/sem-quickstart.md) | [The sem engine, step by step](https://data-wise.github.io/medfit/articles/sem-tutorial.md) |
 | **Facing missing data** | [Missing data: bounded FIML](https://data-wise.github.io/medfit/articles/model-fiml.md) | [Which interval should I use?](https://data-wise.github.io/medfit/articles/guide-intervals.md) |
-| **Looking for a code snippet** | [Cookbook](https://data-wise.github.io/medfit/articles/cookbook.md): 25 recipes, find yours in its table | [Reference Card](https://data-wise.github.io/medfit/articles/refcard.md) |
+| **Looking for a code snippet** | [Cookbook](https://data-wise.github.io/medfit/articles/cookbook.md): 26 recipes, find yours in its table | [Reference Card](https://data-wise.github.io/medfit/articles/refcard.md) |
 | **Stuck on an error** | [When something fails](https://data-wise.github.io/medfit/articles/guide-troubleshooting.md) | [Glossary and symbols](https://data-wise.github.io/medfit/articles/guide-glossary.md) |
 | **Building a package on medfit** | [How medfit is organized](https://data-wise.github.io/medfit/articles/guide-architecture.md) | [Reference](https://data-wise.github.io/medfit/reference/index.md) |
 | **Checking the math** | [Methods and formulas](https://data-wise.github.io/medfit/articles/methods.md) | [Computation algorithms](https://data-wise.github.io/medfit/articles/computation-algorithms.md) |

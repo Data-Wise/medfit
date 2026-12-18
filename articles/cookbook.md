@@ -1,6 +1,6 @@
 # medfit Cookbook
 
-Twenty-five task-sized recipes. Each says when to use it, runs on
+Twenty-six task-sized recipes. Each says when to use it, runs on
 `mediation_demo` (except the cluster, two-level and latent-mediator
 recipes, which simulate their data), and links to the article that
 explains it. For a one-page lookup see the [Reference
@@ -9,7 +9,10 @@ Card](https://data-wise.github.io/medfit/articles/refcard.md).
 These recipes need medfit 0.8.0 or later (recipes 18 and 19 need 0.9.0,
 recipe 20 and the native route in recipe 7 need 0.10.0, recipe 21 needs
 0.11.0, recipe 22 needs 0.16.0, recipe 23 needs 0.17.0, recipe 24 needs
-0.19.0, and recipe 25 needs 0.21.0). CRAN has 0.3.2, which lacks
+0.19.0, recipe 25 needs 0.21.0 (its `"MLF"`, `"MLM"`, `"MLMV"` and
+`"MLMVS"` variants need 0.23.0), and recipe 26 needs 0.20.0). CRAN has
+0.21.3, which lacks the 0.22 to 0.24 changes (the ML-family estimators
+of recipe 25 among them), and CRAN’s older 0.3.2 also lacks
 `mediation_demo` and the native, joint and cluster functions; install
 from GitHub or r-universe (see the [home
 page](https://data-wise.github.io/medfit/#install)).
@@ -36,11 +39,12 @@ page](https://data-wise.github.io/medfit/#install)).
 | Fit two mediators side by side | [6](#two-mediators-side-by-side) |
 | Let the mediator interact with the treatment | [7](#treatment-by-mediator-interaction) |
 | Handle many mediators with treatment-by-mediator products | [8](#many-mediators-with-products) |
-| **Clusters, two-level and lavaan (9, 10, 23, 24)** |  |
+| **Clusters, two-level and lavaan (9, 10, 23, 24, 26)** |  |
 | Analyze a cluster-randomized trial with mixed models | [9](#cluster-randomized-trial) |
 | Extract mediation effects from an existing lavaan fit | [10](#i-use-lavaan) |
 | Separate within and between effects in a two-level fit | [23](#a-two-level-lavaan-fit-within-and-between) |
 | Use two parallel mediators in a two-level fit | [24](#two-parallel-mediators-in-a-two-level-lavaan-fit) |
+| Fit a two-level model without lavaan and test one level | [26](#a-native-two-level-fit-and-tests-at-one-level) |
 | **The sem engine (11, 12, 14-21)** |  |
 | Fit a latent mediator from model syntax | [11](#a-latent-mediator-native-engine) |
 | Impose a nonlinear constraint or a longer chain | [12](#a-nonlinear-constraint-or-a-longer-chain-native-engine) |
@@ -304,8 +308,24 @@ c(estimate = unname(nie(xj)), lower = boot_j@ci_lower, upper = boot_j@ci_upper)
      estimate     lower     upper
     0.6560315 0.4349603 0.8927176 
 
+To use several cores, add `parallel = TRUE` and `ncores`. A fixed `seed`
+gives the same replicates for any number of cores and for a sequential
+run:
+
+``` r
+boot_j2 <- bootstrap_mediation(
+  function(theta) joint_effects(xj, theta)[["nie"]],
+  method = "parametric", mediation_data = xj, n_boot = 1000, seed = 1,
+  parallel = TRUE, ncores = 2
+)
+identical(boot_j@boot_estimates, boot_j2@boot_estimates)
+```
+
+    [1] TRUE
+
 More: [Methods and
-Formulas](https://data-wise.github.io/medfit/articles/methods.md).
+Formulas](https://data-wise.github.io/medfit/articles/methods.md) and
+[Reproducibility](https://data-wise.github.io/medfit/articles/bootstrap.html#reproducibility).
 
 ## 9. Cluster-randomized trial
 
@@ -1373,10 +1393,131 @@ engine](https://data-wise.github.io/medfit/articles/model-sem.html#mlr),
 [the other ML-family
 estimators](https://data-wise.github.io/medfit/articles/model-sem.html#ml-family).
 
+## 26. A native two-level fit and tests at one level
+
+*When:* the data are as in recipe 23, but you want medfit’s own sem
+engine to fit the two-level model (no `lavaan`), and a test of the
+indirect effect at one level or of whether the within and between
+indirect effects are equal. `fit_sem(model, data, cluster = )` fits
+observed-variable 1-1-1 mediation from the same `level:` syntax;
+[`extract_mediation()`](https://data-wise.github.io/medfit/reference/extract_mediation.md)
+returns the same `TwoLevelMediationData` with `@source` set to
+`"native"`. Label the paths so
+[`mbco_sem()`](https://data-wise.github.io/medfit/reference/mbco_sem.md)
+can name them. Experimental. The chunk simulates 100 clusters of 5.
+
+``` r
+set.seed(396)
+J <- 100
+n <- 5
+id <- rep(seq_len(J), each = n)
+xb <- rnorm(J)[id]
+xw <- rnorm(J * n)
+m <- 0.4 * xw + 0.7 * xb + 0.5 * rnorm(J)[id] + rnorm(J * n)
+y <- 0.3 * xw + 0.2 * xb + 0.5 * (m - ave(m, id)) + 0.9 * ave(m, id) + 0.5 * rnorm(J)[id] + rnorm(J * n)
+d26 <- data.frame(id = id, X = xb + xw, M = m, Y = y)
+model26 <- "
+  level: 1
+    M ~ a_w*X
+    Y ~ b_w*M + X
+  level: 2
+    M ~ a_b*X
+    Y ~ b_b*M + X
+"
+fit26 <- fit_sem(model26, data = d26, cluster = "id")
+z26 <- extract_mediation(fit26, treatment = "X", mediator = "M", outcome = "Y")
+z26@source
+```
+
+    [1] "native"
+
+``` r
+nie(z26, level = "both")
+```
+
+    Natural Indirect Effect (NIE), both levels: within = 0.1708, between = 0.7903
+
+``` r
+mbco_sem(fit26, "a_b", "b_b")
+```
+
+
+        Minimum-of-two likelihood-ratio tests (MBCO) for an indirect effect
+
+    data:  a_b * b_b = 0
+    MBCO = 34.548, df = 1, p-value = 4.158e-09
+
+``` r
+twolevel_equal_indirect(fit26)
+```
+
+
+        Likelihood-ratio test of equal indirect effects across the two levels
+
+    data:  a_w * b_w == a_b * b_b
+    LR = 23.358, df = 1, p-value = 1.345e-06
+
+
+    Within vs between indirect effect: free fit 0.1708 vs 0.7903; clusters = 100
+
+`mbco_sem(fit, "a_b", "b_b")` tests the between indirect effect against
+zero (`"a_w", "b_w"` the within one; paths from different levels stop
+with `medfit_error_twolevel_unsupported`).
+`twolevel_equal_indirect(fit)` is the likelihood-ratio test of
+`a_w*b_w == a_b*b_b` against chi-square(1); `n_boot = 200` adds a
+parametric bootstrap p-value for few clusters. A refit that is
+inadmissible or does not converge gives an unresolved result (statistic
+`NA`) with a warning, never a number. `se_type = "sandwich"` gives
+cluster-robust standard errors.
+[`anova()`](https://rdrr.io/r/stats/anova.html),
+[`compare_lr()`](https://data-wise.github.io/medfit/reference/compare_lr.md)
+and
+[`AIC()`](https://rdrr.io/r/stats/AIC.html)/[`BIC()`](https://rdrr.io/r/stats/AIC.html)
+of several fits refuse a native two-level fit
+(`medfit_error_twolevel_unsupported`); use these two tests instead. A
+missing, `NaN` or single-valued cluster id stops with
+`medfit_error_twolevel_cluster`.
+
+For an interval by resampling clusters,
+[`twolevel_statistic()`](https://data-wise.github.io/medfit/reference/twolevel_statistic.md)
+builds the callback from a `lavaan` fit only and stops with
+`medfit_error_twolevel_unsupported` for a
+[`fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.md)
+fit (it does accept the extracted `z26` for the parametric bootstrap, as
+in recipe 23). Write the callback yourself:
+`bootstrap_mediation(cluster = )` passes it the resampled data, with
+each drawn cluster relabeled as its own cluster, and it refits, extracts
+and returns one number.
+
+``` r
+between_nie <- function(d) {
+  f <- fit_sem(model26, data = d, cluster = "id")
+  nie(extract_mediation(f, treatment = "X", mediator = "M", outcome = "Y"), level = "between")
+}
+boot26 <- bootstrap_mediation(
+  between_nie, method = "nonparametric", data = d26, cluster = "id", n_boot = 50, seed = 1
+)
+c(estimate = boot26@estimate, lower = boot26@ci_lower, upper = boot26@ci_upper)
+```
+
+     estimate     lower     upper
+    0.7903319 0.6132689 1.1257888 
+
+A refit that errors (an inadmissible resample) or warns (a resample
+whose between level is not identified) counts as failed and is excluded,
+with a warning. Report the percentile interval; `n_boot = 50` only keeps
+the page fast, so use at least several hundred. More: [The sem engine
+route](https://data-wise.github.io/medfit/articles/model-twolevel.html#the-sem-engine-route),
+[testing the indirect effect at one
+level](https://data-wise.github.io/medfit/articles/model-twolevel.html#testing-the-indirect-effect-at-one-level),
+[Bootstrap](https://data-wise.github.io/medfit/articles/model-twolevel.html#bootstrap).
+
 ## Which recipe returns which object
 
-Every exported class and function appears in a recipe, or the table says
-why not.
+Every exported class appears in a recipe, or the table says why not; the
+three `FIML*` classes are returned by
+[`extract_mediation()`](https://data-wise.github.io/medfit/reference/extract_mediation.md)
+and are not exported.
 
 | Object | Recipe |
 |----|----|
@@ -1386,12 +1527,12 @@ why not.
 | `InteractionMediationData` | 7, 20 |
 | `JointMediationData` | 8 |
 | `ClusterMediationData` | 9 |
-| `SEMFit` | 11 to 21, 25 (`estimator = "MLR"`) |
+| `SEMFit` | 11 to 21, 25 (`estimator = "MLR"`), 26 (a native two-level fit) |
 | `BootstrapResult` | 9 and 20 (returned by [`bootstrap_mediation()`](https://data-wise.github.io/medfit/reference/bootstrap_mediation.md)) |
 | `FIMLMediationData`, `FIMLParallelMediationData`, `FIMLSerialMediationData` | 22 (the simple model; the parallel and serial forms are in [Bounded FIML](https://data-wise.github.io/medfit/articles/model-fiml.md)) |
-| `TwoLevelMediationData` | 23 (an [`extract_mediation()`](https://data-wise.github.io/medfit/reference/extract_mediation.md) on a two-level `lavaan` fit, and [`twolevel_statistic()`](https://data-wise.github.io/medfit/reference/twolevel_statistic.md) for its bootstrap; see [Two-level mediation](https://data-wise.github.io/medfit/articles/model-twolevel.md)) |
+| `TwoLevelMediationData` | 23 and 26 (an [`extract_mediation()`](https://data-wise.github.io/medfit/reference/extract_mediation.md) on a two-level `lavaan` fit or a native `fit_sem(cluster = )` fit, and [`twolevel_statistic()`](https://data-wise.github.io/medfit/reference/twolevel_statistic.md) for its bootstrap; see [Two-level mediation](https://data-wise.github.io/medfit/articles/model-twolevel.md)) |
 | `TwoLevelParallelMediationData` | 24 (an [`extract_mediation()`](https://data-wise.github.io/medfit/reference/extract_mediation.md) on a two-level `lavaan` fit with two or more mediators, and [`twolevel_statistic()`](https://data-wise.github.io/medfit/reference/twolevel_statistic.md) for its bootstrap; see [Several parallel mediators](https://data-wise.github.io/medfit/articles/model-twolevel.html#several-parallel-mediators)) |
-| [`twolevel_equal_indirect()`](https://data-wise.github.io/medfit/reference/twolevel_equal_indirect.md) | 23 (the test that the within and between indirect effects of a `fit_sem(cluster = )` fit are equal; see [Two-level mediation](https://data-wise.github.io/medfit/articles/model-twolevel.md)) |
+| [`twolevel_equal_indirect()`](https://data-wise.github.io/medfit/reference/twolevel_equal_indirect.md), [`mbco_sem()`](https://data-wise.github.io/medfit/reference/mbco_sem.md) at one level | 23 (prose), 26 (the test that the within and between indirect effects of a `fit_sem(cluster = )` fit are equal; see [Two-level mediation](https://data-wise.github.io/medfit/articles/model-twolevel.md)) |
 
 **Next:** Look up one call: [Reference
 Card](https://data-wise.github.io/medfit/articles/refcard.md). Pick a

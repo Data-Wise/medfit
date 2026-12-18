@@ -14,8 +14,11 @@ package and checked by a test, so the wording matches what you see.
 
 > **First, check your version**
 >
-> Examples on this site need medfit 0.21 or later, not the old 0.3.2. If
-> `mediation_demo` or
+> Examples on this site need medfit 0.23.0 or later for the estimator
+> examples (the `"MLF"`, `"MLM"`, `"MLMV"` and `"MLMVS"` estimators and
+> the corrected `"MLR"` statistic) and 0.24.0 for the bootstrap
+> diagnostics; each page names the version a feature needs. The old
+> 0.3.2 lacks both. If `mediation_demo` or
 > [`fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.md)
 > is “not found”, run `packageVersion("medfit")`: you may have 0.3.2.
 > See [What changed since CRAN 0.3.2 and

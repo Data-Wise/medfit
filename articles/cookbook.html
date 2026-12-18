@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -93,12 +93,12 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-cookbook" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Cookbook</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-cookbook">
-<li><a class="dropdown-item" href="../articles/cookbook.html">All 25 recipes</a></li>
+<li><a class="dropdown-item" href="../articles/cookbook.html">All 26 recipes</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Recipes by task</h6></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#one-line-mediation">Basics: one line, lm fits, binary outcome, weights (1-4)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#two-mediators-in-a-chain">Several mediators and interactions (5-8)</a></li>
-    <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24)</a></li>
+    <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24, 26)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#a-latent-mediator-native-engine">The sem engine: latent, constraints, checks, four-way (11, 12, 14-21)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#joint-significance-for-a-binary-or-count-outcome">Inference, missing data and MLR (13, 22, 25)</a></li>
   </ul>
@@ -204,8 +204,8 @@
 
 
 
-    <p>Twenty-five task-sized recipes. Each says when to use it, runs on <code>mediation_demo</code> (except the cluster, two-level and latent-mediator recipes, which simulate their data), and links to the article that explains it. For a one-page lookup see the <a href="refcard.html">Reference Card</a>.</p>
-<p>These recipes need medfit 0.8.0 or later (recipes 18 and 19 need 0.9.0, recipe 20 and the native route in recipe 7 need 0.10.0, recipe 21 needs 0.11.0, recipe 22 needs 0.16.0, recipe 23 needs 0.17.0, recipe 24 needs 0.19.0, and recipe 25 needs 0.21.0). CRAN has 0.3.2, which lacks <code>mediation_demo</code> and the native, joint and cluster functions; install from GitHub or r-universe (see the <a href="https://data-wise.github.io/medfit/#install">home page</a>).</p>
+    <p>Twenty-six task-sized recipes. Each says when to use it, runs on <code>mediation_demo</code> (except the cluster, two-level and latent-mediator recipes, which simulate their data), and links to the article that explains it. For a one-page lookup see the <a href="refcard.html">Reference Card</a>.</p>
+<p>These recipes need medfit 0.8.0 or later (recipes 18 and 19 need 0.9.0, recipe 20 and the native route in recipe 7 need 0.10.0, recipe 21 needs 0.11.0, recipe 22 needs 0.16.0, recipe 23 needs 0.17.0, recipe 24 needs 0.19.0, recipe 25 needs 0.21.0 (its <code>"MLF"</code>, <code>"MLM"</code>, <code>"MLMV"</code> and <code>"MLMVS"</code> variants need 0.23.0), and recipe 26 needs 0.20.0). CRAN has 0.21.3, which lacks the 0.22 to 0.24 changes (the ML-family estimators of recipe 25 among them), and CRAN’s older 0.3.2 also lacks <code>mediation_demo</code> and the native, joint and cluster functions; install from GitHub or r-universe (see the <a href="https://data-wise.github.io/medfit/#install">home page</a>).</p>
 <div>
 <blockquote>
 <p><strong>At a glance</strong></p>
@@ -260,7 +260,7 @@
 <td><a href="#many-mediators-with-products">8</a></td>
 </tr>
 <tr class="odd">
-<td><strong>Clusters, two-level and lavaan (9, 10, 23, 24)</strong></td>
+<td><strong>Clusters, two-level and lavaan (9, 10, 23, 24, 26)</strong></td>
 <td></td>
 </tr>
 <tr class="even">
@@ -280,62 +280,66 @@
 <td><a href="#two-parallel-mediators-in-a-two-level-lavaan-fit">24</a></td>
 </tr>
 <tr class="even">
+<td>Fit a two-level model without lavaan and test one level</td>
+<td><a href="#a-native-two-level-fit-and-tests-at-one-level">26</a></td>
+</tr>
+<tr class="odd">
 <td><strong>The sem engine (11, 12, 14-21)</strong></td>
 <td></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Fit a latent mediator from model syntax</td>
 <td><a href="#a-latent-mediator-native-engine">11</a></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Impose a nonlinear constraint or a longer chain</td>
 <td><a href="#a-nonlinear-constraint-or-a-longer-chain-native-engine">12</a></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Compare two sem engine models with a likelihood-ratio test</td>
 <td><a href="#compare-two-native-models">14</a></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Get an interval for a defined parameter</td>
 <td><a href="#a-defined-parameter-and-its-interval">15</a></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Bound a variance or fix a path</td>
 <td><a href="#bound-a-variance-or-fix-a-path">16</a></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Check a sem engine fit before trusting it</td>
 <td><a href="#check-a-native-fit-before-trusting-it">17</a></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Fix exogenous covariates at their sample values (fixed_x)</td>
 <td><a href="#fix-exogenous-covariates-fixed_x">18</a></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Estimate observed intercepts and means in a sem fit</td>
 <td><a href="#observed-intercepts-and-means">19</a></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Split the effect into the four-way decomposition</td>
 <td><a href="#four-way-decomposition-from-a-native-fit">20</a></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Include a categorical covariate in a sem engine fit</td>
 <td><a href="#a-categorical-covariate-in-a-native-fit">21</a></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><strong>Inference and missing data (13, 22, 25)</strong></td>
 <td></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Test joint significance for a binary or count outcome</td>
 <td><a href="#joint-significance-for-a-binary-or-count-outcome">13</a></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Handle missing data with bounded FIML</td>
 <td><a href="#missing-data-bounded-fiml">22</a></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Get robust standard errors and a scaled chi-square in a sem fit</td>
 <td><a href="#robust-standard-errors-and-a-scaled-test-mlr">25</a></td>
 </tr>
@@ -539,7 +543,19 @@ Attaching package: 'generics'</code></pre>
 0.6560315 0.4349603 0.8927176 </code></pre>
 </div>
 </div>
-<p>More: <a href="methods.html">Methods and Formulas</a>.</p>
+<p>To use several cores, add <code>parallel = TRUE</code> and <code>ncores</code>. A fixed <code>seed</code> gives the same replicates for any number of cores and for a sequential run:</p>
+<div class="cell">
+<pre class="r cell-code"><code><span><span class="va">boot_j2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bootstrap_mediation.html">bootstrap_mediation</a></span><span class="op">(</span></span>
+<span>  <span class="kw">function</span><span class="op">(</span><span class="va">theta</span><span class="op">)</span> <span class="fu"><a href="../reference/joint_effects.html">joint_effects</a></span><span class="op">(</span><span class="va">xj</span>, <span class="va">theta</span><span class="op">)</span><span class="op">[[</span><span class="st">"nie"</span><span class="op">]</span><span class="op">]</span>,</span>
+<span>  method <span class="op">=</span> <span class="st">"parametric"</span>, mediation_data <span class="op">=</span> <span class="va">xj</span>, n_boot <span class="op">=</span> <span class="fl">1000</span>, seed <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>  parallel <span class="op">=</span> <span class="cn">TRUE</span>, ncores <span class="op">=</span> <span class="fl">2</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">boot_j</span><span class="op">@</span><span class="va">boot_estimates</span>, <span class="va">boot_j2</span><span class="op">@</span><span class="va">boot_estimates</span><span class="op">)</span></span></code></pre>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+<p>More: <a href="methods.html">Methods and Formulas</a> and <a href="bootstrap.html#reproducibility">Reproducibility</a>.</p>
 </section><section class="level2"><h2 id="cluster-randomized-trial">9. Cluster-randomized trial<a class="anchor" aria-label="anchor" href="#cluster-randomized-trial"></a>
 </h2>
 <p><em>When:</em> the treatment is assigned to whole clusters (schools) and the mediator and outcome are measured on individuals. Formulas hold fixed effects only; the engine adds the random cluster intercept.</p>
@@ -1285,9 +1301,77 @@ N bootstrap samples: 500
 </div>
 </div>
 <p>The estimates and <code>chisq</code> are equal; the standard errors and the scaled columns differ. <code>fit_mediation(engine = "sem", model = , engine_args = list(estimator = "MLR"))</code> does the same and uses the sandwich standard error unless <code>se_type</code> is given. Fits with <code>cluster</code> or <code>level:</code> blocks, <code>missing = "fiml"</code>, <code>weights</code>, inequality or nonlinear constraints or an estimate on a bound stop with the classed errors <code>medfit_error_mlr_twolevel</code>, <code>medfit_error_mlr_missing</code>, <code>medfit_error_mlr_weights</code>, <code>medfit_error_mlr_constraints</code> and <code>medfit_error_mlr_bounds</code>. <code>estimator = "MLF"</code>, <code>"MLM"</code>, <code>"MLMV"</code> and <code>"MLMVS"</code> are the other ML-family estimators (first-order information standard errors; robust standard errors with the Satorra-Bentler scaled chi-square; the same standard errors with the scaled-and-shifted statistic and <code>shift_parameter</code> in <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>; the same standard errors with the mean-and-variance adjusted statistic and <code>df_scaled</code> in <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>): swap the value in the chunk above. They stop with the matching <code>medfit_error_mlf_*</code>, <code>medfit_error_mlm_*</code>, <code>medfit_error_mlmv_*</code> and <code>medfit_error_mlmvs_*</code> classes, and any other estimator (<code>"GLS"</code>, <code>"ULS"</code>, <code>"WLS"</code>, <code>"DWLS"</code>, <code>"WLSMV"</code>) stops with <code>medfit_error_estimator</code>. More: <a href="model-sem.html#mlr">The sem engine</a>, <a href="model-sem.html#ml-family">the other ML-family estimators</a>.</p>
+</section><section class="level2"><h2 id="a-native-two-level-fit-and-tests-at-one-level">26. A native two-level fit and tests at one level<a class="anchor" aria-label="anchor" href="#a-native-two-level-fit-and-tests-at-one-level"></a>
+</h2>
+<p><em>When:</em> the data are as in recipe 23, but you want medfit’s own sem engine to fit the two-level model (no <code>lavaan</code>), and a test of the indirect effect at one level or of whether the within and between indirect effects are equal. <code>fit_sem(model, data, cluster = )</code> fits observed-variable 1-1-1 mediation from the same <code>level:</code> syntax; <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> returns the same <code>TwoLevelMediationData</code> with <code>@source</code> set to <code>"native"</code>. Label the paths so <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> can name them. Experimental. The chunk simulates 100 clusters of 5.</p>
+<div class="cell">
+<pre class="r cell-code"><code><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">396</span><span class="op">)</span></span>
+<span><span class="va">J</span> <span class="op">&lt;-</span> <span class="fl">100</span></span>
+<span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fl">5</span></span>
+<span><span class="va">id</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">J</span><span class="op">)</span>, each <span class="op">=</span> <span class="va">n</span><span class="op">)</span></span>
+<span><span class="va">xb</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">J</span><span class="op">)</span><span class="op">[</span><span class="va">id</span><span class="op">]</span></span>
+<span><span class="va">xw</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">J</span> <span class="op">*</span> <span class="va">n</span><span class="op">)</span></span>
+<span><span class="va">m</span> <span class="op">&lt;-</span> <span class="fl">0.4</span> <span class="op">*</span> <span class="va">xw</span> <span class="op">+</span> <span class="fl">0.7</span> <span class="op">*</span> <span class="va">xb</span> <span class="op">+</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">J</span><span class="op">)</span><span class="op">[</span><span class="va">id</span><span class="op">]</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">J</span> <span class="op">*</span> <span class="va">n</span><span class="op">)</span></span>
+<span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fl">0.3</span> <span class="op">*</span> <span class="va">xw</span> <span class="op">+</span> <span class="fl">0.2</span> <span class="op">*</span> <span class="va">xb</span> <span class="op">+</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="op">(</span><span class="va">m</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/stats/ave.html" class="external-link">ave</a></span><span class="op">(</span><span class="va">m</span>, <span class="va">id</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span> <span class="fl">0.9</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/stats/ave.html" class="external-link">ave</a></span><span class="op">(</span><span class="va">m</span>, <span class="va">id</span><span class="op">)</span> <span class="op">+</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">J</span><span class="op">)</span><span class="op">[</span><span class="va">id</span><span class="op">]</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">J</span> <span class="op">*</span> <span class="va">n</span><span class="op">)</span></span>
+<span><span class="va">d26</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>id <span class="op">=</span> <span class="va">id</span>, X <span class="op">=</span> <span class="va">xb</span> <span class="op">+</span> <span class="va">xw</span>, M <span class="op">=</span> <span class="va">m</span>, Y <span class="op">=</span> <span class="va">y</span><span class="op">)</span></span>
+<span><span class="va">model26</span> <span class="op">&lt;-</span> <span class="st">"</span></span>
+<span><span class="st">  level: 1</span></span>
+<span><span class="st">    M ~ a_w*X</span></span>
+<span><span class="st">    Y ~ b_w*M + X</span></span>
+<span><span class="st">  level: 2</span></span>
+<span><span class="st">    M ~ a_b*X</span></span>
+<span><span class="st">    Y ~ b_b*M + X</span></span>
+<span><span class="st">"</span></span>
+<span><span class="va">fit26</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_sem.html">fit_sem</a></span><span class="op">(</span><span class="va">model26</span>, data <span class="op">=</span> <span class="va">d26</span>, cluster <span class="op">=</span> <span class="st">"id"</span><span class="op">)</span></span>
+<span><span class="va">z26</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/extract_mediation.html">extract_mediation</a></span><span class="op">(</span><span class="va">fit26</span>, treatment <span class="op">=</span> <span class="st">"X"</span>, mediator <span class="op">=</span> <span class="st">"M"</span>, outcome <span class="op">=</span> <span class="st">"Y"</span><span class="op">)</span></span>
+<span><span class="va">z26</span><span class="op">@</span><span class="va">source</span></span></code></pre>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "native"</code></pre>
+</div>
+<pre class="r cell-code"><code><span><span class="fu"><a href="../reference/nie.html">nie</a></span><span class="op">(</span><span class="va">z26</span>, level <span class="op">=</span> <span class="st">"both"</span><span class="op">)</span></span></code></pre>
+<div class="cell-output cell-output-stdout">
+<pre><code>Natural Indirect Effect (NIE), both levels: within = 0.1708, between = 0.7903</code></pre>
+</div>
+<pre class="r cell-code"><code><span><span class="fu"><a href="../reference/mbco_sem.html">mbco_sem</a></span><span class="op">(</span><span class="va">fit26</span>, <span class="st">"a_b"</span>, <span class="st">"b_b"</span><span class="op">)</span></span></code></pre>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+    Minimum-of-two likelihood-ratio tests (MBCO) for an indirect effect
+
+data:  a_b * b_b = 0
+MBCO = 34.548, df = 1, p-value = 4.158e-09</code></pre>
+</div>
+<pre class="r cell-code"><code><span><span class="fu"><a href="../reference/twolevel_equal_indirect.html">twolevel_equal_indirect</a></span><span class="op">(</span><span class="va">fit26</span><span class="op">)</span></span></code></pre>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+    Likelihood-ratio test of equal indirect effects across the two levels
+
+data:  a_w * b_w == a_b * b_b
+LR = 23.358, df = 1, p-value = 1.345e-06
+
+
+Within vs between indirect effect: free fit 0.1708 vs 0.7903; clusters = 100</code></pre>
+</div>
+</div>
+<p><code>mbco_sem(fit, "a_b", "b_b")</code> tests the between indirect effect against zero (<code>"a_w", "b_w"</code> the within one; paths from different levels stop with <code>medfit_error_twolevel_unsupported</code>). <code>twolevel_equal_indirect(fit)</code> is the likelihood-ratio test of <code>a_w*b_w == a_b*b_b</code> against chi-square(1); <code>n_boot = 200</code> adds a parametric bootstrap p-value for few clusters. A refit that is inadmissible or does not converge gives an unresolved result (statistic <code>NA</code>) with a warning, never a number. <code>se_type = "sandwich"</code> gives cluster-robust standard errors. <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>, <code><a href="../reference/compare_lr.html">compare_lr()</a></code> and <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>/<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> of several fits refuse a native two-level fit (<code>medfit_error_twolevel_unsupported</code>); use these two tests instead. A missing, <code>NaN</code> or single-valued cluster id stops with <code>medfit_error_twolevel_cluster</code>.</p>
+<p>For an interval by resampling clusters, <code><a href="../reference/twolevel_statistic.html">twolevel_statistic()</a></code> builds the callback from a <code>lavaan</code> fit only and stops with <code>medfit_error_twolevel_unsupported</code> for a <code><a href="../reference/fit_sem.html">fit_sem()</a></code> fit (it does accept the extracted <code>z26</code> for the parametric bootstrap, as in recipe 23). Write the callback yourself: <code>bootstrap_mediation(cluster = )</code> passes it the resampled data, with each drawn cluster relabeled as its own cluster, and it refits, extracts and returns one number.</p>
+<div class="cell">
+<pre class="r cell-code"><code><span><span class="va">between_nie</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">d</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">f</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_sem.html">fit_sem</a></span><span class="op">(</span><span class="va">model26</span>, data <span class="op">=</span> <span class="va">d</span>, cluster <span class="op">=</span> <span class="st">"id"</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/nie.html">nie</a></span><span class="op">(</span><span class="fu"><a href="../reference/extract_mediation.html">extract_mediation</a></span><span class="op">(</span><span class="va">f</span>, treatment <span class="op">=</span> <span class="st">"X"</span>, mediator <span class="op">=</span> <span class="st">"M"</span>, outcome <span class="op">=</span> <span class="st">"Y"</span><span class="op">)</span>, level <span class="op">=</span> <span class="st">"between"</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="va">boot26</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bootstrap_mediation.html">bootstrap_mediation</a></span><span class="op">(</span></span>
+<span>  <span class="va">between_nie</span>, method <span class="op">=</span> <span class="st">"nonparametric"</span>, data <span class="op">=</span> <span class="va">d26</span>, cluster <span class="op">=</span> <span class="st">"id"</span>, n_boot <span class="op">=</span> <span class="fl">50</span>, seed <span class="op">=</span> <span class="fl">1</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>estimate <span class="op">=</span> <span class="va">boot26</span><span class="op">@</span><span class="va">estimate</span>, lower <span class="op">=</span> <span class="va">boot26</span><span class="op">@</span><span class="va">ci_lower</span>, upper <span class="op">=</span> <span class="va">boot26</span><span class="op">@</span><span class="va">ci_upper</span><span class="op">)</span></span></code></pre>
+<div class="cell-output cell-output-stdout">
+<pre><code> estimate     lower     upper
+0.7903319 0.6132689 1.1257888 </code></pre>
+</div>
+</div>
+<p>A refit that errors (an inadmissible resample) or warns (a resample whose between level is not identified) counts as failed and is excluded, with a warning. Report the percentile interval; <code>n_boot = 50</code> only keeps the page fast, so use at least several hundred. More: <a href="model-twolevel.html#the-sem-engine-route">The sem engine route</a>, <a href="model-twolevel.html#testing-the-indirect-effect-at-one-level">testing the indirect effect at one level</a>, <a href="model-twolevel.html#bootstrap">Bootstrap</a>.</p>
 </section><section class="level2"><h2 id="which-recipe-returns-which-object">Which recipe returns which object<a class="anchor" aria-label="anchor" href="#which-recipe-returns-which-object"></a>
 </h2>
-<p>Every exported class and function appears in a recipe, or the table says why not.</p>
+<p>Every exported class appears in a recipe, or the table says why not; the three <code>FIML*</code> classes are returned by <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> and are not exported.</p>
 <table class="table caption-top">
 <thead><tr class="header">
 <th>Object</th>
@@ -1320,7 +1404,7 @@ N bootstrap samples: 500
 </tr>
 <tr class="odd">
 <td><code>SEMFit</code></td>
-<td>11 to 21, 25 (<code>estimator = "MLR"</code>)</td>
+<td>11 to 21, 25 (<code>estimator = "MLR"</code>), 26 (a native two-level fit)</td>
 </tr>
 <tr class="even">
 <td><code>BootstrapResult</code></td>
@@ -1334,15 +1418,16 @@ N bootstrap samples: 500
 </tr>
 <tr class="even">
 <td><code>TwoLevelMediationData</code></td>
-<td>23 (an <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> on a two-level <code>lavaan</code> fit, and <code><a href="../reference/twolevel_statistic.html">twolevel_statistic()</a></code> for its bootstrap; see <a href="model-twolevel.html">Two-level mediation</a>)</td>
+<td>23 and 26 (an <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> on a two-level <code>lavaan</code> fit or a native <code>fit_sem(cluster = )</code> fit, and <code><a href="../reference/twolevel_statistic.html">twolevel_statistic()</a></code> for its bootstrap; see <a href="model-twolevel.html">Two-level mediation</a>)</td>
 </tr>
 <tr class="odd">
 <td><code>TwoLevelParallelMediationData</code></td>
 <td>24 (an <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> on a two-level <code>lavaan</code> fit with two or more mediators, and <code><a href="../reference/twolevel_statistic.html">twolevel_statistic()</a></code> for its bootstrap; see <a href="model-twolevel.html#several-parallel-mediators">Several parallel mediators</a>)</td>
 </tr>
 <tr class="even">
-<td><code><a href="../reference/twolevel_equal_indirect.html">twolevel_equal_indirect()</a></code></td>
-<td>23 (the test that the within and between indirect effects of a <code>fit_sem(cluster = )</code> fit are equal; see <a href="model-twolevel.html">Two-level mediation</a>)</td>
+<td>
+<code><a href="../reference/twolevel_equal_indirect.html">twolevel_equal_indirect()</a></code>, <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> at one level</td>
+<td>23 (prose), 26 (the test that the within and between indirect effects of a <code>fit_sem(cluster = )</code> fit are equal; see <a href="model-twolevel.html">Two-level mediation</a>)</td>
 </tr>
 </tbody>
 </table>

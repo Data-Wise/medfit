@@ -145,7 +145,12 @@ means, fixed slopes). It is the parallel counterpart of
 [TwoLevelMediationData](https://data-wise.github.io/medfit/reference/TwoLevelMediationData.md):
 a separate class, so the one-mediator object keeps its scalar paths.
 Every property other than the paths and `mediators` has the meaning it
-has there.
+has there. Built by
+[`extract_mediation()`](https://data-wise.github.io/medfit/reference/extract_mediation.md)
+from a `lavaan` two-level fit or from a
+[`fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.md)
+fit with `cluster =`, in both cases when `mediator` names two or more
+mediators (`source` says which).
 
 Per level \\l\\ the specific indirect effect through \\M_j\\ is
 \\a\_{jl} b\_{jl}\\, the total indirect effect is \\\sum_j a\_{jl}

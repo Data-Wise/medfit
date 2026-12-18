@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -93,12 +93,12 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-cookbook" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Cookbook</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-cookbook">
-<li><a class="dropdown-item" href="../articles/cookbook.html">All 25 recipes</a></li>
+<li><a class="dropdown-item" href="../articles/cookbook.html">All 26 recipes</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Recipes by task</h6></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#one-line-mediation">Basics: one line, lm fits, binary outcome, weights (1-4)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#two-mediators-in-a-chain">Several mediators and interactions (5-8)</a></li>
-    <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24)</a></li>
+    <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24, 26)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#a-latent-mediator-native-engine">The sem engine: latent, constraints, checks, four-way (11, 12, 14-21)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#joint-significance-for-a-binary-or-count-outcome">Inference, missing data and MLR (13, 22, 25)</a></li>
   </ul>
@@ -320,7 +320,7 @@ e_Y\)</span>, with a product term <span class="math inline">\(\theta_3 X M\)</sp
 </tr>
 <tr class="odd">
 <td>
-<span class="math inline">\(X\)</span>, <span class="math inline">\(M\)</span>, <span class="math inline">\(Y\)</span> on level-1 units, two-level <code>lavaan</code> fit</td>
+<span class="math inline">\(X\)</span>, <span class="math inline">\(M\)</span>, <span class="math inline">\(Y\)</span> on level-1 units, two-level <code>lavaan</code> or sem engine fit</td>
 <td><code>TwoLevelMediationData</code></td>
 <td>
 <span class="math inline">\(a_w b_w\)</span> within and <span class="math inline">\(a_b b_b\)</span> between; the contrast is descriptive</td>
@@ -587,6 +587,7 @@ c_prime   -0.382891954 0.5373482</code></pre>
 <p>medfit does not support, in this design: treatment varying within clusters (1-1-1), non-Gaussian outcomes or mediators, treatment-by-mediator or covariate-by-mediator products, random slopes on anything but the within-cluster mediator term, or individual-average effects.</p>
 </section></section><section class="level2"><h2 id="two-level-mediation-1-1-1">Two-level mediation (1-1-1)<a class="anchor" aria-label="anchor" href="#two-level-mediation-1-1-1"></a>
 </h2>
+<p>The effects and the delta method below are those of the extracted object, whichever fit it came from. A fit from the sem engine (<code>fit_sem(cluster = )</code>, <code>@source</code> <code>"native"</code>) has its own likelihood, level-2 variance handling, unrestricted ICC, cluster-robust covariance and tests, which are in <a href="methods-sem.html#twolevel-sem">Methods and Formulas: the sem engine</a>.</p>
 <section class="level3"><h3 id="model-and-effects-1">Model and effects<a class="anchor" aria-label="anchor" href="#model-and-effects-1"></a>
 </h3>
 <p>Treatment, mediator and outcome are measured on level-1 units <span class="math inline">\(i\)</span> in clusters <span class="math inline">\(j\)</span>. In lavaan’s two-level parameterization each variable is a within part (a unit’s deviation from its cluster) plus a between part (a <em>latent</em> cluster mean), and the same three regressions hold at each level <span class="math inline">\(\ell \in \{w, b\}\)</span>:</p>
@@ -825,7 +826,7 @@ d_{ij} \lambda_i\)</span> and <span class="math inline">\(\kappa_j = \theta_{3j}
 <p><code>engine = "lmer"</code> fits the two linear mixed models of the cluster design above (REML, random cluster intercepts, the mediator and level-1 covariates split into within-cluster deviation and cluster mean) and passes them to <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code>; it returns a <code>ClusterMediationData</code>. <code>engine = "sem"</code> fits model syntax with the engine described in the next section and on its own page, then extracts the mediation structure through the same workers as the lavaan route.</p>
 </section><section class="level2"><h2 id="native-sem-engine">The sem engine<a class="anchor" aria-label="anchor" href="#native-sem-engine"></a>
 </h2>
-<p>The formulas of the sem engine (<code><a href="../reference/fit_sem.html">fit_sem()</a></code>, <code>fit_mediation(engine = "sem")</code>): the likelihood, bounded FIML, the mean structure, products, standard errors, the ML-family scaled tests, constraints, starts, MBCO and <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>, are in <a href="methods-sem.html">Methods and Formulas: the sem engine</a>.</p>
+<p>The formulas of the sem engine (<code><a href="../reference/fit_sem.html">fit_sem()</a></code>, <code>fit_mediation(engine = "sem")</code>): the likelihood, bounded FIML, the mean structure, products, standard errors, the ML-family scaled tests, constraints, starts, MBCO, <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> and the two-level model, are in <a href="methods-sem.html">Methods and Formulas: the sem engine</a>.</p>
 <div class="next-action">
 <p><strong>Next:</strong> See the formulas of the sem engine: <a href="methods-sem.html">Methods and Formulas: the sem engine</a></p>
 </div>

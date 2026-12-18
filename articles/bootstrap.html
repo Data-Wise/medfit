@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -93,12 +93,12 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-cookbook" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Cookbook</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-cookbook">
-<li><a class="dropdown-item" href="../articles/cookbook.html">All 25 recipes</a></li>
+<li><a class="dropdown-item" href="../articles/cookbook.html">All 26 recipes</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Recipes by task</h6></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#one-line-mediation">Basics: one line, lm fits, binary outcome, weights (1-4)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#two-mediators-in-a-chain">Several mediators and interactions (5-8)</a></li>
-    <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24)</a></li>
+    <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24, 26)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#a-latent-mediator-native-engine">The sem engine: latent, constraints, checks, four-way (11, 12, 14-21)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#joint-significance-for-a-binary-or-count-outcome">Inference, missing data and MLR (13, 22, 25)</a></li>
   </ul>
@@ -663,7 +663,7 @@ Estimate:   0.3328
 </div>
 </section><section class="level3"><h3 id="reading-the-bootstrap-diagnostics">Reading the bootstrap diagnostics<a class="anchor" aria-label="anchor" href="#reading-the-bootstrap-diagnostics"></a>
 </h3>
-<p>Two warnings say that the interval rests on less than you asked for. After 0.23.1 the first gained its class and the failed share, and the second is new; the interval itself is the same with or without them.</p>
+<p>Two warnings say that the interval rests on less than you asked for. Since 0.24.0 the first gained its class and the failed share, and the second is new; the interval itself is the same with or without them.</p>
 <p><strong>Failed replicates.</strong> A refit can fail on a resample, for example when a resample has no treated units. The replicate is dropped, and the warning <code>bootstrap samples failed and were excluded</code> (class <code>medfit_warning_bootstrap_failed</code>) gives the share of the requested replicates, such as <code>(10 of 100 replicates, 10%)</code>. A cluster bootstrap adds how many of them were singular or non-convergent refits. A small share does no harm. A large share, or one that depends on the data (many failures when a group is small), means the interval describes only the resamples that survived, so check the statistic and the model. With fewer than 10 valid replicates the call stops.</p>
 <p><strong>Too few valid replicates for the level.</strong> The percentile endpoints sit at the tail probabilities <span class="math inline">\(p = (1 - \text{level})/2\)</span> and <span class="math inline">\(1 - p\)</span>. With <span class="math inline">\(R\)</span> non-missing replicates an endpoint is rests on interior replicates only when <span class="math inline">\(1 &lt; (R + 1)\,p &lt; R\)</span>, the rule of <code>boot::norm.inter()</code>. The interval is always the type-7 quantile of the replicates; when the rule fails, that quantile is computed from the one or two most extreme replicates. A 95% interval needs at least 40 valid replicates and a 99% interval 200. When the rule fails, <code><a href="../reference/bootstrap_mediation.html">bootstrap_mediation()</a></code> warns with class <code>medfit_warning_bootstrap_extreme_endpoints</code>:</p>
 <div class="cell">
@@ -779,8 +779,8 @@ N bootstrap samples: 1000
 </div>
 <div>
 <blockquote>
-<p><strong>Changed after 0.23.1</strong></p>
-<p>Before this change a statistic that drew random numbers was outside the <code>ncores</code> guarantee: its replicates could differ with the number of workers. A seeded run of such a statistic now gives different replicates from 0.23.x, sequential runs included. A statistic that does not draw keeps its replicates exactly. The parametric, nonparametric and cluster methods also draw one seed per task in the parent, and each task restores your random number state when it ends, so a statistic’s own draws no longer reach it. The state after the call therefore differs from 0.23.x for every statistic, and a second call without <code>seed =</code> gives different results than before. <code>method = "plugin"</code> draws nothing and is unchanged. See the <a href="guide-changes.html">upgrade guide</a>.</p>
+<p><strong>Changed in 0.24.0</strong></p>
+<p>Before 0.24.0 a statistic that drew random numbers was outside the <code>ncores</code> guarantee: its replicates could differ with the number of workers. A seeded run of such a statistic now gives different replicates from 0.23.x, sequential runs included. A statistic that does not draw keeps its replicates exactly. The parametric, nonparametric and cluster methods also draw one seed per task in the parent, and each task restores your random number state when it ends, so a statistic’s own draws no longer reach it. The state after the call therefore differs from 0.23.x for every statistic, and a second call without <code>seed =</code> gives different results than before. <code>method = "plugin"</code> draws nothing and is unchanged. See the <a href="guide-changes.html">upgrade guide</a>.</p>
 </blockquote>
 </div>
 <p>A seeded run is repeatable, and a different seed gives different draws:</p>

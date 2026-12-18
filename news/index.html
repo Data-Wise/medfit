@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -61,12 +61,12 @@
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-cookbook" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Cookbook</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-cookbook"><li><a class="dropdown-item" href="../articles/cookbook.html">All 25 recipes</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-cookbook"><li><a class="dropdown-item" href="../articles/cookbook.html">All 26 recipes</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Recipes by task</h6></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#one-line-mediation">Basics: one line, lm fits, binary outcome, weights (1-4)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#two-mediators-in-a-chain">Several mediators and interactions (5-8)</a></li>
-    <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24)</a></li>
+    <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24, 26)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#a-latent-mediator-native-engine">The sem engine: latent, constraints, checks, four-way (11, 12, 14-21)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#joint-significance-for-a-binary-or-count-outcome">Inference, missing data and MLR (13, 22, 25)</a></li>
   </ul></li>
@@ -147,6 +147,20 @@
       <small>Source: <a href="https://github.com/data-wise/medfit/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.24.1" id="medfit-0241">medfit 0.24.1<a class="anchor" aria-label="anchor" href="#medfit-0241"></a></h2>
+<div class="section level3">
+<h3 id="release-summary-0-24-1">Release summary<a class="anchor" aria-label="anchor" href="#release-summary-0-24-1"></a></h3>
+<p>A documentation-only GitHub release (CRAN stays on hold at 0.21.3): no function returns a different result from 0.24.0. It adds cookbook recipe 26 and brings the pages for the sem engine’s two-level route, the methods article, the glossary and the Reference Card in line with the code.</p>
+</div>
+<div class="section level3">
+<h3 id="documentation-0-24-1">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-24-1"></a></h3>
+<ul><li>Cookbook recipe 26 fits a two-level model with the sem engine (<code>fit_sem(cluster = )</code>) and tests the indirect effect at one level; it also shows the cluster bootstrap of a native two-level fit with a hand-written <code>statistic_fn</code>, because <code><a href="../reference/twolevel_statistic.html">twolevel_statistic()</a></code> builds the refit callback from a <code>lavaan</code> fit only. The two-level page has the same note.</li>
+<li>The pages say that <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> of a <code>fit_sem(cluster = )</code> fit with two or more mediators returns <code>TwoLevelParallelMediationData</code> (experimental, 0.20.0), as a two-level <code>lavaan</code> fit does; the page also lists the one nonlinear row the native two-level route admits (<code>a_w*b_w == a_b*b_b</code>) and the condition classes of its other refusals.</li>
+<li>The glossary defines FIML, starts, admissible and inadmissible, and the bootstrap replicate, failed share and extreme endpoints; the Reference Card lists the bootstrap options (<code>seed</code>, <code>parallel</code>, <code>ncores</code>), <code>med(boot = TRUE)</code> and the two-level, scaled-statistic and FIML warnings; the README function table lists <code><a href="../reference/sem_control.html">sem_control()</a></code>, <code><a href="../reference/compare_lr.html">compare_lr()</a></code>, <code><a href="../reference/twolevel_statistic.html">twolevel_statistic()</a></code> and <code><a href="../reference/twolevel_equal_indirect.html">twolevel_equal_indirect()</a></code>.</li>
+<li>Version labels: the rows and callouts for the 0.24.0 bootstrap and comparison changes say 0.24.0, the start page no longer points to the <code>dev</code> branch for them, and the troubleshooting page names the versions the estimator and bootstrap examples need.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.24.0" id="medfit-0240">medfit 0.24.0<a class="anchor" aria-label="anchor" href="#medfit-0240"></a></h2>
 <div class="section level3">
