@@ -51,7 +51,7 @@ older release, read
 | **Working with clusters** (schools, clinics) | [Cluster-randomized trial](model-cluster.html) | [Two-level mediation](model-twolevel.html) (experimental) |
 | **Writing model syntax** (latent mediators, constraints) | [The sem engine in five minutes](sem-quickstart.html) | [The sem engine, step by step](sem-tutorial.html) |
 | **Facing missing data** | [Missing data: bounded FIML](model-fiml.html) | [Which interval should I use?](guide-intervals.html) |
-| **Looking for a code snippet** | [Cookbook](cookbook.html): 25 recipes, find yours in its table | [Reference Card](refcard.html) |
+| **Looking for a code snippet** | [Cookbook](cookbook.html): 26 recipes, find yours in its table | [Reference Card](refcard.html) |
 | **Stuck on an error** | [When something fails](guide-troubleshooting.html) | [Glossary and symbols](guide-glossary.html) |
 | **Building a package on medfit** | [How medfit is organized](guide-architecture.html) | [Reference](../reference/index.html) |
 | **Checking the math** | [Methods and formulas](methods.html) | [Computation algorithms](computation-algorithms.html) |
