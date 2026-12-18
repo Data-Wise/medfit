@@ -984,16 +984,18 @@ test_that("Yazd navigation, sidebar and code colors meet AA for normal text", {
 # hid its lower groups (Models showed 36% of its rows at 1280x800). extra.scss must lift the cap to the viewport on
 # desktop and drop it inside the collapsed (phone) navbar, which scrolls as a whole.
 dropdown_cap_problems <- function(scss) {
-  rule <- "^\\.navbar \\.dropdown-menu \\{[^}]*max-height: *([^;]+);"
-  hits <- regmatches(scss, regexec(rule, scss))
-  vals <- trimws(vapply(Filter(length, hits), `[`, "", 2L))
+  rule <- grep("^\\.navbar \\.dropdown-menu \\{[^}]*max-height:", scss)
+  desk <- if (length(rule)) sub(".*max-height: *([^;]+);.*", "\\1", scss[rule[length(rule)]]) else ""
   media <- grep("@media (max-width: 991.98px)", scss, fixed = TRUE)
-  phone <- if (length(media)) {
-    end <- media[[1L]] + which(grepl("^}", scss[-seq_len(media[[1L]])]))[1L]
-    any(grepl("^ +\\.navbar \\.dropdown-menu \\{[^}]*max-height: *none", scss[media[[1L]]:end]))
-  } else FALSE
+  phone <- FALSE
+  if (length(media)) {
+    close <- which(grepl("^}", scss) & seq_along(scss) > media[[1L]])
+    end <- if (length(close)) close[[1L]] else length(scss)
+    phone <- any(grepl("^ +\\.navbar \\.dropdown-menu \\{[^}]*max-height: *none", scss[media[[1L]]:end])) &&
+      length(rule) > 0L && media[[1L]] > rule[length(rule)]
+  }
   as.character(c(
-    if (!any(grepl("^calc\\(100vh", vals))) "extra.scss does not lift the 280px dropdown cap to the viewport",
+    if (!grepl("^calc\\(100vh", desk)) "extra.scss does not lift the 280px dropdown cap to the viewport",
     if (!phone) "extra.scss keeps a dropdown cap inside the collapsed navbar"
   ))
 }
@@ -1003,12 +1005,17 @@ test_that("navbar menus are not capped at 280px, with planted defects", {
   scss <- read_lines("pkgdown", "extra.scss")
   expect_identical(dropdown_cap_problems(scss), character())
   desk <- ".navbar .dropdown-menu { max-height: calc(100vh - 4rem); overflow-y: auto; }"
+  capped <- sub("calc\\(100vh - 4rem\\)", "280px", desk)
   mob <- c("@media (max-width: 991.98px) {", "  .navbar .dropdown-menu { max-height: none; overflow-y: visible; }", "}")
   expect_identical(dropdown_cap_problems(c(desk, mob)), character())
-  expect_match(dropdown_cap_problems(mob), "does not lift")
-  expect_match(dropdown_cap_problems(c(sub("calc\\(100vh - 4rem\\)", "280px", desk), mob)), "does not lift")
-  expect_match(dropdown_cap_problems(desk), "collapsed navbar")
-  expect_match(dropdown_cap_problems(c(desk, mob[c(1, 3)])), "collapsed navbar")
+  expect_match(dropdown_cap_problems(mob), "does not lift", all = FALSE)
+  expect_match(dropdown_cap_problems(c(capped, mob)), "does not lift", all = FALSE)
+  expect_match(dropdown_cap_problems(desk), "collapsed navbar", all = FALSE)
+  expect_match(dropdown_cap_problems(c(desk, mob[c(1, 3)])), "collapsed navbar", all = FALSE)
+  expect_match(dropdown_cap_problems(c(mob, desk)), "collapsed navbar", all = FALSE)
+  expect_match(dropdown_cap_problems(c(desk, capped, mob)), "does not lift", all = FALSE)
+  # an unclosed media block reads to the end of the file instead of failing
+  expect_identical(dropdown_cap_problems(c(desk, mob[1:2])), character())
 })
 
 test_that("the website exposes the pkgdown light, dark and auto switch", {

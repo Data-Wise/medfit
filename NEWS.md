@@ -6,7 +6,7 @@ Development version after 0.24.1.
 
 * The website's navbar menus show every entry: the 280px height cap that pkgdown's Bootstrap sets on dropdown menus
   is lifted to the window height on desktop and removed in the collapsed phone navbar. At 1280x800 the Models menu
-  showed 36% of its entries and Guides 46%; both now show all of them (Models 95% in an 800px-tall window).
+  showed 36% of its entries and Guides 46%; at that size Guides now shows all of them and Models 95%.
 
 # medfit 0.24.1
 
