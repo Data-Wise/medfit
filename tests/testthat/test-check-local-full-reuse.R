@@ -23,7 +23,8 @@ make_repo <- function() {
   put(d, "R/f.R", c("#' Title", "#' @export", "f <- function() 1"))
   put(d, "tests/testthat/test-quick.R", "test_that('a', expect_true(TRUE))")
   put(d, "tests/testthat/test-heavy.R",
-      c("skip_unless_local()", "readLines('vignettes/gpa.qmd')", "readLines('R/g.R')", "# vignettes/b.qmd in a comment"))
+      c("skip_unless_local()", "readLines('vignettes/gpa.qmd')", "readLines('R/g.R')",
+        "# vignettes/b.qmd in a comment"))
   put(d, "vignettes/gpa.qmd", "old")
   put(d, "vignettes/b.qmd", "old")
   put(d, "R/g.R", c("#' G", "g <- function() 1"))
@@ -102,7 +103,8 @@ test_that("a directory a local-only file lists is named, one it only reads by fi
 
 test_that("a partial run is not a green receipt and cannot be reused", {
   f <- withr::local_tempfile(fileext = ".md")
-  ok <- data.frame(file = "test-a.R", tests = 1, expectations = 1, failed = 0, errors = 0, skipped = 0, seconds = 1, ok = TRUE)
+  ok <- data.frame(file = "test-a.R", tests = 1, expectations = 1, failed = 0, errors = 0, skipped = 0,
+                   seconds = 1, ok = TRUE)
   now <- Sys.time()
   lf$lf_receipt(f, strrep("b", 40), FALSE, ok, data.frame(), now, now)
   expect_match(paste(readLines(f), collapse = "\n"), "PARTIAL", fixed = TRUE)
