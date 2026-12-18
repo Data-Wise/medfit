@@ -4,20 +4,22 @@
 \alias{tidy_s7_object}
 \alias{glance_s7_object}
 \title{Tidy, Glance, and Inference Methods for medfit Objects}
-\usage{
-tidy_s7_object(x, ...)
-
-glance_s7_object(x, ...)
-}
 \arguments{
 \item{x}{A \link{MediationData}, \link{SerialMediationData}, \link{ParallelMediationData},
 \link{InteractionMediationData}, \link{JointMediationData}, \link{ClusterMediationData},
-\link{TwoLevelMediationData}, \link{BootstrapResult}, or \link{SEMFit} object (a \code{SEMFit}
+\link{TwoLevelMediationData}, \link{TwoLevelParallelMediationData},
+\link{BootstrapResult}, or \link{SEMFit} object (a \code{SEMFit}
 has its own columns; see \link{SEMFit-methods}). A \code{TwoLevelMediationData} has
 within and between rows (\code{nie_within}, \code{nie_between}, \code{nie_contrast}, ...);
 the between effect rows and the contrast are \code{NA} with a classed warning
 when the between level is unidentified (the contrast also when both \code{a} and \code{b} are equated across levels)
-(between path rows are \code{NA} without one).}
+(between path rows are \code{NA} without one). A \code{TwoLevelParallelMediationData}
+has the same rows, with path rows \verb{a_<mediator>_within} and so on, one
+specific indirect effect per mediator (\verb{nie_<mediator>_within},
+\verb{nie_<mediator>_between}, \verb{nie_<mediator>_contrast}) and the total effects,
+and the same \code{NA} rules and classed warnings; its \code{glance()} row holds
+\code{nie_within}, \code{nie_between}, \code{nie_contrast}, \code{n_mediators}, \code{n_clusters},
+\code{nobs}, \code{converged}, \code{between_identified} and \code{admissible}.}
 
 \item{...}{Passed to the class method: \code{type} (\code{"all"}, \code{"paths"},
 \code{"effects"}, and for interaction objects \code{"components"}), \code{conf_int}
@@ -39,6 +41,13 @@ tidy tibble, one row per path coefficient or effect. \code{glance()} returns a
 one-row summary. The base generics \code{\link[stats:coef]{stats::coef()}}, \code{\link[stats:vcov]{stats::vcov()}},
 \code{\link[stats:confint]{stats::confint()}}, and \code{\link[stats:nobs]{stats::nobs()}} also have methods for every
 mediation class; see Details.
+
+Call the generics from the generics package (also re-exported by broom);
+medfit registers a method for each and exports no function of its own:
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{tidy(x, ...)
+glance(x, ...)
+}\if{html}{\out{</div>}}
 }
 \details{
 Path standard errors are the square roots of the diagonal of \verb{@vcov}.

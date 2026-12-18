@@ -105,8 +105,44 @@
 #'   [JointMediationData].
 #' - `outcome`, `data`: optional; detected from the models when omitted.
 #'
-#' The lavaan method takes a fitted lavaan model and the variable names; see
-#' `?extract_mediation_lavaan` for its arguments.
+#' ## Arguments for lavaan models
+#'
+#' With `object` a fitted lavaan model, the lavaan method takes:
+#'
+#' - `treatment`: name of the treatment variable.
+#' - `mediator`: name of the mediator, or an ordered character vector of two
+#'   or more mediator names (a serial chain or parallel mediators).
+#' - `outcome`: name of the outcome variable (optional, auto-detected).
+#' - `a_label`, `b_label`, `cp_label`: the labels of the a, b and c' paths in
+#'   the lavaan model (defaults `"a"`, `"b"` and `"cp"`). Paths without labels
+#'   are located by variable name, which needs `treatment`, `mediator` and
+#'   `outcome`.
+#' - `standardized`: extract standardized coefficients? (default `FALSE`).
+#' - `structure`: `"auto"` (default), `"serial"` or `"parallel"`. It selects
+#'   the multi-mediator structure when `mediator` has length two or more;
+#'   `"auto"` reads it from the regression rows (a mediator regressed on
+#'   another mediator implies `"serial"`, otherwise `"parallel"`), and an
+#'   explicit value is authoritative and skips detection.
+#' - `decomposition`: `"auto"` (default) uses the four-way decomposition when a
+#'   single mediator's outcome equation has a treatment-by-mediator product;
+#'   `"four_way"` requires that product; `"two_way"` ignores it.
+#' - `interaction`: name of the product column in the outcome equation (lavaan
+#'   takes the product as a data column). When `NULL`, `treatment:mediator`
+#'   and `mediator:treatment` are tried.
+#' - `m_star`: the reference mediator level for the controlled direct effect in
+#'   the four-way decomposition (default 0).
+#'
+#' A two-level fit (`lavaan::sem(..., cluster = )` with `level:` blocks) returns a
+#' [TwoLevelMediationData] object with the a, b and c' paths at the within and
+#' the between level (linear paths, no products, `standardized = FALSE`); see
+#' that class for the identification rules. Two or more mediators return a
+#' [TwoLevelParallelMediationData] object (experimental); serial mediators, a
+#' covariate passed as a mediator, and duplicate or overlapping roles are
+#' refused with `medfit_error_twolevel_unsupported`. Fits with more than two
+#' levels are refused with the classed error `medfit_error_lavaan_multilevel`;
+#' extraction would otherwise read the within level only. Multigroup fits
+#' (`group =`) are refused with `medfit_error_lavaan_multigroup`; extraction
+#' would otherwise return the first group's paths with the total sample size.
 #'
 #' ## Covariance of the estimates
 #'
@@ -158,6 +194,25 @@
 #'             data = mediation_demo)
 #' med_data <- extract_mediation(fit_m, model_y = fit_y,
 #'                               treatment = "treatment", mediator = "mediator1")
+#' }
+#'
+#' \donttest{
+#' if (requireNamespace("lavaan", quietly = TRUE)) {
+#'   # A labeled lavaan mediation model (X -> M -> Y)
+#'   set.seed(123)
+#'   n <- 200
+#'   X <- rnorm(n)
+#'   M <- 0.5 * X + rnorm(n)
+#'   Y <- 0.3 * M + 0.2 * X + rnorm(n)
+#'   dat <- data.frame(X = X, M = M, Y = Y)
+#'   model <- "
+#'     M ~ a*X
+#'     Y ~ b*M + cp*X
+#'   "
+#'   fit <- lavaan::sem(model, data = dat)
+#'   med_data <- extract_mediation(fit, treatment = "X", mediator = "M",
+#'                                 outcome = "Y")
+#' }
 #' }
 #'
 #' \donttest{

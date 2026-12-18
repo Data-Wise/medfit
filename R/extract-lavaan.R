@@ -14,7 +14,9 @@
 #'
 #' Internal function for extracting mediation structure from lavaan models.
 #' This function is registered as an S7 method in `.onLoad()` when lavaan
-#' is available.
+#' is available. It has no Rd page: the arguments and limits users see are
+#' under "Arguments for lavaan models" in [extract_mediation()] (see
+#' `R/aab-generics.R`), so change the two together.
 #'
 #' @param object Fitted lavaan model object
 #' @param treatment Character: name of the treatment variable
@@ -124,7 +126,7 @@
 #' Multigroup fits (`group =`) are refused with `medfit_error_lavaan_multigroup`; extraction would otherwise
 #' return the first group's paths with the total sample size.
 #'
-#' @keywords internal
+#' @noRd
 extract_mediation_lavaan <- function(object,
                                      treatment,
                                      mediator,
