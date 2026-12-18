@@ -71,7 +71,10 @@ local({
   quick_stems <- character()
   quick_excluded <- character()
   manifest <- "tests/testthat/local-only-tests.txt"
-  if (Sys.getenv("NOT_CRAN") == "false" && file.exists(manifest)) {
+  # NOT_CRAN=false always excludes the guarded local-only files; MEDFIT_EXCLUDE_LOCAL_ONLY=1 does it for a NOT_CRAN=true
+  # run (check-local.sh --full-tests --exclude-local-only), so the local-only tier is run once, by check-local-full.sh.
+  exclude_local <- identical(Sys.getenv("MEDFIT_EXCLUDE_LOCAL_ONLY"), "1")
+  if ((Sys.getenv("NOT_CRAN") == "false" || exclude_local) && file.exists(manifest)) {
     # testthat can delete snapshots when it visits a file that skips every test.
     listed <- trimws(sub("#.*$", "", readLines(manifest, warn = FALSE)))
     present <- list.files("tests/testthat", pattern = "^test.*\\.[rR]$")

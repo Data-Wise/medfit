@@ -1,8 +1,9 @@
 #!/bin/sh
 # Run the quick local package gate. Hosted R-CMD-check and coverage target main.
-# Usage: scripts/check-local.sh [--tests-only | --full-tests [--two-workers]]
+# Usage: scripts/check-local.sh [--tests-only | --full-tests [--two-workers | --exclude-local-only]]
 # The default uses NOT_CRAN=false, then checks a tarball without rerunning tests
-# or building vignettes. --full-tests runs only the NOT_CRAN=true source suite.
+# or building vignettes. --full-tests runs only the NOT_CRAN=true source suite; with --exclude-local-only it leaves out the
+# guarded local-only files, which scripts/check-local-full.sh runs once (the release recipe, scripts/check-release-local.sh).
 # Follow the run.log path printed at startup for progress.
 # Exit status: 0 = pass (notes allowed), 1 = gate failure, 2 = setup or usage error.
 
@@ -14,9 +15,14 @@ if [ "$mode" = --full-tests ] && [ "$#" -eq 2 ] && [ "$2" = --two-workers ]; the
   workers=2
   shift
 fi
+exclude_local=no
+if [ "$mode" = --full-tests ] && [ "$#" -eq 2 ] && [ "$2" = --exclude-local-only ]; then
+  exclude_local=yes
+  shift
+fi
 case "$mode:$#" in
   check:0 | --tests-only:1 | --full-tests:1) ;;
-  *) echo "Usage: $0 [--tests-only | --full-tests [--two-workers]]" >&2; exit 2 ;;
+  *) echo "Usage: $0 [--tests-only | --full-tests [--two-workers | --exclude-local-only]]" >&2; exit 2 ;;
 esac
 
 # A marker counts only when set to something other than empty, false or 0.
@@ -138,6 +144,10 @@ fail() {
 }
 
 ci_cleared=no
+unset MEDFIT_EXCLUDE_LOCAL_ONLY
+if [ "$exclude_local" = yes ]; then
+  export MEDFIT_EXCLUDE_LOCAL_ONLY=1
+fi
 if [ "$mode" = --full-tests ]; then
   export NOT_CRAN=true
   # A skipped local-only file can lose its snapshots during testthat cleanup.
@@ -162,6 +172,7 @@ initial_source_state=$source_state
   printf 'NOT_CRAN=%s R_CHECK_FORCE_SUGGESTS=%s\n' "$NOT_CRAN" "${_R_CHECK_FORCE_SUGGESTS_-unset}"
   printf 'CI_inherited=%s\n' "$ci_inherited"
   printf 'CI_cleared=%s\n' "$ci_cleared"
+  printf 'exclude_local_only=%s\n' "$exclude_local"
   printf 'Rscript=%s R=%s\n' "$(command -v Rscript)" "$(command -v R)"
 } >> "$LOG"
 

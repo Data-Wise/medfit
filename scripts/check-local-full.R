@@ -4,7 +4,8 @@
 # Writes planning/local-full-runs/RECEIPT-<date>-<sha>.md (commit, list, pass counts, seconds) and exits 1 on any
 # failure, error or missing result. Called by scripts/check-local-full.sh. Run from the package root.
 # Options: --workers N (concurrent test files, default min(5, cores)), --tests-only, --gates-only, --dry-run (print the
-# list, run nothing, write nothing), --receipt-dir DIR.
+# list, run nothing, write nothing), --receipt-dir DIR, --reuse-from RECEIPT.md (run nothing: verify that nothing between
+# the receipt's commit and HEAD can change a local-only test or gate, then write a REUSED receipt for HEAD).
 
 lf_read_list <- function(path) {
   x <- trimws(sub("#.*$", "", readLines(path, warn = FALSE)))
@@ -47,6 +48,66 @@ lf_run_gate <- function(g, log_dir) {
              ok = identical(status, 0L) && length(overall) > 0 && grepl("^OVERALL: PASS", overall[length(overall)]))
 }
 
+
+# --- Receipt reuse (docs-only releases) ------------------------------------------------------------------------------
+# A receipt for an earlier commit stands for HEAD only when every changed path is on the allowed list below. Anything
+# else (executable R, tests/sim, helpers, data, src, NAMESPACE, DESCRIPTION other than Version/Date, inst/, workflows)
+# needs a fresh run. The reused receipt covers the local-only tier only; the rest of the suite still runs.
+lf_reuse_docs_paths <- function(p) {
+  grepl("^(vignettes|man|planning|pkgdown|docs)/", p) ||
+    p %in% c("README.md", "NEWS.md", "CLAUDE.md", "CONTRIBUTING.md", ".STATUS", "_pkgdown.yml")
+}
+
+# Lines a diff adds or removes in one path, headers dropped.
+lf_diff_body <- function(from, to, path) {
+  d <- system2("git", c("diff", "-U0", "--no-color", "--no-renames", from, to, "--", shQuote(path)), stdout = TRUE)
+  d[grepl("^[+-]", d) & !grepl("^(\\+\\+\\+|---) ", d)]
+}
+
+# Returns list(ok, files, reasons): files = every changed path with the rule that admitted it; reasons = why not ok.
+lf_reuse_verdict <- function(from, to, local_only_tests, diff_body = lf_diff_body) {
+  changed <- system2("git", c("diff", "--name-only", "--no-renames", from, to), stdout = TRUE)
+  rule <- character(); reasons <- character()
+  for (p in changed) {
+    if (lf_reuse_docs_paths(p)) {
+      rule[p] <- "docs"
+    } else if (grepl("^R/[^/]+\\.R$", p)) {
+      b <- diff_body(from, to, p)
+      if (all(grepl("^[+-]\\s*#'", b) | grepl("^[+-]\\s*$", b))) rule[p] <- "roxygen comments only"
+      else reasons <- c(reasons, sprintf("%s: an executable or non-roxygen line changed", p))
+    } else if (identical(p, "DESCRIPTION")) {
+      b <- diff_body(from, to, p)
+      if (all(grepl("^[+-](Version|Date): ", b))) rule[p] <- "Version/Date only"
+      else reasons <- c(reasons, "DESCRIPTION: a line other than Version or Date changed")
+    } else if (grepl("^tests/testthat/test-[^/]+\\.R$", p) && !(basename(p) %in% local_only_tests)) {
+      rule[p] <- "test file outside the local-only tier"
+    } else {
+      reasons <- c(reasons, sprintf("%s: not an allowed path", p))
+    }
+  }
+  list(ok = !length(reasons), files = rule, reasons = reasons)
+}
+
+# Reads commit and result from a receipt written by lf_receipt().
+lf_read_receipt <- function(path) {
+  x <- readLines(path, warn = FALSE)
+  sha <- sub("^- Commit: `([0-9a-f]{40})`.*$", "\\1", grep("^- Commit: `[0-9a-f]{40}`", x, value = TRUE))
+  list(sha = if (length(sha)) sha[[1L]] else NA_character_,
+       green = any(x == "- **Result: GREEN**"), reused = any(grepl("^- Reused from", x)))
+}
+
+lf_reuse_receipt <- function(path, head, src_path, src_sha, verdict) {
+  writeLines(c(
+    sprintf("# Local full-run receipt (REUSED): %s", substr(head, 1, 12)), "",
+    sprintf("- Commit: `%s`", head),
+    sprintf("- Reused from `%s` (commit `%s`): every path changed since then is on the allowed list; nothing was re-run", basename(src_path), src_sha),
+    sprintf("- Date: %s", format(Sys.time(), "%F %T")),
+    "- **Result: GREEN**", "", "## Paths changed since the reused receipt", "",
+    "| path | rule |", "|---|---|", paste0("| ", names(verdict$files), " | ", unname(verdict$files), " |"), "",
+    "This receipt covers the local-only tier only (local-only testthat files and gates). The rest of the suite is run",
+    "separately for HEAD (`scripts/check-local.sh --full-tests --exclude-local-only`)."), path)
+}
+
 lf_receipt <- function(path, sha, dirty, tests, gates, started, finished) {
   tbl <- function(d, cols) c(paste0("| ", paste(cols, collapse = " | "), " |"), paste0("|", strrep("---|", length(cols))),
     apply(d[, cols, drop = FALSE], 1, function(r) paste0("| ", paste(r, collapse = " | "), " |")))
@@ -70,6 +131,30 @@ if (sys.nframe() == 0L) {
   a <- commandArgs(trailingOnly = TRUE)
   opt <- function(f, d) { i <- match(f, a); if (is.na(i) || i == length(a)) d else a[i + 1L] }
   stopifnot(file.exists("DESCRIPTION"), file.exists("tests/testthat/local-only-tests.txt"))
+  if ("--reuse-from" %in% a) {
+    src_path <- opt("--reuse-from", NA_character_)
+    stopifnot(!is.na(src_path), file.exists(src_path))
+    head <- system2("git", c("rev-parse", "HEAD"), stdout = TRUE)
+    if (length(system2("git", c("status", "--porcelain", "--untracked-files=no"), stdout = TRUE))) {
+      cat("reuse refused: working tree dirty\n"); quit(status = 1L)
+    }
+    src <- lf_read_receipt(src_path)
+    why <- character()
+    if (is.na(src$sha)) why <- c(why, "the receipt names no commit")
+    if (!src$green) why <- c(why, "the receipt is not GREEN")
+    if (src$reused) why <- c(why, "the receipt is itself a reused one (reuse only from a real run)")
+    if (!is.na(src$sha) && system2("git", c("merge-base", "--is-ancestor", src$sha, head)) != 0L) why <- c(why, "the receipt's commit is not an ancestor of HEAD")
+    if (!length(why)) {
+      v <- lf_reuse_verdict(src$sha, head, basename(lf_read_list("tests/testthat/local-only-tests.txt")))
+      why <- v$reasons
+    }
+    if (length(why)) { cat("reuse refused:\n", paste0("  - ", why, "\n"), sep = ""); quit(status = 1L) }
+    rdir <- opt("--receipt-dir", "planning/local-full-runs"); dir.create(rdir, showWarnings = FALSE, recursive = TRUE)
+    rp <- file.path(rdir, sprintf("RECEIPT-%s-%s.md", format(Sys.Date()), substr(head, 1, 10)))
+    lf_reuse_receipt(rp, head, src_path, src$sha, v)
+    cat(sprintf("reused %s for %s (%d changed path(s))\nreceipt: %s\nLOCAL FULL RUN: GREEN (REUSED)\n", basename(src_path), substr(head, 1, 10), length(v$files), rp))
+    quit(status = 0L)
+  }
   Sys.setenv(NOT_CRAN = "true"); Sys.unsetenv("CI")
   files <- if ("--gates-only" %in% a) character() else lf_read_list("tests/testthat/local-only-tests.txt")
   gates <- if ("--tests-only" %in% a) character() else lf_read_list("tests/sim/gates-local-only.txt")
