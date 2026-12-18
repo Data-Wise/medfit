@@ -366,10 +366,12 @@ test_that("a forged or malformed medfit_basis is ignored without error", {
   # a list without any field
   attr(ll, "medfit_basis") <- list()
   expect_no_error(AIC(fs, ll))
-  # a partial name does not match (exact lookup): `medfit_basis_x` is not the basis
-  ll <- base
-  attr(ll, "medfit_basis_x") <- list(twolevel = TRUE)
-  expect_no_error(AIC(fs, ll))
+  # a partial name does not match (exact lookup): `medfit_basis_x` is not the basis. Built on a logLik with no
+  # `medfit_basis` of its own (an exact attribute would win over a partial match and make this vacuous)
+  ll <- stats::logLik(stats::lm(Y ~ X, tla_data()))
+  expect_null(attr(ll, "medfit_basis", exact = TRUE))
+  attr(ll, "medfit_basis_x") <- list(twolevel = TRUE, fixed_x = character())
+  expect_s3_class(AIC(fs, ll), "data.frame")
 })
 
 test_that("a two-level object without cluster ids gives no partition", {
