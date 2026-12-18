@@ -217,10 +217,10 @@ Always set a seed for reproducible results:
 \if{html}{\out{<div class="sourceCode r">}}\preformatted{bootstrap_mediation(..., seed = 12345)
 }\if{html}{\out{</div>}}
 
-Your own random-number state is restored after the call. One exception: under
-\code{RNGkind(normal.kind = "Box-Muller")} R keeps a cached normal draw outside \code{.Random.seed}, which a bootstrap
-discards (the same for every \code{parallel} and \code{ncores}), so your next normal draws differ from a run without the
-bootstrap.
+Without \code{seed}, a bootstrap advances your session's random-number stream (the resamples and the task seeds are
+drawn in it). Under \code{RNGkind(normal.kind = "Box-Muller")} R also keeps a cached normal draw outside
+\code{.Random.seed}; the parametric, nonparametric and cluster routes discard it, so your next normal draws are the same
+for every \code{parallel} and \code{ncores} but differ from a session that never ran the bootstrap.
 
 A fixed seed gives the same resamples for any \code{ncores}, and for sequential runs, because every
 resample is drawn before the work is split across cores. This holds for the nonparametric and

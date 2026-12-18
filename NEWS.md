@@ -8,8 +8,9 @@ Development version after 0.24.1.
   `7`) resampled from `1:7`; it now resamples that one cluster. A named scalar statistic (`coef(fit)["x"]`) no longer
   fails the cluster route (the extraction of `"estimate"` found `estimate.x`). `boot_estimates` no longer keeps the
   names of a named statistic under `parallel = TRUE`, so it is identical to the sequential result. Under
-  `RNGkind(normal.kind = "Box-Muller")` a bootstrap discards the caller's cached normal draw in every path, so the
-  caller's later normal draws no longer depend on `parallel`; this limit is now stated in `?bootstrap_mediation`.
+  `RNGkind(normal.kind = "Box-Muller")` the parametric, nonparametric and cluster routes discard the caller's cached
+  normal draw in every path (also after a statistic that draws), so the caller's later normal draws no longer depend
+  on `parallel`; this limit is now stated in `?bootstrap_mediation`.
 * `AIC()` and `BIC()` ignore a forged `medfit_basis` attribute whose `fixed_x` is not atomic instead of failing.
   `glance()` of a native two-level fit saved by 0.23.x counts only the observed clusters when the stored cluster ids
   are a factor with an unused level (it reported `cluster_size_min = 0`).

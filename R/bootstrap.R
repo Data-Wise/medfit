@@ -170,10 +170,10 @@
 #' bootstrap_mediation(..., seed = 12345)
 #' ```
 #'
-#' Your own random-number state is restored after the call. One exception: under
-#' `RNGkind(normal.kind = "Box-Muller")` R keeps a cached normal draw outside `.Random.seed`, which a bootstrap
-#' discards (the same for every `parallel` and `ncores`), so your next normal draws differ from a run without the
-#' bootstrap.
+#' Without `seed`, a bootstrap advances your session's random-number stream (the resamples and the task seeds are
+#' drawn in it). Under `RNGkind(normal.kind = "Box-Muller")` R also keeps a cached normal draw outside
+#' `.Random.seed`; the parametric, nonparametric and cluster routes discard it, so your next normal draws are the same
+#' for every `parallel` and `ncores` but differ from a session that never ran the bootstrap.
 #'
 #' A fixed seed gives the same resamples for any `ncores`, and for sequential runs, because every
 #' resample is drawn before the work is split across cores. This holds for the nonparametric and
@@ -639,6 +639,8 @@ bootstrap_mediation <- function(statistic_fn,
     },
     add = TRUE
   )
+  # after the restore above: a statistic that drew an odd number of normals leaves a cached one under Box-Muller
+  on.exit(.discard_normal_cache(), add = TRUE)
   set.seed(seed)
   expr
 }

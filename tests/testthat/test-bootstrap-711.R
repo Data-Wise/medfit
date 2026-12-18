@@ -1,4 +1,5 @@
-# #711 review follow-ups for the bootstrap: each test failed on dev before its fix.
+# #711 review follow-ups for the bootstrap. Each test failed on dev before its fix, except the one for the stored-level
+# interval, which records a decision.
 
 b711_data <- withr::with_seed(1, {
   x <- stats::rnorm(60)
@@ -9,32 +10,38 @@ b711_data <- withr::with_seed(1, {
 # (whose parent never ran a task) must discard it too, or the caller's later normal draws depend on `parallel`.
 test_that("the caller's normal draws after a bootstrap do not depend on parallel under Box-Muller (#711)", {
   skip_on_os("windows")
+  withr::local_preserve_seed() # RNGkind() re-seeds the global stream; restored last (defers run in reverse order)
   kind <- RNGkind()
   withr::defer(RNGkind(kind[1L], kind[2L], kind[3L]))
   RNGkind(normal.kind = "Box-Muller")
   med <- create_test_mediation_data(generate_mediation_data()) # nolint: object_usage_linter.
-  nonpar <- function(par, cluster = NULL) {
-    bootstrap_mediation(function(d) mean(d$y), method = "nonparametric", data = b711_data, n_boot = 20,
+  # `draw`: the statistic also draws one normal (times 0), leaving a cached one behind under Box-Muller
+  nonpar <- function(par, draw, cluster = NULL) {
+    stat <- if (draw) function(d) mean(d$y) + 0 * stats::rnorm(1) else function(d) mean(d$y)
+    bootstrap_mediation(stat, method = "nonparametric", data = b711_data, n_boot = 20,
                         cluster = cluster, parallel = par, ncores = 2)
   }
   routes <- list(
-    parametric = function(par) {
+    parametric = function(par, draw) {
       # nolint next: object_usage_linter.
-      bootstrap_mediation(indirect_effect, method = "parametric", mediation_data = med, n_boot = 20,
-                          parallel = par, ncores = 2)
+      stat <- if (draw) function(th) indirect_effect(th) + 0 * stats::rnorm(1) else indirect_effect
+      bootstrap_mediation(stat, method = "parametric", mediation_data = med, n_boot = 20, parallel = par, ncores = 2)
     },
-    nonparametric = function(par) nonpar(par),
-    cluster = function(par) nonpar(par, cluster = "g")
+    nonparametric = function(par, draw) nonpar(par, draw),
+    cluster = function(par, draw) nonpar(par, draw, cluster = "g")
   )
-  after <- function(route, par) {
+  after <- function(route, par, draw) {
     withr::local_preserve_seed()
     set.seed(5)
     stats::rnorm(1) # leaves a cached normal under Box-Muller
-    suppressWarnings(route(par))
+    suppressWarnings(route(par, draw))
     stats::rnorm(3)
   }
   for (nm in names(routes)) {
-    expect_identical(after(routes[[nm]], TRUE), after(routes[[nm]], FALSE), info = nm)
+    for (draw in c(FALSE, TRUE)) {
+      expect_identical(after(routes[[nm]], TRUE, draw), after(routes[[nm]], FALSE, draw),
+                       info = paste(nm, "draw =", draw))
+    }
   }
 })
 
