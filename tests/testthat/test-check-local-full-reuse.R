@@ -92,6 +92,14 @@ test_that("a receipt is read for its commit, result and reuse flag", {
   expect_true(lf$lf_read_receipt(f)$reused)
 })
 
+test_that("a directory a local-only file lists is named, one it only reads by file name is not", {
+  listing <- list(all = c("vignettes", "x.qmd"), listing = "vignettes")
+  reading <- list(all = c("vignettes", "x.qmd"), listing = character())
+  expect_true(lf$lf_referenced("vignettes/a.qmd", listing, by_dir = TRUE))
+  expect_false(lf$lf_referenced("vignettes/a.qmd", reading, by_dir = TRUE))
+  expect_true(lf$lf_referenced("vignettes/x.qmd", reading, by_dir = TRUE))
+})
+
 test_that("a partial run is not a green receipt and cannot be reused", {
   f <- withr::local_tempfile(fileext = ".md")
   ok <- data.frame(file = "test-a.R", tests = 1, expectations = 1, failed = 0, errors = 0, skipped = 0, seconds = 1, ok = TRUE)

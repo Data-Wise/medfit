@@ -66,17 +66,22 @@ lf_string_corpus <- function(root = ".", local_only_tests) {
   files <- c(file.path(root, "tests/testthat", local_only_tests),
              list.files(file.path(root, "tests/testthat"), "^(helper|setup).*\\.[rR]$", full.names = TRUE),
              list.files(file.path(root, "tests/sim"), "\\.[rR]$", full.names = TRUE))
-  unlist(lapply(files[file.exists(files)], function(f) {
+  parts <- lapply(files[file.exists(files)], function(f) {
     pd <- tryCatch(utils::getParseData(parse(f, keep.source = TRUE)), error = function(e) NULL)
-    if (is.null(pd)) return(readLines(f, warn = FALSE))
-    gsub("^[\"']|[\"']$", "", pd$text[pd$token == "STR_CONST"])
-  }), use.names = FALSE)
+    if (is.null(pd)) return(list(all = readLines(f, warn = FALSE), listing = readLines(f, warn = FALSE)))
+    strings <- gsub("^[\"']|[\"']$", "", pd$text[pd$token == "STR_CONST"])
+    lists <- any(pd$token == "SYMBOL_FUNCTION_CALL" & pd$text %in% c("list.files", "dir", "list.dirs", "Sys.glob"))
+    list(all = strings, listing = if (lists) strings else character())
+  })
+  list(all = unlist(lapply(parts, `[[`, "all"), use.names = FALSE),
+       listing = unlist(lapply(parts, `[[`, "listing"), use.names = FALSE))
 }
 
+# A path is named when its file name is a string in the corpus. A doc path is also named when a file that lists
+# directories (list.files, dir, Sys.glob) has a string that is exactly its directory or the last directory component.
 lf_referenced <- function(p, corpus, by_dir) {
-  named <- any(grepl(basename(p), corpus, fixed = TRUE))
-  # a whole-directory reference is a string that is exactly the directory (or its last component), as in list.files("dir")
-  dir_named <- function(x) any(corpus %in% c(x, paste0(x, "/")))
+  named <- any(grepl(basename(p), corpus$all, fixed = TRUE))
+  dir_named <- function(x) any(corpus$listing %in% c(x, paste0(x, "/")))
   d <- dirname(p)
   named || (by_dir && d != "." && (dir_named(d) || dir_named(basename(d))))
 }
