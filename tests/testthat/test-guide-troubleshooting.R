@@ -598,7 +598,8 @@ gt_bound_fixture <- function(extreme) {
   b <- unname(stats::coef(ya)[3])
   vm <- mean(stats::residuals(ma)^2)
   vy <- mean(stats::residuals(ya)^2)
-  list(data = data.frame(X = x, M = m, Y = y), vm = vm, vy = vy, q = share * a * b / sqrt(2 * (b^2 * vm + vy)))
+  list(data = data.frame(X = x, M = m, Y = y), vm = vm, vy = vy, q = share * a * b / sqrt(2 * (b^2 * vm + vy)),
+       ab = share * a * b)
 }
 # every warning message of the fit, with an optional bound line (`Vm < 0.5`)
 gt_bound_warnings <- function(fx, bound = "") {
@@ -634,10 +635,27 @@ test_that("a variance on a user bound or on the solver floor warns as the troubl
   # the ordinary fit without a bound warns about neither
   none <- gt_bound_warnings(ord)
   expect_false(any(grepl("solver floor|user's", none)))
+  # a constraint on paths alone (`a*b == k`) floors no variance and warns about no bound, even on the data that put the
+  # variance of Y on the floor in the constraint above, and even with a user bound on a variance
+  ext <- gt_bound_fixture(TRUE)
+  path_only <- function(fx, bound) {
+    msgs <- character()
+    withCallingHandlers(
+      fit_sem(paste0("M ~ a*X\nY ~ cp*X + b*M\nM ~~ Vm*M\nY ~~ Vy*Y\n", bound,
+                     "a*b == ", format(fx$ab, digits = 17)), fx$data, fixed_x = FALSE, meanstructure = NULL),
+      warning = function(w) {
+        msgs <<- c(msgs, conditionMessage(w))
+        invokeRestart("muffleWarning")
+      }
+    )
+    msgs
+  }
+  expect_false(any(grepl("solver floor|user's", path_only(ext, ""))))
+  expect_false(any(grepl("solver floor|user's", path_only(ord, sprintf("Vm < %s\n", format(ord$vm / 2, digits = 17))))))
   skip_if_not(file.exists(guide_path()), "vignettes are not available (installed or built package)")
   txt <- paste(readLines(guide_path(), warn = FALSE), collapse = "\n")
   for (frag in c("at the solver floor (1e-04 x its natural unit)", "at the user's upper bound",
-                 "at the user's lower bound", "\"variances Vm, Vy are\"")) {
+                 "at the user's lower bound", "\"variances Vm, Vy are\"", "a*b/sqrt(2*(b^2*Vm+Vy)) == q")) {
     expect_true(grepl(frag, txt, fixed = TRUE), info = frag)
   }
 })
@@ -658,18 +676,31 @@ test_that("a degenerate scaled statistic warns with the classes and the message 
   expect_s3_class(cnd, "medfit_warning_mlfamily")
   expect_true(grepl("the scaled statistic is not defined for this fit and is reported as NA", conditionMessage(cnd),
                     fixed = TRUE))
-  # "MLR" reaches the same warning through its own trace check; an ordinary fit does not warn (a negative control),
-  # and the degenerate verdict is forced here because no small fixture makes the Yuan-Bentler numerator degenerate
-  ok <- NULL
-  withCallingHandlers(
-    fit_sem("y ~ x", d, estimator = "MLR", fixed_x = FALSE, n_starts = 1),
-    warning = function(w) {
-      if (inherits(w, "medfit_warning_mlfamily")) ok <<- w
-      invokeRestart("muffleWarning")
-    }
-  )
-  expect_null(ok)
+  # "MLR" reaches the same warning through its own trace check, and only for a fit with df > 0 (R/sem-mlr.R). The
+  # negative control is an overidentified fit (df = 1, `y ~ m` with no direct path) whose statistic is well defined: it
+  # does not warn. No small fixture makes the Yuan-Bentler numerator degenerate, so the degenerate verdict is forced
+  # with a mock, and the same control fit must then warn: that shows the control can fail.
+  set.seed(9)
+  ov <- data.frame(x = c(rep(0, 100L), rep(1, 100L)))
+  ov$m <- 0.5 * ov$x + stats::rnorm(200)
+  ov$y <- 0.4 * ov$m + stats::rnorm(200)
+  ctl <- function() {
+    seen <- NULL
+    fit <- withCallingHandlers(
+      fit_sem("m ~ x\ny ~ m", ov, estimator = "MLR", fixed_x = FALSE, n_starts = 1),
+      warning = function(w) {
+        if (inherits(w, "medfit_warning_mlfamily")) seen <<- w
+        invokeRestart("muffleWarning")
+      }
+    )
+    list(fit = fit, warning = seen)
+  }
+  ok <- ctl()
+  expect_equal(ok$fit@df, 1)
+  expect_true(is.finite(generics::glance(ok$fit)$scaling_factor))
+  expect_null(ok$warning)
   testthat::local_mocked_bindings(.sem_mlfamily_degenerate = function(...) "trace_ratio")
+  expect_s3_class(ctl()$warning, "medfit_warning_mlfamily_degenerate")
   mlr <- NULL
   withCallingHandlers(
     fit_sem("y ~ x\nx ~~ 0.3*x", d, estimator = "MLR", fixed_x = FALSE, n_starts = 1),
@@ -684,12 +715,54 @@ test_that("a degenerate scaled statistic warns with the classes and the message 
   skip_if_not(file.exists(guide_path()), "vignettes are not available (installed or built package)")
   txt <- paste(readLines(guide_path(), warn = FALSE), collapse = "\n")
   for (frag in c("the scaled statistic is not defined for this fit and is reported as NA",
-                 "`medfit_warning_mlfamily_degenerate`", "`medfit_warning_mlfamily`")) {
+                 "`medfit_warning_mlfamily_degenerate`", "`medfit_warning_mlfamily`", "Check that fired:")) {
     expect_true(grepl(frag, txt, fixed = TRUE), info = frag)
   }
 })
 
-test_that("AIC() of a fit and the logLik() of a fit with another fixed_x set stops as the guide says", {
+test_that("MLR with a partial fixed_x subset outside the validated case warns with the second class the guide names", {
+  # a fixed mean (`z ~ 0*1`) of a free exogenous variable beside the fixed `x` (helper-partial-refusal.R)
+  set.seed(5)
+  n <- 300
+  x <- stats::rexp(n) + 1
+  z <- 0.4 * x + stats::rexp(n) - 1.2
+  d <- data.frame(x = x, z = z, y = 0.3 * x + 0.4 * z + stats::rexp(n) - 1)
+  seen <- NULL
+  fit <- withCallingHandlers(
+    fit_sem("y ~ x + z\nz ~ 0*1", d, estimator = "MLR", fixed_x = "x"),
+    warning = function(w) {
+      if (inherits(w, "medfit_warning_mlr")) seen <<- w
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_s3_class(seen, "medfit_warning_mlr_fixed_x")
+  expect_s3_class(seen, "medfit_warning_mlr")
+  expect_false(inherits(seen, "medfit_warning_mlfamily"))
+  expect_true(grepl("is not defined for this fit and is reported as NA (chisq_scaled, scaling_factor, p_value_scaled)",
+                    conditionMessage(seen), fixed = TRUE))
+  expect_true(grepl("`fixed_x` fixes only some of the exogenous observed variables and", conditionMessage(seen),
+                    fixed = TRUE))
+  expect_true(is.na(generics::glance(fit)$scaling_factor))
+  # a negative control: with every exogenous variable fixed the scaled statistic is defined and nothing warns
+  quiet <- NULL
+  ok <- withCallingHandlers(
+    fit_sem("y ~ x + z\nz ~ 0*1", d, estimator = "MLR", fixed_x = TRUE),
+    warning = function(w) {
+      if (inherits(w, "medfit_warning_mlr")) quiet <<- w
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_null(quiet)
+  expect_true(is.finite(generics::glance(ok)$scaling_factor))
+  skip_if_not(file.exists(guide_path()), "vignettes are not available (installed or built package)")
+  txt <- paste(readLines(guide_path(), warn = FALSE), collapse = "\n")
+  for (frag in c("`medfit_warning_mlr_fixed_x`", "`medfit_warning_mlr`",
+                 "`fixed_x` fixes only some of the exogenous observed variables and")) {
+    expect_true(grepl(frag, txt, fixed = TRUE), info = frag)
+  }
+})
+
+test_that("AIC() of a fit and the logLik() of a fit stops as the guide says", {
   syn <- "mediator1 ~ treatment\noutcome ~ mediator1 + treatment"
   free <- fit_sem(syn, mediation_demo, fixed_x = FALSE)
   fixed <- fit_sem(syn, mediation_demo, fixed_x = TRUE)
@@ -705,7 +778,10 @@ test_that("AIC() of a fit and the logLik() of a fit with another fixed_x set sto
   skip_if_not(file.exists(guide_path()), "vignettes are not available (installed or built package)")
   txt <- paste(readLines(guide_path(), warn = FALSE), collapse = "\n")
   expect_true(grepl("have different `fixed_x` sets", txt, fixed = TRUE))
-  expect_true(grepl("AIC(fit, logLik(other_fit))", txt, fixed = TRUE))
-  expect_true(grepl("AIC(fixed_fit, logLik(other_fit))", txt, fixed = TRUE))
+  expect_true(grepl("AIC(free_fit, logLik(fixed_fit))", txt, fixed = TRUE))
+  expect_true(grepl("AIC(fixed_fit, logLik(fixed_fit))", txt, fixed = TRUE))
+  # the advice is to pass the fits themselves, which the engine accepts
+  expect_true(grepl("AIC(fit_a, fit_b)", txt, fixed = TRUE))
+  expect_true(grepl("AIC(fixed_fit, other_fixed_fit)", txt, fixed = TRUE))
   expect_true(grepl(cond, txt, fixed = TRUE))
 })

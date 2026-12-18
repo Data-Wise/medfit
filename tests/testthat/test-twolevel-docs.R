@@ -446,6 +446,14 @@ tl_doc_cases <- function() {
            fit <- tld_fit()
            tl_catch(stats::AIC(fit, fit), "medfit_error_twolevel_unsupported")
          }),
+    # compare_lr() of a native two-level fit (named in the guide row)
+    list("medfit_error_twolevel_unsupported", "is not available for a native two-level fit yet",
+         function() {
+           fit <- tld_fit()
+           cnd <- tl_catch(compare_lr(fit, paths = c("a", "b"), engine = "lavaan"), "medfit_error_twolevel_unsupported")
+           expect_match(conditionMessage(cnd), "compare_lr() is not available", fixed = TRUE)
+           cnd
+         }),
     # a two-level logLik() passed beside a single-level fit
     list("medfit_error_twolevel_unsupported", "is not available for a native two-level fit yet",
          function() {
@@ -500,6 +508,8 @@ test_that("the guide quotes every two-level fragment and class, and the page lis
   }
   # planted defect: a reworded fragment is not found in the guide
   expect_false(grepl("The between level is unidentified, so", guide, fixed = TRUE))
+  # the guide row for the comparison refusal names every function that raises it
+  expect_true(grepl("`anova()`, `compare_lr()` or `AIC()`/`BIC()` of several fits", guide, fixed = TRUE))
 })
 
 test_that("the page states the literature caveats and no fixed.x gap size", {
