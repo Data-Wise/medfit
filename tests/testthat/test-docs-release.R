@@ -980,6 +980,44 @@ test_that("Yazd navigation, sidebar and code colors meet AA for normal text", {
   }
 })
 
+# pkgdown's Bootstrap sets `.dropdown-menu{max-height:280px;overflow-y:auto}`, so a long menu became a scroll box that
+# hid its lower groups (Models showed 36% of its rows at 1280x800). extra.scss must lift the cap to the viewport on
+# desktop and drop it inside the collapsed (phone) navbar, which scrolls as a whole.
+dropdown_cap_problems <- function(scss) {
+  rule <- grep("^\\.navbar \\.dropdown-menu \\{[^}]*max-height:", scss)
+  desk <- if (length(rule)) sub(".*max-height: *([^;]+);.*", "\\1", scss[rule[length(rule)]]) else ""
+  media <- grep("@media (max-width: 991.98px)", scss, fixed = TRUE)
+  phone <- FALSE
+  if (length(media)) {
+    close <- which(grepl("^}", scss) & seq_along(scss) > media[[1L]])
+    end <- if (length(close)) close[[1L]] else length(scss)
+    phone <- any(grepl("^ +\\.navbar \\.dropdown-menu \\{[^}]*max-height: *none", scss[media[[1L]]:end])) &&
+      length(rule) > 0L && media[[1L]] > rule[length(rule)]
+  }
+  as.character(c(
+    if (!grepl("^calc\\(100vh", desk)) "extra.scss does not lift the 280px dropdown cap to the viewport",
+    if (!phone) "extra.scss keeps a dropdown cap inside the collapsed navbar"
+  ))
+}
+
+test_that("navbar menus are not capped at 280px, with planted defects", {
+  skip_if_not(file.exists(root_path("pkgdown", "extra.scss")), "extra.scss not available")
+  scss <- read_lines("pkgdown", "extra.scss")
+  expect_identical(dropdown_cap_problems(scss), character())
+  desk <- ".navbar .dropdown-menu { max-height: calc(100vh - 4rem); overflow-y: auto; }"
+  capped <- sub("calc\\(100vh - 4rem\\)", "280px", desk)
+  mob <- c("@media (max-width: 991.98px) {", "  .navbar .dropdown-menu { max-height: none; overflow-y: visible; }", "}")
+  expect_identical(dropdown_cap_problems(c(desk, mob)), character())
+  expect_match(dropdown_cap_problems(mob), "does not lift", all = FALSE)
+  expect_match(dropdown_cap_problems(c(capped, mob)), "does not lift", all = FALSE)
+  expect_match(dropdown_cap_problems(desk), "collapsed navbar", all = FALSE)
+  expect_match(dropdown_cap_problems(c(desk, mob[c(1, 3)])), "collapsed navbar", all = FALSE)
+  expect_match(dropdown_cap_problems(c(mob, desk)), "collapsed navbar", all = FALSE)
+  expect_match(dropdown_cap_problems(c(desk, capped, mob)), "does not lift", all = FALSE)
+  # an unclosed media block reads to the end of the file instead of failing
+  expect_identical(dropdown_cap_problems(c(desk, mob[1:2])), character())
+})
+
 test_that("the website exposes the pkgdown light, dark and auto switch", {
   skip_if_not(have_tree() && file.exists(root_path("_pkgdown.yml")), "pkgdown config unavailable")
   config <- yaml::read_yaml(root_path("_pkgdown.yml"))
