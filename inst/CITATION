@@ -6,10 +6,10 @@ citHeader(
 ## Software
 bibentry(
   bibtype = "Manual",
-  title   = "{medfit}: Infrastructure for Mediation Model Fitting and Extraction",
+  title   = sprintf("{medfit}: %s", meta$Title),
   author  = c(person("Davood", "Tofighi",
                      comment = c(ORCID = "0000-0001-8523-7776"))),
-  year    = "2026",
+  year    = if (is.null(meta$Date)) format(Sys.Date(), "%Y") else substr(meta$Date, 1L, 4L),
   note    = sprintf("R package version %s", meta$Version),
   url     = "https://data-wise.github.io/medfit/"
 )
