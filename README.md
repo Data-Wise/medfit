@@ -115,7 +115,7 @@ quick(result_boot)
 ## More, when you need it
 
 <details>
-<summary><strong>What's new in 0.24.1</strong></summary>
+<summary><strong>What's new in 0.24.1.9000</strong></summary>
 
 * **New in 0.24.1, documentation only:** cookbook recipe 26 (a native two-level fit, a test at one level and the cluster bootstrap),
   the native two-or-more-mediator two-level route, a methods section for the two-level model in the sem engine, and glossary

@@ -15,5 +15,7 @@ returns a different result from 0.24.0.
 
 ## Release record
 
-Release PR, tag, receipt and site verification are recorded in `.STATUS` once done. The root site needs a release version, so
-this release is what publishes the update.
+Tag `v0.24.1` at `d65ce03d` (release PR #719, merge commit; main back-merged into dev as #720). Local full suite PASS, local
+full-run receipt GREEN at `a349a780` (`planning/local-full-runs/RECEIPT-2026-12-18-a349a780be.md`), 23 hosted PR checks passing,
+all four main workflows green, tagged-install smoke and the root-site verifier passed. The root site needs a release version, so
+this release is what published the update.
