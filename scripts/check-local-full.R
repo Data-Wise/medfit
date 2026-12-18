@@ -60,8 +60,9 @@ lf_reuse_docs_paths <- function(p) {
     p %in% c("README.md", "NEWS.md", "CLAUDE.md", "CONTRIBUTING.md", ".STATUS", "_pkgdown.yml")
 }
 
+# Every argument is shell-quoted (system2 goes through a shell): a file name from a commit cannot inject a command.
 lf_git <- function(args) {
-  out <- suppressWarnings(system2("git", args, stdout = TRUE, stderr = TRUE))
+  out <- suppressWarnings(system2("git", shQuote(args), stdout = TRUE, stderr = TRUE))
   st <- attr(out, "status")
   list(out = as.character(out), ok = is.null(st) || identical(st, 0L))
 }
@@ -143,7 +144,7 @@ lf_same_code <- function(from, to, path) {
 
 # Lines a diff adds or removes in one path, headers dropped; NULL when git failed.
 lf_diff_body <- function(from, to, path) {
-  d <- lf_git(c("diff", "-U0", "--no-color", "--no-renames", from, to, "--", shQuote(path)))
+  d <- lf_git(c("diff", "-U0", "--no-color", "--no-renames", from, to, "--", path))
   if (!d$ok) return(NULL)
   d$out[grepl("^[+-]", d$out) & !grepl("^(\\+\\+\\+|---) ", d$out)]
 }
@@ -156,7 +157,7 @@ lf_reuse_verdict <- function(from, to, local_only_tests, diff_body = lf_diff_bod
   rule <- character()
   reasons <- character()
   for (p in ch$out[nzchar(ch$out)]) {
-    is_r <- grepl("^R/[^/]+\\.R$", p)
+    is_r <- grepl("^R/[A-Za-z0-9._-]+\\.R$", p)
     docs <- lf_reuse_docs_paths(p)
     if ((docs || is_r) && lf_referenced(p, corpus, by_dir = docs)) {
       reasons <- c(reasons, sprintf("%s: named by a local-only test, helper or simulation script", p))

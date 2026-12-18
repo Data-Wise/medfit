@@ -178,3 +178,15 @@ test_that("a receipt with a section that was not run is not reusable, and an emp
   lf$lf_reuse_receipt(f, strrep("d", 40), "src.md", strrep("c", 40), list(files = character()))
   expect_match(paste(readLines(f), collapse = "\n"), "| (none) |", fixed = TRUE)
 })
+
+test_that("a file name with shell characters is refused and never run through a shell", {
+  d <- make_repo()
+  from <- git(d, "rev-parse", "HEAD")
+  put(d, "R/x$(touch pwned).R", "z <- 1")
+  git(d, "add", "-A")
+  git(d, "commit", "-qm", "odd")
+  v <- withr::with_dir(d, lf$lf_reuse_verdict(from, git(d, "rev-parse", "HEAD"), "test-heavy.R",
+                                              corpus = lf$lf_string_corpus(d, "test-heavy.R")))
+  expect_false(v$ok)
+  expect_false(file.exists(file.path(d, "pwned")))
+})
