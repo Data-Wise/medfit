@@ -31,7 +31,12 @@
 #'   [mbco_sem()]. A `fixed_x` fit also lists its fixed moments after the free
 #'   parameters in `tidy()` (`fixed_x` column `TRUE`, no standard error) and in
 #'   `summary()`; `coef()` and `vcov()` leave them out. `print()` and `summary()`
-#'   say what the log likelihood is conditional on.
+#'   say what the log likelihood is conditional on. The `"logLik"` object also
+#'   carries the likelihood kind and data set it came from (an advisory `medfit_basis`
+#'   attribute: whether the fit is two-level, its `fixed_x` set, its row count and its cluster
+#'   assignment), of which medfit's own `AIC()` and `BIC()` read the two-level flag and the
+#'   `fixed_x` set; its value, `df` and `nobs` are unchanged. A `logLik()` that has lost the
+#'   attribute (after `unclass()` or arithmetic on it) is not checked.
 #' * **Comparisons built on `logLik()` and `nobs()`.** medfit's own `anova()`,
 #'   and `AIC()` and `BIC()` of several fits, apply the comparability checks
 #'   that exist for them. They refuse a native two-level fit, because the checks
@@ -40,7 +45,20 @@
 #'   another package that builds a likelihood-ratio test or an
 #'   information-criterion table from `logLik()` and `nobs()` of each fit runs
 #'   none of medfit's checks and can return a number for fits on different rows
-#'   or cluster partitions, or for non-nested fits. For a two-level fit, test
+#'   or cluster partitions, or for non-nested fits. medfit's own `AIC()` and
+#'   `BIC()` also check a `logLik()` passed beside a fit
+#'   (`AIC(fit, logLik(other_fit))`), and refuse two things: the `logLik()` of a
+#'   native two-level fit, and one whose `fixed_x` set differs from the fits'.
+#'   Nothing else about that `logLik()` is compared. Among the cases that stay
+#'   unchecked are a `logLik()` with a different row count, one from a fit with
+#'   different observed variables (a product column included), and one from a
+#'   bounded FIML fit against listwise fits of the same rows;
+#'   `AIC(logLik(a), logLik(b))`, which base R answers with one number for the
+#'   first, never reaching medfit; a first argument that is not a `SEMFit`; a
+#'   function from another package that reads `logLik()` and `nobs()`, which
+#'   ignores the attribute; a `logLik()` that has lost the attribute; and an object whose own
+#'   `logLik()` method returns the `logLik()` of another fit (a user-defined wrapper class), because
+#'   medfit reads the attribute from the argument itself. For a two-level fit, test
 #'   with [mbco_sem()] or [twolevel_equal_indirect()], which refit on the fit's
 #'   own data and clusters.
 #' * **Bounded FIML.** Raw total Gaussian `logLik()` includes constants; its `df`
@@ -257,7 +275,7 @@ S7::method(logLik, SEMFit) <- function(object, ...) { # nolint: object_name_lint
   if (.sem_fiml_is(object)) {
     .sem_fiml_require(object)
     l <- object@internals$likelihood
-    return(structure(-l$nll, df = l$k, nobs = l$n_obs, class = "logLik"))
+    return(.sem_loglik_basis(structure(-l$nll, df = l$k, nobs = l$n_obs, class = "logLik"), object))
   }
   if (!is.null(object@internals$weights)) {
     stop("logLik() is not defined for a fit with sampling weights: the weighted likelihood is a pseudo likelihood",
@@ -266,8 +284,8 @@ S7::method(logLik, SEMFit) <- function(object, ...) { # nolint: object_name_lint
   ram <- object@internals$ram
   if (isTRUE(ram$twolevel)) {
     # the two-level objective is f = -2 log L / N itself (`.sem_eval_ml2()`), with the means in theta
-    return(structure(-0.5 * object@n_obs * object@f, df = .sem_n_free(object), nobs = object@n_obs,
-                     class = "logLik"))
+    return(.sem_loglik_basis(structure(-0.5 * object@n_obs * object@f, df = .sem_n_free(object),
+                                       nobs = object@n_obs, class = "logLik"), object))
   }
   smp <- .sem_sample(object@data, ram)
   ll <- -0.5 * smp$n * (object@f + smp$logdet + smp$p + smp$p * log(2 * pi))
@@ -279,7 +297,22 @@ S7::method(logLik, SEMFit) <- function(object, ...) { # nolint: object_name_lint
     sx <- smp$s[match(fx, ram$obs), match(fx, ram$obs), drop = FALSE]
     ll <- ll + 0.5 * smp$n * (as.numeric(determinant(sx, logarithm = TRUE)$modulus) + k + k * log(2 * pi))
   }
-  structure(ll, df = .sem_loglik_df(object, smp$p), nobs = smp$n, class = "logLik")
+  .sem_loglik_basis(structure(ll, df = .sem_loglik_df(object, smp$p), nobs = smp$n, class = "logLik"), object)
+}
+
+# What a logLik value is a likelihood of, kept on the object as `medfit_basis` (#670): AIC() and BIC() read it when a
+# logLik is passed beside a SEMFit (`.sem_ic_table()`). It holds the data and the likelihood kind only, never the
+# estimator or `se_type` (an ML and a robust fit of the same data have identical logLik()). `partition` stores the
+# cluster codes themselves, not the ledger `sample_hash`, which does not separate two partitions of the same rows.
+# A reader that ignores the attribute (another package's AIC() on a bare logLik) is not protected.
+.sem_loglik_basis <- function(ll, object) {
+  tl <- isTRUE(object@internals$ram$twolevel)
+  ids <- if (tl) object@internals$cluster_ids
+  attr(ll, "medfit_basis") <- list(
+    twolevel = tl, fixed_x = .sem_fixed_signature(object), n_obs = attr(ll, "nobs"),
+    partition = if (tl && !is.null(ids)) match(ids, unique(ids))
+  )
+  ll
 }
 
 # Parameter count behind AIC and BIC (see logLik above). Without a mean structure the means of the variables that

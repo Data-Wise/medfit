@@ -72,6 +72,20 @@ Development version after 0.23.1.
   number for fits on different rows or cluster partitions, or for non-nested fits (see `?SEMFit-methods`). Detail:
   `anova()` of a two-level fit and a bounded-FIML fit now raises the classed `medfit_error_twolevel_unsupported`
   error in either argument order; before, the bounded-FIML refusal, an error without a medfit class, came first.
+* `logLik()` of a `SEMFit` now carries the likelihood kind and data set it came from (an advisory `medfit_basis`
+  attribute: whether the fit is two-level, its `fixed_x` set, its row count and its cluster assignment). medfit's own
+  `AIC()` and `BIC()` read the two-level flag and the `fixed_x` set when a `logLik()` is passed beside a fit: they refuse
+  the `logLik()` of a native two-level fit (`medfit_error_twolevel_unsupported`) and one whose `fixed_x` set differs from
+  the fits' (the existing "different `fixed_x` sets" refusal, or, when a `SEMFit` argument has a `fixed_x` set, the
+  conditional-likelihood refusal that already came first). Behavior change, a correctness fix: `AIC(fit, logLik(other_fit))`
+  used to return a table that ranked a joint likelihood against a conditional one, or a two-level likelihood against
+  another, and now stops. The value, `df` and `nobs` of `logLik()` are unchanged. Nothing else about that `logLik()` is
+  compared; among the cases that stay unchecked are a `logLik()` with a different row count, one from a fit with
+  different observed variables (a product column included), one from a bounded FIML fit against listwise fits of the
+  same rows, `AIC(logLik(a), logLik(b))` (base R returns one number for the first), a first argument that is not a
+  `SEMFit`, a function from another package that reads `logLik()` and `nobs()`, a `logLik()` that has lost the
+  attribute (after `unclass()` or arithmetic on it), and an object whose own `logLik()` method returns the `logLik()`
+  of another fit (the attribute is read from the argument itself) (#670).
 
 # medfit 0.23.1
 

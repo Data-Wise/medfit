@@ -39,6 +39,18 @@
   invisible(TRUE)
 }
 
+# The fixed-set check for a logLik passed beside SEMFits (`.sem_ic_table()`): `sets` are the named sorted fixed sets
+# of the fits and of the logLik bases. The message is deliberately duplicated from `.sem_check_comparable()`:
+# test-sem-fixed-x-compare.R and tests/sim/sem-fixed-x-gate.R mutate that function's text, so it must stay unchanged.
+.sem_check_basis_fixed_sets <- function(sets) {
+  if (!all(vapply(sets[-1L], identical, logical(1), sets[[1L]]))) {
+    desc <- vapply(sets, function(s) if (length(s)) paste(s, collapse = ", ") else "none", character(1))
+    stop("the fits have different `fixed_x` sets (", paste(sprintf("%s: %s", names(sets), desc), collapse = "; "),
+         "): their likelihoods condition on different variables, so they cannot be compared", call. = FALSE)
+  }
+  invisible(TRUE)
+}
+
 # Refuse a model test (`anova()`, `mbco_sem()`) for a fit whose global test is invalid because of a product term
 # (see `.sem_product_modeltest()`). `what` names the refused function in the message.
 .sem_check_modeltest <- function(models, what) {
@@ -75,6 +87,16 @@
   invisible(TRUE)
 }
 
+# The `medfit_basis` of a logLik argument as list(twolevel, fixed_x), or NULL when it has none. The attribute is read
+# exactly, and one that is not a list (a forged or foreign attribute) is ignored; a missing fixed_x is the empty set.
+.sem_read_basis <- function(x) {
+  b <- attr(x, "medfit_basis", exact = TRUE)
+  if (!is.list(b)) {
+    return(NULL)
+  }
+  list(twolevel = isTRUE(b[["twolevel"]]), fixed_x = sort(as.character(b[["fixed_x"]] %||% character())))
+}
+
 .sem_ic_table <- function(object, dots, exprs, penalty) {
   models <- c(list(object), dots)
   nm <- vapply(exprs, function(e) if (is.language(e)) paste(deparse(e), collapse = "") else NA_character_, "")
@@ -85,6 +107,15 @@
   # #670: a comparison that involves a native two-level fit (a mixed pair too) is refused before the same-data
   # checks, which read single-level fields (`ram$obs`); single-fit AIC() and BIC() never reach this table
   for (m in models[sem]) .sem_twolevel_refuse(m, "AIC() or BIC() of several fits", hint = .sem_twolevel_compare_hint)
+  # a logLik passed beside a SEMFit carries the basis of the fit it came from (`.sem_loglik_basis()`): refuse a
+  # two-level one the same way. A logLik without the attribute (stats::logLik of an lm) is not checked.
+  basis <- Filter(Negate(is.null), lapply(models[!sem], .sem_read_basis))
+  for (b in basis) {
+    if (b$twolevel) {
+      .twolevel_abort(paste0("AIC() or BIC() of several fits is not available for a native two-level fit yet; ",
+                             .sem_twolevel_compare_hint), "medfit_error_twolevel_unsupported")
+    }
+  }
   if (any(vapply(models[sem], .sem_fiml_is, logical(1))) && !all(sem)) {
     stop("FIML likelihood comparisons require supported SEMFit contexts; cannot compare another class: ",
          paste(names(models)[!sem], collapse = ", "), call. = FALSE)
@@ -95,6 +126,11 @@
   }
   .sem_check_same_observed(models[sem])
   .sem_check_comparable(models[sem])
+  # last of the refusals, so every input that errored before keeps its exact error: a logLik whose fixed set differs
+  # from the fits' (a conditional against a joint likelihood) used to return a table
+  if (length(basis)) {
+    .sem_check_basis_fixed_sets(c(lapply(models[sem], .sem_fixed_signature), lapply(basis, function(b) b$fixed_x)))
+  }
   lls <- lapply(models, stats::logLik)
   df <- vapply(lls, attr, numeric(1), "df")
   val <- -2 * vapply(lls, as.numeric, numeric(1)) + penalty(lls) * df

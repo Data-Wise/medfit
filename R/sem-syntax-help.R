@@ -256,6 +256,13 @@
 #' assignment, nesting level by level) do not exist yet. A function from another package that builds a
 #' likelihood-ratio test or an information-criterion table from `logLik()` and `nobs()` of each fit runs none of
 #' medfit's checks and can return a number for fits on different rows or cluster partitions, or for non-nested fits.
+#' medfit's own `AIC()` and `BIC()` also check a `logLik()` passed beside a fit, and refuse two things: the
+#' `logLik()` of a native two-level fit, and one whose `fixed_x` set differs from the fits'. Nothing else about that
+#' `logLik()` is compared; among the cases that stay unchecked are a `logLik()` with a different row count, one from
+#' a fit with different observed variables (a product column included), one from a bounded FIML fit against listwise
+#' fits of the same rows, `AIC(logLik(a), logLik(b))` (base R returns one number for the first), a first argument
+#' that is not a `SEMFit`, a `logLik()` that has lost its advisory `medfit_basis` attribute, and an object whose own
+#' `logLik()` method returns the `logLik()` of another fit.
 #' For a two-level fit, test with [mbco_sem()] or [twolevel_equal_indirect()], which refit on the fit's own data and
 #' clusters.
 #'
