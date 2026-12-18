@@ -598,7 +598,7 @@ gt_bound_fixture <- function(extreme) {
   b <- unname(stats::coef(ya)[3])
   vm <- mean(stats::residuals(ma)^2)
   vy <- mean(stats::residuals(ya)^2)
-  list(data = data.frame(X = x, M = m, Y = y), vm = vm, q = share * a * b / sqrt(2 * (b^2 * vm + vy)))
+  list(data = data.frame(X = x, M = m, Y = y), vm = vm, vy = vy, q = share * a * b / sqrt(2 * (b^2 * vm + vy)))
 }
 # every warning message of the fit, with an optional bound line (`Vm < 0.5`)
 gt_bound_warnings <- function(fx, bound = "") {
@@ -620,6 +620,10 @@ test_that("a variance on a user bound or on the solver floor warns as the troubl
   up <- gt_bound_warnings(ord, sprintf("Vm < %s\n", format(ord$vm / 2, digits = 17)))
   expect_true(any(grepl("variance Vm is at the user's upper bound", up, fixed = TRUE)))
   expect_false(any(grepl("solver floor", up, fixed = TRUE)))
+  # two variances on a user bound: the subject is plural, as the guide quotes
+  two <- gt_bound_warnings(ord, sprintf("Vm < %s\nVy < %s\n", format(ord$vm / 2, digits = 17),
+                                        format(ord$vy / 2, digits = 17)))
+  expect_true(any(grepl("variances Vm, Vy are at the user's upper bound", two, fixed = TRUE)))
   lo <- gt_bound_warnings(ord, sprintf("Vm > %s\n", format(ord$vm * 2, digits = 17)))
   expect_true(any(grepl("variance Vm is at the user's lower bound", lo, fixed = TRUE)))
   expect_false(any(grepl("solver floor", lo, fixed = TRUE)))
@@ -633,7 +637,7 @@ test_that("a variance on a user bound or on the solver floor warns as the troubl
   skip_if_not(file.exists(guide_path()), "vignettes are not available (installed or built package)")
   txt <- paste(readLines(guide_path(), warn = FALSE), collapse = "\n")
   for (frag in c("at the solver floor (1e-04 x its natural unit)", "at the user's upper bound",
-                 "at the user's lower bound")) {
+                 "at the user's lower bound", "\"variances Vm, Vy are\"")) {
     expect_true(grepl(frag, txt, fixed = TRUE), info = frag)
   }
 })
@@ -654,6 +658,29 @@ test_that("a degenerate scaled statistic warns with the classes and the message 
   expect_s3_class(cnd, "medfit_warning_mlfamily")
   expect_true(grepl("the scaled statistic is not defined for this fit and is reported as NA", conditionMessage(cnd),
                     fixed = TRUE))
+  # "MLR" reaches the same warning through its own trace check; an ordinary fit does not warn (a negative control),
+  # and the degenerate verdict is forced here because no small fixture makes the Yuan-Bentler numerator degenerate
+  ok <- NULL
+  withCallingHandlers(
+    fit_sem("y ~ x", d, estimator = "MLR", fixed_x = FALSE, n_starts = 1),
+    warning = function(w) {
+      if (inherits(w, "medfit_warning_mlfamily")) ok <<- w
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_null(ok)
+  testthat::local_mocked_bindings(.sem_mlfamily_degenerate = function(...) "trace_ratio")
+  mlr <- NULL
+  withCallingHandlers(
+    fit_sem("y ~ x\nx ~~ 0.3*x", d, estimator = "MLR", fixed_x = FALSE, n_starts = 1),
+    warning = function(w) {
+      if (inherits(w, "medfit_warning_mlfamily_degenerate")) mlr <<- w
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_s3_class(mlr, "medfit_warning_mlfamily")
+  expect_true(grepl("estimator = \"MLR\": the scaled statistic is not defined for this fit and is reported as NA",
+                    conditionMessage(mlr), fixed = TRUE))
   skip_if_not(file.exists(guide_path()), "vignettes are not available (installed or built package)")
   txt <- paste(readLines(guide_path(), warn = FALSE), collapse = "\n")
   for (frag in c("the scaled statistic is not defined for this fit and is reported as NA",
@@ -669,8 +696,16 @@ test_that("AIC() of a fit and the logLik() of a fit with another fixed_x set sto
   expect_error(stats::AIC(free, stats::logLik(fixed)), "have different `fixed_x` sets", fixed = TRUE)
   # the same fixed set is not refused, so the check can fail
   expect_no_error(stats::AIC(free, stats::logLik(free)))
+  # the other direction: a fit with a fixed_x set beside the logLik() of any fit has its own refusal
+  cond <- paste("a SEMFit with `fixed_x` has a conditional likelihood and cannot be compared with a model of",
+                "another class")
+  expect_error(stats::AIC(fixed, stats::logLik(free)), cond, fixed = TRUE)
+  expect_error(stats::AIC(fixed, stats::logLik(fixed)), "conditional likelihood and cannot be compared", fixed = TRUE)
+  expect_no_error(stats::AIC(fixed, fixed))
   skip_if_not(file.exists(guide_path()), "vignettes are not available (installed or built package)")
   txt <- paste(readLines(guide_path(), warn = FALSE), collapse = "\n")
   expect_true(grepl("have different `fixed_x` sets", txt, fixed = TRUE))
   expect_true(grepl("AIC(fit, logLik(other_fit))", txt, fixed = TRUE))
+  expect_true(grepl("AIC(fixed_fit, logLik(other_fit))", txt, fixed = TRUE))
+  expect_true(grepl(cond, txt, fixed = TRUE))
 })
