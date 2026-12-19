@@ -331,9 +331,14 @@ Nonlinear rows are refused before this check (K9).
 
 - **Keys** (for K8a): the level-aware keys free in `F` and not free in `R`.
 - **Names** (for `.sem_boundary_active()` through `.sem_anova_warn_boundary()`), in R's `par_names`, as the union of:
-  1. the keys above that are free in `R` under another index (a tie that `R` adds). Map each to its name with
-     `R@internals$ram$par_names[R@internals$par_map[row]]`, where `row` is the `R@table` row with that key. A key
-     fixed in `R` has no name and stays in the key form only.
+  1. the ties that `R` adds by a shared label. These are keys free in **both** fits, so they are not in the key form
+     above. A key qualifies when its `R` index (`R@internals$par_map[row]`) is shared with another free `R` row whose
+     `F` index differs from its own: two `F` parameters that `R` merges into one. Map each to its name with
+     `R@internals$ram$par_names[R@internals$par_map[row]]`, where `row` is the `R@table` row with that key. A tie
+     written as an `==` row is already covered by item 2.
+
+     The keys of the key form (free in `F`, fixed in `R`) have no `R` parameter, so they get no name. They stay in the
+     key form only, for K8a.
   2. `.sem_anova_added(F, R)`, which already returns R `par_names` (`R/sem-anova.R:400`).
   3. **(D-A)** every R parameter named in an R **bound or inequality restriction** that `F` does not impose identically,
      or that `F` imposes identically but that is not active at `F`. Concretely:
@@ -341,8 +346,14 @@ Nonlinear rows are refused before this check (K9).
        `R`. Add its name (the `par_map` rule above) unless `F` has the same key with the same bound values and that
        bound is in `F@diagnostics$active_bounds` (F's name for the key, by the same rule on `F`).
      - inequalities: each row of `.sem_constraint_rows(R@internals$constraints, R@internals$ram)$ineq`. Add every
-       `par_names` entry with a nonzero coefficient unless the same text is an `F` inequality, its labels sit on the
-       same keys (rule 6), and `.sem_boundary_active()` finds it active at `F`.
+       `par_names` entry with a nonzero coefficient unless all three of these hold:
+       - the same text is an `F` inequality;
+       - its labels sit on the same keys (rule 6);
+       - it is active at `F`. To test that, call `.sem_boundary_active()` on `F`'s state (`active_bounds`,
+         `constraints`, `ram`, `theta` of `F`) with the `F` names for that row: the `F@internals$ram$par_names` entries
+         with a nonzero coefficient in the matching row of
+         `.sem_constraint_rows(F@internals$constraints, F@internals$ram)$ineq`. The row is active at `F` when the
+         result names the constraint `'<text>'`.
 
   The conversion is always key to row to `par_map` to `par_names`. It is never by building a name from `lhs op rhs`,
   which drops the `.l2` suffix (section 3, item 7). `active_bounds` uses `par_names` (`R/sem-optim.R:639`).
