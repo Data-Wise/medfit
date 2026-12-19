@@ -28,9 +28,10 @@ CRAN remains on hold. Order below is the recommended one; each line names its ti
   two-level `glance()` cluster size, the test nits, and the `confint()` decision (silent at the stored level). Full
   suite on the final tree: 31,063 assertions, 0 failures. Unreleased: a 0.24.2 candidate with #650. Not claimed: the
   FIML route under Box-Muller with perturbed starts (untested).
-- [ ] **#708, Stage 2 of #670: valid comparisons of two-level fits.** Needs a spec before code (Opus): what makes
-  `anova()`, `AIC()` and `BIC()` of two native two-level fits valid (same rows and cluster assignment, nesting level by
-  level, the equality-constrained fits), where the check lives, and what stays refused. Tier 2, risk file.
+- [ ] **#708, Stage 2 of #670: valid comparisons of two-level fits.** Spec decided 2026-12-18:
+  [SPEC-twolevel-comparisons-708-2026-12-18.md](specs/SPEC-twolevel-comparisons-708-2026-12-18.md). Next: S2a (`AIC()` and
+  `BIC()`: same-data checks, new class `medfit_error_twolevel_incomparable`), then S2b (`anova()`: level-aware nesting).
+  Tests first, tier 2; ask before any simulation (the small-J size study is deferred).
 - [ ] **Mediationverse pkgdown standard** (kept in the maintainer's private notes): decide the architecture and DevOps
   page question and the rollout order. No repository change in medfit until you decide.
 - [ ] Remaining wording and site items: the "native fit" to "sem engine" sweep (audit T-9), refresh or remove the stale
