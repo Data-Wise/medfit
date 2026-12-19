@@ -1,6 +1,14 @@
 # Spec: two-level `anova()`, `AIC()` and `BIC()` behind same-data and level-aware nesting checks (#708)
 
 **Date:** 2026-12-18 · **Status:** DECIDED 2026-12-18 (D1 to D12 approved by the maintainer; the six questions of section 11 are settled as recommended; code not started)
+**Revised 2026-12-18 after an independent review (FIX FIRST):** the checks were revised; the decisions were not.
+- Section 6 now adds restricted-only and tighter bounds and inequalities to the tested set (D-A).
+- K3 compares data by the first fit's sorted names (D-B).
+- New: the K-to-`check` map, full message texts, and the key-to-name rule for the tested set.
+- Added tests T17, T17b and T18, metamorphic check M7, and docs-catalog entries.
+- Corrections: F5 line reference, T3 count, risk 3a.
+
+Every number added in this revision was re-run on a scratch export of `633bec57`.
 **Issue:** #708 (Stage 2 of #670; Stage 1 refusals: #704, #705, #707)
 **Tier:** local tier 2 for both PRs (S2a adds a condition class and an `R/sem-*.R` file; S2b changes `R/sem-anova.R`).
 Neither PR touches `tests/sim/risk-files.txt`, so the risk-tier workflow does not require the admission checklist. Each
@@ -28,7 +36,7 @@ and every check below passes, and refuses otherwise with a classed condition tha
 | F2 | The ledger `sample_hash` cannot separate two assignments of the same rows | True | `ledger$context$sample` holds only the model columns (`M, Y, X` on the fixture). The probe gave identical `sample_hash` for `fit0` and the merged-cluster fit. The comment at `R/methods-sem.R:305-307` says the same. |
 | F3 | `@table$level` exists and keys rows by level | True | Set at `R/sem-fit.R:312`. Probe: values 1 and 2 on all 15 rows. **But** `@internals$partable$level` is `NA` on every row (`.sem_to_partable()` drops it), and `.sem_anova_bounds_kept()` keys on the partable (`R/sem-anova.R:357-360`). Partable rows align 1:1 with `@table` rows (probe), so the level comes from `@table`. |
 | F4 | The h1 ICC is available per variable | True | `.sem_twolevel_h1_icc(object)` (`R/sem-twolevel-h1.R:139-163`) runs an EM (tol 1e-9, up to 20,000 iterations) on the fit's own rows and ids. It can raise `medfit_warning_twolevel_icc_h1_unavailable` or `_unconverged`. |
-| F5 | Cross-level ties appear in theta space | True | A label written at both levels is one theta entry. Unlabeled level-2 names get the `.l2` suffix (`R/sem-model.R:532-549`, line 543). `@internals$par_map` maps each table row to its theta index. Probe on the tied fit: `par_map` = `1 2 3 4 5 6 1 7 ...`, so both `M ~ X` rows map to index 1. Equality constraints go through `.sem_constraint_rows(cons, ram)`, which accepts the two-level RAM (`R/sem-fit.R:319`). |
+| F5 | Cross-level ties appear in theta space | True | A label written at both levels is one theta entry. Unlabeled level-2 names get the `.l2` suffix (`R/sem-model.R:532-549`, line 543). `@internals$par_map` maps each table row to its theta index. Probe on the tied fit: `par_map` = `1 2 3 4 5 6 1 7 ...`, so both `M ~ X` rows map to index 1. Equality constraints go through `.sem_constraint_rows(cons, ram)`, which accepts the two-level RAM (`R/sem-fit.R:324`). |
 | F6 | Two-level RAM has no `obs` | True | `names(ram)` = `twolevel, has_mean, q, par_names, ram1, ram2, k1, k2, within, between, levels`. `.sem_anova_same_data()` (`R/sem-anova.R:138`) and `.sem_check_same_observed()` (`R/methods-aic.R:78`) compare `NULL` with `NULL` and pass. |
 | F7 | `.sem_check_comparable()` checks FIML, then `fixed_x` sets, then same data when something is fixed | True | `R/methods-aic.R:15-40`. For two-level fits every branch is vacuous: two-level fits are never FIML, and `fixed_x` is always empty (`R/fit-sem.R:728`). |
 | F8 | Tests and a gate mutate `.sem_check_comparable` text | True, with a correction | `test-sem-fixed-x-compare.R:45` and `tests/sim/sem-fixed-x-gate.R:56` (mutant `aicwarnonly`). `sem_mutate()` (`helper-sem.R:127-137`) needs the fixed-string pattern to occur **exactly once** in the deparsed function. Byte identity is sufficient but stricter than needed; the real rule is pattern uniqueness. Other mutated functions are listed in section 8.3. |
@@ -47,6 +55,8 @@ and every check below passes, and refuses otherwise with a classed condition tha
 | F21 | Condition classes must be documented | True | `test-condition-docs.R` fails for any `medfit_(error\|warning\|message)_*` in `R/` that is not named in the articles, Rd files, README or NEWS. The criteria CSV (`planning/specs/CRITERIA-native-experimental-exit-2026-10-17.csv`) lists **gates**, not conditions, so it changes only if a gate is added (none is, D11). |
 | F22 | Equal-products fits reach `anova()` as chi-square | True | `a_w*b_w == a_b*b_b` is admitted by the guard (`R/fit-sem.R:722`). Calling `.sem_anova(f0, f_eq)` directly returns 0.079023 on 1 df. IG3 D2 decided that this null is tested by `twolevel_equal_indirect()` with a parametric bootstrap at small J. |
 | F23 | AIC/BIC of two-level fits match lavaan | True (no Z) | Fixture: medfit AIC 2152.8305716 and 2152.4068175, BIC 2205.0401554 and 2201.1357624. lavaan gives the same values to 7 decimals. |
+| F24 | A bound or inequality that only the restricted fit has is checked | False (found in review, confirmed) | `fit0` against R = model + `a_b > 0.6` + `cp_w == 0` gives LR 8.016127 (5.370708 without the bound). `a_b` is in R's `active_bounds` at 0.6, yet `.sem_boundary_active(R, "cp_w")` finds nothing: `p_valid` TRUE, no warning. Same with the two-label inequality `a_b > a_w` (both 0.5020275 at R; LR 6.946954). A one-label inequality is stored as a partable bound; a two-label one is a constraint row (`op ">"`). Single-level dev has the same hole: `anova(s0, sA)` with `a > 0.9; cp == 0` gives 52.547, `p_valid` TRUE, no warning. Variant: a bound both fits share (`a_b > 0.22`), inactive at F (0.2264506), active at R with `b_b == 0`: LR 7.406987, also unflagged. |
+| F25 | `@data` and `ram$within` follow each fit's own line order | True (review D-B, confirmed) | The same model written `Y ~ ...` before `M ~ ...` has `within` and `@data` columns `Y M X` against `M Y X`. `f` and df are identical. In each fit's own column order `all.equal` fails; indexed by sorted names it passes. |
 
 ## 3. Issue claims found wrong or unverifiable
 
@@ -106,7 +116,7 @@ cluster and depends on the assignment (F20). A logLik basis cannot carry the dat
 | K1 | Estimator and weights | both | `@diagnostics$estimator` is `NULL` or `"ML"`, and `@internals$weights` is `NULL`. Defensive (F12). |
 | K7 | Admissibility record | both | `ledger$admissibility$within$state` and `$between$state` are both `"admissible"`. A missing record refuses ("refit with this version"). Defensive (F13). |
 | K2 | Same observed variables per level | both | `sort(ram$within, method = "radix")` and `sort(ram$between, method = "radix")` are identical across fits. Radix per ADR N-10. On equal data the within/between split is forced by the varset guard (`R/sem-model.R:497-525`), so K2 mostly gives a clearer message than K3 would. |
-| K3 | Same rows | both | Equal `@n_obs`. Then `@data[, c(within, between)]` equal to the first fit's columns, row by row, using the single-level rule `all.equal(..., tolerance = 1e-12)` (`R/sem-anova.R:153`). |
+| K3 | Same rows | both | Runs only after K2 passed. First equal `@n_obs`. Then let `v <- c(sort(within, method = "radix"), sort(between, method = "radix"))` of the **first** fit. Index every fit's `@data` by `v` (never by its own column order: F25), and compare `unname(as.matrix(m@data[, v, drop = FALSE]))` with the first fit's using the single-level rule `all.equal(..., tolerance = 1e-12)` (`R/sem-anova.R:150-153` uses `obs[[1L]]` the same way). |
 | K4 | Same cluster assignment | both | `cluster_ids` is non-NULL with length `n_obs`, and `identical(match(ids, unique(ids)))` holds across fits. Not the ledger hash (F2). Same codes as `.sem_loglik_basis()` (`R/methods-sem.R:313`). |
 | K9 | Nonlinear rows | `anova()` | Refuse if either fit has a nonlinear constraint (`.sem_has_nonlinear_constraint()`). Class `medfit_error_twolevel_unsupported`, pointing to `twolevel_equal_indirect()` (F22, IG3 D2). `AIC()`/`BIC()` accept such fits: no nesting is involved, and logLik df already counts the rank (NEWS 0.24.0). |
 | K6 | Strict df order | `anova()` | Sort by df (lavaan order, as `R/sem-anova.R:96-98`). Adjacent equal df refuse. This includes `anova(fit, fit)` and equivalent reparameterizations (`a_w == a_b` against the shared label `a`, probe). |
@@ -135,7 +145,22 @@ vacuous for two-level fits (F7), and would put the gate mutant's pattern at risk
 `medfit_error_twolevel_unsupported`:
 - `rlang::abort(msg, class = c("medfit_error_twolevel_incomparable", "medfit_error_twolevel_unsupported"), check = <id>, call = NULL)`;
 - `check` is one of `"estimator"`, `"weights"`, `"admissibility"`, `"observed"`, `"rows"`, `"data"`, `"partition"`,
-  `"df"`, `"nesting"`;
+  `"df"`, `"nesting"`. Map:
+
+  | Check | Condition | `check` |
+  |---|---|---|
+  | K1 | estimator not `NULL`/`"ML"` | `"estimator"` |
+  | K1 | `weights` not `NULL` | `"weights"` |
+  | K7 | ledger or `admissibility` record missing, or a level not `"admissible"` | `"admissibility"` |
+  | K2 | within or between set differs | `"observed"` |
+  | K3 | `n_obs` differs | `"rows"` |
+  | K3 | same `n_obs`, data differ | `"data"` |
+  | K4 | `cluster_ids` `NULL` or of length other than `n_obs` | `"partition"` |
+  | K4 | codes differ | `"partition"` |
+  | K6 | equal df | `"df"` |
+  | K5 | any rule of section 6 fails | `"nesting"` |
+
+  K9 and mixed calls raise the plain `_unsupported` class and have no `check` field.
 - precedent: `.product_condition()` adds a parent class (`R/utils.R`).
 
 *Why a child:* a handler written against 0.24.x for `_unsupported` still catches it. The experimental-API exemption
@@ -160,12 +185,36 @@ wrong there; the comparison is just not offered.
   - The existing tests at `test-twolevel-native-anova.R:117-134` check class and prefix only, so they stay unchanged.
 - **Two-level `logLik()` beside a single-level fit:** `R/methods-aic.R:119-120` stays byte-identical. It still
   references the (reworded) hint, so B1 (`:224-233`) stays unchanged.
-- **Incomparable**, one sentence per check:
-  - `"<what>: 'a' and 'b' assign the rows to different clusters; a two-level likelihood depends on the cluster
-    assignment, so the fits cannot be compared."`
-  - nesting: `"anova(): 'r' is not nested in 'f' level by level: it does not keep <items>."` Items read `level 1: Y ~ X
-    fixed at 0`, `the tie of level 1: M ~ X with level 2: M ~ X`, `the constraint 'a_w == a_b'`.
-  - The df message reuses the single-level wording with the new class.
+- **Incomparable**, one sentence per check. `<what>` is `anova()` or `AIC() or BIC() of several fits`; `'a'` and
+  `'b'` are the argument names. The quoted fragment in brackets is the stable fragment for docs and tests.
+  - estimator: `"<what>: 'a' was fitted with estimator = \"<est>\"; two-level fits are compared only with the ML
+    likelihood, so it cannot be compared."` [`compared only with the ML likelihood`]
+  - weights: `"<what>: 'a' carries sampling weights; the weighted discrepancy is not a likelihood, so it cannot be
+    compared."` [`carries sampling weights`]
+  - admissibility: `"<what>: 'a' has no admissible two-level solution on record (<level>: <state>); refit it with this
+    version of medfit."` [`no admissible two-level solution on record`]
+  - observed: `"<what>: 'a' and 'b' use different observed variables (within: <a list> against <b list>; between: ...):
+    their likelihoods describe different data, so they cannot be compared."` [`use different observed variables`]
+  - rows: `"<what>: 'a' and 'b' were fitted to different numbers of rows (<n_a> and <n_b>), so they cannot be
+    compared."` [`different numbers of rows`]
+  - data: `"<what>: 'a' and 'b' were fitted to different data (the model variables differ in at least one row), so they
+    cannot be compared."` [`were fitted to different data`]
+  - partition: `"<what>: 'a' and 'b' assign the rows to different clusters; a two-level likelihood depends on the
+    cluster assignment, so the fits cannot be compared."` [`assign the rows to different clusters`]. A missing or
+    wrong-length `cluster_ids` reads `"'a' has no cluster assignment on record"`.
+  - nesting: `"anova(): 'r' is not nested in 'f' level by level: it does not keep <items>."` [`is not nested in`,
+    `level by level`]. Items read `level 1: Y ~ X fixed at 0`, `the tie of level 1: M ~ X with level 2: M ~ X`,
+    `the constraint 'a_w == a_b'`, `the bound on level 2: M ~ X`.
+  - df: the single-level wording (`R/sem-anova.R:109-110`) with the new class. [`have the same degrees of freedom`]
+- **Warnings** (`rlang::warn(..., class = ...)`):
+  - `medfit_warning_twolevel_boundary`: `"anova(): '<r>' fixes the level-2 variance of <vars> at 0: the null lies on
+    the boundary of the parameter space, so the statistic is a mixture of chi-squares, not chi-square(df), and its
+    p-value is not valid."` [`fixes the level-2 variance of`]
+  - `medfit_warning_twolevel_near_boundary`: `"anova(): a level-2 variance is near zero at '<r>' (<vars>: below 1% of
+    its implied between + within variance): the chi-square reference may not hold there; this cut is borrowed from
+    mbco_sem() and is not calibrated for anova(), so p_valid is not changed."` [`a level-2 variance is near zero at`]
+  - The active bound or inequality case (section 6, D-A) uses the existing unclassed `.sem_anova_warn_boundary()` text,
+    unchanged.
 - **Hint test:** `test-twolevel-native-anova.R:173-189` is rewritten to use a mixed pair instead of the valid pair
   `fit0, fitc`. `compare_lr()` keeps the default hint.
 
@@ -249,9 +298,11 @@ saying so.
 | `anova(tl_a, tl_eq)` with `a_w*b_w == a_b*b_b` | refused | unchanged | refused `_unsupported`, points to `twolevel_equal_indirect()` |
 | `anova(tl)` alone | refused `_unsupported` | unchanged | "needs at least two fits" (unclassed, as single-level) |
 | `anova()` with a level-2 variance tested at 0 | refused | unchanged | table, warning `medfit_warning_twolevel_boundary`, `p_valid = FALSE` |
+| `anova()` where a restricted-only or tighter bound or inequality is active at the restricted fit | refused | unchanged | table, the existing boundary warning, `p_valid = FALSE` (D-A, section 6) |
+| `AIC()` of the same model with reordered lines | refused | table (K3 by sorted names) | same; `anova()` refuses `check = "df"` |
 | single-level everything | | unchanged | unchanged |
 
-## 6. Two-level nesting check (K5), as implemented in the probe prototype
+## 6. Two-level nesting check (K5), as implemented in the probe prototype (rules 1 to 4; the tested-set addition was probed through `.sem_boundary_active()`)
 
 For each fit, describe every `@table` row by:
 - key `"<level>|<lhs> <op> <rhs>"`;
@@ -276,9 +327,45 @@ R's linear equality rows with a consistent constant. This is the existing `qr.so
 
 Nonlinear rows are refused before this check (K9).
 
-**Tested parameters** (for K8a and `.sem_anova_warn_boundary()`): the level-aware keys free in `F` and not free in `R`,
-plus `.sem_anova_added(F, R)` in R's `par_names`. `active_bounds` uses `par_names` with the `.l2` suffix
-(`R/sem-optim.R:639`).
+**Tested set.** Two forms, both built from the same rows.
+
+- **Keys** (for K8a): the level-aware keys free in `F` and not free in `R`.
+- **Names** (for `.sem_boundary_active()` through `.sem_anova_warn_boundary()`), in R's `par_names`, as the union of:
+  1. the keys above that are free in `R` under another index (a tie that `R` adds). Map each to its name with
+     `R@internals$ram$par_names[R@internals$par_map[row]]`, where `row` is the `R@table` row with that key. A key
+     fixed in `R` has no name and stays in the key form only.
+  2. `.sem_anova_added(F, R)`, which already returns R `par_names` (`R/sem-anova.R:400`).
+  3. **(D-A)** every R parameter named in an R **bound or inequality restriction** that `F` does not impose identically,
+     or that `F` imposes identically but that is not active at `F`. Concretely:
+     - bounds: each `R@table` row with a finite `R@internals$partable$lower` or `$upper` (rows align 1:1; F3), free in
+       `R`. Add its name (the `par_map` rule above) unless `F` has the same key with the same bound values and that
+       bound is in `F@diagnostics$active_bounds` (F's name for the key, by the same rule on `F`).
+     - inequalities: each row of `.sem_constraint_rows(R@internals$constraints, R@internals$ram)$ineq`. Add every
+       `par_names` entry with a nonzero coefficient unless the same text is an `F` inequality, its labels sit on the
+       same keys (rule 6), and `.sem_boundary_active()` finds it active at `F`.
+
+  The conversion is always key to row to `par_map` to `par_names`. It is never by building a name from `lhs op rhs`,
+  which drops the `.l2` suffix (section 3, item 7). `active_bounds` uses `par_names` (`R/sem-optim.R:639`).
+
+**Why add these (D-A) instead of refusing the pair:**
+- A restricted-only bound or inequality keeps `R` inside `F`, so the pair is nested.
+- While the restriction is inactive at `R` the null is interior and the LR keeps its chi-square(df) reference: df
+  counts equalities only.
+- When it is active, the null sits on the boundary. Single-level `anova()` already handles that case with the warning
+  and `p_valid = FALSE`, so the same rule applies here.
+- Refusing would also block the inactive case, which is valid.
+
+A shared bound active only at `R` is the same situation and is treated the same way; a bound active at both fits is
+not, matching the single-level comment at `R/sem-anova.R:404-406`.
+
+Result:
+- `.sem_anova_warn_boundary(R, names, label)` warns with its existing unclassed text and returns `FALSE` for
+  `p_valid`.
+- K8a separately warns `medfit_warning_twolevel_boundary` from the key form; when it fires, `p_valid` is `FALSE`.
+- `p_valid` is the AND of the two verdicts.
+
+The single-level hole (F24, 52.547) is out of scope here (single-level functions stay byte-identical, D3). Open a
+separate issue for it.
 
 The prototype (rules 1 to 4) accepted every valid pair and refused every non-nested pair in section 8.1, naming the
 failed tie or fixed row. Equivalent reparameterizations pass K5 and are then refused by K6.
@@ -318,6 +405,21 @@ different but equivalent structure is refused, which is the safe direction.
 - **`methods-sem.qmd`:** one paragraph on the two-level `anova()`: the statistic is `-2 delta logLik`, plus the D7
   boundary note. No derivation.
 - **`.STATUS` and roadmap:** run `test-docs-release.R` before merging (memory: status edits).
+- **Docs-catalog entries** (the condition-to-trigger lists that the docs tests run):
+  - S2a replaces the `AIC(fit, fit)` entries in `test-twolevel-docs.R:444-448` and `test-twolevel-native-docs.R:88-91`.
+    That call now returns a table, so the entry becomes the merged-cluster `AIC()` call, expecting
+    `medfit_error_twolevel_incomparable` and the fragment `assign the rows to different clusters`.
+  - S2b replaces the `anova(fit, fit)` entries (`test-twolevel-docs.R:439-443`, `test-twolevel-native-docs.R:84-87`).
+    The new entry expects `medfit_error_twolevel_incomparable` and `have the same degrees of freedom` (`check == "df"`).
+  - S2b adds entries for the equal-products `anova()` (`_unsupported`, fragment `twolevel_equal_indirect()`) and for
+    both warnings (T9 and T10 triggers).
+- **Condition documentation:**
+  - S2a documents `medfit_error_twolevel_incomparable` (`test-condition-docs.R`), in the condition table of
+    `model-twolevel.qmd` and in `guide-troubleshooting.qmd`.
+  - S2b documents `medfit_warning_twolevel_boundary` and `medfit_warning_twolevel_near_boundary` in the same two
+    places, each with its fragment from D5.
+  - S2b states in the `anova()` docs that an active restricted-only or tighter bound or inequality sets `p_valid` to
+    `FALSE` for two-level fits (D-A).
 
 ## 8. Test plan (failing first)
 
@@ -334,9 +436,9 @@ assertions in a fast file.
 |---|---|---|---|---|
 | T1 | `AIC(fit0, fitc)` and `BIC()` return the table | refused | lavaan `AIC(l0)`, `AIC(lc)` and BICs (2152.8305716, 2152.4068175, 2205.0401554, 2201.1357624; TL-4 1e-6 rel., skip without lavaan); single-fit `AIC()` | the dev refusal itself; also swap the two fits' `logLik()` inside the table (mutant): values != the lavaan pins |
 | T2 | merged clusters: `AIC`, `BIC`, `anova` refuse `_incomparable`, `check == "partition"`, and are `_unsupported` too; **never** 103.1225 (probe: 103.122458) | stage 1 refuses with another class | lavaan warns "sample statistics differ" on the same pair (skip without lavaan) | `sem_mutate` the K4 comparison to `TRUE`: `anova()` returns Chisq diff 103.1225 (assert that number, so the defect is visible) |
-| T3 | two swapped rows (`d$cluster[c(1, 7)]` exchanged) refuse, `check == "partition"` | as T2 | hand: `match(ids, unique(ids))` differs in 2 places | K4 disabled: returns a number |
+| T3 | two swapped rows (`d$cluster[c(1, 7)]` exchanged) refuse, `check == "partition"` | as T2 | hand: the raw ids differ in 2 rows; `match(ids, unique(ids))` then differs in 10 places, because the first-appearance order shifts. Assert the refusal and `!identical(codes)`, not a count | K4 disabled: returns a number |
 | T4 | same n, different retained rows (`Y[1]` vs `Y[2]` NA) refuse, `check == "data"` | as T2 | hand: `@data` rows differ | K3 disabled |
-| T4b | extra observed `W` refuses, `check == "observed"` | as T2 | `ram$within` differs | K2 disabled: K3 then errors on missing columns, or passes vacuously |
+| T4b | `AIC(fit0, f_w)` in **this order** (`f_w` adds the between-only `W ~ X`, seed 670 as in `test-twolevel-native-anova.R:105-115`) refuses, `check == "observed"` | as T2 | `ram$between` is `W` against empty | K2 disabled: K3 indexes both fits by `fit0`'s names `M X Y`, which `f_w` also has with equal values, so a table is returned (deterministic, given this order). In the reverse order K3 would instead fail on a missing column, so the test fixes the order. |
 | T5a | dropped cross-level tie (`f_tie` vs `f_sep`) refuses, `check == "nesting"`, message names `level 1: M ~ X` and `level 2: M ~ X` | `.sem_anova` returns 5.170473 | hand: tie not implied | rule 3 disabled: 5.170473 returned |
 | T5b | swapped level-specific restrictions (`:68-75` models) refuse, both orders | returns 3.264676 | hand | rule 2 disabled |
 | T5c | tie in full; restricted `level 1 M ~ 0*X`, level 2 free, `Y ~ 0*M` at level 1 | returns 91.373510 | hand | rule 3 disabled |
@@ -352,6 +454,9 @@ assertions in a fast file.
 | T14 | mixed calls keep `_unsupported`, prefix "is not available for a native two-level fit yet", the reworded hint, and are **not** `_incomparable` | hint differs | | |
 | T15 | `AIC(tl, logLik(tl2))` refuses (mixed) | message differs | | |
 | T16 | bound in the full fit (`a_b > 0.1` at level 2) not kept by the restricted fit refuses (rule 5); kept, it passes | returns | hand | partable level `NA` used: wrong row matched |
+| T17 | (D-A) `anova(fit0, R)` with R = model + `a_b > 0.6` + `cp_w == 0`: accepted, `Chisq diff` 8.016127 (1e-6), the existing boundary warning naming "a bound on a_b", `p_valid` FALSE. Control: the same pair without the bound gives 5.370708, `p_valid` TRUE, no warning | `p_valid` TRUE, no warning (would return 8.016127 silently once refusal lifted) | hand: `a_b` at 0.6 and in `R@diagnostics$active_bounds` | drop addition (3) from the tested set: `p_valid` TRUE |
+| T17b | (D-A, shared bound) `anova(F, R)` with F = model + `a_b > 0.22` (inactive, 0.2264506) and R = F + `b_b == 0` (`a_b` active at 0.22): `Chisq diff` 7.406987, warning, `p_valid` FALSE | as T17 | hand: `a_b` active at R only | exclude shared bounds from addition (3): `p_valid` TRUE |
+| T18 | (D-A, inequality) R = model + `a_b > a_w` + `cp_w == 0`: `Chisq diff` 6.946954, warning naming "the constraint 'a_b > a_w'", `p_valid` FALSE | as T17 | hand: `a_w` = `a_b` = 0.5020275 at R | drop the inequality branch of addition (3): `p_valid` TRUE |
 
 ### 8.2 Metamorphic checks (each must give identical `Chisq diff` and acceptance)
 
@@ -363,6 +468,12 @@ assertions in a fast file.
 - M5: permute rows of data and ids together. This is a **documented false refusal** (`check == "data"`); the test pins
   the limit.
 - M6: `AIC(a, b)$AIC` equals `c(AIC(a), AIC(b))` exactly.
+- M7 (D-B): the same model with its lines reordered (`Y ~ b_w*M + cp_w*X` before `M ~ a_w*X` at both levels). Its
+  `within` and `@data` columns are `Y M X` against `M Y X`, and its `f` equals `fit0`'s. Two results:
+  - `AIC(fit0, f_reord)` returns a table with two equal values;
+  - `anova(fit0, f_reord)` refuses with `check == "df"` (both df 0), not `"data"`.
+
+  Planted defect: K3 indexing each fit by its own column order refuses with `"data"`.
 
 ### 8.3 Existing tests
 
@@ -401,13 +512,13 @@ Rule for the implementer:
 - **Files:** new `R/sem-twolevel-compare.R` (`.sem_twolevel_same_data()`, the class); `R/sem-mbco.R` (reword
   `.sem_twolevel_compare_hint` text only, D5); `R/methods-aic.R`
   (`.sem_ic_table()` branch, replacing the loop at `:113`; the basis loop `:116-122` stays byte-identical); new test
-  file (T1 to T4b, T12 to T15, M1, M6); the AIC rows of the rewritten Stage 1 tests; docs for AIC/BIC; NEWS.
+  file (T1 to T4b, T12 to T15, M1, M6, the `AIC()` half of M7); the AIC rows of the rewritten Stage 1 tests; docs for AIC/BIC; NEWS.
 - **Verification:** tier 2 (new condition class and new `R/sem-*.R` file) with `sh scripts/check-local.sh --full-tests`.
 
 **S2b (`anova()`), after S2a merges.**
 - **Files:** `R/sem-anova.R` (method body only: replace the refusal loop at `:20` with the branch; no other function in
-  the file changes); `R/sem-twolevel-compare.R` (`.sem_anova_twolevel()`, nested, boundary); tests T5 to T11, T16, M2
-  to M5; docs; NEWS.
+  the file changes); `R/sem-twolevel-compare.R` (`.sem_anova_twolevel()`, nested, boundary); tests T5 to T11, T16 to T18,
+  M2 to M5 and the `anova()` half of M7; docs; NEWS.
 - **Dispatch order in the `anova()` method** (`:191-214` requires the two-level refusal before the FIML one):
   1. any argument two-level but not all of them two-level `SEMFit`s: the two-level refusal (`_unsupported`, prefix
      and hint as D5);
@@ -444,9 +555,9 @@ across a partial revert.
    equivalent structure. That is a safe false refusal, but users may hit it, for example with an equality written on a
    defined parameter that `.sem_constraint_rows()` cannot linearize.
 3. **False accepts that remain:**
-   - (a) Data that differ by less than `all.equal`'s 1e-12 **mean** relative difference: one row changed by a tiny
-     amount among many. This is the single-level convention; switching K3 to `identical()` would remove it at the cost
-     of refusing re-read CSVs.
+   - (a) Data that differ by less than `all.equal`'s 1e-12 relative difference. `all.equal` averages only over the
+     cells that differ (`countEQ = FALSE`), so a single value changed by 1e-9 is already refused (probe). The residual
+     false-accept risk is negligible; it is the single-level convention.
    - (b) A user who edits `@data`, `@internals$cluster_ids` or `par_map` by hand on both fits consistently.
    - (c) Inequality rows whose labels moved. Rule 6 adds the same-keys requirement for two-level fits; the single-level
      path keeps that hole (out of scope, worth an issue).
@@ -496,6 +607,13 @@ numbers are copied here. Fixture: `tl_data_balanced()` (40 clusters of 6, seed 1
 | `M ~~ 0*M` at level 2 | does not converge (singular Hessian) |
 | `sample_hash` fit0 vs merged | identical |
 | bounds | `a_b > 0.1` fits; partable `lower` set on the level-2 row, `level` NA |
+| review D-A: `fit0` vs `+ a_b > 0.6 + cp_w == 0` | 8.016127 (without the bound 5.370708); `a_b` = 0.6, in `active_bounds`; `.sem_boundary_active(R, "cp_w")` empty, with `a_b` added it returns "a bound on a_b" |
+| review D-A: `+ a_b > a_w + cp_w == 0` | 6.946954; both 0.5020275; constraint row `>`; with `a_w`, `a_b` added it returns "the constraint 'a_b > a_w'" |
+| shared bound `a_b > 0.22`, R adds `b_b == 0` | 7.406987; inactive at F (0.2264506), active at R (0.22) |
+| single-level `a > 0.9; cp == 0` | 52.547, `p_valid` TRUE, no warning (same hole on dev) |
+| reordered lines | `within`/`@data` `Y M X` against `M Y X`; `f` equal; own-order `all.equal` FALSE, sorted-name TRUE |
+| T3 swap | raw ids differ in 2 rows, codes in 10 |
+| `all.equal` one cell +1e-9 | not equal (refused) |
 
 ## 13. Maintainer decisions (2026-12-18)
 
