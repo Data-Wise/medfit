@@ -5,7 +5,8 @@
 #   .sem_sign_bounds()  (R/sem-nonzero.R): the sign-branch feasibility test, on the log scale with margin
 #                       16 * .Machine$double.eps * max(1, abs(log_ratio), lg), lg the finite abs() of the bound logs.
 #   .sem_logdet()       (R/sem-ml.R): log|M| from a Cholesky factor, never det().
-# N-1 has no medfit incident behind it; this is a regression guard with a planted defect, not a bug fix.
+# The medfit incident behind N-1 is #667 (a bug fix: the margin ignored the size of the bound logs); this file guards
+# that fix and the rule with planted defects.
 #
 # What separates the log test from a raw product (checked 2026-12-15):
 # * A two-factor product that underflows to 0 or overflows to Inf gives the same empty/non-empty answer as the log

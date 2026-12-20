@@ -53,13 +53,14 @@ spec, implementation, review or CI); and the **scope**: *MediationVerse* (probme
   a sum of logs, and a comparison between two such quantities is made on the log scale with a margin that scales with
   `max(1, |log value|)`. A log determinant comes from a Cholesky factor (`2 * sum(log(diag(ch)))`), never from `det()`.
   Write `log1p` and `expm1` where an argument is near zero.
-- Evidence: none: convention. Code already follows it: `.sem_logdet()` in `R/sem-ml.R`, the log-scale feasibility test with
-  margin `16 * .Machine$double.eps * max(1, abs(log_ratio), lg)` in `R/sem-nonzero.R` (`lg`: the finite `abs()` of the bound logs, since #667), `log1p` in `R/sem-fiml.R`. No failure
-  motivated it, so the rule rests on the standard numerics literature (for example the `log1mexp` note in Rmpfr and
-  SciPy's `logsumexp`), not on a medfit finding.
+- Evidence: the rule rests on the standard numerics literature (for example the `log1mexp` note in Rmpfr and SciPy's
+  `logsumexp`); the medfit finding behind the margin is Data-Wise/medfit#667 (below). Code already follows it:
+  `.sem_logdet()` in `R/sem-ml.R`, the log-scale feasibility test with margin
+  `16 * .Machine$double.eps * max(1, abs(log_ratio), lg)` in `R/sem-nonzero.R` (`lg`: the finite `abs()` of the bound
+  logs, since #667), `log1p` in `R/sem-fiml.R`.
 - Detection: review checklist line: in a diff that touches `R/`, grep for `det(` and for `prod(`, and read every hit over
   probabilities, counts or likelihood terms. Exists: the extreme-scale fixture `tests/testthat/test-sem-ml-log-scale.R`
-  (a regression guard, not a fix: no medfit incident motivated N-1).
+  (it guards the #667 fix and the rule; a raw product or a margin that ignores `lg` fails it).
 - Planted defect: replace the log-sum in the branch feasibility test with the raw product, or `.sem_logdet()` with
   `log(det(m))`; the extreme-scale fixture must fail (verified 2026-12-15 on three variants, see the PR). A two-factor
   product that underflows to 0 or overflows to `Inf` does not by itself change a decision, because rounding to nearest is
