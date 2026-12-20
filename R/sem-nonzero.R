@@ -90,6 +90,9 @@
     log_hi <- sum(log(hi))
     # The rounding error of each sum is about eps times the size of its terms, which can far exceed eps * |log_ratio|
     # when one factor is huge and the other tiny (#667); a zero or infinite bound has an infinite log and no error.
+    # With S = max(1, |log_ratio|, lg) the screen error is at most E = 7 eps S, the margin M = 16 eps S: a feasible box
+    # is never pruned (M >= E), a box infeasible by more than M + E is always pruned, and in between either may happen
+    # (a kept box goes to the solver).
     lg <- c(log(lo), log(hi))
     lg <- abs(lg[is.finite(lg)])
     margin <- 16 * .Machine$double.eps * max(1, abs(log_ratio), lg)

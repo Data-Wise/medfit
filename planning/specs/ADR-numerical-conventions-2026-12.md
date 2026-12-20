@@ -81,8 +81,11 @@ spec, implementation, review or CI); and the **scope**: *MediationVerse* (probme
   `sum(log(lo))` cancels two logs of size `0.69 * k`. The onset was not monotone in `k`. The margin is now
   `16 * eps * max(1, |log_ratio|, lg)`, `lg` the `abs()` of `log(lo)` and `log(hi)` taken over the finite logs only; the
   same formula without the finite filter is infinite whenever a bound is 0 or `Inf` and fails 7 expectations of the
-  fixture. The fixture asserts every scale unconditionally. The cost: a box infeasible by at most about 2.5e-12 in log
-  scale (at `k = 1000`; 3.6e-15 near `k = 0`) is no longer dropped as empty and goes to the solver.
+  fixture. The fixture asserts every scale unconditionally. With `S = max(1, |log_ratio|, lg)` the screen error is at
+  most `E = 7 * eps * S` (three log errors, the endpoint sum, the shifted threshold) and the margin `M = 16 * eps * S`: a
+  feasible box is never pruned (`M >= E`), a box infeasible by more than `M + E` (`23 * eps * S`, about 3.5e-12 in log
+  scale at `k = 1000`) is always pruned, and between the two either may happen; a kept box goes to the solver. A fixture
+  case pins `lg` from both sides (gaps of `0.5 M` kept, `1.5 M` pruned, `|log(bound)|` up to 693).
 
 **N-2. Variance and boundary floors.** Scope: the principle is MediationVerse; the numbers are medfit only. Owner: method,
 then spec.
