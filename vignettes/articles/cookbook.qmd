@@ -953,8 +953,8 @@ from different levels stop with `medfit_error_twolevel_unsupported`). `twolevel_
 likelihood-ratio test of `a_w*b_w == a_b*b_b` against chi-square(1); `n_boot = 200` adds a parametric bootstrap p-value
 for few clusters. A refit that is inadmissible or does not converge gives an unresolved result (statistic `NA`) with a
 warning, never a number. `se_type = "sandwich"` gives cluster-robust standard errors. `anova()` and `compare_lr()`
-refuse a native two-level fit (`medfit_error_twolevel_unsupported`); use these two tests instead. `AIC()`/`BIC()` of
-several native two-level fits return a table when the fits share their rows, observed variables and cluster assignment
+refuse a sem engine two-level fit (`medfit_error_twolevel_unsupported`); use these two tests instead. `AIC()`/`BIC()` of
+several sem engine two-level fits return a table when the fits share their rows, observed variables and cluster assignment
 (`medfit_error_twolevel_incomparable` otherwise). A missing, `NaN` or single-valued cluster id stops with `medfit_error_twolevel_cluster`.
 
 For an interval by resampling clusters, `twolevel_statistic()` builds the callback from a `lavaan` fit only and stops with

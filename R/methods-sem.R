@@ -39,7 +39,7 @@
 #'   attribute (after `unclass()` or arithmetic on it) is not checked.
 #' * **Comparisons built on `logLik()` and `nobs()`.** medfit's own `anova()`,
 #'   and `AIC()` and `BIC()` of several fits, apply the comparability checks
-#'   that exist for them. `AIC()` and `BIC()` of two or more native two-level fits
+#'   that exist for them. `AIC()` and `BIC()` of two or more sem engine two-level fits
 #'   (`fit_sem(cluster = )`, experimental) return a table only when the fits have
 #'   the same observed variables at each level, the same rows in the same order
 #'   and the same cluster assignment; otherwise they stop with class
@@ -48,7 +48,7 @@
 #'   check (`"observed"`, `"rows"`, `"data"`, `"partition"`; also, defensively,
 #'   `"estimator"`, `"weights"` and `"admissibility"`). A two-level fit mixed with
 #'   a single-level fit, or with the `logLik()` of another fit, is still refused
-#'   with class `medfit_error_twolevel_unsupported`. `anova()` of a native
+#'   with class `medfit_error_twolevel_unsupported`. `anova()` of a sem engine
 #'   two-level fit is not available yet: the checks that would make it valid
 #'   (nesting level by level) do not exist. A function from another package that builds a likelihood-ratio test or an
 #'   information-criterion table from `logLik()` and `nobs()` of each fit runs
@@ -125,11 +125,11 @@
 #'   for these estimators; medfit does not); [mbco_sem()] likewise uses the plain ML likelihood ratios. Such a
 #'   call raises the classed warning `medfit_warning_robust_difference`, once per call, and returns the same
 #'   numbers as without it; fits with `"ML"` or `"MLF"` do not raise it. Suppress it with
-#'   `suppressWarnings(expr, classes = "medfit_warning_robust_difference")`. A native two-level fit
+#'   `suppressWarnings(expr, classes = "medfit_warning_robust_difference")`. A sem engine two-level fit
 #'   (`fit_sem(cluster = )`, experimental) is refused with `medfit_error_twolevel_unsupported`, alone or mixed with a
 #'   single-level fit, because the nesting by level is not checked; use
 #'   [mbco_sem()] or [twolevel_equal_indirect()] for a test on one fit. `AIC(fit_a, fit_b)` and `BIC()` of several
-#'   native two-level fits return a table when the fits share their observed variables, rows and cluster assignment
+#'   sem engine two-level fits return a table when the fits share their observed variables, rows and cluster assignment
 #'   (class `medfit_error_twolevel_incomparable` otherwise) and refuse a two-level fit mixed with a single-level one.
 #' * `confint()` returns Wald (normal) intervals for the free parameters and
 #'   the defined parameters, `confint(fit, parm, level = 0.95)`; `parm` takes
