@@ -98,3 +98,77 @@ test_that("planted defect: an information without the centered path columns turn
   ctr <- .sem_center_map(ram, smp)
   expect_false(is.null(.sem_invert_info(.sem_info_observed(fit@theta, ram, smp, ctr))))
 })
+
+# ADR numerical conventions, check C2 (plan C2): a metamorphic test on plain ML fits. Shifting every variable by k of its
+# own SDs moves only the intercepts and means, so the slopes, the variances and covariances, the SEs of those parameters and
+# the chi-square must not change. Fixture: x -> m -> y with the direct path x -> y fixed at zero (df 1, so the chi-square is a
+# real number, 30.3 at the base data, not the 0 of a saturated model), n = 300, seed 11, every intercept and mean free
+# (`fixed_x = FALSE`), shifts of 1e2, 1e4 and 1e6 SDs. At 1e7 the shipped fit still agrees to about 8e-9 in the statistic, so
+# 1e6 leaves the bounds below a margin of 150 or more (measured 2026-12-20: theta 1.4e-11, SE 2.8e-12, chi-square 6.2e-10).
+shift_fixture <- function(seed = 11, n = 300) {
+  set.seed(seed)
+  x <- stats::rnorm(n)
+  m <- 0.5 * x + stats::rnorm(n)
+  y <- 0.4 * m + 0.3 * x + stats::rnorm(n)
+  data.frame(x = x, m = m, y = y)
+}
+shift_syntax <- "m ~ a*x\ny ~ b*m\ny ~ 1"
+
+# Shift each column by k times its own SD.
+shift_sd <- function(d, k) {
+  as.data.frame(Map(function(v, s) v + k * s, d, lapply(d, stats::sd)))
+}
+
+# Largest absolute change, against the base fit, of the non-intercept parameters, their SEs and the chi-square;
+# the fit's own error message when it does not run.
+shift_report <- function(base, d, k) {
+  fit <- tryCatch(fit_sem(shift_syntax, shift_sd(d, k), fixed_x = FALSE), error = function(e) e)
+  if (inherits(fit, "error")) {
+    return(list(error = conditionMessage(fit)))
+  }
+  keep <- !grepl("~1$", names(base@theta))
+  list(converged = fit@converged, fit = fit,
+       theta = max(abs(fit@theta[keep] - base@theta[keep])),
+       se = max(abs(sqrt(diag(fit@vcov))[keep] - sqrt(diag(base@vcov))[keep])),
+       chisq = abs(glance(fit)$chisq - glance(base)$chisq))
+}
+
+test_that("a plain-ML fit gives the same structural results when every variable is shifted by k SDs (ADR C2)", {
+  d <- shift_fixture()
+  base <- fit_sem(shift_syntax, d, fixed_x = FALSE)
+  # non-vacuity of the model: overidentified, a real statistic, free intercepts and means on every variable
+  expect_identical(base@df, 1)
+  expect_gt(glance(base)$chisq, 10)
+  expect_true(all(c("x~1", "m~1", "y~1") %in% names(base@theta)))
+  for (k in c(1e2, 1e4, 1e6)) {
+    r <- shift_report(base, d, k)
+    expect_null(r$error, info = k)
+    expect_true(r$converged, info = k)
+    # non-vacuity of the shift: the data differ by k SDs and the intercepts and means follow them
+    ds <- r$fit@data
+    expect_equal(mean(ds$x) - mean(d$x), k * stats::sd(d$x), tolerance = 1e-6, info = k)
+    expect_gt(abs(r$fit@theta[["x~1"]] - base@theta[["x~1"]]), 0.5 * k * stats::sd(d$x))
+    expect_gt(abs(r$fit@theta[["y~1"]] - base@theta[["y~1"]]), 0.1 * k * stats::sd(d$y))
+    expect_false(isTRUE(all.equal(r$fit@theta, base@theta)), info = k)
+    # the metamorphic relation
+    expect_lt(r$theta, 1e-8)
+    expect_lt(r$se, 1e-8)
+    expect_lt(r$chisq, 1e-7)
+  }
+})
+
+test_that("planted defect: without the centered coordinates the shifted-mean check fails at 1e6 SDs", {
+  d <- shift_fixture()
+  base <- fit_sem(shift_syntax, d, fixed_x = FALSE)
+  expect_null(shift_report(base, d, 1e6)$error)
+  # ADR N-4: `.sem_shift_ok()` returning FALSE and `.sem_center_map()` returning NULL; plain ML at 1e5 SDs and beyond then
+  # stops with "no start converged ... Hessian is nearly singular"
+  testthat::local_mocked_bindings(
+    .sem_shift_ok = function(...) FALSE,
+    .sem_center_map = function(...) NULL
+  )
+  r <- shift_report(base, d, 1e6)
+  detected <- !is.null(r$error) || !isTRUE(r$converged) || r$theta >= 1e-8 || r$se >= 1e-8 || r$chisq >= 1e-7
+  expect_true(detected)
+  expect_match(r$error, "no start converged|nearly singular")
+})
