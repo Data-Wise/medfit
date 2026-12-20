@@ -172,3 +172,19 @@ test_that("planted defect: without the centered coordinates the shifted-mean che
   expect_true(detected)
   expect_match(r$error, "no start converged|nearly singular")
 })
+
+# QA addition (oracle): the intercepts and means of the shifted fits against lm and the sample mean. The metamorphic check
+# above leaves the `~1` rows out (they move with the shift), so a wrong centering constant in the map back that leaves the
+# slopes, the SEs and the statistic alone passes it; this reads the intercepts themselves. Relative error measured over
+# seeds 1 to 5 and 11 at k = 1e2, 1e4, 1e6: at most 7.3e-11 (1e6), so the bound 1e-8 keeps a margin of 130; a map-back
+# constant off by a relative 1e-7 fails it.
+test_that("the shifted fits' intercepts and means equal the lm and sample-mean oracles (ADR C2)", {
+  d <- shift_fixture()
+  for (k in c(1e2, 1e4, 1e6)) {
+    ds <- shift_sd(d, k)
+    th <- fit_sem(shift_syntax, ds, fixed_x = FALSE)@theta
+    oracle <- c("x~1" = mean(ds$x), "m~1" = unname(stats::coef(stats::lm(m ~ x, ds))[1]),
+                "y~1" = unname(stats::coef(stats::lm(y ~ m, ds))[1]))
+    expect_lt(max(abs(th[names(oracle)] - oracle) / abs(oracle)), 1e-8, label = paste("k =", k))
+  }
+})
