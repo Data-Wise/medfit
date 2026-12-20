@@ -3,7 +3,7 @@
 # functions carry that rule, and this file calls both at inputs whose raw product or raw determinant leaves the double
 # range:
 #   .sem_sign_bounds()  (R/sem-nonzero.R): the sign-branch feasibility test, on the log scale with margin
-#                       16 * .Machine$double.eps * max(1, abs(log_ratio)).
+#                       16 * .Machine$double.eps * max(1, abs(log_ratio), lg), lg the finite abs() of the bound logs.
 #   .sem_logdet()       (R/sem-ml.R): log|M| from a Cholesky factor, never det().
 # N-1 has no medfit incident behind it; this is a regression guard with a planted defect, not a bug fix.
 #
@@ -15,13 +15,13 @@
 # * A product that lands in the subnormal range and rounds onto the ratio makes a truly empty branch look feasible
 #   (the "subnormal" tests), and a product that rounds up to Inf within roundoff of the ratio makes a branch look
 #   empty (the "overflow" test). These are the cases found so far, not a complete list of what a raw product gets
-#   wrong; the margin tests and the known issue below are further cases.
+#   wrong; the margin tests and the #667 tests below are further cases.
 # * The margin tests pin the margin formula from both sides (see below) and fail under a raw product too.
 # * The "indices, clipping and returned fields" test reads the returned lower, upper, signs and empty for a non-trivial
 #   index pair and all four sign combinations; the "singular" cases keep .sem_logdet from accepting a singular matrix.
-# * A known issue (Data-Wise/medfit#667) shows the margin does not scale with the cancelling logs of a huge and a tiny
-#   factor: it proves a feasible point box empty at extreme scale, intermittently (not monotone in the scale). That
-#   test skips while the code is wrong.
+# * Data-Wise/medfit#667 (fixed): the margin once did not scale with the cancelling logs of a huge and a tiny factor, so
+#   it proved a feasible point box empty at extreme scale, intermittently (not monotone in the scale). The margin now
+#   includes the finite bound logs, and the #667 tests run unconditionally.
 #
 # Planted defects (scratch scripts, tables in the PR body, never committed to R/): log(prod(lo)) and log(prod(hi)) in
 # place of the log sums, or a raw prod() comparison, in .sem_sign_bounds(); log(det(m)) in place of .sem_logdet(); nine
@@ -36,7 +36,7 @@
 #   true log of each product is exact up to the rounding of log() (about 1e-16 relative). Each case sits either
 #   exactly on the ratio (log gap 0, products that are exact in binary) or at least 0.2 from it on the log scale,
 #   except the margin tests, which sit at about 0.6 and 1.4 times the margin (distance from the threshold at least
-#   5e-13 where the logs are 173 or more, and 4 eps where they are near 0) and the known-issue scales k = 1, 10, 20
+#   5e-13 where the logs are 173 or more, and 4 eps where they are near 0) and the #667 scales k = 1, 10, 20
 #   (distance to the margin at least 6.7e-15, which is 3.8 ulps of the largest log at k = 20). Tolerance: none.
 # * .sem_logdet(): closed form p * log(s) + (p - 1) * log1p(-rho^2). Measured relative error 4.4e-16 at p = 8 and
 #   3.3e-15 at p = 400 (R 4.6.2, arm64 macOS, one machine). The scale n * eps * cond (cond 7.5 for the AR(1) matrix) is

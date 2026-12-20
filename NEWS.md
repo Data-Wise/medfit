@@ -2,6 +2,16 @@
 
 Development version after 0.24.2.
 
+## Bug fixes
+
+* The sign-feasibility test for a product of parameters in the native sem engine (`.sem_sign_bounds()`, used when an
+  equality constraint fixes a product of two parameters to a nonzero value, as in `a * b == 0.2`, and the fit searches
+  its two sign branches) could wrongly report that no sign pattern is feasible when the bounds of one factor are huge
+  and the bounds of another tiny (#667). Its rounding margin ignored the size of the individual bound logs, which cancel in the sum; in a scan of 131,728 boxes 911 feasible ones were dropped
+  as empty at large parameter scale. The margin now grows with those logs, so a box infeasible by at most about 2.5e-12
+  on the log scale (at a factor of 2^1000) is no longer dropped and goes to the solver instead. No exported function,
+  argument or message changed, and results change only where a feasible branch was wrongly discarded.
+
 # medfit 0.24.2
 
 ## Release summary
