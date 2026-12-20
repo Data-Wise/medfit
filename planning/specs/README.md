@@ -115,6 +115,7 @@ Title is the first heading; status is the first `Status` line within the first 8
 | `SCOPE-IG3-twolevel-tests-2026-11-19.md` | scope | Scope note: IG3, optional tests for the native two-level fit | (no Status line) |
 | `SPEC-0-15-release-2026-10-26.md` | spec | SPEC: medfit 0.15.0 (native defaults flip) | (no Status line) |
 | `SPEC-0-18-release-2026-11-13.md` | spec | SPEC: medfit 0.18.0 (engine vocabulary, controls and provenance) | (no Status line) |
+| `SPEC-0-25-release-2026-12-20.md` | spec | SPEC: medfit 0.25.0 (valid two-level comparisons and sem-engine correctness) | draft, for `/goal` |
 | `SPEC-IG5-twolevel-parallel-2026-11-15.md` | spec | Spec: IG5, parallel mediators in the two-level (1-1-1) lavaan adapter | (no Status line) |
 | `SPEC-fiml-generic-kernel-2026-11-08.md` | spec | Scope | draft, specification and oracles only; no production change |
 | `SPEC-gate-harness-hardening-2026-10-11.md` | spec | Spec: harden the gate driver (plan T3b; Codex review findings 1 and 4) | (no Status line) |
