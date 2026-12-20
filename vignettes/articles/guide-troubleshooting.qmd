@@ -223,7 +223,7 @@ reference, its verdict is `"unresolved"` and `reference$lr` is `NA`.
 
 ### Errors that carry evidence {#errors-that-carry-evidence}
 
-A native fit that cannot be trusted stops with a classed error, never with a fit. Several of these errors carry
+A sem engine fit that cannot be trusted stops with a classed error, never with a fit. Several of these errors carry
 the outcome ledger as `$ledger` (what a ledger is: [the sem engine guide](sem-guide.html#the-outcome-ledger)); read
 it before you rerun anything. An unresolved branch means unknown, not infeasible: only a literal contradiction is
 a proof of emptiness.

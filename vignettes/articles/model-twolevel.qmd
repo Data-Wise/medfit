@@ -248,7 +248,7 @@ usually above 0.01, so such a fit is now weak or identified (`admissible` still 
 Within-only is therefore rarer than in earlier development builds.
 
 Two conditions cover the cases where the h1 ICC is missing or not settled. A lavaan fit without an h1
-estimate (`h1 = FALSE`), or a native fit whose summaries cannot give one, uses the model-implied ICC and warns
+estimate (`h1 = FALSE`), or a sem engine fit whose summaries cannot give one, uses the model-implied ICC and warns
 with class `medfit_warning_twolevel_icc_h1_unavailable`. A native EM that does not converge keeps its last
 iterate and warns with class `medfit_warning_twolevel_icc_h1_unconverged`.
 
@@ -839,8 +839,8 @@ you have decided to accept can be muffled by class (see [Troubleshooting](guide-
 | `medfit_warning_twolevel_labels_ignored` | warning | `a_label`, `b_label` or `cp_label` was set: the paths are read by variable names and level, not by label |
 | `medfit_error_twolevel_standardized` | error | `standardized = TRUE` |
 | `medfit_error_twolevel_product` | error | a product term or `interaction =` (the sem engine route: an `x:m` term) |
-| `medfit_error_twolevel_unsupported` | error | a mediator regressed on another mediator (serial), a covariate passed as a mediator, a duplicate or overlapping role, a variable missing at a level (2-1-1), an argument that does not apply, `anova()` of a native two-level fit, or `AIC()`/`BIC()` of one mixed with a single-level fit |
-| `medfit_error_twolevel_incomparable` | error | `AIC()` or `BIC()` of several native two-level fits that differ in observed variables per level, rows or cluster assignment (a child of `medfit_error_twolevel_unsupported`; its `check` field names the failed check) |
+| `medfit_error_twolevel_unsupported` | error | a mediator regressed on another mediator (serial), a covariate passed as a mediator, a duplicate or overlapping role, a variable missing at a level (2-1-1), an argument that does not apply, `anova()` of a sem engine two-level fit, or `AIC()`/`BIC()` of one mixed with a single-level fit |
+| `medfit_error_twolevel_incomparable` | error | `AIC()` or `BIC()` of several sem engine two-level fits that differ in observed variables per level, rows or cluster assignment (a child of `medfit_error_twolevel_unsupported`; its `check` field names the failed check) |
 | `medfit_error_twolevel_path_missing` | error | a, b or c' absent at a level |
 | `medfit_error_twolevel_unusable` | error | the within block is unusable: the fit did not converge, or the within covariance is missing or not positive definite |
 | `medfit_error_twolevel_level` | error | `level = "contrast"` for `nde()`, `te()` or `pm()`; from `twolevel_statistic()` with several mediators, an invalid `level` or `level = "contrast"` with `"nde"` or `"te"` |

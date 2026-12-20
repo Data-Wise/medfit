@@ -289,7 +289,7 @@ coefficient free and used once, the maximum-likelihood estimate of each
 equation's coefficients is the least-squares estimate of that equation, so the
 four-way parts
 ([in Methods and Formulas](methods.html#treatmentmediator-interaction-the-four-way-decomposition)) computed
-from a native fit equal the `lm`/`glm` route; outside that class the equality
+from a sem engine fit equal the `lm`/`glm` route; outside that class the equality
 can fail (a residual covariance gives a generalized least squares estimator, a
 shared or fixed coefficient changes it), which is why a product model outside
 the class is refused.

@@ -156,9 +156,9 @@ Every call returns a `BootstrapResult`: use `print()`, `summary()`, `coef()`, `c
 | Scaled statistic not defined (`medfit_warning_mlfamily_degenerate`) or `"MLR"` with a partial `fixed_x` set outside its scope (`medfit_warning_mlr_fixed_x`) | The statistic is reported as `NA`: see [Troubleshooting](guide-troubleshooting.html#native-engine) |
 | Bounded FIML: a refusal (a `medfit_error_*` class) | Outside the validated scope; there is no fallback to listwise deletion: see [Bounded FIML refusals](guide-troubleshooting.html#bounded-fiml-refusals) |
 | Total effect near zero | Proportion mediated undefined |
-| Native fit: the model test is not valid for this model | A product factor is a regression target or the exogenous block is restricted: `glance()` reports `NA`, and `anova()` and `mbco_sem()` refuse |
-| Native fit: the starts disagree | Several accepted optima: the lowest was kept; raise `n_starts` |
-| Native fit: a variance is at the solver floor, or at the user's upper or lower bound | A variance in a nonlinear constraint sits on a bound, so the likelihood-ratio statistic and the standard errors treat it as a bound: check the model or relax the bound |
+| Sem engine fit: the model test is not valid for this model | A product factor is a regression target or the exogenous block is restricted: `glance()` reports `NA`, and `anova()` and `mbco_sem()` refuse |
+| Sem engine fit: the starts disagree | Several accepted optima: the lowest was kept; raise `n_starts` |
+| Sem engine fit: a variance is at the solver floor, or at the user's upper or lower bound | A variance in a nonlinear constraint sits on a bound, so the likelihood-ratio statistic and the standard errors treat it as a bound: check the model or relax the bound |
 | Native `anova()`: not nested | The restricted model frees or drops something the larger one does not: constrain or fix parameters of the larger model instead |
 
 ::: {.next-action}

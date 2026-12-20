@@ -219,7 +219,7 @@ MyClass <- S7::new_class(
 - Native route (S4a, experimental, released in 0.20.0): `fit_sem(model, data, cluster = )` or `fit_mediation(engine = "sem", model = , cluster = )` fits observed variables with fixed slopes and `level:` blocks; `extract_mediation(<SEMFit>)` returns this class with provenance; an unset `fixed_x` resolves silently to `FALSE` (explicit `TRUE` errors, `medfit_error_twolevel_fixed_x`), `meanstructure = FALSE` errors; an inadmissible level-2 solution errors; `compare_lr()` refuses (`medfit_error_twolevel_unsupported`, #495), and so do `anova()`, `AIC()` and `BIC()` (#704), while `mbco_sem()` tests one level (`mbco_sem(fit, "a_b", "b_b")`, #501; labels at two levels refuse with the same class) and `twolevel_equal_indirect()` tests the equality of the two indirect effects; refusal table in `?"medfit-syntax"`; `se_type = "sandwich"` gives CR0 cluster-robust SEs (per-cluster scores after the fit in `R/sem-sandwich-twolevel.R`, observed-information bread, projected under linear constraints; matches lavaan `robust.huber.white`; weights, products, nonlinear constraints and `information = "expected"` still refuse; #499)
 - Page `model-twolevel.qmd`, cookbook recipes 23 and 24; `twolevel_statistic()` (`R/twolevel-statistic.R`) builds the `bootstrap_mediation()` callback: the object for the parametric route, the lavaan fit plus roles for the cluster refit (`se`, `test`, `check.post` overridden only; inadmissible refits kept, so report the percentile interval, not the SD)
 
-**TwoLevelParallelMediationData** (parallel mediators M_j in a two-level lavaan or native fit, experimental)
+**TwoLevelParallelMediationData** (parallel mediators M_j in a two-level lavaan or sem engine fit, experimental)
 - Vector paths `a_within`, `b_within`, `a_between`, `b_between` (one entry per mediator), scalar `c_prime_within`/`c_prime_between`; NIE per level = Σ a_j b_j, `nie(type = "specific")` for one per mediator; `@vcov` carries Cov(a_j, a_j') from the joint fit; serial mediators are refused
 - `twolevel_statistic()` builds its bootstrap callback too; page `model-twolevel.qmd` (several-mediator example), cookbook recipe 24
 
@@ -631,8 +631,8 @@ pages and NEWS (decided 2026-11-11, `planning/DECISIONS-0.17.0-release-grill-202
 | `SerialMediationData` | X → M1 → … → Mk → Y | chain a × d × … × b; total over every path via `nie(type = "total")` |
 | `ParallelMediationData` | X → M_j → Y | Σ a_j b_j |
 | `JointMediationData` | several mediators with X × M products | joint NIE over the block |
-| `TwoLevelMediationData` | X → M → Y on level-1 units, two-level lavaan or native fit | a_w × b_w within, a_b × b_b between (contrast descriptive) |
-| `TwoLevelParallelMediationData` | parallel mediators M_j in a two-level lavaan or native fit | Σ a_j b_j per level; `nie(type = "specific")` per mediator |
+| `TwoLevelMediationData` | X → M → Y on level-1 units, two-level lavaan or sem engine fit | a_w × b_w within, a_b × b_b between (contrast descriptive) |
+| `TwoLevelParallelMediationData` | parallel mediators M_j in a two-level lavaan or sem engine fit | Σ a_j b_j per level; `nie(type = "specific")` per mediator |
 | `ClusterMediationData` | cluster-level X → M → Y with mixed models | a × b_between (own a × b_within, spillover the rest) |
 
 **Why separate classes?** Clean separation, no over-engineering, extend without
