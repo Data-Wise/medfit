@@ -259,16 +259,20 @@ solution (a negative variance or a non-positive-definite implied covariance at e
    \code{information = "expected"} \tab "information = ... is not supported in a two-level model; use" \cr
    An inadmissible solution \tab "the two-level solution is inadmissible" \cr
    \code{compare_lr()} on the fit \tab "is not available for a native two-level fit yet" \cr
-   \code{anova()}, or \code{AIC()}/\code{BIC()} of several fits, with the fit \tab "is not available for a native two-level fit yet" \cr
+   \code{anova()}, or \code{AIC()}/\code{BIC()} mixed with a single-level fit \tab "is not available for a native two-level fit yet" \cr
+   \code{AIC()}/\code{BIC()} of two-level fits with different cluster assignments \tab "assign the rows to different clusters" \cr
    \code{mbco_sem()} with paths from different levels \tab "tests a product of paths at one level of a two-level fit" \cr
 }
 
 
-medfit's own \code{anova()}, \code{AIC()} and \code{BIC()} of several fits apply the comparability checks that exist for them, and
-refuse a native two-level fit because the checks that would make such a comparison valid (same rows, same cluster
-assignment, nesting level by level) do not exist yet. A function from another package that builds a
-likelihood-ratio test or an information-criterion table from \code{logLik()} and \code{nobs()} of each fit runs none of
-medfit's checks and can return a number for fits on different rows or cluster partitions, or for non-nested fits.
+medfit's own \code{anova()}, \code{AIC()} and \code{BIC()} of several fits apply the comparability checks that exist for them.
+\code{AIC()} and \code{BIC()} of two or more native two-level fits return a table only when the fits have the same observed
+variables at each level, the same rows in the same order and the same cluster assignment; otherwise they stop with
+class \code{medfit_error_twolevel_incomparable} (a child of \code{medfit_error_twolevel_unsupported}; its \code{check} field names
+the failed check). A two-level fit mixed with a single-level fit is still refused, and \code{anova()} of a native
+two-level fit is not available yet (nesting level by level is not checked). A function from another package that
+builds a likelihood-ratio test or an information-criterion table from \code{logLik()} and \code{nobs()} of each fit runs none
+of medfit's checks and can return a number for fits on different rows or cluster partitions, or for non-nested fits.
 medfit's own \code{AIC()} and \code{BIC()} also check a \code{logLik()} passed beside a fit, and refuse two things: the
 \code{logLik()} of a native two-level fit, and one whose \code{fixed_x} set differs from the fits'. Nothing else about that
 \code{logLik()} is compared; among the cases that stay unchecked are a \code{logLik()} with a different row count, one from

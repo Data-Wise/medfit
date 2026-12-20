@@ -2,6 +2,23 @@
 
 Development version after 0.24.2.
 
+## New features
+
+* `AIC()` and `BIC()` of two or more sem engine two-level fits (`fit_sem(cluster = )`, `TwoLevelMediationData` route; the
+  two-level API stays experimental) now return a table instead of stopping. They return one only when the fits are of the
+  same data: the same observed variables at each level, the same rows in the same order (the model variables are compared
+  as the single-level `anova()` compares its data) and the same cluster assignment (compared by first-appearance codes, so
+  relabeling the cluster ids does not matter). Otherwise they stop with the new class
+  `medfit_error_twolevel_incomparable`, a child of `medfit_error_twolevel_unsupported` (a handler written for the 0.24.x
+  refusal still catches it); its `check` field names the failed check (`"observed"`, `"rows"`, `"data"`, `"partition"`,
+  and, defensively, `"estimator"`, `"weights"` and `"admissibility"`). A two-level likelihood counts a between-only
+  variable once per cluster, so it depends on the assignment and two assignments of the same rows are not comparable.
+  Behavior change: calls that stopped in 0.24.x now return a table when the checks pass. `anova()` of two-level fits is
+  still not available (it needs a nesting check that does not exist yet), a two-level fit mixed with a single-level fit
+  or with a `logLik()` still stops with `medfit_error_twolevel_unsupported`, and the single-level `AIC()`/`BIC()` paths
+  are unchanged. The refusal hint now says to compare two-level fits with each other. Test one fit with `mbco_sem()` or
+  `twolevel_equal_indirect()`. Nothing about `logLik()` of one fit changes (#708).
+
 # medfit 0.24.2
 
 ## Release summary
