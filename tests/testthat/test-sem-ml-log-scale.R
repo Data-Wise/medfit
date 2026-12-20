@@ -172,7 +172,7 @@ test_that("Data-Wise/medfit#667: a one-sided box whose bound product equals the 
 })
 
 test_that("Data-Wise/medfit#667: a box infeasible by a clear margin is still proved empty at every scale", {
-  # The widened margin is 16 * eps * (the largest |log|), 2.5e-12 at k = 1000; gaps of 1e-6 and 0.13 are far outside.
+  # The widened margin is 16 * eps * (the largest |log|), 2.5e-12 at k = 1000; gaps of 1e-6 and 0.14 are far outside.
   for (k in c(1, 50, 300, 1000)) {
     for (gap in c(1e-6, 1e-3, 0.14)) {
       above <- c(2^k, 7 * 2^-k * (1 + gap)) # product above the ratio: lower bound above it
