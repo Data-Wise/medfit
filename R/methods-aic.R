@@ -112,7 +112,9 @@
   # rows, cluster assignment); a mixed call is refused before the single-level same-data checks, which read
   # `ram$obs`. Single-fit AIC() and BIC() never reach this table.
   if (all(sem) && .sem_twolevel_all(models)) {
+    # D3, D9: the single-level same-data and comparability checks read `ram$obs` and are never reached here
     .sem_twolevel_same_data(models, "AIC() or BIC() of several fits")
+    return(.sem_ic_values(models, penalty))
   } else {
     for (m in models[sem]) .sem_twolevel_refuse(m, "AIC() or BIC() of several fits", hint = .sem_twolevel_compare_hint)
   }
@@ -140,6 +142,10 @@
   if (length(basis)) {
     .sem_check_basis_fixed_sets(c(lapply(models[sem], .sem_fixed_signature), lapply(basis, function(b) b$fixed_x)))
   }
+  .sem_ic_values(models, penalty)
+}
+
+.sem_ic_values <- function(models, penalty) {
   lls <- lapply(models, stats::logLik)
   df <- vapply(lls, attr, numeric(1), "df")
   val <- -2 * vapply(lls, as.numeric, numeric(1)) + penalty(lls) * df

@@ -333,3 +333,18 @@ test_that("single-level AIC() and BIC() of several fits are unchanged", {
   expect_equal(AIC(restr, full)$AIC, c(AIC(restr), AIC(full)), ignore_attr = TRUE)
   expect_equal(BIC(restr, full)$BIC, c(BIC(restr), BIC(full)), ignore_attr = TRUE)
 })
+
+test_that("D3, D9: the single-level same-data and comparability checks are not reached for two-level fits", {
+  skip_if_not_installed("lavaan")
+  fit0 <- tcm_fit()
+  fitc <- tcm_fit(paste0(tl_lavaan_model, tcm_tie))
+  local_mocked_bindings(
+    .sem_check_same_observed = function(...) stop("reached: .sem_check_same_observed"),
+    .sem_check_comparable = function(...) stop("reached: .sem_check_comparable"),
+    .package = "medfit"
+  )
+  expect_no_error(ai <- AIC(fit0, fitc))
+  expect_no_error(bi <- BIC(fit0, fitc))
+  expect_equal(ai$AIC, c(2152.8305716, 2152.4068175), tolerance = 1e-6)
+  expect_equal(bi$BIC, c(2205.0401554, 2201.1357624), tolerance = 1e-6)
+})
