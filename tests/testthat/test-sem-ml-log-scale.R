@@ -186,6 +186,32 @@ test_that("Data-Wise/medfit#667: a box infeasible by a clear margin is still pro
   }
 })
 
+test_that("Data-Wise/medfit#667: the bound-log term of the margin scales with |log(bound)| (kept below, pruned above)", {
+  # Cancellation-heavy point boxes c(2^k, b): |log(bound)| is 208 to 693, far above |log ratio| = 1.95. The screen
+  # error is at most E = 7 eps S, the margin M = 16 eps S (S = the largest |log| involved), so a gap of 0.5 M < M - E
+  # must be kept and a gap of 1.5 M > M + E must be pruned. A cap on lg (at 100) or its removal shrinks M and prunes
+  # the first case.
+  skip_if_not_installed("Rmpfr")
+  eps <- .Machine$double.eps
+  exact_gap <- function(b) { # log(a * b / 7) to 200 bits, a = b[1], b = b[2]
+    as.numeric(log(Rmpfr::mpfr(b[1], 200) * Rmpfr::mpfr(b[2], 200) / 7))
+  }
+  for (k in c(300, 664, 1000)) {
+    s_k <- max(1, log(7), abs(log(2^k)), abs(log(7 * 2^-k)))
+    margin <- 16 * eps * s_k
+    for (side in c(1, -1)) {
+      for (mult in c(0.5, 1.5)) {
+        b <- c(2^k, 7 * 2^-k * (1 + side * mult * margin))
+        achieved <- abs(exact_gap(b)) / margin
+        info <- paste("k =", k, "side =", side, "gap / margin =", signif(achieved, 4))
+        expect_true(abs(achieved - mult) < 0.01, info = info) # the constructed gap is the intended one
+        empty <- sign_box_empty(b, b, 7)
+        if (mult < 1) expect_false(any(empty), info = info) else expect_true(all(empty), info = info)
+      }
+    }
+  }
+})
+
 test_that("Data-Wise/medfit#667: planted defects are caught (the old margin, the margin without the finite filter)", {
   old_margin <- sem_mutate(.sem_sign_bounds, "max(1, abs(log_ratio), lg)", "max(1, abs(log_ratio))")
   b <- c(2^300, 7 * 2^-300)
