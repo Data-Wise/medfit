@@ -159,6 +159,18 @@ test_that("Data-Wise/medfit#667: a feasible point box is never proved empty, at 
   }
 })
 
+test_that("Data-Wise/medfit#667: a one-sided box whose bound product equals the ratio is never proved empty", {
+  # QA: only the lower bounds (upper bounds infinite) or only the upper bounds (lower bounds 0) carry finite logs, so a
+  # margin that reads the logs of one side only (or of the wrong side) falls back to the old formula here.
+  for (r in c(7, 1.5, 3)) {
+    bad <- Filter(function(k) {
+      b <- c(2^k, r * 2^-k)
+      any(sign_box_empty(b, c(Inf, Inf), r)) || any(sign_box_empty(c(0, 0), b, r))
+    }, c(1:300, 400, 500, 664, 800, 1000))
+    expect_true(length(bad) == 0L, info = paste("ratio", r, "wrongly empty at k =", paste(bad, collapse = ", ")))
+  }
+})
+
 test_that("Data-Wise/medfit#667: a box infeasible by a clear margin is still proved empty at every scale", {
   # The widened margin is 16 * eps * (the largest |log|), 2.5e-12 at k = 1000; gaps of 1e-6 and 0.13 are far outside.
   for (k in c(1, 50, 300, 1000)) {
