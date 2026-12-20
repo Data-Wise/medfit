@@ -146,7 +146,10 @@ test_that("a plain-ML fit gives the same structural results when every variable 
     expect_true(r$converged, info = k)
     # non-vacuity of the shift: the data differ by k SDs and the intercepts and means follow them
     ds <- r$fit@data
-    expect_equal(mean(ds$x) - mean(d$x), k * stats::sd(d$x), tolerance = 1e-6, info = k)
+    for (v in names(d)) {
+      # every column, not only x (QA: with y left unshifted the y~1 movement check below still passed through m)
+      expect_equal(mean(ds[[v]]) - mean(d[[v]]), k * stats::sd(d[[v]]), tolerance = 1e-6, info = paste(v, k))
+    }
     expect_gt(abs(r$fit@theta[["x~1"]] - base@theta[["x~1"]]), 0.5 * k * stats::sd(d$x))
     expect_gt(abs(r$fit@theta[["y~1"]] - base@theta[["y~1"]]), 0.1 * k * stats::sd(d$y))
     expect_false(isTRUE(all.equal(r$fit@theta, base@theta)), info = k)
