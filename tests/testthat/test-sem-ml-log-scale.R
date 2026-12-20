@@ -136,31 +136,54 @@ test_that("the margin is pinned from both sides, near log 0 and at large |log ra
   expect_true(all(sign_box_empty(c(small, small * (1 + 7800 * eps)), c(Inf, Inf), 2^-500)))
 })
 
-test_that("KNOWN ISSUE Data-Wise/medfit#667: the margin ignores cancellation in the bound logs", {
-  # The product of the bounds is exactly the ratio 7, so the branch is feasible at every k. The log test computes
-  # sum(log(lo)) from two logs of size about 0.69 * k, whose rounding error can exceed the margin
-  # 16 * eps * log(7) = 6.9e-15. Observed 2026-12-15 on one machine (ratio 7, point box c(2^k, 7 * 2^-k)): proved empty
-  # at k = 95, then intermittently, and at every k from 184 to 300; not at the other k below 95. The onset is not
-  # monotone in k and differs by ratio (ratio 1.5: first at k = 48, factors 5.3e28 apart; ratio 3: first at k = 51;
-  # ratio 1: none up to 300).
-  # R/ is not changed in this check. The decision is asserted in two parts so that a skip can never hide a regression:
-  # * working scales k = 1, 10, 20 are asserted unconditionally, so a new failure there is a failure, not a skip. They
-  #   were chosen to stay FALSE under a one-ulp change of any single log (checked with a scratch script): their distance
-  #   to the margin is at least 6.7e-15, at least 3.8 ulps of the largest log (k = 50 and k = 100 are left out: closer
-  #   than one ulp, so libm-sensitive);
-  # * the scales that fail today sit behind a temporary guard that names the issue and exactly those k. The guard
-  #   covers only that list. When #667 is fixed all assertions pass and the guard (and the skip) is deleted.
-  feasible <- function(k) {
-    b <- c(2^k, 7 * 2^-k)
-    !any(sign_box_empty(b, b, 7))
+test_that("Data-Wise/medfit#667: a feasible point box is never proved empty, at any scale or ratio", {
+  # The product of the bounds is exactly the ratio, so the branch is feasible at every k. The log test sums two logs
+  # of size about 0.69 * k whose rounding errors cancel only partly, so the margin must scale with the size of the
+  # individual logs and not only with |log ratio|. Before the fix (ratio 7, point box c(2^k, 7 * 2^-k)) the branch
+  # was proved empty at k = 95, then intermittently, and at every k from 184 to 300.
+  feasible <- function(k, r) {
+    b <- c(2^k, r * 2^-k)
+    !any(sign_box_empty(b, b, r))
   }
-  for (k in c(1, 10, 20)) expect_true(feasible(k), info = paste("k =", k))
-  known_failing <- c(200, 300, 664, 1000) # delete with the fix for #667
-  still_wrong <- known_failing[!vapply(known_failing, feasible, NA)]
-  reason <- paste0("known issue Data-Wise/medfit#667: a feasible point box is proved empty for k = ",
-                   paste(still_wrong, collapse = ", "))
-  skip_if(length(still_wrong) > 0L, reason)
-  expect_true(all(vapply(known_failing, feasible, NA)))
+  expect_true(feasible(300, 7)) # the reproduction in the issue
+  expect_true(feasible(1000, 7))
+  expect_true(feasible(664, 7))
+  for (r in c(7, 1.5, 3, 1)) {
+    bad <- Filter(function(k) !feasible(k, r), 1:300)
+    expect_true(length(bad) == 0L, info = paste("ratio", r, "wrongly empty at k =", paste(bad, collapse = ", ")))
+  }
+  # a box of relative half-width 1e-12 around the ratio is feasible too (the issue's wider-box scan)
+  w <- 1e-12
+  for (k in c(100, 300, 664)) {
+    expect_false(any(sign_box_empty(c(2^k, 7 * 2^-k * (1 - w)), c(2^k, 7 * 2^-k * (1 + w)), 7)), info = paste("k =", k))
+  }
+})
+
+test_that("Data-Wise/medfit#667: a box infeasible by a clear margin is still proved empty at every scale", {
+  # The widened margin is 16 * eps * (the largest |log|), 2.5e-12 at k = 1000; gaps of 1e-6 and 0.13 are far outside.
+  for (k in c(1, 50, 300, 1000)) {
+    for (gap in c(1e-6, 1e-3, 0.14)) {
+      above <- c(2^k, 7 * 2^-k * (1 + gap)) # product above the ratio: lower bound above it
+      below <- c(2^k, 7 * 2^-k * (1 - gap)) # product below the ratio: upper bound below it
+      info <- paste("k =", k, "gap =", gap)
+      expect_true(all(sign_box_empty(above, above, 7)), info = info)
+      expect_true(all(sign_box_empty(below, below, 7)), info = info)
+      expect_true(all(sign_box_empty(above, c(Inf, Inf), 7)), info = info)
+      expect_true(all(sign_box_empty(c(0, 0), below, 7)), info = info)
+    }
+  }
+})
+
+test_that("Data-Wise/medfit#667: planted defects are caught (the old margin, the margin without the finite filter)", {
+  old_margin <- sem_mutate(.sem_sign_bounds, "max(1, abs(log_ratio), lg)", "max(1, abs(log_ratio))")
+  b <- c(2^300, 7 * 2^-300)
+  spec <- list(idx = 1:2, ratio = 7)
+  expect_false(.sem_sign_bounds(spec, b, b, 1)$empty)
+  expect_true(old_margin(spec, b, b, 1)$empty) # the old formula reproduces the bug
+  # without the finite filter a 0 or Inf bound makes the margin Inf and no branch is ever proved empty
+  no_filter <- sem_mutate(.sem_sign_bounds, "lg <- abs(lg[is.finite(lg)])", "lg <- abs(lg)")
+  expect_true(.sem_sign_bounds(spec, c(10, 10), c(Inf, Inf), 1)$empty)
+  expect_false(no_filter(spec, c(10, 10), c(Inf, Inf), 1)$empty)
 })
 
 test_that("indices, clipping and returned fields are right for a non-trivial index pair and every sign combination", {
