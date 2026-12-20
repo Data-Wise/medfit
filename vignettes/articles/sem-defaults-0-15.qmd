@@ -14,7 +14,7 @@ execute:
 ---
 
 medfit 0.15.0 changed two defaults of `fit_sem()` and `fit_mediation(engine = "native")`, so that a
-default native fit is posed like a default lavaan fit with `fixed.x = TRUE` and `meanstructure = TRUE`:
+default sem engine fit is posed like a default lavaan fit with `fixed.x = TRUE` and `meanstructure = TRUE`:
 
 ::: {.callout-note title="At a glance"}
 **Use this when:** a sem engine number moved after 0.15.0, or you compare a default medfit fit with a default lavaan fit.\
@@ -34,7 +34,7 @@ structure and of fixed exogenous variables are in the same article.
 
 ## What changed and when
 
-- **0.14.0** changed no result. A native fit that left `fixed_x` or `meanstructure` unset, in a model where that
+- **0.14.0** changed no result. A sem engine fit that left `fixed_x` or `meanstructure` unset, in a model where that
   default would matter, warned once per session per argument (class `medfit_warning_default_change`).
 - **0.15.0** flips both defaults together, after the notice in issue #329. The 0.14.0 warning no longer fires.
   `FALSE` and `NULL` stay valid values in every release, and an explicit argument is always kept as given.

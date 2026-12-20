@@ -94,7 +94,7 @@ nie(x2)
 
 ## Intercepts {#intercepts}
 
-Since 0.15.0 every native fit has a mean structure by default (`meanstructure` left unset is `TRUE`), with a
+Since 0.15.0 every sem engine fit has a mean structure by default (`meanstructure` left unset is `TRUE`), with a
 free intercept for every observed variable you did not mention, as lavaan does with `meanstructure = TRUE`.
 You write an intercept (`y ~ 1`, or `1` as a term, `y ~ 1 + x`) to restrict it or to give it a label.
 The paths, variances and their standard errors are the same as without the mean structure; the fit
