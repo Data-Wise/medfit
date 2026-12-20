@@ -186,7 +186,7 @@ test_that("Data-Wise/medfit#667: a box infeasible by a clear margin is still pro
   }
 })
 
-test_that("Data-Wise/medfit#667: the bound-log term of the margin scales with |log(bound)| (kept below, pruned above)", {
+test_that("Data-Wise/medfit#667: the bound-log term of the margin scales with |log(bound)|", {
   # Cancellation-heavy point boxes c(2^k, b): |log(bound)| is 208 to 693, far above |log ratio| = 1.95. The screen
   # error is at most E = 7 eps S, the margin M = 16 eps S (S = the largest |log| involved), so a gap of 0.5 M < M - E
   # must be kept and a gap of 1.5 M > M + E must be pruned. A cap on lg (at 100) or its removal shrinks M and prunes
