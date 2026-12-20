@@ -46,7 +46,7 @@ flowchart LR
 ```
 
 `fit_mediation()` fits and then extracts; `extract_mediation()` alone reads a model you already fitted and
-never refits. Native fits return a `SEMFit` first, which `extract_mediation()` then converts.
+never refits. Sem engine fits return a `SEMFit` first, which `extract_mediation()` then converts.
 
 ## The classes
 

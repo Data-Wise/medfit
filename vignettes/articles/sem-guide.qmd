@@ -178,7 +178,7 @@ positive or two negative paths). The kept fit is the best, but say so in a repor
 
 ### The outcome ledger {#the-outcome-ledger}
 
-Every native fit keeps a versioned record of how it was reached, `fit@diagnostics$ledger`: one node per fit,
+Every sem engine fit keeps a versioned record of how it was reached, `fit@diagnostics$ledger`: one node per fit,
 zero-product branch and `mbco_sem()` null, each with its optimizer state, likelihood, covariance status and
 notices. A node is `resolved` (the optimizer accepted it) or `unresolved`, and `unresolved` means unknown: only a
 `feasibility` of `certified_empty` is a proof that a branch has no solution, and only a literal contradiction such

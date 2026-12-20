@@ -84,7 +84,7 @@ source; this table only reads it.
 
 ## Evidence validators
 
-A native fit carries an outcome ledger (`fit@diagnostics$ledger`, since 0.14.1): the restriction, the sample, the
+A sem engine fit carries an outcome ledger (`fit@diagnostics$ledger`, since 0.14.1): the restriction, the sample, the
 optimizer's acceptance state, the discrepancy and the notices, one node per zero-product branch. The ledger is
 evidence, and the code that decides whether evidence is accepted is itself a QC subject: a false acceptance passes a
 forged or mismatched fit, and a false refusal turns a genuine result into an error. `mbco_sem()` runs the validators

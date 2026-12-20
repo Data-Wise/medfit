@@ -4,7 +4,7 @@
 Mirrors .github/workflows/lint.yaml with Rforge: harness contract scripts, risk-tier
 fixtures, an isolated install of this exact tree, docaudit (advisory), lintr, and
 R CMD check --as-cran. --site adds a pkgdown build in a disposable copy.
-Not run here: the full medfit source test suite (scripts/check-local.sh --full-tests).
+Not run here: the medfit source test suite (tier 1 hosted-mode run, tier 2 scripts/check-local.sh --full-tests).
 
 Usage: python3.12 scripts/check-dev.py [--site]
 Env:   RFORGE_ROOT (default ~/projects/dev-tools/rforge)
@@ -210,7 +210,8 @@ def finish(out: Path) -> int:
         print(f"check-dev: {len(failures)} failure(s); evidence {out}")
         return 1
     print(f"check-dev: PASS; evidence {out}")
-    print("Run the full source suite separately: sh scripts/check-local.sh --full-tests")
+    print("Next, tier 1: CI=true NOT_CRAN=true Rscript -e 'devtools::test()', then git checkout -- tests/testthat/_snaps")
+    print("Tier 2 only (risk files, R/sem-*.R, conditions, gates): sh scripts/check-local.sh --full-tests")
     return 0
 
 

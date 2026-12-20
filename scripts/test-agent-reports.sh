@@ -242,6 +242,17 @@ echo 'R/fit-new.R' >> tests/sim/risk-files.txt
 echo changed > R/fit-new.R
 commit
 tier_reject 'Tier: 1 conflicts with trigger' "$t1" "$tt"
+# Either revision of the list counts, each on its own. Editing the list trips the tests/sim/ path rule whatever it
+# says, so the check is on the file named: the head-only entry is named as a risk file, not just the list.
+tier_reject 'path R/fit-new.R' "$t1" "$tt"
+# A risk file the head revision drops from the list, in the same change that edits it, is still caught through the
+# base revision (a PR cannot unlist a file and change it in one step).
+tier_reset
+: > tests/sim/risk-files.txt
+echo changed > R/fit-risky.R
+commit
+tier_reject 'path R/fit-risky.R' "$t1" "$tt"
+tier_ok 'Tier: 2' 'Tier triggers: path'
 # Content triggers in R/: a condition name or a class definition.
 for line in 'stop(.cond("medfit_error_new"))' 'warning(.cond("medfit_warning_new"))' 'message(.cond("medfit_message_new"))' \
   'K <- S7::new_class("K")'; do
