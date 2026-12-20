@@ -1,10 +1,12 @@
 # Issue 670: anova, AIC and BIC of several fits compared two native two-level fits fitted to different data (a
 # different cluster partition, other retained rows, another observed set) and tested swapped or dropped level
 # restrictions: the two-level RAM has no top-level `obs`, so the same-data helpers read NULL, and the nesting keys
-# carry no level. Stage 1 refuses every multi-fit comparison that involves a native two-level fit, with the existing
+# carry no level. Stage 1 refused every multi-fit comparison that involves a native two-level fit, with the existing
 # `medfit_error_twolevel_unsupported`; single-fit AIC(), BIC() and logLik() and every single-level comparison stay.
-# The same-data statistic is correct (hand -2 * delta logLik = lavaan lavTestLRT = 1.5762, p = .2093), so a later
-# stage can lift the refusal behind a data, partition and level-aware nesting check.
+# Issue 708, stage S2a, lifts the refusal for information criteria of native two-level fits behind the same-data
+# checks (the new class `medfit_error_twolevel_incomparable`, a child of `_unsupported`, with a `check` field; the
+# passing cases are in test-twolevel-native-compare.R); the anova() refusal stays until S2b.
+# The same-data statistic is correct (hand -2 * delta logLik = lavaan lavTestLRT = 1.5762, p = .2093).
 
 tla_frag <- "is not available for a native two-level fit yet"
 tla_cls <- "medfit_error_twolevel_unsupported"
@@ -46,14 +48,28 @@ tla_expect_refused <- function(expr, operation) {
   }
   invisible(err)
 }
+
+# AIC() and BIC() of two-level fits are checked, not refused (#708 S2a): the refusal is the child class with its check
+tla_expect_incomparable <- function(expr, check) {
+  err <- tryCatch({
+    expr
+    NULL
+  }, error = function(e) e)
+  expect_s3_class(err, "medfit_error_twolevel_incomparable")
+  expect_s3_class(err, tla_cls)
+  expect_identical(err$check, check)
+  prefix <- "AIC() or BIC() of several fits: "
+  expect_identical(substr(conditionMessage(err), 1L, nchar(prefix)), prefix)
+  invisible(err)
+}
 # nolint end
 
 test_that("the issue's reproduction (merged clusters) is refused by anova(), AIC() and BIC()", {
   fit0 <- tla_fit()
   fitm <- tla_fit(paste0(tl_lavaan_model, tla_c), tla_merged())
   tla_expect_refused(anova(fit0, fitm), "anova()")
-  tla_expect_refused(AIC(fit0, fitm), "AIC()")
-  tla_expect_refused(BIC(fit0, fitm), "BIC()")
+  tla_expect_incomparable(AIC(fit0, fitm), "partition")
+  tla_expect_incomparable(BIC(fit0, fitm), "partition")
 })
 
 test_that("two rows that swap clusters (same labels, sizes and data) are refused", {
@@ -62,7 +78,7 @@ test_that("two rows that swap clusters (same labels, sizes and data) are refused
   d$cluster[c(1L, 7L)] <- tla_data()$cluster[c(7L, 1L)]
   fits <- tla_fit(paste0(tl_lavaan_model, tla_c), d)
   tla_expect_refused(anova(fit0, fits), "anova()")
-  tla_expect_refused(AIC(fit0, fits), "AIC()")
+  tla_expect_incomparable(AIC(fit0, fits), "partition")
 })
 
 test_that("swapped level-specific restrictions are refused", {
@@ -99,7 +115,7 @@ test_that("fits with the same n but different retained rows are refused", {
   f_b <- suppressWarnings(tla_fit(paste0(tl_lavaan_model, tla_c), d_b))
   expect_identical(f_a@n_obs, f_b@n_obs)
   tla_expect_refused(anova(f_a, f_b), "anova()")
-  tla_expect_refused(BIC(f_a, f_b), "BIC()")
+  tla_expect_incomparable(BIC(f_a, f_b), "data")
 })
 
 test_that("AIC() across different observed sets is refused", {
@@ -110,8 +126,8 @@ test_that("AIC() across different observed sets is refused", {
   d$W <- stats::ave(stats::rnorm(nrow(d)), d$cluster)
   f_w <- tla_fit(paste0(tl_lavaan_model, "  W ~ X\n"), d)
   fit0 <- tla_fit()
-  tla_expect_refused(AIC(f_w, fit0), "AIC()")
-  tla_expect_refused(AIC(fit0, f_w), "AIC()")
+  tla_expect_incomparable(AIC(f_w, fit0), "observed")
+  tla_expect_incomparable(AIC(fit0, f_w), "observed")
 })
 
 test_that("a single-level and a two-level fit are refused with the two-level class, in either order", {
@@ -133,12 +149,12 @@ test_that("a single-level and a two-level fit are refused with the two-level cla
   expect_false(inherits(err, "medfit_error_product_observed"))
 })
 
-test_that("even a valid same-data pair is refused for now (stage 1 scope)", {
+test_that("a valid same-data pair is still refused by anova() (S2b) and compared by AIC() and BIC() (S2a)", {
   fit0 <- tla_fit()
   fitc <- tla_fit(paste0(tl_lavaan_model, tla_c))
   tla_expect_refused(anova(fit0, fitc), "anova()")
-  tla_expect_refused(AIC(fit0, fitc), "AIC()")
-  tla_expect_refused(BIC(fit0, fitc), "BIC()")
+  expect_identical(names(AIC(fit0, fitc)), c("df", "AIC"))
+  expect_identical(names(BIC(fit0, fitc)), c("df", "BIC"))
   # the correct same-data statistic that a later stage can return
   expect_equal(-2 * (as.numeric(logLik(fitc)) - as.numeric(logLik(fit0))), 1.576246, tolerance = 1e-6)
 })
@@ -173,10 +189,12 @@ test_that("single-level anova(), AIC() and BIC() of several fits are unchanged",
 test_that("the anova(), AIC() and BIC() refusals carry the comparison hint; compare_lr() keeps the default hint", {
   fit0 <- tla_fit()
   fitc <- tla_fit(paste0(tl_lavaan_model, tla_c))
+  # anova() still refuses the valid pair (S2b); AIC() and BIC() refuse a mixed pair (S2a)
+  fs <- fit_sem("M ~ X\nY ~ M + X", tla_data(), fixed_x = FALSE)
   for (err in list(
     tryCatch(anova(fit0, fitc), error = function(e) e),
-    tryCatch(AIC(fit0, fitc), error = function(e) e),
-    tryCatch(BIC(fit0, fitc), error = function(e) e)
+    tryCatch(AIC(fit0, fs), error = function(e) e),
+    tryCatch(BIC(fit0, fs), error = function(e) e)
   )) {
     expect_s3_class(err, tla_cls)
     expect_match(conditionMessage(err), tla_hint, fixed = TRUE)

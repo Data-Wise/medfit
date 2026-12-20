@@ -441,10 +441,13 @@ tl_doc_cases <- function() {
            fit <- tld_fit()
            tl_catch(anova(fit, fit), "medfit_error_twolevel_unsupported")
          }),
-    list("medfit_error_twolevel_unsupported", "is not available for a native two-level fit yet",
+    # AIC() and BIC() of native two-level fits with different cluster assignments (#708 S2a)
+    list("medfit_error_twolevel_incomparable", "assign the rows to different clusters",
          function() {
-           fit <- tld_fit()
-           tl_catch(stats::AIC(fit, fit), "medfit_error_twolevel_unsupported")
+           d <- tld_native_data()
+           merged <- d
+           merged$cluster <- (as.integer(factor(d$cluster)) + 1L) %/% 2L
+           tl_catch(stats::AIC(tld_fit(), tld_fit(data = merged)), "medfit_error_twolevel_incomparable")
          }),
     # compare_lr() of a native two-level fit (named in the guide row)
     list("medfit_error_twolevel_unsupported", "is not available for a native two-level fit yet",

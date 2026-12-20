@@ -85,9 +85,10 @@ tlnd_cases <- function() {
       fit <- tlnd_fit()
       anova(fit, fit)
     }),
+    # AIC() and BIC() of native two-level fits are compared (#708 S2a); a mixed pair keeps the refusal
     list("is not available for a native two-level fit yet", function() {
       fit <- tlnd_fit()
-      AIC(fit, fit)
+      AIC(fit, fit_sem("M ~ X\nY ~ M + X", tlnd_data(), fixed_x = FALSE))
     }),
     list("tests a product of paths at one level of a two-level fit", function() mbco_sem(tlnd_fit(), "a_w", "b_b"))
   )
