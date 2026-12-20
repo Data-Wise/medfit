@@ -99,12 +99,13 @@ test_that("planted defect: an information without the centered path columns turn
   expect_false(is.null(.sem_invert_info(.sem_info_observed(fit@theta, ram, smp, ctr))))
 })
 
-# ADR numerical conventions, check C2 (plan C2): a metamorphic test on plain ML fits. Shifting every variable by k of its
-# own SDs moves only the intercepts and means, so the slopes, the variances and covariances, the SEs of those parameters and
-# the chi-square must not change. Fixture: x -> m -> y with the direct path x -> y fixed at zero (df 1, so the chi-square is a
-# real number, 30.3 at the base data, not the 0 of a saturated model), n = 300, seed 11, every intercept and mean free
-# (`fixed_x = FALSE`), shifts of 1e2, 1e4 and 1e6 SDs. At 1e7 the shipped fit still agrees to about 8e-9 in the statistic, so
-# 1e6 leaves the bounds below a margin of 150 or more (measured 2026-12-20: theta 1.4e-11, SE 2.8e-12, chi-square 6.2e-10).
+# ADR numerical conventions, check C2 (plan C2): a metamorphic test on plain ML fits. Shifting every variable by k of
+# its own SDs moves only the intercepts and means, so the slopes, the variances and covariances, the SEs of those
+# parameters and the chi-square must not change. Fixture: x -> m -> y with the direct path x -> y fixed at zero (df 1,
+# so the chi-square is a real number, 30.3 at the base data, not the 0 of a saturated model), n = 300, seed 11, every
+# intercept and mean free (`fixed_x = FALSE`), shifts of 1e2, 1e4 and 1e6 SDs. At 1e7 the shipped fit still agrees to
+# about 8e-9 in the statistic, so 1e6 leaves the bounds below a margin of 150 or more (measured 2026-12-20: theta
+# 1.4e-11, SE 2.8e-12, chi-square 6.2e-10).
 shift_fixture <- function(seed = 11, n = 300) {
   set.seed(seed)
   x <- stats::rnorm(n)
@@ -164,8 +165,8 @@ test_that("planted defect: without the centered coordinates the shifted-mean che
   d <- shift_fixture()
   base <- fit_sem(shift_syntax, d, fixed_x = FALSE)
   expect_null(shift_report(base, d, 1e6)$error)
-  # ADR N-4: `.sem_shift_ok()` returning FALSE and `.sem_center_map()` returning NULL; plain ML at 1e5 SDs and beyond then
-  # stops with "no start converged ... Hessian is nearly singular"
+  # ADR N-4: `.sem_shift_ok()` returning FALSE and `.sem_center_map()` returning NULL; plain ML at 1e5 SDs and beyond
+  # then stops with "no start converged ... Hessian is nearly singular"
   testthat::local_mocked_bindings(
     .sem_shift_ok = function(...) FALSE,
     .sem_center_map = function(...) NULL
@@ -176,11 +177,11 @@ test_that("planted defect: without the centered coordinates the shifted-mean che
   expect_match(r$error, "no start converged|nearly singular")
 })
 
-# QA addition (oracle): the intercepts and means of the shifted fits against lm and the sample mean. The metamorphic check
-# above leaves the `~1` rows out (they move with the shift), so a wrong centering constant in the map back that leaves the
-# slopes, the SEs and the statistic alone passes it; this reads the intercepts themselves. Relative error measured over
-# seeds 1 to 5 and 11 at k = 1e2, 1e4, 1e6: at most 7.3e-11 (1e6), so the bound 1e-8 keeps a margin of 130; a map-back
-# constant off by a relative 1e-7 fails it.
+# QA addition (oracle): the intercepts and means of the shifted fits against lm and the sample mean. The metamorphic
+# check above leaves the `~1` rows out (they move with the shift), so a wrong centering constant in the map back that
+# leaves the slopes, the SEs and the statistic alone passes it; this reads the intercepts themselves. Relative error
+# measured over seeds 1 to 5 and 11 at k = 1e2, 1e4, 1e6: at most 7.3e-11 (1e6), so the bound 1e-8 keeps a margin of
+# 130; a map-back constant off by a relative 1e-7 fails it.
 test_that("the shifted fits' intercepts and means equal the lm and sample-mean oracles (ADR C2)", {
   d <- shift_fixture()
   for (k in c(1e2, 1e4, 1e6)) {
