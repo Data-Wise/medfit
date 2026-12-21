@@ -39,18 +39,19 @@
 #'   attribute (after `unclass()` or arithmetic on it) is not checked.
 #' * **Comparisons built on `logLik()` and `nobs()`.** medfit's own `anova()`,
 #'   and `AIC()` and `BIC()` of several fits, apply the comparability checks
-#'   that exist for them. `AIC()` and `BIC()` of two or more sem engine two-level fits
-#'   (`fit_sem(cluster = )`, experimental) return a table only when the fits have
+#'   that exist for them. `AIC()`, `BIC()` and `anova()` of two or more sem engine two-level fits
+#'   (`fit_sem(cluster = )`, experimental) return a result only when the fits have
 #'   the same observed variables at each level, the same rows in the same order
 #'   and the same cluster assignment; otherwise they stop with class
 #'   `medfit_error_twolevel_incomparable` (a child of
 #'   `medfit_error_twolevel_unsupported`), whose `check` field names the failed
 #'   check (`"observed"`, `"rows"`, `"data"`, `"partition"`; also, defensively,
-#'   `"estimator"`, `"weights"` and `"admissibility"`). A two-level fit mixed with
-#'   a single-level fit, or with the `logLik()` of another fit, is still refused
-#'   with class `medfit_error_twolevel_unsupported`. `anova()` of a sem engine
-#'   two-level fit is not available yet: the checks that would make it valid
-#'   (nesting level by level) do not exist. A function from another package that builds a likelihood-ratio test or an
+#'   `"estimator"`, `"weights"` and `"admissibility"`; for `anova()` also
+#'   `"nesting"`, a restricted fit that is not nested in the full one level by
+#'   level, and `"df"`, equal degrees of freedom). A two-level fit mixed with
+#'   a single-level fit, another class or the `logLik()` of another fit is refused
+#'   with class `medfit_error_twolevel_unsupported`. A function from another package that builds a likelihood-ratio
+#'   test or an
 #'   information-criterion table from `logLik()` and `nobs()` of each fit runs
 #'   none of medfit's checks and can return a number for fits on different rows
 #'   or cluster partitions, or for non-nested fits. medfit's own `AIC()` and
@@ -125,10 +126,18 @@
 #'   for these estimators; medfit does not); [mbco_sem()] likewise uses the plain ML likelihood ratios. Such a
 #'   call raises the classed warning `medfit_warning_robust_difference`, once per call, and returns the same
 #'   numbers as without it; fits with `"ML"` or `"MLF"` do not raise it. Suppress it with
-#'   `suppressWarnings(expr, classes = "medfit_warning_robust_difference")`. A sem engine two-level fit
-#'   (`fit_sem(cluster = )`, experimental) is refused with `medfit_error_twolevel_unsupported`, alone or mixed with a
-#'   single-level fit, because the nesting by level is not checked; use
-#'   [mbco_sem()] or [twolevel_equal_indirect()] for a test on one fit. `AIC(fit_a, fit_b)` and `BIC()` of several
+#'   `suppressWarnings(expr, classes = "medfit_warning_robust_difference")`. `anova(fit_restricted, fit_full)` of
+#'   sem engine two-level fits (`fit_sem(cluster = )`, experimental) tests nesting level by level (a shared label counts
+#'   across levels) and returns the likelihood-ratio table when the fits share their observed variables, rows and
+#'   cluster assignment: `Chisq diff` is -2 times the log-likelihood difference and `Chisq` is `NA`, because no
+#'   saturated two-level model is fitted (class `medfit_error_twolevel_incomparable` otherwise, `check = "nesting"` when
+#'   the restricted fit is not nested). A level-2 variance that the restricted fit fixes at 0 puts the null on the
+#'   boundary of the parameter space (`medfit_warning_twolevel_boundary`, `p_valid = FALSE`), as does an active bound or
+#'   inequality that only the restricted fit has; a level-2 variance below 1% of its implied between plus within
+#'   variance raises `medfit_warning_twolevel_near_boundary` and leaves `p_valid` alone. A nonlinear constraint is
+#'   refused (use [twolevel_equal_indirect()]), and so is a two-level fit mixed with a single-level fit
+#'   (`medfit_error_twolevel_unsupported`); use [mbco_sem()] or [twolevel_equal_indirect()] for a test on one fit.
+#'   `AIC(fit_a, fit_b)` and `BIC()` of several
 #'   sem engine two-level fits return a table when the fits share their observed variables, rows and cluster assignment
 #'   (class `medfit_error_twolevel_incomparable` otherwise) and refuse a two-level fit mixed with a single-level one.
 #' * `confint()` returns Wald (normal) intervals for the free parameters and

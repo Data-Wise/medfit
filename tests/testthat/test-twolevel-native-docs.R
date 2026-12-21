@@ -81,12 +81,20 @@ tlnd_cases <- function() {
     list("is not supported in a two-level model; use", function() tlnd_fit(information = "expected")),
     list("the two-level solution is inadmissible", function() tlnd_fit(data = tlnd_negative())),
     list("is not available for a native two-level fit yet", function() compare_lr(tlnd_fit(), c("a_w", "b_w"))),
-    list("is not available for a native two-level fit yet", function() {
+    # anova() of native two-level fits is the likelihood-ratio table (#708 S2b)
+    list("have the same degrees of freedom", function() {
       fit <- tlnd_fit()
       anova(fit, fit)
     }),
-    # AIC() and BIC() of native two-level fits are compared (#708 S2a); a mixed pair keeps the refusal
-    list("is not available for a native two-level fit yet", function() {
+    list("is not nested in", function() {
+      anova(tlnd_fit(paste0(tl_lavaan_model, "\n  a_w == a_b\n")),
+            tlnd_fit(paste0(tl_lavaan_model, "\n  cp_w == 0\n  cp_b == 0\n")))
+    }),
+    list("twolevel_equal_indirect()", function() {
+      anova(tlnd_fit(), tlnd_fit(paste0(tl_lavaan_model, "\n  a_w*b_w == a_b*b_b\n")))
+    }),
+    # AIC(), BIC() and anova() of native two-level fits are compared (#708 S2a, S2b); a mixed pair is refused
+    list("is compared only with other native two-level fits", function() {
       fit <- tlnd_fit()
       AIC(fit, fit_sem("M ~ X\nY ~ M + X", tlnd_data(), fixed_x = FALSE))
     }),

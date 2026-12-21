@@ -629,3 +629,22 @@ numbers are copied here. Fixture: `tl_data_balanced()` (40 clusters of 6, seed 1
 ## 13. Maintainer decisions (2026-12-18)
 
 All six questions of section 11 are answered as recommended: (1) a new class `medfit_error_twolevel_incomparable`, a child of `_unsupported`, with a `check` field; (2) a near-zero level-2 variance warns only, `p_valid` stays structural; (3) the small-J size study is deferred until a user asks for small-J `anova()`; (4) mixed single-level and two-level AIC stays refused; (5) K3 keeps `all.equal` at 1e-12; (6) every nonlinear row in two-level `anova()` is refused and `twolevel_equal_indirect()` is the route. Implementation: S2a (`AIC()`/`BIC()`) first, then S2b (`anova()`), each its own PR after a fresh `dev` check.
+
+## 14. Deviations recorded with S2b (2026-12-21)
+
+The code and tests of S2b differ from the text above in three places; the code is the contract.
+
+1. **D5 (messages).** The mixed-call prefix drops the word "yet": `"<what> is not available for a native two-level fit; "`
+   (maintainer decision, 2026-12-21). `compare_lr()` keeps "yet" and the default hint. The shared hint
+   `.sem_twolevel_compare_hint` is reworded in S2b to say that a native two-level fit is compared only with other native
+   two-level fits of the same rows and clusters, and that `mbco_sem()` or `twolevel_equal_indirect()` test one fit. Every
+   pin of the old text is updated (tests, the table in `?"medfit-syntax"`, the guide).
+2. **K4 (cluster codes).** The same-assignment check builds first-appearance codes from `factor()`, as
+   `.sem_cluster_codes()` does and as the likelihood (`.sem_sample_ml2()`) groups rows, not from raw-id `match()`. Numeric
+   ids equal under `as.character()` but not under `==` are one cluster to the likelihood and so are one cluster to K4.
+3. **T5d and K8a.** The planted defect for T5d is "rule 2 off" (a key that only the restricted fit fixes is not checked),
+   returning 11.614595; the level-free-keys variant did not reproduce the old accept because the implementation refuses
+   that pair for another reason. K8a is the rule "the restricted fit forces the level-2 variance to 0 and the full fit
+   does not". A level-2 variance fixed at 0 through an equality constraint (`v == 0`) gives an inadmissible fit, so that
+   route has no end-to-end test; the `0*Y` form does (T9).
+

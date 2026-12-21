@@ -791,6 +791,17 @@ not valid. The returned `anova` object keeps the row-wise verdict in
 `attr(result, "p_valid")`: `NA` for the first row and `FALSE` for a boundary
 test. Subsetting or binding rows drops this attribute.
 
+For native two-level fits (experimental), `anova()` takes the same statistic,
+$D = n\,(F_r - F_f) = -2\,(\ell_r - \ell_f)$ with $\ell$ the two-level log
+likelihood, after checking that the fits have the same observed variables, rows
+and cluster assignment and that the restricted fit keeps every constraint of the
+full one level by level. The `Chisq` column is `NA` because no saturated
+two-level model is fitted. A level-2 variance that the restricted fit fixes at 0
+is on the boundary of the parameter space, so the p-value is not valid
+(`p_valid` is `FALSE`, with the warning `medfit_warning_twolevel_boundary`); a
+level-2 variance below 1% of its implied between plus within variance raises
+`medfit_warning_twolevel_near_boundary` and leaves `p_valid` alone.
+
 ```{r}
 #| label: native-sem-anova
 #| echo: true
