@@ -7,7 +7,7 @@ logs; Opus margin review PASS, Codex FIX FIRST fixed, tier 2 suite 31,199 passed
 fresh) and docs PASS (a505dc34); its tier 2 final gates were running when the session ended: read `_agents_workspace/s2a/gates.md` and
 `pr-body.md`; if absent or its Source is not the tip, rerun `medfit-gates` (tier 2). Then `check-agent-reports.R s2a implementation yes <tip>`,
 leak scan, push, `gh pr create --base dev` (Refs #708), independent review, integration guard (to a file), squash merge on the reviewed SHA.
-Not started: T2 (S2b, two-level `anova()`; also fix the `anova()` refusal hint wording), T3 (single-level F24 flag; needs a new issue, ask before
+T2 (S2b, two-level `anova()`) is implemented on `feature/s2b-twolevel-anova` (PR not yet merged; read `_agents_workspace/s2b/`). Not started: T3 (single-level F24 flag; needs a new issue, ask before
 filing), T8 (0.25.0 release candidate: bump, roadmap/TODOS/.STATUS lines for #667 and the `check_selection.py` deferral, "0.25.0 (next)" wording,
 spec header "D1 to D5" to "D1 to D7", tier 2 on dev; no tag, release or CRAN). Deferred nits: wire `scripts/test-check-dev.py` into check-dev
 HARNESS and lint.yaml; `lb = c(Inf, 0)` gives Inf + -Inf in `.sem_sign_bounds()` (invalid input, no caller passes it). CRAN and #635 stay on hold.
