@@ -665,10 +665,9 @@ S7::method(anova, SEMFit) <- function(object, ...) {
 
 # Does each inequality of `full` that `restricted` also writes (same text) mean the same in the restricted fit's
 # parameter space? A named logical by text. A linear pair is compared as unnormalized rows
-# (`.sem_anova_ineq_row_same()`); any
-# other pair (a nonlinear one, or one that is linear in one fit only, as when a fixed factor turns a product linear) as
-# constraint functions proved the same or refused (`.sem_anova_tree_same()`). Misaligned partable and table: nothing
-# is the same (#746).
+# (`.sem_anova_ineq_row_same()`); any other pair (a nonlinear one, or one that is linear in one fit only, as when a
+# fixed factor turns a product linear) as constraint functions proved the same or refused (`.sem_anova_tree_same()`).
+# Misaligned partable and table: nothing is the same (#746).
 .sem_anova_ineq_meaning <- function(full, restricted) {
   out <- logical()
   tf <- .sem_anova_ineq_trees(full)
@@ -810,8 +809,9 @@ S7::method(anova, SEMFit) <- function(object, ...) {
   if (!is.null(nli_r)) {
     nli_f <- rows_f$nli
     jac <- nli_r$jac(restricted@theta, rep(1, length(restricted@theta)))
-    active_full <- if (is.null(nli_f)) logical() else {
-      .sem_nli_active(nli_f$value(full@theta), nli_f$jac(full@theta, rep(1, length(full@theta))))
+    active_full <- logical()
+    if (!is.null(nli_f)) {
+      active_full <- .sem_nli_active(nli_f$value(full@theta), nli_f$jac(full@theta, rep(1, length(full@theta))))
     }
     for (k in seq_along(nli_r$text)) {
       i <- if (is.null(nli_f)) NA_integer_ else match(nli_r$text[k], nli_f$text)
