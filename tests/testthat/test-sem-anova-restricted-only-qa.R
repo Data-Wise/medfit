@@ -273,7 +273,7 @@ test_that("fix A to C planted defects: each check is needed (own data)", {
                                         .sem_anova_ineq_moved = function(...) character())
   expect_true(is.finite(off[["Chisq diff"]][2L]))
   # the tie mapping off: the full fit's own signature is compared with the restricted fit's, and the tie is refused
-  tie_off <- sem_mutate(.sem_anova_ineq_row_same, ".sem_anova_ineq_signature(rr, mapped$a, mapped$b)",
+  tie_off <- sem_mutate(.sem_anova_ineq_row_same, ".sem_anova_ineq_signature(rr, mapped$a/k, mapped$b/k)",
                         ".sem_anova_ineq_signature(fr, a_f, b_f)")
   err <- tryCatch(testthat::with_mocked_bindings(anova(roq_fit("b > a"), roq_fit("b > a", roq_tied)),
                                                  .sem_anova_ineq_row_same = tie_off), error = identity)
@@ -330,8 +330,10 @@ test_that("QA r2: near-equal nonlinear constants, a shifted constant and a sign 
   expect_false(roq_same(full, roq_nl("a*b + 1", extra = "cp == 0")))
   expect_false(roq_same(full, roq_nl("3*a*b", extra = "cp == 0")))
   expect_false(roq_same(full, roq_nl("-(a*b)", extra = "cp == 0")))
-  expect_true(roq_same(full, roq_nl("a*b + b - b", extra = "cp == 0")))
-  expect_true(roq_same(roq_nl("(a + b)^2"), roq_nl("a*a + 2*a*b + b*b", extra = "cp == 0")))
+  # round 4: algebraic rewrites are not proved in floating point (a*b + b - b rounds, an expansion rounds differently)
+  expect_false(roq_same(full, roq_nl("a*b + b - b", extra = "cp == 0")))
+  expect_false(roq_same(roq_nl("(a + b)^2"), roq_nl("a*a + 2*a*b + b*b", extra = "cp == 0")))
+  expect_true(roq_same(roq_nl("(a + b)^2"), roq_nl("(b + a)^2", extra = "cp == 0")))
   # a*b is symmetric under swapped labels: the same constraint, and the LR is the unconstrained pair's
   swapped <- roq_fit("d := a*b\nd > 0.01\ncp == 0", roq_swp)
   out <- roq_run(roq_nl("a*b"), swapped)
@@ -401,15 +403,17 @@ test_that("QA r3: forms that look alike but are other functions are refused", {
   expect_false(roq_proof(quote(a^b), quote(b^a)))
   expect_false(roq_proof(quote(a / b), quote(b / a)))
   expect_false(roq_proof(quote(max(a, b)), quote(min(a, b))))
-  # a polynomial coefficient differing by 1e-9 relative is another constraint (the tolerance is 1e-12)
+  # a constant differing in the last bits is another constraint (round 4: no tolerance)
   expect_false(roq_proof(quote(a * b - 1e-5), quote(a * b - 1e-5 * (1 + 1e-9))))
-  expect_true(roq_proof(quote(a * b - 1e-5), quote(a * b - 1e-5 * (1 + 1e-13))))
+  expect_false(roq_proof(quote(a * b - 1e-5), quote(a * b - 1e-5 * (1 + 1e-13))))
+  expect_true(roq_proof(quote(a * b - 1e-5), quote(a * b - 1e-5 * (1 + 0))))
   # a scale must be positive and a constant is only the same constant up to a positive scale
   expect_false(roq_proof(quote(a * b - 1), quote(1 - a * b)))
-  expect_true(roq_proof(quote(5), quote(2)))
+  expect_true(roq_proof(quote(5), quote(5)))
+  expect_false(roq_proof(quote(5), quote(2))) # two different constants: a known over-refusal
   expect_false(roq_proof(quote(5), quote(-2)))
   expect_false(roq_proof(quote(0), quote(2)))
-  # a power above the expansion limit is compared as a tree: the same tree only
+  # the same tree up to a swapped operand, nothing else
   expect_true(roq_proof(quote((a + b)^9), quote((b + a)^9)))
   expect_false(roq_proof(quote((a + b)^9), quote((a + b)^8 * (a + b))))
   # zero polynomial against a function that is zero only where it is defined
@@ -425,13 +429,15 @@ test_that("QA r3: ordinary equivalent forms are still kept, with the LR of the p
     expect_equal(out$lr, lr0, tolerance = 1e-8)
   }
   keep(roq_nl("a*b"), roq_nl("b*a", extra = "cp == 0"))
-  keep(roq_nl("2*a*b", rhs = "0"), roq_nl("a*b", rhs = "0", extra = "cp == 0")) # positive scale of a zero bound
-  keep(roq_fit("e := a*b\nd := e*2\nd > 0"), roq_nl("2*a*b", rhs = "0", extra = "cp == 0"))
+  keep(roq_nl("2*(a*b)", rhs = "0"), roq_nl("a*b", rhs = "0", extra = "cp == 0")) # positive scale of the whole of g
+  keep(roq_fit("e := a*b\nd := e*2\nd > 0"), roq_nl("2*(a*b)", rhs = "0", extra = "cp == 0"))
+  # (2*a)*b is a regrouping of 2*(a*b): not the same tree, refused (round 4, spec section 14 item 6)
+  expect_true(roq_refused(roq_nl("2*a*b", rhs = "0"), roq_nl("a*b", rhs = "0", extra = "cp == 0"), "d > 0"))
   keep(roq_nl("-(a*b)", rhs = "-5"), roq_nl("-(b*a)", rhs = "-5", extra = "cp == 0"))
   keep(roq_nl("exp(a*b)", rhs = "1"), roq_nl("exp(b*a)", rhs = "1", extra = "cp == 0"))
   keep(roq_nl("a + 5e-13*b", rhs = "0"), roq_nl("a + 5e-13*b", rhs = "0", extra = "cp == 0"))
   # a positive scale of a nonzero bound is another constraint
-  expect_true(roq_refused(roq_nl("2*a*b"), roq_nl("a*b", extra = "cp == 0"), "d > 0.01"))
+  expect_true(roq_refused(roq_nl("2*(a*b)"), roq_nl("a*b", extra = "cp == 0"), "d > 0.01"))
 })
 
 roq_refused_bound <- function(full, restricted, text) {

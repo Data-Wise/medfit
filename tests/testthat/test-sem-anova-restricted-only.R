@@ -305,10 +305,13 @@ test_that("fix 2: equivalent nonlinear and mixed forms of the same inequality ar
   same <- ro_flagged(full, nl("b*a", "cp == 0"))
   expect_equal(same$lr, 0.1334628, tolerance = 1e-6)
   expect_true(same$valid)
-  # a positive scale and a shifted constant: 2*(a*b) - 0.01 > 0 is a*b - 0.005 > 0 (the text is `d > 0` in both)
-  f2 <- ro_demo(paste(ro_base, "d := 2*(a*b) - 0.02", "d > 0", sep = "\n"))
+  # a positive factor of the whole function is dropped: 2*(a*b - 0.01) > 0 is a*b - 0.01 > 0 (the text is `d > 0`)
+  f2 <- ro_demo(paste(ro_base, "d := 2*(a*b - 0.01)", "d > 0", sep = "\n"))
   r2 <- ro_demo(paste(ro_base, "d := a*b - 0.01", "d > 0", "cp == 0", sep = "\n"))
   expect_true(ro_flagged(f2, r2)$valid)
+  # a factor of a part is not: 2*(a*b) - 0.02 and a*b - 0.01 round differently (round 4, spec section 14 item 6)
+  f2b <- ro_demo(paste(ro_base, "d := 2*(a*b) - 0.02", "d > 0", sep = "\n"))
+  expect_error(anova(f2b, r2), "does not keep the constraint 'd > 0'")
   # a factor fixed in the restricted fit turns the product into a linear row
   r3 <- ro_demo(paste("mediator1 ~ 0.5*treatment\noutcome ~ b*mediator1 + cp*treatment",
                       "d := 0.5*b", "d > 0.01", "cp == 0", sep = "\n"))
@@ -368,28 +371,31 @@ test_that("round 3 fix 1: two functions that agree at the points near the estima
   full <- ro_demo(paste(base, "d := min(b + 1, 10 - a)", "d > 0", sep = "\n"))
   other <- ro_demo(paste(base, "d := min(b + 1, 11 - a)", "d > 0", "cp == 0", sep = "\n"))
   expect_error(anova(full, other), "does not keep the constraint 'd > 0'")
-  # the same function written in another operand order is the same constraint
-  commuted <- ro_demo(paste(base, "d := min(10 - a, b + 1)", "d > 0", "cp == 0", sep = "\n"))
-  expect_true(ro_flagged(full, commuted)$valid)
+  # the same function written in another operand order of a + or * is the same constraint; min and max operands are not
+  # swapped (round 4: only the swaps the contract names are proved, spec section 14 item 6)
+  commuted <- ro_demo(paste(base, "d := min(b + 1, a + 10 - 2*a)", "d > 0", "cp == 0", sep = "\n"))
+  expect_error(anova(full, commuted), "does not keep the constraint 'd > 0'")
+  swapped_sum <- ro_demo(paste(base, "d := min(1 + b, 10 - a)", "d > 0", "cp == 0", sep = "\n"))
+  expect_true(ro_flagged(full, swapped_sum)$valid)
   # helper level, Codex's second case: equal wherever both are defined, different domains
   expect_false(ro_same(quote(min(1, 1 + sqrt(4 - a))), quote(min(1, 1 + sqrt(5 - a)))))
   expect_false(ro_same(quote(a^2 - 1e-14), quote(a^2 + 1e-14)))
 })
 
-test_that("round 3 fix 1: a polynomial is compared by its coefficients, any other form by its structure", {
+test_that("round 3 fix 1 (round 4 rule): a constraint is the same only as the same tree, up to swapped + and * operands", {
   expect_true(ro_same(quote(a * b), quote(b * a)))
-  expect_true(ro_same(quote(2 * (a * b) - 0.02), quote(a * b - 0.01)))
-  expect_true(ro_same(quote((a + b)^2), quote(a * a + 2 * a * b + b * b)))
-  expect_true(ro_same(quote(a^2), quote(a * a)))
-  expect_true(ro_same(quote(-(a * b)), quote(-1 * b * a)))
-  expect_true(ro_same(quote(a / 4 - b), quote(0.25 * a - b)))
+  expect_true(ro_same(quote(2 * (a * b) - 0.02), quote(2 * (b * a) - 0.02)))
   expect_false(ro_same(quote(a * b), quote(-(a * b))))
   expect_false(ro_same(quote(a * b), quote(a * b + 1e-13 * a)))
   expect_false(ro_same(quote(a * b), quote(a * b * (1 + 1e-8 * a))))
-  # not polynomial: the same tree up to the order of + and * operands and constant folding, nothing else
+  # the algebraic rewrites of round 3 are not proved in floating point: refused (spec section 14 item 6)
+  expect_false(ro_same(quote(2 * (a * b) - 0.02), quote(a * b - 0.01)))
+  expect_false(ro_same(quote(-(a * b)), quote(-1 * b * a)))
+  expect_false(ro_same(quote(a / 4 - b), quote(0.25 * a - b)))
   expect_true(ro_same(quote(exp(a * b)), quote(exp(b * a))))
   expect_true(ro_same(quote(1 / (a * b)), quote(1 / (b * a))))
-  expect_true(ro_same(quote(max(a, b) + 2 * 3), quote(6 + max(b, a))))
+  expect_true(ro_same(quote(max(a, b) + 2 * 3), quote(6 + max(a, b))))
+  expect_false(ro_same(quote(max(a, b) + 2 * 3), quote(6 + max(b, a))))
   expect_false(ro_same(quote(exp(a * b)), quote(exp(2 * a * b))))
   expect_false(ro_same(quote(2 * log(a)), quote(log(a * a))))
   expect_false(ro_same(quote(sqrt(a) * sqrt(a) * b), quote(sqrt(a * a) * b)))
@@ -445,17 +451,135 @@ test_that("round 3 planted defects: each part of the proof is needed", {
   # the structural comparison always true: the min pair of Codex is accepted
   full <- ro_demo(paste(ro_base, "d := min(b + 1, 10 - a)", "d > 0", sep = "\n"))
   other <- ro_demo(paste(ro_base, "d := min(b + 1, 11 - a)", "d > 0", "cp == 0", sep = "\n"))
-  any_tree <- sem_mutate(.sem_anova_tree_same, "identical(.sem_canon(mapped), .sem_canon(tree_r))", "TRUE")
-  res <- testthat::with_mocked_bindings(suppressWarnings(anova(full, other)), .sem_anova_tree_same = any_tree)
+  res <- testthat::with_mocked_bindings(suppressWarnings(anova(full, other)),
+                                        .sem_anova_exact_same = function(x, y) TRUE)
   expect_true(is.finite(res[["Chisq diff"]][2L]))
-  # the sign of the scale not required: -(a*b) is read as a*b
-  sign_off <- sem_mutate(.sem_poly_same, "is.finite(k) && k > 0 &&", "is.finite(k) &&")
-  expect_true(testthat::with_mocked_bindings(ro_same(quote(a * b), quote(-(a * b))), .sem_poly_same = sign_off))
   expect_false(ro_same(quote(a * b), quote(-(a * b))))
-  # an absolute 1e-8 inclusion for a fixed value admits the omitted path against a bound of 5e-9
-  loose <- sem_mutate(.sem_anova_inside, "1e-12 * max(1, abs(bound))", "1e-8")
+  # a slack on a fixed value admits the omitted path against a bound of 5e-9
+  loose <- sem_mutate(.sem_anova_inside, "c(1e-08, 0)[fixed + 1L]", "1e-08")
   res2 <- testthat::with_mocked_bindings(
     suppressWarnings(anova(ro_fit("cp > 5e-9"), ro_demo(ro_no_cp))), .sem_anova_inside = loose
   )
   expect_true(is.finite(res2[["Chisq diff"]][2L]))
+})
+
+# ---- fix round 4 (Codex round 3): the fitter evaluates in floating point, so a constraint is the same only when its tree
+# is the same tree under transformations that are exact in IEEE arithmetic ------------------------------------------
+ro_pair <- function(full_def, restricted_def, rhs = "0", extra = "cp == 0") {
+  full <- ro_demo(paste(ro_base, paste0("d := ", full_def), paste("d >", rhs), sep = "\n"))
+  restricted <- ro_demo(paste(ro_base, paste0("d := ", restricted_def), paste("d >", rhs), extra, sep = "\n"))
+  list(full = full, restricted = restricted)
+}
+ro_kept <- function(x) is.finite(suppressWarnings(anova(x$full, x$restricted))[["Chisq diff"]][2L])
+ro_refused_c <- function(x) {
+  err <- tryCatch(anova(x$full, x$restricted), error = function(e) conditionMessage(e))
+  is.character(err) && grepl("does not keep the constraint 'd > 0'", err, fixed = TRUE)
+}
+
+test_that("round 4 fix 1: a constant that differs by 5e-13 is another constraint, nonlinear and linear", {
+  expect_true(ro_refused_c(ro_pair("a*b + 1", "a*b + 1.0000000000005")))
+  expect_true(ro_refused_c(ro_pair("a + b + 1", "a + b + 1.0000000000005")))
+  expect_false(ro_same(quote(a * b + 1), quote(a * b + 1.0000000000005)))
+  # the same constant, and a constant folded the way the fitter folds it, are the same
+  expect_true(ro_kept(ro_pair("a*b + 1", "a*b + 1")))
+  expect_true(ro_kept(ro_pair("a*b + 1", "a*b + 0.5*2")))
+  expect_true(ro_kept(ro_pair("a + b + 1", "a + b + 1")))
+})
+
+test_that("round 4 fix 2: two expansions that agree in algebra but not in floating point are refused", {
+  expect_false(ro_same(quote((1e16 * a + a - 1e16 * a) * b + 1), quote(a * b - a * b + 1)))
+  expect_false(ro_same(quote(a * b + b - b), quote(a * b)))
+  expect_false(ro_same(quote((a + b)^2), quote(a * a + 2 * a * b + b * b)))
+  expect_false(ro_same(quote(a^2), quote(a * a)))
+})
+
+test_that("round 4 fix 3: grouping is kept, only the two operands of one + or * can swap", {
+  expect_false(ro_same(quote((exp(a) * exp(b)) * exp(-b)), quote(exp(a) * (exp(b) * exp(-b)))))
+  expect_false(ro_same(quote((a + b) + 1), quote(a + (b + 1))))
+  expect_true(ro_same(quote(exp(a) * exp(b)), quote(exp(b) * exp(a))))
+  expect_true(ro_same(quote((a + b) * (b + a)), quote((a + b) * (a + b))))
+  expect_true(ro_same(quote(a * b), quote(b * a)))
+  expect_false(ro_same(quote(a - b), quote(b - a)))
+  big <- ro_pair("(exp(a)*exp(b))*exp(-b)", "exp(a)*(exp(b)*exp(-b))")
+  expect_true(ro_refused_c(big))
+})
+
+test_that("round 4 fix 4: a fixed or omitted value is compared to a bound exactly", {
+  expect_error(anova(ro_fit("cp > 5e-13"), ro_demo(ro_no_cp)), "does not keep the bound on outcome ~ treatment")
+  fixed <- ro_demo("mediator1 ~ a*treatment\noutcome ~ b*mediator1 + 0*treatment")
+  expect_error(anova(ro_fit("cp > 5e-13"), fixed), "does not keep the bound on outcome ~ treatment")
+  expect_false(.sem_anova_inside(0, 5e-13, Inf, TRUE))
+  expect_true(.sem_anova_inside(0, 0, Inf, TRUE))
+  expect_true(.sem_anova_inside(-1e-9, 0, Inf, FALSE)) # a free estimate keeps the optimizer's 1e-8
+  # at the bound means equal to it: 1e-13 inside a bound of 0 is an interior null
+  near <- ro_demo("mediator1 ~ a*treatment\noutcome ~ b*mediator1 + 1e-13*treatment")
+  out <- ro_flagged(ro_fit("cp > 0"), near)
+  expect_true(out$valid)
+  expect_length(out$warned, 0L)
+  expect_false(ro_flagged(ro_fit("cp > 0"), fixed)$valid)
+})
+
+test_that("round 4 fix 5: the active test is the distance to the boundary in parameter units, whatever the scale", {
+  # `1e-11*(exp(cp) - 1) > 0` at cp == 0 is on the boundary though its gradient is 1e-11
+  tiny <- ro_flagged(ro_fit(), ro_fit("d := 1e-11*(exp(cp) - 1)\nd > 0\ncp == 0"))
+  expect_false(tiny$valid)
+  expect_match(tiny$warned, "the constraint 'd > 0'", fixed = TRUE)
+  # the same function scaled up was already flagged; scaled down at a point far from the boundary it is not
+  big <- ro_flagged(ro_fit(), ro_fit("d := 1e11*(exp(cp) - 1)\nd > 0\ncp == 0"))
+  expect_false(big$valid)
+  far <- ro_flagged(ro_fit(), ro_fit("d := 1e-9*(exp(a) - 1)\nd > 0\ncp == 0"))
+  expect_true(far$valid)
+  expect_length(far$warned, 0L)
+  # helper: the row's value against its gradient length, a zero gradient with a value at 0 is active
+  expect_identical(.sem_nli_active(c(-1e-9, -1e-9, 0, -1, -1e-20), matrix(c(1, 1e-9, 0, 5, 1e-11), 5L, 1L)),
+                   c(TRUE, FALSE, TRUE, FALSE, TRUE))
+})
+
+test_that("round 4 fix 6: a factor that folds to a positive constant on the whole function is kept", {
+  full <- ro_demo(paste(ro_base, "d := sqrt(a)*b", "d > 0", sep = "\n"))
+  restricted <- ro_demo("mediator1 ~ 4*treatment\noutcome ~ b*mediator1 + cp*treatment\nd := b\nd > 0")
+  expect_no_error(suppressWarnings(anova(full, restricted)))
+  expect_true(ro_same(quote(2 * (a * b)), quote(a * b)))
+  expect_true(ro_same(quote((a * b) / 4), quote(a * b)))
+  expect_true(ro_same(quote(a * b * 3), quote(a * b))) # three times the whole of a*b, not the chain (a*b)*3
+  # a factor of a part, a negative or out-of-range factor, a factor against a nonzero constant: other constraints
+  expect_false(ro_same(quote(2 * (a * b) - 0.02), quote(a * b - 0.01)))
+  expect_false(ro_same(quote(-2 * (a * b)), quote(a * b)))
+  expect_false(ro_same(quote(2^60 * (a * b)), quote(a * b)))
+  expect_false(ro_same(quote(2 * a * b), quote(a * b))) # (2*a)*b is a reassociation
+})
+
+test_that("round 4 linear rows: equal coefficients or an exact power-of-two scale, no tolerance", {
+  expect_true(ro_kept(ro_pair("a + b + 1", "2*a + 2*b + 2")))
+  expect_true(ro_refused_c(ro_pair("a + b + 1", "3*a + 3*b + 3")))
+  expect_true(ro_refused_c(ro_pair("a + b + 1", "a + b + 1 + 1e-14")))
+  tied <- "mediator1 ~ a*treatment\noutcome ~ b*mediator1 + a*treatment"
+  out <- ro_flagged(ro_fit("b > a"), ro_demo(paste(tied, "b > a", sep = "\n")))
+  expect_equal(out$lr, 7.182402, tolerance = 1e-6)
+  expect_true(out$valid)
+})
+
+test_that("round 4 planted defects: each exact rule is needed", {
+  # the swap allowed for any operator: a - b is read as b - a
+  swap_all <- sem_mutate(.sem_anova_exact_same, "head %in% c(\"+\", \"*\")", "TRUE")
+  expect_true(testthat::with_mocked_bindings(ro_same(quote(a - b), quote(b - a)), .sem_anova_exact_same = swap_all))
+  # a tolerance in the constant compare accepts 1 + 5e-13
+  loose <- sem_mutate(.sem_anova_exact_same, "identical(as.numeric(x), as.numeric(y))",
+                      "isTRUE(all.equal(as.numeric(x), as.numeric(y), tolerance = 1e-9))")
+  expect_true(testthat::with_mocked_bindings(
+    ro_same(quote(a * b + 1), quote(a * b + 1.0000000000005)), .sem_anova_exact_same = loose
+  ))
+  # the sign of the whole-function factor not required
+  neg <- sem_mutate(.sem_anova_strip_factor, "k > 0 && k >= 2^-50 && k <= 2^50", "abs(k) >= 2^-50 && abs(k) <= 2^50")
+  expect_true(testthat::with_mocked_bindings(ro_same(quote(-2 * (a * b)), quote(a * b)), .sem_anova_strip_factor = neg))
+  # a floor on the fixed slack admits a bound of 5e-13 against an omitted path
+  slack <- sem_mutate(.sem_anova_inside, "c(1e-08, 0)[fixed + 1L]", "c(1e-08, 1e-12)[fixed + 1L]")
+  res <- testthat::with_mocked_bindings(
+    suppressWarnings(anova(ro_fit("cp > 5e-13"), ro_demo(ro_no_cp))), .sem_anova_inside = slack
+  )
+  expect_true(is.finite(res[["Chisq diff"]][2L]))
+  # activity by the raw gradient cutoff misses the 1e-11 gradient
+  raw <- function(value, jac) value > -1e-6 & rowSums(abs(jac)) > 1e-10
+  expect_false(raw(0, matrix(1e-11, 1L, 1L)))
+  expect_true(.sem_nli_active(0, matrix(1e-11, 1L, 1L)))
 })
