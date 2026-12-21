@@ -279,7 +279,7 @@ test_that("check-dev.py runs the harness parity and fixture steps lint.yaml used
   skip_if_not(dir.exists(wf_path("workflows")), "no .github directory (installed package)")
   src <- paste(readLines(f), collapse = "\n")
   for (s in c("scripts/harness_parity.py", "scripts/test-integration-guard.py",
-              "scripts/test-harness-receipts.py", "scripts/test-risk-tier.sh")) {
+              "scripts/test-harness-receipts.py", "scripts/test-risk-tier.sh", "scripts/test-check-dev.py")) {
     expect_true(grepl(s, src, fixed = TRUE), info = paste("check-dev.py does not run", s))
   }
   for (s in c("--package-only", "--kind", "--as-cran", "sys.executable", "R_LIBS")) {

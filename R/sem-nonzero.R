@@ -78,9 +78,11 @@
     k <- spec$idx[j]
     if (signs[j] > 0) lb[k] <- max(lb[k], 0) else ub[k] <- min(ub[k], 0)
   }
+  # A factor whose magnitude is bounded below by Inf has no finite value: the branch is empty (without this the log
+  # sums below become Inf + -Inf and `empty` NA).
   empty <- any(lb > ub) || any(vapply(seq_along(spec$idx), function(j) {
     k <- spec$idx[j]
-    if (signs[j] > 0) ub[k] <= 0 else lb[k] >= 0
+    if (signs[j] > 0) ub[k] <= 0 || lb[k] == Inf else lb[k] >= 0 || ub[k] == -Inf
   }, TRUE))
   if (!empty) {
     lo <- ifelse(signs > 0, lb[spec$idx], -ub[spec$idx])
