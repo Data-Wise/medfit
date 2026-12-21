@@ -111,22 +111,34 @@
 #'   restricted fit with a smaller discrepancy than the model it restricts is an
 #'   error (one fit is not at its global optimum). An inequality of the larger
 #'   model, linear or not, counts as kept only when the restricted fit has the
-#'   same constraint in its own parameters, proved by value and not probed:
-#'   the same text on swapped labels is the reverse constraint, and a changed
-#'   `:=` definition or constant (to 1e-12) is another constraint, so the pair
-#'   is refused as not nested. A polynomial (sums, products, integer powers) is
-#'   kept when it is the same polynomial up to a positive scale (`b*a` for
-#'   `a*b`, `2*(a*b) - 0.02` for `a*b - 0.01`), any other expression only when
-#'   it is the same tree up to the order of its sums, products, `min` and `max`
-#'   operands and constant subtrees; an equivalent rewrite that is neither is
-#'   refused, the safe side. A label tie in the restricted fit changes nothing.
+#'   same constraint in its own parameters, proved and not probed: the same
+#'   text on swapped labels is the reverse constraint, and a changed `:=`
+#'   definition or constant is another constraint (`+ 1` and
+#'   `+ 1.0000000000005` are two constraints; no tolerance), so the pair is
+#'   refused as not nested. The fitter evaluates a constraint in floating
+#'   point, so algebra is not the test: two nonlinear constraints are the same
+#'   only when they are the same tree after the changes that are exact in
+#'   IEEE arithmetic: constant subtrees folded to the double the fitter
+#'   computes (after a label fixed in the restricted fit is replaced by its
+#'   value), the two operands of one `+` or `*` swapped (`b*a` for `a*b`),
+#'   and a positive constant factor of the whole function dropped (`2*(a*b)`
+#'   for `a*b`, `k` from 2^-50 to 2^50, since the sign of `k*g` is the sign of
+#'   `g`). A grouping is never changed (`(x*y)*z` is not `x*(y*z)`), and an
+#'   algebraic rewrite (`a*a` for `a^2`, `2*(a*b) - 0.02` for `a*b - 0.01`) is
+#'   refused, the safe side. A linear inequality is kept when its unnormalized
+#'   coefficients and constant are equal, or equal after an exact
+#'   power-of-two scale. A label tie in the restricted fit changes nothing.
 #'   A bound whose parameter table does not line up with its rows is refused. A
 #'   path the restricted fit omits is
-#'   fixed at 0, so a bound of the larger fit that excludes 0 is not kept. When a bound or an
+#'   fixed at 0, so a bound of the larger fit that excludes 0 is not kept (a
+#'   fixed value or an omitted path is compared to a bound exactly, with no
+#'   slack; a free estimate is inside to the optimizer's 1e-8). When a bound or an
 #'   inequality on a tested parameter is active at the restricted fit, the null
 #'   lies on the boundary of the parameter space, the statistic is a mixture of
 #'   chi-squares, and the function warns that the p-value is not valid, as
-#'   [mbco_sem()] does. A bound or inequality that only the restricted fit has,
+#'   [mbco_sem()] does (a nonlinear inequality is active when its distance to
+#'   the boundary in parameter units, its value over the length of its gradient,
+#'   is below 1e-6, whatever its scale). A bound or inequality that only the restricted fit has,
 #'   or that the larger fit does not hold active (with the same bounds or the
 #'   same rows), counts as tested when it is active at the restricted fit, even
 #'   if the null does not name its parameters; one held active at both fits

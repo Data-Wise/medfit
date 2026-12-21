@@ -229,7 +229,7 @@
 # coefficients of its independent rows, the others are set to 0).
 .sem_twolevel_zero_implied <- function(a, b, know, tol = 1e-8) {
   if (all(abs(a) < 1e-12)) {
-    return(abs(b) < tol)
+    return(abs(b) <= tol)
   }
   if (is.null(know) || !length(know$A)) {
     return(FALSE)
@@ -354,7 +354,11 @@
   ineq_f <- ineq(full)
   ineq_r <- ineq(restricted)
   # the full fit's row written in the restricted fit's parameter space, so a label tie there changes nothing
-  same_rows <- function(i, k) .sem_anova_ineq_row_same(fr, rr, ineq_f$A[i, ], ineq_f$b[i], ineq_r$A[k, ], ineq_r$b[k])
+  same_rows <- function(i, k) {
+    raw_f <- .sem_anova_ineq_raw(full, ineq_f$text[i])
+    raw_r <- .sem_anova_ineq_raw(restricted, ineq_r$text[k])
+    !is.null(raw_f) && !is.null(raw_r) && .sem_anova_ineq_row_same(fr, rr, raw_f$a, raw_f$b, raw_r$a, raw_r$b)
+  }
   if (!is.null(ineq_f)) {
     for (i in seq_along(ineq_f$text)) {
       k <- match(ineq_f$text[i], ineq_r$text)
