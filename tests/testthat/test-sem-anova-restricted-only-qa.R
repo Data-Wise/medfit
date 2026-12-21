@@ -185,3 +185,91 @@ test_that("planted defects: the upper bound dropped from the scan, the same-boun
   expect_no_match(pinned$warned, "fixes a at", fixed = TRUE)
   expect_match(res3$warned, "fixes a at", fixed = TRUE)
 })
+
+# ---- oracle QA, fix round 1 (A to C): expanded-form meaning check, omitted path, label ties ------------------------
+roq_nocp <- "mediator1 ~ a*treatment\noutcome ~ b*mediator1"
+roq_swp <- "mediator1 ~ b*treatment\noutcome ~ a*mediator1 + cp*treatment"
+roq_tied <- "mediator1 ~ a*treatment\noutcome ~ b*mediator1 + a*treatment"
+roq_refused <- function(full, restricted, constraint) {
+  err <- tryCatch(anova(full, restricted), error = function(e) conditionMessage(e))
+  is.character(err) && grepl(paste0("does not keep the constraint '", constraint, "'"), err, fixed = TRUE)
+}
+
+test_that("fix A (own data): the same text on swapped rows is refused for every expanded form; the same rows are kept", {
+  # constants, unary minus, a positive scale, and a nested `:=` chain: each reads the reverse constraint on swapped rows
+  # and is the same constraint, inactive at both fits, on the same rows (LR equals the pair without the inequality)
+  forms <- list("b > a - 0.3", "-a < -b + 0.3", "2*b > a", "d := b - a\ne := d + 1\ne > 0")
+  target <- c("b > a - 0.3", "-a < -b + 0.3", "2*b > a", "e > 0")
+  lr0 <- roq_run(roq_fit(), roq_fit("cp == 0"))$lr
+  for (i in seq_along(forms)) {
+    full <- roq_fit(forms[[i]])
+    expect_true(roq_refused(full, roq_fit(paste0(forms[[i]], "\ncp == 0"), roq_swp), target[i]), info = forms[[i]])
+    same <- roq_run(full, roq_fit(paste0(forms[[i]], "\ncp == 0")))
+    expect_equal(same$lr, lr0, tolerance = 1e-8, info = forms[[i]])
+    expect_true(same$valid, info = forms[[i]])
+    expect_length(same$warned, 0L)
+  }
+  # a changed definition or constant under the same final text is another constraint
+  chain <- roq_fit("d := b - a\ne := d + 1\ne > 0")
+  expect_true(roq_refused(chain, roq_fit("d := b - a\ne := d - 1\ne > 0\ncp == 0"), "e > 0"))
+  expect_true(roq_refused(roq_fit("d := b - a + 1\nd > 0"), roq_fit("d := b - a + 2\nd > 0\ncp == 0"), "d > 0"))
+})
+
+test_that("fix A (own data): nonlinear rows, swapped labels and a changed definition are refused; same rows are kept", {
+  nl <- c("a < b*b", "a*a > b*b", "a/b > 0.5", "-(a*b) < -0.01")
+  for (row in nl) {
+    full <- roq_fit(row)
+    expect_true(roq_refused(full, roq_fit(paste0(row, "\ncp == 0"), roq_swp), row), info = row)
+    same <- roq_run(full, roq_fit(paste0(row, "\ncp == 0")))
+    expect_true(is.finite(same$lr), info = row)
+  }
+  expect_true(roq_refused(roq_fit("d := b - a\nd > 0"), roq_fit("d := a*b\nd > 0\ncp == 0"), "d > 0"))
+  expect_true(roq_refused(roq_fit("d := a*b\nd > 0.01"), roq_fit("d := b - a\nd > 0.01\ncp == 0"), "d > 0.01"))
+})
+
+test_that("fix B (own data): an omitted path is fixed at 0; the bound that excludes 0 is refused, 0 inside is valid, 0 at it is flagged", {
+  skip_if_not_installed("lavaan")
+  cp_hat <- roq_fit()@theta[["cp"]]
+  half <- sprintf("cp %s %.16g", if (cp_hat > 0) ">" else "<", cp_hat / 2)
+  err <- tryCatch(anova(roq_fit(half), roq_fit(syntax = roq_nocp)), error = function(e) conditionMessage(e))
+  expect_match(err, "does not keep the bound on outcome ~ treatment", fixed = TRUE)
+  lav <- function(m) lavaan::sem(m, roq_data(), fixed.x = TRUE, meanstructure = TRUE)
+  lr_oracle <- lavaan::lavTestLRT(lav(roq_base), lav(roq_nocp))[["Chisq diff"]][2L]
+  inside <- roq_run(roq_fit("cp > -5"), roq_fit(syntax = roq_nocp))
+  expect_equal(inside$lr, lr_oracle, tolerance = 1e-6)
+  expect_true(inside$valid)
+  expect_length(inside$warned, 0L)
+  expect_gt(cp_hat, 0)
+  at <- roq_run(roq_fit("cp > 0"), roq_fit(syntax = roq_nocp))
+  expect_equal(at$lr, lr_oracle, tolerance = 1e-6)
+  expect_false(at$valid)
+  expect_match(at$warned, "fixes cp at 0, a bound of 'full'", fixed = TRUE)
+})
+
+test_that("fix C (own data): a label tie in the restricted fit is the same inequality; LR equals lavaan on the tie as `==`", {
+  skip_if_not_installed("lavaan")
+  full <- roq_fit("b > a")
+  out <- roq_run(full, roq_fit("b > a", roq_tied))
+  lav <- function(m) lavaan::sem(m, roq_data(), fixed.x = TRUE, meanstructure = TRUE)
+  expect_equal(out$lr, lavaan::lavTestLRT(lav(roq_base), lav(paste(roq_base, "cp == a", sep = "\n")))[["Chisq diff"]][2L],
+               tolerance = 1e-6)
+  expect_true(out$valid)
+  expect_equal(roq_run(full, roq_fit("b > a\ncp == a"))$lr, out$lr, tolerance = 1e-8)
+  # swapped labels with a tie on top is still refused
+  swapped_tie <- "mediator1 ~ b*treatment\noutcome ~ a*mediator1 + b*treatment"
+  expect_true(roq_refused(full, roq_fit("b > a", swapped_tie), "b > a"))
+})
+
+test_that("fix A to C planted defects: each check is needed (own data)", {
+  full <- roq_fit("2*b > a")
+  swapped <- roq_fit("2*b > a\ncp == 0", roq_swp)
+  expect_true(roq_refused(full, swapped, "2*b > a"))
+  off <- testthat::with_mocked_bindings(suppressWarnings(anova(full, swapped)), .sem_anova_ineq_moved = function(...) character())
+  expect_true(is.finite(off[["Chisq diff"]][2L]))
+  # the tie mapping off: the full fit's own signature is compared with the restricted fit's, and the tie is refused
+  tie_off <- sem_mutate(.sem_anova_ineq_row_same, ".sem_anova_ineq_signature(rr, mapped$a, mapped$b)",
+                        ".sem_anova_ineq_signature(fr, a_f, b_f)")
+  err <- tryCatch(testthat::with_mocked_bindings(anova(roq_fit("b > a"), roq_fit("b > a", roq_tied)),
+                                                 .sem_anova_ineq_row_same = tie_off), error = identity)
+  expect_s3_class(err, "error")
+})

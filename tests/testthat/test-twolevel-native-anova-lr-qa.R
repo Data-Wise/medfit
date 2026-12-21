@@ -251,3 +251,29 @@ test_that("QA O8: the two-level bound-active warning is classed; the single-leve
   expect_false(is.null(ws))
   expect_identical(class(ws), c("simpleWarning", "warning", "condition"))
 })
+
+test_that("QA fix B/D (two levels): a path the restricted fit omits at a full-model bound of 0 is the boundary, warned once", {
+  d <- tl_data_balanced()
+  fit2 <- function(s) suppressMessages(suppressWarnings(fit_sem(s, d, cluster = "cluster")))
+  full <- fit2(paste0(tl_lavaan_model, "\n  cp_b > 0\n"))
+  expect_gt(full@theta[["cp_b"]], 1e-3)  # inactive at the full fit: the null (cp_b = 0) sits on its bound
+  omitted <- fit2(sub(" + cp_b*X", "", tl_lavaan_model, fixed = TRUE))
+  w <- NULL
+  res <- withCallingHandlers(anova(full, omitted), warning = function(x) {
+    w <<- c(w, list(x))
+    invokeRestart("muffleWarning")
+  })
+  # the same null written as a fixed 0 in the syntax is the same boundary null, with the same LR; both are flagged
+  # (the K8a dedupe of `.sem_anova_twolevel_nested()` must drop only a level-2 variance fixed at 0, not every zero row)
+  fixed0 <- fit2(sub("cp_b*X", "0*X", tl_lavaan_model, fixed = TRUE))
+  res0 <- suppressWarnings(anova(full, fixed0))
+  expect_equal(res[["Chisq diff"]][2L], res0[["Chisq diff"]][2L], tolerance = 1e-6)
+  expect_identical(unname(attr(res0, "p_valid")), c(NA, FALSE))
+  expect_identical(unname(attr(res, "p_valid")), c(NA, FALSE))
+  expect_length(w, 1L)
+  expect_s3_class(w[[1L]], "medfit_warning_twolevel_boundary")
+  # control: a bound that holds well away from 0 is an interior null
+  inside <- fit2(paste0(tl_lavaan_model, "\n  cp_b > -5\n"))
+  expect_no_warning(res_in <- anova(inside, omitted))
+  expect_identical(unname(attr(res_in, "p_valid")), c(NA, TRUE))
+})
