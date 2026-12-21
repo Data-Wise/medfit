@@ -58,14 +58,19 @@ Development version after 0.24.2.
   tested, LR 7.182402, `p_valid = TRUE`); and a two-level pair with two boundary
   causes raises one classed warning that names both. Behavior change: the first three change which pairs are accepted. A
   bound or inequality active at both fits stays unflagged, as an approximation that is not exact even for a Gaussian
-  model (the simulated test size of 0.050 to 0.054 holds for the settings checked only). A second and a third review round closed
+  model (the simulated test size of 0.050 to 0.054 holds for the settings checked only). A second to a fourth review round closed
   more: a two-level slope fixed or omitted against a full bound of 0 is flagged again; an inequality is kept only when
-  the restricted fit holds the same constraint, proved and not probed: a polynomial up to a positive scale (`a*b` and
-  `b*a`, `2*(a*b) - 0.02` and `a*b - 0.01`), any other expression only as the same tree up to the order of its sums and
-  products (two functions can agree at every point tried and differ elsewhere, as `min(1, 10 - a)` and
-  `min(1, 11 - a)` do), and a constant that differs in the ninth decimal is another constraint (1e-12); an identical
-  constraint is never refused for a tiny coefficient; a bound of 5e-9 is not satisfied by an omitted path (a fixed value
-  or an omitted path is inside a bound to 1e-12 of its size, not 1e-8); a partable that does not line up with its rows
+  the restricted fit holds the same constraint, proved and not probed. The fitter evaluates a constraint in floating
+  point, so two nonlinear constraints are the same only as the same tree after changes that are exact in IEEE
+  arithmetic (constant subtrees folded to the double the fitter computes, the two operands of one `+` or `*` swapped,
+  a positive constant factor of the whole function dropped), a linear inequality only with equal unnormalized
+  coefficients or an exact power-of-two scale, and no tolerance anywhere: `+ 1` and `+ 1.0000000000005` are two
+  constraints, as are `(x*y)*z` and `x*(y*z)` and any algebraic rewrite (`a*a` for `a^2`, `2*(a*b) - 0.02` for
+  `a*b - 0.01`), refused as not nested, the safe side (two functions can agree at every point tried and differ
+  elsewhere, as `min(1, 10 - a)` and `min(1, 11 - a)` do); an identical constraint is never refused for a tiny
+  coefficient; a fixed value or an omitted path is compared to a bound exactly, so a bound of 5e-13 is not satisfied by
+  an omitted path and a value that is not the bound is not at it; a nonlinear inequality is active at the restricted fit
+  by its distance to the boundary in parameter units, not by its scale; a partable that does not line up with its rows
   is refused as not nested on the bound route; and a warning cause is no longer dropped or doubled when a label is
   reused or ties several rows.
 * The sign-feasibility test for a product of parameters in the native sem engine (`.sem_sign_bounds()`, used when an
