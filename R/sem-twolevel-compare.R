@@ -257,7 +257,7 @@
 #   3. rows that share a parameter in `full` (a label tie, within or across levels) are equal;
 #   4. every linear equality of `full`, written in the rows' values, holds;
 #   5. every bound of `full` is kept: the value is inside it and fixed, or the restricted bound is at least as tight;
-#   6. every inequality of `full` appears verbatim in `restricted`, on the same rows.
+#   6. every inequality of `full` appears verbatim in `restricted`, with the same meaning in its parameter space.
 # Returns the tested set: `zero`, the rows the restricted fit forces to 0 and the full fit leaves free (K8a), and
 # `names`, the restricted parameters a boundary can bind (`.sem_anova_warn_boundary()`): the ties it adds, the
 # equalities it adds, and the bounds and inequalities that only it has or that are not already active at the full fit
@@ -353,10 +353,8 @@
   }
   ineq_f <- ineq(full)
   ineq_r <- ineq(restricted)
-  same_rows <- function(i, k) {
-    identical(.sem_anova_ineq_signature(fr, ineq_f$A[i, ], ineq_f$b[i]),
-              .sem_anova_ineq_signature(rr, ineq_r$A[k, ], ineq_r$b[k]))
-  }
+  # the full fit's row written in the restricted fit's parameter space, so a label tie there changes nothing
+  same_rows <- function(i, k) .sem_anova_ineq_row_same(fr, rr, ineq_f$A[i, ], ineq_f$b[i], ineq_r$A[k, ], ineq_r$b[k])
   if (!is.null(ineq_f)) {
     for (i in seq_along(ineq_f$text)) {
       k <- match(ineq_f$text[i], ineq_r$text)
@@ -414,7 +412,10 @@
     }
   }
   zero_rows <- fr[match(zero, fr$key), c("level", "lhs", "op", "rhs")]
-  list(zero = zero_rows, names = unique(nm), at_bound = .sem_anova_fixed_at_bound(full, restricted))
+  # a parameter in `zero` is already reported by K8a: not again as a value fixed at a bound of the full fit
+  at_bound <- .sem_anova_fixed_at_bound(full, restricted)
+  at_bound <- at_bound[!names(at_bound) %in% full@internals$ram$par_names[fr$index[match(zero, fr$key)]]]
+  list(zero = zero_rows, names = unique(nm), at_bound = at_bound)
 }
 
 # What an inequality row says in level-aware terms: the sorted (coefficient, level-aware key) pairs of the parameters
@@ -431,23 +432,16 @@
 
 # The null on the boundary of the parameter space for a two-level `anova()` (D7). K8a, exact: the restricted fit
 # forces a level-2 variance to 0 that the full fit leaves free, so the statistic is a mixture of chi-squares: the
-# classed warning and `p_valid = FALSE`. The active bounds and inequalities go through `.sem_anova_warn_boundary()`
-# unchanged. K8b: a free level-2 variance below 1% of its implied between + within variance at the restricted fit (the
-# IG3 D4 rule of `mbco_sem()`) warns and leaves `p_valid` alone. Returns whether the chi-square p-value is valid.
+# classed warning and `p_valid = FALSE`. The active bounds and inequalities go through the same
+# `.sem_anova_warn_boundary()` call, so a pair with several causes raises one warning that names them all. K8b: a
+# free level-2 variance below 1% of its implied between + within variance at the restricted fit (the IG3 D4 rule of
+# `mbco_sem()`) warns and leaves `p_valid` alone. Returns whether the chi-square p-value is valid.
 .sem_anova_twolevel_boundary <- function(restricted, tested, label) {
   zero <- tested$zero
   at_zero <- zero$lhs[zero$level == 2L & zero$op == "~~" & zero$lhs == zero$rhs]
-  exact <- length(at_zero) == 0L
-  if (!exact) {
-    rlang::warn(
-      sprintf(paste0("anova(): '%s' fixes the level-2 variance of %s at 0: the null lies on the boundary of the ",
-                     "parameter space, so the statistic is a mixture of chi-squares, not chi-square(df), and its ",
-                     "p-value is not valid."), label[2L], paste(at_zero, collapse = ", ")),
-      class = "medfit_warning_twolevel_boundary"
-    )
-  }
-  bounds_ok <- .sem_anova_warn_boundary(restricted, tested$names, label, class = "medfit_warning_twolevel_boundary",
-                                        at_bound = tested$at_bound)
+  # one warning for the pair, K8a and the active bounds together (`.sem_anova_warn_boundary()`)
+  valid <- .sem_anova_warn_boundary(restricted, tested$names, label, class = "medfit_warning_twolevel_boundary",
+                                    at_bound = tested$at_bound, zero = at_zero)
   near <- .mbco_level2_near_zero(list(table = restricted@table, ram = restricted@internals$ram,
                                       theta = restricted@theta, par_map = restricted@internals$par_map))
   if (length(near)) {
@@ -459,5 +453,5 @@
       class = "medfit_warning_twolevel_near_boundary"
     )
   }
-  exact && bounds_ok
+  valid
 }

@@ -575,3 +575,60 @@ test_that("Codex T2: a restricted fit that fixes a parameter at the full fit's b
   )
   expect_identical(unname(attr(silent, "p_valid")), c(NA, TRUE))
 })
+
+# ---- fix round 1 (Codex and Opus reviews of aa937d31) ---------------------------------------------------------------
+tlr_collect <- function(expr) {
+  warned <- character()
+  res <- withCallingHandlers(expr, warning = function(w) {
+    warned <<- c(warned, conditionMessage(w))
+    invokeRestart("muffleWarning")
+  })
+  list(res = res, warned = warned)
+}
+
+test_that("fix D: one pair raises one boundary warning that names every cause", {
+  # level-2 variance of Y fixed at 0 (K8a) and a slope fixed at its full-model bound: two causes
+  full <- tlr_fit(paste0(tl_lavaan_model, "\n  b_b > 0.404\n"))
+  r <- tlr_fit(paste0(sub("b_b*M", "0.404*M", tl_lavaan_model, fixed = TRUE), "  Y ~~ 0*Y\n"))
+  out <- tlr_collect(anova(full, r))
+  expect_length(out$warned, 1L)
+  expect_match(out$warned, "fixes the level-2 variance of Y at 0", fixed = TRUE)
+  expect_match(out$warned, "fixes b_b at 0.404, a bound of 'full'", fixed = TRUE)
+  expect_identical(unname(attr(out$res, "p_valid")), c(NA, FALSE))
+  w <- tryCatch(anova(full, r), warning = function(w) w)
+  expect_s3_class(w, "medfit_warning_twolevel_boundary")
+  # Opus: an explicit level-2 variance bound in the full fit and `Y ~~ 0*Y` in the restricted fit are one cause
+  f2 <- tlr_fit(paste0(tl_lavaan_model, "  Y ~~ vy*Y\n  vy > 0\n"))
+  r2 <- tlr_fit(paste0(tl_lavaan_model, "  Y ~~ 0*Y\n"))
+  out2 <- tlr_collect(anova(f2, r2))
+  expect_length(out2$warned, 1L)
+  expect_match(out2$warned, "fixes the level-2 variance of Y at 0", fixed = TRUE)
+  expect_identical(unname(attr(out2$res, "p_valid")), c(NA, FALSE))
+})
+
+test_that("fix B (two levels): an omitted path is fixed at 0, so a full-model bound that excludes 0 is refused", {
+  cp_b <- tlr_fit()@theta[["cp_b"]]
+  full <- tlr_fit(paste0(tl_lavaan_model, sprintf("\n  cp_b %s %.16g\n", if (cp_b > 0) ">" else "<", cp_b / 2)))
+  r <- tlr_fit(sub(" + cp_b*X", "", tl_lavaan_model, fixed = TRUE))
+  tlr_expect_incomparable(anova(full, r), "nesting", "the bound on level 2: Y ~ X")
+})
+
+test_that("fix C (two levels): a label tie in the restricted fit keeps an inequality of the full fit", {
+  full <- tlr_fit(paste0(tl_lavaan_model, "\n  a_w > a_b\n"))
+  tied <- tlr_fit(paste0(sub("cp_w*X", "a_w*X", tl_lavaan_model, fixed = TRUE), "\n  a_w > a_b\n"))
+  res <- suppressWarnings(anova(full, tied))
+  expect_equal(res[["Df diff"]][2L], 1)
+  expect_identical(unname(attr(res, "p_valid")), c(NA, TRUE))
+  # swapped labels on the same text are still refused
+  swapped <- tlr_fit("
+level: 1
+  M ~ a_b*X
+  Y ~ b_w*M + cp_w*X
+level: 2
+  M ~ a_w*X
+  Y ~ b_b*M + cp_b*X
+  a_w > a_b
+  cp_w == 0
+")
+  tlr_expect_incomparable(anova(full, swapped), "nesting", "the constraint 'a_w > a_b'")
+})

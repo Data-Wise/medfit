@@ -55,7 +55,10 @@ test_that("#746 case 3: a two-label inequality only the restricted fit has, acti
   expect_match(out$warned, "the constraint 'b < a'", fixed = TRUE)
 })
 
-test_that("controls: a bound or inequality that does not move the reference distribution is not flagged", {
+# An inequality or bound held active at both fits is not flagged. This is an approximation (the exact reference with a
+# nuisance bound on the boundary at both fits is a chi-bar-square mixture; Opus's Gaussian check gave size 0.050 to
+# 0.054), kept as the rule: the control below pins the rule, not an exact validity claim.
+test_that("controls (an approximation): a bound or inequality that does not move the reference is not flagged", {
   base_lr <- 0.1334628
   # no bound at all
   clean <- ro_flagged(ro_fit(), ro_fit("cp == 0"))
@@ -133,7 +136,7 @@ test_that("Codex T2: a restricted fit that fixes a parameter at the full fit's b
   expect_equal(out$lr, 0.270566, tolerance = 1e-5)
   expect_false(out$valid)
   expect_length(out$warned, 1L)
-  expect_match(out$warned, "a fixed at 0.4, a bound of 'full', is active at 'restricted'", fixed = TRUE)
+  expect_match(out$warned, "'restricted' fixes a at 0.4, a bound of 'full'", fixed = TRUE)
   # control: a value strictly inside the bound is an interior null
   inside <- fit_sem("mediator1 ~ 0.5*treatment\noutcome ~ b*mediator1 + cp*treatment", medfit::mediation_demo)
   ok <- ro_flagged(full, inside)
@@ -183,4 +186,112 @@ test_that("planted defects: each part of the rule is needed", {
   )
   expect_equal(accepted[["Chisq diff"]][2L], 4.979428, tolerance = 1e-5)
   expect_error(anova(full_s, swapped), "does not keep the constraint 'b > a'")
+})
+
+# ---- fix round 1 (Codex and Opus reviews of aa937d31): A to D, G ---------------------------------------------------
+ro_demo <- function(syntax) suppressWarnings(fit_sem(syntax, medfit::mediation_demo))
+ro_no_cp <- "mediator1 ~ a*treatment\noutcome ~ b*mediator1"
+# the same rows with the labels of `a` and `b` swapped
+ro_swapped_base <- "mediator1 ~ b*treatment\noutcome ~ a*mediator1 + cp*treatment"
+
+test_that("fix A: an inequality reached through a definition that changed is not the same constraint", {
+  # Codex: `d := b - a` (linear) in the full fit, `d := a * b` (nonlinear) in the restricted fit, same text `d > 0`
+  full <- ro_fit("d := b - a\nd > 0")
+  expect_error(anova(full, ro_fit("d := a*b\nd > 0\ncp == 0")),
+               "is not nested in .*does not keep the constraint 'd > 0'")
+  # the reverse: nonlinear in the full fit, linear in the restricted fit
+  expect_error(anova(ro_demo(paste(ro_base, "d := a*b\nd > 0", sep = "\n")), ro_fit("d := b - a\nd > 0\ncp == 0")),
+               "does not keep the constraint 'd > 0'")
+  # a different linear definition under the same text
+  expect_error(anova(full, ro_fit("d := a - b\nd > 0\ncp == 0")), "does not keep the constraint 'd > 0'")
+})
+
+test_that("fix A: a nonlinear inequality on swapped labels is not the same constraint", {
+  # Opus: `a < b*b` reads other rows when the labels are swapped
+  full <- ro_demo(paste(ro_base, "a < b*b", sep = "\n"))
+  swapped <- ro_demo(paste(ro_swapped_base, "a < b*b\ncp == 0", sep = "\n"))
+  expect_error(anova(full, swapped), "does not keep the constraint 'a < b\\*b'")
+})
+
+test_that("fix A controls: the same nonlinear or defined inequality on the same rows is kept", {
+  same_nl <- ro_flagged(ro_demo(paste(ro_base, "a < b*b", sep = "\n")),
+                        ro_demo(paste(ro_base, "a < b*b\ncp == 0", sep = "\n")))
+  expect_gt(same_nl$lr, 0)
+  expect_true(same_nl$valid)
+  same_def <- ro_flagged(ro_fit("d := b - a\nd > 0"), ro_fit("d := b - a\nd > 0\ncp == 0"))
+  expect_equal(same_def$lr, 0.1334628, tolerance = 1e-6)
+  same_nl_def <- ro_flagged(ro_demo(paste(ro_base, "d := a*b\nd > 0.01", sep = "\n")),
+                            ro_demo(paste(ro_base, "d := a*b\nd > 0.01\ncp == 0", sep = "\n")))
+  expect_true(same_nl_def$valid)
+})
+
+test_that("fix B: an omitted path is fixed at 0, so a full-model bound that excludes 0 is not kept", {
+  cp_hat <- ro_fit()@theta[["cp"]]
+  bound <- sprintf("cp %s %.16g", if (cp_hat > 0) ">" else "<", cp_hat / 2)
+  expect_error(anova(ro_fit(bound), ro_demo(ro_no_cp)),
+               "is not nested in .*does not keep the bound on outcome ~ treatment")
+  # a bound that holds at 0 is kept; 0 inside the bound is an interior null
+  inside <- ro_flagged(ro_fit("cp > -5"), ro_demo(ro_no_cp))
+  expect_true(inside$valid)
+  expect_length(inside$warned, 0L)
+  # 0 equal to the bound: the null is on the boundary of the full fit's space (fixed-at-bound flag)
+  at_zero <- ro_flagged(ro_fit("cp > 0"), ro_demo(ro_no_cp))
+  expect_false(at_zero$valid)
+  expect_match(at_zero$warned, "'restricted' fixes cp at 0, a bound of 'full'", fixed = TRUE)
+})
+
+test_that("fix C: a label tie in the restricted fit keeps an inequality of the full fit", {
+  tied <- "mediator1 ~ a*treatment\noutcome ~ b*mediator1 + a*treatment"
+  out <- ro_flagged(ro_fit("b > a"), ro_demo(paste(tied, "b > a", sep = "\n")))
+  expect_equal(out$lr, 7.182402, tolerance = 1e-6)
+  expect_true(out$valid)
+  # the same model with the tie written as an equality was accepted on dev and still is
+  eq <- ro_flagged(ro_fit("b > a"), ro_fit("b > a\ncp == a"))
+  expect_equal(eq$lr, 7.182402, tolerance = 1e-6)
+  # the swapped-label refusal still works
+  expect_error(anova(ro_fit("b > a"), ro_swapped()), "does not keep the constraint 'b > a'")
+})
+
+test_that("fix G: the helper refuses on a partable that does not line up with the table", {
+  full <- ro_fit("b > a")
+  same <- ro_fit("b > a\ncp == 0")
+  expect_no_error(suppressWarnings(anova(full, same)))
+  rows_of <- .sem_anova_rows
+  misaligned <- function(m) {
+    rows <- rows_of(m)
+    rows$aligned <- FALSE
+    rows$index <- NA_integer_
+    rows
+  }
+  expect_error(
+    testthat::with_mocked_bindings(anova(full, same), .sem_anova_rows = misaligned),
+    "does not keep the constraint 'b > a'"
+  )
+})
+
+test_that("fix A, B planted defects: each new check is needed", {
+  # the tree comparison off (the full fit's labels are not mapped): the swapped-label nonlinear row is accepted
+  full <- ro_demo(paste(ro_base, "a < b*b", sep = "\n"))
+  swapped <- ro_demo(paste(ro_swapped_base, "a < b*b\ncp == 0", sep = "\n"))
+  expect_error(anova(full, swapped), "does not keep the constraint")
+  accepted <- testthat::with_mocked_bindings(
+    suppressWarnings(anova(full, swapped)), .sem_anova_tree_in_r = function(tree, par_f, fr, rr, par_r) tree
+  )
+  expect_gt(accepted[["Chisq diff"]][2L], 0)
+  # the meaning check off: a definition that changed from linear to nonlinear under the same text is accepted
+  linear <- ro_fit("d := b - a\nd > 0")
+  changed <- ro_fit("d := a*b\nd > 0\ncp == 0")
+  expect_error(anova(linear, changed), "does not keep the constraint 'd > 0'")
+  res <- testthat::with_mocked_bindings(
+    suppressWarnings(anova(linear, changed)), .sem_anova_ineq_meaning = function(full, restricted) logical()
+  )
+  expect_equal(res[["Chisq diff"]][2L], 0.1334628, tolerance = 1e-5)
+  # the omitted-row bound check off: the missing path no longer fails the bound
+  cp_hat <- ro_fit()@theta[["cp"]]
+  bound_full <- ro_fit(sprintf("cp %s %.16g", if (cp_hat > 0) ">" else "<", cp_hat / 2))
+  skipped <- sem_mutate(.sem_anova_bounds_kept, "if (pf$free[i] && !(0 >=", "if (FALSE && !(0 >=")
+  res <- testthat::with_mocked_bindings(
+    suppressWarnings(anova(bound_full, ro_demo(ro_no_cp))), .sem_anova_bounds_kept = skipped
+  )
+  expect_true(is.finite(res[["Chisq diff"]][2L]))
 })
