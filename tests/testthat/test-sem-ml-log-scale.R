@@ -237,6 +237,8 @@ test_that("a factor bounded away from every finite value makes the branch empty,
   # planted defect: without the guard the first case is NA again
   no_guard <- sem_mutate(.sem_sign_bounds, "ub[k] <= 0 || lb[k] == Inf", "ub[k] <= 0")
   expect_true(is.na(no_guard(spec, c(Inf, 0), c(Inf, Inf), 1)$empty))
+  no_guard_neg <- sem_mutate(.sem_sign_bounds, "lb[k] >= 0 || ub[k] == -Inf", "lb[k] >= 0")
+  expect_true(is.na(no_guard_neg(spec, c(-Inf, -Inf), c(-Inf, 0), -1)$empty))
 })
 
 test_that("indices, clipping and returned fields are right for a non-trivial index pair and every sign combination", {
