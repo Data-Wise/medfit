@@ -131,7 +131,8 @@ quick(result_boot)
   and the [upgrade guide](https://data-wise.github.io/medfit/articles/guide-changes.html).
 * **New in 0.24.0, two-level (experimental):** `anova()` and `AIC()`/`BIC()` of several fits refuse a native two-level fit,
   because nothing checks that the fits share their rows and clusters; test one fit with `mbco_sem()` or
-  `twolevel_equal_indirect()`. `logLik()` of a `SEMFit` carries an advisory basis attribute that medfit's own `AIC()` and
+  `twolevel_equal_indirect()`. In 0.25.0 (next), `AIC()`/`BIC()` of several two-level fits return a table when the
+  fits share their rows, observed variables and clusters; `anova()` still refuses. `logLik()` of a `SEMFit` carries an advisory basis attribute that medfit's own `AIC()` and
   `BIC()` read. A `NaN` cluster id, a cluster id in an explicit `NA` factor level and a mediator named `total` are
   refused. See the
   [model page](https://data-wise.github.io/medfit/articles/model-twolevel.html#the-sem-engine-route).

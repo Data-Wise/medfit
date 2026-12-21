@@ -21,13 +21,14 @@
   invisible(NULL)
 }
 
-# anova(), AIC() and BIC() of several fits (#670): the checks that the fits share their rows and cluster assignment
-# and nest level by level do not exist for a two-level fit, so the comparison is refused (the same-data statistic
-# itself is right; a later stage can lift this behind those checks). A refit on the fit's own data is the way to test.
+# anova(), AIC() and BIC() of several fits (#670, #708): only native two-level fits compared with each other can be
+# checked for the same rows, observed variables and cluster assignment (`.sem_twolevel_same_data()`); a mixed call is
+# refused with this hint. A refit on the fit's own data and clusters is the way to test one fit.
 .sem_twolevel_compare_hint <- paste0(
-  "the fits are not checked for the same rows and cluster assignment or, for anova(), for nesting level by level; ",
-  "for a test on one fit use mbco_sem() or twolevel_equal_indirect(), which refit on the fit's own data and ",
-  "clusters (AIC(), BIC() and logLik() of a single fit are available)"
+  "compare native two-level fits with each other: a single-level fit, another model class or a logLik() cannot be ",
+  "checked for the same rows, observed variables and cluster assignment (a two-level likelihood counts a ",
+  "between-only variable once per cluster); for a test on one fit use mbco_sem() or twolevel_equal_indirect(), ",
+  "which refit on the fit's own data and clusters (AIC(), BIC() and logLik() of a single fit are available)"
 )
 
 #' Minimum-of-k Likelihood-Ratio Test for an Indirect Effect (MBCO)

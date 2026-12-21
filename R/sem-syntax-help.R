@@ -248,16 +248,20 @@
 #' | `information = "expected"` | "information = ... is not supported in a two-level model; use" |
 #' | An inadmissible solution | "the two-level solution is inadmissible" |
 #' | `compare_lr()` on the fit | "is not available for a native two-level fit yet" |
-#' | `anova()`, or `AIC()`/`BIC()` of several fits, with the fit | "is not available for a native two-level fit yet" |
+#' | `anova()`, or `AIC()`/`BIC()` mixed with a single-level fit | "is not available for a native two-level fit yet" |
+#' | `AIC()`/`BIC()` of two-level fits with different cluster assignments | "assign the rows to different clusters" |
 #' | `mbco_sem()` with paths from different levels | "tests a product of paths at one level of a two-level fit" |
 #'
-#' medfit's own `anova()`, `AIC()` and `BIC()` of several fits apply the comparability checks that exist for them, and
-#' refuse a native two-level fit because the checks that would make such a comparison valid (same rows, same cluster
-#' assignment, nesting level by level) do not exist yet. A function from another package that builds a
-#' likelihood-ratio test or an information-criterion table from `logLik()` and `nobs()` of each fit runs none of
-#' medfit's checks and can return a number for fits on different rows or cluster partitions, or for non-nested fits.
+#' medfit's own `anova()`, `AIC()` and `BIC()` of several fits apply the comparability checks that exist for them.
+#' `AIC()` and `BIC()` of two or more sem engine two-level fits return a table only when the fits have the same observed
+#' variables at each level, the same rows in the same order and the same cluster assignment; otherwise they stop with
+#' class `medfit_error_twolevel_incomparable` (a child of `medfit_error_twolevel_unsupported`; its `check` field names
+#' the failed check). A two-level fit mixed with a single-level fit is still refused, and `anova()` of a sem engine
+#' two-level fit is not available yet (nesting level by level is not checked). A function from another package that
+#' builds a likelihood-ratio test or an information-criterion table from `logLik()` and `nobs()` of each fit runs none
+#' of medfit's checks and can return a number for fits on different rows or cluster partitions, or for non-nested fits.
 #' medfit's own `AIC()` and `BIC()` also check a `logLik()` passed beside a fit, and refuse two things: the
-#' `logLik()` of a native two-level fit, and one whose `fixed_x` set differs from the fits'. Nothing else about that
+#' `logLik()` of a sem engine two-level fit, and one whose `fixed_x` set differs from the fits'. Nothing else about that
 #' `logLik()` is compared; among the cases that stay unchecked are a `logLik()` with a different row count, one from
 #' a fit with different observed variables (a product column included), one from a bounded FIML fit against listwise
 #' fits of the same rows, `AIC(logLik(a), logLik(b))` (base R returns one number for the first), a first argument

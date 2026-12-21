@@ -441,10 +441,13 @@ tl_doc_cases <- function() {
            fit <- tld_fit()
            tl_catch(anova(fit, fit), "medfit_error_twolevel_unsupported")
          }),
-    list("medfit_error_twolevel_unsupported", "is not available for a native two-level fit yet",
+    # AIC() and BIC() of native two-level fits with different cluster assignments (#708 S2a)
+    list("medfit_error_twolevel_incomparable", "assign the rows to different clusters",
          function() {
-           fit <- tld_fit()
-           tl_catch(stats::AIC(fit, fit), "medfit_error_twolevel_unsupported")
+           d <- tld_native_data()
+           merged <- d
+           merged$cluster <- (as.integer(factor(d$cluster)) + 1L) %/% 2L
+           tl_catch(stats::AIC(tld_fit(), tld_fit(data = merged)), "medfit_error_twolevel_incomparable")
          }),
     # compare_lr() of a native two-level fit (named in the guide row)
     list("medfit_error_twolevel_unsupported", "is not available for a native two-level fit yet",
@@ -508,8 +511,10 @@ test_that("the guide quotes every two-level fragment and class, and the page lis
   }
   # planted defect: a reworded fragment is not found in the guide
   expect_false(grepl("The between level is unidentified, so", guide, fixed = TRUE))
-  # the guide row for the comparison refusal names every function that raises it
-  expect_true(grepl("`anova()`, `compare_lr()` or `AIC()`/`BIC()` of several fits", guide, fixed = TRUE))
+  # the guide row for the comparison refusal names every function that still raises it (#708 S2a: `AIC()`/`BIC()` of
+  # several two-level fits are compared, so only a mixed call is named)
+  expect_true(grepl("`anova()` or `compare_lr()` was given a native two-level fit", guide, fixed = TRUE))
+  expect_true(grepl("`AIC()`/`BIC()` also when it is mixed with a single-level fit", guide, fixed = TRUE))
 })
 
 test_that("the page states the literature caveats and no fixed.x gap size", {
