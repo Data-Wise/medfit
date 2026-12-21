@@ -277,3 +277,20 @@ test_that("QA fix B/D (two levels): a path the restricted fit omits at a full-mo
   expect_no_warning(res_in <- anova(inside, omitted))
   expect_identical(unname(attr(res_in, "p_valid")), c(NA, TRUE))
 })
+
+test_that("QA fix D (two levels): one cause is one clause; the K8a variance row is not named again as a fixed-at-bound value", {
+  d <- tl_data_balanced()
+  fit2 <- function(s) suppressMessages(suppressWarnings(fit_sem(s, d, cluster = "cluster")))
+  f2 <- fit2(paste0(tl_lavaan_model, "  Y ~~ vy*Y\n  vy > 0\n"))
+  r2 <- fit2(paste0(tl_lavaan_model, "  Y ~~ 0*Y\n"))
+  w <- NULL
+  res <- withCallingHandlers(anova(f2, r2), warning = function(x) {
+    w <<- c(w, conditionMessage(x))
+    invokeRestart("muffleWarning")
+  })
+  expect_length(w, 1L)
+  expect_match(w, "fixes the level-2 variance of Y at 0", fixed = TRUE)
+  expect_no_match(w, "a bound of", fixed = TRUE)
+  expect_no_match(w, " and ", fixed = TRUE)
+  expect_identical(unname(attr(res, "p_valid")), c(NA, FALSE))
+})
