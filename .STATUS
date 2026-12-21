@@ -1,3 +1,17 @@
+# 2026-12-20 MST · medfit 0.25.0 in progress (dev 0.24.2.9000)
+Spec `planning/specs/SPEC-0-25-release-2026-12-20.md` (#738) and the #708 design (#737) are on dev. Merged into dev this session: #739 (T5, ADR C2
+mean-shift check), #740 (T7, "sem engine fit" wording sweep and script nits), #741 (T4, #667: the sign-bounds margin now scales with the bound
+logs; Opus margin review PASS, Codex FIX FIRST fixed, tier 2 suite 31,199 passed, 0 failed, 7 skipped; #667 closed by the PR). #622 closed
+(S7 1.0.1 hosted-mode suite green). Handoff for T1 (S2a, two-level AIC()/BIC(), `medfit_error_twolevel_incomparable`): branch
+`feature/s2a-twolevel-aic-bic` at a505dc34 in `~/.git-worktrees/medfit/s2a-twolevel-aic-bic` (dev 9f2bd718 merged in), QA PASS (f1da98b8,
+fresh) and docs PASS (a505dc34); its tier 2 final gates were running when the session ended: read `_agents_workspace/s2a/gates.md` and
+`pr-body.md`; if absent or its Source is not the tip, rerun `medfit-gates` (tier 2). Then `check-agent-reports.R s2a implementation yes <tip>`,
+leak scan, push, `gh pr create --base dev` (Refs #708), independent review, integration guard (to a file), squash merge on the reviewed SHA.
+Not started: T2 (S2b, two-level `anova()`; also fix the `anova()` refusal hint wording), T3 (single-level F24 flag; needs a new issue, ask before
+filing), T8 (0.25.0 release candidate: bump, roadmap/TODOS/.STATUS lines for #667 and the `check_selection.py` deferral, "0.25.0 (next)" wording,
+spec header "D1 to D5" to "D1 to D7", tier 2 on dev; no tag, release or CRAN). Deferred nits: wire `scripts/test-check-dev.py` into check-dev
+HARNESS and lint.yaml; `lb = c(Inf, 0)` gives Inf + -Inf in `.sem_sign_bounds()` (invalid input, no caller passes it). CRAN and #635 stay on hold.
+
 # 2026-12-18 MST · medfit 0.24.2 published (dev 0.24.2.9000)
 GitHub release v0.24.2 at ccc3e1f6 (release PR #734, merge commit; main back-merged into dev as #735). Fixes only (#650, #730 for #711, #724).
 No local full-run receipt and no simulation-gate run: the maintainer waived them. Evidence instead: full local suite on the final #730 tree
