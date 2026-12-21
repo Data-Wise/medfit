@@ -213,7 +213,8 @@ S7::method(anova, SEMFit) <- function(object, ...) {
   dropped_labels <- ifelse(nzchar(tab$label) & !is.na(tab$label), tab$label, paste(tab$lhs, tab$op, tab$rhs))[
     paste(tab$lhs, tab$op, tab$rhs) %in% dropped & tab$free
   ]
-  c(dropped_labels, .sem_anova_added(full, restricted))
+  tested <- unique(c(dropped_labels, .sem_anova_added(full, restricted), .sem_anova_restricted_only(full, restricted)))
+  structure(tested, at_bound = .sem_anova_fixed_at_bound(full, restricted))
 }
 
 # What `full` enforces that `restricted` does not keep: fixed values that differ, and constraints the restricted
@@ -244,6 +245,9 @@ S7::method(anova, SEMFit) <- function(object, ...) {
   rows_f <- .sem_constraint_rows(full@internals$constraints, full@internals$ram)
   verbatim <- c(rows_f$ineq$text, rows_f$nl$text, rows_f$nli$text)
   miss <- setdiff(verbatim, text(cr))
+  # a linear inequality with the same text must also read the same rows: `b > a` on swapped labels is the reverse
+  # constraint (#746). The signature is the one the two-level comparison uses (`.sem_anova_ineq_signature()`).
+  miss <- c(miss, .sem_anova_ineq_moved(full, restricted, rows_f$ineq))
   out <- c(out, if (length(miss)) paste0("the constraint '", miss, "'"))
   if (!length(rows_f$eq$A)) {
     return(out)
@@ -406,17 +410,160 @@ S7::method(anova, SEMFit) <- function(object, ...) {
   restricted@internals$ram$par_names[idx]
 }
 
+# The parameter rows of a single-level fit in the shape `.sem_anova_ineq_signature()` reads: a key per row, the free
+# parameter index (`par_map`), the estimate and the partable bounds. `aligned` is FALSE when the partable does not line
+# up with the table, and the bounds are then unreadable.
+.sem_anova_rows <- function(m) {
+  tab <- m@table
+  pt <- m@internals$partable
+  same_rows <- identical(paste(pt$lhs, pt$op, pt$rhs), paste(tab$lhs, tab$op, tab$rhs))
+  aligned <- length(m@internals$par_map) == nrow(tab) && same_rows
+  data.frame(
+    key = paste(tab$lhs, tab$op, tab$rhs), free = tab$free,
+    index = if (aligned) ifelse(tab$free, m@internals$par_map, NA_integer_) else rep(NA_integer_, nrow(tab)),
+    est = tab$est, lower = if (aligned) pt$lower else rep(NA_real_, nrow(tab)),
+    upper = if (aligned) pt$upper else rep(NA_real_, nrow(tab)), aligned = aligned, stringsAsFactors = FALSE
+  )
+}
+
+# Linear inequality rows of `full` whose text `restricted` has but on other rows (swapped labels). Returns their texts.
+.sem_anova_ineq_moved <- function(full, restricted, ineq_f) {
+  cr <- restricted@internals$constraints
+  rows_r <- if (is.null(cr)) NULL else .sem_constraint_rows(cr, restricted@internals$ram)
+  if (is.null(ineq_f) || !length(ineq_f$A) || is.null(rows_r) || !length(rows_r$ineq$A)) {
+    return(character())
+  }
+  fr <- .sem_anova_rows(full)
+  rr <- .sem_anova_rows(restricted)
+  moved <- character()
+  for (i in seq_along(ineq_f$text)) {
+    k <- match(ineq_f$text[i], rows_r$ineq$text)
+    if (!is.na(k) && !identical(.sem_anova_ineq_signature(fr, ineq_f$A[i, ], ineq_f$b[i]),
+                                .sem_anova_ineq_signature(rr, rows_r$ineq$A[k, ], rows_r$ineq$b[k]))) {
+      moved <- c(moved, ineq_f$text[i])
+    }
+  }
+  moved
+}
+
+# A parameter the restricted fit fixes (a fixed value, or an equality that pins it) at a value equal to a bound of the
+# full fit, where the full fit frees it: the null lies on the boundary of the full fit's parameter space whether or
+# not that bound is active there, so the statistic is a chi-bar-square mixture (Codex review of S2b). Returns the bound
+# values, named by the parameter. Works on single-level and level-aware (two-level) fits; a partable that does not line
+# up with the table has unreadable bounds and gives none (the nesting check of the bounds is the guard there).
+.sem_anova_fixed_at_bound <- function(full, restricted) {
+  rows <- if (is.null(full@table$level)) .sem_anova_rows else .sem_twolevel_rows
+  fr <- rows(full)
+  rr <- rows(restricted)
+  if (!fr$aligned[1L] || !rr$aligned[1L]) {
+    return(numeric())
+  }
+  know <- .sem_twolevel_eq_rows(restricted)
+  p_r <- length(restricted@internals$ram$par_names)
+  out <- numeric()
+  for (i in which(fr$free)) {
+    for (bound in unique(c(fr$lower[i], fr$upper[i]))) {
+      if (!is.finite(bound)) next
+      j <- match(fr$key[i], rr$key)
+      a <- numeric(p_r)
+      b <- 0
+      if (!is.na(j)) {
+        if (rr$free[j]) a[rr$index[j]] <- 1 else b <- rr$est[j]
+      }
+      if (.sem_twolevel_zero_implied(a, b - bound, know)) {
+        out[full@internals$ram$par_names[fr$index[i]]] <- bound
+      }
+    }
+  }
+  out
+}
+
+# Restricted parameters a boundary can bind at the restricted fit although the null does not name them (#746): a
+# bound or an inequality that only the restricted fit has, or that the full fit does not hold active. Level-free form
+# of the two-level rule D-A (`.sem_anova_twolevel_nested()`), by key (`lhs op rhs`) and, for an inequality, by text
+# and signature.
+#   - a bound on a free parameter counts unless the full fit frees the same row with the same bounds and the bound is
+#     active at the full fit;
+#   - a linear inequality counts unless the full fit has the same text on the same rows and holds it active;
+#   - a nonlinear inequality counts unless the full fit has the same text and holds it active.
+# The caller passes the result to `.sem_boundary_active()` at the restricted fit, which decides; a rewrite of the same
+# constraint in other words is flagged when active (the safe side). Misaligned partable and table: every bound counts.
+.sem_anova_restricted_only <- function(full, restricted) {
+  fr <- .sem_anova_rows(full)
+  rr <- .sem_anova_rows(restricted)
+  par_r <- restricted@internals$ram$par_names
+  par_f <- full@internals$ram$par_names
+  active_f <- full@diagnostics$active_bounds
+  nm <- character()
+  lo <- function(x) ifelse(is.finite(x), x, -Inf)
+  up <- function(x) ifelse(is.finite(x), x, Inf)
+  if (!rr$aligned[1L] || !fr$aligned[1L]) {
+    nm <- par_r
+  } else {
+    for (i in which(rr$free & (is.finite(rr$lower) | is.finite(rr$upper)))) {
+      j <- match(rr$key[i], fr$key)
+      same <- !is.na(j) && fr$free[j] && identical(unname(lo(fr$lower[j])), unname(lo(rr$lower[i]))) &&
+        identical(unname(up(fr$upper[j])), unname(up(rr$upper[i]))) && par_f[fr$index[j]] %in% active_f
+      if (!same) {
+        nm <- c(nm, par_r[rr$index[i]])
+      }
+    }
+  }
+  rows_of <- function(m) {
+    if (is.null(m@internals$constraints)) NULL else .sem_constraint_rows(m@internals$constraints, m@internals$ram)
+  }
+  rows_f <- rows_of(full)
+  rows_r <- rows_of(restricted)
+  ineq_f <- rows_f$ineq
+  ineq_r <- rows_r$ineq
+  if (!is.null(ineq_r) && length(ineq_r$A)) {
+    for (k in seq_along(ineq_r$text)) {
+      i <- if (is.null(ineq_f) || !length(ineq_f$A)) NA_integer_ else match(ineq_r$text[k], ineq_f$text)
+      kept_active <- !is.na(i) &&
+        identical(.sem_anova_ineq_signature(fr, ineq_f$A[i, ], ineq_f$b[i]),
+                  .sem_anova_ineq_signature(rr, ineq_r$A[k, ], ineq_r$b[k])) &&
+        sum(ineq_f$A[i, ] * full@theta) + ineq_f$b[i] > -1e-6
+      if (!kept_active) {
+        nm <- c(nm, par_r[abs(ineq_r$A[k, ]) > 0])
+      }
+    }
+  }
+  nli_r <- rows_r$nli
+  if (!is.null(nli_r)) {
+    nli_f <- rows_f$nli
+    jac <- nli_r$jac(restricted@theta, rep(1, length(restricted@theta)))
+    for (k in seq_along(nli_r$text)) {
+      i <- if (is.null(nli_f)) NA_integer_ else match(nli_r$text[k], nli_f$text)
+      kept_active <- !is.na(i) && nli_f$value(full@theta)[i] > -1e-6
+      if (!kept_active) {
+        nm <- c(nm, par_r[abs(jac[k, ]) > 1e-10])
+      }
+    }
+  }
+  unique(nm)
+}
+
 # The null on the boundary of the parameter space: an active bound or inequality on a tested parameter at the
 # restricted fit (where the null holds) makes the statistic a mixture of chi-squares. Warns as `mbco_sem()` does.
 # Only the restricted fit matters: a bound that binds the less restricted fit leaves a null in the interior of
-# the parameter space alone (`a < 0.2` with the null `a == 0`), and the statistic stays chi-square.
+# the parameter space alone (`a < 0.2` with the null `a == 0`), and the statistic stays chi-square. The tested set
+# also holds the bounds and inequalities that only the restricted fit has or that the full fit does not hold active
+# (`.sem_anova_restricted_only()`, #746): the null then lies on a boundary the full fit does not share.
 # Returns whether the chi-square p-value is valid (FALSE when the null is on the boundary), so `anova()` can record
 # it in the `p_valid` attribute; the warning stays. The single-level path leaves the warning unclassed; the two-level
 # path passes the class of its other boundary warning (`medfit_warning_twolevel_boundary`).
-.sem_anova_warn_boundary <- function(restricted, tested, label, class = NULL) {
+.sem_anova_warn_boundary <- function(restricted, tested, label, class = NULL, at_bound = attr(tested, "at_bound")) {
   state <- list(active_bounds = restricted@diagnostics$active_bounds, constraints = restricted@internals$constraints,
                 ram = restricted@internals$ram, theta = restricted@theta)
   active <- .sem_boundary_active(state, tested)
+  # a parameter the restricted fit fixes at a bound of the full fit puts the null on the boundary of the full fit's
+  # parameter space whether or not the bound is active there (Codex T2 review); skip one already reported as an
+  # active bound of the restricted fit
+  at_bound <- at_bound[!names(at_bound) %in% intersect(restricted@diagnostics$active_bounds, tested)]
+  if (length(at_bound)) {
+    active <- c(active, sprintf("%s fixed at %s, a bound of '%s',", names(at_bound), format(unname(at_bound)),
+                                label[1L]))
+  }
   if (length(active)) {
     msg <- sprintf(paste0("%s is active at '%s': the null lies on the boundary of the parameter space, so the ",
                           "statistic is a mixture of chi-squares, not chi-square(df), and its p-value is not valid."),

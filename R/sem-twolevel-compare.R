@@ -414,7 +414,7 @@
     }
   }
   zero_rows <- fr[match(zero, fr$key), c("level", "lhs", "op", "rhs")]
-  list(zero = zero_rows, names = unique(nm))
+  list(zero = zero_rows, names = unique(nm), at_bound = .sem_anova_fixed_at_bound(full, restricted))
 }
 
 # What an inequality row says in level-aware terms: the sorted (coefficient, level-aware key) pairs of the parameters
@@ -446,7 +446,8 @@
       class = "medfit_warning_twolevel_boundary"
     )
   }
-  bounds_ok <- .sem_anova_warn_boundary(restricted, tested$names, label, class = "medfit_warning_twolevel_boundary")
+  bounds_ok <- .sem_anova_warn_boundary(restricted, tested$names, label, class = "medfit_warning_twolevel_boundary",
+                                        at_bound = tested$at_bound)
   near <- .mbco_level2_near_zero(list(table = restricted@table, ram = restricted@internals$ram,
                                       theta = restricted@theta, par_map = restricted@internals$par_map))
   if (length(near)) {

@@ -541,3 +541,37 @@ test_that("T2, K4 planted defect: the partition check off lets anova() report 10
                          anova(fit0, fitm)[["Chisq diff"]][2L])
   expect_equal(mutated, 103.1225, tolerance = 1e-5)
 })
+
+test_that("T3 (#746): the shared boundary check warns once on the two-level path, not once per route", {
+  fit0 <- tlr_fit()
+  r <- tlr_fit(paste0(tl_lavaan_model, "\n  a_b > 0.6\n  cp_w == 0\n"))
+  warned <- character()
+  withCallingHandlers(anova(fit0, r), warning = function(w) {
+    warned <<- c(warned, class(w)[1L])
+    invokeRestart("muffleWarning")
+  })
+  expect_identical(warned, "medfit_warning_twolevel_boundary")
+})
+
+test_that("Codex T2: a restricted fit that fixes a parameter at the full fit's bound is the boundary (two levels)", {
+  full <- tlr_fit(paste0(tl_lavaan_model, "\n  a_b > 0.22\n"))
+  expect_gt(full@theta[["a_b"]], 0.22 + 1e-3)  # inactive at the full fit
+  at_bound <- tlr_fit(sub("a_b*X", "0.22*X", tl_lavaan_model, fixed = TRUE))
+  warned <- character()
+  res <- withCallingHandlers(anova(full, at_bound), warning = function(w) {
+    warned <<- c(warned, class(w)[1L])
+    invokeRestart("muffleWarning")
+  })
+  expect_equal(res[["Chisq diff"]][2L], 0.000799, tolerance = 1e-2)
+  expect_identical(unname(attr(res, "p_valid")), c(NA, FALSE))
+  expect_identical(warned, "medfit_warning_twolevel_boundary")
+  # control: a value strictly inside the bound is an interior null
+  inside <- tlr_fit(sub("a_b*X", "0.3*X", tl_lavaan_model, fixed = TRUE))
+  expect_no_warning(res_in <- anova(full, inside))
+  expect_identical(unname(attr(res_in, "p_valid")), c(NA, TRUE))
+  # planted defect: the fixed-at-bound set is empty
+  silent <- testthat::with_mocked_bindings(
+    suppressWarnings(anova(full, at_bound)), .sem_anova_fixed_at_bound = function(full, restricted) character()
+  )
+  expect_identical(unname(attr(silent, "p_valid")), c(NA, TRUE))
+})
