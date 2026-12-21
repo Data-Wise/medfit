@@ -319,7 +319,7 @@ S7::method(logLik, SEMFit) <- function(object, ...) { # nolint: object_name_lint
   ids <- if (tl) object@internals$cluster_ids
   attr(ll, "medfit_basis") <- list(
     twolevel = tl, fixed_x = .sem_fixed_signature(object), n_obs = attr(ll, "nobs"),
-    partition = if (tl && !is.null(ids)) match(ids, unique(ids))
+    partition = if (tl && !is.null(ids)) .sem_cluster_codes(ids)
   )
   ll
 }

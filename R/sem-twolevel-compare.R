@@ -22,6 +22,14 @@
   }, logical(1)))
 }
 
+# First-appearance codes of a cluster column under the grouping the likelihood uses: `.sem_sample_ml2()` splits the rows
+# by `factor(g)`, so two raw ids that factor() merges (numeric ids that differ below as.character() precision) are one
+# cluster here too. The one definition behind K4 and the `partition` of `.sem_loglik_basis()`.
+.sem_cluster_codes <- function(ids) {
+  f <- as.integer(factor(ids))
+  match(f, unique(f))
+}
+
 # The checks that native two-level fits are of the same data (K1, K7, K2, K3, K4 of the spec; the first failure wins).
 # `models` is a named list of two-level SEMFits (the names are the argument expressions) and `what` the operation's
 # prefix. Returns `invisible(TRUE)`.
@@ -94,8 +102,9 @@
                         "so they cannot be compared."), nm[1L], nm[i]), "data")
   }
 
-  # K4: the same cluster assignment, by first-appearance codes (the same codes as `.sem_loglik_basis()`), never the
-  # ledger `sample_hash`, which does not separate two assignments of the same rows
+  # K4: the same cluster assignment, by first-appearance codes of the likelihood's own grouping (the same codes as
+  # `.sem_loglik_basis()`, `.sem_cluster_codes()`), never the ledger `sample_hash`, which does not separate two
+  # assignments of the same rows
   ids <- lapply(models, function(m) m@internals$cluster_ids)
   no_ids <- which(!vapply(seq_along(models), function(i) !is.null(ids[[i]]) && length(ids[[i]]) == n_obs[[i]],
                           logical(1)))
@@ -103,7 +112,7 @@
     fail(sprintf("%s has no cluster assignment on record; refit it with this version of medfit.", nm[no_ids[1L]]),
          "partition")
   }
-  codes <- lapply(ids, function(i) match(i, unique(i)))
+  codes <- lapply(ids, function(i) .sem_cluster_codes(i))
   same_part <- all(vapply(codes[-1L], identical, logical(1), codes[[1L]]))
   if (!same_part) {
     i <- which(!vapply(codes, identical, logical(1), codes[[1L]]))[1L]

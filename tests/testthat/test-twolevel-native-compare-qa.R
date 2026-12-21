@@ -50,6 +50,53 @@ qa_hand_loglik <- function(fit, data) {
     -0.5 * (length(r) * log(2 * pi) + as.numeric(determinant(p$v)$modulus) + drop(t(r) %*% p$vi %*% r))
   }, 0))
 }
+
+# The same stacked likelihood with one between-only variable W (level 2: W ~ X, residual variance of W): each cluster
+# vector is (y_j1, ..., y_jn, W_j), so W enters once per cluster with its own Gaussian normalizing term. Built from the
+# fit's table only, like qa_hand_loglik().
+qa_hand_loglik_w <- function(fit, data) {
+  tab <- fit@table
+  get <- function(l, o, r, lev) {
+    v <- tab$est[tab$lhs == l & tab$op == o & tab$rhs == r & tab$level == lev]
+    if (length(v)) v[1L] else 0
+  }
+  nm <- c("X", "M", "Y", "W")
+  sig <- function(lev) {
+    b <- matrix(0, 4L, 4L, dimnames = list(nm, nm))
+    b["M", "X"] <- get("M", "~", "X", lev)
+    b["Y", "M"] <- get("Y", "~", "M", lev)
+    b["Y", "X"] <- get("Y", "~", "X", lev)
+    b["W", "X"] <- get("W", "~", "X", lev)
+    psi <- diag(vapply(nm, function(v) get(v, "~~", v, lev), 0))
+    # the auto-added residual covariance of the two outcomes Y and W (level 2)
+    psi[3L, 4L] <- psi[4L, 3L] <- get("Y", "~~", "W", lev)
+    ib <- solve(diag(4L) - b)
+    out <- ib %*% psi %*% t(ib)
+    dimnames(out) <- list(nm, nm)
+    out
+  }
+  sw <- sig(1L)[1:3, 1:3]
+  sb <- sig(2L)
+  parts <- lapply(split(seq_len(nrow(data)), data$cluster), function(i) {
+    n <- length(i)
+    e <- rbind(cbind(kronecker(rep(1, n), diag(3L)), 0), c(0, 0, 0, 1))
+    v <- matrix(0, 3L * n + 1L, 3L * n + 1L)
+    k <- seq_len(3L * n)
+    v[k, k] <- kronecker(diag(n), sw) + kronecker(matrix(1, n, n), sb[1:3, 1:3])
+    v[k, 3L * n + 1L] <- kronecker(rep(1, n), sb[1:3, 4L])
+    v[3L * n + 1L, k] <- v[k, 3L * n + 1L]
+    v[3L * n + 1L, 3L * n + 1L] <- sb[4L, 4L]
+    y <- c(as.vector(t(as.matrix(data[i, c("X", "M", "Y")]))), data$W[i[1L]])
+    list(e = e, v = v, vi = solve(v), y = y)
+  })
+  a <- Reduce(`+`, lapply(parts, function(p) t(p$e) %*% p$vi %*% p$e))
+  b <- Reduce(`+`, lapply(parts, function(p) t(p$e) %*% p$vi %*% p$y))
+  mu <- as.vector(solve(a, b))
+  sum(vapply(parts, function(p) {
+    r <- p$y - p$e %*% mu
+    -0.5 * (length(r) * log(2 * pi) + as.numeric(determinant(p$v)$modulus) + drop(t(r) %*% p$vi %*% r))
+  }, 0))
+}
 # nolint end
 
 test_that("QA1: unbalanced clusters: AIC() and BIC() of three fits match lavaan and a stacked hand likelihood", {
@@ -181,7 +228,7 @@ test_that("QA planted defects: each one is seen by this file", {
   # D1: the row-count check is dropped, so the data check fires with a different check id
   expect_false(identical(run("if (!same_rows)", "if (FALSE)"), base))
   # D2: the cluster codes follow the sorted labels instead of the first appearance: a relabeled copy is refused
-  expect_false(identical(run("match(i, unique(i))", "match(i, sort(unique(i)))"), base))
+  expect_false(identical(run(".sem_cluster_codes(i)", "match(i, sort(unique(i)))"), base))
   # D3: the partition check is inverted
   expect_false(identical(run("if (!same_part)", "if (same_part)"), base))
   # D4: the data check tolerance is loosened to 1: a changed row is accepted (rows-equal fixture below)
@@ -196,4 +243,42 @@ test_that("QA planted defects: each one is seen by this file", {
   mutant2 <- sem_mutate(.sem_twolevel_same_data, "\"rows\")", "\"data\")")
   testthat::local_mocked_bindings(.sem_twolevel_same_data = mutant2, .package = "medfit")
   expect_false(identical(qa_check(AIC(f0, fr)), "rows"))
+})
+
+test_that("QA7: a between-only variable keeps its normalizing term: logLik(), AIC(), BIC() against lavaan and hand", {
+  skip_if_not_installed("lavaan")
+  d <- tl_data_unbalanced()
+  d$W <- stats::ave(sin(seq_len(nrow(d))), d$cluster)
+  mw <- paste0(tl_lavaan_model, "  W ~ X\n")
+  fw <- qa_fit(mw, d)
+  fb <- qa_fit(tl_lavaan_model, d)
+  lw <- suppressWarnings(lavaan::sem(mw, d, cluster = "cluster", fixed.x = FALSE))
+  hand <- qa_hand_loglik_w(fw, d)
+  expect_equal(as.numeric(logLik(fw)), lavaan::fitMeasures(lw, "logl")[[1L]], tolerance = 1e-6)
+  expect_equal(as.numeric(logLik(fw)), hand, tolerance = 1e-6)
+  expect_equal(AIC(fw), stats::AIC(lw), tolerance = 1e-6)
+  expect_equal(BIC(fw), stats::BIC(lw), tolerance = 1e-6)
+  # the table of two fits is refused (the observed variables differ), so the single-fit values carry the oracle
+  refused <- tryCatch(AIC(fb, fw), error = function(e) e$check)
+  expect_identical(refused, "observed")
+  # a second between-only model on the same data: AIC() of the pair matches lavaan
+  fw2 <- qa_fit(paste0(tl_lavaan_model, "  W ~ 0*X\n"), d)
+  lw2 <- suppressWarnings(lavaan::sem(paste0(tl_lavaan_model, "  W ~ 0*X\n"), d, cluster = "cluster",
+                                      fixed.x = FALSE))
+  ai <- AIC(fw, fw2)
+  expect_equal(ai$AIC, c(stats::AIC(lw), stats::AIC(lw2)), tolerance = 1e-6)
+  expect_equal(ai$AIC[2L], -2 * qa_hand_loglik_w(fw2, d) + 2 * ai$df[2L], tolerance = 1e-6)
+})
+
+test_that("QA7 planted defect: dropping the between-only normalizing term from the likelihood is caught", {
+  skip_if_not_installed("lavaan")
+  d <- tl_data_unbalanced()
+  d$W <- stats::ave(sin(seq_len(nrow(d))), d$cluster)
+  mw <- paste0(tl_lavaan_model, "  W ~ X\n")
+  lw <- suppressWarnings(lavaan::sem(mw, d, cluster = "cluster", fixed.x = FALSE))
+  mutant <- sem_mutate(.sem_loglik_ml2, "(s$n * smp$p_w + smp$p_z) * log(2 * pi)", "(s$n * smp$p_w) * log(2 * pi)")
+  testthat::local_mocked_bindings(.sem_loglik_ml2 = mutant, .package = "medfit")
+  fm <- qa_fit(mw, d)
+  expect_failure(expect_equal(AIC(fm), stats::AIC(lw), tolerance = 1e-6))
+  expect_failure(expect_equal(as.numeric(logLik(fm)), qa_hand_loglik_w(fm, d), tolerance = 1e-6))
 })

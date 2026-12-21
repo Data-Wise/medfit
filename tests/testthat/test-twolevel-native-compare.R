@@ -100,13 +100,19 @@ test_that("T1: AIC() and BIC() of two native two-level fits on the same rows and
   expect_equal(AIC(fit0), ai$AIC[1L])
 })
 
-test_that("T1 planted defect: swapping the two fits' logLik() inside the table breaks the lavaan pins", {
+test_that("T1 planted defect: a mutated AIC/BIC computation breaks the lavaan pins", {
   skip_if_not_installed("lavaan")
   fit0 <- tcm_fit()
   fitc <- tcm_fit(paste0(tl_lavaan_model, tcm_tie))
-  ai <- AIC(fit0, fitc)
-  swapped <- c(-2 * as.numeric(logLik(fitc)) + 2 * 15, -2 * as.numeric(logLik(fit0)) + 2 * 14)
-  expect_failure(expect_equal(swapped, ai$AIC, tolerance = 1e-6))
+  base <- AIC(fit0, fitc)
+  expect_equal(base$AIC, c(2152.8305716, 2152.4068175), tolerance = 1e-6)
+  # the sign of the log likelihood, the penalty and the df each go wrong in turn
+  for (m in list(c("-2 * vapply", "2 * vapply"), c("penalty(lls) * df", "penalty(lls) * (df - 1)"),
+                 c("penalty(lls) * df", "penalty(lls) * 0"))) {
+    mutant <- sem_mutate(.sem_ic_values, m[1L], m[2L])
+    mutated <- with_mocked_bindings(AIC(fit0, fitc)$AIC, .sem_ic_values = mutant, .package = "medfit")
+    expect_failure(expect_equal(mutated, c(2152.8305716, 2152.4068175), tolerance = 1e-6))
+  }
 })
 
 test_that("T2: merged clusters are refused with the partition check, never ranked", {
@@ -180,6 +186,49 @@ test_that("T4b: a between-only variable in one fit is refused by the observed-va
   mutant <- sem_mutate(.sem_twolevel_same_data, "if (!same_obs)", "if (FALSE)")
   local_mocked_bindings(.sem_twolevel_same_data = mutant, .package = "medfit")
   expect_identical(names(AIC(fit0, f_w)), c("df", "AIC"))
+})
+
+# Cluster ids that differ below as.character() precision: the likelihood groups rows with factor(), which merges them
+# (`.sem_sample_ml2()`), so the K4 codes must follow the same grouping, not the raw values.
+tcm_eps_data <- function(merge_exact = FALSE) {
+  d <- tcm_data()
+  d$cluster <- as.numeric(d$cluster)
+  second <- d$cluster == 2
+  d$cluster[second] <- if (merge_exact) 1 else 1 + .Machine$double.eps
+  d
+}
+
+test_that("K4: ids that factor() merges are one cluster: a fit that merged them is refused against one that did not", {
+  expect_identical(nlevels(factor(tcm_eps_data()$cluster)), 39L)
+  d0 <- tcm_data()
+  d0$cluster <- as.numeric(d0$cluster)
+  fit0 <- tcm_fit(tl_lavaan_model, d0)
+  fite <- tcm_fit(paste0(tl_lavaan_model, tcm_tie), tcm_eps_data())
+  # the likelihood of `fite` merged clusters 1 and 2 (39 clusters), so the pair is not comparable
+  tcm_expect_incomparable(AIC(fit0, fite), "partition", "assign the rows to different clusters")
+  tcm_expect_incomparable(BIC(fite, fit0), "partition")
+  # the stored basis agrees with the likelihood's grouping
+  expect_identical(length(unique(attr(logLik(fite), "medfit_basis")$partition)), 39L)
+})
+
+test_that("K4: the same partition under factor() is comparable whatever the raw ids look like", {
+  fite <- tcm_fit(tl_lavaan_model, tcm_eps_data())
+  fitx <- tcm_fit(paste0(tl_lavaan_model, tcm_tie), tcm_eps_data(merge_exact = TRUE))
+  expect_identical(names(AIC(fite, fitx)), c("df", "AIC"))
+  # a pure relabeling of every cluster (same partition) is accepted too
+  d <- tcm_data()
+  d$cluster <- d$cluster * 10 + 0.5
+  expect_identical(names(AIC(tcm_fit(), tcm_fit(tl_lavaan_model, d))), c("df", "AIC"))
+})
+
+test_that("K4 planted defect: codes from the raw ids (match(i, unique(i))) accept the merged-cluster pair", {
+  d0 <- tcm_data()
+  d0$cluster <- as.numeric(d0$cluster)
+  fit0 <- tcm_fit(tl_lavaan_model, d0)
+  fite <- tcm_fit(paste0(tl_lavaan_model, tcm_tie), tcm_eps_data())
+  mutant <- sem_mutate(.sem_twolevel_same_data, ".sem_cluster_codes(i)", "match(i, unique(i))")
+  local_mocked_bindings(.sem_twolevel_same_data = mutant, .package = "medfit")
+  expect_identical(names(AIC(fit0, fite)), c("df", "AIC"))
 })
 
 test_that("K4: a missing or wrong-length cluster assignment is refused as 'no cluster assignment on record'", {
