@@ -380,3 +380,84 @@ test_that("QA r2: a real (unmocked) misaligned partable refuses the box-bound an
   shared <- roq_fit("a - b > -0.2")
   expect_error(suppressWarnings(anova(rows_swap(shared), roq_fit("a - b > -0.2\ncp == 0"))), "do not line up")
 })
+
+# ---- QA re-pass of 8b718a31 (fix round 3): the proof must not accept a different function --------------------
+roq_proof <- function(f, r) {
+  full <- roq_fit()
+  rows <- .sem_anova_rows(full) # nolint: object_usage_linter.
+  par <- full@internals$ram$par_names
+  .sem_anova_tree_same(f, r, par, rows, rows, par) # nolint: object_usage_linter.
+}
+
+test_that("QA r3: forms that look alike but are other functions are refused", {
+  # Codex round 2: equal on every probe, different elsewhere
+  expect_false(roq_proof(quote(min(1, 10 - a)), quote(min(1, 11 - a))))
+  # a product with zero is not its other factor (0 * sqrt(a) is NaN for a < 0, and 0 elsewhere): never folded away
+  expect_false(roq_proof(quote(0 * sqrt(a)), quote(sqrt(a))))
+  expect_false(roq_proof(quote(0 * sqrt(a) + b), quote(b)))
+  # only + * min max are order free; subtraction, division, power and a log difference are not
+  expect_false(roq_proof(quote(log(a) - log(b)), quote(log(b) - log(a))))
+  expect_false(roq_proof(quote(sqrt(a) - sqrt(b)), quote(sqrt(b) - sqrt(a))))
+  expect_false(roq_proof(quote(a^b), quote(b^a)))
+  expect_false(roq_proof(quote(a / b), quote(b / a)))
+  expect_false(roq_proof(quote(max(a, b)), quote(min(a, b))))
+  # a polynomial coefficient differing by 1e-9 relative is another constraint (the tolerance is 1e-12)
+  expect_false(roq_proof(quote(a * b - 1e-5), quote(a * b - 1e-5 * (1 + 1e-9))))
+  expect_true(roq_proof(quote(a * b - 1e-5), quote(a * b - 1e-5 * (1 + 1e-13))))
+  # a scale must be positive and a constant is only the same constant up to a positive scale
+  expect_false(roq_proof(quote(a * b - 1), quote(1 - a * b)))
+  expect_true(roq_proof(quote(5), quote(2)))
+  expect_false(roq_proof(quote(5), quote(-2)))
+  expect_false(roq_proof(quote(0), quote(2)))
+  # a power above the expansion limit is compared as a tree: the same tree only
+  expect_true(roq_proof(quote((a + b)^9), quote((b + a)^9)))
+  expect_false(roq_proof(quote((a + b)^9), quote((a + b)^8 * (a + b))))
+  # zero polynomial against a function that is zero only where it is defined
+  expect_false(roq_proof(quote(a - a), quote(sqrt(a) - sqrt(a))))
+})
+
+test_that("QA r3: ordinary equivalent forms are still kept, with the LR of the pair without the inequality", {
+  lr0 <- roq_run(roq_fit(), roq_fit("cp == 0"))$lr
+  keep <- function(full, restricted) {
+    out <- roq_run(full, restricted)
+    expect_true(out$valid)
+    expect_length(out$warned, 0L)
+    expect_equal(out$lr, lr0, tolerance = 1e-8)
+  }
+  keep(roq_nl("a*b"), roq_nl("b*a", extra = "cp == 0"))
+  keep(roq_nl("2*a*b", rhs = "0"), roq_nl("a*b", rhs = "0", extra = "cp == 0")) # positive scale of a zero bound
+  keep(roq_fit("e := a*b\nd := e*2\nd > 0"), roq_nl("2*a*b", rhs = "0", extra = "cp == 0"))
+  keep(roq_nl("-(a*b)", rhs = "-5"), roq_nl("-(b*a)", rhs = "-5", extra = "cp == 0"))
+  keep(roq_nl("exp(a*b)", rhs = "1"), roq_nl("exp(b*a)", rhs = "1", extra = "cp == 0"))
+  keep(roq_nl("a + 5e-13*b", rhs = "0"), roq_nl("a + 5e-13*b", rhs = "0", extra = "cp == 0"))
+  # a positive scale of a nonzero bound is another constraint
+  expect_true(roq_refused(roq_nl("2*a*b"), roq_nl("a*b", extra = "cp == 0"), "d > 0.01"))
+})
+
+roq_refused_bound <- function(full, restricted, text) {
+  err <- tryCatch(anova(full, restricted), error = function(e) conditionMessage(e))
+  is.character(err) && grepl(text, err, fixed = TRUE)
+}
+
+test_that("QA r3: a free restricted estimate within 1e-8 below a bound is not admitted when its own bound is looser", {
+  a_hat <- roq_fit()@theta[["a"]]
+  for (shift in c(5e-9, -5e-9)) {
+    full <- roq_fit(sprintf("a > %.17g", a_hat + shift))
+    expect_true(roq_refused_bound(full, roq_fit("cp == 0"), "the bound on mediator1 ~ treatment"))
+  }
+})
+
+test_that("QA r3: an omitted path against a bound a hair above or below 0, single and two level", {
+  full <- roq_fit("cp > 5e-9")
+  expect_true(roq_refused_bound(full, roq_fit("", roq_nocp), "the bound on outcome ~ treatment"))
+  expect_true(roq_refused_bound(roq_fit("cp < -5e-9"), roq_fit("", roq_nocp), "the bound on outcome ~ treatment"))
+  below <- roq_run(roq_fit("cp > -5e-9"), roq_fit("", roq_nocp))
+  expect_true(below$valid)
+  expect_length(below$warned, 0L)
+  d <- tl_data_balanced()
+  fit2 <- function(s) suppressMessages(suppressWarnings(fit_sem(s, d, cluster = "cluster")))
+  omit <- fit2(sub(" + cp_b*X", "", tl_lavaan_model, fixed = TRUE))
+  expect_error(anova(fit2(paste0(tl_lavaan_model, "\n  cp_b > 5e-9\n")), omit), "not nested")
+  res <- suppressWarnings(anova(fit2(paste0(tl_lavaan_model, "\n  cp_b > -5e-9\n")), omit))
+  expect_identical(unname(attr(res, "p_valid")), c(NA, TRUE))
+})
