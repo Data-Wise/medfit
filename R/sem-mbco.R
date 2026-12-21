@@ -452,9 +452,9 @@ mbco_sem <- function(object, a, b, n_starts = NULL, control = NULL, fit = lifecy
 # not an inequality row). When the null lies there, the likelihood-ratio statistic is a mixture of chi-squares
 # rather than chi-square(df). An inequality that is inactive, one on another parameter, or one that leaves the
 # null in the interior (`a < 0.2` with the null at 0) changes nothing here. `refit` is the engine's fit list
-# (`active_bounds`, `constraints`, `ram`, `theta`); returns one phrase per active condition, or character(0). A nonlinear
-# row is active by the absolute cutoffs above (`value > -1e-6`, a gradient above 1e-10), which depend on the scale of the
-# row; `anova()` passes `scale_free = TRUE` for the distance to the boundary in parameter units
+# (`active_bounds`, `constraints`, `ram`, `theta`); returns one phrase per active condition, or character(0). A
+# nonlinear row is active by the absolute cutoffs above (`value > -1e-6`, a gradient above 1e-10), which depend on the
+# scale of the row; `anova()` passes `scale_free = TRUE` for the distance to the boundary in parameter units
 # (`.sem_nli_active()`). `mbco_sem()` keeps the absolute cutoffs: its results are unchanged (T3, round 4).
 .sem_boundary_active <- function(refit, labels, scale_free = FALSE) {
   active <- character()

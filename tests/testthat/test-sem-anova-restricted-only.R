@@ -382,7 +382,7 @@ test_that("round 3 fix 1: two functions that agree at the points near the estima
   expect_false(ro_same(quote(a^2 - 1e-14), quote(a^2 + 1e-14)))
 })
 
-test_that("round 3 fix 1 (round 4 rule): a constraint is the same only as the same tree, up to swapped + and * operands", {
+test_that("round 3 fix 1 (round 4 rule): a constraint is the same only as the same tree, up to swapped operands", {
   expect_true(ro_same(quote(a * b), quote(b * a)))
   expect_true(ro_same(quote(2 * (a * b) - 0.02), quote(2 * (b * a) - 0.02)))
   expect_false(ro_same(quote(a * b), quote(-(a * b))))
@@ -463,8 +463,8 @@ test_that("round 3 planted defects: each part of the proof is needed", {
   expect_true(is.finite(res2[["Chisq diff"]][2L]))
 })
 
-# ---- fix round 4 (Codex round 3): the fitter evaluates in floating point, so a constraint is the same only when its tree
-# is the same tree under transformations that are exact in IEEE arithmetic ------------------------------------------
+# ---- fix round 4 (Codex round 3): the fitter evaluates in floating point, so a constraint is the same only when
+# its tree is the same tree under transformations that are exact in IEEE arithmetic ----------------------------------
 ro_pair <- function(full_def, restricted_def, rhs = "0", extra = "cp == 0") {
   full <- ro_demo(paste(ro_base, paste0("d := ", full_def), paste("d >", rhs), sep = "\n"))
   restricted <- ro_demo(paste(ro_base, paste0("d := ", restricted_def), paste("d >", rhs), extra, sep = "\n"))

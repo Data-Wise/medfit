@@ -360,8 +360,8 @@ S7::method(anova, SEMFit) <- function(object, ...) {
   unique(out)
 }
 
-# Is `value` inside `[lower, upper]`? A fixed value (or the 0 of an omitted path) is exact, with no slack: a bound of 5e-13
-# excludes 0. A free estimate may sit on its bound to the optimizer's 1e-8.
+# Is `value` inside `[lower, upper]`? A fixed value (or the 0 of an omitted path) is exact, with no slack: a bound of
+# 5e-13 excludes 0. A free estimate may sit on its bound to the optimizer's 1e-8.
 .sem_anova_inside <- function(value, lower, upper, fixed) {
   slack <- c(1e-8, 0)[fixed + 1L] # 1e-8 for a free estimate, none for a fixed value
   (!is.finite(lower) || value >= lower - slack) && (!is.finite(upper) || value <= upper + slack)
@@ -484,12 +484,13 @@ S7::method(anova, SEMFit) <- function(object, ...) {
   }
 }
 
-# A linear inequality row `a'theta + b` of the full fit (unnormalized, `.sem_anova_ineq_raw()`) written in the restricted
-# fit's parameter space: each full parameter becomes the restricted parameter of its first row (a tie there sums), or the
-# fixed value of that row, or 0 when the restricted fit omits it. Returns `a` over the restricted parameters and the
-# constant `b`, or NULL when the row cannot be read. No coefficient is zeroed for being small: a tiny coefficient is a
-# coefficient, on both sides. Rows are compared in the restricted space because a label tie in the restricted fit adds
-# keys to a parameter that the full fit does not have (`cp` tied to `a`), which changes no meaning (#746).
+# A linear inequality row `a'theta + b` of the full fit (unnormalized, `.sem_anova_ineq_raw()`) written in the
+# restricted fit's parameter space: each full parameter becomes the restricted parameter of its first row (a tie there
+# sums), or the fixed value of that row, or 0 when the restricted fit omits it. Returns `a` over the restricted
+# parameters and the constant `b`, or NULL when the row cannot be read. No coefficient is zeroed for being small: a
+# tiny coefficient is a coefficient, on both sides. Rows are compared in the restricted space because a label tie in
+# the restricted fit adds keys to a parameter that the full fit does not have (`cp` tied to `a`), which changes no
+# meaning (#746).
 .sem_anova_ineq_in_r <- function(fr, rr, a, b, p_r) {
   a_r <- numeric(p_r)
   b_r <- b
@@ -663,7 +664,8 @@ S7::method(anova, SEMFit) <- function(object, ...) {
 }
 
 # Does each inequality of `full` that `restricted` also writes (same text) mean the same in the restricted fit's
-# parameter space? A named logical by text. A linear pair is compared as unnormalized rows (`.sem_anova_ineq_row_same()`); any
+# parameter space? A named logical by text. A linear pair is compared as unnormalized rows
+# (`.sem_anova_ineq_row_same()`); any
 # other pair (a nonlinear one, or one that is linear in one fit only, as when a fixed factor turns a product linear) as
 # constraint functions proved the same or refused (`.sem_anova_tree_same()`). Misaligned partable and table: nothing
 # is the same (#746).
