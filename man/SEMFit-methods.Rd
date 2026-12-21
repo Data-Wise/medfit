@@ -113,13 +113,17 @@ models are nested in substance is the analyst's responsibility. A
 restricted fit with a smaller discrepancy than the model it restricts is an
 error (one fit is not at its global optimum). An inequality of the larger
 model, linear or not, counts as kept only when the restricted fit has the
-same constraint in its own parameters, judged by value: the same text on
-swapped labels is the reverse constraint, and a changed \verb{:=} definition or
-constant (to 1e-12) is another constraint, so the pair is refused as not
-nested; a rewrite with the same values up to a positive scale (\code{b*a} for
-\code{a*b}, \code{2*(a*b) - 0.02} for \code{a*b - 0.01}) is kept, and so is a label tie
-in the restricted fit. A bound whose parameter table does not line up with
-its rows is refused. A path the restricted fit omits is
+same constraint in its own parameters, proved by value and not probed:
+the same text on swapped labels is the reverse constraint, and a changed
+\verb{:=} definition or constant (to 1e-12) is another constraint, so the pair
+is refused as not nested. A polynomial (sums, products, integer powers) is
+kept when it is the same polynomial up to a positive scale (\code{b*a} for
+\code{a*b}, \code{2*(a*b) - 0.02} for \code{a*b - 0.01}), any other expression only when
+it is the same tree up to the order of its sums, products, \code{min} and \code{max}
+operands and constant subtrees; an equivalent rewrite that is neither is
+refused, the safe side. A label tie in the restricted fit changes nothing.
+A bound whose parameter table does not line up with its rows is refused. A
+path the restricted fit omits is
 fixed at 0, so a bound of the larger fit that excludes 0 is not kept. When a bound or an
 inequality on a tested parameter is active at the restricted fit, the null
 lies on the boundary of the parameter space, the statistic is a mixture of

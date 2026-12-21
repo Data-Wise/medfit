@@ -347,18 +347,21 @@ test_that("QA r2: a restricted constraint defined at points where the full fit's
   wider <- roq_nl("sqrt(a*a)*b", extra = "cp == 0")
   expect_false(roq_same(full, wider))
   expect_false(roq_same(roq_fit("d := 2*log(a)\nd > -1"), roq_fit("d := log(a*a)\nd > -1\ncp == 0")))
-  # the other direction is nested (the restricted region is smaller) and stays accepted
-  expect_true(roq_same(wider, full))
+  # the other direction is nested (the restricted region is smaller), but the two forms are not the same tree and
+  # equivalence is proved or refused, never probed: a known over-refusal (spec section 14, item 6F)
+  expect_false(roq_same(wider, full))
 })
 
-test_that("QA r2: fewer than four usable points is a refusal, not an acceptance", {
+test_that("QA r2: equivalence is proved, not probed: an identical narrow-domain tree is kept, a rewrite is not", {
   full <- roq_nl("a*b")
   rows <- .sem_anova_rows(full)
   par <- full@internals$ram$par_names
   est <- full@theta[["a"]]
   narrow <- bquote(sqrt(1e-6 - (a - .(est))^2))
-  expect_false(.sem_anova_tree_same(narrow, narrow, par, rows, rows, par, full@theta))
-  expect_true(.sem_anova_tree_same(quote(a * b), quote(b * a), par, rows, rows, par, full@theta))
+  # the same tree is the same function (no point has to be usable); a rewrite of it is not established
+  expect_true(.sem_anova_tree_same(narrow, narrow, par, rows, rows, par))
+  expect_false(.sem_anova_tree_same(narrow, bquote(sqrt(1e-6 - (.(est) - a)^2)), par, rows, rows, par))
+  expect_true(.sem_anova_tree_same(quote(a * b), quote(b * a), par, rows, rows, par))
 })
 
 test_that("QA r2: a real (unmocked) misaligned partable refuses the box-bound and the inequality routes", {

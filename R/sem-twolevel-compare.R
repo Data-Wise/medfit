@@ -227,9 +227,9 @@
 # fit's linear equality rows (`A theta + b = 0`). True when `a` is zero and `b` is, or when `a` is a combination
 # `lambda' A` with `lambda' b_know = b` (the row-space test of `.sem_anova_kept()`; a rank-deficient `A` keeps the
 # coefficients of its independent rows, the others are set to 0).
-.sem_twolevel_zero_implied <- function(a, b, know) {
+.sem_twolevel_zero_implied <- function(a, b, know, tol = 1e-8) {
   if (all(abs(a) < 1e-12)) {
-    return(abs(b) < 1e-8)
+    return(abs(b) < tol)
   }
   if (is.null(know) || !length(know$A)) {
     return(FALSE)
@@ -338,7 +338,7 @@
     j <- match(fr$key[i], rr$key)
     value_r <- if (is.na(j)) 0 else rr$est[j]
     fixed_r <- is.na(j) || !rr$free[j]
-    inside <- value_r >= lo(fr$lower[i]) - 1e-8 && value_r <= up(fr$upper[i]) + 1e-8
+    inside <- .sem_anova_inside(value_r, lo(fr$lower[i]), up(fr$upper[i]), fixed_r)
     tight <- fixed_r || (lo(rr$lower[j]) >= lo(fr$lower[i]) && up(rr$upper[j]) <= up(fr$upper[i]))
     if (!inside || !tight) {
       unmet <- c(unmet, paste0("the bound on ", .sem_twolevel_key_text(fr[i, ])))

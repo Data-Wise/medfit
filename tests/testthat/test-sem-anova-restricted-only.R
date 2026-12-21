@@ -289,7 +289,8 @@ test_that("fix A, B planted defects: each new check is needed", {
   # the omitted-row bound check off: the missing path no longer fails the bound
   cp_hat <- ro_fit()@theta[["cp"]]
   bound_full <- ro_fit(sprintf("cp %s %.16g", if (cp_hat > 0) ">" else "<", cp_hat / 2))
-  skipped <- sem_mutate(.sem_anova_bounds_kept, "if (pf$free[i] && !(0 >=", "if (FALSE && !(0 >=")
+  skipped <- sem_mutate(.sem_anova_bounds_kept, "if (pf$free[i] && !.sem_anova_inside(0,",
+                        "if (FALSE && !.sem_anova_inside(0,")
   res <- testthat::with_mocked_bindings(
     suppressWarnings(anova(bound_full, ro_demo(ro_no_cp))), .sem_anova_bounds_kept = skipped
   )
@@ -350,4 +351,111 @@ test_that("fix 4: a misaligned partable refuses the box-bound route as well", {
     testthat::with_mocked_bindings(anova(full, omitted), .sem_anova_rows = misaligned),
     "do not line up with its rows"
   )
+})
+
+# ---- fix round 3 (Codex round 2 and QA re-pass of daecd454): prove equivalence or refuse --------------------------
+ro_rows <- function() {
+  full <- ro_fit()
+  list(rows = .sem_anova_rows(full), par = full@internals$ram$par_names)
+}
+ro_same <- function(f, r) {
+  x <- ro_rows()
+  .sem_anova_tree_same(f, r, x$par, x$rows, x$rows, x$par)
+}
+
+test_that("round 3 fix 1: two functions that agree at the points near the estimate but not elsewhere are refused", {
+  base <- ro_base
+  full <- ro_demo(paste(base, "d := min(b + 1, 10 - a)", "d > 0", sep = "\n"))
+  other <- ro_demo(paste(base, "d := min(b + 1, 11 - a)", "d > 0", "cp == 0", sep = "\n"))
+  expect_error(anova(full, other), "does not keep the constraint 'd > 0'")
+  # the same function written in another operand order is the same constraint
+  commuted <- ro_demo(paste(base, "d := min(10 - a, b + 1)", "d > 0", "cp == 0", sep = "\n"))
+  expect_true(ro_flagged(full, commuted)$valid)
+  # helper level, Codex's second case: equal wherever both are defined, different domains
+  expect_false(ro_same(quote(min(1, 1 + sqrt(4 - a))), quote(min(1, 1 + sqrt(5 - a)))))
+  expect_false(ro_same(quote(a^2 - 1e-14), quote(a^2 + 1e-14)))
+})
+
+test_that("round 3 fix 1: a polynomial is compared by its coefficients, any other form by its structure", {
+  expect_true(ro_same(quote(a * b), quote(b * a)))
+  expect_true(ro_same(quote(2 * (a * b) - 0.02), quote(a * b - 0.01)))
+  expect_true(ro_same(quote((a + b)^2), quote(a * a + 2 * a * b + b * b)))
+  expect_true(ro_same(quote(a^2), quote(a * a)))
+  expect_true(ro_same(quote(-(a * b)), quote(-1 * b * a)))
+  expect_true(ro_same(quote(a / 4 - b), quote(0.25 * a - b)))
+  expect_false(ro_same(quote(a * b), quote(-(a * b))))
+  expect_false(ro_same(quote(a * b), quote(a * b + 1e-13 * a)))
+  expect_false(ro_same(quote(a * b), quote(a * b * (1 + 1e-8 * a))))
+  # not polynomial: the same tree up to the order of + and * operands and constant folding, nothing else
+  expect_true(ro_same(quote(exp(a * b)), quote(exp(b * a))))
+  expect_true(ro_same(quote(1 / (a * b)), quote(1 / (b * a))))
+  expect_true(ro_same(quote(max(a, b) + 2 * 3), quote(6 + max(b, a))))
+  expect_false(ro_same(quote(exp(a * b)), quote(exp(2 * a * b))))
+  expect_false(ro_same(quote(2 * log(a)), quote(log(a * a))))
+  expect_false(ro_same(quote(sqrt(a) * sqrt(a) * b), quote(sqrt(a * a) * b)))
+  expect_false(ro_same(quote(a / b), quote(b / a)))
+})
+
+test_that("round 3 fix 2: an identical constraint is the same whatever its coefficients", {
+  tiny <- function(extra = "") ro_demo(paste(ro_base, "d := a + 5e-13*b", "d > 0", extra, sep = "\n"))
+  out <- ro_flagged(tiny(), tiny("cp == 0"))
+  expect_true(out$valid)
+  expect_equal(out$lr, 0.1334628, tolerance = 1e-6)
+  root <- function(extra = "") ro_demo(paste(ro_base, "d := sqrt(1 - a^2)", "d > 0.1", extra, sep = "\n"))
+  expect_true(ro_flagged(root(), root("cp == 0"))$valid)
+  # two functions that are identically zero are the same function
+  expect_true(ro_same(quote(a * b - b * a), quote(a * b - b * a)))
+  expect_false(ro_same(quote(a * b - b * a), quote(a - 1)))
+  # the linear helper with a coefficient too small to matter on one side only
+  full <- ro_fit()
+  rows <- .sem_anova_rows(full)
+  tiny_row <- c(1, 5e-13, rep(0, length(full@theta) - 2L))
+  plain_row <- c(1, rep(0, length(full@theta) - 1L))
+  expect_true(.sem_anova_ineq_row_same(rows, rows, tiny_row, 0, tiny_row, 0))
+  expect_false(.sem_anova_ineq_row_same(rows, rows, plain_row, 0, tiny_row, 0))
+})
+
+test_that("round 3 fix 4: a bound a tiny distance from 0 is not satisfied by an omitted path", {
+  expect_error(anova(ro_fit("cp > 5e-9"), ro_demo(ro_no_cp)), "does not keep the bound on outcome ~ treatment")
+  # 0 inside a bound that is a tiny distance below it is kept, and 0 is not on that bound: valid, no warning
+  full <- ro_fit("cp > -5e-9")
+  fixed <- ro_demo("mediator1 ~ a*treatment\noutcome ~ b*mediator1 + 0*treatment")
+  out <- ro_flagged(full, fixed)
+  expect_true(out$valid)
+  expect_length(out$warned, 0L)
+  # 0 exactly on the bound is still the boundary
+  on_bound <- ro_flagged(ro_fit("cp > 0"), fixed)
+  expect_false(on_bound$valid)
+})
+
+test_that("round 3 fix 3: a label that ties several rows keeps one entry per row and one clause", {
+  tied <- paste("mediator1 ~ v*treatment\noutcome ~ v*mediator1 + cp*treatment", "v > 0", sep = "\n")
+  full <- ro_demo(tied)
+  zero <- ro_demo("mediator1 ~ 0*treatment\noutcome ~ 0*mediator1 + cp*treatment")
+  at_bound <- .sem_anova_fixed_at_bound(full, zero)
+  expect_length(at_bound, 2L)
+  expect_identical(attr(at_bound, "key"), c("mediator1 ~ treatment", "outcome ~ mediator1"))
+  out <- ro_flagged(full, zero)
+  expect_false(out$valid)
+  expect_length(out$warned, 1L)
+  expect_equal(lengths(regmatches(out$warned, gregexpr("fixes v at 0", out$warned, fixed = TRUE))), 1L)
+})
+
+test_that("round 3 planted defects: each part of the proof is needed", {
+  # the structural comparison always true: the min pair of Codex is accepted
+  full <- ro_demo(paste(ro_base, "d := min(b + 1, 10 - a)", "d > 0", sep = "\n"))
+  other <- ro_demo(paste(ro_base, "d := min(b + 1, 11 - a)", "d > 0", "cp == 0", sep = "\n"))
+  any_tree <- sem_mutate(.sem_anova_tree_same, "identical(.sem_canon(mapped), .sem_canon(tree_r))", "TRUE")
+  res <- testthat::with_mocked_bindings(suppressWarnings(anova(full, other)), .sem_anova_tree_same = any_tree)
+  expect_true(is.finite(res[["Chisq diff"]][2L]))
+  # the sign of the scale not required: -(a*b) is read as a*b
+  sign_off <- sem_mutate(.sem_poly_same, "is.finite(k) && k > 0 &&", "is.finite(k) &&")
+  expect_true(testthat::with_mocked_bindings(ro_same(quote(a * b), quote(-(a * b))), .sem_poly_same = sign_off))
+  expect_false(ro_same(quote(a * b), quote(-(a * b))))
+  # an absolute 1e-8 inclusion for a fixed value admits the omitted path against a bound of 5e-9
+  loose <- sem_mutate(.sem_anova_inside, "1e-12 * max(1, abs(bound))", "1e-8")
+  res2 <- testthat::with_mocked_bindings(
+    suppressWarnings(anova(ro_fit("cp > 5e-9"), ro_demo(ro_no_cp))), .sem_anova_inside = loose
+  )
+  expect_true(is.finite(res2[["Chisq diff"]][2L]))
 })

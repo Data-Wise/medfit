@@ -668,3 +668,39 @@ test_that("fix 5 (two levels): a reused label does not hide a fixed-at-bound cau
   expect_match(out$warned, "a bound on a_b is active at 'r'", fixed = TRUE)
   expect_match(out$warned, "fixes a_b at 0.22, a bound of 'full'", fixed = TRUE)
 })
+
+# ---- fix round 3 ---------------------------------------------------------------------------------------------------
+test_that("round 3 fix 4 (two levels): a bound a tiny distance from 0 is not satisfied by an omitted path", {
+  full <- tlr_fit(paste0(tl_lavaan_model, "\n  cp_b > 5e-9\n"))
+  omitted <- tlr_fit(sub(" + cp_b*X", "", tl_lavaan_model, fixed = TRUE))
+  tlr_expect_incomparable(anova(full, omitted), "nesting", "the bound on")
+  # 0 inside a bound a tiny distance below it, fixed there: valid, no warning
+  inside <- tlr_fit(paste0(tl_lavaan_model, "\n  cp_b > -5e-9\n"))
+  zero <- tlr_fit(sub("cp_b*X", "0*X", tl_lavaan_model, fixed = TRUE))
+  out <- tlr_collect(anova(inside, zero))
+  expect_length(out$warned, 0L)
+  expect_identical(unname(attr(out$res, "p_valid")), c(NA, TRUE))
+})
+
+test_that("round 3 fix 3 (two levels): a label that ties several rows keeps one entry per row and one clause", {
+  tied <- "
+level: 1
+  M ~ a_w*X
+  Y ~ b_w*M + cp_w*X
+level: 2
+  M ~ v*X
+  Y ~ v*M + cp_b*X
+  v > 0
+"
+  full <- tlr_fit(tied)
+  skip_if_not(full@theta[["v"]] > 1e-3, "the tied slope is not positive on this data")
+  zero <- tlr_fit(sub("Y ~ v*M", "Y ~ 0*M", sub("M ~ v*X", "M ~ 0*X", sub("  v > 0\n", "", tied, fixed = TRUE),
+                                                  fixed = TRUE), fixed = TRUE))
+  at_bound <- .sem_anova_fixed_at_bound(full, zero)
+  expect_length(at_bound, length(attr(at_bound, "key")))
+  expect_length(at_bound, 2L)
+  out <- tlr_collect(anova(full, zero))
+  expect_length(out$warned, 1L)
+  expect_equal(lengths(regmatches(out$warned, gregexpr("fixes v at 0", out$warned, fixed = TRUE))), 1L)
+  expect_identical(unname(attr(out$res, "p_valid")), c(NA, FALSE))
+})

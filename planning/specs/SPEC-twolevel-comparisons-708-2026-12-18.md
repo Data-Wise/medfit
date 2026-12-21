@@ -693,12 +693,9 @@ The code and tests of S2b differ from the text above in three places; the code i
    - (A) A slope fixed or omitted against a full bound of 0 (full `cp_b > 0` with `cp_b` dropped, full `a_b > 0` with
      `0*X`) is flagged again: the fixed-at-bound set is de-duplicated only against the rows K8a warns on (level 2,
      `~~`, lhs equal to rhs), not against every row in `zero`.
-   - (B) `.sem_anova_tree_in_r()` is replaced by `.sem_anova_tree_same()`: both constraint functions `lhs - rhs` are
-     evaluated at the restricted estimate and at 16 deterministic points around it (no random numbers drawn, the seed
-     is untouched), and the inequality is the same when `g_F = k * g_R` for one `k > 0` to 1e-12 of the largest
-     `|g_F|`. `d := a*b` and `d := b*a`, `2*(a*b) - 0.02` and `a*b - 0.01`, and a product that becomes linear when a
-     factor is fixed are kept. Linear pairs use `.sem_anova_ineq_row_same()`, which now also requires the mapped
-     coefficients and constant to agree to 1e-12 (`+ 10` against `+ 10.000000001` is refused, single-level and rule 6).
+   - (B) `.sem_anova_tree_in_r()` is replaced by `.sem_anova_tree_same()`, which round 3 changes from a numeric probe
+     to a proof (see item 7). Linear pairs use `.sem_anova_ineq_row_same()`, which requires the mapped coefficients and
+     constant to agree to 1e-12 (`+ 10` against `+ 10.000000001` is refused, single-level and rule 6).
    - (C) A partable that does not line up with the table is refused as not nested on the box-bound route too
      (`.sem_anova_bounds_kept()` reads `.sem_anova_rows()`).
    - (D) The fixed-at-bound entries carry the full fit's row key; one is dropped from the warning only when the
@@ -711,7 +708,36 @@ The code and tests of S2b differ from the text above in three places; the code i
      correlations -0.2 to 0.95), not in general.
    - (F) Known over-refusals, no code change: a restricted-fit row is looked up by the constraint's text, so the same
      constraint written with the sides reversed (`0.01 < d` against `d > 0.01`) has another text and is refused as not
-     nested (pinned by a test); a rewrite that is not a positive multiple of the same function (`exp(a*b) > 1` against
-     `a*b > 0`) is refused; an equality that pins a bounded parameter (item 5F); and a pair whose functions cannot be
-     evaluated at 4 or more points (undefined away from the estimate, such as `log(a)` for a negative `a`) is refused
-     as not established.
+     nested (pinned by a test); an equality that pins a bounded parameter (item 5F); and every equivalent rewrite that
+     is neither a polynomial nor the same tree up to operand order (item 7).
+
+7. **Fix round 3 of T3 (Codex round 2 and the QA re-pass, 2026-12-21).**
+   - (A) Point probes cannot prove equivalence. With `min`, `max`, `abs`, `sqrt` and `log` in the allowlist, `min(1,
+     10 - a)` and `min(1, 11 - a)` agree at every point near the estimate yet define other feasible sets (Codex), and a
+     restricted function defined on a larger domain (`sqrt(a*a)*b` for `sqrt(a)*sqrt(a)*b`, `log(a*a)` for
+     `2*log(a)`) passed the finite-point filter (QA). `.sem_anova_tree_same()` now proves or refuses, with no
+     numeric evaluation. After the `:=` substitution, the full fit's labels are mapped to the restricted fit's free
+     parameters with fixed values folded as constants (one pass, the same mapping for both sides).
+     1. Polynomials (`+`, `-`, unary minus, `*`, `(`, `^` with a nonnegative integer power up to 8, `/` by a nonzero
+        constant, literals, parameters; at most 2,000 terms per product) are expanded to a monomial map. They are the
+        same inequality when the monomials match and one `k > 0` takes every restricted coefficient to the full one to
+        1e-12 of that coefficient; two identically zero polynomials are the same.
+     2. Any other pair is the same only when the canonical trees are identical: parentheses dropped, nested `+` and `*`
+        flattened with sorted operands (also the operands of `min` and `max`), numeric operands of `+` and `*`
+        combined, constant subtrees evaluated.
+   - (B) Over-refusals this creates, accepted as the safe side: an equivalent non-polynomial rewrite that is not the
+     same tree (`exp(a*b) > 1` against `a*b > 0`, `2*exp(a) - 2` against `exp(a) - 1`, `1/(a*b)` against
+     `1/a/b`), a non-polynomial restricted function on a smaller domain than the full one (`sqrt(a*a)*b` in the
+     full fit and `sqrt(a)*sqrt(a)*b` in the restricted fit is nested but refused), and the reversed-sides form of
+     item 6F.
+   - (C) An identical constraint is never refused for a tiny coefficient (`d := a + 5e-13*b` in both fits, identical
+     `sqrt(1 - a^2)` trees): the polynomial or tree is compared as it stands, and `.sem_anova_ineq_in_r()` no longer
+     zeroes a coefficient below 1e-12. The linear helper requires the same support and every entry equal to 1e-12 of its
+     own size, and treats rows that are constant after the mapping as the same when the constants have one sign.
+   - (D) A label that ties several rows no longer collapses to one fixed-at-bound entry: `.sem_anova_fixed_at_bound()`
+     returns one value per row and bound (names may repeat), with the row key of each, and the warning names each
+     distinct cause once. The K8a dedupe on the two-level path is by key.
+   - (E) A fixed value or an omitted path (0) is inside a bound only to 1e-12 of the bound's size, and is on a bound
+     (fixed-at-bound) only to the same size (`.sem_anova_inside()`, `tol` of `.sem_twolevel_zero_implied()`); a free
+     estimate keeps the optimizer's 1e-8. Full `cp > 5e-9` with the path omitted is refused as not nested (single-level
+     and two-level rule 5); full `cp > -5e-9` with `0*X` is valid with no warning.
