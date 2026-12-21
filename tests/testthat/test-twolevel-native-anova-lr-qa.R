@@ -174,3 +174,80 @@ test_that("QA O6: a difference between -1e-6 and 0 is a zero statistic with p 1;
                         anova(f, r)[["Chisq diff"]][2L])
   expect_lt(mutated, 0)
 })
+
+# rule 6, other writings of the same inequality: the rows are matched by text first and compared by (coefficient,
+# level-aware key) pairs second, so every rewrite that changes the text is a refusal (never a number) and only the
+# same text on the same rows is accepted. Rewrites that mean the same (`a_w < a_b`, `2*a_b > 2*a_w`) are false
+# refusals, the safe direction.
+qa_rule6_swapped <- function(extra) {
+  paste0("level: 1\n  M ~ a_b*X\n  Y ~ b_w*M + cp_w*X\nlevel: 2\n  M ~ a_w*X\n  Y ~ b_b*M + cp_b*X\n", extra)
+}
+
+test_that("QA O7, rule 6: rewrites of an inequality are refused, the same text on the same rows is accepted", {
+  d <- qa_data()
+  f <- qa_fit(paste0(tl_lavaan_model, "\n  a_b > a_w\n"), d)
+  refused <- c("a_w < a_b", "2*a_b > 2*a_w", "a_b - a_w > 0", "a_b > a_w + 0.2")
+  for (ineq in refused) {
+    r <- qa_fit(paste0(tl_lavaan_model, "\n  ", ineq, "\n  cp_w == 0\n"), d)
+    err <- tryCatch(anova(f, r), error = function(e) e)
+    expect_s3_class(err, "medfit_error_twolevel_incomparable")
+    expect_identical(err$check, "nesting")
+  }
+  # a constant that differs is refused; the same constant on the same text is a number
+  f_c <- qa_fit(paste0(tl_lavaan_model, "\n  a_b > a_w + 0.1\n"), d)
+  r_c <- qa_fit(paste0(tl_lavaan_model, "\n  a_b > a_w + 0.1\n  cp_w == 0\n"), d)
+  expect_true(is.finite(anova(f_c, r_c)[["Chisq diff"]][2L]))
+  r_c2 <- qa_fit(paste0(tl_lavaan_model, "\n  a_b > a_w + 0.2\n  cp_w == 0\n"), d)
+  expect_s3_class(tryCatch(anova(f_c, r_c2), error = function(e) e), "medfit_error_twolevel_incomparable")
+  # the same meaning with the labels on swapped rows and the text reversed is still a refusal (a false refusal)
+  r_e <- qa_fit(qa_rule6_swapped("  a_w > a_b\n  cp_w == 0\n"), d)
+  expect_s3_class(tryCatch(anova(f, r_e), error = function(e) e), "medfit_error_twolevel_incomparable")
+})
+
+test_that("QA O7b, rule 6: a multi-label row on swapped rows is refused; the union-of-keys comparison accepts it", {
+  d <- qa_data()
+  row <- "  a_b + b_b > a_w + b_w\n"
+  f <- qa_fit(paste0(tl_lavaan_model, "\n", row), d)
+  r_same <- qa_fit(paste0(tl_lavaan_model, "\n", row, "  cp_w == 0\n"), d)
+  expect_true(is.finite(anova(f, r_same)[["Chisq diff"]][2L]))
+  r_swap <- qa_fit(qa_rule6_swapped(paste0(row, "  cp_w == 0\n")), d)
+  err <- tryCatch(anova(f, r_swap), error = function(e) e)
+  expect_s3_class(err, "medfit_error_twolevel_incomparable")
+  expect_match(conditionMessage(err), "the constraint 'a_b + b_b > a_w + b_w'", fixed = TRUE)
+  # the labels b_w and b_b kept their rows but the text pairs them with the other a: a different row
+  r_mix <- qa_fit(paste0(tl_lavaan_model, "\n  a_b + b_w > a_w + b_b\n  cp_w == 0\n"), d)
+  expect_s3_class(tryCatch(anova(f, r_mix), error = function(e) e), "medfit_error_twolevel_incomparable")
+  # planted defect: the union of keys is the same set on both sides of the swap
+  union_sig <- function(rows, a, b) sort(unique(rows$key[rows$index %in% which(abs(a) > 0)]))
+  res <- with_mocked_bindings(anova(f, r_swap), .sem_anova_ineq_signature = union_sig, .package = "medfit")
+  expect_true(is.finite(res[["Chisq diff"]][2L]))
+})
+
+test_that("QA O8: the two-level bound-active warning is classed; the single-level one stays unclassed", {
+  d <- qa_data()
+  f <- qa_fit(tl_lavaan_model, d)
+  r <- qa_fit(paste0(tl_lavaan_model, "\n  a_b > 0.9\n  cp_w == 0\n"), d)
+  skip_if_not(abs(r@theta[["a_b"]] - 0.9) < 1e-6, "the bound is not active on this data")
+  w <- NULL
+  res <- withCallingHandlers(anova(f, r), warning = function(x) {
+    w <<- c(w, list(x))
+    invokeRestart("muffleWarning")
+  })
+  expect_true(any(vapply(w, inherits, logical(1), what = "medfit_warning_twolevel_boundary")))
+  expect_identical(unname(attr(res, "p_valid")), c(NA, FALSE))
+  # single level: the same warning text, no class beyond the base ones
+  set.seed(11)
+  s <- data.frame(X = stats::rnorm(500))
+  s$M <- 0.5 * s$X + stats::rnorm(500)
+  s$Y <- 0.4 * s$M + 0.2 * s$X + stats::rnorm(500)
+  base <- "M ~ a*X\nY ~ b*M + cp*X"
+  sf <- suppressMessages(fit_sem(paste0(base, "\na > 0"), s, fixed_x = FALSE, meanstructure = NULL))
+  sn <- suppressMessages(fit_sem(paste0(base, "\na > 0\na == 0"), s, fixed_x = FALSE, meanstructure = NULL))
+  ws <- NULL
+  withCallingHandlers(anova(sf, sn), warning = function(x) {
+    ws <<- x
+    invokeRestart("muffleWarning")
+  })
+  expect_false(is.null(ws))
+  expect_identical(class(ws), c("simpleWarning", "warning", "condition"))
+})
