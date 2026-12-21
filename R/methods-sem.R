@@ -109,11 +109,21 @@
 #'   of freedom. That is necessary for nesting, not sufficient; whether two
 #'   models are nested in substance is the analyst's responsibility. A
 #'   restricted fit with a smaller discrepancy than the model it restricts is an
-#'   error (one fit is not at its global optimum). When a bound or an
+#'   error (one fit is not at its global optimum). A linear inequality of the
+#'   larger model counts as kept only when the restricted fit has the same text
+#'   on the same parameter rows: the same text on swapped labels is the reverse
+#'   constraint and the pair is refused as not nested. When a bound or an
 #'   inequality on a tested parameter is active at the restricted fit, the null
 #'   lies on the boundary of the parameter space, the statistic is a mixture of
 #'   chi-squares, and the function warns that the p-value is not valid, as
-#'   [mbco_sem()] does. The p-value is still returned; the logical attribute
+#'   [mbco_sem()] does. A bound or inequality that only the restricted fit has,
+#'   or that the larger fit does not hold active (with the same bounds or the
+#'   same rows), counts as tested when it is active at the restricted fit, even
+#'   if the null does not name its parameters; one held active at both fits
+#'   does not. A restricted fit that fixes a parameter at a value equal to a
+#'   bound of the larger fit, which frees it, is on the boundary too, whether
+#'   or not that bound is active at the larger fit (two-level fits as well).
+#'   The p-value is still returned; the logical attribute
 #'   `attr(x, "p_valid")` (named by row, `NA` for the first) is `FALSE` for each
 #'   such row, so code can read the verdict without parsing the warning. It
 #'   belongs to the object `anova()` returns: subsetting it with `[` or binding

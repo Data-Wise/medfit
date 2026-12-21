@@ -34,6 +34,22 @@ Development version after 0.24.2.
 
 ## Bug fixes
 
+* `anova()` of two single-level sem engine fits now flags a bound or inequality that is active only at the restricted fit
+  (#746). Before, a restricted fit with a bound or inequality row that the larger fit lacks (or holds inactive), active
+  at the restricted solution, returned `p_valid = TRUE` and no warning, though the null then lies on the boundary of the
+  parameter space and the statistic is not chi-square(df). The tested set now includes such bounds and inequalities (a
+  bound on the same row with the same limits, or an inequality with the same text on the same rows, that the larger fit
+  holds active is not counted); the existing unclassed boundary warning is raised and `p_valid` is `FALSE`. On
+  `mediation_demo`, `a > 0.9` with `cp == 0` (LR 16.79824), a shared `cp < 0.05` with `b == 0` (LR 167.6522) and
+  `b < a` with `cp == 0` (LR 4.979428) now warn. The statistic and the p-value are unchanged, only `p_valid` and the
+  warning move. Behavior change: a call that returned `p_valid = TRUE` silently now warns and returns `FALSE`. A linear
+  inequality of the larger model is also kept only when the restricted fit has the same text on the same rows: the same
+  text on swapped labels (`b > a` with `a` and `b` exchanged) is the reverse constraint, and the pair is now refused as
+  not nested instead of tested (LR 4.9794, `p_valid = TRUE` before). Both `anova()` paths also flag a restricted fit
+  that fixes a parameter at a value equal to a bound of the larger fit, where the larger fit frees it: the null lies on
+  the boundary of the larger fit's parameter space whether or not the bound is active there, so `p_valid` is `FALSE`
+  with the boundary warning (the classed `medfit_warning_twolevel_boundary` for two-level fits; found in the review of
+  #745). A value strictly inside the bound stays valid.
 * The sign-feasibility test for a product of parameters in the native sem engine (`.sem_sign_bounds()`, used when an
   equality constraint fixes a product of two parameters to a nonzero value, as in `a * b == 0.2`, and the fit searches
   its two sign branches) could wrongly report that no sign pattern is feasible when the bounds of one factor are huge

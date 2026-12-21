@@ -653,3 +653,11 @@ The code and tests of S2b differ from the text above in three places; the code i
    from the keys (`.sem_twolevel_rows()` mocked), T5a returns 5.170473 and T5c 91.373510, the two accepts the level-aware
    keys prevent (test "T5a and T5c planted defect" in `test-twolevel-native-anova-lr.R`).
 
+4. **K8c (found by the Codex review of S2b, folded into T3, 2026-12-21).** A restricted fit that fixes a parameter (a
+   fixed value, or an equality that pins it) at a value equal to a bound of the full fit, where the full fit frees it,
+   puts the null on the boundary of the full fit's parameter space whether or not that bound is active there: the
+   reference is a chi-bar-square mixture. `anova()` now sets `p_valid = FALSE` and raises the same classed warning
+   (`medfit_warning_twolevel_boundary`) once, in the two-level path as in the single-level one
+   (`.sem_anova_fixed_at_bound()`, level-aware keys). Example: full `a_b > 0.22` (`a_b` = 0.2264506, inactive),
+   restricted fixes `a_b` at 0.22 (`0.22*X`), LR 0.000799; a value strictly inside the bound (0.3) stays `p_valid = TRUE`.
+   Tests: "Codex T2" in `test-twolevel-native-anova-lr.R` (planted defect: the helper mocked to return nothing).
