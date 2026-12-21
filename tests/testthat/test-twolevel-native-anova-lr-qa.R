@@ -56,7 +56,8 @@ test_that("QA O1: a chain with a full fit of df > 0 matches lavTestLRT() and the
   expect_identical(unname(attr(res, "p_valid")), c(NA, TRUE, TRUE, TRUE))
   # planted defect: p from the row's own df instead of the difference
   mutated <- qa_mutated(".sem_anova_twolevel", "p = stats::pchisq(diff, df = ddf",
-                        "p = stats::pchisq(diff, df = df[[i]]", anova(fits$f0, fits$f1, fits$f2, fits$f3)[["Pr(>Chisq)"]])
+                        "p = stats::pchisq(diff, df = df[[i]]",
+                        anova(fits$f0, fits$f1, fits$f2, fits$f3)[["Pr(>Chisq)"]])
   expect_failure(expect_equal(mutated[-1L], lav[["Pr(>Chisq)"]][-1L], tolerance = 1e-6))
 })
 
