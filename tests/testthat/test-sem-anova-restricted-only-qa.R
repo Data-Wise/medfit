@@ -279,3 +279,101 @@ test_that("fix A to C planted defects: each check is needed (own data)", {
                                                  .sem_anova_ineq_row_same = tie_off), error = identity)
   expect_s3_class(err, "error")
 })
+
+# ---- QA re-pass of daecd454 (fix round 2) ---------------------------------------------------------------------------
+roq_nl <- function(def, rhs = "0.01", extra = "") {
+  roq_fit(paste0("d := ", def, "\nd > ", rhs, if (nzchar(extra)) paste0("\n", extra) else ""))
+}
+roq_same <- function(full, restricted) unname(.sem_anova_ineq_meaning(full, restricted)) # nolint: object_usage_linter.
+
+test_that("QA r2: the numeric identity test draws no random numbers and leaves the user's seed alone", {
+  full <- roq_nl("a*b")
+  restricted <- roq_nl("b*a", extra = "cp == 0")
+  set.seed(77)
+  before <- .Random.seed
+  out <- roq_run(full, restricted)
+  expect_true(out$valid)
+  expect_identical(.Random.seed, before)
+  # no seed exists: none is created
+  old <- if (exists(".Random.seed", globalenv())) get(".Random.seed", globalenv()) else NULL
+  rm(".Random.seed", envir = globalenv())
+  withr::defer(if (!is.null(old)) assign(".Random.seed", old, globalenv())) # nolint: object_name_linter.
+  roq_run(full, restricted)
+  expect_false(exists(".Random.seed", globalenv()))
+})
+
+test_that("QA r2: equivalent forms are kept and different ones refused at every parameter scale", {
+  base_data <- roq_data()
+  scaled <- list(small_a = list(treatment = 1e3, mediator1 = 1e-3), big_a = list(treatment = 1e-3, mediator1 = 1e3),
+                 big_b = list(outcome = 1e3), small_b = list(outcome = 1e-3))
+  for (nm in names(scaled)) {
+    dat <- base_data
+    for (v in names(scaled[[nm]])) dat[[v]] <- dat[[v]] * scaled[[nm]][[v]]
+    fit <- function(def, extra = "") {
+      suppressWarnings(fit_sem(paste(roq_base, paste0("d := ", def), "d > 0", extra, sep = "\n"), dat))
+    }
+    full <- fit("a*b")
+    info <- paste("scale", nm)
+    expect_true(roq_same(full, fit("b*a", "cp == 0")), info = info)
+    expect_true(roq_same(full, fit("2*(a*b)", "cp == 0")), info = info)
+    expect_false(roq_same(full, fit("a*b + 1e-6*a*a", "cp == 0")), info = info)
+    expect_false(roq_same(full, fit("b*b", "cp == 0")), info = info)
+    expect_false(roq_same(full, fit("-(a*b)", "cp == 0")), info = info)
+  }
+})
+
+test_that("QA r2: near-equal nonlinear constants, a shifted constant and a sign flip are other constraints", {
+  full <- roq_nl("a*b")
+  expect_false(roq_same(full, roq_nl("a*b + 1e-9*a", extra = "cp == 0")))
+  expect_false(roq_same(full, roq_nl("a*b*(1 + 1e-8*a)", extra = "cp == 0")))
+  expect_false(roq_same(full, roq_nl("a*b + 1e-11", extra = "cp == 0")))
+  expect_false(roq_same(full, roq_nl("a*b + 1", extra = "cp == 0")))
+  expect_false(roq_same(full, roq_nl("3*a*b", extra = "cp == 0")))
+  expect_false(roq_same(full, roq_nl("-(a*b)", extra = "cp == 0")))
+  expect_true(roq_same(full, roq_nl("a*b + b - b", extra = "cp == 0")))
+  expect_true(roq_same(roq_nl("(a + b)^2"), roq_nl("a*a + 2*a*b + b*b", extra = "cp == 0")))
+  # a*b is symmetric under swapped labels: the same constraint, and the LR is the unconstrained pair's
+  swapped <- roq_fit("d := a*b\nd > 0.01\ncp == 0", roq_swp)
+  out <- roq_run(roq_nl("a*b"), swapped)
+  expect_true(out$valid)
+  expect_equal(out$lr, roq_run(roq_fit(), roq_fit("cp == 0"))$lr, tolerance = 1e-8)
+  # a*a - b*b changes sign under the swap
+  expect_true(roq_refused(roq_fit("a*a > b*b"), roq_fit("a*a > b*b\ncp == 0", roq_swp), "a*a > b*b"))
+})
+
+test_that("QA r2: a restricted constraint defined at points where the full fit's is undefined is not the same", {
+  # sqrt(a)*sqrt(a)*b is undefined for a < 0, sqrt(a*a)*b is not: the restricted region is larger, so not nested
+  full <- roq_nl("sqrt(a)*sqrt(a)*b")
+  wider <- roq_nl("sqrt(a*a)*b", extra = "cp == 0")
+  expect_false(roq_same(full, wider))
+  expect_false(roq_same(roq_fit("d := 2*log(a)\nd > -1"), roq_fit("d := log(a*a)\nd > -1\ncp == 0")))
+  # the other direction is nested (the restricted region is smaller) and stays accepted
+  expect_true(roq_same(wider, full))
+})
+
+test_that("QA r2: fewer than four usable points is a refusal, not an acceptance", {
+  full <- roq_nl("a*b")
+  rows <- .sem_anova_rows(full)
+  par <- full@internals$ram$par_names
+  est <- full@theta[["a"]]
+  narrow <- bquote(sqrt(1e-6 - (a - .(est))^2))
+  expect_false(.sem_anova_tree_same(narrow, narrow, par, rows, rows, par, full@theta))
+  expect_true(.sem_anova_tree_same(quote(a * b), quote(b * a), par, rows, rows, par, full@theta))
+})
+
+test_that("QA r2: a real (unmocked) misaligned partable refuses the box-bound and the inequality routes", {
+  rows_swap <- function(m) {
+    pt <- m@internals$partable
+    i <- which(pt$op == "~")[1:2]
+    pt[i, ] <- pt[rev(i), ]
+    m@internals$partable <- pt
+    m
+  }
+  bound <- roq_fit("cp > 0")
+  omitted <- roq_fit("", roq_nocp)
+  expect_no_error(suppressWarnings(anova(bound, omitted)))
+  expect_error(suppressWarnings(anova(rows_swap(bound), omitted)), "do not line up")
+  expect_error(suppressWarnings(anova(bound, rows_swap(omitted))), "do not line up")
+  shared <- roq_fit("a - b > -0.2")
+  expect_error(suppressWarnings(anova(rows_swap(shared), roq_fit("a - b > -0.2\ncp == 0"))), "do not line up")
+})

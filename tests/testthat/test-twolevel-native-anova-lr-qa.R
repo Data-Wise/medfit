@@ -296,3 +296,33 @@ test_that("QA fix D (two levels): one cause is one clause; the K8a variance row 
   expect_no_match(w, "at 0 and ", fixed = TRUE)
   expect_identical(unname(attr(res, "p_valid")), c(NA, FALSE))
 })
+
+# ---- QA re-pass of daecd454 (fix round 2) ---------------------------------------------------------------------------
+test_that("QA r2: a two-level slope at a full bound of 0 is flagged once however the restricted fit zeroes it", {
+  d <- tl_data_balanced()
+  fit2 <- function(s) suppressMessages(suppressWarnings(fit_sem(s, d, cluster = "cluster")))
+  collect <- function(full, restricted) {
+    w <- NULL
+    res <- withCallingHandlers(anova(full, restricted), warning = function(x) {
+      w <<- c(w, list(x))
+      invokeRestart("muffleWarning")
+    })
+    list(res = res, w = w)
+  }
+  one_warning <- function(full, restricted) {
+    out <- collect(full, restricted)
+    expect_length(out$w, 1L)
+    expect_s3_class(out$w[[1L]], "medfit_warning_twolevel_boundary")
+    expect_identical(unname(attr(out$res, "p_valid")), c(NA, FALSE))
+  }
+  full_a <- fit2(paste0(tl_lavaan_model, "\n  a_b > 0\n"))
+  one_warning(full_a, fit2(sub("a_b*X", "0*X", tl_lavaan_model, fixed = TRUE)))
+  full_c <- fit2(paste0(tl_lavaan_model, "\n  cp_b > 0\n"))
+  one_warning(full_c, fit2(sub("cp_b*X", "0*X", tl_lavaan_model, fixed = TRUE)))
+  one_warning(full_c, fit2(sub(" + cp_b*X", "", tl_lavaan_model, fixed = TRUE)))
+  # control: a bound that does not touch 0 gives an interior null
+  loose <- fit2(paste0(tl_lavaan_model, "\n  a_b > -5\n"))
+  out <- collect(loose, fit2(sub("a_b*X", "0*X", tl_lavaan_model, fixed = TRUE)))
+  expect_length(out$w, 0L)
+  expect_identical(unname(attr(out$res, "p_valid")), c(NA, TRUE))
+})
