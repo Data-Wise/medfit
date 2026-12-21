@@ -11,24 +11,25 @@
 # functions that do not support it yet (`compare_lr()`, IG3 D6); `mbco_sem()` routes the cluster
 # into its refits instead (IG3 T-A).
 .sem_twolevel_effects_hint <- "use extract_mediation() for the per-level effects and their delta-method intervals"
-.sem_twolevel_refuse <- function(x, operation, hint = .sem_twolevel_effects_hint) {
+.sem_twolevel_refuse <- function(x, operation, hint = .sem_twolevel_effects_hint, yet = TRUE) {
   if (S7::S7_inherits(x, SEMFit) && isTRUE(x@internals$ram$twolevel)) {
     .twolevel_abort(
-      paste0(operation, " is not available for a native two-level fit yet; ", hint),
+      paste0(operation, " is not available for a native two-level fit", if (yet) " yet", "; ", hint),
       "medfit_error_twolevel_unsupported"
     )
   }
   invisible(NULL)
 }
 
-# anova(), AIC() and BIC() of several fits (#670, #708): only native two-level fits compared with each other can be
-# checked for the same rows, observed variables and cluster assignment (`.sem_twolevel_same_data()`); a mixed call is
-# refused with this hint. A refit on the fit's own data and clusters is the way to test one fit.
+# anova(), AIC() and BIC() of several fits (#670, #708): native two-level fits compared with each other are checked
+# for the same rows, observed variables and cluster assignment (`.sem_twolevel_same_data()`) and, for anova(), for
+# nesting level by level. A mixed call, with a single-level fit, another class or a logLik(), cannot be checked and
+# stays refused (no "yet": nothing is planned). A refit on the fit's own data and clusters is the way to test one fit.
 .sem_twolevel_compare_hint <- paste0(
-  "compare native two-level fits with each other: a single-level fit, another model class or a logLik() cannot be ",
-  "checked for the same rows, observed variables and cluster assignment (a two-level likelihood counts a ",
-  "between-only variable once per cluster); for a test on one fit use mbco_sem() or twolevel_equal_indirect(), ",
-  "which refit on the fit's own data and clusters (AIC(), BIC() and logLik() of a single fit are available)"
+  "a native two-level fit is compared only with other native two-level fits of the same rows and clusters: a ",
+  "single-level fit, another model class or a logLik() cannot be checked for the same rows, observed variables and ",
+  "cluster assignment (a two-level likelihood counts a between-only variable once per cluster); for a test on one ",
+  "fit use mbco_sem() or twolevel_equal_indirect(), which refit on the fit's own data and clusters"
 )
 
 #' Minimum-of-k Likelihood-Ratio Test for an Indirect Effect (MBCO)

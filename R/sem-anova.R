@@ -15,10 +15,6 @@ S7::method(anova, SEMFit) <- function(object, ...) {
   dots <- list(...)
   exprs <- c(list(substitute(object)), as.list(substitute(list(...)))[-1L])
   models <- c(list(object), dots)
-  # #670: the same-data and nesting checks read single-level fields (`ram$obs`, level-free keys), so a comparison
-  # that involves a native two-level fit, mixed pairs included, is refused before any helper runs
-  for (m in models) .sem_twolevel_refuse(m, "anova()", hint = .sem_twolevel_compare_hint)
-  for (m in models) .sem_fiml_refuse(m, "anova()")
   nm <- names(models)
   if (is.null(nm)) {
     nm <- rep("", length(models))
@@ -26,6 +22,16 @@ S7::method(anova, SEMFit) <- function(object, ...) {
   unnamed <- is.na(nm) | !nzchar(nm)
   nm[unnamed] <- vapply(exprs[unnamed], function(e) paste(deparse(e), collapse = ""), character(1))
   names(models) <- nm
+  # #708 S2b: native two-level fits compared with each other are tested level by level, in sem-twolevel-compare.R
+  if (.sem_twolevel_all(models)) {
+    out <- .sem_anova_twolevel(models)
+    .sem_warn_robust_difference(models, "anova()")
+    return(out)
+  }
+  # #670: the same-data and nesting checks read single-level fields (`ram$obs`, level-free keys), so a mixed call, a
+  # native two-level fit beside a single-level fit or another class, is refused before any helper runs
+  for (m in models) .sem_twolevel_refuse(m, "anova()", hint = .sem_twolevel_compare_hint, yet = FALSE)
+  for (m in models) .sem_fiml_refuse(m, "anova()")
   out <- .sem_anova(models)
   # after every refusal, so a call that returns nothing raises no caveat; once per call, not once per refit
   .sem_warn_robust_difference(models, "anova()")
@@ -405,15 +411,17 @@ S7::method(anova, SEMFit) <- function(object, ...) {
 # Only the restricted fit matters: a bound that binds the less restricted fit leaves a null in the interior of
 # the parameter space alone (`a < 0.2` with the null `a == 0`), and the statistic stays chi-square.
 # Returns whether the chi-square p-value is valid (FALSE when the null is on the boundary), so `anova()` can record
-# it in the `p_valid` attribute; the warning stays.
-.sem_anova_warn_boundary <- function(restricted, tested, label) {
+# it in the `p_valid` attribute; the warning stays. The single-level path leaves the warning unclassed; the two-level
+# path passes the class of its other boundary warning (`medfit_warning_twolevel_boundary`).
+.sem_anova_warn_boundary <- function(restricted, tested, label, class = NULL) {
   state <- list(active_bounds = restricted@diagnostics$active_bounds, constraints = restricted@internals$constraints,
                 ram = restricted@internals$ram, theta = restricted@theta)
   active <- .sem_boundary_active(state, tested)
   if (length(active)) {
-    warning(sprintf(paste0("%s is active at '%s': the null lies on the boundary of the parameter space, so the ",
-                           "statistic is a mixture of chi-squares, not chi-square(df), and its p-value is not valid."),
-                    paste(active, collapse = " and "), label[2L]), call. = FALSE)
+    msg <- sprintf(paste0("%s is active at '%s': the null lies on the boundary of the parameter space, so the ",
+                          "statistic is a mixture of chi-squares, not chi-square(df), and its p-value is not valid."),
+                   paste(active, collapse = " and "), label[2L])
+    if (is.null(class)) warning(msg, call. = FALSE) else rlang::warn(msg, class = class)
   }
   length(active) == 0L
 }

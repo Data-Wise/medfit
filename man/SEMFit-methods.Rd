@@ -41,18 +41,19 @@ assignment), of which medfit's own \code{AIC()} and \code{BIC()} read the two-le
 attribute (after \code{unclass()} or arithmetic on it) is not checked.
 \item \strong{Comparisons built on \code{logLik()} and \code{nobs()}.} medfit's own \code{anova()},
 and \code{AIC()} and \code{BIC()} of several fits, apply the comparability checks
-that exist for them. \code{AIC()} and \code{BIC()} of two or more sem engine two-level fits
-(\code{fit_sem(cluster = )}, experimental) return a table only when the fits have
+that exist for them. \code{AIC()}, \code{BIC()} and \code{anova()} of two or more sem engine two-level fits
+(\code{fit_sem(cluster = )}, experimental) return a result only when the fits have
 the same observed variables at each level, the same rows in the same order
 and the same cluster assignment; otherwise they stop with class
 \code{medfit_error_twolevel_incomparable} (a child of
 \code{medfit_error_twolevel_unsupported}), whose \code{check} field names the failed
 check (\code{"observed"}, \code{"rows"}, \code{"data"}, \code{"partition"}; also, defensively,
-\code{"estimator"}, \code{"weights"} and \code{"admissibility"}). A two-level fit mixed with
-a single-level fit, or with the \code{logLik()} of another fit, is still refused
-with class \code{medfit_error_twolevel_unsupported}. \code{anova()} of a sem engine
-two-level fit is not available yet: the checks that would make it valid
-(nesting level by level) do not exist. A function from another package that builds a likelihood-ratio test or an
+\code{"estimator"}, \code{"weights"} and \code{"admissibility"}; for \code{anova()} also
+\code{"nesting"}, a restricted fit that is not nested in the full one level by
+level, and \code{"df"}, equal degrees of freedom). A two-level fit mixed with
+a single-level fit, another class or the \code{logLik()} of another fit is refused
+with class \code{medfit_error_twolevel_unsupported}. A function from another package that builds a likelihood-ratio
+test or an
 information-criterion table from \code{logLik()} and \code{nobs()} of each fit runs
 none of medfit's checks and can return a number for fits on different rows
 or cluster partitions, or for non-nested fits. medfit's own \code{AIC()} and
@@ -127,10 +128,18 @@ chi-square difference test, not a scaled difference test (lavaan's \code{lavTest
 for these estimators; medfit does not); \code{\link[=mbco_sem]{mbco_sem()}} likewise uses the plain ML likelihood ratios. Such a
 call raises the classed warning \code{medfit_warning_robust_difference}, once per call, and returns the same
 numbers as without it; fits with \code{"ML"} or \code{"MLF"} do not raise it. Suppress it with
-\code{suppressWarnings(expr, classes = "medfit_warning_robust_difference")}. A sem engine two-level fit
-(\code{fit_sem(cluster = )}, experimental) is refused with \code{medfit_error_twolevel_unsupported}, alone or mixed with a
-single-level fit, because the nesting by level is not checked; use
-\code{\link[=mbco_sem]{mbco_sem()}} or \code{\link[=twolevel_equal_indirect]{twolevel_equal_indirect()}} for a test on one fit. \code{AIC(fit_a, fit_b)} and \code{BIC()} of several
+\code{suppressWarnings(expr, classes = "medfit_warning_robust_difference")}. \code{anova(fit_restricted, fit_full)} of
+sem engine two-level fits (\code{fit_sem(cluster = )}, experimental) tests nesting level by level (a shared label counts
+across levels) and returns the likelihood-ratio table when the fits share their observed variables, rows and
+cluster assignment: \verb{Chisq diff} is -2 times the log-likelihood difference and \code{Chisq} is \code{NA}, because no
+saturated two-level model is fitted (class \code{medfit_error_twolevel_incomparable} otherwise, \code{check = "nesting"} when
+the restricted fit is not nested). A level-2 variance that the restricted fit fixes at 0 puts the null on the
+boundary of the parameter space (\code{medfit_warning_twolevel_boundary}, \code{p_valid = FALSE}), as does an active bound or
+inequality that only the restricted fit has; a level-2 variance below 1\% of its implied between plus within
+variance raises \code{medfit_warning_twolevel_near_boundary} and leaves \code{p_valid} alone. A nonlinear constraint is
+refused (use \code{\link[=twolevel_equal_indirect]{twolevel_equal_indirect()}}), and so is a two-level fit mixed with a single-level fit
+(\code{medfit_error_twolevel_unsupported}); use \code{\link[=mbco_sem]{mbco_sem()}} or \code{\link[=twolevel_equal_indirect]{twolevel_equal_indirect()}} for a test on one fit.
+\code{AIC(fit_a, fit_b)} and \code{BIC()} of several
 sem engine two-level fits return a table when the fits share their observed variables, rows and cluster assignment
 (class \code{medfit_error_twolevel_incomparable} otherwise) and refuse a two-level fit mixed with a single-level one.
 \item \code{confint()} returns Wald (normal) intervals for the free parameters and

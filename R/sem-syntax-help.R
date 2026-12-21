@@ -248,16 +248,26 @@
 #' | `information = "expected"` | "information = ... is not supported in a two-level model; use" |
 #' | An inadmissible solution | "the two-level solution is inadmissible" |
 #' | `compare_lr()` on the fit | "is not available for a native two-level fit yet" |
-#' | `anova()`, or `AIC()`/`BIC()` mixed with a single-level fit | "is not available for a native two-level fit yet" |
-#' | `AIC()`/`BIC()` of two-level fits with different cluster assignments | "assign the rows to different clusters" |
+#' | `anova()` or `AIC()`/`BIC()` mixed with another class | "is compared only with other native two-level fits" |
+#' | `AIC()`/`BIC()`/`anova()` with different cluster assignments | "assign the rows to different clusters" |
+#' | `anova()` of two-level fits that are not nested level by level | "is not nested in" |
+#' | `anova()` of two-level fits with the same degrees of freedom | "have the same degrees of freedom" |
+#' | `anova()` of a two-level fit with a nonlinear constraint | "twolevel_equal_indirect()" |
 #' | `mbco_sem()` with paths from different levels | "tests a product of paths at one level of a two-level fit" |
 #'
 #' medfit's own `anova()`, `AIC()` and `BIC()` of several fits apply the comparability checks that exist for them.
-#' `AIC()` and `BIC()` of two or more sem engine two-level fits return a table only when the fits have the same observed
-#' variables at each level, the same rows in the same order and the same cluster assignment; otherwise they stop with
-#' class `medfit_error_twolevel_incomparable` (a child of `medfit_error_twolevel_unsupported`; its `check` field names
-#' the failed check). A two-level fit mixed with a single-level fit is still refused, and `anova()` of a sem engine
-#' two-level fit is not available yet (nesting level by level is not checked). A function from another package that
+#' `AIC()`, `BIC()` and `anova()` of two or more sem engine two-level fits return a result only when the fits have the
+#' same observed variables at each level, the same rows in the same order and the same cluster assignment; otherwise
+#' they stop with class `medfit_error_twolevel_incomparable` (a child of `medfit_error_twolevel_unsupported`; its
+#' `check` field names the failed check). `anova()` also checks that the restricted fit is nested in the full one level
+#' by level (`check = "nesting"`) and that the degrees of freedom differ (`check = "df"`), reports `Chisq` as `NA` (no
+#' saturated two-level model is fitted) and tests nothing with a nonlinear constraint: use `twolevel_equal_indirect()`
+#' for the equality of the within and between indirect effects. A restricted fit that forces a level-2 variance to 0
+#' puts the null on the boundary of the parameter space: `medfit_warning_twolevel_boundary` and `p_valid = FALSE`; so
+#' does an active bound or inequality that only the restricted fit has (the same class); a level-2
+#' variance below 1% of its implied between plus within variance raises `medfit_warning_twolevel_near_boundary` and
+#' leaves `p_valid` alone (a cut borrowed from `mbco_sem()`, not calibrated for `anova()`). A two-level fit mixed with a
+#' single-level fit, another class or a `logLik()` is refused. A function from another package that
 #' builds a likelihood-ratio test or an information-criterion table from `logLik()` and `nobs()` of each fit runs none
 #' of medfit's checks and can return a number for fits on different rows or cluster partitions, or for non-nested fits.
 #' medfit's own `AIC()` and `BIC()` also check a `logLik()` passed beside a fit, and refuse two things: the

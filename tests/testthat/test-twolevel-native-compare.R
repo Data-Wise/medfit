@@ -2,7 +2,7 @@
 # estimator and weights, K7 admissibility, K2 observed variables per level, K3 rows, K4 cluster assignment). Spec:
 # planning/specs/SPEC-twolevel-comparisons-708-2026-12-18.md (D1 to D5, D8; tests T1 to T4b, T12 to T15, M1, M6, M7).
 # Oracles: lavaan AIC()/BIC() on the same models (TL-4, 1e-6 relative) and the O8 hand likelihood of
-# helper-twolevel-likelihood.R built from each fit's own table. anova() keeps its Stage 1 refusal here (S2b).
+# helper-twolevel-likelihood.R built from each fit's own table. anova() (S2b) is in test-twolevel-native-anova-lr.R.
 
 tcm_cls <- "medfit_error_twolevel_incomparable"
 tcm_parent <- "medfit_error_twolevel_unsupported"
@@ -293,7 +293,7 @@ test_that("T14: mixed calls keep the plain two-level refusal with the reworded h
   fit0 <- tcm_fit()
   fs <- fit_sem("M ~ X\nY ~ M + X", d, fixed_x = FALSE)
   fl <- stats::lm(Y ~ X, d)
-  prefix <- "AIC() or BIC() of several fits is not available for a native two-level fit yet; "
+  prefix <- "AIC() or BIC() of several fits is not available for a native two-level fit; "
   for (call in list(quote(AIC(fit0, fs)), quote(AIC(fs, fit0)), quote(BIC(fit0, fs)), quote(AIC(fit0, fl)))) {
     err <- tcm_error(eval(call))
     expect_s3_class(err, tcm_parent)
@@ -301,7 +301,9 @@ test_that("T14: mixed calls keep the plain two-level refusal with the reworded h
     expect_null(err$check)
     expect_identical(substr(conditionMessage(err), 1L, nchar(prefix)), prefix)
     expect_match(conditionMessage(err), "use mbco_sem() or twolevel_equal_indirect()", fixed = TRUE)
-    expect_match(conditionMessage(err), "compare native two-level fits with each other", fixed = TRUE)
+    expect_match(conditionMessage(err), "a native two-level fit is compared only with other native two-level fits",
+                 fixed = TRUE)
+    expect_false(grepl("fit yet", conditionMessage(err), fixed = TRUE))
     expect_false(grepl("are not checked for the same rows", conditionMessage(err), fixed = TRUE))
   }
 })
@@ -309,7 +311,7 @@ test_that("T14: mixed calls keep the plain two-level refusal with the reworded h
 test_that("T15: a two-level logLik() beside a two-level fit is refused as a mixed call", {
   fit0 <- tcm_fit()
   fitc <- tcm_fit(paste0(tl_lavaan_model, tcm_tie))
-  prefix <- "AIC() or BIC() of several fits is not available for a native two-level fit yet; "
+  prefix <- "AIC() or BIC() of several fits is not available for a native two-level fit; "
   # a logLik first dispatches to stats, not to medfit's AIC()
   for (err in list(tcm_error(AIC(fit0, logLik(fitc))), tcm_error(BIC(fit0, logLik(fitc))))) {
     expect_s3_class(err, tcm_parent)
@@ -366,13 +368,12 @@ test_that("M7: the same model with its lines reordered is compared by sorted nam
   tcm_expect_incomparable(AIC(fit0, f_reord), "data")
 })
 
-test_that("anova() keeps its Stage 1 refusal for a valid same-data pair (S2b lifts it)", {
+test_that("anova() of a valid same-data pair is the likelihood-ratio table (S2b)", {
   fit0 <- tcm_fit()
   fitc <- tcm_fit(paste0(tl_lavaan_model, tcm_tie))
-  err <- tcm_error(anova(fit0, fitc))
-  expect_s3_class(err, tcm_parent)
-  expect_false(inherits(err, tcm_cls))
-  expect_identical(substr(conditionMessage(err), 1L, 41L), "anova() is not available for a native two")
+  res <- anova(fit0, fitc)
+  expect_equal(res[["Chisq diff"]][2L], -2 * (as.numeric(logLik(fitc)) - as.numeric(logLik(fit0))), tolerance = 1e-8)
+  expect_equal(res[["Chisq diff"]][2L], 1.576246, tolerance = 1e-6)
 })
 
 test_that("single-level AIC() and BIC() of several fits are unchanged", {

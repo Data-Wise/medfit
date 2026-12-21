@@ -436,10 +436,35 @@ tl_doc_cases <- function() {
            tl_catch(twolevel_equal_indirect(single, a_within = "a", b_within = "b", a_between = "a", b_between = "b"),
                     "medfit_error_twolevel_required")
          }),
-    list("medfit_error_twolevel_unsupported", "is not available for a native two-level fit yet",
+    list("medfit_error_twolevel_incomparable", "have the same degrees of freedom",
          function() {
            fit <- tld_fit()
-           tl_catch(anova(fit, fit), "medfit_error_twolevel_unsupported")
+           tl_catch(anova(fit, fit), "medfit_error_twolevel_incomparable")
+         }),
+    list("medfit_error_twolevel_incomparable", "is not nested in",
+         function() {
+           f_tie <- tld_fit(paste0(tl_lavaan_model, "\n  a_w == a_b\n"))
+           f_zero <- tld_fit(paste0(tl_lavaan_model, "\n  cp_w == 0\n  cp_b == 0\n"))
+           tl_catch(anova(f_tie, f_zero), "medfit_error_twolevel_incomparable")
+         }),
+    list("medfit_error_twolevel_unsupported", "twolevel_equal_indirect()",
+         function() {
+           f_prod <- tld_fit(paste0(tl_lavaan_model, "\n  a_w*b_w == a_b*b_b\n"))
+           tl_catch(anova(tld_fit(), f_prod), "medfit_error_twolevel_unsupported")
+         }),
+    list("medfit_warning_twolevel_boundary", "fixes the level-2 variance of",
+         function() {
+           f_y0 <- tld_fit(paste0(tl_lavaan_model, "  Y ~~ 0*Y\n"))
+           tl_catch(anova(tld_fit(), f_y0), "medfit_warning_twolevel_boundary")
+         }),
+    list("medfit_warning_twolevel_near_boundary", "a level-2 variance is near zero at",
+         function() {
+           testthat::local_mocked_bindings(
+             .mbco_level2_near_zero = function(...) "Y",
+             .package = "medfit"
+           )
+           f_tie <- tld_fit(paste0(tl_lavaan_model, "\n  a_w == a_b\n"))
+           tl_catch(anova(tld_fit(), f_tie), "medfit_warning_twolevel_near_boundary")
          }),
     # AIC() and BIC() of native two-level fits with different cluster assignments (#708 S2a)
     list("medfit_error_twolevel_incomparable", "assign the rows to different clusters",
@@ -458,7 +483,7 @@ tl_doc_cases <- function() {
            cnd
          }),
     # a two-level logLik() passed beside a single-level fit
-    list("medfit_error_twolevel_unsupported", "is not available for a native two-level fit yet",
+    list("medfit_error_twolevel_unsupported", "is compared only with other native two-level fits",
          function() {
            single <- suppressWarnings(fit_sem("M ~ X\nY ~ M + X", tld_native_data()))
            tl_catch(stats::AIC(single, stats::logLik(tld_fit())), "medfit_error_twolevel_unsupported")
@@ -511,10 +536,11 @@ test_that("the guide quotes every two-level fragment and class, and the page lis
   }
   # planted defect: a reworded fragment is not found in the guide
   expect_false(grepl("The between level is unidentified, so", guide, fixed = TRUE))
-  # the guide row for the comparison refusal names every function that still raises it (#708 S2a: `AIC()`/`BIC()` of
-  # several two-level fits are compared, so only a mixed call is named)
-  expect_true(grepl("`anova()` or `compare_lr()` was given a native two-level fit", guide, fixed = TRUE))
-  expect_true(grepl("`AIC()`/`BIC()` also when it is mixed with a single-level fit", guide, fixed = TRUE))
+  # the guide rows for the comparison refusals name every function that raises them (#708 S2a, S2b: two-level fits are
+  # compared with each other, so only a mixed call and compare_lr() keep the refusal)
+  expect_true(grepl("`compare_lr()` was given a native two-level fit", guide, fixed = TRUE))
+  expect_true(grepl("`anova()`, `AIC()` or `BIC()` was given a native two-level fit mixed with a single-level fit",
+                    guide, fixed = TRUE))
 })
 
 test_that("the page states the literature caveats and no fixed.x gap size", {

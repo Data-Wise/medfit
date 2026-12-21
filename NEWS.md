@@ -13,11 +13,24 @@ Development version after 0.24.2.
   refusal still catches it); its `check` field names the failed check (`"observed"`, `"rows"`, `"data"`, `"partition"`,
   and, defensively, `"estimator"`, `"weights"` and `"admissibility"`). A two-level likelihood counts a between-only
   variable once per cluster, so it depends on the assignment and two assignments of the same rows are not comparable.
-  Behavior change: calls that stopped in 0.24.x now return a table when the checks pass. `anova()` of two-level fits is
-  still not available (it needs a nesting check that does not exist yet), a two-level fit mixed with a single-level fit
-  or with a `logLik()` still stops with `medfit_error_twolevel_unsupported`, and the single-level `AIC()`/`BIC()` paths
-  are unchanged. The refusal hint now says to compare two-level fits with each other. Test one fit with `mbco_sem()` or
-  `twolevel_equal_indirect()`. Nothing about `logLik()` of one fit changes (#708).
+  Behavior change: calls that stopped in 0.24.x now return a table when the checks pass. A two-level fit mixed with a
+  single-level fit or with a `logLik()` still stops with `medfit_error_twolevel_unsupported`, and the single-level
+  `AIC()`/`BIC()` paths are unchanged. The refusal hint now says to compare two-level fits with each other. Test one
+  fit with `mbco_sem()` or `twolevel_equal_indirect()`. Nothing about `logLik()` of one fit changes (#708).
+* `anova()` of two or more sem engine two-level fits is now the likelihood-ratio test (#708, S2b). It runs the same-data
+  checks of `AIC()`/`BIC()` and then checks that the restricted fit is nested in the full one level by level (a
+  restriction at one level does not stand for the other; a shared label counts across levels); a pair that is not
+  nested, or has equal degrees of freedom, stops with `medfit_error_twolevel_incomparable` (`check = "nesting"` or
+  `"df"`). `Chisq diff` is -2 times the log-likelihood difference; `Chisq` is `NA` because no saturated two-level model
+  is fitted. A restricted fit that forces a level-2 variance to 0 puts the null on the boundary of the parameter space:
+  the new classed warning `medfit_warning_twolevel_boundary` is raised and the `p_valid` attribute is `FALSE`, as it is
+  for a bound or an inequality that only the restricted fit has and that is active there. A level-2 variance of the
+  restricted fit below 1% of its implied between plus within variance raises the new
+  `medfit_warning_twolevel_near_boundary` and leaves `p_valid` alone (the cut is borrowed from `mbco_sem()`, not
+  calibrated for `anova()`). A nonlinear constraint stops with `medfit_error_twolevel_unsupported`; test the equality of
+  the within and between indirect effects with `twolevel_equal_indirect()`. Behavior change: `anova()` of two two-level
+  fits stopped in 0.24.x and now returns a table; a mixed pair still stops, and the refusal message no longer ends in
+  "yet".
 
 ## Bug fixes
 
