@@ -632,3 +632,39 @@ level: 2
 ")
   tlr_expect_incomparable(anova(full, swapped), "nesting", "the constraint 'a_w > a_b'")
 })
+
+# ---- fix round 2 (Codex and QA re-pass of 06b52dab) ----------------------------------------------------------------
+test_that("fix 1 (two levels): a slope fixed at a full-model bound of 0 is the boundary, with the classed warning", {
+  full <- tlr_fit(paste0(tl_lavaan_model, "\n  a_b > 0\n"))
+  expect_gt(full@theta[["a_b"]], 1e-3)  # inactive at the full fit
+  at_zero <- tlr_fit(sub("a_b*X", "0*X", tl_lavaan_model, fixed = TRUE))
+  out <- tlr_collect(anova(full, at_zero))
+  expect_length(out$warned, 1L)
+  expect_match(out$warned, "fixes a_b at 0, a bound of 'full'", fixed = TRUE)
+  expect_identical(unname(attr(out$res, "p_valid")), c(NA, FALSE))
+  w <- tryCatch(anova(full, at_zero), warning = function(w) w)
+  expect_s3_class(w, "medfit_warning_twolevel_boundary")
+})
+
+test_that("fix 3 (two levels): a constant that differs in the ninth decimal is another constraint", {
+  with_def <- function(c0, extra = "") {
+    tlr_fit(paste0(tl_lavaan_model, "  d := a_b - a_w + ", c0, "\n  d > 0\n", extra))
+  }
+  full <- with_def("10")
+  tlr_expect_incomparable(anova(full, with_def("10.000000001", "  cp_w == 0\n")), "nesting",
+                          "the constraint 'd > 0'")
+  expect_no_error(suppressWarnings(anova(full, with_def("10", "  cp_w == 0\n"))))
+})
+
+test_that("fix 5 (two levels): a reused label does not hide a fixed-at-bound cause", {
+  full <- tlr_fit(paste0(tl_lavaan_model, "\n  a_b > 0.22\n"))
+  # the level-2 slope that was a_b is fixed at 0.22; its label is reused on the other level-2 slope, which carries a
+  # bound that only the restricted fit has and that is active there
+  reused <- sub("b_b*M", "a_b*M", sub("a_b*X", "0.22*X", tl_lavaan_model, fixed = TRUE), fixed = TRUE)
+  r <- tlr_fit(paste0(reused, "\n  a_b > 0.9\n"))
+  skip_if_not(abs(r@theta[["a_b"]] - 0.9) < 1e-6, "the reused-label bound is not active on this data")
+  out <- tlr_collect(anova(full, r))
+  expect_length(out$warned, 1L)
+  expect_match(out$warned, "a bound on a_b is active at 'r'", fixed = TRUE)
+  expect_match(out$warned, "fixes a_b at 0.22, a bound of 'full'", fixed = TRUE)
+})

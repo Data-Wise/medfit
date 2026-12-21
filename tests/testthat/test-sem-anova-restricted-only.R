@@ -178,11 +178,11 @@ test_that("planted defects: each part of the rule is needed", {
     ro_flagged(full_row, r_row), .sem_anova_restricted_only = loose
   )
   expect_false(mutated$valid)
-  # the signature check off: the swapped-label pair is accepted as nested
+  # the row comparison off: the swapped-label pair is accepted as nested
   full_s <- ro_fit("b > a")
   swapped <- ro_swapped()
   accepted <- testthat::with_mocked_bindings(
-    suppressWarnings(anova(full_s, swapped)), .sem_anova_ineq_signature = function(rows, a, b) "same"
+    suppressWarnings(anova(full_s, swapped)), .sem_anova_ineq_row_same = function(fr, rr, a_f, b_f, a_r, b_r) TRUE
   )
   expect_equal(accepted[["Chisq diff"]][2L], 4.979428, tolerance = 1e-5)
   expect_error(anova(full_s, swapped), "does not keep the constraint 'b > a'")
@@ -265,7 +265,7 @@ test_that("fix G: the helper refuses on a partable that does not line up with th
   }
   expect_error(
     testthat::with_mocked_bindings(anova(full, same), .sem_anova_rows = misaligned),
-    "does not keep the constraint 'b > a'"
+    "do not line up with its rows"
   )
 })
 
@@ -275,7 +275,7 @@ test_that("fix A, B planted defects: each new check is needed", {
   swapped <- ro_demo(paste(ro_swapped_base, "a < b*b\ncp == 0", sep = "\n"))
   expect_error(anova(full, swapped), "does not keep the constraint")
   accepted <- testthat::with_mocked_bindings(
-    suppressWarnings(anova(full, swapped)), .sem_anova_tree_in_r = function(tree, par_f, fr, rr, par_r) tree
+    suppressWarnings(anova(full, swapped)), .sem_anova_tree_same = function(...) TRUE
   )
   expect_gt(accepted[["Chisq diff"]][2L], 0)
   # the meaning check off: a definition that changed from linear to nonlinear under the same text is accepted
@@ -294,4 +294,60 @@ test_that("fix A, B planted defects: each new check is needed", {
     suppressWarnings(anova(bound_full, ro_demo(ro_no_cp))), .sem_anova_bounds_kept = skipped
   )
   expect_true(is.finite(res[["Chisq diff"]][2L]))
+})
+
+# ---- fix round 2 (Codex and QA re-pass of 06b52dab) ----------------------------------------------------------------
+test_that("fix 2: equivalent nonlinear and mixed forms of the same inequality are kept", {
+  nl <- function(def, extra = "") ro_demo(paste(ro_base, paste0("d := ", def), "d > 0.01", extra, sep = "\n"))
+  full <- nl("a*b")
+  # commuted factors
+  same <- ro_flagged(full, nl("b*a", "cp == 0"))
+  expect_equal(same$lr, 0.1334628, tolerance = 1e-6)
+  expect_true(same$valid)
+  # a positive scale and a shifted constant: 2*(a*b) - 0.01 > 0 is a*b - 0.005 > 0 (the text is `d > 0` in both)
+  f2 <- ro_demo(paste(ro_base, "d := 2*(a*b) - 0.02", "d > 0", sep = "\n"))
+  r2 <- ro_demo(paste(ro_base, "d := a*b - 0.01", "d > 0", "cp == 0", sep = "\n"))
+  expect_true(ro_flagged(f2, r2)$valid)
+  # a factor fixed in the restricted fit turns the product into a linear row
+  r3 <- ro_demo(paste("mediator1 ~ 0.5*treatment\noutcome ~ b*mediator1 + cp*treatment",
+                      "d := 0.5*b", "d > 0.01", "cp == 0", sep = "\n"))
+  f3 <- ro_demo(paste("mediator1 ~ a*treatment\noutcome ~ b*mediator1 + cp*treatment", "d := a*b", "d > 0.01",
+                      sep = "\n"))
+  expect_true(is.finite(suppressWarnings(anova(f3, r3))[["Chisq diff"]][2L]))
+  # a different constraint under the same text is still refused
+  expect_error(anova(full, nl("a*b + b", "cp == 0")), "does not keep the constraint 'd > 0.01'")
+  expect_error(anova(full, nl("a*a", "cp == 0")), "does not keep the constraint 'd > 0.01'")
+  # known over-refusal (spec section 14): the same constraint written with the sides reversed has another text
+  rev <- ro_demo(paste(ro_base, "d := a*b", "0.01 < d", "cp == 0", sep = "\n"))
+  expect_error(anova(full, rev), "does not keep the constraint 'd > 0.01'")
+})
+
+test_that("fix 3: a constant that differs in the ninth decimal is another constraint", {
+  full <- ro_fit("d := b - a + 10\nd > 0")
+  near <- ro_fit("d := b - a + 10.000000001\nd > 0\ncp == 0")
+  expect_error(anova(full, near), "does not keep the constraint 'd > 0'")
+  same <- ro_fit("d := b - a + 10\nd > 0\ncp == 0")
+  expect_no_error(suppressWarnings(anova(full, same)))
+  nl_full <- ro_demo(paste(ro_base, "d := a*b + 10", "d > 0", sep = "\n"))
+  nl_near <- ro_demo(paste(ro_base, "d := a*b + 10.000000001", "d > 0", "cp == 0", sep = "\n"))
+  expect_error(anova(nl_full, nl_near), "does not keep the constraint 'd > 0'")
+})
+
+test_that("fix 4: a misaligned partable refuses the box-bound route as well", {
+  rows_of <- .sem_anova_rows
+  misaligned <- function(m) {
+    rows <- rows_of(m)
+    rows$aligned <- FALSE
+    rows$index <- NA_integer_
+    rows$lower <- NA_real_
+    rows$upper <- NA_real_
+    rows
+  }
+  full <- ro_fit("cp > 0")
+  omitted <- ro_demo(ro_no_cp)
+  expect_no_error(suppressWarnings(anova(full, omitted)))
+  expect_error(
+    testthat::with_mocked_bindings(anova(full, omitted), .sem_anova_rows = misaligned),
+    "do not line up with its rows"
+  )
 })

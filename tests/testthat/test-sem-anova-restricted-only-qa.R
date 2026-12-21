@@ -176,8 +176,8 @@ test_that("planted defects: the upper bound dropped from the scan, the same-boun
   loose <- sem_mutate(.sem_anova_restricted_only, "identical(unname(lo(fr$lower[j])), unname(lo(rr$lower[i])))", "TRUE")
   res2 <- testthat::with_mocked_bindings(roq_run(full, moved), .sem_anova_restricted_only = loose)
   expect_true(res2$valid)
-  dedupe <- paste0("at_bound <- at_bound[!names(at_bound) %in% ",
-                   "intersect(restricted@diagnostics$active_bounds, tested)]")
+  dedupe <- paste0("at_bound <- .sem_anova_drop_reported(at_bound, restricted, ",
+                   "intersect(restricted@diagnostics$active_bounds, tested))")
   dup <- sem_mutate(.sem_anova_warn_boundary, dedupe, "at_bound <- at_bound")
   pinned <- roq_run(roq_fit("a > 0.3"), roq_fit("a > 0.3\na == 0.3"))
   res3 <- testthat::with_mocked_bindings(roq_run(roq_fit("a > 0.3"), roq_fit("a > 0.3\na == 0.3")),
@@ -216,13 +216,18 @@ test_that("fix A (own data): the same text on swapped rows is refused for every 
 })
 
 test_that("fix A (own data): nonlinear rows, swapped labels and a changed definition are refused; same rows are kept", {
-  nl <- c("a < b*b", "a*a > b*b", "a/b > 0.5", "-(a*b) < -0.01")
+  nl <- c("a < b*b", "a*a > b*b", "a/b > 0.5")
   for (row in nl) {
     full <- roq_fit(row)
     expect_true(roq_refused(full, roq_fit(paste0(row, "\ncp == 0"), roq_swp), row), info = row)
     same <- roq_run(full, roq_fit(paste0(row, "\ncp == 0")))
     expect_true(is.finite(same$lr), info = row)
   }
+  # a product is symmetric in its factors: on swapped rows `a*b` is the same function of the rows, so it is kept
+  # (round 2, numeric identity test); `a*b` against the difference is another constraint
+  prod_row <- "-(a*b) < -0.01"
+  swapped_prod <- roq_run(roq_fit(prod_row), roq_fit(paste0(prod_row, "\ncp == 0"), roq_swp))
+  expect_true(is.finite(swapped_prod$lr))
   expect_true(roq_refused(roq_fit("d := b - a\nd > 0"), roq_fit("d := a*b\nd > 0\ncp == 0"), "d > 0"))
   expect_true(roq_refused(roq_fit("d := a*b\nd > 0.01"), roq_fit("d := b - a\nd > 0.01\ncp == 0"), "d > 0.01"))
 })

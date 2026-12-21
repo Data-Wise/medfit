@@ -412,9 +412,15 @@
     }
   }
   zero_rows <- fr[match(zero, fr$key), c("level", "lhs", "op", "rhs")]
-  # a parameter in `zero` is already reported by K8a: not again as a value fixed at a bound of the full fit
+  # a level-2 variance forced to 0 is already reported by K8a: not again as a value fixed at a bound of the full fit.
+  # Only those rows: a slope or another row at a bound of 0 is a cause of its own
   at_bound <- .sem_anova_fixed_at_bound(full, restricted)
-  at_bound <- at_bound[!names(at_bound) %in% full@internals$ram$par_names[fr$index[match(zero, fr$key)]]]
+  k8a <- zero_rows$level == 2L & zero_rows$op == "~~" & zero_rows$lhs == zero_rows$rhs
+  keys <- attr(at_bound, "key")
+  if (length(keys) == length(at_bound)) {
+    keep <- !(keys %in% zero[k8a])
+    at_bound <- structure(at_bound[keep], key = keys[keep])
+  }
   list(zero = zero_rows, names = unique(nm), at_bound = at_bound)
 }
 

@@ -120,7 +120,8 @@ test_that("QA O4 planted defect: the union-of-keys comparison of rule 6 accepts 
   r <- qa_fit(swapped, d)
   # the old comparison: which level-aware keys a row touches, as a set, without which key carries which sign
   union_sig <- function(rows, a, b) sort(unique(rows$key[rows$index %in% which(abs(a) > 0)]))
-  res <- with_mocked_bindings(anova(f, r), .sem_anova_ineq_signature = union_sig, .package = "medfit")
+  union_same <- function(fr, rr, a_f, b_f, a_r, b_r) identical(union_sig(fr, a_f, b_f), union_sig(rr, a_r, b_r))
+  res <- with_mocked_bindings(anova(f, r), .sem_anova_ineq_row_same = union_same, .package = "medfit")
   expect_equal(res[["Chisq diff"]][2L], 3.2637, tolerance = 1e-3)
 })
 
@@ -219,7 +220,8 @@ test_that("QA O7b, rule 6: a multi-label row on swapped rows is refused; the uni
   expect_s3_class(tryCatch(anova(f, r_mix), error = function(e) e), "medfit_error_twolevel_incomparable")
   # planted defect: the union of keys is the same set on both sides of the swap
   union_sig <- function(rows, a, b) sort(unique(rows$key[rows$index %in% which(abs(a) > 0)]))
-  res <- with_mocked_bindings(anova(f, r_swap), .sem_anova_ineq_signature = union_sig, .package = "medfit")
+  union_same <- function(fr, rr, a_f, b_f, a_r, b_r) identical(union_sig(fr, a_f, b_f), union_sig(rr, a_r, b_r))
+  res <- with_mocked_bindings(anova(f, r_swap), .sem_anova_ineq_row_same = union_same, .package = "medfit")
   expect_true(is.finite(res[["Chisq diff"]][2L]))
 })
 
