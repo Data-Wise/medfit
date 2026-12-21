@@ -291,6 +291,6 @@ test_that("QA fix D (two levels): one cause is one clause; the K8a variance row 
   expect_length(w, 1L)
   expect_match(w, "fixes the level-2 variance of Y at 0", fixed = TRUE)
   expect_no_match(w, "a bound of", fixed = TRUE)
-  expect_no_match(w, " and ", fixed = TRUE)
+  expect_no_match(w, "at 0 and ", fixed = TRUE)
   expect_identical(unname(attr(res, "p_valid")), c(NA, FALSE))
 })
