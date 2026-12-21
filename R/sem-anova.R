@@ -15,10 +15,6 @@ S7::method(anova, SEMFit) <- function(object, ...) {
   dots <- list(...)
   exprs <- c(list(substitute(object)), as.list(substitute(list(...)))[-1L])
   models <- c(list(object), dots)
-  # #670: the same-data and nesting checks read single-level fields (`ram$obs`, level-free keys), so a comparison
-  # that involves a native two-level fit, mixed pairs included, is refused before any helper runs
-  for (m in models) .sem_twolevel_refuse(m, "anova()", hint = .sem_twolevel_compare_hint)
-  for (m in models) .sem_fiml_refuse(m, "anova()")
   nm <- names(models)
   if (is.null(nm)) {
     nm <- rep("", length(models))
@@ -26,6 +22,16 @@ S7::method(anova, SEMFit) <- function(object, ...) {
   unnamed <- is.na(nm) | !nzchar(nm)
   nm[unnamed] <- vapply(exprs[unnamed], function(e) paste(deparse(e), collapse = ""), character(1))
   names(models) <- nm
+  # #708 S2b: native two-level fits compared with each other are tested level by level, in sem-twolevel-compare.R
+  if (.sem_twolevel_all(models)) {
+    out <- .sem_anova_twolevel(models)
+    .sem_warn_robust_difference(models, "anova()")
+    return(out)
+  }
+  # #670: the same-data and nesting checks read single-level fields (`ram$obs`, level-free keys), so a mixed call, a
+  # native two-level fit beside a single-level fit or another class, is refused before any helper runs
+  for (m in models) .sem_twolevel_refuse(m, "anova()", hint = .sem_twolevel_compare_hint, yet = FALSE)
+  for (m in models) .sem_fiml_refuse(m, "anova()")
   out <- .sem_anova(models)
   # after every refusal, so a call that returns nothing raises no caveat; once per call, not once per refit
   .sem_warn_robust_difference(models, "anova()")

@@ -121,3 +121,330 @@
   }
   invisible(TRUE)
 }
+
+# ---- anova() of native two-level fits (#708, stage S2b) -------------------------------------------------------------
+#
+# The likelihood-ratio test of two fits already made; nothing is refitted. The statistic is the same `n_obs * f`
+# difference as the single-level test, that is -2 times the log-likelihood difference. Nesting is checked level by level
+# on the parameter table (`.sem_anova_twolevel_nested()`), because the single-level keys (`lhs op rhs`) carry no level
+# and accepted four pairs that are not nested (#670). The boundary rule is `.sem_anova_twolevel_boundary()`.
+
+# The comparison of several native two-level fits (spec D2, D6): the same-data checks, convergence, K9, K6 and K5, in
+# that order. `models` is a named list of two-level SEMFits.
+.sem_anova_twolevel <- function(models) {
+  if (length(models) < 2L) {
+    # D10: the single-level message, so a lone fit is told what the call needs
+    return(.sem_anova(models))
+  }
+  .sem_twolevel_same_data(models, "anova()")
+  for (i in seq_along(models)) {
+    if (!isTRUE(models[[i]]@converged)) {
+      stop(sprintf("'%s' did not converge, so its discrepancy cannot be compared.", names(models)[i]), call. = FALSE)
+    }
+  }
+  # K9: a nonlinear row has no level-by-level nesting check; the equal-indirect test is the route for that null
+  for (i in seq_along(models)) {
+    cons <- models[[i]]@internals$constraints
+    if (!is.null(cons) && nrow(cons) && .sem_has_nonlinear_constraint(cons)) {
+      .twolevel_abort(
+        sprintf(paste0("anova(): '%s' has a nonlinear constraint, and a two-level fit with one is not tested for ",
+                       "nesting; for the equality of the within and between indirect effects use ",
+                       "twolevel_equal_indirect()"), names(models)[i]),
+        "medfit_error_twolevel_unsupported"
+      )
+    }
+  }
+  # least restricted first (smallest df), the order lavTestLRT() uses; each row is tested against the previous
+  df <- vapply(models, function(m) m@df, numeric(1))
+  models <- models[order(df, seq_along(df))]
+  df <- sort(df)
+  for (i in seq_along(models)[-1L]) {
+    if (!(df[[i]] > df[[i - 1L]])) {
+      .sem_twolevel_incomparable(
+        sprintf(paste0("anova(): '%s' and '%s' have the same degrees of freedom (%g): neither restricts the other, ",
+                       "so there is no likelihood-ratio test."), names(models)[i - 1L], names(models)[i], df[[i]]),
+        "df"
+      )
+    }
+  }
+  n <- models[[1L]]@n_obs
+  rows <- vector("list", length(models))
+  rows[[1L]] <- list(df = df[[1L]], chisq_diff = NA_real_, df_diff = NA_real_, p = NA_real_, p_valid = NA)
+  for (i in seq_along(models)[-1L]) {
+    full <- models[[i - 1L]]
+    restricted <- models[[i]]
+    label <- c(names(models)[i - 1L], names(models)[i])
+    tested <- .sem_anova_twolevel_nested(full, restricted, label)
+    diff <- n * (restricted@f - full@f)
+    if (diff < -1e-6) {
+      stop(sprintf(paste0("'%s' has a smaller discrepancy than '%s', which it restricts (difference %.3g): one of ",
+                          "the two fits is not at its global optimum, so the statistic is not available."),
+                   label[2L], label[1L], diff), call. = FALSE)
+    }
+    diff <- max(diff, 0)
+    p_valid <- .sem_anova_twolevel_boundary(restricted, tested, label)
+    ddf <- df[[i]] - df[[i - 1L]]
+    rows[[i]] <- list(df = df[[i]], chisq_diff = diff, df_diff = ddf,
+                      p = stats::pchisq(diff, df = ddf, lower.tail = FALSE), p_valid = p_valid)
+  }
+  tab <- data.frame(
+    Df = vapply(rows, `[[`, numeric(1), "df"), Chisq = rep(NA_real_, length(rows)),
+    `Chisq diff` = vapply(rows, `[[`, numeric(1), "chisq_diff"), `Df diff` = vapply(rows, `[[`, numeric(1), "df_diff"),
+    `Pr(>Chisq)` = vapply(rows, `[[`, numeric(1), "p"), row.names = names(models), check.names = FALSE
+  )
+  n_clusters <- length(unique(.sem_cluster_codes(models[[1L]]@internals$cluster_ids)))
+  structure(tab, heading = c("Likelihood-ratio (chi-square difference) test for SEMFit models\n",
+                             sprintf(paste0("n = %d rows in %d clusters; Chisq diff is -2 times the log-likelihood ",
+                                            "difference (Chisq is NA: no saturated two-level model is fitted)\n"),
+                                     n, n_clusters)),
+            p_valid = stats::setNames(vapply(rows, `[[`, logical(1), "p_valid"), names(models)),
+            class = c("anova", "data.frame"))
+}
+
+# One fit's parameter rows as level-aware keys: the level comes from `@table`, never from `@internals$partable`, whose
+# `level` column is `NA` (F3). `index` is the theta index of a free row (a shared label gives two rows one index) and
+# `est` the fixed value of a fixed row. A row absent from the table is fixed at 0.
+.sem_twolevel_rows <- function(m) {
+  tab <- m@table
+  pt <- m@internals$partable
+  lab <- as.character(tab$label)
+  lab[is.na(lab)] <- ""
+  data.frame(
+    key = paste0(tab$level, "|", tab$lhs, " ", tab$op, " ", tab$rhs), level = tab$level, lhs = tab$lhs, op = tab$op,
+    rhs = tab$rhs, free = tab$free, index = ifelse(tab$free, m@internals$par_map, NA_integer_), est = tab$est,
+    label = lab, lower = pt$lower, upper = pt$upper,
+    aligned = identical(paste(pt$lhs, pt$op, pt$rhs), paste(tab$lhs, tab$op, tab$rhs)),
+    stringsAsFactors = FALSE
+  )
+}
+
+# A key as the nesting messages write it: `level 2: M ~ X`.
+.sem_twolevel_key_text <- function(rows) {
+  trimws(paste0("level ", rows$level, ": ", rows$lhs, " ", rows$op, " ", rows$rhs))
+}
+
+# Does the affine value `a'theta + b` of a restricted fit vanish on everything its equalities allow? `know` holds the
+# fit's linear equality rows (`A theta + b = 0`). True when `a` is zero and `b` is, or when `a` is a combination
+# `lambda' A` with `lambda' b_know = b` (the row-space test of `.sem_anova_kept()`; a rank-deficient `A` keeps the
+# coefficients of its independent rows, the others are set to 0).
+.sem_twolevel_zero_implied <- function(a, b, know) {
+  if (all(abs(a) < 1e-12)) {
+    return(abs(b) < 1e-8)
+  }
+  if (is.null(know) || !length(know$A)) {
+    return(FALSE)
+  }
+  lambda <- tryCatch(qr.coef(qr(t(know$A)), a), error = function(e) NULL)
+  if (is.null(lambda)) {
+    return(FALSE)
+  }
+  lambda[is.na(lambda)] <- 0
+  sqrt(sum((drop(t(know$A) %*% lambda) - a)^2)) < 1e-6 && abs(sum(lambda * know$b) - b) < 1e-6
+}
+
+# The linear equality rows of a fit in its own parameter space (NULL when it has none).
+.sem_twolevel_eq_rows <- function(m) {
+  cons <- m@internals$constraints
+  rows <- if (is.null(cons)) NULL else .sem_constraint_rows(cons, m@internals$ram)
+  if (is.null(rows) || !length(rows$eq$A)) NULL else rows$eq
+}
+
+# Level-by-level nesting of `restricted` in `full` (K5, spec section 6) and the tested set. A row's value under the
+# restricted fit is an affine function `a'theta_R + b`: a free row is its parameter, a fixed row its value, an absent
+# row 0. A condition is implied when it follows from the restricted fit's linear equalities. `restricted` is nested
+# when every one of these holds, level by level:
+#   1 and 2. a row the full fit fixes (an absent one at 0 included) keeps that value;
+#   3. rows that share a parameter in `full` (a label tie, within or across levels) are equal;
+#   4. every linear equality of `full`, written in the rows' values, holds;
+#   5. every bound of `full` is kept: the value is inside it and fixed, or the restricted bound is at least as tight;
+#   6. every inequality of `full` appears verbatim in `restricted`, on the same rows.
+# Returns the tested set: `zero`, the rows the restricted fit forces to 0 and the full fit leaves free (K8a), and
+# `names`, the restricted parameters a boundary can bind (`.sem_anova_warn_boundary()`): the ties it adds, the
+# equalities it adds, and the bounds and inequalities that only it has or that are not already active at the full fit
+# (D-A).
+.sem_anova_twolevel_nested <- function(full, restricted, label) {
+  fr <- .sem_twolevel_rows(full)
+  rr <- .sem_twolevel_rows(restricted)
+  p_f <- length(full@internals$ram$par_names)
+  p_r <- length(restricted@internals$ram$par_names)
+  know <- .sem_twolevel_eq_rows(restricted)
+  know_f <- .sem_twolevel_eq_rows(full)
+  # a row's value under a fit: list(a, b) over that fit's parameters
+  value <- function(rows, key, p) {
+    a <- numeric(p)
+    i <- match(key, rows$key)
+    if (is.na(i)) {
+      return(list(a = a, b = 0))
+    }
+    if (rows$free[i]) {
+      a[rows$index[i]] <- 1
+      return(list(a = a, b = 0))
+    }
+    list(a = a, b = rows$est[i])
+  }
+  implied_r <- function(v, shift = 0) .sem_twolevel_zero_implied(v$a, v$b - shift, know)
+  unmet <- character()
+
+  # rules 1 and 2: the rows the full fit fixes (absent rows are fixed at 0), and the rows only the restricted fit has
+  fixed_keys <- unique(c(fr$key[!fr$free], setdiff(rr$key, fr$key)))
+  for (k in fixed_keys) {
+    fi <- match(k, fr$key)
+    target <- if (is.na(fi)) 0 else fr$est[fi]
+    if (!implied_r(value(rr, k, p_r), target)) {
+      unmet <- c(unmet, sprintf("%s fixed at %s", .sem_twolevel_key_text(rr[match(k, rr$key), ]), format(target)))
+    }
+  }
+
+  # rule 3: rows that share a parameter in the full fit are equal in the restricted fit
+  for (j in unique(fr$index[!is.na(fr$index)])) {
+    ks <- fr$key[which(fr$index == j)]
+    if (length(ks) < 2L) next
+    first <- value(rr, ks[1L], p_r)
+    for (k in ks[-1L]) {
+      v <- value(rr, k, p_r)
+      if (!.sem_twolevel_zero_implied(first$a - v$a, first$b - v$b, know)) {
+        unmet <- c(unmet, sprintf("the tie of %s with %s", .sem_twolevel_key_text(fr[match(ks[1L], fr$key), ]),
+                                  .sem_twolevel_key_text(fr[match(k, fr$key), ])))
+      }
+    }
+  }
+
+  # rule 4: the linear equalities of the full fit, each parameter replaced by a row's value under the restricted fit
+  if (!is.null(know_f)) {
+    rep_key <- fr$key[match(seq_len(p_f), fr$index)]
+    for (i in seq_len(nrow(know_f$A))) {
+      a <- numeric(p_r)
+      b <- know_f$b[i]
+      known <- TRUE
+      for (j in which(abs(know_f$A[i, ]) > 0)) {
+        if (is.na(rep_key[j])) {
+          known <- FALSE
+          break
+        }
+        v <- value(rr, rep_key[j], p_r)
+        a <- a + know_f$A[i, j] * v$a
+        b <- b + know_f$A[i, j] * v$b
+      }
+      if (!known || !.sem_twolevel_zero_implied(a, b, know)) {
+        unmet <- c(unmet, sprintf("the constraint '%s'", know_f$text[i]))
+      }
+    }
+  }
+
+  # rule 5: the bounds of the full fit (the level of a bound is the `@table` row's, F3)
+  lo <- function(x) ifelse(is.finite(x), x, -Inf)
+  up <- function(x) ifelse(is.finite(x), x, Inf)
+  for (i in which(is.finite(fr$lower) | is.finite(fr$upper))) {
+    j <- match(fr$key[i], rr$key)
+    value_r <- if (is.na(j)) 0 else rr$est[j]
+    fixed_r <- is.na(j) || !rr$free[j]
+    inside <- value_r >= lo(fr$lower[i]) - 1e-8 && value_r <= up(fr$upper[i]) + 1e-8
+    tight <- fixed_r || (lo(rr$lower[j]) >= lo(fr$lower[i]) && up(rr$upper[j]) <= up(fr$upper[i]))
+    if (!inside || !tight) {
+      unmet <- c(unmet, paste0("the bound on ", .sem_twolevel_key_text(fr[i, ])))
+    }
+  }
+
+  # rule 6: the inequalities of the full fit, verbatim and on the same rows
+  ineq <- function(m) {
+    cons <- m@internals$constraints
+    rows <- if (is.null(cons)) NULL else .sem_constraint_rows(cons, m@internals$ram)
+    if (is.null(rows) || !length(rows$ineq$A)) NULL else rows$ineq
+  }
+  ineq_f <- ineq(full)
+  ineq_r <- ineq(restricted)
+  keys_of <- function(rows, row) rows$key[rows$index %in% which(abs(row) > 0)]
+  same_rows <- function(i, k) {
+    setequal(keys_of(fr, ineq_f$A[i, ]), keys_of(rr, ineq_r$A[k, ]))
+  }
+  if (!is.null(ineq_f)) {
+    for (i in seq_along(ineq_f$text)) {
+      k <- match(ineq_f$text[i], ineq_r$text)
+      if (is.na(k) || !same_rows(i, k)) {
+        unmet <- c(unmet, sprintf("the constraint '%s'", ineq_f$text[i]))
+      }
+    }
+  }
+  if (!rr$aligned[1L] || !fr$aligned[1L]) {
+    unmet <- c(unmet, "the bounds of the parameter table, which do not line up with its rows")
+  }
+  if (length(unmet)) {
+    .sem_twolevel_incomparable(
+      sprintf("anova(): '%s' is not nested in '%s' level by level: it does not keep %s.", label[2L], label[1L],
+              paste(unique(unmet), collapse = "; ")),
+      "nesting"
+    )
+  }
+
+  # the tested set. `zero`: free in the full fit, forced to 0 by the restricted fit and not by the full fit (K8a)
+  zero <- character()
+  for (k in fr$key[fr$free]) {
+    if (implied_r(value(rr, k, p_r))) {
+      v <- value(fr, k, p_f)
+      if (!.sem_twolevel_zero_implied(v$a, v$b, know_f)) zero <- c(zero, k)
+    }
+  }
+  # names: the restricted parameters a boundary can bind
+  par_names <- restricted@internals$ram$par_names
+  nm <- character()
+  # (1) ties the restricted fit adds: two full-fit parameters merged into one
+  for (j in unique(rr$index[!is.na(rr$index)])) {
+    ks <- rr$key[which(rr$index == j)]
+    fi <- fr$index[match(ks, fr$key)]
+    fi <- fi[!is.na(fi)]
+    if (length(unique(fi)) > 1L) nm <- c(nm, par_names[j])
+  }
+  # (2) the equalities it adds
+  nm <- c(nm, .sem_anova_added(full, restricted))
+  # (3) D-A: bounds and inequalities that only the restricted fit has, or that the full fit does not hold active
+  active_f <- full@diagnostics$active_bounds
+  for (i in which(rr$free & (is.finite(rr$lower) | is.finite(rr$upper)))) {
+    j <- match(rr$key[i], fr$key)
+    same <- !is.na(j) && fr$free[j] && identical(unname(lo(fr$lower[j])), unname(lo(rr$lower[i]))) &&
+      identical(unname(up(fr$upper[j])), unname(up(rr$upper[i]))) &&
+      full@internals$ram$par_names[fr$index[j]] %in% active_f
+    if (!same) nm <- c(nm, par_names[rr$index[i]])
+  }
+  if (!is.null(ineq_r)) {
+    for (k in seq_along(ineq_r$text)) {
+      i <- match(ineq_r$text[k], ineq_f$text)
+      kept_active <- !is.na(i) && same_rows(i, k) &&
+        sum(ineq_f$A[i, ] * full@theta) + ineq_f$b[i] > -1e-6
+      if (!kept_active) nm <- c(nm, par_names[abs(ineq_r$A[k, ]) > 0])
+    }
+  }
+  zero_rows <- fr[match(zero, fr$key), c("level", "lhs", "op", "rhs")]
+  list(zero = zero_rows, names = unique(nm))
+}
+
+# The null on the boundary of the parameter space for a two-level `anova()` (D7). K8a, exact: the restricted fit
+# forces a level-2 variance to 0 that the full fit leaves free, so the statistic is a mixture of chi-squares: the
+# classed warning and `p_valid = FALSE`. The active bounds and inequalities go through `.sem_anova_warn_boundary()`
+# unchanged. K8b: a free level-2 variance below 1% of its implied between + within variance at the restricted fit (the
+# IG3 D4 rule of `mbco_sem()`) warns and leaves `p_valid` alone. Returns whether the chi-square p-value is valid.
+.sem_anova_twolevel_boundary <- function(restricted, tested, label) {
+  zero <- tested$zero
+  at_zero <- zero$lhs[zero$level == 2L & zero$op == "~~" & zero$lhs == zero$rhs]
+  exact <- length(at_zero) == 0L
+  if (!exact) {
+    rlang::warn(
+      sprintf(paste0("anova(): '%s' fixes the level-2 variance of %s at 0: the null lies on the boundary of the ",
+                     "parameter space, so the statistic is a mixture of chi-squares, not chi-square(df), and its ",
+                     "p-value is not valid."), label[2L], paste(at_zero, collapse = ", ")),
+      class = "medfit_warning_twolevel_boundary"
+    )
+  }
+  bounds_ok <- .sem_anova_warn_boundary(restricted, tested$names, label)
+  near <- .mbco_level2_near_zero(list(table = restricted@table, ram = restricted@internals$ram,
+                                      theta = restricted@theta, par_map = restricted@internals$par_map))
+  if (length(near)) {
+    rlang::warn(
+      sprintf(paste0("anova(): a level-2 variance is near zero at '%s' (%s: below 1%% of its implied between + ",
+                     "within variance): the chi-square reference may not hold there; this cut is borrowed from ",
+                     "mbco_sem() and is not calibrated for anova(), so p_valid is not changed."),
+              label[2L], paste(near, collapse = ", ")),
+      class = "medfit_warning_twolevel_near_boundary"
+    )
+  }
+  exact && bounds_ok
+}

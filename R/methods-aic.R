@@ -116,14 +116,16 @@
     .sem_twolevel_same_data(models, "AIC() or BIC() of several fits")
     return(.sem_ic_values(models, penalty))
   } else {
-    for (m in models[sem]) .sem_twolevel_refuse(m, "AIC() or BIC() of several fits", hint = .sem_twolevel_compare_hint)
+    for (m in models[sem]) {
+      .sem_twolevel_refuse(m, "AIC() or BIC() of several fits", hint = .sem_twolevel_compare_hint, yet = FALSE)
+    }
   }
   # a logLik passed beside a SEMFit carries the basis of the fit it came from (`.sem_loglik_basis()`): refuse a
   # two-level one the same way. A logLik without the attribute (stats::logLik of an lm) is not checked.
   basis <- Filter(Negate(is.null), lapply(models[!sem], .sem_read_basis))
   for (b in basis) {
     if (b$twolevel) {
-      .twolevel_abort(paste0("AIC() or BIC() of several fits is not available for a native two-level fit yet; ",
+      .twolevel_abort(paste0("AIC() or BIC() of several fits is not available for a native two-level fit; ",
                              .sem_twolevel_compare_hint), "medfit_error_twolevel_unsupported")
     }
   }
