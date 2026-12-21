@@ -688,3 +688,30 @@ The code and tests of S2b differ from the text above in three places; the code i
      `a > 0.4`) is refused as not nested before the fixed-at-bound check, because `a` stays a free table row without a
      box bound in the restricted fit. Safe on both paths; the numeric-modifier form (`0.4*X`) is the supported route to
      the boundary null.
+
+6. **Fix round 2 of T3 (Codex review of the round 1 head and QA, 2026-12-21).**
+   - (A) A slope fixed or omitted against a full bound of 0 (full `cp_b > 0` with `cp_b` dropped, full `a_b > 0` with
+     `0*X`) is flagged again: the fixed-at-bound set is de-duplicated only against the rows K8a warns on (level 2,
+     `~~`, lhs equal to rhs), not against every row in `zero`.
+   - (B) `.sem_anova_tree_in_r()` is replaced by `.sem_anova_tree_same()`: both constraint functions `lhs - rhs` are
+     evaluated at the restricted estimate and at 16 deterministic points around it (no random numbers drawn, the seed
+     is untouched), and the inequality is the same when `g_F = k * g_R` for one `k > 0` to 1e-12 of the largest
+     `|g_F|`. `d := a*b` and `d := b*a`, `2*(a*b) - 0.02` and `a*b - 0.01`, and a product that becomes linear when a
+     factor is fixed are kept. Linear pairs use `.sem_anova_ineq_row_same()`, which now also requires the mapped
+     coefficients and constant to agree to 1e-12 (`+ 10` against `+ 10.000000001` is refused, single-level and rule 6).
+   - (C) A partable that does not line up with the table is refused as not nested on the box-bound route too
+     (`.sem_anova_bounds_kept()` reads `.sem_anova_rows()`).
+   - (D) The fixed-at-bound entries carry the full fit's row key; one is dropped from the warning only when the
+     restricted fit holds that row free under an active tested bound at the same value, not by label (a reused label
+     no longer hides a distinct cause).
+   - (E) The shared-active rule is an approximation, not exact even for a Gaussian model. Codex's counterexample:
+     independent standard normal X and Y, full model half-plane `y >= 0`, restricted model the ray `x = y >= 0`; both
+     bind when `Y < 0` and `X + Y <= 0`, and the LR is `X^2` there, not the mixture the tested direction gives. The
+     0.050 to 0.054 simulated size holds for the settings checked (one nuisance bound, one tested parameter,
+     correlations -0.2 to 0.95), not in general.
+   - (F) Known over-refusals, no code change: a restricted-fit row is looked up by the constraint's text, so the same
+     constraint written with the sides reversed (`0.01 < d` against `d > 0.01`) has another text and is refused as not
+     nested (pinned by a test); a rewrite that is not a positive multiple of the same function (`exp(a*b) > 1` against
+     `a*b > 0`) is refused; an equality that pins a bounded parameter (item 5F); and a pair whose functions cannot be
+     evaluated at 4 or more points (undefined away from the estimate, such as `log(a)` for a negative `a`) is refused
+     as not established.

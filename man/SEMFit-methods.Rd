@@ -113,10 +113,13 @@ models are nested in substance is the analyst's responsibility. A
 restricted fit with a smaller discrepancy than the model it restricts is an
 error (one fit is not at its global optimum). An inequality of the larger
 model, linear or not, counts as kept only when the restricted fit has the
-same text with the same meaning in its own parameters: the same text on
-swapped labels is the reverse constraint, and a changed \verb{:=} definition is
-another constraint, so the pair is refused as not nested; a label tie in
-the restricted fit changes nothing. A path the restricted fit omits is
+same constraint in its own parameters, judged by value: the same text on
+swapped labels is the reverse constraint, and a changed \verb{:=} definition or
+constant (to 1e-12) is another constraint, so the pair is refused as not
+nested; a rewrite with the same values up to a positive scale (\code{b*a} for
+\code{a*b}, \code{2*(a*b) - 0.02} for \code{a*b - 0.01}) is kept, and so is a label tie
+in the restricted fit. A bound whose parameter table does not line up with
+its rows is refused. A path the restricted fit omits is
 fixed at 0, so a bound of the larger fit that excludes 0 is not kept. When a bound or an
 inequality on a tested parameter is active at the restricted fit, the null
 lies on the boundary of the parameter space, the statistic is a mixture of
@@ -126,10 +129,14 @@ or that the larger fit does not hold active (with the same bounds or the
 same rows), counts as tested when it is active at the restricted fit, even
 if the null does not name its parameters; one held active at both fits
 is treated as not moving the reference distribution, an approximation
-(with a nuisance bound on the boundary at both fits the exact reference is
-a chi-bar-square mixture whose weights depend on the correlation with the
-tested direction; in a Gaussian check the test size stayed within 0.050
-to 0.054). One warning per pair names every cause. A restricted fit that fixes a parameter at a value equal to a
+that is not exact even for a Gaussian model (with a nuisance bound on the
+boundary at both fits the exact reference is a chi-bar-square mixture
+whose weights depend on the correlation with the tested direction; a
+half-plane bound in the larger fit and a ray in the restricted fit can
+bind together and give another law). The simulated test size of 0.050 to
+0.054 holds for the settings checked (one nuisance bound, one tested
+parameter, correlations of -0.2 to 0.95) and is not a guarantee. One warning
+per pair names every cause. A restricted fit that fixes a parameter at a value equal to a
 bound of the larger fit, which frees it, is on the boundary too, whether
 or not that bound is active at the larger fit (two-level fits as well).
 The p-value is still returned; the logical attribute

@@ -57,7 +57,13 @@ Development version after 0.24.2.
   in the restricted fit does not make a nested inequality look moved (`b > a` against a fit with `cp` tied to `a` is
   tested, LR 7.182402, `p_valid = TRUE`); and a two-level pair with two boundary
   causes raises one classed warning that names both. Behavior change: the first three change which pairs are accepted. A
-  bound or inequality active at both fits stays unflagged, as an approximation.
+  bound or inequality active at both fits stays unflagged, as an approximation that is not exact even for a Gaussian
+  model (the simulated test size of 0.050 to 0.054 holds for the settings checked only). A second review round closed
+  four more: a two-level slope fixed or omitted against a full bound of 0 is flagged again; an inequality is kept when
+  it is the same function of the restricted fit's parameters up to a positive scale (`a*b` and `b*a`, `2*(a*b) - 0.02`
+  and `a*b - 0.01`), and a constant that differs in the ninth decimal is another constraint (1e-12); a partable that
+  does not line up with its rows is refused as not nested on the bound route; and one warning cause is no longer
+  dropped when a label is reused.
 * The sign-feasibility test for a product of parameters in the native sem engine (`.sem_sign_bounds()`, used when an
   equality constraint fixes a product of two parameters to a nonzero value, as in `a * b == 0.2`, and the fit searches
   its two sign branches) could wrongly report that no sign pattern is feasible when the bounds of one factor are huge
