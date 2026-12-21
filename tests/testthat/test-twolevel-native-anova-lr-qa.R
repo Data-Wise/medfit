@@ -254,7 +254,7 @@ test_that("QA O8: the two-level bound-active warning is classed; the single-leve
   expect_identical(class(ws), c("simpleWarning", "warning", "condition"))
 })
 
-test_that("QA fix B/D (two levels): a path the restricted fit omits at a full-model bound of 0 is the boundary, warned once", {
+test_that("QA fix B/D (two levels): an omitted path at a full-model bound of 0 is the boundary, warned once", {
   d <- tl_data_balanced()
   fit2 <- function(s) suppressMessages(suppressWarnings(fit_sem(s, d, cluster = "cluster")))
   full <- fit2(paste0(tl_lavaan_model, "\n  cp_b > 0\n"))
@@ -280,7 +280,7 @@ test_that("QA fix B/D (two levels): a path the restricted fit omits at a full-mo
   expect_identical(unname(attr(res_in, "p_valid")), c(NA, TRUE))
 })
 
-test_that("QA fix D (two levels): one cause is one clause; the K8a variance row is not named again as a fixed-at-bound value", {
+test_that("QA fix D (two levels): one cause is one clause; the K8a variance row is not named again", {
   d <- tl_data_balanced()
   fit2 <- function(s) suppressMessages(suppressWarnings(fit_sem(s, d, cluster = "cluster")))
   f2 <- fit2(paste0(tl_lavaan_model, "  Y ~~ vy*Y\n  vy > 0\n"))
