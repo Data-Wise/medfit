@@ -694,8 +694,9 @@ level: 2
 "
   full <- tlr_fit(tied)
   skip_if_not(full@theta[["v"]] > 1e-3, "the tied slope is not positive on this data")
-  zero <- tlr_fit(sub("Y ~ v*M", "Y ~ 0*M", sub("M ~ v*X", "M ~ 0*X", sub("  v > 0\n", "", tied, fixed = TRUE),
-                                                  fixed = TRUE), fixed = TRUE))
+  untied <- sub("  v > 0\n", "", tied, fixed = TRUE)
+  untied <- sub("M ~ v*X", "M ~ 0*X", untied, fixed = TRUE)
+  zero <- tlr_fit(sub("Y ~ v*M", "Y ~ 0*M", untied, fixed = TRUE))
   at_bound <- .sem_anova_fixed_at_bound(full, zero)
   expect_length(at_bound, length(attr(at_bound, "key")))
   expect_length(at_bound, 2L)
