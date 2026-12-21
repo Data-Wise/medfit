@@ -1,7 +1,7 @@
 # Native SEM engine: comparisons of native two-level fits (#708, Stage 2).
 #
-# `AIC()` and `BIC()` of several native two-level fits (and, in S2b, `anova()`) return a result only when the fits are of
-# the same data: the same observed variables per level, the same rows and the same cluster assignment. A two-level
+# `AIC()` and `BIC()` of several native two-level fits (and, in S2b, `anova()`) return a result only when the fits are
+# of the same data: the same observed variables per level, the same rows and the same cluster assignment. A two-level
 # likelihood counts a between-only variable once per cluster and depends on the assignment, so the checks below are
 # the whole license for ranking two such likelihoods. Spec: planning/specs/SPEC-twolevel-comparisons-708-2026-12-18.md.
 

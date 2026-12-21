@@ -1,5 +1,5 @@
-# Issue 708, stage S2a, independent QA of the same-data checks (K1 to K4, K7) on fixtures the implementer's file does not
-# use: unbalanced cluster sizes (3, 5, 8, 12), a stacked multivariate-normal hand likelihood written without the O8
+# Issue 708, stage S2a, independent QA of the same-data checks (K1 to K4, K7) on fixtures the implementer's file does
+# not use: unbalanced cluster sizes (3, 5, 8, 12), a stacked multivariate-normal hand likelihood written without the O8
 # helpers, a split cluster, a permuted row order, three fits with the bad one last, and the order of the checks.
 # lavaan AIC()/BIC() is the second oracle. anova() is untouched here (S2b).
 
@@ -140,7 +140,8 @@ test_that("QA3: the refusal is a child of the Stage 1 class and carries the chec
   expect_null(mixed$check)
 })
 
-test_that("QA4: a between-only variable that differs in one cluster is refused as data (the first fit's variables index the rest)", {
+# The first fit's variables index the rest.
+test_that("QA4: a between-only variable that differs in one cluster is refused as data", {
   d <- tl_data_unbalanced()
   d$W <- stats::ave(sin(seq_len(nrow(d))), d$cluster)
   mw <- "
