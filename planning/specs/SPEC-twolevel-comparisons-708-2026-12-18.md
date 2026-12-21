@@ -661,3 +661,30 @@ The code and tests of S2b differ from the text above in three places; the code i
    (`.sem_anova_fixed_at_bound()`, level-aware keys). Example: full `a_b > 0.22` (`a_b` = 0.2264506, inactive),
    restricted fixes `a_b` at 0.22 (`0.22*X`), LR 0.000799; a value strictly inside the bound (0.3) stays `p_valid = TRUE`.
    Tests: "Codex T2" in `test-twolevel-native-anova-lr.R` (planted defect: the helper mocked to return nothing).
+
+5. **Fix round 1 of T3 (Codex and Opus reviews of `aa937d31`, 2026-12-21).**
+   - (A) A nonlinear inequality, or one reached through a `:=` definition, is compared on its expanded form: the
+     definitions substituted, the full fit's labels mapped to the restricted fit's parameters by row key
+     (`.sem_anova_ineq_meaning()`, `.sem_anova_tree_in_r()`). Full `d := b - a; d > 0` against restricted
+     `d := a*b; d > 0; cp == 0` (Codex) and full `a < b*b` against swapped labels with `cp == 0` (Opus) are refused as
+     not nested. A pair that is linear in one fit and nonlinear in the other is a different constraint.
+   - (B) An omitted path is fixed at 0: `.sem_anova_bounds_kept()` refuses a full-model bound that excludes 0 (full
+     `cp > cp_hat/2`, restricted without `cp*treatment`); 0 equal to the bound is the fixed-at-bound flag (K8c). The
+     two-level rule 5 already treated an absent row as 0; a test pins it.
+   - (C) The full fit's inequality row is written in the restricted fit's parameter space before it is compared
+     (`.sem_anova_ineq_in_r()`), so a label tie in the restricted fit (full `b > a`, restricted `cp` tied to `a`) no
+     longer reads as a moved row; swapped labels are still refused. Both paths (single-level and rule 6 of the two-level
+     nesting check).
+   - (D) One pair raises one `medfit_warning_twolevel_boundary` that names every cause: the level-2 variance fixed at 0
+     (K8a), the active bounds and inequalities, and the values fixed at a bound of the full fit. A level-2 variance in
+     both K8a and the fixed-at-bound set (an explicit `vy > 0` in the full fit, `Y ~~ 0*Y` in the restricted fit) is one
+     cause. The warning text for a single cause is unchanged except the fixed-at-bound clause: "'R' fixes a at 0.22,
+     a bound of 'F'".
+   - (E) A bound or inequality active at both fits stays unflagged and is documented as an approximation. Codex (F4) notes
+     the exact reference with a nuisance bound on the boundary at both fits may be a chi-bar-square mixture; Opus's
+     Gaussian simulation (one nuisance bound, one tested parameter, 4e5 draws) gave P(LR > 3.841) = 0.050 to 0.054 for
+     correlations -0.2 to 0.95. The control test is named "an approximation" in `test-sem-anova-restricted-only.R`.
+   - (F) Known over-refusal, no code change: an equality that pins a bounded parameter (`d := a; d == 0.4` against full
+     `a > 0.4`) is refused as not nested before the fixed-at-bound check, because `a` stays a free table row without a
+     box bound in the restricted fit. Safe on both paths; the numeric-modifier form (`0.4*X`) is the supported route to
+     the boundary null.

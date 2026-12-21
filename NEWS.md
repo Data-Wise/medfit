@@ -49,7 +49,15 @@ Development version after 0.24.2.
   that fixes a parameter at a value equal to a bound of the larger fit, where the larger fit frees it: the null lies on
   the boundary of the larger fit's parameter space whether or not the bound is active there, so `p_valid` is `FALSE`
   with the boundary warning (the classed `medfit_warning_twolevel_boundary` for two-level fits; found in the review of
-  #745). A value strictly inside the bound stays valid.
+  #745). A value strictly inside the bound stays valid. A review of the same fix found more holes, closed in the same
+  release: an inequality is now kept only when it means the same in the restricted fit's own parameters, so a nonlinear
+  inequality on swapped labels or a `:=` definition that changed (`d := b - a` against `d := a*b`, both `d > 0`) is
+  refused as not nested instead of tested; a path the restricted fit omits counts as fixed at 0, so a bound of the larger
+  fit that excludes 0 (`cp > 0.02` with the path dropped) is refused, and one that equals 0 is the boundary; a label tie
+  in the restricted fit does not make a nested inequality look moved (`b > a` against a fit with `cp` tied to `a` is
+  tested, LR 7.182402, `p_valid = TRUE`); and a two-level pair with two boundary
+  causes raises one classed warning that names both. Behavior change: the first three change which pairs are accepted. A
+  bound or inequality active at both fits stays unflagged, as an approximation.
 * The sign-feasibility test for a product of parameters in the native sem engine (`.sem_sign_bounds()`, used when an
   equality constraint fixes a product of two parameters to a nonzero value, as in `a * b == 0.2`, and the fit searches
   its two sign branches) could wrongly report that no sign pattern is feasible when the bounds of one factor are huge
