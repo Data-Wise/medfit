@@ -225,6 +225,20 @@ test_that("Data-Wise/medfit#667: planted defects are caught (the old margin, the
   expect_false(no_filter(spec, c(10, 10), c(Inf, Inf), 1)$empty)
 })
 
+test_that("a factor bounded away from every finite value makes the branch empty, not NA", {
+  # lb = Inf on a positive factor (or ub = -Inf on a negative one) leaves no finite value; before the guard the log
+  # sums were Inf + -Inf = NaN and `empty` came back NA
+  spec <- list(idx = 1:2, ratio = 1)
+  expect_identical(.sem_sign_bounds(spec, c(Inf, 0), c(Inf, Inf), 1)$empty, TRUE)
+  expect_identical(.sem_sign_bounds(spec, c(0, Inf), c(Inf, Inf), 1)$empty, TRUE)
+  expect_identical(.sem_sign_bounds(spec, c(-Inf, -Inf), c(-Inf, 0), -1)$empty, TRUE)
+  # a finite box next to it is unaffected
+  expect_identical(.sem_sign_bounds(spec, c(0, 0), c(Inf, Inf), 1)$empty, FALSE)
+  # planted defect: without the guard the first case is NA again
+  no_guard <- sem_mutate(.sem_sign_bounds, "ub[k] <= 0 || lb[k] == Inf", "ub[k] <= 0")
+  expect_true(is.na(no_guard(spec, c(Inf, 0), c(Inf, Inf), 1)$empty))
+})
+
 test_that("indices, clipping and returned fields are right for a non-trivial index pair and every sign combination", {
   # positions 3 and 1 carry the factors; position 2 holds unrelated bounds that a hardcoded 1:2 would pick up
   sb <- function(lb, ub, ratio, sign, idx = c(3L, 1L)) .sem_sign_bounds(list(idx = idx, ratio = ratio), lb, ub, sign)
