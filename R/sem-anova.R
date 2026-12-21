@@ -411,15 +411,17 @@ S7::method(anova, SEMFit) <- function(object, ...) {
 # Only the restricted fit matters: a bound that binds the less restricted fit leaves a null in the interior of
 # the parameter space alone (`a < 0.2` with the null `a == 0`), and the statistic stays chi-square.
 # Returns whether the chi-square p-value is valid (FALSE when the null is on the boundary), so `anova()` can record
-# it in the `p_valid` attribute; the warning stays.
-.sem_anova_warn_boundary <- function(restricted, tested, label) {
+# it in the `p_valid` attribute; the warning stays. The single-level path leaves the warning unclassed; the two-level
+# path passes the class of its other boundary warning (`medfit_warning_twolevel_boundary`).
+.sem_anova_warn_boundary <- function(restricted, tested, label, class = NULL) {
   state <- list(active_bounds = restricted@diagnostics$active_bounds, constraints = restricted@internals$constraints,
                 ram = restricted@internals$ram, theta = restricted@theta)
   active <- .sem_boundary_active(state, tested)
   if (length(active)) {
-    warning(sprintf(paste0("%s is active at '%s': the null lies on the boundary of the parameter space, so the ",
-                           "statistic is a mixture of chi-squares, not chi-square(df), and its p-value is not valid."),
-                    paste(active, collapse = " and "), label[2L]), call. = FALSE)
+    msg <- sprintf(paste0("%s is active at '%s': the null lies on the boundary of the parameter space, so the ",
+                          "statistic is a mixture of chi-squares, not chi-square(df), and its p-value is not valid."),
+                   paste(active, collapse = " and "), label[2L])
+    if (is.null(class)) warning(msg, call. = FALSE) else rlang::warn(msg, class = class)
   }
   length(active) == 0L
 }

@@ -112,6 +112,31 @@ test_that("QA O4, rule 6: the same inequality text on swapped rows is not the fu
   expect_true(is.finite(mutated))
 })
 
+test_that("QA O4 planted defect: the union-of-keys comparison of rule 6 accepts the swapped-label pair (3.2637)", {
+  d <- qa_data()
+  f <- qa_fit(paste0(tl_lavaan_model, "\n  a_b > a_w\n"), d)
+  swapped <- paste0("level: 1\n  M ~ a_b*X\n  Y ~ b_w*M + cp_w*X\nlevel: 2\n  M ~ a_w*X\n  Y ~ b_b*M + cp_b*X\n",
+                    "  a_b > a_w\n  cp_w == 0\n")
+  r <- qa_fit(swapped, d)
+  # the old comparison: which level-aware keys a row touches, as a set, without which key carries which sign
+  union_sig <- function(rows, a, b) sort(unique(rows$key[rows$index %in% which(abs(a) > 0)]))
+  res <- with_mocked_bindings(anova(f, r), .sem_anova_ineq_signature = union_sig, .package = "medfit")
+  expect_equal(res[["Chisq diff"]][2L], 3.2637, tolerance = 1e-3)
+})
+
+test_that("QA O4b, D-A: a swapped-label inequality only the restricted fit has is a boundary, not a kept row", {
+  d <- qa_data()
+  f <- qa_fit(tl_lavaan_model, d)
+  swapped <- paste0("level: 1\n  M ~ a_b*X\n  Y ~ b_w*M + cp_w*X\nlevel: 2\n  M ~ a_w*X\n  Y ~ b_b*M + cp_b*X\n",
+                    "  a_w > a_b\n  cp_w == 0\n")
+  r <- qa_fit(swapped, d)
+  # `a_w > a_b` reads level 2 above level 1 here and binds (a tie). The full fit has no inequality, so the pair is
+  # nested by rules 1 to 5 and the restricted inequality is a restriction the test adds
+  res <- NULL
+  expect_warning(res <- anova(f, r), "the constraint 'a_w > a_b'", fixed = TRUE)
+  expect_identical(unname(attr(res, "p_valid")), c(NA, FALSE))
+})
+
 test_that("QA O5, K8b: a real near-zero level-2 variance warns without a mock and leaves p_valid TRUE", {
   withr::local_seed(36L)
   sizes <- rep(6, 40)

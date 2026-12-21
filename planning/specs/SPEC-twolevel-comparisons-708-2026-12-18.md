@@ -322,8 +322,10 @@ R's linear equality rows with a consistent constant. This is the existing `qr.so
    row's value under `R`, holds;
 5. every bound of `F` (from `@internals$partable`, with the level taken from `@table` row by row; F3) is kept as in
    `.sem_anova_bounds_kept()`: either `R`'s value is inside it and fixed, or `R`'s own bound is at least as tight;
-6. `F` has no inequality rows, or each appears verbatim in `R` **and** every label it names sits on the same set of
-   level-aware keys in both fits.
+6. `F` has no inequality rows, or each appears verbatim in `R` **and** the row sits on the same level-aware keys with
+   the same coefficient on each key and the same constant in both fits (the sorted (coefficient, key) pairs, not the
+   union of keys: a pair that swaps two labels between rows keeps the same set of keys and reverses the inequality; the
+   QA cell O4 found that accept, 3.2637, and `.sem_anova_ineq_signature()` closes it).
 
 Nonlinear rows are refused before this check (K9).
 
@@ -647,4 +649,7 @@ The code and tests of S2b differ from the text above in three places; the code i
    that pair for another reason. K8a is the rule "the restricted fit forces the level-2 variance to 0 and the full fit
    does not". A level-2 variance fixed at 0 through an equality constraint (`v == 0`) gives an inadmissible fit, so that
    route has no end-to-end test; the `0*Y` form does (T9).
+   The level-free-keys variant is a planted defect after all, on T5a and T5c (not T5d): with the `level|` prefix removed
+   from the keys (`.sem_twolevel_rows()` mocked), T5a returns 5.170473 and T5c 91.373510, the two accepts the level-aware
+   keys prevent (test "T5a and T5c planted defect" in `test-twolevel-native-anova-lr.R`).
 

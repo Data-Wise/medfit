@@ -353,9 +353,9 @@
   }
   ineq_f <- ineq(full)
   ineq_r <- ineq(restricted)
-  keys_of <- function(rows, row) rows$key[rows$index %in% which(abs(row) > 0)]
   same_rows <- function(i, k) {
-    setequal(keys_of(fr, ineq_f$A[i, ]), keys_of(rr, ineq_r$A[k, ]))
+    identical(.sem_anova_ineq_signature(fr, ineq_f$A[i, ], ineq_f$b[i]),
+              .sem_anova_ineq_signature(rr, ineq_r$A[k, ], ineq_r$b[k]))
   }
   if (!is.null(ineq_f)) {
     for (i in seq_along(ineq_f$text)) {
@@ -417,6 +417,18 @@
   list(zero = zero_rows, names = unique(nm))
 }
 
+# What an inequality row says in level-aware terms: the sorted (coefficient, level-aware key) pairs of the parameters
+# it touches, and its constant. A parameter shared by several rows (a label tie) contributes each of its keys. Two rows
+# with the same text but the labels on swapped rows differ here (`a_b > a_w` reads level 1 above level 2 in one fit and
+# level 2 above level 1 in the other), which the set of keys alone cannot tell (rule 6).
+.sem_anova_ineq_signature <- function(rows, a, b) {
+  parts <- character()
+  for (j in which(abs(a) > 0)) {
+    parts <- c(parts, paste(format(round(a[j], 8L), nsmall = 8L), rows$key[which(rows$index == j)], sep = " * "))
+  }
+  c(sort(parts, method = "radix"), paste("constant", format(round(b, 8L), nsmall = 8L)))
+}
+
 # The null on the boundary of the parameter space for a two-level `anova()` (D7). K8a, exact: the restricted fit
 # forces a level-2 variance to 0 that the full fit leaves free, so the statistic is a mixture of chi-squares: the
 # classed warning and `p_valid = FALSE`. The active bounds and inequalities go through `.sem_anova_warn_boundary()`
@@ -434,7 +446,7 @@
       class = "medfit_warning_twolevel_boundary"
     )
   }
-  bounds_ok <- .sem_anova_warn_boundary(restricted, tested$names, label)
+  bounds_ok <- .sem_anova_warn_boundary(restricted, tested$names, label, class = "medfit_warning_twolevel_boundary")
   near <- .mbco_level2_near_zero(list(table = restricted@table, ram = restricted@internals$ram,
                                       theta = restricted@theta, par_map = restricted@internals$par_map))
   if (length(near)) {

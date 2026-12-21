@@ -264,7 +264,7 @@
 #' saturated two-level model is fitted) and tests nothing with a nonlinear constraint: use `twolevel_equal_indirect()`
 #' for the equality of the within and between indirect effects. A restricted fit that forces a level-2 variance to 0
 #' puts the null on the boundary of the parameter space: `medfit_warning_twolevel_boundary` and `p_valid = FALSE`; so
-#' does an active bound or inequality that only the restricted fit has (the unclassed boundary warning); a level-2
+#' does an active bound or inequality that only the restricted fit has (the same class); a level-2
 #' variance below 1% of its implied between plus within variance raises `medfit_warning_twolevel_near_boundary` and
 #' leaves `p_valid` alone (a cut borrowed from `mbco_sem()`, not calibrated for `anova()`). A two-level fit mixed with a
 #' single-level fit, another class or a `logLik()` is refused. A function from another package that

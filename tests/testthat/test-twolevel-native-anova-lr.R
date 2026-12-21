@@ -311,6 +311,8 @@ test_that("T17: a bound only the restricted fit has, active there, warns as a bo
   r <- tlr_fit(paste0(tl_lavaan_model, "\n  a_b > 0.6\n  cp_w == 0\n"))
   expect_equal(r@theta[["a_b"]], 0.6, tolerance = 1e-6)
   expect_warning(res <- anova(fit0, r), "a bound on a_b", fixed = TRUE)
+  # a classed warning, as the K8a and K8b warnings are (the same class as K8a: the null lies on the boundary)
+  expect_warning(anova(fit0, r), class = "medfit_warning_twolevel_boundary")
   expect_equal(res[["Chisq diff"]][2L], 8.016127, tolerance = 1e-6)
   expect_identical(unname(attr(res, "p_valid")), c(NA, FALSE))
   # control: the same pair without the bound
@@ -427,6 +429,37 @@ test_that("T5d planted defect: rule 2 off accepts the unlabeled swap", {
   mutated <- tlr_mutated(".sem_anova_twolevel_nested", tlr_rule2, "fixed_keys <- character()",
                          anova(p$f_full, p$f_restr)[["Chisq diff"]][2L])
   expect_equal(mutated, 11.614595, tolerance = 1e-5)
+})
+
+test_that("T5a and T5c planted defect: level-free keys accept both pairs the level-by-level keys refuse", {
+  # the keys of the parameter table with the level removed: the Stage 1 key (`lhs op rhs`)
+  rows_of <- get(".sem_twolevel_rows", envir = asNamespace("medfit"))
+  level_free <- function(m) {
+    rows <- rows_of(m)
+    rows$key <- sub("^[0-9]+\\|", "", rows$key)
+    rows
+  }
+  p <- tlr_five_a()
+  res <- with_mocked_bindings(anova(p$f_tie, p$f_sep), .sem_twolevel_rows = level_free, .package = "medfit")
+  expect_equal(res[["Chisq diff"]][2L], 5.170473, tolerance = 1e-5)
+  p <- tlr_five_c()
+  res <- with_mocked_bindings(anova(p$f_tie, p$f_restr), .sem_twolevel_rows = level_free, .package = "medfit")
+  expect_equal(res[["Chisq diff"]][2L], 91.373510, tolerance = 1e-5)
+})
+
+test_that("a covariance written in the opposite order in the two fits is refused, not matched (a safe false refusal)", {
+  cov_model <- function(cov, extra = "") {
+    paste0("level: 1\n  M ~ a_w*X\n  Y ~ c_w*X\n  ", cov, "\nlevel: 2\n  M ~ a_b*X\n  Y ~ c_b*X\n  ", cov, "\n",
+           extra)
+  }
+  f <- tlr_fit(cov_model("M ~~ Y"))
+  # the same order: nested, a number
+  r_same <- tlr_fit(cov_model("M ~~ Y", "c_w == 0\n"))
+  expect_true(is.finite(anova(f, r_same)[["Chisq diff"]][2L]))
+  # the opposite order is another key (`Y ~~ M`) that the full fit lacks: refused with the nesting check, never a number
+  r_flip <- tlr_fit(cov_model("Y ~~ M", "c_w == 0\n"))
+  err <- tlr_expect_incomparable(anova(f, r_flip), "nesting", "is not nested in")
+  expect_match(conditionMessage(err), "Y ~~ M fixed at 0", fixed = TRUE)
 })
 
 test_that("rule 4 and rule 6: a constraint or an inequality of the full fit that the restricted fit lacks is refused", {
