@@ -1,3 +1,16 @@
+# 2026-12-21 MST · medfit 0.25.0 in progress (dev 0.24.2.9000)
+Merged into dev this session: #742 (0.25.0 spec progress, T9 task), #743 (T9 deferred nits: an infinite factor bound gives an empty
+sign branch in `.sem_sign_bounds()`, `scripts/test-check-dev.py` wired into check-dev and lint; tier 2 31,206 passed, 0 failed),
+#744 (T1, #708 S2a: two-level `AIC()`/`BIC()` behind same-data checks, `medfit_error_twolevel_incomparable`; K4 cluster codes follow
+`factor()`; Codex FIX FIRST fixed, Opus PASS; tier 2 31,432 passed, 0 failed), #745 (T2, #708 S2b: two-level `anova()` with
+level-aware nesting and boundary checks; QA found a rule-6 false accept (swapped labels in an inequality), fixed by comparing
+(coefficient, level-aware key) pairs; Opus PASS; the Codex review did not report and the maintainer's cutoff let it merge without;
+tier 2 31,755 passed, 0 failed). Issues filed: #746 (T3: single-level `anova()` misses a bound or inequality active only at the
+restricted fit), #747 (single-level equalities matched by label name; out of T3), #748 (probe `mbco_sem()` for the #746 analog).
+In flight: T3 on `feature/t3-anova-restricted-only` (#746 plus the single-level inequality text-match hole; Opus design, warning stays
+unclassed). Next: T8 (0.25.0 release candidate: bump, roadmap/TODOS/.STATUS lines, tier 2 on dev; no tag, release or CRAN). CRAN and #635
+stay on hold.
+
 # 2026-12-20 MST · medfit 0.25.0 in progress (dev 0.24.2.9000)
 Spec `planning/specs/SPEC-0-25-release-2026-12-20.md` (#738) and the #708 design (#737) are on dev. Merged into dev this session: #739 (T5, ADR C2
 mean-shift check), #740 (T7, "sem engine fit" wording sweep and script nits), #741 (T4, #667: the sign-bounds margin now scales with the bound
