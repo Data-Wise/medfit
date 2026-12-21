@@ -1,0 +1,187 @@
+# Oracle QA for T3 (#746, the swapped-label inequality signature, the fixed-at-bound flag). Own simulated data (seed
+# 4242, n = 400) apart from the shipped test file's mediation_demo cases. Oracles: lavaan lavTestLRT on the same pair
+# with each bound replaced by its value (1e-6); the same pair against a restricted fit written with fixed values.
+# Planted defects: the upper bound dropped from the fixed-at-bound scan; the same-bounds clause of the restricted-only
+# rule dropped.
+
+skip_on_cran()
+
+roq_data <- function() {
+  set.seed(4242)
+  n <- 400
+  x <- stats::rnorm(n)
+  m <- 0.5 * x + stats::rnorm(n)
+  y <- 0.4 * m + 0.1 * x + stats::rnorm(n)
+  data.frame(treatment = x, mediator1 = m, outcome = y)
+}
+roq_base <- "mediator1 ~ a*treatment\noutcome ~ b*mediator1 + cp*treatment"
+roq_fit <- function(extra = "", syntax = roq_base) {
+  if (nzchar(extra)) syntax <- paste(syntax, extra, sep = "\n")
+  suppressWarnings(fit_sem(syntax, roq_data()))
+}
+roq_fixed_a <- function(value) {
+  suppressWarnings(fit_sem(sprintf("mediator1 ~ %s*treatment\noutcome ~ b*mediator1 + cp*treatment", value),
+                           roq_data()))
+}
+roq_run <- function(full, restricted) {
+  warned <- character()
+  res <- withCallingHandlers(anova(full, restricted), warning = function(w) {
+    warned <<- c(warned, conditionMessage(w))
+    invokeRestart("muffleWarning")
+  })
+  list(res = res, valid = unname(attr(res, "p_valid")[[2L]]), warned = warned, lr = res[["Chisq diff"]][2L])
+}
+roq_lav_lr <- function(extra_full, extra_restr) {
+  lav <- function(e) {
+    syntax <- if (nzchar(e)) paste(roq_base, e, sep = "\n") else roq_base
+    lavaan::sem(syntax, roq_data(), fixed.x = TRUE, meanstructure = TRUE)
+  }
+  lavaan::lavTestLRT(lav(extra_full), lav(extra_restr))[["Chisq diff"]][2L]
+}
+
+test_that("own data: the three #746 shapes are flagged, LR equals lavaan on the bound replaced by its value", {
+  skip_if_not_installed("lavaan")
+  a <- roq_run(roq_fit(), roq_fit("a > 0.9\ncp == 0"))
+  expect_false(a$valid)
+  expect_length(a$warned, 1L)
+  expect_equal(a$lr, roq_lav_lr("", "a == 0.9\ncp == 0"), tolerance = 1e-6)
+  full_b <- roq_fit("cp < 0.2")
+  expect_lt(full_b@theta[["cp"]], 0.2 - 1e-3)
+  b <- roq_run(full_b, roq_fit("cp < 0.2\nb == 0"))
+  expect_false(b$valid)
+  expect_length(b$warned, 1L)
+  expect_equal(b$lr, roq_lav_lr("", "cp == 0.2\nb == 0"), tolerance = 1e-6)
+  cc <- roq_run(roq_fit(), roq_fit("b < a\ncp == 0"))
+  expect_false(cc$valid)
+  expect_length(cc$warned, 1L)
+  expect_equal(cc$lr, roq_lav_lr("", "b == a\ncp == 0"), tolerance = 1e-6)
+})
+
+test_that("own data: controls stay valid and quiet", {
+  for (pair in list(
+    list(roq_fit(), roq_fit("cp == 0")),
+    list(roq_fit("a > 0.9"), roq_fit("a > 0.9\ncp == 0")),
+    list(roq_fit(), roq_fit("a > 0.1\ncp == 0")),
+    list(roq_fit("a - b > -0.2"), roq_fit("a - b > -0.2\ncp == 0")),
+    list(roq_fit(), roq_fit("a - b > -5\ncp == 0")),
+    list(roq_fit("cp < 0.2"), roq_fit("cp < 0.2\ncp == 0"))
+  )) {
+    out <- roq_run(pair[[1L]], pair[[2L]])
+    expect_true(out$valid)
+    expect_length(out$warned, 0L)
+  }
+})
+
+test_that("fixed at a bound: a lower bound, an upper bound, and a bound kept with an equality that pins it", {
+  skip_if_not_installed("lavaan")
+  low <- roq_fit("a > 0.3")
+  expect_gt(low@theta[["a"]], 0.3 + 1e-3)
+  at_low <- roq_run(low, roq_fixed_a(0.3))
+  expect_false(at_low$valid)
+  expect_length(at_low$warned, 1L)
+  expect_match(at_low$warned, "a fixed at 0.3, a bound of 'full'", fixed = TRUE)
+  expect_equal(at_low$lr, roq_lav_lr("", "a == 0.3"), tolerance = 1e-6)
+  expect_true(roq_run(low, roq_fixed_a(0.4))$valid)
+  up <- roq_fit("a < 0.7")
+  expect_lt(up@theta[["a"]], 0.7 - 1e-3)
+  at_up <- roq_run(up, roq_fixed_a(0.7))
+  expect_false(at_up$valid)
+  expect_match(at_up$warned, "a fixed at 0.7", fixed = TRUE)
+  expect_equal(at_up$lr, roq_lav_lr("", "a == 0.7"), tolerance = 1e-6)
+  expect_true(roq_run(up, roq_fixed_a(0.6))$valid)
+  # the bound kept and an equality that pins the parameter at it: flagged once; an interior pin is valid
+  pinned <- roq_run(low, roq_fit("a > 0.3\na == 0.3"))
+  expect_false(pinned$valid)
+  expect_length(pinned$warned, 1L)
+  # reported as the active bound, not twice (the fixed-at-bound wording is for a bound the restricted fit lacks)
+  expect_match(pinned$warned, "a bound on a is active", fixed = TRUE)
+  expect_no_match(pinned$warned, "fixed at", fixed = TRUE)
+  expect_true(roq_run(low, roq_fit("a > 0.3\na == 0.4"))$valid)
+})
+
+test_that("fixed at a bound through an equality or a definition is refused as not nested, never accepted valid", {
+  low <- roq_fit("a > 0.3")
+  expect_error(anova(low, roq_fit("a == 0.3")), "does not keep the bound")
+  expect_error(anova(low, roq_fit("a0 := a - 0.3\na0 == 0")), "does not keep the bound")
+})
+
+test_that("a bound on the same row with a different value is a boundary the full fit does not share", {
+  full <- roq_fit("a > 0.5")
+  expect_equal(full@theta[["a"]], 0.5, tolerance = 1e-4)  # active at the full fit
+  same <- roq_run(full, roq_fit("a > 0.5\ncp == 0"))
+  expect_true(same$valid)
+  expect_length(same$warned, 0L)
+  moved <- roq_run(full, roq_fit("a > 0.6\ncp == 0"))
+  expect_false(moved$valid)
+  expect_length(moved$warned, 1L)
+})
+
+test_that("swapped labels on own data: refused; the same rows accepted", {
+  swapped <- "mediator1 ~ b*treatment\noutcome ~ a*mediator1 + cp*treatment\nb > a\ncp == 0"
+  full <- roq_fit("b > a")
+  expect_error(anova(full, roq_fit(syntax = swapped)), "does not keep the constraint 'b > a'")
+  expect_true(roq_run(full, roq_fit("b > a\ncp == 0"))$valid)
+})
+
+test_that("robust estimators: a clean pair stays valid; the only warning is the unscaled-test note (as on dev)", {
+  fit <- function(extra, est) suppressWarnings(fit_sem(paste(roq_base, extra, sep = "\n"), roq_data(), estimator = est))
+  for (est in c("MLR", "MLM")) {
+    clean <- roq_run(fit("", est), fit("cp == 0", est))
+    expect_true(clean$valid)
+    expect_length(clean$warned, 1L)
+    expect_match(clean$warned, "unscaled maximum-likelihood likelihood-ratio difference", fixed = TRUE)
+  }
+})
+
+test_that("two levels: an upper bound and a kept bound pinned by an equality are the boundary", {
+  tl <- function(model) suppressMessages(suppressWarnings(fit_sem(model, tl_data_balanced(), cluster = "cluster")))
+  full_up <- tl(paste0(tl_lavaan_model, "\n  a_b < 0.6\n"))
+  expect_lt(full_up@theta[["a_b"]], 0.6 - 1e-3)
+  at_up <- tl(sub("a_b*X", "0.6*X", tl_lavaan_model, fixed = TRUE))
+  res <- withCallingHandlers(anova(full_up, at_up), warning = function(w) {
+    expect_s3_class(w, "medfit_warning_twolevel_boundary")
+    invokeRestart("muffleWarning")
+  })
+  expect_identical(unname(attr(res, "p_valid")), c(NA, FALSE))
+  inside <- tl(sub("a_b*X", "0.5*X", tl_lavaan_model, fixed = TRUE))
+  expect_identical(unname(attr(suppressWarnings(anova(full_up, inside)), "p_valid")), c(NA, TRUE))
+  full_lo <- tl(paste0(tl_lavaan_model, "\n  a_b > 0.22\n"))
+  pinned <- tl(paste0(tl_lavaan_model, "\n  a_b > 0.22\n  a_b == 0.22\n"))
+  expect_identical(unname(attr(suppressWarnings(anova(full_lo, pinned)), "p_valid")), c(NA, FALSE))
+})
+
+test_that("a kept inequality, inactive at the full fit and active at the restricted fit, is flagged", {
+  # the null names b only, so the inequality on cp and a is reached by the restricted-only rule alone
+  full <- roq_fit("cp - a < -0.2")
+  expect_lt(full@theta[["cp"]] - full@theta[["a"]], -0.2 - 1e-3)
+  out <- roq_run(full, roq_fit("cp - a < -0.2\nb == 0"))
+  expect_false(out$valid)
+  expect_length(out$warned, 1L)
+  expect_match(out$warned, "the constraint 'cp - a < -0.2'", fixed = TRUE)
+  # control: the same inequality stays inactive at the restricted fit
+  expect_true(roq_run(full, roq_fit("cp - a < -0.2\ncp == 0"))$valid)
+})
+
+test_that("planted defects: the upper bound dropped from the scan, the same-bounds clause dropped", {
+  skip_if_not_installed("lavaan")
+  up <- roq_fit("a < 0.7")
+  at_up <- roq_fixed_a(0.7)
+  expect_false(roq_run(up, at_up)$valid)
+  no_upper <- sem_mutate(.sem_anova_fixed_at_bound, "unique(c(fr$lower[i], fr$upper[i]))", "unique(c(fr$lower[i]))")
+  res <- testthat::with_mocked_bindings(roq_run(up, at_up), .sem_anova_fixed_at_bound = no_upper)
+  expect_true(res$valid)
+  full <- roq_fit("a > 0.5")
+  moved <- roq_fit("a > 0.6\ncp == 0")
+  expect_false(roq_run(full, moved)$valid)
+  loose <- sem_mutate(.sem_anova_restricted_only, "identical(unname(lo(fr$lower[j])), unname(lo(rr$lower[i])))", "TRUE")
+  res2 <- testthat::with_mocked_bindings(roq_run(full, moved), .sem_anova_restricted_only = loose)
+  expect_true(res2$valid)
+  dedupe <- paste0("at_bound <- at_bound[!names(at_bound) %in% ",
+                   "intersect(restricted@diagnostics$active_bounds, tested)]")
+  dup <- sem_mutate(.sem_anova_warn_boundary, dedupe, "at_bound <- at_bound")
+  pinned <- roq_run(roq_fit("a > 0.3"), roq_fit("a > 0.3\na == 0.3"))
+  res3 <- testthat::with_mocked_bindings(roq_run(roq_fit("a > 0.3"), roq_fit("a > 0.3\na == 0.3")),
+                                         .sem_anova_warn_boundary = dup)
+  expect_no_match(pinned$warned, "fixed at", fixed = TRUE)
+  expect_match(res3$warned, "fixed at", fixed = TRUE)
+})
