@@ -467,3 +467,221 @@ test_that("QA r3: an omitted path against a bound a hair above or below 0, singl
   res <- suppressWarnings(anova(fit2(paste0(tl_lavaan_model, "\n  cp_b > -5e-9\n")), omit))
   expect_identical(unname(attr(res, "p_valid")), c(NA, TRUE))
 })
+
+# ---- QA re-pass of b999e11a (fix round 4): exact trees, exact bounds, scale-free activity --------------------
+test_that("QA r4: Codex round 3 items 1 to 3 are refused end to end, the identical pairs kept", {
+  lr0 <- roq_run(roq_fit(), roq_fit("cp == 0"))$lr
+  pair <- function(f, r) roq_refused(roq_nl(f, rhs = "0"), roq_nl(r, rhs = "0", extra = "cp == 0"), "d > 0")
+  expect_true(pair("a*b + 1", "a*b + 1.0000000000005")) # item 1, nonlinear
+  expect_true(pair("a + b + 1", "a + b + 1.0000000000005")) # item 1, linear
+  # item 2: equal in algebra, not in doubles. A helper-level check: the restricted `a*b - a*b + 1` has a zero gradient
+  # and fit_sem() errors on it (the same fit-time NaN as `min(1, 10 - a)`, also on dev)
+  expect_false(roq_proof(quote((1e16 * a + a - 1e16 * a) * b + 1), quote(a * b - a * b + 1)))
+  expect_true(pair("(exp(a)*exp(b))*exp(-b)", "exp(a)*(exp(b)*exp(-b))")) # item 3: regrouped, overflows differently
+  for (def in c("a*b + 1", "a + b + 1", "(exp(a)*exp(b))*exp(-b)")) {
+    out <- roq_run(roq_nl(def, rhs = "0"), roq_nl(def, rhs = "0", extra = "cp == 0"))
+    expect_true(out$valid)
+    expect_length(out$warned, 0L)
+    expect_equal(out$lr, lr0, tolerance = 1e-8)
+  }
+})
+
+test_that("QA r4: a fixed factor that folds to a positive constant keeps the pair; the LR is lavaan's", {
+  full <- roq_fit("d := sqrt(a)*b\nd > 0")
+  restricted <- suppressWarnings(fit_sem("mediator1 ~ 4*treatment\noutcome ~ b*mediator1 + cp*treatment\nd := b\nd > 0",
+                                         roq_data()))
+  out <- roq_run(full, restricted)
+  expect_true(out$valid)
+  expect_equal(out$lr, roq_lav_lr("", "a == 4"), tolerance = 1e-6)
+  # the same fold with another fixed value is another function: sqrt(9)*b is 3*b, a factor of the whole function, kept
+  # too, while d := 2*b against it is not the same text
+  expect_false(roq_proof(quote(sqrt(a) * b - 0.1), quote(b - 0.1))) # a part of the function, not the whole
+})
+
+test_that("QA r4: a path fixed at 1 or omitted (0) folds out of the function: x * 1 and x + 0 are x", {
+  # fixed at 1: the full `a*b` reads `1*b`, the restricted `b` (fold x * 1); the LR is lavaan's with a == 1
+  one <- suppressWarnings(fit_sem("mediator1 ~ 1*treatment\noutcome ~ b*mediator1 + cp*treatment\nd := b\nd > 0",
+                                  roq_data()))
+  out <- roq_run(roq_nl("a*b", rhs = "0"), one)
+  expect_true(out$valid)
+  expect_equal(out$lr, roq_lav_lr("", "a == 1"), tolerance = 1e-6)
+  # omitted: the full `a*b + cp` reads `a*b + 0`, the restricted `a*b` (fold x + 0); LR equals the pair without `d`
+  omitted <- roq_fit("d := a*b\nd > 0", roq_nocp)
+  out <- roq_run(roq_nl("a*b + cp", rhs = "0"), omitted)
+  expect_true(out$valid)
+  expect_equal(out$lr, roq_run(roq_fit(), roq_fit("", roq_nocp))$lr, tolerance = 1e-8)
+  # the same against a nonzero bound, where the factor 1 is not the whole function and strip_factor cannot drop it
+  syntax <- "mediator1 ~ 1*treatment\noutcome ~ b*mediator1 + cp*treatment\nd := b\nd > 0.1"
+  one_bound <- suppressWarnings(fit_sem(syntax, roq_data()))
+  out <- roq_run(roq_nl("a*b", rhs = "0.1"), one_bound)
+  expect_true(out$valid)
+  expect_equal(out$lr, roq_lav_lr("", "a == 1"), tolerance = 1e-6)
+  expect_true(roq_proof(quote(a * b * 1), quote(a * b)))
+  expect_true(roq_proof(quote(a * b * 1 - 0.1), quote(a * b - 0.1)))
+  expect_true(roq_proof(quote(a * b + 0), quote(a * b)))
+  expect_true(roq_proof(quote(0 + a * b), quote(a * b)))
+  # 0 * x is not folded: it is NaN where x is not finite, and the two sides are different functions
+  expect_false(roq_proof(quote(0 * sqrt(a) + b), quote(b)))
+})
+
+test_that("QA r4: a linear row that is constant on both sides is the same only for one sign of the constant", {
+  full <- roq_fit()
+  rows <- .sem_anova_rows(full) # nolint: object_usage_linter.
+  zero <- numeric(length(full@internals$ram$par_names))
+  same <- function(b_f, b_r) .sem_anova_ineq_row_same(rows, rows, zero, b_f, zero, b_r) # nolint: object_usage_linter.
+  expect_true(same(0.5, 0.7)) # both rows are `c <= 0` violated everywhere
+  expect_true(same(-0.5, -2)) # both satisfied everywhere
+  expect_true(same(0, 0))
+  expect_false(same(0.5, -0.5)) # one always satisfied, the other never
+  expect_false(same(0, 1e-300))
+  expect_false(same(-1e-300, 0))
+})
+
+test_that("QA r4: bounds that exclude 0 refuse an omitted or zero path whatever their size", {
+  for (bound in c("cp > 5e-13", "cp > 1e-300", "cp < -1e-300")) {
+    expect_true(roq_refused_bound(roq_fit(bound), roq_fit("", roq_nocp), "the bound on outcome ~ treatment"))
+    zero_cp <- roq_fit("", sub("cp*treatment", "0*treatment", roq_base, fixed = TRUE))
+    expect_true(roq_refused_bound(roq_fit(bound), zero_cp, "the bound on outcome ~ treatment"))
+  }
+  # a bound that holds 0 is kept; at exactly 0 it is the boundary (flagged), not refused
+  for (bound in c("cp > -5e-13", "cp < 1e-300")) {
+    out <- roq_run(roq_fit(bound), roq_fit("", roq_nocp))
+    expect_true(out$valid)
+    expect_length(out$warned, 0L)
+  }
+  zero <- roq_run(roq_fit("cp > 0"), roq_fit("", roq_nocp))
+  expect_false(zero$valid)
+  expect_length(zero$warned, 1L)
+})
+
+test_that("QA r4: nonlinear activity is the distance in parameter units: invariant to the scale of the row", {
+  for (s in c(1e-12, 1e-8, 1e-3, 1, 1e3, 1e6)) {
+    def <- sprintf("d := %.1e*(exp(cp) - 1)\nd > 0", s)
+    active <- roq_run(roq_fit(def), roq_fit(paste0(def, "\ncp == 0"))) # cp pinned on the boundary of d > 0
+    expect_false(active$valid, info = sprintf("scale %g active", s))
+    expect_length(active$warned, 1L)
+    inside <- roq_run(roq_fit(def), roq_fit(paste0(def, "\ncp == 0.5"))) # d = s * 0.65, far from 0 in cp units
+    expect_true(inside$valid, info = sprintf("scale %g inside", s))
+    expect_length(inside$warned, 0L)
+  }
+})
+
+test_that("QA r4: mbco_sem() keeps its absolute cutoffs: the numbers and warnings of dev b60320ac", {
+  fit <- function(extra) suppressWarnings(fit_sem(paste(roq_base, extra, sep = "\n"), medfit::mediation_demo))
+  run <- function(extra) {
+    warned <- character()
+    res <- withCallingHandlers(mbco_sem(fit(extra), "a", "b"), warning = function(w) {
+      warned <<- c(warned, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    })
+    list(stat = unname(res$statistic), n = sum(grepl("is active at the refit", warned, fixed = TRUE)))
+  }
+  # values read off the clean copy of dev b60320ac
+  expect_equal(run("a*b > 0")$stat, 17.5574053831, tolerance = 1e-9)
+  expect_identical(run("a*b > 0")$n, 2L)
+  expect_identical(run("d := 1e-11*(exp(cp) - 1)\nd > 0")$n, 0L) # the absolute 1e-10 gradient cutoff, as on dev
+  expect_identical(run("ab := a*b\nab > -0.5")$n, 0L)
+  expect_identical(run("a > 0")$n, 1L)
+})
+
+test_that("QA r4: ordinary mediation constraints keep their dev behavior and the LR of the pair without them", {
+  lr0 <- roq_run(roq_fit(), roq_fit("cp == 0"))$lr
+  for (def in c("a*b > 0.1", "ab := a*b\nab > 0", "a + b > 0.5", "a - b > -0.5")) {
+    out <- roq_run(roq_fit(def), roq_fit(paste0(def, "\ncp == 0")))
+    expect_true(out$valid, info = def)
+    expect_length(out$warned, 0L)
+    expect_equal(out$lr, lr0, tolerance = 1e-8, info = def)
+  }
+})
+
+# A random expression and a random rewrite of it; when the proof says "same", the fitter must read the same feasibility
+# (error, `<= 0`, `> 0`) at every grid point. The grid has no exact zeros (a signed zero under `1 / x` is the one
+# known gap of the `x + 0` identity, see the QA report).
+roq_gen <- function(depth) {
+  vars <- c("a", "b", "cp")
+  if (depth == 0 || stats::runif(1) < 0.2) {
+    return(if (stats::runif(1) < 0.7) as.symbol(sample(vars, 1)) else sample(c(0, 0.5, 1, 2, 3, 0.1, 4, 10), 1))
+  }
+  op <- sample(c("+", "-", "*", "/", "^", "sqrt", "exp", "log", "abs", "min", "max", "neg"), 1,
+               prob = c(3, 2, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1))
+  if (op %in% c("sqrt", "exp", "log", "abs")) {
+    return(call(op, roq_gen(depth - 1)))
+  }
+  if (op == "neg") {
+    return(call("-", roq_gen(depth - 1)))
+  }
+  if (op == "^") {
+    return(call("^", roq_gen(depth - 1), sample(c(2, 3, 0.5), 1)))
+  }
+  call(op, roq_gen(depth - 1), roq_gen(depth - 1))
+}
+roq_paths <- function(e, p = integer()) {
+  out <- list(p)
+  if (is.call(e)) {
+    for (i in seq_along(e)[-1L]) out <- c(out, roq_paths(e[[i]], c(p, i)))
+  }
+  out
+}
+roq_get <- function(e, p) if (!length(p)) e else roq_get(e[[p[1L]]], p[-1L])
+roq_put <- function(e, p, v) {
+  if (!length(p)) {
+    return(v)
+  }
+  e[[p[1L]]] <- roq_put(e[[p[1L]]], p[-1L], v)
+  e
+}
+roq_rewrite <- function(e) {
+  ps <- roq_paths(e)
+  p <- ps[[sample(length(ps), 1L)]]
+  s <- roq_get(e, p)
+  binary <- is.call(s) && length(s) == 3L
+  head <- if (binary) as.character(s[[1L]]) else ""
+  nested_product <- binary && head == "*" && is.call(s[[2L]]) && as.character(s[[2L]][[1L]]) == "*"
+  swap <- if (head %in% c("+", "*", "-", "min", "max", "/")) call(head, s[[3L]], s[[2L]]) else s
+  assoc <- if (nested_product) call("*", s[[2L]][[2L]], call("*", s[[2L]][[3L]], s[[3L]])) else s
+  number <- is.numeric(s)
+  options <- list(
+    swap = swap, plus0 = call("+", s, 0), times1 = call("*", 1, s),
+    const = if (number) call("-", s + 1, 1) else s, tiny = if (number) s * (1 + 1e-15) else s,
+    scale = call("*", sample(c(2, 0.5, 3, -1, 1e3, 1e-3), 1L), s), assoc = assoc,
+    negneg = call("-", call("-", s)), sub = call("-", s, 0), wrap = call("(", s)
+  )
+  v <- options[[sample(length(options), 1L)]]
+  roq_put(e, p, v)
+}
+roq_grid <- expand.grid(a = c(-3, -0.3, 0.2, 1, 40), b = c(-2, 0.7, 3, 400), cp = c(-1, 0.5, 400))
+roq_feas <- function(e) {
+  vapply(seq_len(nrow(roq_grid)), function(i) {
+    v <- tryCatch(.sem_expr_value(e, unlist(roq_grid[i, ])), error = function(err) NULL) # nolint: object_usage_linter.
+    if (is.null(v)) "E" else if (v <= 0) "F" else "I"
+  }, "")
+}
+roq_fuzz <- function(n, seed, same) {
+  set.seed(seed)
+  accepted <- 0L
+  false <- character()
+  for (i in seq_len(n)) {
+    f <- roq_gen(3L)
+    r <- f
+    for (k in seq_len(sample(1:2, 1L))) r <- roq_rewrite(r)
+    if (identical(f, r) || !isTRUE(same(f, r))) next
+    accepted <- accepted + 1L
+    if (!identical(roq_feas(f), roq_feas(r))) false <- c(false, paste(deparse(f), "VS", deparse(r)))
+  }
+  list(accepted = accepted, false = false)
+}
+
+test_that("QA r4: differential check: a pair the proof accepts is read the same by the fitter's evaluator", {
+  skip_on_cran()
+  full <- roq_fit()
+  rows <- .sem_anova_rows(full) # nolint: object_usage_linter.
+  par <- full@internals$ram$par_names
+  same <- function(f, r) .sem_anova_tree_same(f, r, par, rows, rows, par) # nolint: object_usage_linter.
+  out <- roq_fuzz(400L, 20261221L, same)
+  expect_gt(out$accepted, 100L) # the generator reaches the accepting branch often
+  expect_length(out$false, 0L)
+  # positive control: the swap allowed for every operator is a false accept this check sees
+  swap_all <- sem_mutate(.sem_anova_exact_same, "head %in% c(\"+\", \"*\")", "TRUE") # nolint: object_usage_linter.
+  bad <- testthat::with_mocked_bindings(roq_fuzz(400L, 20261221L, same), .sem_anova_exact_same = swap_all)
+  expect_gt(length(bad$false), 0L)
+})
