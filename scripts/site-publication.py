@@ -15,6 +15,8 @@ ASSETS = ("index.html", "pkgdown.js", "reference/index.html", "articles/index.ht
 
 
 def current(event, ref, sha):
+    if not re.fullmatch(r"[0-9a-f]{40}", sha):
+        raise ValueError("expected a full source SHA")
     destinations = {
         ("push", "refs/heads/main"): "root",
         ("workflow_dispatch", "refs/heads/main"): "root",
@@ -24,10 +26,15 @@ def current(event, ref, sha):
     destination = destinations.get((event, ref))
     if destination is None:
         raise ValueError("only main and dev pushes and manual main or dev runs can publish")
-    live = subprocess.check_output(
+    listing = subprocess.check_output(
         ["git", "ls-remote", "--exit-code", "origin", ref], text=True
-    ).split()
-    if live != [sha, ref]:
+    )
+    # ls-remote matches by suffix, so x/refs/heads/dev also answers; keep the exact ref only.
+    rows = [line.split() for line in listing.splitlines()]
+    rows = [row for row in rows if len(row) == 2 and row[1] == ref]
+    if len(rows) != 1 or not re.fullmatch(r"[0-9a-f]{40}", rows[0][0]):
+        raise ValueError("expected one tip for the source branch")
+    if rows[0][0] != sha:
         # A newer dev push owns the site; this run has nothing to publish. Every
         # other writer still fails, so a moved main stays a visible error.
         if (event, ref) == ("push", "refs/heads/dev"):

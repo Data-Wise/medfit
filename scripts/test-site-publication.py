@@ -173,6 +173,57 @@ class PublicationTests(unittest.TestCase):
                     self.assertIn("can publish", run.stderr)
                     self.assertEqual(run.stdout, "")
 
+    def test_suffix_ref_does_not_hide_the_tip_and_bad_sha_is_refused(self):
+        # ls-remote matches refs by suffix: x/refs/heads/dev must not alter the answer.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+
+            def git(*args):
+                return subprocess.check_output(
+                    ["git", *args], cwd=root, text=True, stderr=subprocess.PIPE
+                ).strip()
+
+            git("init", "--quiet", "--initial-branch=main", "--template=")
+            git("config", "user.name", "Fixture")
+            git("config", "user.email", "fixture@example.invalid")
+            git("init", "--quiet", "--bare", "--template=", "remote.git")
+            git("remote", "add", "origin", str(root / "remote.git"))
+            git("commit", "--quiet", "--allow-empty", "-m", "first")
+            git("branch", "dev")
+            git("branch", "x/refs/heads/dev")
+            git("branch", "x/refs/heads/main")
+            git("push", "--quiet", "origin", "main", "dev", "x/refs/heads/dev",
+                "x/refs/heads/main")
+            git("checkout", "--quiet", "dev")
+            git("commit", "--quiet", "--allow-empty", "-m", "second")
+            new = git("rev-parse", "HEAD")
+            git("push", "--quiet", "origin", "dev")
+            git("checkout", "--quiet", "main")
+            main_tip = git("rev-parse", "HEAD")
+
+            def admit(event, ref, sha):
+                return subprocess.run(
+                    ["python3", str(SCRIPT), "current", event, ref, sha],
+                    cwd=root,
+                    check=False,
+                    capture_output=True,
+                    text=True,
+                )
+
+            git("checkout", "--quiet", "dev")
+            tip = admit("push", "refs/heads/dev", new)
+            self.assertEqual((tip.returncode, tip.stdout.strip()), (0, "dev"), tip.stderr)
+            git("checkout", "--quiet", "main")
+            root_tip = admit("push", "refs/heads/main", main_tip)
+            self.assertEqual(
+                (root_tip.returncode, root_tip.stdout.strip()), (0, "root"), root_tip.stderr
+            )
+            for sha in ("nonsense", "", "A" * 40, "1" * 39):
+                with self.subTest(sha=sha):
+                    bad = admit("push", "refs/heads/dev", sha)
+                    self.assertEqual(bad.returncode, 1)
+                    self.assertEqual(bad.stdout, "")
+
     def test_dev_version_cannot_go_to_root(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
