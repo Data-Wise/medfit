@@ -50,11 +50,11 @@
 #'   `"nesting"`, a restricted fit that is not nested in the full one level by
 #'   level, and `"df"`, equal degrees of freedom). A two-level fit mixed with
 #'   a single-level fit, another class or the `logLik()` of another fit is refused
-#'   with class `medfit_error_twolevel_unsupported`. A function from another package that builds a likelihood-ratio
-#'   test or an
-#'   information-criterion table from `logLik()` and `nobs()` of each fit runs
-#'   none of medfit's checks and can return a number for fits on different rows
-#'   or cluster partitions, or for non-nested fits. medfit's own `AIC()` and
+#'   with class `medfit_error_twolevel_unsupported`. A function from another
+#'   package that builds a likelihood-ratio test or an information-criterion
+#'   table from `logLik()` and `nobs()` of each fit runs none of medfit's
+#'   checks and can return a number for fits on different rows or cluster
+#'   partitions, or for non-nested fits. medfit's own `AIC()` and
 #'   `BIC()` also check a `logLik()` passed beside a fit
 #'   (`AIC(fit, logLik(other_fit))`), and refuse two things: the `logLik()` of a
 #'   native two-level fit, and one whose `fixed_x` set differs from the fits'.
@@ -116,7 +116,7 @@
 #'   definition or constant is another constraint (`+ 1` and
 #'   `+ 1.0000000000005` are two constraints; no tolerance), so the pair is
 #'   refused as not nested. The fitter evaluates a constraint in floating
-#'   point, so algebra is not the test: two nonlinear constraints are the same
+#'   point, so algebra is not the test. Two nonlinear constraints are the same
 #'   only when they are the same tree after the changes that are exact in
 #'   IEEE arithmetic: constant subtrees folded to the double the fitter
 #'   computes (after a label fixed in the restricted fit is replaced by its
@@ -129,8 +129,7 @@
 #'   coefficients and constant are equal, or equal after an exact
 #'   power-of-two scale. A label tie in the restricted fit changes nothing.
 #'   A bound whose parameter table does not line up with its rows is refused. A
-#'   path the restricted fit omits is
-#'   fixed at 0, so a bound of the larger fit that excludes 0 is not kept (a
+#'   path the restricted fit omits is fixed at 0, so a bound of the larger fit that excludes 0 is not kept (a
 #'   fixed value or an omitted path is compared to a bound exactly, with no
 #'   slack; a free estimate is inside to the optimizer's 1e-8). When a bound or an
 #'   inequality on a tested parameter is active at the restricted fit, the null
@@ -178,10 +177,11 @@
 #'   `suppressWarnings(expr, classes = "medfit_warning_robust_difference")`. `anova(fit_restricted, fit_full)` of
 #'   sem engine two-level fits (`fit_sem(cluster = )`, experimental) tests nesting level by level (a shared label counts
 #'   across levels) and returns the likelihood-ratio table when the fits share their observed variables, rows and
-#'   cluster assignment: `Chisq diff` is -2 times the log-likelihood difference and `Chisq` is `NA`, because no
-#'   saturated two-level model is fitted (class `medfit_error_twolevel_incomparable` otherwise, `check = "nesting"` when
-#'   the restricted fit is not nested). A level-2 variance that the restricted fit fixes at 0 puts the null on the
-#'   boundary of the parameter space (`medfit_warning_twolevel_boundary`, `p_valid = FALSE`), as does an active bound or
+#'   cluster assignment. `Chisq diff` is -2 times the log-likelihood difference, and `Chisq` is `NA` because medfit
+#'   fits no saturated two-level model. Fits that fail a check stop with class `medfit_error_twolevel_incomparable`
+#'   (`check = "nesting"` when the restricted fit is not nested). A level-2 variance that the restricted fit fixes at 0
+#'   puts the null on the boundary of the parameter space (`medfit_warning_twolevel_boundary`, `p_valid = FALSE`), as
+#'   does an active bound or
 #'   inequality that only the restricted fit has; a level-2 variance below 1% of its implied between plus within
 #'   variance raises `medfit_warning_twolevel_near_boundary` and leaves `p_valid` alone. A nonlinear constraint is
 #'   refused (use [twolevel_equal_indirect()]), and so is a two-level fit mixed with a single-level fit

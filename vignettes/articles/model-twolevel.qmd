@@ -762,20 +762,21 @@ not converge gives statistic `NA` with a warning. A warning also flags a level-2
 within variance at a refit, where chi-square(1) may not hold. `compare_lr()` is not available for a two-level fit yet; it stops with class
 `medfit_error_twolevel_unsupported`. `AIC()`, `BIC()` and `logLik()` of one fit are available. `AIC()`, `BIC()` and
 `anova()` of two or more sem engine two-level fits work when the fits have the same observed variables at each level, the
-same rows in the same order and the same cluster assignment (a two-level likelihood counts a between-only variable once
-per cluster, so it depends on the assignment). Otherwise they stop with class `medfit_error_twolevel_incomparable`,
-whose `check` field names the failed check; a two-level fit mixed with a single-level fit stops with
-`medfit_error_twolevel_unsupported`.
+same rows in the same order and the same cluster assignment; otherwise they stop with class
+`medfit_error_twolevel_incomparable`, whose `check` field names the failed check. The assignment matters because a
+two-level likelihood counts a between-only variable once per cluster. A two-level fit mixed with a single-level fit
+stops with `medfit_error_twolevel_unsupported`.
 
 `anova(restricted, full)` of two-level fits is the likelihood-ratio test of the restrictions. It requires that the
 restricted fit keeps every constraint of the full one level by level (`check = "nesting"`; a shared label counts across
-levels) and that the degrees of freedom differ (`check = "df"`). `Chisq diff` is -2 times the log-likelihood difference
-and `Chisq` is `NA`, because no saturated two-level model is fitted. A restricted fit that forces a level-2 variance to
-0 puts the null on the boundary of the parameter space: the classed warning `medfit_warning_twolevel_boundary` is raised
-and the `p_valid` attribute is `FALSE`, as it is for a bound or inequality that only the restricted fit has and that
-is active there, or for a restricted fit that fixes a parameter at a bound of the full fit. A level-2 variance of the restricted fit below 0.01 of its implied between plus within variance raises
-`medfit_warning_twolevel_near_boundary` and leaves `p_valid` alone (the cut is borrowed from `mbco_sem()` and is not
-calibrated for `anova()`). A nonlinear constraint stops with `medfit_error_twolevel_unsupported`: test the equality of
+levels) and that the degrees of freedom differ (`check = "df"`). `Chisq diff` is -2 times the log-likelihood
+difference. `Chisq` is `NA` because medfit fits no saturated two-level model. A restricted fit that forces a level-2
+variance to 0 puts the null on the boundary of the parameter space: `anova()` raises the classed warning
+`medfit_warning_twolevel_boundary` and sets the `p_valid` attribute to `FALSE`. It does the same for a bound or
+inequality that only the restricted fit has and that is active there, and for a restricted fit that fixes a parameter
+at a bound of the full fit. A level-2 variance of the restricted fit below 0.01 of its implied between plus within
+variance raises `medfit_warning_twolevel_near_boundary` and leaves `p_valid` alone. The 0.01 cut comes from
+`mbco_sem()` and is not calibrated for `anova()`. A nonlinear constraint stops with `medfit_error_twolevel_unsupported`: test the equality of
 the within and between indirect effects with `twolevel_equal_indirect()`.
 
 medfit's own `anova()`, `AIC()` and `BIC()` of several fits apply the comparability checks that exist for them. A

@@ -118,10 +118,10 @@ quick(result_boot)
 <summary><strong>What's new in 0.25.0</strong></summary>
 
 * **New in 0.25.0:** `AIC()`, `BIC()` and `anova()` of several native two-level fits (experimental) return a table when the
-  fits share their observed variables, rows and cluster assignment, and `anova()` also checks nesting level by level; a
-  restricted fit that puts a level-2 variance on 0 warns and sets `p_valid` to `FALSE`. Behavior change: `anova()` of two
-  single-level sem engine fits now warns and sets `p_valid` to `FALSE` when a bound or inequality is active only at the
-  restricted fit (it returned `TRUE` silently before). See the
+  fits share their observed variables, rows and cluster assignment. `anova()` also checks nesting level by level, and it
+  warns and sets `p_valid` to `FALSE` when the restricted fit puts a level-2 variance at 0. Behavior change: `anova()` of
+  two single-level sem engine fits now warns and sets `p_valid` to `FALSE` when a bound or inequality is active only at
+  the restricted fit; before, it returned `TRUE` silently. See the
   [upgrade guide](https://data-wise.github.io/medfit/articles/guide-changes.html).
 * **New in 0.24.2, fixes:** `extract_mediation()` of a lm/glm fit without an intercept keeps every predictor in
   `@mediator_predictors` and `@outcome_predictors`; a cluster bootstrap with one numeric cluster id and a named scalar
@@ -138,7 +138,7 @@ quick(result_boot)
 * **New in 0.24.0, two-level (experimental):** `anova()` and `AIC()`/`BIC()` of several fits refuse a native two-level fit,
   because nothing checks that the fits share their rows and clusters; test one fit with `mbco_sem()` or
   `twolevel_equal_indirect()`. In 0.25.0, `AIC()`/`BIC()` of several two-level fits return a table when the
-  fits share their rows, observed variables and clusters, and `anova()` is the likelihood-ratio table (nested level by level, `Chisq` `NA`). `logLik()` of a `SEMFit` carries an advisory basis attribute that medfit's own `AIC()` and
+  fits share their rows, observed variables and clusters, and `anova()` returns the likelihood-ratio table (nested level by level, `Chisq` `NA`). `logLik()` of a `SEMFit` carries an advisory basis attribute that medfit's own `AIC()` and
   `BIC()` read. A `NaN` cluster id, a cluster id in an explicit `NA` factor level and a mediator named `total` are
   refused. See the
   [model page](https://data-wise.github.io/medfit/articles/model-twolevel.html#the-sem-engine-route).
