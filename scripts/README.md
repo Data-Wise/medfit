@@ -100,6 +100,14 @@ scripts/check-local.sh --full-tests
 
 Add `--site` to the Python command if the change can affect the site, including
 R examples, articles, README, NEWS, reference pages, templates or assets.
+
+`check-dev.py` runs `R CMD check --as-cran` with `_R_CHECK_CRAN_INCOMING_=false`,
+`_R_CHECK_CRAN_INCOMING_REMOTE_=false` and `R_DEFAULT_INTERNET_TIMEOUT=120`
+unless the environment sets them: the CRAN incoming feasibility checks read CRAN
+over the network and belong to the CRAN-style assessment (`scripts/assess.sh`). A check
+whose errors and warnings all name a network failure (an unreachable index, a
+URL that cannot be opened, a timeout) is retried once; the first run's log and envelope are kept as
+`check-network.log` and `check-network.json`.
 The runner checks harness contracts and risk fixtures, installs medfit in a
 temporary library, then runs Rforge docs audit, lint and one package check
 with `--as-cran`. It builds the site in a disposable copy when requested.
