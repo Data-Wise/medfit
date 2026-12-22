@@ -195,6 +195,46 @@ test_that("extract_mediation keeps every predictor of a model without an interce
   expect_identical(med_data@outcome_predictors, c("X", "M", "Z2"))
 })
 
+test_that("extract_mediation refuses lm/glm fits with aliased coefficients", {
+  data <- generate_mediation_data_with_covariates()
+  data$Z1_twice <- 2 * data$Z1
+  data$M2 <- data$M + rnorm(nrow(data))
+  aliased <- "The model for '(M|Y)' has aliased \\(NA\\) coefficients: Z1_twice"
+
+  fit_m <- lm(M ~ X + Z1 + Z1_twice, data = data)
+  fit_y <- lm(Y ~ X + M + Z1 + Z1_twice, data = data)
+  # Simple (either model), four-way, serial, parallel and the glm engine with a
+  # sandwich vcov all stop before any estimate is built
+  expect_error(extract_mediation(fit_m, model_y = fit_y, treatment = "X", mediator = "M"),
+               aliased)
+  expect_error(extract_mediation(fit_m, model_y = lm(Y ~ X + M, data = data),
+                                 treatment = "X", mediator = "M"),
+               aliased)
+  expect_error(extract_mediation(lm(M ~ X, data = data), model_y = fit_y,
+                                 treatment = "X", mediator = "M"),
+               aliased)
+  expect_error(extract_mediation(fit_m, model_y = lm(Y ~ X * M + Z1 + Z1_twice, data = data),
+                                 treatment = "X", mediator = "M"),
+               aliased)
+  expect_error(extract_mediation(fit_m, model_y = lm(Y ~ X + M + M2 + Z1 + Z1_twice, data = data),
+                                 treatment = "X", mediator = c("M", "M2"),
+                                 mediator_models = list(lm(M2 ~ X + M + Z1 + Z1_twice, data = data))),
+               aliased)
+  expect_error(extract_mediation(fit_m, model_y = lm(Y ~ X + M + M2 + Z1 + Z1_twice, data = data),
+                                 treatment = "X", mediator = c("M", "M2"),
+                                 mediator_models = list(lm(M2 ~ X + Z1 + Z1_twice, data = data))),
+               aliased)
+  expect_error(fit_mediation(Y ~ X + M + Z1 + Z1_twice, M ~ X + Z1 + Z1_twice, data = data,
+                             treatment = "X", mediator = "M", se_type = "sandwich"),
+               aliased)
+
+  # An aliased treatment would otherwise give an NA a path
+  data$X_copy <- data$X
+  expect_error(extract_mediation(lm(M ~ X_copy + X, data = data), model_y = lm(Y ~ X + M, data = data),
+                                 treatment = "X", mediator = "M"),
+               "The model for 'M' has aliased \\(NA\\) coefficients: X")
+})
+
 
 # ==============================================================================
 # Estimates and Variance-Covariance Matrix

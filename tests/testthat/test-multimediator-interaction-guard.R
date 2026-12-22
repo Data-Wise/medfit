@@ -114,6 +114,8 @@ test_that("single-mediator lm extraction errors on a wrapped X-by-M product", {
 test_that("wrapped-product detection ignores single-variable transforms", {
   d <- generate_guard_data()
   d$C2 <- abs(rnorm(nrow(d))) + 1
+  # With a 0/1 treatment I(X^2) equals X, an aliased coefficient that extraction refuses
+  d$X <- d$X + rnorm(nrow(d), sd = 0.1)
   sm <- extract_mediation(
     lm(M1 ~ X + C, d),
     model_y = lm(Y ~ X + M1 + M2 + I(X^2) + log(C2) + I(C * C2), d),

@@ -231,6 +231,8 @@ S7::method(extract_mediation, glm_class) <- function(
   structure <- match.arg(structure)
   decomposition <- match.arg(decomposition)
 
+  .stop_on_aliased_coefficients(c(list(model_m), mediator_models, list(model_y)))
+
   # --- Multi-mediator: dispatch on mediator arity AND structure ---
   # The lm/glm S7 methods dispatch on object class only, so the simple-vs-
   # serial-vs-parallel decision is made here. When structure = "auto" (default)
@@ -614,6 +616,30 @@ S7::method(extract_mediation, glm_class) <- function(
     "term (e.g. ", treatment, " * ", mediator, ") that is not disabled by ",
     "decomposition = 'two_way'. Drop `m_star`, or add the interaction term."
   ), call. = FALSE)
+}
+
+
+#' Error when an lm/glm fit has aliased (NA) coefficients
+#'
+#' `lm()` and `glm()` report a collinear term's coefficient as `NA`. The
+#' extractors would carry it into `@estimates` and `@vcov` (or, for a sandwich
+#' `vcov_fun`, fail on the dimension mismatch), and an aliased treatment or
+#' mediator gives an `NA` path. Refuse it here, as the joint worker does.
+#'
+#' @param models List of fitted models; objects that are not lm/glm fits are
+#'   skipped and left to the extractors' own checks.
+#' @noRd
+.stop_on_aliased_coefficients <- function(models) {
+  for (m in models) {
+    if (!inherits(m, "lm")) next
+    cf <- stats::coef(m)
+    if (anyNA(cf)) {
+      stop(sprintf(
+        "The model for '%s' has aliased (NA) coefficients: %s. Remove the collinear terms and refit.",
+        .get_response_var(m), paste(names(cf)[is.na(cf)], collapse = ", ")
+      ), call. = FALSE)
+    }
+  }
 }
 
 
