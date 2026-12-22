@@ -148,7 +148,9 @@
 #'   involved. A bound or inequality that only the restricted fit has,
 #'   or that the larger fit does not hold active (with the same bounds or the
 #'   same rows), counts as tested when it is active at the restricted fit, even
-#'   if the null does not name its parameters; one held active at both fits
+#'   if the null does not name its parameters (a bound with two ends is compared end
+#'   by end: the lower end in the larger fit and the upper end in the restricted fit
+#'   are different bounds); one held active at both fits
 #'   is treated as not moving the reference distribution, an approximation
 #'   that is not exact even for a Gaussian model (with a nuisance bound on the
 #'   boundary at both fits the exact reference is a chi-bar-square mixture
