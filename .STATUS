@@ -1,8 +1,8 @@
 # 2026-12-22 EST · medfit 0.25.0 release candidate on dev (not tagged); dev-site T1 and T2, gates process
 Merged into dev: #758 dev-site T1 (`scripts/site-flavor.py`, `e55c7797`), #759 dev-site T2 (`site-publication.py` admits dev
 pushes and reports a superseded dev push, `8917e6a9`), #760 gates text rules (`f0d127f7`) and #761 check-dev network fix
-(`12b0ebd1`). #760 follows a gates audit of 2026-12-20 to 2026-12-22 (about 30% of about 9.5 h of checks were repeats):
-reviews and QA before final gates, one gates run per PR, review fixes in one commit, a light `pre-docs`, a base-moved stop,
+(`12b0ebd1`). #760 follows a gates audit of 2026-12-20 to 2026-12-22 (a session audit of the transcripts found about 30% of about 9.5 h of checks were repeats):
+reviews and QA before final gates, one gates run in flight per PR revision, review fixes in one commit, a light `pre-docs`, a base-moved stop,
 tree-match reuse after merge and one tier 2 per release candidate (`CLAUDE.md`, orchestrator Phase 3 and 5). #761: check-dev
 runs `R CMD check --as-cran` with the CRAN incoming checks off and a 120 s internet timeout, and retries once on a
 network-only failure, so `R_DEFAULT_INTERNET_TIMEOUT=600` is no longer needed. Each PR: one check-dev PASS after review,
