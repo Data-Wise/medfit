@@ -1,6 +1,11 @@
-# medfit 0.24.2.9000
+# medfit 0.25.0
 
-Development version after 0.24.2.
+## Release summary
+
+* A minor release (GitHub only; CRAN stays on hold at 0.21.3). `AIC()`, `BIC()` and `anova()` of several native two-level
+  fits (experimental) now return a table behind same-data and nesting checks (#708). `anova()` of single-level sem engine
+  fits flags a bound or inequality active only at the restricted fit, which changes `p_valid` for such pairs (#746), and
+  the sign-feasibility test no longer drops feasible boxes at large parameter scale (#667).
 
 ## New features
 
@@ -34,54 +39,54 @@ Development version after 0.24.2.
 
 ## Bug fixes
 
-* `anova()` of two single-level sem engine fits now flags a bound or inequality that is active only at the restricted fit
-  (#746). Before, a restricted fit with a bound or inequality row that the larger fit lacks (or holds inactive), active
-  at the restricted solution, returned `p_valid = TRUE` and no warning, though the null then lies on the boundary of the
-  parameter space and the statistic is not chi-square(df). The tested set now includes such bounds and inequalities (a
-  bound on the same row with the same limits, or an inequality with the same text on the same rows, that the larger fit
-  holds active is not counted); the existing boundary warning without a class is raised and `p_valid` is `FALSE`. On
-  `mediation_demo`, `a > 0.9` with `cp == 0` (LR 16.79824), a shared `cp < 0.05` with `b == 0` (LR 167.6522) and
-  `b < a` with `cp == 0` (LR 4.979428) now warn. The statistic and the p-value are unchanged, only `p_valid` and the
-  warning move. Behavior change: a call that returned `p_valid = TRUE` silently now warns and returns `FALSE`. A linear
-  inequality of the larger model is also kept only when the restricted fit has the same text on the same rows: the same
-  text on swapped labels (`b > a` with `a` and `b` exchanged) is the reverse constraint, and the pair is now refused as
-  not nested instead of tested (LR 4.9794, `p_valid = TRUE` before). Both `anova()` paths also flag a restricted fit
-  that fixes a parameter at a value equal to a bound of the larger fit, where the larger fit frees it: the null lies on
-  the boundary of the larger fit's parameter space whether or not the bound is active there, so `p_valid` is `FALSE`
-  with the boundary warning (the classed `medfit_warning_twolevel_boundary` for two-level fits; found in the review of
-  #745). A value strictly inside the bound stays valid. A review of the same fix found more holes, closed in the same
-  release: an inequality is now kept only when it means the same in the restricted fit's own parameters, so a nonlinear
-  inequality on swapped labels or a `:=` definition that changed (`d := b - a` against `d := a*b`, both `d > 0`) is
-  refused as not nested instead of tested; a path the restricted fit omits counts as fixed at 0, so a bound of the larger
-  fit that excludes 0 (`cp > 0.02` with the path dropped) is refused, and one that equals 0 is the boundary; a label tie
-  in the restricted fit does not make a nested inequality look moved (`b > a` against a fit with `cp` tied to `a` is
-  tested, LR 7.182402, `p_valid = TRUE`); and a two-level pair with two boundary
-  causes raises one classed warning that names both. Behavior change: the first three change which pairs are accepted. A
-  bound or inequality active at both fits is not flagged, as an approximation that is not exact even for a Gaussian
-  model (the simulated test size of 0.050 to 0.054 holds for the settings checked only). A second to a fourth review round closed
-  more: a two-level slope fixed or omitted against a full bound of 0 is flagged again; an inequality is kept only when
-  the restricted fit holds the same constraint, proved and not probed. The fitter evaluates a constraint in floating
-  point, so two nonlinear constraints are the same only as the same tree after changes that are exact in IEEE
-  arithmetic (constant subtrees folded to the double the fitter computes, the two operands of one `+` or `*` swapped,
-  a positive constant factor of the whole function dropped), a linear inequality only with equal unnormalized
-  coefficients or an exact power-of-two scale, and no tolerance anywhere: `+ 1` and `+ 1.0000000000005` are two
-  constraints, as are `(x*y)*z` and `x*(y*z)` and any algebraic rewrite (`a*a` for `a^2`, `2*(a*b) - 0.02` for
-  `a*b - 0.01`), refused as not nested, the safe side (two functions can agree at every point tried and differ
-  elsewhere, as `min(1, 10 - a)` and `min(1, 11 - a)` do); an identical constraint is never refused for a tiny
-  coefficient; a fixed value or an omitted path is compared to a bound exactly, so a bound of 5e-13 is not satisfied by
-  an omitted path and a value that is not the bound is not at it; a nonlinear inequality is active at the restricted fit
-  by its distance to the boundary in parameter units, not by its scale; a parameter table that does not line up with its rows
-  is refused as not nested on the bound route; and a warning cause is no longer dropped or doubled when a label is
-  reused or ties several rows. A fifth round closed three more: a nonlinear inequality that is active at the restricted
-  fit but has no usable gradient there (a flat row, or a non-finite entry) is flagged, whichever parameter is tested,
-  since it has no gradient to say which parameter it binds; `0 < d` written in both fits now matches through a
-  factor as `d > 0` does (a leading `0 - ` is looked through; for a defined parameter such as `d := a*b`, `d > 0` in one fit and `0 < d`
-  in the other is still refused as not nested, while on a path label both spellings are the same bound); and decimal coefficients map through a label tie
-  exactly, so `0.1*a + 0.2*b` with `b` tied to `a` is matched by summing the parsed literals instead of being
-  refused. Unequal decimals (`0.21` against `0.2`) still refuse. A sixth round compares the end of an interval: a bound
-  at the lower end in the larger fit and at the upper end in the restricted fit is a different bound, so the null on the
-  upper end is flagged. Known limits, recorded in the
-  #708 spec: a positive factor beyond 2^-50 to 2^50 is not dropped and refuses, and a signed zero is not told apart.
+* `anova()` of two sem engine fits now flags a bound or inequality that is active only at the restricted fit (#746).
+  Before, a restricted fit with a bound or inequality row that the larger fit lacks, or holds inactive, returned
+  `p_valid = TRUE` and no warning, though the null then lies on the boundary of the parameter space and the statistic is
+  not chi-square(df). The tested set now includes such rows, and the boundary warning is raised with `p_valid = FALSE`
+  (the classed `medfit_warning_twolevel_boundary` for two-level fits). A bound on the same row with the same limits, or
+  an inequality with the same text on the same rows, that the larger fit holds active is not counted; one active at both
+  fits is not flagged, an approximation that is not exact even for a Gaussian model (the simulated test size of 0.050 to
+  0.054 holds for the settings checked only). On `mediation_demo`, `a > 0.9` with `cp == 0` (LR 16.79824), a shared
+  `cp < 0.05` with `b == 0` (LR 167.6522) and `b < a` with `cp == 0` (LR 4.979428) now warn. The statistic and the
+  p-value are unchanged; only `p_valid` and the warning move. Behavior change: a call that returned `p_valid = TRUE`
+  silently now warns and returns `FALSE`.
+
+  Which pairs are accepted also changes. A linear inequality of the larger model is kept only when the restricted fit
+  holds the same constraint, so the same text on swapped labels (`b > a` with `a` and `b` exchanged) is the reverse
+  constraint and the pair is refused as not nested instead of tested (LR 4.9794, `p_valid = TRUE` before). The same holds
+  for a nonlinear inequality on swapped labels and for a `:=` definition that changed (`d := b - a` against `d := a*b`,
+  both `d > 0`). A path the restricted fit omits counts as fixed at 0: a bound of the larger fit that excludes 0
+  (`cp > 0.02` with the path dropped) is refused, and one that equals 0 is the boundary. A label tie in the restricted
+  fit does not make a nested inequality look moved (`b > a` against a fit with `cp` tied to `a` is tested, LR 7.182402,
+  `p_valid = TRUE`). Both paths also flag a restricted fit that fixes a parameter at a value equal to a bound of the
+  larger fit, where the larger fit frees it (found in the review of #745); a value strictly inside the bound stays valid.
+  A bound at the lower end in the larger fit and at the upper end in the restricted fit is a different bound, so the null
+  on the upper end is flagged. A two-level slope fixed or omitted against a full bound of 0 is flagged, and a two-level
+  pair with two boundary causes raises one classed warning that names both. A nonlinear inequality that is active at the
+  restricted fit but has no usable gradient there (a flat row, or a non-finite entry) is flagged whichever parameter is
+  tested.
+
+  How two constraints are compared: no tolerance anywhere, and a constraint is the same only when it is proved the same,
+  not probed. Two nonlinear constraints are the same as the same tree after changes that are exact in IEEE arithmetic
+  (constant subtrees folded to the double the fitter computes, the two operands of one `+` or `*` swapped, a positive
+  constant factor of the whole function dropped); a linear inequality needs equal unnormalized coefficients or an exact
+  power-of-two scale. So `+ 1` and `+ 1.0000000000005` are two constraints, as are `(x*y)*z` and `x*(y*z)` and any
+  algebraic rewrite (`a*a` for `a^2`, `2*(a*b) - 0.02` for `a*b - 0.01`); these are refused as not nested, the safe side
+  (two functions can agree at every point tried and differ elsewhere, as `min(1, 10 - a)` and `min(1, 11 - a)` do). An
+  identical constraint is never refused for a tiny coefficient. A fixed value or an omitted path is compared to a bound
+  exactly, so a bound of 5e-13 is not satisfied by an omitted path and a value that is not the bound is not at it. A
+  nonlinear inequality is active at the restricted fit by its distance to the boundary in parameter units, not by its
+  scale. A parameter table that does not line up with its rows is refused as not nested on the bound route, and a
+  warning cause is no longer dropped or doubled when a label is reused or ties several rows. `0 < d` written in both
+  fits matches through a factor as `d > 0` does (a leading `0 - ` is looked through); for a defined parameter such as
+  `d := a*b`, `d > 0` in one fit and `0 < d` in the other is still refused as not nested, while on a path label both
+  spellings are the same bound. Decimal coefficients map through a label tie exactly, so `0.1*a + 0.2*b` with `b` tied to
+  `a` is matched by summing the parsed literals; unequal decimals (`0.21` against `0.2`) still refuse. Known limits,
+  recorded in the #708 spec: a positive factor beyond 2^-50 to 2^50 is not dropped and refuses, and a signed zero is not
+  told apart.
+* The sign branch of a product of parameters in the native sem engine is now empty, not `NA`, when a factor's magnitude is
+  bounded below by `Inf` (`lb = Inf` on a positive factor, `ub = -Inf` on a negative one): such a factor has no finite
+  value, and the log sums became `Inf + -Inf`. No caller in the package passed such bounds (#743).
 * The sign-feasibility test for a product of parameters in the native sem engine (`.sem_sign_bounds()`, used when an
   equality constraint fixes a product of two parameters to a nonzero value, as in `a * b == 0.2`, and the fit searches
   its two sign branches) could wrongly report that no sign pattern is feasible when the bounds of one factor are huge

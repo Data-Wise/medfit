@@ -1875,6 +1875,10 @@ Integration is successful when:
 
 ## Current board
 
+### Package work · December 21, 2026
+
+**0.25.0 release candidate on dev** (version 0.25.0; not tagged, GitHub only). It ships the two-level `AIC()`/`BIC()` ([#744](https://github.com/Data-Wise/medfit/pull/744)) and `anova()` ([#745](https://github.com/Data-Wise/medfit/pull/745)) of [#708](https://github.com/Data-Wise/medfit/issues/708), the single-level `anova()` boundary flag that changes `p_valid` ([#746](https://github.com/Data-Wise/medfit/issues/746), [#753](https://github.com/Data-Wise/medfit/pull/753)), the sign-bounds margin ([#667](https://github.com/Data-Wise/medfit/issues/667), closed) and the infinite-bound fix ([#743](https://github.com/Data-Wise/medfit/pull/743)). Notes: `planning/releases/0.25.0/release-notes.md`. Next: tier 2 on the T8 tip, the independent review of the release diff, the release PR. CRAN and #635 stay on hold. Deferred: the `scripts/check_selection.py` `final` display line, the `abs()` tie label, and #747 and #748.
+
 ### Package work · December 18, 2026
 
 **Release 0.24.2 (fixes only) published** ([GitHub release](https://github.com/Data-Wise/medfit/releases/tag/v0.24.2), tag `v0.24.2` at `ccc3e1f6`, release PR [#734](https://github.com/Data-Wise/medfit/pull/734)). It ships #650 (no-intercept predictor lists), the #711 follow-ups ([#730](https://github.com/Data-Wise/medfit/pull/730)) and the menu-height fix (#724). The maintainer waived the local receipt and the simulation gates; the evidence is in `planning/releases/0.24.2/release-notes.md`. Open next: the #708 spec, the T-9 wording sweep, splitting eight slow test files; CRAN and #635 stay on hold.
