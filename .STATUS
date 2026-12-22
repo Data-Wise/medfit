@@ -5,8 +5,8 @@ tightened, README, getting-started, guide-changes (0.25.0 row with the single-le
 roadmap, TODOS and `planning/releases/0.25.0/release-notes.md`. T3 (#746, #753) merged as `af20e11b`.
 Post-T3 safety net (0.25.0 spec section 6), counted from the T3 PR run, not a separate run on dev: dev `af20e11b` has the same tree
 (`602c5a97`) as the PR #753 head `eed54d41`. Tier 2 (`sh scripts/check-local.sh --full-tests`) ran at `a02e8b03`: 32,501 passed, 1 failed,
-0 errors, 7 skipped, 1,702 s. The failure was `test-sem-mean-fit.R:225`, which reads the new `at_bound` attribute; `eed54d41` fixed it
-(`R/methods-sem.R`, that test) and narrow re-runs passed. The earlier run on dev `b60320ac` is in the entry below (3 environmental semopy failures).
+0 errors, 7 skipped, 1,702 s. The failure was `test-sem-mean-fit.R:225`, which reads the new `at_bound` attribute; `eed54d41` fixed that
+test (test file only, no R/ change) and narrow re-runs passed. The earlier run on dev `b60320ac` is in the entry below (3 environmental semopy failures).
 T8 changes `DESCRIPTION`, a tier 2 trigger: tier 2 runs on the T8 tip. No tag, GitHub release or CRAN action; CRAN and #635 stay on hold.
 
 # 2026-12-21 MST (evening) · medfit 0.25.0 in progress (dev 0.24.2.9000)

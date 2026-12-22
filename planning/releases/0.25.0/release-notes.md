@@ -1,7 +1,7 @@
 # medfit 0.25.0
 
 A GitHub release (date at tag); CRAN stays on hold at 0.21.3 and PR #635 stays shelved. The two-level API stays experimental.
-No estimate, standard error or interval of a fit that ran correctly before changes; `anova()` of single-level fits can now
+No estimate, standard error or interval of a fit that ran correctly before changes (#667 aside: see Bug fixes); `anova()` of single-level fits can now
 report `p_valid = FALSE`, or stop as not nested, where 0.24.2 reported a valid test (see below).
 
 ## What changes for users
