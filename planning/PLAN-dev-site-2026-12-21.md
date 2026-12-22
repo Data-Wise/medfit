@@ -129,7 +129,10 @@ All tasks are tier 1 (`python3.12 scripts/check-dev.py`, hosted-mode suite, touc
 
 T1 to T3 are independent; T4 needs T1 and T2; T6 needs T4.
 
-## 8. Open decisions
+## 8. Decisions
+
+Decided 2026-12-21 by the maintainer: D1 (a), D2 Python, D3 deferred to T7, D4 both flavors,
+all as recommended below. Implementation starts after the 0.25.0 release candidate (T8) merges.
 
 - **D1 Trigger.** (a) push to `dev` with `paths-ignore` (Recommended: dev docs stay current at about
   6 min of hosted time per qualifying merge); (b) keep manual dispatch only, add the flavor (no
