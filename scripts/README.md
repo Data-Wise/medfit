@@ -86,9 +86,8 @@ unsure, tier 2. `NEWS.md` and `CLAUDE.md` are not exempt. A release PR (`dev` to
 `origin/dev...HEAD` diff is empty, so it takes the release path, unchanged. Any empty diff is tier 2, including a
 run after merge (it reuses the recorded tier). A merge whose tree equals the reviewed head's tree reuses that final
 gates PASS instead of a rerun, and a release-candidate PR's tier 2 is the pre-release safety net when its merge tree
-matches (one tier 2 per release candidate; the release receipt is still required). `scripts/check-agent-reports.R`
-rechecks the
-path and content triggers against the recorded `Tier:` line.
+matches (one tier 2 per release candidate; the release receipt is still required).
+`scripts/check-agent-reports.R` rechecks the path and content triggers against the recorded `Tier:` line.
 
 Before pushing a feature to `dev`, use Python 3.12 with R, lintr, the package
 dependencies and an Rforge checkout. Set `RFORGE_ROOT` if the checkout is

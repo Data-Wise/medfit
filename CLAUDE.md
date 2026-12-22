@@ -344,7 +344,7 @@ local choice, not a CI requirement. Pick the tier by change shape and name the t
   net when its merge tree equals the tree it ran on, so do not run a second tier 2 on the merge commit. The release
   receipt from `scripts/check-release-local.sh` is still required.
 - **One gates run per revision (decided 2026-12-22, from the gates audit):** reviews and QA return with no open finding
-  and `origin/dev` is merged in before `final` gates start; one gates run in flight per PR; review findings go into one
+  and `origin/dev` is merged in before the docs stage (before `final` gates when there is none); one gates run in flight per PR; review findings go into one
   fix commit; `pre-docs` runs no `check-dev.py` or `R CMD check`; a merge whose tree equals the gated tree reuses the
   PASS. Detail: the orchestrator skill, Phase 3 and Phase 5.
 - **Release:** the local full-run receipt for the release commit, run with `scripts/check-release-local.sh` (about 16 min: the suite without the

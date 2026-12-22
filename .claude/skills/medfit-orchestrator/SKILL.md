@@ -170,8 +170,8 @@ file the reports cite; otherwise commit or investigate first.
 <!-- push:end -->
 3. Watch CI through the app's PR status (`gh pr checks <n>`), confirm the adversarial review of Phase 3 (an independent
    reviewer that gets the diff, not your verdict) covered the reviewed head; review only a delta made since, fix its
-   findings and rerun the stages they stale, per "Source revision"; then verify the reviewed revision. Record the repository, PR, source and target branch,
-   full reviewed head and base IDs and expected merge tree from the reviewed comparison. Recheck required
+   findings and rerun the stages they stale, per "Source revision"; then verify the reviewed revision. Record the
+   repository, PR, source and target branch, full reviewed head and base IDs and expected merge tree from the reviewed comparison. Recheck required
    contexts and expected jobs from branch rules and workflow triggers. Include all expected names, even if
    absent from the rollup. Only unrelated skipped jobs are informational. Resolve every thread and finding. Rerun stale stages and the final leak scan.
    Stop on missing evidence, changed scope, failing gates or conflicting authority in either mode.
@@ -204,7 +204,8 @@ file the reports cite; otherwise commit or investigate first.
    `python3 scripts/integration_guard.py post "$PR" "$REVIEWED_SHA" "$BASE_SHA" "$TREE"`; then:
    when the post guard passed, the final gates report's `Source:` is `$REVIEWED_SHA` and the merge commit's tree
    equals the reviewed head's tree (`git rev-parse "$MERGE_SHA^{tree}"` against `"$REVIEWED_SHA^{tree}"`), that
-   final gates PASS covers the merge: record the tree match instead of rerunning. Otherwise run final gates at the tier recorded for the reviewed head (the merge SHA is on `origin/dev`, so its diff is
+   final gates PASS covers the merge: record the tree match instead of rerunning. Otherwise run final gates at the
+   tier recorded for the reviewed head (the merge SHA is on `origin/dev`, so its diff is
    empty and cannot select a tier), including any applicable site checks.
    Block downstream work on missing evidence. Report MERGE-DRIFT on parent, tree or check mismatch and never
    roll back automatically. Announce MERGED only after verification.
@@ -261,7 +262,7 @@ Agents refer to tools by role; the registry is `references/tools.md`.
 ## Test scenarios
 <!-- examples:start -->
 - "Start T4b" → triage in-domain → worktree → implement → QA → gates → docs → final gates → leak scan → push → PR →
-  watch CI → adversarial review → verify checks → apply task merge mode → guarded merge.
+  watch CI → adversarial review of any delta → verify checks → apply task merge mode → guarded merge.
 - "Lint failed on #317" → follow-up → gates only, in the existing worktree; when the fix changed code or `tests/`, QA
   reruns, then docs when applicable and final gates → leak scan → push when the orchestrator created the branch, else
   ask first.
