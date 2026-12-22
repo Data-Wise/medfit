@@ -74,10 +74,13 @@ Development version after 0.24.2.
   is refused as not nested on the bound route; and a warning cause is no longer dropped or doubled when a label is
   reused or ties several rows. A fifth round closed three more: a nonlinear inequality that is active at the restricted
   fit but has no usable gradient there (a flat row, or a non-finite entry) is flagged, whichever parameter is tested,
-  since it has no gradient to say which parameter it binds; `0 < d` is kept as the same constraint as `d > 0` (a
-  leading `0 - ` is looked through, as `d > 0` already was); and decimal coefficients map through a label tie
+  since it has no gradient to say which parameter it binds; `0 < d` written in both fits now matches through a
+  factor as `d > 0` does (a leading `0 - ` is looked through; `d > 0` in one fit and `0 < d` in the other is still
+  refused as not nested); and decimal coefficients map through a label tie
   exactly, so `0.1*a + 0.2*b` with `b` tied to `a` is matched by summing the parsed literals instead of being
-  refused. Unequal decimals (`0.21` against `0.2`) still refuse. Known limits, recorded in the
+  refused. Unequal decimals (`0.21` against `0.2`) still refuse. A sixth round compares the end of an interval: a bound
+  at the lower end in the larger fit and at the upper end in the restricted fit is a different bound, so the null on the
+  upper end is flagged. Known limits, recorded in the
   #708 spec: a positive factor beyond 2^-50 to 2^50 is not dropped and refuses, and a signed zero is not told apart.
 * The sign-feasibility test for a product of parameters in the native sem engine (`.sem_sign_bounds()`, used when an
   equality constraint fixes a product of two parameters to a nonzero value, as in `a * b == 0.2`, and the fit searches

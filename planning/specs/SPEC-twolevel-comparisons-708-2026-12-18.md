@@ -819,4 +819,8 @@ The code and tests of S2b differ from the text above in three places; the code i
        matches `0.3*a + 0.2*a + 0.1*a` although the fitter's own rows differ by one ulp, and at a 2^53 magnitude spread
        the sorted sum can cancel: `1e16*a - 1e16*a + a + b` against `1e16*a + a - 1e16*a + b` is accepted (both `a`
        coefficients sum to 0, while the fitter reads 1 against 0). Round 4 refused this pair.
+     - A relabeled path through a shared label (Codex final item 2): the full fit `M ~ a*X; Y ~ a*M + cp*X;
+       a + cp > -1`; the restricted fit relabels the path as `u` with `u == a; cp == 0` and keeps the inequality text.
+       Dev accepted this pair and T3 refuses it, because the shared label maps through its first row. A safe
+       over-refusal: refusing to compare is conservative.
      - The shared-bound approximation (Codex item 6) is item 6(E); unchanged.
