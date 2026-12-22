@@ -774,7 +774,8 @@ The code and tests of S2b differ from the text above in three places; the code i
    - (D) Activity at the restricted fit (`.sem_boundary_active(scale_free = TRUE)`, `.sem_nli_active()`, and the
      naming of the restricted parameters in `.sem_anova_restricted_only()`) is the distance to the boundary in parameter
      units: a nonlinear inequality row is active when `-c <= 1e-6 * ||grad c||`, a row with a zero or non-finite gradient
-     when `c > -1e-6`; a tested parameter moves it when its gradient entry is nonzero. The cutoff 1e-6 is the linear
+     when `c > -1e-6`; a tested parameter moves it when its gradient entry is nonzero (round 5 adds that a row
+     with no usable gradient is flagged whichever parameter is tested, item 9). The cutoff 1e-6 is the linear
      rows' (unit-length rows, `value > -1e-6`), so the two kinds now agree. `d := 1e-11*(exp(cp) - 1)` with `cp == 0`
      is on the boundary (flagged, the absolute gradient cutoff of 1e-10 missed it) and `d := 1e-9*(exp(a) - 1)` at `a`
      far from 0 is not (the absolute value cutoff flagged it). `mbco_sem()` keeps its absolute cutoffs
@@ -793,3 +794,25 @@ The code and tests of S2b differ from the text above in three places; the code i
    - (G) Two-level fixture (QA, no skip): the K8a row filter is tested with a level-2 variance bounded at 0 and a slope
      bounded at 0, both fixed at 0 by the restricted fit (`Y ~~ 0*Y`, `a_b` at 0), asserting that only the variance
      entry is deduplicated and the slope is its own cause.
+
+9. **Fix round 5 of T3 (Codex round 4, 2026-12-21): three real-use edge cases; the rest recorded as limits.**
+   - (A) An active nonlinear inequality row with a zero, non-finite or overflowing gradient sets `p_valid = FALSE` with the
+     existing boundary warning, on the `anova()` path only (`.sem_boundary_active(scale_free = TRUE)`, `.sem_nli_flat()`):
+     it used to be dropped by the "a tested parameter moves it" filter, so `d := (a-b)^2`, `d < 0`, `cp == 0` counted one
+     equality where the null has codimension two. The gradient length is computed without overflow
+     (`.sem_nli_size()`: scaled by the largest entry first), so `value = -1`, `grad = 1e200` is active (distance 1e-200).
+     `mbco_sem()` is unchanged. No converged fit has an exactly flat active row (the fitter fails on the example), so
+     the tests supply the row through a mocked constraint-row builder.
+   - (B) `0 < d` matches as `d > 0` does: the stripper looks through a leading `0 - ` (`.sem_anova_strip_factor()`). Any
+     other constant on the left (`1 < d`) still blocks the factor, and so does a negative factor.
+   - (C) Decimal coefficients through a label tie: `.sem_anova_ineq_raw()` collects the literal terms of each coefficient
+     (`.sem_anova_lin_terms()`) and `.sem_anova_ineq_in_r()` sums them in one canonical order (ascending,
+     `.sem_anova_sum_terms()`) on both sides, so `0.1*a + 0.2*b + 0.3` with `b` tied to `a` equals
+     `0.1*a + 0.2*a + 0.3`. The comparison stays exact: `0.1*a + 0.21*a + 0.3` is refused.
+   - (D) Known limits, not fixed (contrived constructions):
+     - Stripping a whole power-of-two factor can enlarge the evaluator's finite domain at extreme scale: `2^50*exp(700*a)`
+       against `exp(700*a)` is accepted, and at `a = 1` the first overflows where the second does not (Codex item 2).
+     - Signed zero (Codex item 3 and the QA finding): `+0` and `-0` compare as identical (`identical()`), so
+       `1/(0*b)` against `1/((-0)*b)` is accepted, and the fold `x + 0` is `x` although that is not exact for `x = -0`
+       under a division (`min(1/(cp/b), 5)` against `min(1/(cp/b + 0), 5)`).
+     - The shared-bound approximation (Codex item 6) is item 6(E); unchanged.

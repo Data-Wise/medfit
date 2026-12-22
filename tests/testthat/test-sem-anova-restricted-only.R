@@ -583,3 +583,122 @@ test_that("round 4 planted defects: each exact rule is needed", {
   expect_false(raw(0, matrix(1e-11, 1L, 1L)))
   expect_true(.sem_nli_active(0, matrix(1e-11, 1L, 1L)))
 })
+
+# Round 5 (Codex round 4, maintainer: items 1, 4, 5). Item 1 is checked on the boundary check itself: no converged fit
+# has an exactly flat active row (the fitter fails on `d := (a-b)^2; d < 0`), so the row is supplied to the real
+# restricted fit through a mocked constraint-row builder.
+ro_flat_rows <- function(value, jac) {
+  function(constraints, ram) {
+    list(ineq = NULL, nli = list(value = function(theta, ...) value, text = "d < 0",
+                                 jac = function(theta, u) matrix(jac, 1L, length(theta))))
+  }
+}
+ro_boundary <- function(value, jac, labels = "cp", scale_free = TRUE) {
+  restricted <- ro_fit("cp == 0")
+  state <- list(active_bounds = character(), constraints = restricted@internals$constraints,
+                ram = restricted@internals$ram, theta = restricted@theta)
+  testthat::with_mocked_bindings(.sem_boundary_active(state, labels, scale_free = scale_free),
+                                 .sem_constraint_rows = ro_flat_rows(value, jac))
+}
+ro_valid_flat <- function(value, jac) {
+  restricted <- ro_fit("cp == 0")
+  warned <- character()
+  valid <- withCallingHandlers(
+    testthat::with_mocked_bindings(.sem_anova_warn_boundary(restricted, "cp", c("full", "restricted")),
+                                   .sem_constraint_rows = ro_flat_rows(value, jac)),
+    warning = function(w) {
+      warned <<- c(warned, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    }
+  )
+  list(valid = valid, warned = warned)
+}
+
+test_that("round 5 fix 1: an active row with a zero or non-finite gradient makes the p-value invalid", {
+  zero <- ro_valid_flat(0, 0)
+  expect_false(zero$valid)
+  expect_match(zero$warned, "the constraint 'd < 0' is active at 'restricted'", fixed = TRUE)
+  expect_match(zero$warned, "not chi-square(df)", fixed = TRUE)
+  expect_false(ro_valid_flat(0, NaN)$valid)
+  expect_false(ro_valid_flat(0, Inf)$valid)
+  # a flat row far from the boundary is inactive and changes nothing
+  far <- ro_valid_flat(-1, 0)
+  expect_true(far$valid)
+  expect_length(far$warned, 0L)
+  # the flat row does not have to involve a tested parameter: it has no gradient to say which
+  expect_length(ro_boundary(0, 0, labels = "a"), 1L)
+})
+
+test_that("round 5 fix 1: the gradient norm does not overflow", {
+  expect_true(.sem_nli_active(-1, matrix(1e200, 1L, 1L)))
+  expect_false(.sem_nli_active(-1, matrix(1e-200, 1L, 1L)))
+  expect_true(.sem_nli_active(-1, matrix(c(1e308, 1e308), 1L, 2L)))
+  expect_false(ro_valid_flat(-1, 1e200)$valid)
+  expect_false(ro_valid_flat(-1, 1e308)$valid)
+  expect_true(ro_valid_flat(-1, 1e-200)$valid)
+})
+
+test_that("round 5 fix 1: mbco_sem() keeps its absolute cutoffs for the same rows", {
+  expect_length(ro_boundary(0, 0, scale_free = FALSE), 0L)
+  expect_length(ro_boundary(-1, 1e200, scale_free = FALSE), 0L)
+  expect_length(ro_boundary(0, 1, scale_free = FALSE), 1L)
+})
+
+ro_zero_left <- function(full_def, restricted_def, const = "0") {
+  full <- ro_demo(paste(ro_base, paste0("d := ", full_def), paste(const, "< d"), sep = "\n"))
+  restricted <- ro_demo(paste(ro_base, paste0("d := ", restricted_def), paste(const, "< d"), "cp == 0", sep = "\n"))
+  list(full = full, restricted = restricted)
+}
+ro_refused_lt <- function(x) {
+  err <- tryCatch(anova(x$full, x$restricted), error = function(e) conditionMessage(e))
+  is.character(err) && grepl("does not keep the constraint", err, fixed = TRUE)
+}
+
+test_that("round 5 fix 4: a zero on the left matches a whole factor as `d > 0` does", {
+  expect_true(ro_kept(ro_pair("2*(a*b)", "a*b")))
+  expect_true(ro_kept(ro_zero_left("2*(a*b)", "a*b")))
+  expect_true(ro_same(quote(0 - 2 * (a * b)), quote(0 - a * b)))
+  expect_true(ro_same(quote(0 - (a * b) / 4), quote(0 - a * b)))
+  # a nonzero constant, a negative factor and a different function still block
+  expect_true(ro_refused_lt(ro_zero_left("2*(a*b)", "a*b", const = "1")))
+  expect_false(ro_same(quote(1 - 2 * (a * b)), quote(1 - a * b)))
+  expect_false(ro_same(quote(0 - -2 * (a * b)), quote(0 - a * b)))
+  expect_false(ro_same(quote(0 - 2 * (a * b)), quote(0 - a * (b + 1))))
+})
+
+test_that("round 5 fix 5: decimal coefficients through a label tie compare as equal sums", {
+  full <- ro_demo(paste(ro_base, "d := 0.1*a + 0.2*b + 0.3", "d > 0", sep = "\n"))
+  tied <- function(def) {
+    ro_demo(paste("mediator1 ~ a*treatment\noutcome ~ a*mediator1 + cp*treatment", paste0("d := ", def), "d > 0",
+                  "cp == 0", sep = "\n"))
+  }
+  expect_true(ro_kept(list(full = full, restricted = tied("0.1*a + 0.2*a + 0.3"))))
+  expect_true(ro_kept(list(full = full, restricted = tied("0.2*a + 0.1*a + 0.3"))))
+  # a different sum is still another constraint, and no tolerance is added
+  expect_true(ro_refused_c(list(full = full, restricted = tied("0.1*a + 0.21*a + 0.3"))))
+  expect_true(ro_refused_c(list(full = full, restricted = tied("0.1*a + 0.2*a + 0.30000000000000004"))))
+  # three decimal weights, one tied pair
+  full3 <- ro_demo(paste(ro_base, "d := 0.1*a + 0.7*b + 0.2*cp + 0.3", "d > 0", sep = "\n"))
+  r3 <- ro_demo(paste("mediator1 ~ a*treatment\noutcome ~ a*mediator1 + cp*treatment",
+                      "d := 0.1*a + 0.7*a + 0.2*cp + 0.3", "d > 0", "cp == 0", sep = "\n"))
+  expect_true(ro_kept(list(full = full3, restricted = r3)))
+})
+
+test_that("round 5 planted defects: each new rule is needed", {
+  # the flat-row flag off: a zero-gradient active row disappears again
+  no_flag <- function(jac) rep(FALSE, nrow(jac))
+  expect_true(testthat::with_mocked_bindings(ro_valid_flat(0, 0)$valid, .sem_nli_flat = no_flag))
+  # a norm that squares first overflows at 1e200
+  naive <- function(value, jac) !is.finite(sqrt(rowSums(jac^2)))
+  expect_true(naive(-1, matrix(1e200, 1L, 1L)))
+  # the zero-left branch off: `0 < d` refuses a pair that `d > 0` accepts
+  no_zero <- sem_mutate(.sem_anova_strip_factor, "is.numeric(e[[2L]]) && e[[2L]] == 0", "FALSE")
+  expect_false(testthat::with_mocked_bindings(ro_same(quote(0 - 2 * (a * b)), quote(0 - a * b)),
+                                              .sem_anova_strip_factor = no_zero))
+  # the term reader off (each coefficient evaluated, then summed): the decimal tie is refused
+  full <- ro_demo(paste(ro_base, "d := 0.1*a + 0.2*b + 0.3", "d > 0", sep = "\n"))
+  tied <- ro_demo(paste("mediator1 ~ a*treatment\noutcome ~ a*mediator1 + cp*treatment",
+                        "d := 0.1*a + 0.2*a + 0.3", "d > 0", "cp == 0", sep = "\n"))
+  expect_true(testthat::with_mocked_bindings(ro_refused_c(list(full = full, restricted = tied)),
+                                             .sem_anova_lin_terms = function(e) NULL))
+})

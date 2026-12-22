@@ -457,10 +457,65 @@ S7::method(anova, SEMFit) <- function(object, ...) {
        linear = vapply(tree, .sem_tree_linear, TRUE))
 }
 
+# The literal terms of a linear tree, per label and for the constant: `terms` is a named list (label to the numbers
+# whose sum is that label's coefficient) and `const` the numbers whose sum is the constant. Each term is one product of
+# the literals on the path to it (`0.2 * b` gives `0.2`; `-(0.1 * a)` gives `-0.1`), so two writings that spell the same
+# decimals give the same terms. NULL when the tree is not one of the forms `.sem_tree_linear()` proves.
+.sem_anova_lin_terms <- function(e) {
+  if (length(all.vars(e)) == 0L) {
+    value <- tryCatch(.sem_expr_value(e, numeric()), error = function(err) NULL)
+    return(if (is.null(value)) NULL else list(terms = list(), const = value))
+  }
+  if (is.symbol(e)) {
+    return(list(terms = stats::setNames(list(1), as.character(e)), const = numeric()))
+  }
+  scale <- function(x, k) list(terms = lapply(x$terms, function(t) t * k), const = x$const * k)
+  join <- function(x, y) {
+    nm <- union(names(x$terms), names(y$terms))
+    terms <- lapply(nm, function(n) c(x$terms[[n]], y$terms[[n]]))
+    list(terms = stats::setNames(terms, nm), const = c(x$const, y$const))
+  }
+  args <- lapply(as.list(e)[-1L], .sem_anova_lin_terms)
+  if (!length(args) || any(vapply(args, is.null, TRUE))) {
+    return(NULL)
+  }
+  head <- as.character(e[[1L]])
+  free <- function(i) length(all.vars(e[[i + 1L]])) == 0L
+  if (head == "(" && length(args) == 1L) {
+    return(args[[1L]])
+  }
+  if (head == "+" && length(args) == 2L) {
+    return(join(args[[1L]], args[[2L]]))
+  }
+  if (head == "-" && length(args) == 1L) {
+    return(scale(args[[1L]], -1))
+  }
+  if (head == "-" && length(args) == 2L) {
+    return(join(args[[1L]], scale(args[[2L]], -1)))
+  }
+  if (head == "*" && length(args) == 2L && free(1L)) {
+    return(scale(args[[2L]], args[[1L]]$const))
+  }
+  if (head == "*" && length(args) == 2L && free(2L)) {
+    return(scale(args[[1L]], args[[2L]]$const))
+  }
+  if (head == "/" && length(args) == 2L && free(2L)) {
+    return(scale(args[[1L]], 1 / args[[2L]]$const))
+  }
+  NULL
+}
+
+# The sum of literal terms in one canonical order (ascending), so that the same decimals added in another order, or
+# collected under one label instead of two, give the same double.
+.sem_anova_sum_terms <- function(x) if (length(x)) sum(sort(x)) else 0
+
 # The coefficients of the linear inequality with this text, as `.sem_constraint_rows()` builds them before it divides
 # by the row's length: `a` over the fit's parameters and the constant `b` (the row reads `a'theta + b` with the sign of
 # `lhs - rhs`, negated for `>`). The unnormalized row is the one compared between two fits: the division by a length is
-# not exact in floating point, a coefficient is. NULL when the text is not a linear row of the fit.
+# not exact in floating point, a coefficient is. Each coefficient is the canonical sum (`.sem_anova_sum_terms()`) of the
+# literal terms the tree spells for that parameter (kept as the attribute `terms` of `a` and `b` for the mapping into
+# another fit's parameters, `.sem_anova_ineq_in_r()`): `0.1*a + 0.2*b` with `b` tied to `a` and `0.1*a + 0.2*a` give
+# the same sum, not the roundings of two evaluation orders. NULL when the text is not a linear row of the fit.
 .sem_anova_ineq_raw <- function(m, text) {
   tr <- .sem_anova_ineq_trees(m)
   i <- match(text, tr$text)
@@ -468,32 +523,48 @@ S7::method(anova, SEMFit) <- function(object, ...) {
     return(NULL)
   }
   par <- m@internals$ram$par_names
-  labels <- all.vars(tr$tree[[i]])
-  zero <- stats::setNames(numeric(length(labels)), labels)
-  b <- .sem_expr_value(tr$tree[[i]], zero, text)
-  a <- numeric(length(par))
-  for (k in seq_along(labels)) {
-    unit <- zero
-    unit[[k]] <- 1
-    a[match(labels[k], par)] <- .sem_expr_value(tr$tree[[i]], unit, text) - b
+  sign <- if (tr$op[i] == ">") -1 else 1
+  lin <- .sem_anova_lin_terms(tr$tree[[i]])
+  if (is.null(lin)) {
+    # a linear tree the term reader does not know: the evaluated coefficients, one term each
+    labels <- all.vars(tr$tree[[i]])
+    zero <- stats::setNames(numeric(length(labels)), labels)
+    b <- .sem_expr_value(tr$tree[[i]], zero, text)
+    terms <- list()
+    for (k in seq_along(labels)) {
+      unit <- zero
+      unit[[k]] <- 1
+      terms[[labels[k]]] <- .sem_expr_value(tr$tree[[i]], unit, text) - b
+    }
+    lin <- list(terms = terms, const = b)
   }
-  if (tr$op[i] == ">") {
-    list(a = -a, b = -b)
-  } else {
-    list(a = a, b = b)
+  a_terms <- rep(list(numeric()), length(par))
+  for (label in names(lin$terms)) {
+    j <- match(label, par)
+    if (!is.na(j)) {
+      a_terms[[j]] <- c(a_terms[[j]], sign * lin$terms[[label]])
+    }
   }
+  b_terms <- sign * lin$const
+  list(a = structure(vapply(a_terms, .sem_anova_sum_terms, 0), terms = a_terms),
+       b = structure(.sem_anova_sum_terms(b_terms), terms = b_terms))
 }
 
 # A linear inequality row `a'theta + b` of the full fit (unnormalized, `.sem_anova_ineq_raw()`) written in the
 # restricted fit's parameter space: each full parameter becomes the restricted parameter of its first row (a tie there
-# sums), or the fixed value of that row, or 0 when the restricted fit omits it. Returns `a` over the restricted
-# parameters and the constant `b`, or NULL when the row cannot be read. No coefficient is zeroed for being small: a
-# tiny coefficient is a coefficient, on both sides. Rows are compared in the restricted space because a label tie in
-# the restricted fit adds keys to a parameter that the full fit does not have (`cp` tied to `a`), which changes no
-# meaning (#746).
+# collects the terms of both), or the fixed value of that row (each term times the value), or 0 when the restricted fit
+# omits it. Returns `a` over the restricted parameters and the constant `b`, each the canonical sum of its terms
+# (`.sem_anova_sum_terms()`; the `terms` attribute of `a` and `b`, or the one term `a[j]`, `b`), or NULL when the row
+# cannot be read. No coefficient is zeroed for being small: a tiny coefficient is a coefficient, on both sides. Rows are
+# compared in the restricted space because a label tie in the restricted fit adds keys to a parameter that the full fit
+# does not have (`cp` tied to `a`), which changes no meaning (#746).
 .sem_anova_ineq_in_r <- function(fr, rr, a, b, p_r) {
-  a_r <- numeric(p_r)
-  b_r <- b
+  a_terms <- attr(a, "terms")
+  if (is.null(a_terms)) a_terms <- as.list(a)
+  b_terms <- attr(b, "terms")
+  if (is.null(b_terms)) b_terms <- b
+  a_r <- rep(list(numeric()), p_r)
+  b_r <- b_terms
   for (j in which(abs(a) > 0)) {
     key <- fr$key[match(j, fr$index)]
     if (is.na(key)) {
@@ -507,12 +578,12 @@ S7::method(anova, SEMFit) <- function(object, ...) {
       if (is.na(rr$index[i])) {
         return(NULL)
       }
-      a_r[rr$index[i]] <- a_r[rr$index[i]] + a[j]
+      a_r[[rr$index[i]]] <- c(a_r[[rr$index[i]]], a_terms[[j]])
     } else {
-      b_r <- b_r + a[j] * rr$est[i]
+      b_r <- c(b_r, a_terms[[j]] * rr$est[i])
     }
   }
-  list(a = a_r, b = b_r)
+  list(a = vapply(a_r, .sem_anova_sum_terms, 0), b = .sem_anova_sum_terms(b_r))
 }
 
 # Does the linear row `(a_f, b_f)` of the full fit mean the row `(a_r, b_r)` of the restricted fit? Both are the
@@ -627,8 +698,14 @@ S7::method(anova, SEMFit) <- function(object, ...) {
 
 # The whole function with a positive constant factor dropped (`k * g`, `g * k`, `g / k`, repeatedly): the sign of
 # `k * g` is the sign of `g` for `k > 0`, and the comparison is with 0. `k` is dropped only within [2^-50, 2^50], where
-# `k * g` cannot underflow to 0 for an `g` of ordinary size.
+# `k * g` cannot underflow to 0 for an `g` of ordinary size. A zero on the left (`0 - k * g`) is looked through once.
 .sem_anova_strip_factor <- function(e) {
+  # `0 - g` (the row of `0 < g`, the constraint function with the zero on the left): the sign of `0 - k * g` is the sign
+  # of `0 - g` for `k > 0`, so the factor goes from inside, as it goes from `g - 0`. Another constant does not.
+  if (is.call(e) && length(e) == 3L && identical(e[[1L]], quote(`-`)) && is.numeric(e[[2L]]) && e[[2L]] == 0) {
+    e[[3L]] <- .sem_anova_strip_factor(e[[3L]])
+    return(e)
+  }
   repeat {
     if (!(is.call(e) && length(e) == 3L && as.character(e[[1L]]) %in% c("*", "/"))) {
       return(e)
@@ -744,15 +821,32 @@ S7::method(anova, SEMFit) <- function(object, ...) {
   structure(stats::setNames(value, name), key = keys)
 }
 
+# The length of each row's gradient, computed without overflow (scaled by the largest absolute entry first, so a
+# gradient of 1e200 has length 1e200, not Inf). A zero row has length 0; a row with a non-finite entry has `NaN`; a row
+# whose length is beyond the double range has `Inf`. `jac` is a matrix of gradients, a row each.
+.sem_nli_size <- function(jac) {
+  top <- apply(abs(jac), 1L, max)
+  scaled <- jac / top
+  ifelse(top == 0, 0, top * sqrt(rowSums(scaled^2)))
+}
+
+# The rows with no usable gradient: a zero, non-finite or overflowing length (`.sem_nli_size()`). The distance to the
+# boundary of such a row cannot be read, and no tested parameter can be shown to move it.
+.sem_nli_flat <- function(jac) {
+  size <- .sem_nli_size(jac)
+  !is.finite(size) | size == 0
+}
+
 # Which nonlinear inequality rows (`c(theta) <= 0`) are active, by the distance to the boundary in parameter units, so
 # that rescaling a constraint (`1e-11 * g` or `1e11 * g`) changes nothing: active when `-c <= tol * ||grad c||`, the
 # first-order distance to `c = 0`. The linear rows are unit length and so already measure that distance; `tol = 1e-6`
-# is their cutoff (`value > -1e-6`). A row with a zero or non-finite gradient is active when `c > -tol`, the safe side.
-# `value` is the vector of row values, `jac` the matrix of their gradients, a row each.
+# is their cutoff (`value > -1e-6`). A row with a zero or non-finite gradient is active when `c > -tol` (or `c` is not
+# a number), the safe side; one whose length overflows the double range is active. `value` is the vector of row
+# values, `jac` the matrix of their gradients, a row each.
 .sem_nli_active <- function(value, jac, tol = 1e-6) {
-  size <- sqrt(rowSums(jac^2))
-  flat <- !is.finite(size) | size == 0
-  ifelse(flat, value > -tol, -value <= tol * size)
+  size <- .sem_nli_size(jac)
+  flat <- is.na(size) | size == 0
+  ifelse(flat, is.na(value) | value > -tol, -value <= tol * size)
 }
 
 # Restricted parameters a boundary can bind at the restricted fit although the null does not name them (#746): a
@@ -817,7 +911,7 @@ S7::method(anova, SEMFit) <- function(object, ...) {
       i <- if (is.null(nli_f)) NA_integer_ else match(nli_r$text[k], nli_f$text)
       kept_active <- !is.na(i) && same_text(nli_r$text[k]) && active_full[i]
       if (!kept_active) {
-        nm <- c(nm, par_r[abs(jac[k, ]) > 0])
+        nm <- c(nm, par_r[which(!is.finite(jac[k, ]) | abs(jac[k, ]) > 0)])
       }
     }
   }

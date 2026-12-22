@@ -455,7 +455,8 @@ mbco_sem <- function(object, a, b, n_starts = NULL, control = NULL, fit = lifecy
 # (`active_bounds`, `constraints`, `ram`, `theta`); returns one phrase per active condition, or character(0). A
 # nonlinear row is active by the absolute cutoffs above (`value > -1e-6`, a gradient above 1e-10), which depend on the
 # scale of the row; `anova()` passes `scale_free = TRUE` for the distance to the boundary in parameter units
-# (`.sem_nli_active()`). `mbco_sem()` keeps the absolute cutoffs: its results are unchanged (T3, round 4).
+# (`.sem_nli_active()`), and flags an active row with no usable gradient. `mbco_sem()` keeps the absolute cutoffs: its
+# results are unchanged (T3, rounds 4 and 5).
 .sem_boundary_active <- function(refit, labels, scale_free = FALSE) {
   active <- character()
   bounds <- intersect(refit$active_bounds, labels)
@@ -481,7 +482,9 @@ mbco_sem <- function(object, a, b, n_starts = NULL, control = NULL, fit = lifecy
     value <- nli$value(refit$theta)
     jac <- nli$jac(refit$theta, rep(1, length(refit$theta)))
     hit <- if (scale_free) {
-      which(.sem_nli_active(value, jac) & rowSums(abs(jac[, idx, drop = FALSE])) > 0)
+      # a row with no usable gradient (zero, non-finite or overflowing) cannot say which parameter moves it: active
+      # means flagged, whatever is tested (`.sem_nli_flat()`)
+      which(.sem_nli_active(value, jac) & (.sem_nli_flat(jac) | rowSums(abs(jac[, idx, drop = FALSE])) > 0))
     } else {
       which(value > -1e-6 & rowSums(abs(jac[, idx, drop = FALSE])) > 1e-10)
     }
