@@ -71,11 +71,13 @@ and the docs-consistency tests), and the `tests/sim` scripts whose covered paths
 everything in `pre-docs` plus the verification tier the gates role selects from the diff (tier 2, the full suite, where
 `CLAUDE.md` requires it), and the drafted PR body.
 
-**One gates run per revision.** Run the reviews of the diff (the Opus and Codex reviews and the adversarial review)
-alongside QA. Start `final` gates only when QA and every review and re-review have returned with no open finding, and
-`origin/dev` is merged into the branch. Keep at most one gates run in flight per PR; never start or re-arm one while
-a review is pending. Put every finding from a review and its re-review into one fix commit, then rerun the stages it
-stales once. `pre-docs` stays light: no `scripts/check-dev.py` and no `R CMD check`; those run once, in `final`.
+**One gates run per revision.** Run the reviews of the branch diff (the Opus and Codex reviews and the adversarial
+review that Phase 5 step 3 requires) alongside QA, before the PR exists. Merge `origin/dev` into the branch before the
+docs stage (a later merge commit stales `docs.md`). Start `final` gates only when QA and every review and re-review
+have returned with no open finding. Keep at most one gates run in flight per PR; never start or re-arm one while a
+review is pending. Put every finding from a review and its re-review into one fix commit, then rerun the stages it
+stales once. `pre-docs` stays light: the standalone `lintr::lint_package()`, no `scripts/check-dev.py` and no
+`R CMD check`; those run once, in `final`.
 
 ## Phase 4: docs, then final gates
 If the task changes user-visible behavior, messages or defaults, spawn `medfit-docs` with the gates report (docs-only
@@ -160,9 +162,9 @@ file the reports cite; otherwise commit or investigate first.
    report states PASS with a `Source:` that passes the check and the leak scan is clean. On approval, push the branch
    and open the PR to `dev` with the gates' body: `gh pr create --base dev --body-file <file>`.
 <!-- push:end -->
-3. Watch CI through the app's PR status (`gh pr checks <n>`), run an adversarial review of the PR (an independent
-   reviewer that gets the diff, not your verdict; fix its findings and rerun the stages they stale, per "Source
-   revision"), then verify the reviewed revision. Record the repository, PR, source and target branch,
+3. Watch CI through the app's PR status (`gh pr checks <n>`), confirm the adversarial review of Phase 3 (an independent
+   reviewer that gets the diff, not your verdict) covered the reviewed head; review only a delta made since, fix its
+   findings and rerun the stages they stale, per "Source revision"; then verify the reviewed revision. Record the repository, PR, source and target branch,
    full reviewed head and base IDs and expected merge tree from the reviewed comparison. Recheck required
    contexts and expected jobs from branch rules and workflow triggers. Include all expected names, even if
    absent from the rollup. Only unrelated skipped jobs are informational. Resolve every thread and finding. Rerun stale stages and the final leak scan.
@@ -193,10 +195,10 @@ file the reports cite; otherwise commit or investigate first.
    and runs an isolated install, namespace load and focused docs tests when the evidence matches. Absent,
    stale or mismatched evidence requires the ordinary gates at the recorded tier. Append `--full` for a trial that requires
    both full runs. Otherwise run the standard post guard
-   `python3 scripts/integration_guard.py post "$PR" "$REVIEWED_SHA" "$BASE_SHA" "$TREE"`
-   When the merge commit's tree equals the reviewed head's tree (`git rev-parse "$MERGE_SHA^{tree}"` against
-   `"$REVIEWED_SHA^{tree}"`), the final gates PASS on the reviewed head covers the merge: record the tree match
-   instead of rerunning. Otherwise run final gates at the tier recorded for the reviewed head (the merge SHA is on `origin/dev`, so its diff is
+   `python3 scripts/integration_guard.py post "$PR" "$REVIEWED_SHA" "$BASE_SHA" "$TREE"`; then:
+   when the post guard passed, the final gates report's `Source:` is `$REVIEWED_SHA` and the merge commit's tree
+   equals the reviewed head's tree (`git rev-parse "$MERGE_SHA^{tree}"` against `"$REVIEWED_SHA^{tree}"`), that
+   final gates PASS covers the merge: record the tree match instead of rerunning. Otherwise run final gates at the tier recorded for the reviewed head (the merge SHA is on `origin/dev`, so its diff is
    empty and cannot select a tier), including any applicable site checks.
    Block downstream work on missing evidence. Report MERGE-DRIFT on parent, tree or check mismatch and never
    roll back automatically. Announce MERGED only after verification.
