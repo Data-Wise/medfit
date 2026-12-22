@@ -331,7 +331,8 @@ test_that("a bound of the larger model must be kept by the restricted model", {
   }
   bounded <- fit_b("mediator1 ~ lower(0)*treatment")
   expect_error(anova(bounded, fit_b("mediator1 ~ -1*treatment")), "not nested")
-  expect_no_error(anova(bounded, fit_b("mediator1 ~ 0*treatment")))
+  # the null fixes the path at the bound itself, so it lies on the boundary (T3): kept, p-value flagged
+  expect_warning(anova(bounded, fit_b("mediator1 ~ 0*treatment")), "boundary of the parameter space")
 })
 
 test_that("a single-label inequality of the larger model is a bound and must be kept", {

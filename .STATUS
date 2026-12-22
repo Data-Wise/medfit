@@ -10,7 +10,9 @@ sign branch in `.sem_sign_bounds()`, `scripts/test-check-dev.py` wired into chec
 #744 (T1, #708 S2a: two-level `AIC()`/`BIC()` behind same-data checks, `medfit_error_twolevel_incomparable`; K4 cluster codes follow
 `factor()`; Codex FIX FIRST fixed, Opus PASS; tier 2 31,432 passed, 0 failed), #745 (T2, #708 S2b: two-level `anova()` with
 level-aware nesting and boundary checks; QA found a rule-6 false accept (swapped labels in an inequality), fixed by comparing
-(coefficient, level-aware key) pairs; Opus PASS; the Codex review did not report and the maintainer's cutoff let it merge without;
+(coefficient, level-aware key) pairs; Opus PASS; the Codex review returned FIX FIRST (read after the merge; its sandbox could not write the report file): swapped labels
+and a changed `:=` definition were already fixed by round 2, the fixed-at-bound one-sided case moved into T3, two safe
+refusals stay (correction on #745);
 tier 2 31,755 passed, 0 failed). Issues filed: #746 (T3: single-level `anova()` misses a bound or inequality active only at the
 restricted fit), #747 (single-level equalities matched by label name; out of T3), #748 (probe `mbco_sem()` for the #746 analog).
 In flight: T3 on `feature/t3-anova-restricted-only` (#746 plus the single-level inequality text-match hole; Opus design, warning stays

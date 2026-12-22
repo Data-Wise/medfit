@@ -653,3 +653,177 @@ The code and tests of S2b differ from the text above in three places; the code i
    from the keys (`.sem_twolevel_rows()` mocked), T5a returns 5.170473 and T5c 91.373510, the two accepts the level-aware
    keys prevent (test "T5a and T5c planted defect" in `test-twolevel-native-anova-lr.R`).
 
+4. **K8c (found by the Codex review of S2b, folded into T3, 2026-12-21).** A restricted fit that fixes a parameter (a
+   fixed value, or an equality that pins it) at a value equal to a bound of the full fit, where the full fit frees it,
+   puts the null on the boundary of the full fit's parameter space whether or not that bound is active there: the
+   reference is a chi-bar-square mixture. `anova()` now sets `p_valid = FALSE` and raises the same classed warning
+   (`medfit_warning_twolevel_boundary`) once, in the two-level path as in the single-level one
+   (`.sem_anova_fixed_at_bound()`, level-aware keys). Example: full `a_b > 0.22` (`a_b` = 0.2264506, inactive),
+   restricted fixes `a_b` at 0.22 (`0.22*X`), LR 0.000799; a value strictly inside the bound (0.3) stays `p_valid = TRUE`.
+   Tests: "Codex T2" in `test-twolevel-native-anova-lr.R` (planted defect: the helper mocked to return nothing).
+
+5. **Fix round 1 of T3 (Codex and Opus reviews of `aa937d31`, 2026-12-21).**
+   - (A) A nonlinear inequality, or one reached through a `:=` definition, is compared on its expanded form: the
+     definitions substituted, the full fit's labels mapped to the restricted fit's parameters by row key
+     (`.sem_anova_ineq_meaning()`, `.sem_anova_tree_in_r()`). Full `d := b - a; d > 0` against restricted
+     `d := a*b; d > 0; cp == 0` (Codex) and full `a < b*b` against swapped labels with `cp == 0` (Opus) are refused as
+     not nested. A pair that is linear in one fit and nonlinear in the other is a different constraint.
+   - (B) An omitted path is fixed at 0: `.sem_anova_bounds_kept()` refuses a full-model bound that excludes 0 (full
+     `cp > cp_hat/2`, restricted without `cp*treatment`); 0 equal to the bound is the fixed-at-bound flag (K8c). The
+     two-level rule 5 already treated an absent row as 0; a test pins it.
+   - (C) The full fit's inequality row is written in the restricted fit's parameter space before it is compared
+     (`.sem_anova_ineq_in_r()`), so a label tie in the restricted fit (full `b > a`, restricted `cp` tied to `a`) no
+     longer reads as a moved row; swapped labels are still refused. Both paths (single-level and rule 6 of the two-level
+     nesting check).
+   - (D) One pair raises one `medfit_warning_twolevel_boundary` that names every cause: the level-2 variance fixed at 0
+     (K8a), the active bounds and inequalities, and the values fixed at a bound of the full fit. A level-2 variance in
+     both K8a and the fixed-at-bound set (an explicit `vy > 0` in the full fit, `Y ~~ 0*Y` in the restricted fit) is one
+     cause. The warning text for a single cause is unchanged except the fixed-at-bound clause: "'R' fixes a at 0.22,
+     a bound of 'F'".
+   - (E) A bound or inequality active at both fits stays unflagged and is documented as an approximation. Codex (F4) notes
+     the exact reference with a nuisance bound on the boundary at both fits may be a chi-bar-square mixture; Opus's
+     Gaussian simulation (one nuisance bound, one tested parameter, 4e5 draws) gave P(LR > 3.841) = 0.050 to 0.054 for
+     correlations -0.2 to 0.95. The control test is named "an approximation" in `test-sem-anova-restricted-only.R`.
+   - (F) Known over-refusal, no code change: an equality that pins a bounded parameter (`d := a; d == 0.4` against full
+     `a > 0.4`) is refused as not nested before the fixed-at-bound check, because `a` stays a free table row without a
+     box bound in the restricted fit. Safe on both paths; the numeric-modifier form (`0.4*X`) is the supported route to
+     the boundary null.
+
+6. **Fix round 2 of T3 (Codex review of the round 1 head and QA, 2026-12-21).**
+   - (A) A slope fixed or omitted against a full bound of 0 (full `cp_b > 0` with `cp_b` dropped, full `a_b > 0` with
+     `0*X`) is flagged again: the fixed-at-bound set is de-duplicated only against the rows K8a warns on (level 2,
+     `~~`, lhs equal to rhs), not against every row in `zero`.
+   - (B) `.sem_anova_tree_in_r()` is replaced by `.sem_anova_tree_same()`, which round 3 changes from a numeric probe
+     to a proof (see item 7). Linear pairs use `.sem_anova_ineq_row_same()`, which requires the mapped coefficients and
+     constant to agree to 1e-12 (`+ 10` against `+ 10.000000001` is refused, single-level and rule 6).
+   - (C) A partable that does not line up with the table is refused as not nested on the box-bound route too
+     (`.sem_anova_bounds_kept()` reads `.sem_anova_rows()`).
+   - (D) The fixed-at-bound entries carry the full fit's row key; one is dropped from the warning only when the
+     restricted fit holds that row free under an active tested bound at the same value, not by label (a reused label
+     no longer hides a distinct cause).
+   - (E) The shared-active rule is an approximation, not exact even for a Gaussian model. Codex's counterexample:
+     independent standard normal X and Y, full model half-plane `y >= 0`, restricted model the ray `x = y >= 0`; both
+     bind when `Y < 0` and `X + Y <= 0`, and the LR is `X^2` there, not the mixture the tested direction gives. The
+     0.050 to 0.054 simulated size holds for the settings checked (one nuisance bound, one tested parameter,
+     correlations -0.2 to 0.95), not in general.
+   - (F) Known over-refusals, no code change: a restricted-fit row is looked up by the constraint's text, so the same
+     constraint written with the sides reversed (`0.01 < d` against `d > 0.01`) has another text and is refused as not
+     nested (pinned by a test); an equality that pins a bounded parameter (item 5F); and every equivalent rewrite that
+     is not the same tree under the exact changes of item 8 (item 7's polynomial rule is superseded).
+
+7. **Fix round 3 of T3 (Codex round 2 and the QA re-pass, 2026-12-21).**
+   - (A) Point probes cannot prove equivalence. With `min`, `max`, `abs`, `sqrt` and `log` in the allowlist, `min(1,
+     10 - a)` and `min(1, 11 - a)` agree at every point near the estimate yet define other feasible sets (Codex), and a
+     restricted function defined on a larger domain (`sqrt(a*a)*b` for `sqrt(a)*sqrt(a)*b`, `log(a*a)` for
+     `2*log(a)`) passed the finite-point filter (QA). `.sem_anova_tree_same()` now proves or refuses, with no
+     numeric evaluation. After the `:=` substitution, the full fit's labels are mapped to the restricted fit's free
+     parameters with fixed values folded as constants (one pass, the same mapping for both sides).
+     1. Polynomials (`+`, `-`, unary minus, `*`, `(`, `^` with a nonnegative integer power up to 8, `/` by a nonzero
+        constant, literals, parameters; at most 2,000 terms per product) are expanded to a monomial map. They are the
+        same inequality when the monomials match and one `k > 0` takes every restricted coefficient to the full one to
+        1e-12 of that coefficient; two identically zero polynomials are the same.
+     2. Any other pair is the same only when the canonical trees are identical: parentheses dropped, nested `+` and `*`
+        flattened with sorted operands (also the operands of `min` and `max`), numeric operands of `+` and `*`
+        combined, constant subtrees evaluated.
+   - (B) Over-refusals this creates, accepted as the safe side: an equivalent non-polynomial rewrite that is not the
+     same tree (`exp(a*b) > 1` against `a*b > 0`, `2*exp(a) - 2` against `exp(a) - 1`, `1/(a*b)` against
+     `1/a/b`), a non-polynomial restricted function on a smaller domain than the full one (`sqrt(a*a)*b` in the
+     full fit and `sqrt(a)*sqrt(a)*b` in the restricted fit is nested but refused), and the reversed-sides form of
+     item 6F.
+   - (C) An identical constraint is never refused for a tiny coefficient (`d := a + 5e-13*b` in both fits, identical
+     `sqrt(1 - a^2)` trees): the polynomial or tree is compared as it stands, and `.sem_anova_ineq_in_r()` no longer
+     zeroes a coefficient below 1e-12. The linear helper requires the same support and every entry equal to 1e-12 of its
+     own size, and treats rows that are constant after the mapping as the same when the constants have one sign.
+   - (D) A label that ties several rows no longer collapses to one fixed-at-bound entry: `.sem_anova_fixed_at_bound()`
+     returns one value per row and bound (names may repeat), with the row key of each, and the warning names each
+     distinct cause once. The K8a dedupe on the two-level path is by key.
+   - (E) A fixed value or an omitted path (0) is inside a bound only to 1e-12 of the bound's size, and is on a bound
+     (fixed-at-bound) only to the same size (`.sem_anova_inside()`, `tol` of `.sem_twolevel_zero_implied()`); a free
+     estimate keeps the optimizer's 1e-8. Full `cp > 5e-9` with the path omitted is refused as not nested (single-level
+     and two-level rule 5); full `cp > -5e-9` with `0*X` is valid with no warning.
+
+8. **Fix round 4 of T3 (Codex round 3, 2026-12-21): floating-point exactness replaces the tolerances and the expansion.**
+   Codex round 3 showed that round 3's proof was algebraic while the fitter evaluates in floating point: `a*b + 1` and
+   `a*b + 1.0000000000005` passed the 1e-12 coefficient tolerance, `(1e16*a + a - 1e16*a)*b + 1` and `a*b - a*b + 1`
+   expand to the same polynomial and round differently, and `(exp(a)*exp(b))*exp(-b)` against
+   `exp(a)*(exp(b)*exp(-b))` overflow at different points. Two inequalities are now the same only when their mapped trees
+   are identical under transformations that are exact in IEEE arithmetic; the polynomial expansion, the 1e-12
+   coefficient tolerance and the flatten-and-sort canonical form (`.sem_poly*()`, `.sem_canon()`) are removed.
+   - (A) Nonlinear and mixed pairs (`.sem_anova_tree_same()`): after the labels are mapped (a label fixed in the
+     restricted fit becomes its value, an omitted one 0), both trees go through `.sem_anova_fold()` (parentheses
+     dropped; a constant subtree evaluated bottom-up by the fitter's own `.sem_expr_value()`, so the same double, before
+     any comparison, hence `sqrt(a)*b` with `a` fixed at 4 becomes `2*b`; and `x + 0`, `0 + x`, `x - 0`, `x * 1`,
+     `1 * x` are `x`, exact for a finite `x`; `0 * x` is not folded, it is NaN where `x` is not finite), then
+     `.sem_anova_strip_factor()` (a positive constant factor of the whole function, `k * g`, `g * k`, `g / k`, `k` in
+     [2^-50, 2^50], is dropped: the comparison is with 0 and the sign of `k * g` is the sign of `g`; the range bounds the
+     one edge, underflow of `k * g` to 0), then `.sem_anova_exact_same()` (the same tree, constants bit for bit, with
+     the two operands of one binary `+` or `*` allowed to swap at any node: a commutation is exact; nothing is
+     flattened or reassociated, because `(x*y)*z` and `x*(y*z)` round differently and can overflow differently).
+   - (B) Linear pairs (`.sem_anova_ineq_row_same()`, both paths): the rows are the unnormalized coefficients of
+     `.sem_anova_ineq_raw()` (the row `.sem_constraint_rows()` builds before it divides by the length; a division by a
+     length is not exact, a coefficient is), the full row written on the restricted parameters (a tie sums), and the rows
+     are the same when every coefficient and the constant are equal, or equal after one exact positive power-of-two
+     scale (halving or doubling changes no bit). No tolerance. A label tie still works where the summed coefficient is
+     exact (the `b > a` tie case, LR 7.182402, `p_valid` TRUE).
+   - (C) A fixed value or an omitted path is compared to a bound exactly (`.sem_anova_inside()` slack 0 for a fixed
+     value; a free estimate keeps 1e-8), and "at the bound" for a fixed value means equal to it (the constant case of
+     `.sem_twolevel_zero_implied()` with `tol = 0`, and the covered-by-active-bound test of
+     `.sem_anova_drop_reported()` by equality). Full `cp > 5e-13` with the path omitted is refused (single-level and
+     two-level rule 5); a path fixed at 1e-13 against `cp > 0` is an interior null. A value pinned by an equality
+     constraint keeps the 1e-6 row-space test of `.sem_twolevel_zero_implied()` (a solver output, not an exact value).
+   - (D) Activity at the restricted fit (`.sem_boundary_active(scale_free = TRUE)`, `.sem_nli_active()`, and the
+     naming of the restricted parameters in `.sem_anova_restricted_only()`) is the distance to the boundary in parameter
+     units: a nonlinear inequality row is active when `-c <= 1e-6 * ||grad c||`, a row with a zero or non-finite gradient
+     when `c > -1e-6`; a tested parameter moves it when its gradient entry is nonzero (round 5 adds that a row
+     with no usable gradient is flagged whichever parameter is tested, item 9). The cutoff 1e-6 is the linear
+     rows' (unit-length rows, `value > -1e-6`), so the two kinds now agree. `d := 1e-11*(exp(cp) - 1)` with `cp == 0`
+     is on the boundary (flagged, the absolute gradient cutoff of 1e-10 missed it) and `d := 1e-9*(exp(a) - 1)` at `a`
+     far from 0 is not (the absolute value cutoff flagged it). `mbco_sem()` keeps its absolute cutoffs
+     (`.sem_boundary_active()` default): moving it would change which `mbco_sem()` runs warn, which is not part of T3
+     (#748 territory).
+   - (E) Over-refusals this creates, accepted as the safe side (pinned by tests): any algebraic rewrite (`a*a` for
+     `a^2`, `(a + b)^2` for its expansion, `a*b + b - b` for `a*b`, `-(a*b)` for `-1*b*a`, `a/4 - b` for
+     `0.25*a - b`), a regrouping (`(2*a)*b` for `2*(a*b)`), a factor of a part of the function (`2*(a*b) - 0.02` for
+     `a*b - 0.01`), `min` and `max` operands swapped, two different positive constants, a linear row scaled by a factor
+     that is not a power of two (`3*a + 3*b + 3` for `a + b + 1`), a label tie that sums to a coefficient that is not
+     an exact multiple, and the reversed-sides text of item 6F.
+   - (F) Known numerical limits: the fold relies on the fitter's evaluator being deterministic for the same operations
+     in the same order, which holds within one platform and BLAS-free arithmetic; a pair fitted on two platforms is not
+     in scope. `fit_sem()` with `d := min(1, 10 - a)` and `d > 0` errors at fit time (a NaN gradient) on `dev` too:
+     out of scope.
+   - (G) Two-level fixture (QA, no skip): the K8a row filter is tested with a level-2 variance bounded at 0 and a slope
+     bounded at 0, both fixed at 0 by the restricted fit (`Y ~~ 0*Y`, `a_b` at 0), asserting that only the variance
+     entry is deduplicated and the slope is its own cause.
+
+9. **Fix round 5 of T3 (Codex round 4, 2026-12-21): three real-use edge cases; the rest recorded as limits.**
+   - (A) An active nonlinear inequality row with a zero, non-finite or overflowing gradient sets `p_valid = FALSE` with the
+     existing boundary warning, on the `anova()` path only (`.sem_boundary_active(scale_free = TRUE)`, `.sem_nli_flat()`):
+     it used to be dropped by the "a tested parameter moves it" filter, so `d := (a-b)^2`, `d < 0`, `cp == 0` counted one
+     equality where the null has codimension two. The gradient length is computed without overflow
+     (`.sem_nli_size()`: scaled by the largest entry first), so `value = -1`, `grad = 1e200` is active (distance 1e-200).
+     `mbco_sem()` is unchanged. No converged fit has an exactly flat active row (the fitter fails on the example), so
+     the tests supply the row through a mocked constraint-row builder.
+   - (B) `0 < d` matches as `d > 0` does: the stripper looks through a leading `0 - ` (`.sem_anova_strip_factor()`). Any
+     other constant on the left (`1 < d`) still blocks the factor, and so does a negative factor.
+   - (C) Decimal coefficients through a label tie: `.sem_anova_ineq_raw()` collects the literal terms of each coefficient
+     (`.sem_anova_lin_terms()`) and `.sem_anova_ineq_in_r()` sums them in one canonical order (ascending,
+     `.sem_anova_sum_terms()`) on both sides, so `0.1*a + 0.2*b + 0.3` with `b` tied to `a` equals
+     `0.1*a + 0.2*a + 0.3`. The comparison stays exact: `0.1*a + 0.21*a + 0.3` is refused.
+   - (D) Known limits, not fixed (contrived constructions):
+     - Stripping a whole power-of-two factor can enlarge the evaluator's finite domain at extreme scale: `2^50*exp(700*a)`
+       against `exp(700*a)` is accepted, and at `a = 1` the first overflows where the second does not (Codex item 2).
+     - Signed zero (Codex item 3 and the QA finding): `+0` and `-0` compare as identical (`identical()`), so
+       `1/(0*b)` against `1/((-0)*b)` is accepted, and the fold `x + 0` is `x` although that is not exact for `x = -0`
+       under a division (`min(1/(cp/b), 5)` against `min(1/(cp/b + 0), 5)`).
+     - Canonical summation (QA round 5): "exact" holds up to the order of the literals. `0.1*a + 0.2*a + 0.3*a`
+       matches `0.3*a + 0.2*a + 0.1*a` although the fitter's own rows differ by one ulp, and at a 2^53 magnitude spread
+       the sorted sum can cancel: `1e16*a - 1e16*a + a + b` against `1e16*a + a - 1e16*a + b` is accepted (both `a`
+       coefficients sum to 0, while the fitter reads 1 against 0). Round 4 refused this pair.
+     - A relabeled path through a shared label (Codex final item 2): the full fit `M ~ a*X; Y ~ a*M + cp*X;
+       a + cp > -1`; the restricted fit relabels the path as `u` with `u == a; cp == 0` and keeps the inequality text.
+       Dev accepted this pair and T3 refuses it, because the shared label maps through its first row. A safe
+       over-refusal: refusing to compare is conservative.
+     - An interval narrower than the activity tolerance (Codex final re-review): with `cp > 0.25; cp < 0.250001` both
+       ends pass the fitter's 1e-6 activity check, and `.sem_anova_bound_side()` picks one end per fit, so two fits
+       at 0.2500004 and 0.2500006 can read as opposite ends and be flagged. A safe-side false flag (`p_valid = FALSE`).
+     - The shared-bound approximation (Codex item 6) is item 6(E); unchanged.

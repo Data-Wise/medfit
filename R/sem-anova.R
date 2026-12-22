@@ -213,7 +213,8 @@ S7::method(anova, SEMFit) <- function(object, ...) {
   dropped_labels <- ifelse(nzchar(tab$label) & !is.na(tab$label), tab$label, paste(tab$lhs, tab$op, tab$rhs))[
     paste(tab$lhs, tab$op, tab$rhs) %in% dropped & tab$free
   ]
-  c(dropped_labels, .sem_anova_added(full, restricted))
+  tested <- unique(c(dropped_labels, .sem_anova_added(full, restricted), .sem_anova_restricted_only(full, restricted)))
+  structure(tested, at_bound = .sem_anova_fixed_at_bound(full, restricted))
 }
 
 # What `full` enforces that `restricted` does not keep: fixed values that differ, and constraints the restricted
@@ -244,6 +245,9 @@ S7::method(anova, SEMFit) <- function(object, ...) {
   rows_f <- .sem_constraint_rows(full@internals$constraints, full@internals$ram)
   verbatim <- c(rows_f$ineq$text, rows_f$nl$text, rows_f$nli$text)
   miss <- setdiff(verbatim, text(cr))
+  # an inequality with the same text must also mean the same in the restricted fit's parameter space: `b > a` on swapped
+  # labels is the reverse constraint, and a changed `:=` definition is another constraint (#746)
+  miss <- c(miss, .sem_anova_ineq_moved(full, restricted))
   out <- c(out, if (length(miss)) paste0("the constraint '", miss, "'"))
   if (!length(rows_f$eq$A)) {
     return(out)
@@ -356,27 +360,37 @@ S7::method(anova, SEMFit) <- function(object, ...) {
   unique(out)
 }
 
+# Is `value` inside `[lower, upper]`? A fixed value (or the 0 of an omitted path) is exact, with no slack: a bound of
+# 5e-13 excludes 0. A free estimate may sit on its bound to the optimizer's 1e-8.
+.sem_anova_inside <- function(value, lower, upper, fixed) {
+  slack <- c(1e-8, 0)[fixed + 1L] # 1e-8 for a free estimate, none for a fixed value
+  (!is.finite(lower) || value >= lower - slack) && (!is.finite(upper) || value <= upper + slack)
+}
+
 # Bounds of `full` (`lower(0)*x`, and single-label inequalities such as `a > 0.1`, which the parser stores as
 # bounds in the parameter table, not as constraint rows). A restricted model keeps a bound when its estimate or
-# fixed value lies inside it and, for a parameter it leaves free, its own bound is at least as tight.
+# fixed value lies inside it (a row it omits is fixed at 0) and, for a parameter it leaves free, its own bound is at
+# least as tight.
 .sem_anova_bounds_kept <- function(full, restricted) {
-  tab <- function(m) {
-    pt <- m@internals$partable
-    data.frame(key = paste(pt$lhs, pt$op, pt$rhs), free = m@table$free, est = m@table$est,
-               lower = pt$lower, upper = pt$upper, stringsAsFactors = FALSE)
+  pf <- .sem_anova_rows(full)
+  pr <- .sem_anova_rows(restricted)
+  # a partable that does not line up with the table has unreadable bounds: refuse, as the other helpers do
+  if (!pf$aligned[1L] || !pr$aligned[1L]) {
+    return("the bounds of the parameter table, which do not line up with its rows")
   }
-  pf <- tab(full)
-  pr <- tab(restricted)
   lo <- function(x) ifelse(is.na(x), -Inf, x)
   up <- function(x) ifelse(is.na(x), Inf, x)
-  tol <- 1e-8
   out <- character()
   for (i in which(!is.na(pf$lower) | !is.na(pf$upper))) {
     j <- match(pf$key[i], pr$key)
     if (is.na(j)) {
+      # a path the restricted model omits is fixed at 0 (#746): the bound must hold there
+      if (pf$free[i] && !.sem_anova_inside(0, lo(pf$lower[i]), up(pf$upper[i]), TRUE)) {
+        out <- c(out, paste0("the bound on ", pf$key[i]))
+      }
       next
     }
-    inside <- pr$est[j] >= lo(pf$lower[i]) - tol && pr$est[j] <= up(pf$upper[i]) + tol
+    inside <- .sem_anova_inside(pr$est[j], lo(pf$lower[i]), up(pf$upper[i]), !pr$free[j])
     tight <- !pr$free[j] || (lo(pr$lower[j]) >= lo(pf$lower[i]) && up(pr$upper[j]) <= up(pf$upper[i]))
     if (!inside || !tight) {
       out <- c(out, paste0("the bound on ", pf$key[i]))
@@ -406,24 +420,571 @@ S7::method(anova, SEMFit) <- function(object, ...) {
   restricted@internals$ram$par_names[idx]
 }
 
+# The parameter rows of a single-level fit in the shape `.sem_anova_ineq_signature()` reads: a key per row, the free
+# parameter index (`par_map`), the estimate and the partable bounds. `aligned` is FALSE when the partable does not line
+# up with the table, and the bounds are then unreadable.
+.sem_anova_rows <- function(m) {
+  tab <- m@table
+  pt <- m@internals$partable
+  same_rows <- identical(paste(pt$lhs, pt$op, pt$rhs), paste(tab$lhs, tab$op, tab$rhs))
+  aligned <- length(m@internals$par_map) == nrow(tab) && same_rows
+  data.frame(
+    key = paste(tab$lhs, tab$op, tab$rhs), free = tab$free,
+    index = if (aligned) ifelse(tab$free, m@internals$par_map, NA_integer_) else rep(NA_integer_, nrow(tab)),
+    est = tab$est, lower = if (aligned) pt$lower else rep(NA_real_, nrow(tab)),
+    upper = if (aligned) pt$upper else rep(NA_real_, nrow(tab)), aligned = aligned, stringsAsFactors = FALSE
+  )
+}
+
+# The inequality rows of a fit as parsed trees: `text` (as the constraint rows write it), `tree` (`lhs - rhs` with the
+# `:=` definitions substituted) and whether the tree is provably linear (the rule of `.sem_constraint_rows()`).
+.sem_anova_ineq_trees <- function(m) {
+  cons <- m@internals$constraints
+  none <- list(text = character(), op = character(), tree = list(), linear = logical())
+  if (is.null(cons)) {
+    return(none)
+  }
+  def <- cons[cons$op == ":=", , drop = FALSE]
+  defs <- .sem_defs(stats::setNames(def$rhs, def$lhs))
+  ineq <- cons[cons$op %in% c("<", ">"), , drop = FALSE]
+  if (!nrow(ineq)) {
+    return(none)
+  }
+  tree <- lapply(seq_len(nrow(ineq)), function(i) {
+    .sem_expr_subst(.sem_expr_parse(paste0("(", ineq$lhs[i], ") - (", ineq$rhs[i], ")")), defs)
+  })
+  list(text = paste(ineq$lhs, ineq$op, ineq$rhs), op = ineq$op, tree = tree,
+       linear = vapply(tree, .sem_tree_linear, TRUE))
+}
+
+# The literal terms of a linear tree, per label and for the constant: `terms` is a named list (label to the numbers
+# whose sum is that label's coefficient) and `const` the numbers whose sum is the constant. Each term is one product of
+# the literals on the path to it (`0.2 * b` gives `0.2`; `-(0.1 * a)` gives `-0.1`), so two writings that spell the same
+# decimals give the same terms. NULL when the tree is not one of the forms `.sem_tree_linear()` proves.
+.sem_anova_lin_terms <- function(e) {
+  if (length(all.vars(e)) == 0L) {
+    value <- tryCatch(.sem_expr_value(e, numeric()), error = function(err) NULL)
+    return(if (is.null(value)) NULL else list(terms = list(), const = value))
+  }
+  if (is.symbol(e)) {
+    return(list(terms = stats::setNames(list(1), as.character(e)), const = numeric()))
+  }
+  scale <- function(x, k) list(terms = lapply(x$terms, function(t) t * k), const = x$const * k)
+  join <- function(x, y) {
+    nm <- union(names(x$terms), names(y$terms))
+    terms <- lapply(nm, function(n) c(x$terms[[n]], y$terms[[n]]))
+    list(terms = stats::setNames(terms, nm), const = c(x$const, y$const))
+  }
+  args <- lapply(as.list(e)[-1L], .sem_anova_lin_terms)
+  if (!length(args) || any(vapply(args, is.null, TRUE))) {
+    return(NULL)
+  }
+  head <- as.character(e[[1L]])
+  free <- function(i) length(all.vars(e[[i + 1L]])) == 0L
+  if (head == "(" && length(args) == 1L) {
+    return(args[[1L]])
+  }
+  if (head == "+" && length(args) == 2L) {
+    return(join(args[[1L]], args[[2L]]))
+  }
+  if (head == "-" && length(args) == 1L) {
+    return(scale(args[[1L]], -1))
+  }
+  if (head == "-" && length(args) == 2L) {
+    return(join(args[[1L]], scale(args[[2L]], -1)))
+  }
+  if (head == "*" && length(args) == 2L && free(1L)) {
+    return(scale(args[[2L]], args[[1L]]$const))
+  }
+  if (head == "*" && length(args) == 2L && free(2L)) {
+    return(scale(args[[1L]], args[[2L]]$const))
+  }
+  if (head == "/" && length(args) == 2L && free(2L)) {
+    return(scale(args[[1L]], 1 / args[[2L]]$const))
+  }
+  NULL
+}
+
+# The sum of literal terms in one canonical order (ascending), so that the same decimals added in another order, or
+# collected under one label instead of two, give the same double.
+.sem_anova_sum_terms <- function(x) if (length(x)) sum(sort(x)) else 0
+
+# The coefficients of the linear inequality with this text, as `.sem_constraint_rows()` builds them before it divides
+# by the row's length: `a` over the fit's parameters and the constant `b` (the row reads `a'theta + b` with the sign of
+# `lhs - rhs`, negated for `>`). The unnormalized row is the one compared between two fits: the division by a length is
+# not exact in floating point, a coefficient is. Each coefficient is the canonical sum (`.sem_anova_sum_terms()`) of the
+# literal terms the tree spells for that parameter (kept as the attribute `terms` of `a` and `b` for the mapping into
+# another fit's parameters, `.sem_anova_ineq_in_r()`): `0.1*a + 0.2*b` with `b` tied to `a` and `0.1*a + 0.2*a` give
+# the same sum, not the roundings of two evaluation orders. NULL when the text is not a linear row of the fit.
+.sem_anova_ineq_raw <- function(m, text) {
+  tr <- .sem_anova_ineq_trees(m)
+  i <- match(text, tr$text)
+  if (is.na(i) || !tr$linear[i]) {
+    return(NULL)
+  }
+  par <- m@internals$ram$par_names
+  sign <- if (tr$op[i] == ">") -1 else 1
+  lin <- .sem_anova_lin_terms(tr$tree[[i]])
+  if (is.null(lin)) {
+    # a linear tree the term reader does not know: the evaluated coefficients, one term each
+    labels <- all.vars(tr$tree[[i]])
+    zero <- stats::setNames(numeric(length(labels)), labels)
+    b <- .sem_expr_value(tr$tree[[i]], zero, text)
+    terms <- list()
+    for (k in seq_along(labels)) {
+      unit <- zero
+      unit[[k]] <- 1
+      terms[[labels[k]]] <- .sem_expr_value(tr$tree[[i]], unit, text) - b
+    }
+    lin <- list(terms = terms, const = b)
+  }
+  a_terms <- rep(list(numeric()), length(par))
+  for (label in names(lin$terms)) {
+    j <- match(label, par)
+    if (!is.na(j)) {
+      a_terms[[j]] <- c(a_terms[[j]], sign * lin$terms[[label]])
+    }
+  }
+  b_terms <- sign * lin$const
+  list(a = structure(vapply(a_terms, .sem_anova_sum_terms, 0), terms = a_terms),
+       b = structure(.sem_anova_sum_terms(b_terms), terms = b_terms))
+}
+
+# A linear inequality row `a'theta + b` of the full fit (unnormalized, `.sem_anova_ineq_raw()`) written in the
+# restricted fit's parameter space: each full parameter becomes the restricted parameter of its first row (a tie there
+# collects the terms of both), or the fixed value of that row (each term times the value), or 0 when the restricted fit
+# omits it. Returns `a` over the restricted parameters and the constant `b`, each the canonical sum of its terms
+# (`.sem_anova_sum_terms()`; the `terms` attribute of `a` and `b`, or the one term `a[j]`, `b`), or NULL when the row
+# cannot be read. No coefficient is zeroed for being small: a tiny coefficient is a coefficient, on both sides. Rows are
+# compared in the restricted space because a label tie in the restricted fit adds keys to a parameter that the full fit
+# does not have (`cp` tied to `a`), which changes no meaning (#746).
+.sem_anova_ineq_in_r <- function(fr, rr, a, b, p_r) {
+  a_terms <- attr(a, "terms")
+  if (is.null(a_terms)) a_terms <- as.list(a)
+  b_terms <- attr(b, "terms")
+  if (is.null(b_terms)) b_terms <- b
+  a_r <- rep(list(numeric()), p_r)
+  b_r <- b_terms
+  for (j in which(abs(a) > 0)) {
+    key <- fr$key[match(j, fr$index)]
+    if (is.na(key)) {
+      return(NULL)
+    }
+    i <- match(key, rr$key)
+    if (is.na(i)) {
+      next
+    }
+    if (rr$free[i]) {
+      if (is.na(rr$index[i])) {
+        return(NULL)
+      }
+      a_r[[rr$index[i]]] <- c(a_r[[rr$index[i]]], a_terms[[j]])
+    } else {
+      b_r <- c(b_r, a_terms[[j]] * rr$est[i])
+    }
+  }
+  list(a = vapply(a_r, .sem_anova_sum_terms, 0), b = .sem_anova_sum_terms(b_r))
+}
+
+# Does the linear row `(a_f, b_f)` of the full fit mean the row `(a_r, b_r)` of the restricted fit? Both are the
+# unnormalized rows of `.sem_anova_ineq_raw()`. The full row is written on the restricted fit's rows, and the rows are
+# the same inequality when every coefficient and the constant are equal, or equal after one exact positive power-of-two
+# scale (halving or doubling a double changes no bit), and the same support is read by `.sem_anova_ineq_signature()`.
+# No tolerance: the fitter evaluates `a'theta + b` in floating point, so `+ 1` and `+ 1.0000000000005` are two
+# constraints, and so are `a + b + 1` and `3*a + 3*b + 3` (the products round). A row that is constant after the mapping
+# is the same when both constants have one sign.
+.sem_anova_ineq_row_same <- function(fr, rr, a_f, b_f, a_r, b_r) {
+  mapped <- .sem_anova_ineq_in_r(fr, rr, a_f, b_f, length(a_r))
+  if (is.null(mapped)) {
+    return(FALSE)
+  }
+  if (all(mapped$a == 0)) {
+    return(all(a_r == 0) && (mapped$b * b_r > 0 || (mapped$b == 0 && b_r == 0)))
+  }
+  if (all(a_r == 0)) {
+    return(FALSE)
+  }
+  ref <- which.max(abs(a_r))
+  k <- mapped$a[ref] / a_r[ref]
+  if (!(is.finite(k) && k > 0 && abs(log2(k)) <= 50 && k == 2^round(log2(k)))) {
+    return(FALSE)
+  }
+  identical(.sem_anova_ineq_signature(rr, mapped$a / k, mapped$b / k), .sem_anova_ineq_signature(rr, a_r, b_r)) &&
+    all(mapped$a == k * a_r) && mapped$b == k * b_r
+}
+
+# Do two constraint functions `lhs - rhs` say the same inequality? `tree_f` is the full fit's (its labels are the full
+# fit's parameters, `:=` definitions substituted), `tree_r` the restricted fit's. The full fit's labels are mapped to
+# what the restricted fit makes of that parameter (the restricted parameter of its first row, the fixed value of that
+# row, or 0 when the row is omitted); the restricted tree already speaks in its own parameters. The fitter evaluates a
+# tree in floating point, so algebra is not the test: two trees are the same inequality only when they are the same
+# tree after transformations that are exact in IEEE arithmetic (`.sem_anova_fold()`, `.sem_anova_strip_factor()`,
+# `.sem_anova_exact_same()`):
+#   a. constant subtrees are folded to the double the fitter computes (the same operations in the same order), after
+#      the labels are mapped, so a label fixed at 4 turns `sqrt(a)` into 2; `x + 0`, `x - 0` and `x * 1` are `x`;
+#   b. a positive constant factor of the whole function (`k * g`, `g * k`, `g / k`, `k` in [2^-50, 2^50]) is dropped on
+#      both sides: the comparison is with 0 and the sign of `k * g` is the sign of `g` (a `k` outside the range could
+#      underflow `k * g` to 0, the only edge, and is not dropped);
+#   c. the two operands of one binary `+` or `*` may swap (a commutation is exact); nothing is flattened or
+#      reassociated, because `(x * y) * z` and `x * (y * z)` round differently and can overflow differently.
+# Anything else is not the same: a refusal, the safe side.
+.sem_anova_tree_same <- function(tree_f, tree_r, par_f, fr, rr, par_r) {
+  labels_f <- all.vars(tree_f)
+  labels_r <- all.vars(tree_r)
+  j <- match(labels_f, par_f)
+  if (anyNA(match(labels_r, par_r)) || anyNA(j)) {
+    return(FALSE)
+  }
+  key <- fr$key[match(j, fr$index)]
+  if (anyNA(key)) {
+    return(FALSE)
+  }
+  row <- match(key, rr$key)
+  map <- list()
+  for (m in seq_along(labels_f)) {
+    r <- row[m]
+    if (!is.na(r) && rr$free[r] && is.na(rr$index[r])) {
+      return(FALSE)
+    }
+    map[[labels_f[m]]] <- if (is.na(r)) 0 else if (rr$free[r]) par_r[rr$index[r]] else rr$est[r]
+  }
+  mapped <- .sem_anova_map_tree(tree_f, map)
+  .sem_anova_exact_same(.sem_anova_strip_factor(.sem_anova_fold(mapped)),
+                        .sem_anova_strip_factor(.sem_anova_fold(tree_r)))
+}
+
+# `e` with each label replaced through `map` (a named list: a character is a parameter symbol, a number a constant),
+# in one pass, so that two labels exchanging their names are exchanged once.
+.sem_anova_map_tree <- function(e, map) {
+  if (is.symbol(e)) {
+    to <- map[[as.character(e)]]
+    return(if (is.null(to)) e else if (is.character(to)) as.symbol(to) else to)
+  }
+  if (is.call(e)) {
+    e[-1L] <- lapply(as.list(e)[-1L], .sem_anova_map_tree, map = map)
+  }
+  e
+}
+
+# Constant subtrees of `e` evaluated bottom-up by the fitter's own evaluator (so the same double), parentheses dropped,
+# and the identities that are exact for a finite `x`: `x + 0`, `0 + x`, `x - 0` and `x * 1`, `1 * x` are `x`. A subtree
+# that does not evaluate to one finite number stays as it is. `0 * x` is not folded: it is NaN where `x` is not finite.
+.sem_anova_fold <- function(e) {
+  if (!is.call(e)) {
+    return(e)
+  }
+  args <- lapply(as.list(e)[-1L], .sem_anova_fold)
+  if (identical(e[[1L]], quote(`(`))) {
+    return(args[[1L]])
+  }
+  e <- as.call(c(e[[1L]], args))
+  if (all(vapply(args, is.numeric, TRUE))) {
+    value <- tryCatch(.sem_expr_value(e, numeric()), error = function(err) NULL)
+    if (!is.null(value)) {
+      return(value)
+    }
+  }
+  is_value <- function(x, v) is.numeric(x) && length(x) == 1L && x == v
+  head <- as.character(e[[1L]])
+  if (length(args) == 2L) {
+    if (head == "+" && is_value(args[[2L]], 0)) return(args[[1L]])
+    if (head == "+" && is_value(args[[1L]], 0)) return(args[[2L]])
+    if (head == "-" && is_value(args[[2L]], 0)) return(args[[1L]])
+    if (head == "*" && is_value(args[[2L]], 1)) return(args[[1L]])
+    if (head == "*" && is_value(args[[1L]], 1)) return(args[[2L]])
+  }
+  e
+}
+
+# The whole function with a positive constant factor dropped (`k * g`, `g * k`, `g / k`, repeatedly): the sign of
+# `k * g` is the sign of `g` for `k > 0`, and the comparison is with 0. `k` is dropped only within [2^-50, 2^50], where
+# `k * g` cannot underflow to 0 for an `g` of ordinary size. A zero on the left (`0 - k * g`) is looked through once.
+.sem_anova_strip_factor <- function(e) {
+  # `0 - g` (the row of `0 < g`, the constraint function with the zero on the left): the sign of `0 - k * g` is the sign
+  # of `0 - g` for `k > 0`, so the factor goes from inside, as it goes from `g - 0`. Another constant does not.
+  if (is.call(e) && length(e) == 3L && identical(e[[1L]], quote(`-`)) && is.numeric(e[[2L]]) && e[[2L]] == 0) {
+    e[[3L]] <- .sem_anova_strip_factor(e[[3L]])
+    return(e)
+  }
+  repeat {
+    if (!(is.call(e) && length(e) == 3L && as.character(e[[1L]]) %in% c("*", "/"))) {
+      return(e)
+    }
+    left_k <- is.numeric(e[[2L]]) && as.character(e[[1L]]) == "*"
+    right_k <- is.numeric(e[[3L]])
+    k <- if (right_k) e[[3L]] else if (left_k) e[[2L]] else return(e)
+    if (!(k > 0 && k >= 2^-50 && k <= 2^50)) {
+      return(e)
+    }
+    e <- if (right_k) e[[2L]] else e[[3L]]
+  }
+}
+
+# Are two folded trees the same tree, allowing only the swap of the two operands of one binary `+` or `*` at any
+# node? Constants are compared as doubles, bit for bit (`identical`), symbols by name.
+.sem_anova_exact_same <- function(x, y) {
+  if (is.numeric(x) || is.numeric(y)) {
+    return(is.numeric(x) && is.numeric(y) && identical(as.numeric(x), as.numeric(y)))
+  }
+  if (is.symbol(x) || is.symbol(y)) {
+    return(is.symbol(x) && is.symbol(y) && identical(x, y))
+  }
+  if (!is.call(x) || !is.call(y) || !identical(x[[1L]], y[[1L]]) || length(x) != length(y)) {
+    return(FALSE)
+  }
+  ax <- as.list(x)[-1L]
+  ay <- as.list(y)[-1L]
+  head <- as.character(x[[1L]])
+  straight <- all(vapply(seq_along(ax), function(i) .sem_anova_exact_same(ax[[i]], ay[[i]]), TRUE))
+  straight || (head %in% c("+", "*") && length(ax) == 2L && .sem_anova_exact_same(ax[[1L]], ay[[2L]]) &&
+                 .sem_anova_exact_same(ax[[2L]], ay[[1L]]))
+}
+
+# Does each inequality of `full` that `restricted` also writes (same text) mean the same in the restricted fit's
+# parameter space? A named logical by text. A linear pair is compared as unnormalized rows
+# (`.sem_anova_ineq_row_same()`); any other pair (a nonlinear one, or one that is linear in one fit only, as when a
+# fixed factor turns a product linear) as constraint functions proved the same or refused (`.sem_anova_tree_same()`).
+# Misaligned partable and table: nothing is the same (#746).
+.sem_anova_ineq_meaning <- function(full, restricted) {
+  out <- logical()
+  tf <- .sem_anova_ineq_trees(full)
+  tr <- .sem_anova_ineq_trees(restricted)
+  if (!length(tf$text) || !length(tr$text)) {
+    return(out)
+  }
+  fr <- .sem_anova_rows(full)
+  rr <- .sem_anova_rows(restricted)
+  par_f <- full@internals$ram$par_names
+  par_r <- restricted@internals$ram$par_names
+  for (i in seq_along(tf$text)) {
+    k <- match(tf$text[i], tr$text)
+    if (is.na(k)) {
+      next
+    }
+    same <- fr$aligned[1L] && rr$aligned[1L]
+    raw_f <- if (tf$linear[i]) .sem_anova_ineq_raw(full, tf$text[i])
+    raw_r <- if (tr$linear[k]) .sem_anova_ineq_raw(restricted, tr$text[k])
+    if (same && !is.null(raw_f) && !is.null(raw_r)) {
+      # two linear rows: the unnormalized rows themselves, equal or one exact power-of-two scale apart
+      same <- .sem_anova_ineq_row_same(fr, rr, raw_f$a, raw_f$b, raw_r$a, raw_r$b)
+    } else if (same) {
+      same <- .sem_anova_tree_same(tf$tree[[i]], tr$tree[[k]], par_f, fr, rr, par_r)
+    }
+    out[[tf$text[i]]] <- same
+  }
+  out
+}
+
+# The inequalities of `full` that `restricted` writes with the same text but another meaning (swapped labels, a
+# changed definition, a linear row that became nonlinear). Returns their texts.
+.sem_anova_ineq_moved <- function(full, restricted) {
+  same <- .sem_anova_ineq_meaning(full, restricted)
+  names(same)[!same]
+}
+
+# A parameter the restricted fit fixes (a fixed value, or an equality that pins it) at a value equal to a bound of the
+# full fit, where the full fit frees it: the null lies on the boundary of the full fit's parameter space whether or
+# not that bound is active there, so the statistic is a chi-bar-square mixture (Codex review of S2b). Returns the bound
+# values, one entry per row and bound (named by the parameter, which a label may repeat), with the full fit's row key
+# of each entry as attribute `key`. Works on single-level
+# and level-aware (two-level) fits; a partable that does not line up with the table has unreadable bounds and gives
+# none (`.sem_anova_bounds_kept()` and the two-level rows refuse such a pair first).
+.sem_anova_fixed_at_bound <- function(full, restricted) {
+  rows <- if (is.null(full@table$level)) .sem_anova_rows else .sem_twolevel_rows
+  fr <- rows(full)
+  rr <- rows(restricted)
+  if (!fr$aligned[1L] || !rr$aligned[1L]) {
+    return(numeric())
+  }
+  know <- .sem_twolevel_eq_rows(restricted)
+  p_r <- length(restricted@internals$ram$par_names)
+  value <- numeric()
+  name <- character()
+  keys <- character()
+  for (i in which(fr$free)) {
+    for (bound in unique(c(fr$lower[i], fr$upper[i]))) {
+      if (!is.finite(bound)) next
+      j <- match(fr$key[i], rr$key)
+      a <- numeric(p_r)
+      b <- 0
+      if (!is.na(j)) {
+        if (rr$free[j]) a[rr$index[j]] <- 1 else b <- rr$est[j]
+      }
+      if (.sem_twolevel_zero_implied(a, b - bound, know, tol = 0)) {
+        # one entry per row and bound, never indexed by label: a label can tie several rows
+        value <- c(value, bound)
+        name <- c(name, full@internals$ram$par_names[fr$index[i]])
+        keys <- c(keys, fr$key[i])
+      }
+    }
+  }
+  structure(stats::setNames(value, name), key = keys)
+}
+
+# The length of each row's gradient, computed without overflow (scaled by the largest absolute entry first, so a
+# gradient of 1e200 has length 1e200, not Inf). A zero row has length 0; a row with a non-finite entry has `NaN`; a row
+# whose length is beyond the double range has `Inf`. `jac` is a matrix of gradients, a row each.
+.sem_nli_size <- function(jac) {
+  top <- apply(abs(jac), 1L, max)
+  scaled <- jac / top
+  ifelse(top == 0, 0, top * sqrt(rowSums(scaled^2)))
+}
+
+# The rows with no usable gradient: a zero, non-finite or overflowing length (`.sem_nli_size()`). The distance to the
+# boundary of such a row cannot be read, and no tested parameter can be shown to move it.
+.sem_nli_flat <- function(jac) {
+  size <- .sem_nli_size(jac)
+  !is.finite(size) | size == 0
+}
+
+# Which nonlinear inequality rows (`c(theta) <= 0`) are active, by the distance to the boundary in parameter units, so
+# that rescaling a constraint (`1e-11 * g` or `1e11 * g`) changes nothing: active when `-c <= tol * ||grad c||`, the
+# first-order distance to `c = 0`. The linear rows are unit length and so already measure that distance; `tol = 1e-6`
+# is their cutoff (`value > -1e-6`). A row with a zero or non-finite gradient is active when `c > -tol` (or `c` is not
+# a number), the safe side; one whose length overflows the double range is active. `value` is the vector of row
+# values, `jac` the matrix of their gradients, a row each.
+.sem_nli_active <- function(value, jac, tol = 1e-6) {
+  size <- .sem_nli_size(jac)
+  flat <- is.na(size) | size == 0
+  ifelse(flat, is.na(value) | value > -tol, -value <= tol * size)
+}
+
+# Restricted parameters a boundary can bind at the restricted fit although the null does not name them (#746): a
+# bound or an inequality that only the restricted fit has, or that the full fit does not hold active. Level-free form
+# of the two-level rule D-A (`.sem_anova_twolevel_nested()`), by key (`lhs op rhs`) and, for an inequality, by text
+# and meaning (`.sem_anova_ineq_meaning()`).
+#   - a bound on a free parameter counts unless the full fit frees the same row with the same bounds and the bound is
+#     active at the full fit at the same end (lower or upper) as at the restricted fit;
+#   - an inequality (linear or not) counts unless the full fit has the same text with the same meaning and holds it
+#     active.
+# The caller passes the result to `.sem_boundary_active()` at the restricted fit, which decides; a rewrite of the same
+# constraint in other words is flagged when active (the safe side). Misaligned partable and table: every bound counts.
+# The end of the interval a value sits at: "lower" or "upper", the nearer finite end (the only finite one when one end
+# is open). The active-bound record holds either end under one name, so the comparison of two fits derives the end from
+# theta and the bound values, and the record stays as `.sem_optim()` writes it.
+.sem_anova_bound_side <- function(value, lower, upper) {
+  lo <- if (is.finite(lower)) abs(value - lower) else Inf
+  up <- if (is.finite(upper)) abs(upper - value) else Inf
+  if (lo <= up) "lower" else "upper"
+}
+
+.sem_anova_restricted_only <- function(full, restricted) {
+  fr <- .sem_anova_rows(full)
+  rr <- .sem_anova_rows(restricted)
+  par_r <- restricted@internals$ram$par_names
+  par_f <- full@internals$ram$par_names
+  active_f <- full@diagnostics$active_bounds
+  nm <- character()
+  lo <- function(x) ifelse(is.finite(x), x, -Inf)
+  up <- function(x) ifelse(is.finite(x), x, Inf)
+  if (!rr$aligned[1L] || !fr$aligned[1L]) {
+    nm <- par_r
+  } else {
+    for (i in which(rr$free & (is.finite(rr$lower) | is.finite(rr$upper)))) {
+      j <- match(rr$key[i], fr$key)
+      same <- !is.na(j) && fr$free[j] && identical(unname(lo(fr$lower[j])), unname(lo(rr$lower[i]))) &&
+        identical(unname(up(fr$upper[j])), unname(up(rr$upper[i]))) && par_f[fr$index[j]] %in% active_f &&
+        identical(.sem_anova_bound_side(full@theta[fr$index[j]], fr$lower[j], fr$upper[j]),
+                  .sem_anova_bound_side(restricted@theta[rr$index[i]], rr$lower[i], rr$upper[i]))
+      if (!same) {
+        nm <- c(nm, par_r[rr$index[i]])
+      }
+    }
+  }
+  rows_of <- function(m) {
+    if (is.null(m@internals$constraints)) NULL else .sem_constraint_rows(m@internals$constraints, m@internals$ram)
+  }
+  rows_f <- rows_of(full)
+  rows_r <- rows_of(restricted)
+  ineq_f <- rows_f$ineq
+  ineq_r <- rows_r$ineq
+  meaning <- .sem_anova_ineq_meaning(full, restricted)
+  same_text <- function(text) isTRUE(unname(meaning[text]))
+  if (!is.null(ineq_r) && length(ineq_r$A)) {
+    for (k in seq_along(ineq_r$text)) {
+      i <- if (is.null(ineq_f) || !length(ineq_f$A)) NA_integer_ else match(ineq_r$text[k], ineq_f$text)
+      kept_active <- !is.na(i) && same_text(ineq_r$text[k]) &&
+        sum(ineq_f$A[i, ] * full@theta) + ineq_f$b[i] > -1e-6
+      if (!kept_active) {
+        nm <- c(nm, par_r[abs(ineq_r$A[k, ]) > 0])
+      }
+    }
+  }
+  nli_r <- rows_r$nli
+  if (!is.null(nli_r)) {
+    nli_f <- rows_f$nli
+    jac <- nli_r$jac(restricted@theta, rep(1, length(restricted@theta)))
+    active_full <- logical()
+    if (!is.null(nli_f)) {
+      active_full <- .sem_nli_active(nli_f$value(full@theta), nli_f$jac(full@theta, rep(1, length(full@theta))))
+    }
+    for (k in seq_along(nli_r$text)) {
+      i <- if (is.null(nli_f)) NA_integer_ else match(nli_r$text[k], nli_f$text)
+      kept_active <- !is.na(i) && same_text(nli_r$text[k]) && active_full[i]
+      if (!kept_active) {
+        nm <- c(nm, par_r[which(!is.finite(jac[k, ]) | abs(jac[k, ]) > 0)])
+      }
+    }
+  }
+  unique(nm)
+}
+
+# The fixed-at-bound entries that the active-bound report does not already cover. An entry is covered when the
+# restricted fit holds the same row free, under a label in `reported` (an active bound that is tested), with a bound
+# equal to the entry's value. Labels are not compared: a restricted fit may reuse a label on another row.
+.sem_anova_drop_reported <- function(at_bound, restricted, reported) {
+  if (!length(at_bound) || !length(reported)) {
+    return(at_bound)
+  }
+  keys <- attr(at_bound, "key")
+  rr <- if (is.null(restricted@table$level)) .sem_anova_rows(restricted) else .sem_twolevel_rows(restricted)
+  par_r <- restricted@internals$ram$par_names
+  covered <- vapply(seq_along(at_bound), function(i) {
+    j <- if (is.null(keys)) NA_integer_ else match(keys[i], rr$key)
+    !is.na(j) && isTRUE(rr$free[j]) && !is.na(rr$index[j]) && par_r[rr$index[j]] %in% reported &&
+      any(c(rr$lower[j], rr$upper[j]) == at_bound[[i]], na.rm = TRUE)
+  }, TRUE)
+  structure(at_bound[!covered], key = keys[!covered])
+}
+
 # The null on the boundary of the parameter space: an active bound or inequality on a tested parameter at the
 # restricted fit (where the null holds) makes the statistic a mixture of chi-squares. Warns as `mbco_sem()` does.
 # Only the restricted fit matters: a bound that binds the less restricted fit leaves a null in the interior of
-# the parameter space alone (`a < 0.2` with the null `a == 0`), and the statistic stays chi-square.
+# the parameter space alone (`a < 0.2` with the null `a == 0`), and the statistic stays chi-square. The tested set
+# also holds the bounds and inequalities that only the restricted fit has or that the full fit does not hold active
+# (`.sem_anova_restricted_only()`, #746): the null then lies on a boundary the full fit does not share.
 # Returns whether the chi-square p-value is valid (FALSE when the null is on the boundary), so `anova()` can record
 # it in the `p_valid` attribute; the warning stays. The single-level path leaves the warning unclassed; the two-level
 # path passes the class of its other boundary warning (`medfit_warning_twolevel_boundary`).
-.sem_anova_warn_boundary <- function(restricted, tested, label, class = NULL) {
+.sem_anova_warn_boundary <- function(restricted, tested, label, class = NULL, at_bound = attr(tested, "at_bound"),
+                                     zero = character()) {
   state <- list(active_bounds = restricted@diagnostics$active_bounds, constraints = restricted@internals$constraints,
                 ram = restricted@internals$ram, theta = restricted@theta)
-  active <- .sem_boundary_active(state, tested)
+  active <- .sem_boundary_active(state, tested, scale_free = TRUE)
+  # a parameter the restricted fit fixes at a bound of the full fit puts the null on the boundary of the full fit's
+  # parameter space whether or not the bound is active there (Codex T2 review); skip one whose row the restricted fit
+  # already reports as an active bound at that value (by row and value, not by label, which a fit may reuse)
+  at_bound <- .sem_anova_drop_reported(at_bound, restricted, intersect(restricted@diagnostics$active_bounds, tested))
+  # one warning per pair that names every cause: a level-2 variance fixed at 0 (`zero`, two-level), the bounds and
+  # inequalities active at the restricted fit, and the values fixed at a bound of the full fit
+  clauses <- character()
+  if (length(zero)) {
+    clauses <- sprintf("'%s' fixes the level-2 variance of %s at 0", label[2L], paste(zero, collapse = ", "))
+  }
   if (length(active)) {
-    msg <- sprintf(paste0("%s is active at '%s': the null lies on the boundary of the parameter space, so the ",
-                          "statistic is a mixture of chi-squares, not chi-square(df), and its p-value is not valid."),
-                   paste(active, collapse = " and "), label[2L])
+    clauses <- c(clauses, sprintf("%s is active at '%s'", paste(active, collapse = " and "), label[2L]))
+  }
+  if (length(at_bound)) {
+    clauses <- c(clauses, unique(sprintf("'%s' fixes %s at %s, a bound of '%s'", label[2L], names(at_bound),
+                                         format(unname(at_bound)), label[1L])))
+  }
+  if (length(clauses)) {
+    msg <- sprintf(paste0("%s%s: the null lies on the boundary of the parameter space, so the statistic is a mixture ",
+                          "of chi-squares, not chi-square(df), and its p-value is not valid."),
+                   if (length(zero)) "anova(): " else "", paste(clauses, collapse = " and "))
     if (is.null(class)) warning(msg, call. = FALSE) else rlang::warn(msg, class = class)
   }
-  length(active) == 0L
+  length(clauses) == 0L
 }
 
 # Model-test validity for a product term (0.10.0 plan U6, amendment section 2a). The global chi-square of a model

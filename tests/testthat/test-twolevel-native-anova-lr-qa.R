@@ -120,7 +120,8 @@ test_that("QA O4 planted defect: the union-of-keys comparison of rule 6 accepts 
   r <- qa_fit(swapped, d)
   # the old comparison: which level-aware keys a row touches, as a set, without which key carries which sign
   union_sig <- function(rows, a, b) sort(unique(rows$key[rows$index %in% which(abs(a) > 0)]))
-  res <- with_mocked_bindings(anova(f, r), .sem_anova_ineq_signature = union_sig, .package = "medfit")
+  union_same <- function(fr, rr, a_f, b_f, a_r, b_r) identical(union_sig(fr, a_f, b_f), union_sig(rr, a_r, b_r))
+  res <- with_mocked_bindings(anova(f, r), .sem_anova_ineq_row_same = union_same, .package = "medfit")
   expect_equal(res[["Chisq diff"]][2L], 3.2637, tolerance = 1e-3)
 })
 
@@ -219,7 +220,8 @@ test_that("QA O7b, rule 6: a multi-label row on swapped rows is refused; the uni
   expect_s3_class(tryCatch(anova(f, r_mix), error = function(e) e), "medfit_error_twolevel_incomparable")
   # planted defect: the union of keys is the same set on both sides of the swap
   union_sig <- function(rows, a, b) sort(unique(rows$key[rows$index %in% which(abs(a) > 0)]))
-  res <- with_mocked_bindings(anova(f, r_swap), .sem_anova_ineq_signature = union_sig, .package = "medfit")
+  union_same <- function(fr, rr, a_f, b_f, a_r, b_r) identical(union_sig(fr, a_f, b_f), union_sig(rr, a_r, b_r))
+  res <- with_mocked_bindings(anova(f, r_swap), .sem_anova_ineq_row_same = union_same, .package = "medfit")
   expect_true(is.finite(res[["Chisq diff"]][2L]))
 })
 
@@ -250,4 +252,102 @@ test_that("QA O8: the two-level bound-active warning is classed; the single-leve
   })
   expect_false(is.null(ws))
   expect_identical(class(ws), c("simpleWarning", "warning", "condition"))
+})
+
+test_that("QA fix B/D (two levels): an omitted path at a full-model bound of 0 is the boundary, warned once", {
+  d <- tl_data_balanced()
+  fit2 <- function(s) suppressMessages(suppressWarnings(fit_sem(s, d, cluster = "cluster")))
+  full <- fit2(paste0(tl_lavaan_model, "\n  cp_b > 0\n"))
+  expect_gt(full@theta[["cp_b"]], 1e-3)  # inactive at the full fit: the null (cp_b = 0) sits on its bound
+  omitted <- fit2(sub(" + cp_b*X", "", tl_lavaan_model, fixed = TRUE))
+  w <- NULL
+  res <- withCallingHandlers(anova(full, omitted), warning = function(x) {
+    w <<- c(w, list(x))
+    invokeRestart("muffleWarning")
+  })
+  # the same null written as a fixed 0 in the syntax is the same boundary null, with the same LR; both are flagged
+  # (the K8a dedupe of `.sem_anova_twolevel_nested()` must drop only a level-2 variance fixed at 0, not every zero row)
+  fixed0 <- fit2(sub("cp_b*X", "0*X", tl_lavaan_model, fixed = TRUE))
+  res0 <- suppressWarnings(anova(full, fixed0))
+  expect_equal(res[["Chisq diff"]][2L], res0[["Chisq diff"]][2L], tolerance = 1e-6)
+  expect_identical(unname(attr(res0, "p_valid")), c(NA, FALSE))
+  expect_identical(unname(attr(res, "p_valid")), c(NA, FALSE))
+  expect_length(w, 1L)
+  expect_s3_class(w[[1L]], "medfit_warning_twolevel_boundary")
+  # control: a bound that holds well away from 0 is an interior null
+  inside <- fit2(paste0(tl_lavaan_model, "\n  cp_b > -5\n"))
+  expect_no_warning(res_in <- anova(inside, omitted))
+  expect_identical(unname(attr(res_in, "p_valid")), c(NA, TRUE))
+})
+
+test_that("QA fix D (two levels): one cause is one clause; the K8a variance row is not named again", {
+  d <- tl_data_balanced()
+  fit2 <- function(s) suppressMessages(suppressWarnings(fit_sem(s, d, cluster = "cluster")))
+  f2 <- fit2(paste0(tl_lavaan_model, "  Y ~~ vy*Y\n  vy > 0\n"))
+  r2 <- fit2(paste0(tl_lavaan_model, "  Y ~~ 0*Y\n"))
+  w <- NULL
+  res <- withCallingHandlers(anova(f2, r2), warning = function(x) {
+    w <<- c(w, conditionMessage(x))
+    invokeRestart("muffleWarning")
+  })
+  expect_length(w, 1L)
+  expect_match(w, "fixes the level-2 variance of Y at 0", fixed = TRUE)
+  expect_no_match(w, "a bound of", fixed = TRUE)
+  expect_no_match(w, "at 0 and ", fixed = TRUE)
+  expect_identical(unname(attr(res, "p_valid")), c(NA, FALSE))
+})
+
+# ---- QA re-pass of daecd454 (fix round 2) ---------------------------------------------------------------------------
+test_that("QA r2: a two-level slope at a full bound of 0 is flagged once however the restricted fit zeroes it", {
+  d <- tl_data_balanced()
+  fit2 <- function(s) suppressMessages(suppressWarnings(fit_sem(s, d, cluster = "cluster")))
+  collect <- function(full, restricted) {
+    w <- NULL
+    res <- withCallingHandlers(anova(full, restricted), warning = function(x) {
+      w <<- c(w, list(x))
+      invokeRestart("muffleWarning")
+    })
+    list(res = res, w = w)
+  }
+  one_warning <- function(full, restricted) {
+    out <- collect(full, restricted)
+    expect_length(out$w, 1L)
+    expect_s3_class(out$w[[1L]], "medfit_warning_twolevel_boundary")
+    expect_identical(unname(attr(out$res, "p_valid")), c(NA, FALSE))
+  }
+  full_a <- fit2(paste0(tl_lavaan_model, "\n  a_b > 0\n"))
+  one_warning(full_a, fit2(sub("a_b*X", "0*X", tl_lavaan_model, fixed = TRUE)))
+  full_c <- fit2(paste0(tl_lavaan_model, "\n  cp_b > 0\n"))
+  one_warning(full_c, fit2(sub("cp_b*X", "0*X", tl_lavaan_model, fixed = TRUE)))
+  one_warning(full_c, fit2(sub(" + cp_b*X", "", tl_lavaan_model, fixed = TRUE)))
+  # control: a bound that does not touch 0 gives an interior null
+  loose <- fit2(paste0(tl_lavaan_model, "\n  a_b > -5\n"))
+  out <- collect(loose, fit2(sub("a_b*X", "0*X", tl_lavaan_model, fixed = TRUE)))
+  expect_length(out$w, 0L)
+  expect_identical(unname(attr(out$res, "p_valid")), c(NA, TRUE))
+})
+
+test_that("round 6 fix 1 (two levels): opposite ends of the same interval are different bounds", {
+  d <- tl_data_balanced()
+  fit2 <- function(s) suppressMessages(suppressWarnings(fit_sem(s, d, cluster = "cluster")))
+  bounds <- "\n  cp_b > 0.28\n  cp_b < 0.33\n"
+  full <- fit2(paste0(tl_lavaan_model, bounds))
+  # the full fit sits at the lower end, the restricted fit at the upper end
+  restricted <- fit2(paste0(tl_lavaan_model, bounds, "  b_b == 0\n"))
+  expect_equal(full@theta[["cp_b"]], 0.28, tolerance = 1e-6)
+  expect_equal(restricted@theta[["cp_b"]], 0.33, tolerance = 1e-6)
+  w <- NULL
+  res <- withCallingHandlers(anova(full, restricted), warning = function(x) {
+    w <<- c(w, list(x))
+    invokeRestart("muffleWarning")
+  })
+  expect_identical(unname(attr(res, "p_valid")), c(NA, FALSE))
+  expect_length(w, 1L)
+  expect_s3_class(w[[1L]], "medfit_warning_twolevel_boundary")
+  expect_match(conditionMessage(w[[1L]]), "a bound on cp_b", fixed = TRUE)
+  # control: the same end at both fits is the shared bound the rule keeps
+  same_end <- fit2(paste0(tl_lavaan_model, bounds, "  b_b == 0.9\n"))
+  expect_equal(same_end@theta[["cp_b"]], 0.28, tolerance = 1e-6)
+  expect_no_warning(res2 <- anova(full, same_end), class = "medfit_warning_twolevel_boundary")
+  expect_identical(unname(attr(res2, "p_valid")), c(NA, TRUE))
 })

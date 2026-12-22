@@ -452,8 +452,12 @@ mbco_sem <- function(object, a, b, n_starts = NULL, control = NULL, fit = lifecy
 # not an inequality row). When the null lies there, the likelihood-ratio statistic is a mixture of chi-squares
 # rather than chi-square(df). An inequality that is inactive, one on another parameter, or one that leaves the
 # null in the interior (`a < 0.2` with the null at 0) changes nothing here. `refit` is the engine's fit list
-# (`active_bounds`, `constraints`, `ram`, `theta`); returns one phrase per active condition, or character(0).
-.sem_boundary_active <- function(refit, labels) {
+# (`active_bounds`, `constraints`, `ram`, `theta`); returns one phrase per active condition, or character(0). A
+# nonlinear row is active by the absolute cutoffs above (`value > -1e-6`, a gradient above 1e-10), which depend on the
+# scale of the row; `anova()` passes `scale_free = TRUE` for the distance to the boundary in parameter units
+# (`.sem_nli_active()`), and flags an active row with no usable gradient. `mbco_sem()` keeps the absolute cutoffs: its
+# results are unchanged (T3, rounds 4 and 5).
+.sem_boundary_active <- function(refit, labels, scale_free = FALSE) {
   active <- character()
   bounds <- intersect(refit$active_bounds, labels)
   if (length(bounds)) {
@@ -477,7 +481,13 @@ mbco_sem <- function(object, a, b, n_starts = NULL, control = NULL, fit = lifecy
     idx <- idx[!is.na(idx)]
     value <- nli$value(refit$theta)
     jac <- nli$jac(refit$theta, rep(1, length(refit$theta)))
-    hit <- which(value > -1e-6 & rowSums(abs(jac[, idx, drop = FALSE])) > 1e-10)
+    hit <- if (scale_free) {
+      # a row with no usable gradient (zero, non-finite or overflowing) cannot say which parameter moves it: active
+      # means flagged, whatever is tested (`.sem_nli_flat()`)
+      which(.sem_nli_active(value, jac) & (.sem_nli_flat(jac) | rowSums(abs(jac[, idx, drop = FALSE])) > 0))
+    } else {
+      which(value > -1e-6 & rowSums(abs(jac[, idx, drop = FALSE])) > 1e-10)
+    }
     if (length(hit)) {
       active <- c(active, sprintf("the constraint '%s'", paste(nli$text[hit], collapse = "', '")))
     }

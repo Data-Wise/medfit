@@ -773,7 +773,7 @@ levels) and that the degrees of freedom differ (`check = "df"`). `Chisq diff` is
 and `Chisq` is `NA`, because no saturated two-level model is fitted. A restricted fit that forces a level-2 variance to
 0 puts the null on the boundary of the parameter space: the classed warning `medfit_warning_twolevel_boundary` is raised
 and the `p_valid` attribute is `FALSE`, as it is for a bound or inequality that only the restricted fit has and that
-is active there. A level-2 variance of the restricted fit below 0.01 of its implied between plus within variance raises
+is active there, or for a restricted fit that fixes a parameter at a bound of the full fit. A level-2 variance of the restricted fit below 0.01 of its implied between plus within variance raises
 `medfit_warning_twolevel_near_boundary` and leaves `p_valid` alone (the cut is borrowed from `mbco_sem()` and is not
 calibrated for `anova()`). A nonlinear constraint stops with `medfit_error_twolevel_unsupported`: test the equality of
 the within and between indirect effects with `twolevel_equal_indirect()`.

@@ -541,3 +541,198 @@ test_that("T2, K4 planted defect: the partition check off lets anova() report 10
                          anova(fit0, fitm)[["Chisq diff"]][2L])
   expect_equal(mutated, 103.1225, tolerance = 1e-5)
 })
+
+test_that("T3 (#746): the shared boundary check warns once on the two-level path, not once per route", {
+  fit0 <- tlr_fit()
+  r <- tlr_fit(paste0(tl_lavaan_model, "\n  a_b > 0.6\n  cp_w == 0\n"))
+  warned <- character()
+  withCallingHandlers(anova(fit0, r), warning = function(w) {
+    warned <<- c(warned, class(w)[1L])
+    invokeRestart("muffleWarning")
+  })
+  expect_identical(warned, "medfit_warning_twolevel_boundary")
+})
+
+test_that("Codex T2: a restricted fit that fixes a parameter at the full fit's bound is the boundary (two levels)", {
+  full <- tlr_fit(paste0(tl_lavaan_model, "\n  a_b > 0.22\n"))
+  expect_gt(full@theta[["a_b"]], 0.22 + 1e-3)  # inactive at the full fit
+  at_bound <- tlr_fit(sub("a_b*X", "0.22*X", tl_lavaan_model, fixed = TRUE))
+  warned <- character()
+  res <- withCallingHandlers(anova(full, at_bound), warning = function(w) {
+    warned <<- c(warned, class(w)[1L])
+    invokeRestart("muffleWarning")
+  })
+  expect_equal(res[["Chisq diff"]][2L], 0.000799, tolerance = 1e-2)
+  expect_identical(unname(attr(res, "p_valid")), c(NA, FALSE))
+  expect_identical(warned, "medfit_warning_twolevel_boundary")
+  # control: a value strictly inside the bound is an interior null
+  inside <- tlr_fit(sub("a_b*X", "0.3*X", tl_lavaan_model, fixed = TRUE))
+  expect_no_warning(res_in <- anova(full, inside))
+  expect_identical(unname(attr(res_in, "p_valid")), c(NA, TRUE))
+  # planted defect: the fixed-at-bound set is empty
+  silent <- testthat::with_mocked_bindings(
+    suppressWarnings(anova(full, at_bound)), .sem_anova_fixed_at_bound = function(full, restricted) character()
+  )
+  expect_identical(unname(attr(silent, "p_valid")), c(NA, TRUE))
+})
+
+# ---- fix round 1 (Codex and Opus reviews of aa937d31) ---------------------------------------------------------------
+tlr_collect <- function(expr) {
+  warned <- character()
+  res <- withCallingHandlers(expr, warning = function(w) {
+    warned <<- c(warned, conditionMessage(w))
+    invokeRestart("muffleWarning")
+  })
+  list(res = res, warned = warned)
+}
+
+test_that("fix D: one pair raises one boundary warning that names every cause", {
+  # level-2 variance of Y fixed at 0 (K8a) and a slope fixed at its full-model bound: two causes
+  full <- tlr_fit(paste0(tl_lavaan_model, "\n  b_b > 0.404\n"))
+  r <- tlr_fit(paste0(sub("b_b*M", "0.404*M", tl_lavaan_model, fixed = TRUE), "  Y ~~ 0*Y\n"))
+  out <- tlr_collect(anova(full, r))
+  expect_length(out$warned, 1L)
+  expect_match(out$warned, "fixes the level-2 variance of Y at 0", fixed = TRUE)
+  expect_match(out$warned, "fixes b_b at 0.404, a bound of 'full'", fixed = TRUE)
+  expect_identical(unname(attr(out$res, "p_valid")), c(NA, FALSE))
+  w <- tryCatch(anova(full, r), warning = function(w) w)
+  expect_s3_class(w, "medfit_warning_twolevel_boundary")
+  # Opus: an explicit level-2 variance bound in the full fit and `Y ~~ 0*Y` in the restricted fit are one cause
+  f2 <- tlr_fit(paste0(tl_lavaan_model, "  Y ~~ vy*Y\n  vy > 0\n"))
+  r2 <- tlr_fit(paste0(tl_lavaan_model, "  Y ~~ 0*Y\n"))
+  out2 <- tlr_collect(anova(f2, r2))
+  expect_length(out2$warned, 1L)
+  expect_match(out2$warned, "fixes the level-2 variance of Y at 0", fixed = TRUE)
+  expect_identical(unname(attr(out2$res, "p_valid")), c(NA, FALSE))
+})
+
+test_that("fix B (two levels): an omitted path is fixed at 0, so a full-model bound that excludes 0 is refused", {
+  cp_b <- tlr_fit()@theta[["cp_b"]]
+  full <- tlr_fit(paste0(tl_lavaan_model, sprintf("\n  cp_b %s %.16g\n", if (cp_b > 0) ">" else "<", cp_b / 2)))
+  r <- tlr_fit(sub(" + cp_b*X", "", tl_lavaan_model, fixed = TRUE))
+  tlr_expect_incomparable(anova(full, r), "nesting", "the bound on level 2: Y ~ X")
+})
+
+test_that("fix C (two levels): a label tie in the restricted fit keeps an inequality of the full fit", {
+  full <- tlr_fit(paste0(tl_lavaan_model, "\n  a_w > a_b\n"))
+  tied <- tlr_fit(paste0(sub("cp_w*X", "a_w*X", tl_lavaan_model, fixed = TRUE), "\n  a_w > a_b\n"))
+  res <- suppressWarnings(anova(full, tied))
+  expect_equal(res[["Df diff"]][2L], 1)
+  expect_identical(unname(attr(res, "p_valid")), c(NA, TRUE))
+  # swapped labels on the same text are still refused
+  swapped <- tlr_fit("
+level: 1
+  M ~ a_b*X
+  Y ~ b_w*M + cp_w*X
+level: 2
+  M ~ a_w*X
+  Y ~ b_b*M + cp_b*X
+  a_w > a_b
+  cp_w == 0
+")
+  tlr_expect_incomparable(anova(full, swapped), "nesting", "the constraint 'a_w > a_b'")
+})
+
+# ---- fix round 2 (Codex and QA re-pass of 06b52dab) ----------------------------------------------------------------
+test_that("fix 1 (two levels): a slope fixed at a full-model bound of 0 is the boundary, with the classed warning", {
+  full <- tlr_fit(paste0(tl_lavaan_model, "\n  a_b > 0\n"))
+  expect_gt(full@theta[["a_b"]], 1e-3)  # inactive at the full fit
+  at_zero <- tlr_fit(sub("a_b*X", "0*X", tl_lavaan_model, fixed = TRUE))
+  out <- tlr_collect(anova(full, at_zero))
+  expect_length(out$warned, 1L)
+  expect_match(out$warned, "fixes a_b at 0, a bound of 'full'", fixed = TRUE)
+  expect_identical(unname(attr(out$res, "p_valid")), c(NA, FALSE))
+  w <- tryCatch(anova(full, at_zero), warning = function(w) w)
+  expect_s3_class(w, "medfit_warning_twolevel_boundary")
+})
+
+test_that("fix 3 (two levels): a constant that differs in the ninth decimal is another constraint", {
+  with_def <- function(c0, extra = "") {
+    tlr_fit(paste0(tl_lavaan_model, "  d := a_b - a_w + ", c0, "\n  d > 0\n", extra))
+  }
+  full <- with_def("10")
+  tlr_expect_incomparable(anova(full, with_def("10.000000001", "  cp_w == 0\n")), "nesting",
+                          "the constraint 'd > 0'")
+  expect_no_error(suppressWarnings(anova(full, with_def("10", "  cp_w == 0\n"))))
+})
+
+test_that("fix 5 (two levels): a reused label does not hide a fixed-at-bound cause", {
+  full <- tlr_fit(paste0(tl_lavaan_model, "\n  a_b > 0.22\n"))
+  # the level-2 slope that was a_b is fixed at 0.22; its label is reused on the other level-2 slope, which carries a
+  # bound that only the restricted fit has and that is active there
+  reused <- sub("b_b*M", "a_b*M", sub("a_b*X", "0.22*X", tl_lavaan_model, fixed = TRUE), fixed = TRUE)
+  r <- tlr_fit(paste0(reused, "\n  a_b > 0.9\n"))
+  skip_if_not(abs(r@theta[["a_b"]] - 0.9) < 1e-6, "the reused-label bound is not active on this data")
+  out <- tlr_collect(anova(full, r))
+  expect_length(out$warned, 1L)
+  expect_match(out$warned, "a bound on a_b is active at 'r'", fixed = TRUE)
+  expect_match(out$warned, "fixes a_b at 0.22, a bound of 'full'", fixed = TRUE)
+})
+
+# ---- fix round 3 ---------------------------------------------------------------------------------------------------
+test_that("round 3 fix 4 (two levels): a bound a tiny distance from 0 is not satisfied by an omitted path", {
+  full <- tlr_fit(paste0(tl_lavaan_model, "\n  cp_b > 5e-9\n"))
+  omitted <- tlr_fit(sub(" + cp_b*X", "", tl_lavaan_model, fixed = TRUE))
+  tlr_expect_incomparable(anova(full, omitted), "nesting", "the bound on")
+  # 0 inside a bound a tiny distance below it, fixed there: valid, no warning
+  inside <- tlr_fit(paste0(tl_lavaan_model, "\n  cp_b > -5e-9\n"))
+  zero <- tlr_fit(sub("cp_b*X", "0*X", tl_lavaan_model, fixed = TRUE))
+  out <- tlr_collect(anova(inside, zero))
+  expect_length(out$warned, 0L)
+  expect_identical(unname(attr(out$res, "p_valid")), c(NA, TRUE))
+})
+
+test_that("round 3 fix 3 (two levels): a label that ties several rows keeps one entry per row and one clause", {
+  # the level-2 slopes share the label `v`, bounded below by 0 and positive on this data; the restricted fit fixes both
+  # at 0 (two rows, one label)
+  tied <- "
+level: 1
+  M ~ a_w*X
+  Y ~ b_w*M + cp_w*X
+level: 2
+  M ~ v*X
+  Y ~ v*M + cp_b*X
+  v > 0
+"
+  full <- tlr_fit(tied)
+  untied <- sub("  v > 0\n", "", tied, fixed = TRUE)
+  untied <- sub("M ~ v*X", "M ~ 0*X", untied, fixed = TRUE)
+  zero <- tlr_fit(sub("Y ~ v*M", "Y ~ 0*M", untied, fixed = TRUE))
+  at_bound <- .sem_anova_fixed_at_bound(full, zero)
+  expect_length(at_bound, length(attr(at_bound, "key")))
+  expect_length(at_bound, 2L)
+  out <- tlr_collect(anova(full, zero))
+  expect_length(out$warned, 1L)
+  expect_equal(lengths(regmatches(out$warned, gregexpr("fixes v at 0", out$warned, fixed = TRUE))), 1L)
+  expect_identical(unname(attr(out$res, "p_valid")), c(NA, FALSE))
+})
+
+test_that("round 4 fix 7 (two levels): K8a drops only the level-2 variance entry, never a slope at the same bound", {
+  # a level-2 variance bounded at 0 and a slope bounded at 0, both fixed at 0 by the restricted fit: the variance is
+  # reported by K8a, the slope is a cause of its own
+  full <- tlr_fit(paste0(tl_lavaan_model, "  Y ~~ vy*Y\n  vy > 0\n  a_b > 0\n"))
+  expect_gt(full@theta[["a_b"]], 1e-3)
+  r <- tlr_fit(paste0(sub("a_b*X", "0*X", tl_lavaan_model, fixed = TRUE), "  Y ~~ 0*Y\n"))
+  all_entries <- .sem_anova_fixed_at_bound(full, r)
+  expect_length(all_entries, 2L) # the variance of Y and the slope, one entry per row and bound
+  nested <- .sem_anova_twolevel_nested(full, r, c("full", "r"))
+  expect_length(nested$at_bound, 1L)
+  expect_identical(attr(nested$at_bound, "key"), "2|M ~ X")
+  expect_setequal(nested$zero$lhs, c("M", "Y"))
+  out <- tlr_collect(anova(full, r))
+  expect_length(out$warned, 1L)
+  expect_match(out$warned, "fixes the level-2 variance of Y at 0", fixed = TRUE)
+  expect_equal(lengths(regmatches(out$warned, gregexpr("a bound of 'full'", out$warned, fixed = TRUE))), 1L)
+  expect_match(out$warned, "fixes a_b at 0, a bound of 'full'", fixed = TRUE)
+  # planted defect: the K8a row filter dropped, the slope entry goes with the variance
+  all_drop <- sem_mutate(.sem_anova_twolevel_nested, "zero_rows$op == \"~~\" & zero_rows$lhs == zero_rows$rhs",
+                         "TRUE")
+  expect_length(all_drop(full, r, c("full", "r"))$at_bound, 0L)
+})
+
+test_that("round 4 fix 4 (two levels): a bound of 5e-13 is not satisfied by an omitted path", {
+  full <- tlr_fit(paste0(tl_lavaan_model, "\n  cp_b > 5e-13\n"))
+  omitted <- tlr_fit(sub(" + cp_b*X", "", tl_lavaan_model, fixed = TRUE))
+  tlr_expect_incomparable(anova(full, omitted), "nesting", "the bound on")
+  expect_false(.sem_anova_inside(0, 5e-13, Inf, TRUE))
+})

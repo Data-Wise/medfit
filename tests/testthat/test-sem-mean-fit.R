@@ -222,7 +222,8 @@ test_that("anova keeps its checks across mean-structure status", {
 test_that("planted defect: without the implicit intercepts the tested parameter set misses the restricted intercept", {
   cov_only <- fit_sem(mean_syntax, mediation_demo, fixed_x = FALSE, meanstructure = NULL)
   restricted <- fit_sem(paste0(mean_syntax, "\noutcome ~ 0*1"), mediation_demo, fixed_x = FALSE, meanstructure = NULL)
-  expect_identical(.sem_anova_nested(cov_only, restricted, c("full", "restricted")), "outcome ~1 ")
+  # the tested set; T3 attaches the fixed-at-bound record as attribute `at_bound`
+  expect_identical(as.vector(.sem_anova_nested(cov_only, restricted, c("full", "restricted"))), "outcome ~1 ")
   broken <- sem_mutate(.sem_anova_table, "isTRUE(ram$has_mean)", "TRUE")
   expect_identical(nrow(broken(cov_only)), nrow(cov_only@table))
   expect_gt(nrow(.sem_anova_table(cov_only)), nrow(cov_only@table))

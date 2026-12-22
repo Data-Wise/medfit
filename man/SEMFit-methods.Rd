@@ -111,11 +111,60 @@ fit may free no parameter the other leaves out and must have more degrees
 of freedom. That is necessary for nesting, not sufficient; whether two
 models are nested in substance is the analyst's responsibility. A
 restricted fit with a smaller discrepancy than the model it restricts is an
-error (one fit is not at its global optimum). When a bound or an
+error (one fit is not at its global optimum). An inequality of the larger
+model, linear or not, counts as kept only when the restricted fit has the
+same constraint in its own parameters, proved and not probed: the same
+text on swapped labels is the reverse constraint, and a changed \verb{:=}
+definition or constant is another constraint (\code{+ 1} and
+\code{+ 1.0000000000005} are two constraints; no tolerance), so the pair is
+refused as not nested. The fitter evaluates a constraint in floating
+point, so algebra is not the test: two nonlinear constraints are the same
+only when they are the same tree after the changes that are exact in
+IEEE arithmetic: constant subtrees folded to the double the fitter
+computes (after a label fixed in the restricted fit is replaced by its
+value), the two operands of one \code{+} or \code{*} swapped (\code{b*a} for \code{a*b}),
+and a positive constant factor of the whole function dropped (\code{2*(a*b)}
+for \code{a*b}, \code{k} from 2^-50 to 2^50, since the sign of \code{k*g} is the sign of
+\code{g}). A grouping is never changed (\code{(x*y)*z} is not \code{x*(y*z)}), and an
+algebraic rewrite (\code{a*a} for \code{a^2}, \code{2*(a*b) - 0.02} for \code{a*b - 0.01}) is
+refused, the safe side. A linear inequality is kept when its unnormalized
+coefficients and constant are equal, or equal after an exact
+power-of-two scale. A label tie in the restricted fit changes nothing.
+A bound whose parameter table does not line up with its rows is refused. A
+path the restricted fit omits is
+fixed at 0, so a bound of the larger fit that excludes 0 is not kept (a
+fixed value or an omitted path is compared to a bound exactly, with no
+slack; a free estimate is inside to the optimizer's 1e-8). When a bound or an
 inequality on a tested parameter is active at the restricted fit, the null
 lies on the boundary of the parameter space, the statistic is a mixture of
 chi-squares, and the function warns that the p-value is not valid, as
-\code{\link[=mbco_sem]{mbco_sem()}} does. The p-value is still returned; the logical attribute
+\code{\link[=mbco_sem]{mbco_sem()}} does (a nonlinear inequality is active when its distance to
+the boundary in parameter units, its value over the length of its gradient,
+is below 1e-6, whatever its scale; an active row with no usable gradient,
+flat or non-finite, is flagged whichever parameter is tested). A pair is matched
+when both fits write the inequality the same way: \code{0 < d} in both fits
+matches through a factor as \code{d > 0} does, while for a defined parameter
+(\code{d := a*b}) \code{d > 0} in one fit and \code{0 < d} in the other is refused as not
+nested; on a path label both spellings are the same bound. Decimal coefficients are mapped
+through a label tie by summing the parsed literals, so no tolerance is
+involved. A bound or inequality that only the restricted fit has,
+or that the larger fit does not hold active (with the same bounds or the
+same rows), counts as tested when it is active at the restricted fit, even
+if the null does not name its parameters (a bound with two ends is compared end
+by end: the lower end in the larger fit and the upper end in the restricted fit
+are different bounds); one held active at both fits
+is treated as not moving the reference distribution, an approximation
+that is not exact even for a Gaussian model (with a nuisance bound on the
+boundary at both fits the exact reference is a chi-bar-square mixture
+whose weights depend on the correlation with the tested direction; a
+half-plane bound in the larger fit and a ray in the restricted fit can
+bind together and give another law). The simulated test size of 0.050 to
+0.054 holds for the settings checked (one nuisance bound, one tested
+parameter, correlations of -0.2 to 0.95) and is not a guarantee. One warning
+per pair names every cause. A restricted fit that fixes a parameter at a value equal to a
+bound of the larger fit, which frees it, is on the boundary too, whether
+or not that bound is active at the larger fit (two-level fits as well).
+The p-value is still returned; the logical attribute
 \code{attr(x, "p_valid")} (named by row, \code{NA} for the first) is \code{FALSE} for each
 such row, so code can read the verdict without parsing the warning. It
 belongs to the object \code{anova()} returns: subsetting it with \code{[} or binding
