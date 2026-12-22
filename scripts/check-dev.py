@@ -29,6 +29,7 @@ HARNESS = [
     ["python3", "scripts/test-integration-guard.py"],
     ["python3.12", "-B", "scripts/test-check-merge-evidence.py"],
     ["python3", "scripts/test-harness-receipts.py"],
+    ["python3", "-B", "scripts/test-site-flavor.py"],
     ["python3", "scripts/test-check-dev.py"],
     ["sh", "scripts/test-risk-tier.sh"],
 ]
