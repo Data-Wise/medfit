@@ -58,8 +58,7 @@ class FlavorTests(unittest.TestCase):
         yml = self.read("_pkgdown.yml")
         self.assertEqual(yml.count("  mode: devel\n"), 1)
         self.assertNotIn("  mode: auto", yml)
-        self.assertIn("unreleased changes on the dev branch", yml)
-        self.assertNotIn('version_tooltip: "Development version"', yml)
+        self.assertIn('version_tooltip: "Development version"', yml)  # pkgdown 2.2.1 ignores it; left alone
         self.assertEqual(yml.count("medfit-dev-banner"), 1)
         version = flavor.version_of(self.read("DESCRIPTION"))
         self.assertIn(f"development documentation ({version})", yml)
@@ -93,6 +92,53 @@ class FlavorTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
         else:
             self.skipTest("no YAML parser available")
+
+    def read_yaml(self):
+        """Parse _pkgdown.yml with PyYAML or R yaml; return a dict of the facts the tests need."""
+        try:
+            import yaml
+        except ImportError:
+            yaml = None
+        if yaml is not None:
+            config = yaml.safe_load(self.read("_pkgdown.yml"))
+            includes = config["template"]["includes"]
+            return {key: str(value) for key, value in includes.items()}
+        if not shutil.which("Rscript"):
+            self.skipTest("no YAML parser available")
+        code = (
+            'x <- yaml::read_yaml("_pkgdown.yml")$template$includes; '
+            'for (n in names(x)) cat(n, ":", nchar(x[[n]]), ":", x[[n]], "\\n", sep = "")'
+        )
+        result = subprocess.run(["Rscript", "-e", code], cwd=self.root, capture_output=True, text=True)
+        if "no package called" in result.stderr:
+            self.skipTest("neither PyYAML nor R yaml is installed")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        found = {}
+        for line in result.stdout.splitlines():
+            if ":" in line:
+                key, _, rest = line.partition(":")
+                found[key] = rest
+        return found
+
+    def add_includes(self, extra):
+        self.edit("_pkgdown.yml", "  light-switch: true\n", "  light-switch: true\n  includes:\n" + extra)
+
+    def test_banner_added_inside_existing_includes_block(self):
+        self.add_includes("    before_navbar: |\n      <a class=\"medfit-switch\" href=\"/\">Release</a>\n")
+        self.assertEqual(run("dev", self.root).returncode, 0)
+        yml = self.read("_pkgdown.yml")
+        self.assertEqual(yml.count("  includes:\n"), 1)
+        found = self.read_yaml()
+        self.assertIn("medfit-dev-banner", found["before_body"])
+        self.assertIn("medfit-switch", found["before_navbar"])
+        self.assertIn("Release", found["before_navbar"])
+
+    def test_banner_inside_includes_with_other_keys_after(self):
+        self.add_includes("    in_header: |\n      <meta name=\"x\">\n    after_body: |\n      <p>tail</p>\n")
+        self.assertEqual(run("dev", self.root).returncode, 0)
+        found = self.read_yaml()
+        self.assertEqual(sorted(found), ["after_body", "before_body", "in_header"])
+        self.assertIn("medfit-dev-banner", found["before_body"])
 
     def test_release_writes_nothing(self):
         before = digests(self.root)
@@ -129,9 +175,32 @@ class FlavorTests(unittest.TestCase):
                   "https://data-wise.github.io/medfit/#install and https://data-wise.github.io/medfit/")
         self.refused("guide-changes.qmd")
 
-    def test_planted_missing_tooltip(self):
-        self.edit("_pkgdown.yml", 'version_tooltip: "Development version"', 'version_tooltip: "Dev"')
-        self.refused("version_tooltip")
+    def test_planted_duplicate_before_body(self):
+        self.add_includes("    before_body: |\n      <p>existing</p>\n")
+        self.refused("already has before_body")
+
+    def test_planted_two_includes_blocks(self):
+        self.add_includes("    before_navbar: |\n      <p>a</p>\n")
+        self.add_includes("    after_body: |\n      <p>b</p>\n")
+        self.refused("at most 1 template includes block")
+
+    def test_no_stray_files_after_a_run(self):
+        before = sorted(p.relative_to(self.root).as_posix() for p in self.root.rglob("*") if p.is_file())
+        self.assertEqual(run("dev", self.root).returncode, 0)
+        after = sorted(p.relative_to(self.root).as_posix() for p in self.root.rglob("*") if p.is_file())
+        self.assertEqual(before, after)
+
+    def test_planted_failed_replace_leaves_no_partial_file(self):
+        before = digests(self.root)
+        original = flavor.os.replace
+        flavor.os.replace = lambda *_: (_ for _ in ()).throw(OSError("planted"))
+        try:
+            with self.assertRaises(OSError):
+                flavor.write_atomic(self.root / "_pkgdown.yml", "partial")
+        finally:
+            flavor.os.replace = original
+        self.assertEqual(digests(self.root), before)
+        self.assertEqual([p.name for p in self.root.glob(".*.tmp")], [])
 
     def test_planted_missing_version(self):
         self.edit("DESCRIPTION", "Version:", "Versions:")

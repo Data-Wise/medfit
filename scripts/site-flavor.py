@@ -7,22 +7,27 @@ release: a no-op. Exit 0 and write nothing.
 dev: apply the rules below to the checkout at <repo-root>.
 
   1. _pkgdown.yml: "  mode: auto" (exactly 1) becomes "  mode: devel".
-  2. _pkgdown.yml: the version_tooltip line (exactly 1) says these are unreleased changes.
-  3. _pkgdown.yml: a template.includes.before_body banner (class medfit-dev-banner) naming the
+  2. _pkgdown.yml: a template.includes.before_body banner (class medfit-dev-banner) naming the
      Version from DESCRIPTION and linking the released site. Styles live in pkgdown/extra.scss.
-  4. pkgdown/index.md: pak::pak("data-wise/medfit") (exactly 1) becomes pak::pak("data-wise/medfit@dev").
-  5. vignettes/articles/guide-changes.qmd: the absolute released-site links become /medfit/dev/
+     Without a template.includes block the script adds one; with exactly one it adds before_body
+     inside it (next to, for example, before_navbar); a second includes block or an existing
+     before_body key is refused.
+  3. pkgdown/index.md: pak::pak("data-wise/medfit") (exactly 1) becomes pak::pak("data-wise/medfit@dev").
+  4. vignettes/articles/guide-changes.qmd: the absolute released-site links become /medfit/dev/
      links (exactly LINK_COUNT).
 
 Fail closed: every rule must match its exact count, or the script prints the reason on stderr,
-exits 1 and writes no file. All edits are computed in memory, then written together.
+exits 1 and writes no file. All edits are computed in memory, then each file is written to a temporary file in its directory and moved
+into place with os.replace.
 
 Second run: refused. A flavored tree carries the banner marker (or "mode: devel"), so the script
 reports "already flavored" and writes nothing. Run it once on a fresh checkout.
 """
 
+import os
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 LINK_COUNT = 2  # absolute released-site links in vignettes/articles/guide-changes.qmd
@@ -30,13 +35,10 @@ RELEASED = "https://data-wise.github.io/medfit/"
 MARKER = "medfit-dev-banner"
 MODE_OLD = "  mode: auto\n"
 MODE_NEW = "  mode: devel\n"
-TOOLTIP_RE = re.compile(r'^  version_tooltip: "Development version"\n', re.M)
-TOOLTIP_NEW = '  version_tooltip: "Development version: unreleased changes on the dev branch"\n'
 INCLUDES_ANCHOR = "  light-switch: true\n"
 INSTALL_OLD = 'pak::pak("data-wise/medfit")'
 INSTALL_NEW = 'pak::pak("data-wise/medfit@dev")'
-BANNER = (
-    "  includes:\n"
+BODY = (
     "    before_body: |\n"
     '      <div class="medfit-dev-banner">You are reading the development documentation ({version}). '
     'The released version is at <a href="' + RELEASED + '">data-wise.github.io/medfit</a>.</div>\n'
@@ -60,6 +62,53 @@ def version_of(description):
     return found[0]
 
 
+def add_banner(yml, version):
+    """Add the before_body banner under template.includes, creating the block when absent."""
+    lines = yml.splitlines(keepends=True)
+    starts = [i for i, line in enumerate(lines) if line.rstrip() == "template:"]
+    if len(starts) != 1:
+        raise Refused(f"_pkgdown.yml: expected 1 template: block, found {len(starts)}")
+    end = len(lines)
+    for i in range(starts[0] + 1, len(lines)):
+        # the block ends at the next top-level key; indented lines, comments and blanks belong to it
+        if lines[i].strip() and not lines[i].startswith((" ", "#")):
+            end = i
+            break
+    inside = range(starts[0] + 1, end)
+    includes = [i for i in inside if re.match(r"  includes:[ \t]*$", lines[i])]
+    body = BODY.format(version=version)
+    if len(includes) > 1:
+        raise Refused(f"_pkgdown.yml: expected at most 1 template includes block, found {len(includes)}")
+    if includes:
+        stop = end
+        for i in range(includes[0] + 1, end):
+            if lines[i].strip() and not lines[i].startswith("    ") and not lines[i].lstrip().startswith("#"):
+                stop = i
+                break
+        if any(re.match(r"    before_body:", lines[i]) for i in range(includes[0] + 1, stop)):
+            raise Refused("_pkgdown.yml: template.includes already has before_body")
+        lines.insert(includes[0] + 1, body)
+        return "".join(lines)
+    anchors = [i for i in inside if lines[i] == INCLUDES_ANCHOR]
+    if len(anchors) != 1:
+        raise Refused(f"_pkgdown.yml: expected 1 {INCLUDES_ANCHOR.strip()!r} anchor, found {len(anchors)}")
+    lines.insert(anchors[0] + 1, "  includes:\n" + body)
+    return "".join(lines)
+
+
+def write_atomic(path, text):
+    handle, name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8", newline="") as out:
+            out.write(text)
+        os.chmod(name, path.stat().st_mode & 0o7777)
+        os.replace(name, path)
+    except BaseException:
+        if os.path.exists(name):
+            os.unlink(name)
+        raise
+
+
 def flavor_dev(root):
     """Return {path: new text} for every rule, or raise Refused."""
     pkgdown = root / "_pkgdown.yml"
@@ -76,15 +125,7 @@ def flavor_dev(root):
         raise Refused("_pkgdown.yml is already flavored; run the dev flavor once on a fresh checkout")
     count(yml, MODE_OLD, 1, "_pkgdown.yml")
     yml = yml.replace(MODE_OLD, MODE_NEW)
-    if len(TOOLTIP_RE.findall(yml)) != 1:
-        raise Refused('_pkgdown.yml: expected 1 line version_tooltip: "Development version"')
-    yml = TOOLTIP_RE.sub(lambda _: TOOLTIP_NEW, yml)
-    count(yml, "template:\n", 1, "_pkgdown.yml")
-    count(yml, INCLUDES_ANCHOR, 1, "_pkgdown.yml")
-    if re.search(r"^  includes:", yml, re.M):
-        raise Refused("_pkgdown.yml: template.includes already exists; extend the rule before flavoring")
-    banner = BANNER.format(version=version_of(texts[root / "DESCRIPTION"]))
-    yml = yml.replace(INCLUDES_ANCHOR, INCLUDES_ANCHOR + banner)
+    yml = add_banner(yml, version_of(texts[root / "DESCRIPTION"]))
     md = texts[index]
     count(md, INSTALL_OLD, 1, "pkgdown/index.md")
     md = md.replace(INSTALL_OLD, INSTALL_NEW)
@@ -110,7 +151,7 @@ def main(argv):
         print(f"site-flavor: {exc}", file=sys.stderr)
         return 1
     for path, text in edits.items():
-        path.write_text(text, encoding="utf-8")
+        write_atomic(path, text)
     return 0
 
 

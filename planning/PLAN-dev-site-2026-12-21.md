@@ -39,8 +39,8 @@ medfit already has most of the deploy plumbing; probmed adds automation, wording
   lands at the root; a `.9000` version on any other build lands in `docs/dev`). The dev job switches
   to `mode: devel` in its disposable checkout through the flavor script, so a dev build always writes
   `docs/dev` even if `dev` briefly carries a release version during release prep.
-- **Version label.** Keep `version_label: default` (pkgdown colors the dev label). Set
-  `version_tooltip` in the flavor: "Development version: unreleased changes since <last release>".
+- **Version label.** Keep `version_label: default` (pkgdown colors the dev label).
+  pkgdown 2.2.1 ignores `version_tooltip`; devel mode shows its own 'In-development version' tooltip, so the flavor sets none.
 - **Banner.** The flavor script adds a `template: includes: before_body` block (dev checkout only):
   one line, "You are reading the development documentation (x.y.z.9000). The released version is
   at <root link>." Styled in `pkgdown/extra.scss` (`.medfit-dev-banner`, contrast-checked).
@@ -49,7 +49,7 @@ medfit already has most of the deploy plumbing; probmed adds automation, wording
   matching an exact count or the build stops (probmed's fail-closed rule).
 - **Links between flavors.** Tracked `_pkgdown.yml` gets a Release / Dev switch (`before_navbar`,
   absolute URLs) on both flavors. Absolute root links in articles
-  (`data-wise.github.io/medfit/#install`, 4 in `vignettes/articles/guide-changes.qmd`) are rewritten
+  (`data-wise.github.io/medfit/#install`, 2 in `vignettes/articles/guide-changes.qmd`) are rewritten
   to `/dev/` in the dev flavor so a dev reader stays in the dev site.
 - **noindex.** Rely on pkgdown's `in_dev` meta; add a guard (section 5) that every built dev page
   carries it and no root page does.
@@ -58,7 +58,7 @@ medfit already has most of the deploy plumbing; probmed adds automation, wording
 
 | File | Change | Why |
 |---|---|---|
-| `scripts/site-flavor.py` (new) | `release` = no-op; `dev` = set `mode: devel`, tooltip, banner include, install and link rewrites; exact-count rules; write only after all match | one script shared by the workflow and the local check (probmed G9 lesson: the gate cannot drift from the deploy) |
+| `scripts/site-flavor.py` (new) | `release` = no-op; `dev` = set `mode: devel`, banner include, install and link rewrites; exact-count rules; write only after all match | one script shared by the workflow and the local check (probmed G9 lesson: the gate cannot drift from the deploy) |
 | `scripts/test-site-flavor.py` (new) | unit tests incl. planted drift | fail-closed rules need a failing case |
 | `scripts/site-publication.py` | `current`: admit `("push", "refs/heads/dev") -> "dev"`; on a dev push whose source moved, print `superseded` and exit 0 (main stays an error) | automate dev/ without red runs on quick merges |
 | `scripts/test-site-publication.py` | cases for dev push, superseded dev push, main push still strict | guard the new admission |
