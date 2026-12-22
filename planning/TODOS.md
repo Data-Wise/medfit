@@ -4,6 +4,20 @@ Active tasks, implementation plan, and progress tracking.
 
 ---
 
+## 0.25.0 release candidate · December 21, 2026
+
+Version 0.25.0 is on `dev`, not tagged. Notes: [planning/releases/0.25.0/release-notes.md](releases/0.25.0/release-notes.md). See the
+[current board](medfit-roadmap.md#current-board). CRAN remains on hold.
+
+- [x] **#708 two-level comparisons merged** (#744 `AIC()`/`BIC()`, #745 `anova()`); **T3 merged** (#746, #753, `af20e11b`: single-level
+  `anova()` flags a bound or inequality active only at the restricted fit); **#667 closed** (#741); T5, T7 and T9 merged.
+- [ ] **Release 0.25.0:** tier 2 on the T8 tip, independent review of the release diff, the release PR to `main`, the local
+  full-run receipt (`scripts/check-release-local.sh`), tag and GitHub release, the back-merge. Only on your word.
+- [ ] Deferred from 0.25.0: the `scripts/check_selection.py` `final` display line, the `abs()` tie label, #747 (single-level
+  equalities matched by label name), #748 (probe `mbco_sem()` for the #746 analog), the small-J size study of #708.
+
+---
+
 ## GitHub 0.24.2 · December 18, 2026
 
 [Released](https://github.com/Data-Wise/medfit/releases/tag/v0.24.2) from main at `ccc3e1f6` (#734); fixes only, after
@@ -28,7 +42,7 @@ CRAN remains on hold. Order below is the recommended one; each line names its ti
   two-level `glance()` cluster size, the test nits, and the `confint()` decision (silent at the stored level). Full
   suite on the final tree: 31,063 assertions, 0 failures. Unreleased: a 0.24.2 candidate with #650. Not claimed: the
   FIML route under Box-Muller with perturbed starts (untested).
-- [ ] **#708, Stage 2 of #670: valid comparisons of two-level fits.** Spec decided 2026-12-18:
+- [x] **#708, Stage 2 of #670: valid comparisons of two-level fits** (done in the 0.25.0 candidate above). Spec decided 2026-12-18:
   [SPEC-twolevel-comparisons-708-2026-12-18.md](specs/SPEC-twolevel-comparisons-708-2026-12-18.md). Next: S2a (`AIC()` and
   `BIC()`: same-data checks, new class `medfit_error_twolevel_incomparable`), then S2b (`anova()`: level-aware nesting).
   Tests first, tier 2; ask before any simulation (the small-J size study is deferred).
@@ -37,7 +51,7 @@ CRAN remains on hold. Order below is the recommended one; each line names its ti
 - [ ] Remaining wording and site items: the "native fit" to "sem engine" sweep (audit T-9), refresh or remove the stale
   `/dev/` preview (A6, maintainer action), the `.github` pkgdown PR build plus the main-push build compile the same tree
   (about 9 min each; reuse the PR artifact), split the eight test files over 60 s.
-- [ ] Open from December 17: #667, #622 closeout, ADR checks C2 and C5, the `abs()` tie label, review nits, 15 local
+- [ ] Open from December 17 (#667, #622 closeout and ADR check C2 are done in the 0.25.0 candidate): ADR check C5, the `abs()` tie label, review nits, 15 local
   branches.
 - [ ] CRAN stays on hold at 0.21.3 and PR #635 stays shelved; revisit only on your word (the 0.22 to 0.24 changes are
   GitHub-only).
