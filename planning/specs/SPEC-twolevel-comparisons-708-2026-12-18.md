@@ -815,4 +815,8 @@ The code and tests of S2b differ from the text above in three places; the code i
      - Signed zero (Codex item 3 and the QA finding): `+0` and `-0` compare as identical (`identical()`), so
        `1/(0*b)` against `1/((-0)*b)` is accepted, and the fold `x + 0` is `x` although that is not exact for `x = -0`
        under a division (`min(1/(cp/b), 5)` against `min(1/(cp/b + 0), 5)`).
+     - Canonical summation (QA round 5): "exact" holds up to the order of the literals. `0.1*a + 0.2*a + 0.3*a`
+       matches `0.3*a + 0.2*a + 0.1*a` although the fitter's own rows differ by one ulp, and at a 2^53 magnitude spread
+       the sorted sum can cancel: `1e16*a - 1e16*a + a + b` against `1e16*a + a - 1e16*a + b` is accepted (both `a`
+       coefficients sum to 0, while the fitter reads 1 against 0). Round 4 refused this pair.
      - The shared-bound approximation (Codex item 6) is item 6(E); unchanged.
