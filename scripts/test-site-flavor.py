@@ -202,6 +202,16 @@ class FlavorTests(unittest.TestCase):
         self.assertEqual(digests(self.root), before)
         self.assertEqual([p.name for p in self.root.glob(".*.tmp")], [])
 
+    def test_main_writes_every_file_through_os_replace(self):
+        calls = []
+        original = flavor.os.replace
+        flavor.os.replace = lambda src, dst: (calls.append(Path(dst).name), original(src, dst))[1]
+        try:
+            self.assertEqual(flavor.main(["site-flavor.py", "dev", str(self.root)]), 0)
+        finally:
+            flavor.os.replace = original
+        self.assertEqual(sorted(calls), ["_pkgdown.yml", "guide-changes.qmd", "index.md"])
+
     def test_planted_missing_version(self):
         self.edit("DESCRIPTION", "Version:", "Versions:")
         self.refused("Version line")
