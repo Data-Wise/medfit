@@ -97,8 +97,8 @@
   parameter scale. The margin now grows with those logs. A feasible box is never dropped, and a box infeasible by more
   than about 23 eps times the largest log (about 3.5e-12 on the log scale at a factor of 2^1000) is always dropped. A
   box in between may be dropped or kept, and a kept box goes to the solver. A box infeasible by less than the margin is
-  now kept and sent to the solver instead of being proved empty, so its branch can move from `proved_empty` to a solver
-  outcome; no feasible branch is lost. No exported function, argument or message changed.
+  now kept and sent to the solver instead of being proved empty, so the branch of such a box can move from
+  `proved_empty` to a solver outcome; no feasible branch is lost. No exported function, argument or message changed.
 
 # medfit 0.24.2
 
