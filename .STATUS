@@ -1,3 +1,9 @@
+# 2026-12-21 MST (evening) · medfit 0.25.0 in progress (dev 0.24.2.9000)
+Safety-net tier 2 on dev b60320ac (`sh scripts/check-local.sh --full-tests`, before T8 per the 0.25.0 spec section 6): 31,752 passed,
+3 failed, 1 warning, 7 skipped, 6,099 s. All three failures are `test-semopy-oracle.R:231-234` (semopy through uv returned no result
+after 926 s on a machine loaded by concurrent T3 runs); the file passes alone on the same tree in 4 s. Read as an environment timeout,
+not a package defect. T3 is in its third fix round (Codex and QA found false accepts in the expanded-inequality comparison).
+
 # 2026-12-21 MST · medfit 0.25.0 in progress (dev 0.24.2.9000)
 Merged into dev this session: #742 (0.25.0 spec progress, T9 task), #743 (T9 deferred nits: an infinite factor bound gives an empty
 sign branch in `.sem_sign_bounds()`, `scripts/test-check-dev.py` wired into check-dev and lint; tier 2 31,206 passed, 0 failed),
