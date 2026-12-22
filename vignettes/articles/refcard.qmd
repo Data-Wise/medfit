@@ -65,7 +65,7 @@ med(mediation_demo, treatment = "treatment", mediator = "mediator1",
 | Optimizer settings for a sem engine fit | `fit_sem(model, data, control = sem_control(n_starts = 7, nloptr = list(maxeval = 20000L)))`; a plain `nloptr` list still works; `fit@diagnostics$protocol` records what ran |
 | Rows with missing values on the mediator or outcome, continuous Gaussian model | `fit_sem(model, data, missing = "fiml", fixed_x = FALSE)`, then `extract_mediation()` (bounded FIML; refuses outside its scope, never falls back) |
 | Check the product-null LR against lavaan or OpenMx | `compare_lr(fit, paths = c("a", "b"), engine = "lavaan")`; warns only on observed evidence |
-| Compare nested `SEMFit`s (likelihood-ratio test) | `anova(fit_full, fit_restricted)`; two sem engine two-level fits are compared level by level (same-data and nesting checks, `Chisq` `NA`; see the row above); a mixed pair or a nonlinear constraint is refused (`medfit_error_twolevel_unsupported`), so test those with `mbco_sem()` or `twolevel_equal_indirect()` |
+| Compare nested `SEMFit`s (likelihood-ratio test) | `anova(fit_full, fit_restricted)`; two sem engine two-level fits are compared level by level (same-data and nesting checks, `Chisq` `NA`; see the log likelihood, AIC and BIC row); a mixed pair or a nonlinear constraint is refused (`medfit_error_twolevel_unsupported`), so test those with `mbco_sem()` or `twolevel_equal_indirect()` |
 | Parameter table, one-row fit summary and intervals for a `SEMFit` | `tidy(fit)`, `glance(fit)`, `confint(fit)` |
 
 ## Which object
