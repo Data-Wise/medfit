@@ -45,6 +45,9 @@ there `origin/dev...HEAD` is empty, and any empty diff (a release PR, or a run a
 already on `origin/dev`) means tier 2: never read an empty diff as tier 1. Record `Tier: 2` for a release PR, with
 `release PR` as the trigger. A run after merge reuses the tier recorded for the reviewed head, with `empty diff` as the
 trigger.
+`pre-docs` does not run `scripts/check-dev.py` or `R CMD check`; they run once, in `final`. Before either mode,
+`git fetch origin` and check `git merge-base --is-ancestor origin/dev HEAD`; when it fails, write a FAIL report naming
+`base moved` and stop, since every check on that tree would be stale on arrival.
 
 **Tier selection.** From `git diff --no-renames --name-only origin/dev...HEAD` (three dots; without the range it diffs
 the clean working tree), run tier 2 (tier 1, then the full suite) when any of these holds, otherwise tier 1. When

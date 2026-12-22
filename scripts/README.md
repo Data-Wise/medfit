@@ -84,7 +84,9 @@ changed `function(` argument lists with the names near `local_mocked_bindings`, 
 `assignInNamespace` in `tests/testthat`), or when the task block names more than one task or PR. Otherwise tier 1; when
 unsure, tier 2. `NEWS.md` and `CLAUDE.md` are not exempt. A release PR (`dev` to `main`) is not tier-selected: its
 `origin/dev...HEAD` diff is empty, so it takes the release path, unchanged. Any empty diff is tier 2, including a
-run after merge (it reuses the recorded tier). `scripts/check-agent-reports.R` rechecks the
+run after merge (it reuses the recorded tier). A merge whose tree equals the reviewed head's tree reuses that final
+gates PASS instead of a rerun, and a release-candidate PR's tier 2 is the pre-release safety net when its merge tree
+matches (one tier 2 per release candidate). `scripts/check-agent-reports.R` rechecks the
 path and content triggers against the recorded `Tier:` line.
 
 Before pushing a feature to `dev`, use Python 3.12 with R, lintr, the package

@@ -339,7 +339,13 @@ local choice, not a CI requirement. Pick the tier by change shape and name the t
   shared test helpers, `tests/testthat.R` or `local-only-tests.txt`; changes the arity of a function that tests mock; or
   bundles several PRs.
 - **Safety net:** run tier 2 on `dev` after about five merged tier-1 PRs (a starting count, not a measured one) and
-  before a release candidate; a failure there is fixed by a PR that names the commit that introduced it.
+  before a release candidate; a failure there is fixed by a PR that names the commit that introduced it. One tier 2
+  per release candidate: the release-candidate PR's own tier 2 (it changes `DESCRIPTION`) is the pre-release safety
+  net when its merge tree equals the tree it ran on, so do not run a second tier 2 on the merge commit.
+- **One gates run per revision (decided 2026-12-22, from the gates audit):** reviews and QA return with no open finding
+  and `origin/dev` is merged in before `final` gates start; one gates run in flight per PR; review findings go into one
+  fix commit; `pre-docs` runs no `check-dev.py` or `R CMD check`; a merge whose tree equals the gated tree reuses the
+  PASS. Detail: the orchestrator skill, Phase 3 and Phase 5.
 - **Release:** the local full-run receipt for the release commit, run with `scripts/check-release-local.sh` (about 16 min: the suite without the
   local-only files runs at the same time as the local-only tier, each file once; see `scripts/README.md`).
 

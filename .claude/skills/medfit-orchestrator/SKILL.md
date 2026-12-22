@@ -71,6 +71,12 @@ and the docs-consistency tests), and the `tests/sim` scripts whose covered paths
 everything in `pre-docs` plus the verification tier the gates role selects from the diff (tier 2, the full suite, where
 `CLAUDE.md` requires it), and the drafted PR body.
 
+**One gates run per revision.** Run the reviews of the diff (the Opus and Codex reviews and the adversarial review)
+alongside QA. Start `final` gates only when QA and every review and re-review have returned with no open finding, and
+`origin/dev` is merged into the branch. Keep at most one gates run in flight per PR; never start or re-arm one while
+a review is pending. Put every finding from a review and its re-review into one fix commit, then rerun the stages it
+stales once. `pre-docs` stays light: no `scripts/check-dev.py` and no `R CMD check`; those run once, in `final`.
+
 ## Phase 4: docs, then final gates
 If the task changes user-visible behavior, messages or defaults, spawn `medfit-docs` with the gates report (docs-only
 tasks start here, with no earlier gates report). Then run `medfit-gates` in `final` mode on the final tree: the one tier run, plus lint and the
@@ -194,7 +200,9 @@ file the reports cite; otherwise commit or investigate first.
    stale or mismatched evidence requires the ordinary gates at the recorded tier. Append `--full` for a trial that requires
    both full runs. Otherwise run the standard post guard
    `python3 scripts/integration_guard.py post "$PR" "$REVIEWED_SHA" "$BASE_SHA" "$TREE"`
-   and final gates at the tier recorded for the reviewed head (the merge SHA is on `origin/dev`, so its diff is
+   When the merge commit's tree equals the reviewed head's tree (`git rev-parse "$MERGE_SHA^{tree}"` against
+   `"$REVIEWED_SHA^{tree}"`), the final gates PASS on the reviewed head covers the merge: record the tree match
+   instead of rerunning. Otherwise run final gates at the tier recorded for the reviewed head (the merge SHA is on `origin/dev`, so its diff is
    empty and cannot select a tier), including any applicable site checks.
    Block downstream work on missing evidence. Report MERGE-DRIFT on parent, tree or check mismatch and never
    roll back automatically. Announce MERGED only after verification.
