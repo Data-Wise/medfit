@@ -404,7 +404,9 @@
     j <- match(rr$key[i], fr$key)
     same <- !is.na(j) && fr$free[j] && identical(unname(lo(fr$lower[j])), unname(lo(rr$lower[i]))) &&
       identical(unname(up(fr$upper[j])), unname(up(rr$upper[i]))) &&
-      full@internals$ram$par_names[fr$index[j]] %in% active_f
+      full@internals$ram$par_names[fr$index[j]] %in% active_f &&
+      identical(.sem_anova_bound_side(full@theta[fr$index[j]], fr$lower[j], fr$upper[j]),
+                .sem_anova_bound_side(restricted@theta[rr$index[i]], rr$lower[i], rr$upper[i]))
     if (!same) nm <- c(nm, par_names[rr$index[i]])
   }
   if (!is.null(ineq_r)) {

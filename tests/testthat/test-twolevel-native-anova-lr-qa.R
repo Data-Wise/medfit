@@ -326,3 +326,28 @@ test_that("QA r2: a two-level slope at a full bound of 0 is flagged once however
   expect_length(out$w, 0L)
   expect_identical(unname(attr(out$res, "p_valid")), c(NA, TRUE))
 })
+
+test_that("round 6 fix 1 (two levels): opposite ends of the same interval are different bounds", {
+  d <- tl_data_balanced()
+  fit2 <- function(s) suppressMessages(suppressWarnings(fit_sem(s, d, cluster = "cluster")))
+  bounds <- "\n  cp_b > 0.28\n  cp_b < 0.33\n"
+  full <- fit2(paste0(tl_lavaan_model, bounds))
+  # the full fit sits at the lower end, the restricted fit at the upper end
+  restricted <- fit2(paste0(tl_lavaan_model, bounds, "  b_b == 0\n"))
+  expect_equal(full@theta[["cp_b"]], 0.28, tolerance = 1e-6)
+  expect_equal(restricted@theta[["cp_b"]], 0.33, tolerance = 1e-6)
+  w <- NULL
+  res <- withCallingHandlers(anova(full, restricted), warning = function(x) {
+    w <<- c(w, list(x))
+    invokeRestart("muffleWarning")
+  })
+  expect_identical(unname(attr(res, "p_valid")), c(NA, FALSE))
+  expect_length(w, 1L)
+  expect_s3_class(w[[1L]], "medfit_warning_twolevel_boundary")
+  expect_match(conditionMessage(w[[1L]]), "a bound on cp_b", fixed = TRUE)
+  # control: the same end at both fits is the shared bound the rule keeps
+  same_end <- fit2(paste0(tl_lavaan_model, bounds, "  b_b == 0.9\n"))
+  expect_equal(same_end@theta[["cp_b"]], 0.28, tolerance = 1e-6)
+  expect_no_warning(res2 <- anova(full, same_end), class = "medfit_warning_twolevel_boundary")
+  expect_identical(unname(attr(res2, "p_valid")), c(NA, TRUE))
+})

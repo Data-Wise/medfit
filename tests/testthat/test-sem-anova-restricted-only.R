@@ -702,3 +702,44 @@ test_that("round 5 planted defects: each new rule is needed", {
   expect_true(testthat::with_mocked_bindings(ro_refused_c(list(full = full, restricted = tied)),
                                              .sem_anova_lin_terms = function(e) NULL))
 })
+
+# Round 6 (Codex final): the two ends of one interval are different bounds. The full fit sits at the lower end, the
+# restricted fit at the upper end, and the restricted-only check must not read the full fit's lower bound as the same
+# bound.
+ro_interval_data <- function() {
+  g <- expand.grid(X = c(-1, 1), U = c(-1, 1), V = c(-1, 1))[rep(1:8, each = 5), ]
+  d <- data.frame(X = g$X)
+  d$M <- g$X + g$U
+  d$Y <- d$M - 0.25 * d$X + g$V
+  d
+}
+
+test_that("round 6 fix 1: opposite ends of the same interval are different bounds", {
+  d <- ro_interval_data()
+  syn <- "M ~ a*X\nY ~ b*M + cp*X\ncp > 0\ncp < 0.5"
+  full <- fit_sem(syn, d)
+  restricted <- fit_sem(paste(syn, "b == 0", sep = "\n"), d)
+  expect_lt(abs(full@theta[["cp"]]), 1e-6)
+  expect_equal(restricted@theta[["cp"]], 0.5, tolerance = 1e-6)
+  warned <- character()
+  res <- withCallingHandlers(anova(full, restricted), warning = function(w) {
+    warned <<- c(warned, conditionMessage(w))
+    invokeRestart("muffleWarning")
+  })
+  expect_false(unname(attr(res, "p_valid")[[2L]]))
+  expect_length(warned, 1L)
+  expect_match(warned, "a bound on cp", fixed = TRUE)
+  # control: the same end at both fits is the shared bound the rule keeps (the null `b == 0.9` leaves cp at 0 in both)
+  restricted2 <- fit_sem(paste(syn, "b == 0.9", sep = "\n"), d)
+  expect_lt(abs(restricted2@theta[["cp"]]), 1e-6)
+  expect_no_warning(res2 <- anova(full, restricted2))
+  expect_true(unname(attr(res2, "p_valid")[[2L]]))
+})
+
+test_that("round 6 fix 1: the side helper reads the end a value sits at", {
+  expect_identical(.sem_anova_bound_side(0, 0, 0.5), "lower")
+  expect_identical(.sem_anova_bound_side(0.5, 0, 0.5), "upper")
+  expect_identical(.sem_anova_bound_side(0.1, 0, Inf), "lower")
+  expect_identical(.sem_anova_bound_side(0.4, -Inf, 0.5), "upper")
+  expect_identical(.sem_anova_bound_side(0.4, 0, 0.5), "upper")
+})

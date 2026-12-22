@@ -854,11 +854,20 @@ S7::method(anova, SEMFit) <- function(object, ...) {
 # of the two-level rule D-A (`.sem_anova_twolevel_nested()`), by key (`lhs op rhs`) and, for an inequality, by text
 # and meaning (`.sem_anova_ineq_meaning()`).
 #   - a bound on a free parameter counts unless the full fit frees the same row with the same bounds and the bound is
-#     active at the full fit;
+#     active at the full fit at the same end (lower or upper) as at the restricted fit;
 #   - an inequality (linear or not) counts unless the full fit has the same text with the same meaning and holds it
 #     active.
 # The caller passes the result to `.sem_boundary_active()` at the restricted fit, which decides; a rewrite of the same
 # constraint in other words is flagged when active (the safe side). Misaligned partable and table: every bound counts.
+# The end of the interval a value sits at: "lower" or "upper", the nearer finite end (the only finite one when one end
+# is open). The active-bound record holds either end under one name, so the comparison of two fits derives the end from
+# theta and the bound values, and the record stays as `.sem_optim()` writes it.
+.sem_anova_bound_side <- function(value, lower, upper) {
+  lo <- if (is.finite(lower)) abs(value - lower) else Inf
+  up <- if (is.finite(upper)) abs(upper - value) else Inf
+  if (lo <= up) "lower" else "upper"
+}
+
 .sem_anova_restricted_only <- function(full, restricted) {
   fr <- .sem_anova_rows(full)
   rr <- .sem_anova_rows(restricted)
@@ -874,7 +883,9 @@ S7::method(anova, SEMFit) <- function(object, ...) {
     for (i in which(rr$free & (is.finite(rr$lower) | is.finite(rr$upper)))) {
       j <- match(rr$key[i], fr$key)
       same <- !is.na(j) && fr$free[j] && identical(unname(lo(fr$lower[j])), unname(lo(rr$lower[i]))) &&
-        identical(unname(up(fr$upper[j])), unname(up(rr$upper[i]))) && par_f[fr$index[j]] %in% active_f
+        identical(unname(up(fr$upper[j])), unname(up(rr$upper[i]))) && par_f[fr$index[j]] %in% active_f &&
+        identical(.sem_anova_bound_side(full@theta[fr$index[j]], fr$lower[j], fr$upper[j]),
+                  .sem_anova_bound_side(restricted@theta[rr$index[i]], rr$lower[i], rr$upper[i]))
       if (!same) {
         nm <- c(nm, par_r[rr$index[i]])
       }
