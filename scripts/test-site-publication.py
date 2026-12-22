@@ -133,6 +133,46 @@ class PublicationTests(unittest.TestCase):
             self.assertEqual(unreachable.returncode, 1)
             self.assertNotIn("superseded", unreachable.stdout)
 
+    def test_unlisted_event_and_branch_pairs_are_refused_at_the_tip(self):
+        # At the tip, every pair outside the table must fail on admission, not on
+        # a later check, so a widened table cannot pass unnoticed.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+
+            def git(*args):
+                return subprocess.check_output(
+                    ["git", *args], cwd=root, text=True, stderr=subprocess.PIPE
+                ).strip()
+
+            git("init", "--quiet", "--initial-branch=main", "--template=")
+            git("config", "user.name", "Fixture")
+            git("config", "user.email", "fixture@example.invalid")
+            git("init", "--quiet", "--bare", "--template=", "remote.git")
+            git("remote", "add", "origin", str(root / "remote.git"))
+            git("commit", "--quiet", "--allow-empty", "-m", "first")
+            git("branch", "dev")
+            git("branch", "topic")
+            git("push", "--quiet", "origin", "main", "dev", "topic")
+            sha = git("rev-parse", "HEAD")
+            for event, ref in (
+                ("pull_request", "refs/heads/main"),
+                ("pull_request", "refs/heads/dev"),
+                ("push", "refs/heads/topic"),
+                ("workflow_dispatch", "refs/heads/topic"),
+                ("push", "refs/tags/v0.24.2"),
+            ):
+                with self.subTest(event=event, ref=ref):
+                    run = subprocess.run(
+                        ["python3", str(SCRIPT), "current", event, ref, sha],
+                        cwd=root,
+                        check=False,
+                        capture_output=True,
+                        text=True,
+                    )
+                    self.assertEqual(run.returncode, 1)
+                    self.assertIn("can publish", run.stderr)
+                    self.assertEqual(run.stdout, "")
+
     def test_dev_version_cannot_go_to_root(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
