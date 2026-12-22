@@ -1,7 +1,7 @@
 # medfit 0.25.0
 
-A GitHub release (date at tag); CRAN stays on hold at 0.21.3 and PR #635 stays shelved. The two-level API stays experimental.
-No estimate, standard error or interval of a fit that ran correctly before changes (#667 aside: see Bug fixes); `anova()` of single-level fits can now
+A GitHub release (date at tag). CRAN stays on hold at 0.21.3 and PR #635 stays shelved. The two-level API stays experimental.
+No estimate, standard error or interval of a fit that ran correctly before changes (#667 aside: see Bug fixes). `anova()` of single-level fits can now
 report `p_valid = FALSE`, or stop as not nested, where 0.24.2 reported a valid test (see below).
 
 ## What changes for users
@@ -16,15 +16,15 @@ report `p_valid = FALSE`, or stop as not nested, where 0.24.2 reported a valid t
   mixed with a single-level fit still stops.
 - **Single-level `anova()`** (#746, behavior change). A restricted fit with a bound or inequality that the larger fit lacks
   or holds inactive, and that is active at the restricted solution, now warns (the existing unclassed boundary warning) and
-  returns `p_valid = FALSE`; it returned `TRUE` silently before, though the null then lies on the boundary of the parameter
+  returns `p_valid = FALSE`. Before, it returned `TRUE` silently, although the null then lies on the boundary of the parameter
   space. The statistic and the p-value are unchanged. A restricted fit that fixes a parameter at a value equal to a bound of
   the larger fit, where the larger fit frees it, is flagged on both the single-level and the two-level path. Inequalities are
   compared on their meaning in the restricted fit's parameters: a label tie is accepted, swapped labels and a changed `:=`
   definition are refused as not nested (they were tested before), and a path the restricted fit omits counts as fixed at 0
-  against a full-model bound. Constraints are compared with no tolerance, so an algebraic rewrite of a constraint is refused
+  against a full-model bound. Constraints are compared with no tolerance: an algebraic rewrite of a constraint is refused
   as not nested, the safe side. Full list: the 0.25.0 entry of `NEWS.md`.
 - **Bug fixes.** The sign-feasibility test for a product of parameters (`a * b == 0.2`) no longer drops a feasible sign
-  branch when one factor's bounds are huge and another's tiny (#667); a branch infeasible by less than the rounding margin
+  branch when one factor's bounds are huge and another's tiny (#667). A branch infeasible by less than the rounding margin
   is now sent to the solver, so it can move from `proved_empty` to a solver outcome. An infinite factor bound gives an empty
   sign branch instead of `NA` (#743; no caller in the package passed such bounds).
 

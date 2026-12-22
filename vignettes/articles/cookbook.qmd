@@ -955,7 +955,7 @@ for few clusters. A refit that is inadmissible or does not converge gives an unr
 warning, never a number. `se_type = "sandwich"` gives cluster-robust standard errors. `compare_lr()`
 refuses a sem engine two-level fit (`medfit_error_twolevel_unsupported`). `anova()` and `AIC()`/`BIC()` of
 several sem engine two-level fits return a table when the fits share their rows, observed variables and cluster assignment
-(`medfit_error_twolevel_incomparable` otherwise); `anova()` also needs the restricted fit nested in the full one level by
+(`medfit_error_twolevel_incomparable` otherwise). `anova()` also needs the restricted fit nested in the full one level by
 level, reports `Chisq` as `NA` and refuses a nonlinear constraint (use `twolevel_equal_indirect()` for that test). A missing, `NaN` or single-valued cluster id stops with `medfit_error_twolevel_cluster`.
 
 For an interval by resampling clusters, `twolevel_statistic()` builds the callback from a `lavaan` fit only and stops with
