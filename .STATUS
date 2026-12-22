@@ -1,3 +1,14 @@
+# 2026-12-21 MST (late) · medfit 0.25.0 release candidate merged into dev (not tagged)
+T8 merged as PR #755, `6581b81e` (reviewed head `976bb5b0`, guards pre and post exit 0, merge tree equals the reviewed tree).
+Its tier 2 ran at `9449dc47`: 32,502 passed, 0 failed, 1 warning (planted control), 7 skipped, 1,682 s; hosted-mode suite
+16,052 passed, 0 failed. A site audit then fixed two stale pages (refcard and lavaan comparison still said `anova()`,
+`AIC()` and `BIC()` refuse two-level fits). Final dev SHA `6581b81e`: `sh scripts/check-local.sh --full-tests` PASS,
+32,502 passed, 0 failed, 1 warning, 7 skipped, 1,864 s; `python3.12 scripts/check-dev.py` PASS (R CMD check --as-cran
+Status: OK) with `R_DEFAULT_INTERNET_TIMEOUT=600`, because CRAN served `PACKAGES.in` in 54 s against R's 60 s default
+and the incoming-feasibility step timed out (it failed the same way on clean dev). This PR then edits the 0.25.0 NEWS
+and site prose for clarity (docs and roxygen only, no code). Ecosystem: mediationverse #58 and mediation-planning #21
+merged (medfit 0.21.3 CRAN, 0.24.2 GitHub, 0.25.0 in preparation). No tag, GitHub release or CRAN action; #635 on hold.
+
 # 2026-12-21 MST (T8) · medfit 0.25.0 release candidate on dev (version 0.25.0, not tagged)
 T8 on `feature/release-0.25.0-rc` (docs only, no R/ change): DESCRIPTION 0.25.0, NEWS `# medfit 0.25.0` with a release summary and a one-line T9
 (#743) bug-fix entry (an infinite factor bound gives an empty sign branch; no caller in the package passed such bounds), the T3 entry
