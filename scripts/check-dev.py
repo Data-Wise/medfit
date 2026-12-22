@@ -7,7 +7,10 @@ R CMD check --as-cran. --site adds a pkgdown build in a disposable copy.
 Not run here: the medfit source test suite (tier 1 hosted-mode run, tier 2 scripts/check-local.sh --full-tests).
 
 Usage: python3.12 scripts/check-dev.py [--site]
-Env:   RFORGE_ROOT (default ~/projects/dev-tools/rforge)
+Env:   RFORGE_ROOT (default ~/projects/dev-tools/rforge). The package check runs with the CRAN
+       incoming feasibility checks off and R_DEFAULT_INTERNET_TIMEOUT=120 unless set: those checks
+       read CRAN over the network and belong to the release check. A check that fails only on
+       network messages is retried once.
 Exit:  0 all required steps pass; 1 otherwise.
 """
 from __future__ import annotations
@@ -34,6 +37,14 @@ HARNESS = [
     ["sh", "scripts/test-risk-tier.sh"],
 ]
 failures: list[str] = []
+# Dev-mode defaults for R CMD check; an explicit environment value wins.
+CHECK_DEFAULTS = {
+    "_R_CHECK_CRAN_INCOMING_": "false",
+    "_R_CHECK_CRAN_INCOMING_REMOTE_": "false",
+    "R_DEFAULT_INTERNET_TIMEOUT": "120",
+}
+NETWORK = re.compile(r"unable to access index|cannot open URL|cannot open the connection|timeout|"
+                     r"timed out|could not resolve host|PACKAGES(\.in)?\b", re.IGNORECASE)
 
 
 def fail(msg: str) -> None:
@@ -64,6 +75,42 @@ def rforge(module: str, args: list[str], out: Path, name: str, env: dict):
         (out / f"{name}.json").write_text(json.dumps(env_json, indent=2))
     print(f"      {name}: exit {p.returncode}; evidence {out / (name + '.json')}")
     return p, env_json
+
+
+def check_env(env: dict) -> dict:
+    """The environment for the package check: CHECK_DEFAULTS under explicit values."""
+    return {**CHECK_DEFAULTS, **env}
+
+
+def network_only(chk) -> bool:
+    """True when the check's errors and warnings exist and every one names a network failure."""
+    c = (chk or {}).get("check", {})
+    texts = [str(x) for k in ("errors", "warnings") for x in (c.get(k) or [])]
+    return bool(texts) and all(NETWORK.search(x) for x in texts)
+
+
+def judge_check(p, chk) -> list[str]:
+    """The failure messages for one R CMD check envelope (empty when it passes)."""
+    if chk is None:
+        return ["check emitted no envelope"]
+    msgs = []
+    c = chk.get("check", {})
+    if chk.get("status") not in ("ok", "warn") or p.returncode:
+        msgs.append(f"check status {chk.get('status')}, exit {p.returncode}")
+    if not c.get("exit_status") or any(s != 0 for s in c["exit_status"]):
+        msgs.append("missing or nonzero R CMD check status")
+    if not all(isinstance(c.get(k), list) for k in ("errors", "warnings", "notes")):
+        msgs.append("missing check results")
+    if chk.get("incomplete") is not False or chk.get("output_format") != "json":
+        msgs.append(f"check incomplete (output_format={chk.get('output_format')})")
+    if c.get("errors"):
+        msgs.append(f"check errors: {len(c['errors'])}")
+    if c.get("warnings"):
+        msgs.append(f"check warnings: {len(c['warnings'])}")
+    logs = c.get("log_paths") or []
+    if not logs or not all(Path(x).is_file() for x in logs):
+        msgs.append(f"check logs missing: {logs}")
+    return msgs
 
 
 def findings_of(report: dict) -> list[dict]:
@@ -153,27 +200,17 @@ def main() -> int:
     if failures:
         return finish(out)
     print("      R CMD check --as-cran", flush=True)
-    p, chk = rforge("rcmd", ["--kind", "check", "--path", str(REPO), "--as-cran"], out, "check", env)
-    if chk is None:
-        fail("check emitted no envelope")
-    else:
+    cenv = check_env(env)
+    p, chk = rforge("rcmd", ["--kind", "check", "--path", str(REPO), "--as-cran"], out, "check", cenv)
+    if judge_check(p, chk) and network_only(chk):
+        print("      network-only check failure; retrying once (first log kept as check-network.log)", flush=True)
+        shutil.copyfile(out / "check.log", out / "check-network.log")
+        p, chk = rforge("rcmd", ["--kind", "check", "--path", str(REPO), "--as-cran"], out, "check", cenv)
+    for m in judge_check(p, chk):
+        fail(m)
+    if chk is not None:
         c = chk.get("check", {})
-        if chk.get("status") not in ("ok", "warn") or p.returncode:
-            fail(f"check status {chk.get('status')}, exit {p.returncode}")
-        if not c.get("exit_status") or any(s != 0 for s in c["exit_status"]):
-            fail("missing or nonzero R CMD check status")
-        if not all(isinstance(c.get(k), list) for k in ("errors", "warnings", "notes")):
-            fail("missing check results")
-        if chk.get("incomplete") is not False or chk.get("output_format") != "json":
-            fail(f"check incomplete (output_format={chk.get('output_format')})")
-        if c.get("errors"):
-            fail(f"check errors: {len(c['errors'])}")
-        if c.get("warnings"):
-            fail(f"check warnings: {len(c['warnings'])}")
-        logs = c.get("log_paths") or []
-        if not logs or not all(Path(x).is_file() for x in logs):
-            fail(f"check logs missing: {logs}")
-        for x in logs:
+        for x in c.get("log_paths") or []:
             print(f"      check log: {x}")
         for n in c.get("notes_classified", []):
             print(f"      note [{n.get('kind')}]: {str(n.get('text'))[:160]}")
