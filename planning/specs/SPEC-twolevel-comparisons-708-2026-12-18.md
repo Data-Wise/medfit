@@ -823,4 +823,7 @@ The code and tests of S2b differ from the text above in three places; the code i
        a + cp > -1`; the restricted fit relabels the path as `u` with `u == a; cp == 0` and keeps the inequality text.
        Dev accepted this pair and T3 refuses it, because the shared label maps through its first row. A safe
        over-refusal: refusing to compare is conservative.
+     - An interval narrower than the activity tolerance (Codex final re-review): with `cp > 0.25; cp < 0.250001` both
+       ends pass the fitter's 1e-6 activity check, and `.sem_anova_bound_side()` picks one end per fit, so two fits
+       at 0.2500004 and 0.2500006 can read as opposite ends and be flagged. A safe-side false flag (`p_valid = FALSE`).
      - The shared-bound approximation (Codex item 6) is item 6(E); unchanged.
