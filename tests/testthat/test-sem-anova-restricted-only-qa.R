@@ -821,3 +821,143 @@ test_that("QA r5: mbco_sem() is unchanged from dev b60320ac on rows the anova pa
     expect_identical(got$n, spec[[3L]], info = spec[[1L]])
   }
 })
+
+# ---- QA re-pass of 25cf9f7e (fix round 6, the end of an interval a bound binds at) ----------------------------------
+# Oracle: lavaan on the same data with the bound replaced by its value at each fit (the likelihood-ratio statistic
+# is the difference of the two fixed-value fits), and a closed-form Monte Carlo (QA report) that the opposite-end
+# statistic rejects at 9.0% against the 5% nominal, where the same-end statistic rejects at 4.9%.
+roq6_data <- function(cp, b) {
+  g <- expand.grid(X = c(-1, 1), U = c(-1, 1), V = c(-1, 1))[rep(1:8, each = 5), ]
+  d <- data.frame(X = g$X)
+  d$M <- g$X + g$U
+  d$Y <- b * d$M + cp * g$X + g$V
+  d
+}
+# `restricted` writes the null by removing b from the syntax (`0*M`): one parameter fewer, so every index after b moves
+roq6_pair <- function(d, extra, b_syntax = "0*M") {
+  full <- fit_sem(paste0("M ~ a*X\nY ~ b*M + cp*X", extra), d)
+  restricted <- fit_sem(paste0("M ~ a*X\nY ~ ", b_syntax, " + cp*X", extra), d)
+  list(full = full, restricted = restricted)
+}
+roq6_lr <- function(d, cp_full, cp_restricted) {
+  testthat::skip_if_not_installed("lavaan")
+  chi <- function(fixed) {
+    unname(lavaan::fitMeasures(lavaan::sem(paste0("M ~ a*X\nY ~ b*M + cp*X", fixed), d, fixed.x = TRUE,
+                                           meanstructure = TRUE), "chisq"))
+  }
+  chi(sprintf("\ncp == %s\nb == 0", cp_restricted)) - chi(sprintf("\ncp == %s", cp_full))
+}
+
+test_that("QA r6: the end is read at each fit's own parameter index, whichever direction the fits sit at", {
+  interval <- "\ncp > 0\ncp < 0.5"
+  # same lower end, b removed in the restricted fit: kept (a wrong index reads another parameter and flags it)
+  d <- roq6_data(-0.5, 0.1)
+  p <- roq6_pair(d, interval)
+  expect_lt(abs(p$full@theta[["cp"]]), 1e-6)
+  expect_lt(abs(p$restricted@theta[["cp"]]), 1e-6)
+  expect_lt(length(p$restricted@theta), length(p$full@theta))
+  out <- roq_run(p$full, p$restricted)
+  expect_true(out$valid)
+  expect_length(out$warned, 0L)
+  expect_equal(out$lr, roq6_lr(d, 0, 0), tolerance = 1e-5)
+  # full at the upper end, restricted at the lower: the reverse of the shipped case, flagged (a wrong index accepts it)
+  d <- roq6_data(0.8, -1.2)
+  p <- roq6_pair(d, interval)
+  expect_equal(p$full@theta[["cp"]], 0.5, tolerance = 1e-6)
+  expect_lt(abs(p$restricted@theta[["cp"]]), 1e-6)
+  out <- roq_run(p$full, p$restricted)
+  expect_false(out$valid)
+  expect_length(out$warned, 1L)
+  expect_match(out$warned, "a bound on cp", fixed = TRUE)
+  expect_equal(out$lr, roq6_lr(d, 0.5, 0), tolerance = 1e-5)
+  # same upper end: kept
+  d <- roq6_data(0.8, 0)
+  p <- roq6_pair(d, interval)
+  expect_equal(p$restricted@theta[["cp"]], 0.5, tolerance = 1e-6)
+  out <- roq_run(p$full, p$restricted)
+  expect_true(out$valid)
+  expect_length(out$warned, 0L)
+  expect_equal(out$lr, roq6_lr(d, 0.5, 0.5), tolerance = 1e-5)
+})
+
+test_that("QA r6: a one-sided bound has one end; shared, it is kept, and an interval that is a point is kept", {
+  # the record writes an open end as NA, not Inf
+  expect_identical(.sem_anova_bound_side(0.4, NA_real_, 0.5), "upper")
+  expect_identical(.sem_anova_bound_side(0.1, 0, NA_real_), "lower")
+  expect_identical(.sem_anova_bound_side(0.1, NA_real_, 0.5), "upper")
+  # upper only, active at both fits (a missing lower end must not reach the comparison as NA)
+  d <- roq6_data(0.8, 0)
+  p <- roq6_pair(d, "\ncp < 0.5")
+  expect_equal(p$full@theta[["cp"]], 0.5, tolerance = 1e-6)
+  out <- roq_run(p$full, p$restricted)
+  expect_true(out$valid)
+  expect_length(out$warned, 0L)
+  expect_equal(out$lr, roq6_lr(d, 0.5, 0.5), tolerance = 1e-5)
+  # lower only, active at both fits
+  d <- roq6_data(-0.5, 0.1)
+  p <- roq6_pair(d, "\ncp > 0")
+  out <- roq_run(p$full, p$restricted)
+  expect_true(out$valid)
+  expect_length(out$warned, 0L)
+  # an interval whose two ends are equal pins the value in both fits: the same bound, no warning
+  d <- roq6_data(-0.25, 1)
+  point <- "\ncp > 0.3\ncp < 0.3"
+  full <- fit_sem(paste0("M ~ a*X\nY ~ b*M + cp*X", point), d)
+  restricted <- fit_sem(paste0("M ~ a*X\nY ~ b*M + cp*X", point, "\nb == 0"), d)
+  out <- roq_run(full, restricted)
+  expect_true(out$valid)
+  expect_length(out$warned, 0L)
+  expect_equal(out$lr, roq6_lr(d, 0.3, 0.3), tolerance = 1e-5)
+})
+
+test_that("QA r6 (two levels): the end is read at each fit's own index, both directions, against lavaan", {
+  skip_if_not_installed("lavaan")
+  d <- tl_data_balanced()
+  fit2 <- function(s) suppressMessages(suppressWarnings(fit_sem(s, d, cluster = "cluster")))
+  fixed_b <- function(value, bounds) {
+    fit2(sub("Y ~ b_b*M", sprintf("Y ~ %s*M", value), paste0(tl_lavaan_model, bounds), fixed = TRUE))
+  }
+  ll <- function(extra) {
+    unname(lavaan::fitMeasures(suppressWarnings(lavaan::sem(paste0(tl_lavaan_model, extra), d, cluster = "cluster",
+                                                            fixed.x = FALSE)), "logl"))
+  }
+  run <- function(full, restricted) {
+    w <- NULL
+    res <- withCallingHandlers(anova(full, restricted), warning = function(x) {
+      w <<- c(w, list(x))
+      invokeRestart("muffleWarning")
+    })
+    list(valid = unname(attr(res, "p_valid"))[[2L]], w = w, lr = res[["Chisq diff"]][2L])
+  }
+  # full at the upper end 0.06, restricted (b_b = -1, one parameter fewer) at the lower end 0.02:
+  # flagged. The interval is chosen so that the parameter a wrong index would read (a level-2 variance, 0.097) is
+  # nearer the upper end.
+  bounds <- "\n  cp_b > 0.02\n  cp_b < 0.06\n"
+  full <- fit2(paste0(tl_lavaan_model, bounds))
+  restricted <- fixed_b(-1, bounds)
+  expect_equal(full@theta[["cp_b"]], 0.06, tolerance = 1e-6)
+  expect_equal(restricted@theta[["cp_b"]], 0.02, tolerance = 1e-6)
+  expect_lt(length(restricted@theta), length(full@theta))
+  out <- run(full, restricted)
+  expect_false(out$valid)
+  expect_length(out$w, 1L)
+  expect_s3_class(out$w[[1L]], "medfit_warning_twolevel_boundary")
+  expect_equal(out$lr, 2 * (ll("\n  cp_b == 0.06\n") - ll("\n  cp_b == 0.02\n  b_b == -1\n")), tolerance = 1e-5)
+  # same upper end (b_b = 0): kept
+  restricted <- fixed_b(0, bounds)
+  expect_equal(restricted@theta[["cp_b"]], 0.06, tolerance = 1e-6)
+  out <- run(full, restricted)
+  expect_true(out$valid)
+  expect_length(out$w, 0L)
+  expect_equal(out$lr, 2 * (ll("\n  cp_b == 0.06\n") - ll("\n  cp_b == 0.06\n  b_b == 0\n")), tolerance = 1e-5)
+  # same lower end, restricted with one parameter fewer: kept
+  bounds <- "\n  cp_b > 0.28\n  cp_b < 0.33\n"
+  full <- fit2(paste0(tl_lavaan_model, bounds))
+  restricted <- fixed_b(-1, bounds)
+  expect_equal(full@theta[["cp_b"]], 0.28, tolerance = 1e-6)
+  expect_equal(restricted@theta[["cp_b"]], 0.28, tolerance = 1e-6)
+  out <- run(full, restricted)
+  expect_true(out$valid)
+  expect_length(out$w, 0L)
+  expect_equal(out$lr, 2 * (ll("\n  cp_b == 0.28\n") - ll("\n  cp_b == 0.28\n  b_b == -1\n")), tolerance = 1e-5)
+})
