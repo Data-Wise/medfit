@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 SCRIPT = Path(__file__).with_name("site-publication.py")
 SPEC = importlib.util.spec_from_file_location("site_publication", SCRIPT)
@@ -223,6 +224,46 @@ class PublicationTests(unittest.TestCase):
                     bad = admit("push", "refs/heads/dev", sha)
                     self.assertEqual(bad.returncode, 1)
                     self.assertEqual(bad.stdout, "")
+
+    def test_listing_must_hold_one_exact_well_formed_tip(self):
+        # Rows git cannot normally produce are still refused, for every writer.
+        tip, other = "a" * 40, "b" * 40
+        ref = "refs/heads/dev"
+
+        def answer(listing, head=tip):
+            def fake(argv, **_):
+                return listing if argv[1] == "ls-remote" else head + "\n"
+
+            return fake
+
+        def call(event, sha, listing):
+            with mock.patch.object(
+                publication.subprocess, "check_output", answer(listing)
+            ):
+                return publication.current(event, ref, sha)
+
+        # Control: a clean listing is admitted.
+        self.assertEqual(call("push", tip, f"{tip}\t{ref}\n"), "dev")
+        self.assertEqual(call("workflow_dispatch", tip, f"{tip}\t{ref}\n"), "dev")
+        # A suffix-only match is not the branch: no rows is an error, not a skip.
+        for listing in (
+            f"{other}\tx/{ref}\n",
+            "",
+            f"{tip}\t{ref}\textra\n",
+            f"{tip}\t{ref}\n{tip}\t{ref}\n",
+            f"{other}\t{ref}\n{tip}\t{ref}\n",
+            f"{tip.upper()}\t{ref}\n",
+            f"{'a' * 39}\t{ref}\n",
+            f"{'a' * 41}\t{ref}\n",
+        ):
+            for event in ("push", "workflow_dispatch"):
+                with self.subTest(listing=listing, event=event):
+                    with self.assertRaisesRegex(ValueError, "expected one tip"):
+                        call(event, tip, listing)
+        # A run SHA that merely starts with 40 hex digits is not a SHA.
+        for sha in (tip + "0", tip + "\n", " " + tip, tip.upper()):
+            with self.subTest(sha=sha), self.assertRaisesRegex(ValueError, "full source SHA"):
+                call("push", sha, f"{other}\t{ref}\n")
 
     def test_dev_version_cannot_go_to_root(self):
         with tempfile.TemporaryDirectory() as tmp:
