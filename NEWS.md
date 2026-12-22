@@ -39,7 +39,7 @@ Development version after 0.24.2.
   at the restricted solution, returned `p_valid = TRUE` and no warning, though the null then lies on the boundary of the
   parameter space and the statistic is not chi-square(df). The tested set now includes such bounds and inequalities (a
   bound on the same row with the same limits, or an inequality with the same text on the same rows, that the larger fit
-  holds active is not counted); the existing unclassed boundary warning is raised and `p_valid` is `FALSE`. On
+  holds active is not counted); the existing boundary warning without a class is raised and `p_valid` is `FALSE`. On
   `mediation_demo`, `a > 0.9` with `cp == 0` (LR 16.79824), a shared `cp < 0.05` with `b == 0` (LR 167.6522) and
   `b < a` with `cp == 0` (LR 4.979428) now warn. The statistic and the p-value are unchanged, only `p_valid` and the
   warning move. Behavior change: a call that returned `p_valid = TRUE` silently now warns and returns `FALSE`. A linear
@@ -57,7 +57,7 @@ Development version after 0.24.2.
   in the restricted fit does not make a nested inequality look moved (`b > a` against a fit with `cp` tied to `a` is
   tested, LR 7.182402, `p_valid = TRUE`); and a two-level pair with two boundary
   causes raises one classed warning that names both. Behavior change: the first three change which pairs are accepted. A
-  bound or inequality active at both fits stays unflagged, as an approximation that is not exact even for a Gaussian
+  bound or inequality active at both fits is not flagged, as an approximation that is not exact even for a Gaussian
   model (the simulated test size of 0.050 to 0.054 holds for the settings checked only). A second to a fourth review round closed
   more: a two-level slope fixed or omitted against a full bound of 0 is flagged again; an inequality is kept only when
   the restricted fit holds the same constraint, proved and not probed. The fitter evaluates a constraint in floating
@@ -70,7 +70,7 @@ Development version after 0.24.2.
   elsewhere, as `min(1, 10 - a)` and `min(1, 11 - a)` do); an identical constraint is never refused for a tiny
   coefficient; a fixed value or an omitted path is compared to a bound exactly, so a bound of 5e-13 is not satisfied by
   an omitted path and a value that is not the bound is not at it; a nonlinear inequality is active at the restricted fit
-  by its distance to the boundary in parameter units, not by its scale; a partable that does not line up with its rows
+  by its distance to the boundary in parameter units, not by its scale; a parameter table that does not line up with its rows
   is refused as not nested on the bound route; and a warning cause is no longer dropped or doubled when a label is
   reused or ties several rows. A fifth round closed three more: a nonlinear inequality that is active at the restricted
   fit but has no usable gradient there (a flat row, or a non-finite entry) is flagged, whichever parameter is tested,
