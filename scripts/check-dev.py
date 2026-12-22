@@ -43,8 +43,9 @@ CHECK_DEFAULTS = {
     "_R_CHECK_CRAN_INCOMING_REMOTE_": "false",
     "R_DEFAULT_INTERNET_TIMEOUT": "120",
 }
-NETWORK = re.compile(r"unable to access index|cannot open URL|cannot open the connection|timeout|"
-                     r"timed out|could not resolve host|PACKAGES(\.in)?\b", re.IGNORECASE)
+NETWORK = re.compile(r"unable to access index for repository|cannot open URL '?https?://|"
+                     r"Timeout of \d+ seconds was reached|(Connection|Operation) timed out|"
+                     r"Could not resolve host|/PACKAGES(\.in|\.gz|\.rds)?\b")
 
 
 def fail(msg: str) -> None:
@@ -111,6 +112,19 @@ def judge_check(p, chk) -> list[str]:
     if not logs or not all(Path(x).is_file() for x in logs):
         msgs.append(f"check logs missing: {logs}")
     return msgs
+
+
+def run_check(out: Path, cenv: dict):
+    """R CMD check --as-cran, retried once when it fails only on network messages."""
+    args = ["--kind", "check", "--path", str(REPO), "--as-cran"]
+    p, chk = rforge("rcmd", args, out, "check", cenv)
+    if judge_check(p, chk) and network_only(chk):
+        print("      network-only check failure; retrying once (first run kept as check-network.*)", flush=True)
+        for ext in ("log", "json"):
+            if (out / f"check.{ext}").is_file():
+                shutil.copyfile(out / f"check.{ext}", out / f"check-network.{ext}")
+        p, chk = rforge("rcmd", args, out, "check", cenv)
+    return p, chk
 
 
 def findings_of(report: dict) -> list[dict]:
@@ -200,12 +214,7 @@ def main() -> int:
     if failures:
         return finish(out)
     print("      R CMD check --as-cran", flush=True)
-    cenv = check_env(env)
-    p, chk = rforge("rcmd", ["--kind", "check", "--path", str(REPO), "--as-cran"], out, "check", cenv)
-    if judge_check(p, chk) and network_only(chk):
-        print("      network-only check failure; retrying once (first log kept as check-network.log)", flush=True)
-        shutil.copyfile(out / "check.log", out / "check-network.log")
-        p, chk = rforge("rcmd", ["--kind", "check", "--path", str(REPO), "--as-cran"], out, "check", cenv)
+    p, chk = run_check(out, check_env(env))
     for m in judge_check(p, chk):
         fail(m)
     if chk is not None:
