@@ -787,7 +787,11 @@ one of the fits is not at its global optimum, and is an error. As in
 `mbco_sem()`, a bound or an inequality on a tested parameter that is active at
 the restricted fit puts the null on the boundary of the parameter space, so the
 statistic is a mixture of chi-squares and the function warns that the p-value is
-not valid. The returned `anova` object keeps the row-wise verdict in
+not valid. A bound or inequality that only the restricted fit has, and that is
+active there, counts too, as does a restricted fit that fixes a parameter at a
+bound of the larger fit; an inequality of the larger fit that the restricted fit
+does not hold in the same form is refused as not nested (the exact rules are in
+`?SEMFit-methods`). The returned `anova` object keeps the row-wise verdict in
 `attr(result, "p_valid")`: `NA` for the first row and `FALSE` for a boundary
 test. Subsetting or binding rows drops this attribute.
 

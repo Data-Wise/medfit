@@ -72,7 +72,13 @@ Development version after 0.24.2.
   an omitted path and a value that is not the bound is not at it; a nonlinear inequality is active at the restricted fit
   by its distance to the boundary in parameter units, not by its scale; a partable that does not line up with its rows
   is refused as not nested on the bound route; and a warning cause is no longer dropped or doubled when a label is
-  reused or ties several rows.
+  reused or ties several rows. A fifth round closed three more: a nonlinear inequality that is active at the restricted
+  fit but has no usable gradient there (a flat row, or a non-finite entry) is flagged, whichever parameter is tested,
+  since it has no gradient to say which parameter it binds; `0 < d` is kept as the same constraint as `d > 0` (a
+  leading `0 - ` is looked through, as `d > 0` already was); and decimal coefficients map through a label tie
+  exactly, so `0.1*a + 0.2*b` with `b` tied to `a` is matched by summing the parsed literals instead of being
+  refused. Unequal decimals (`0.21` against `0.2`) still refuse. Known limits, recorded in the
+  #708 spec: a positive factor beyond 2^-50 to 2^50 is not dropped and refuses, and a signed zero is not told apart.
 * The sign-feasibility test for a product of parameters in the native sem engine (`.sem_sign_bounds()`, used when an
   equality constraint fixes a product of two parameters to a nonzero value, as in `a * b == 0.2`, and the fit searches
   its two sign branches) could wrongly report that no sign pattern is feasible when the bounds of one factor are huge

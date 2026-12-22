@@ -140,7 +140,11 @@ lies on the boundary of the parameter space, the statistic is a mixture of
 chi-squares, and the function warns that the p-value is not valid, as
 \code{\link[=mbco_sem]{mbco_sem()}} does (a nonlinear inequality is active when its distance to
 the boundary in parameter units, its value over the length of its gradient,
-is below 1e-6, whatever its scale). A bound or inequality that only the restricted fit has,
+is below 1e-6, whatever its scale; an active row with no usable gradient,
+flat or non-finite, is flagged whichever parameter is tested). \code{0 < d} is
+the same constraint as \code{d > 0}, and decimal coefficients are mapped
+through a label tie by summing the parsed literals, so no tolerance is
+involved. A bound or inequality that only the restricted fit has,
 or that the larger fit does not hold active (with the same bounds or the
 same rows), counts as tested when it is active at the restricted fit, even
 if the null does not name its parameters; one held active at both fits
