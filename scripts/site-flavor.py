@@ -9,21 +9,31 @@ dev: apply the rules below to the checkout at <repo-root>.
   1. _pkgdown.yml: "  mode: auto" (exactly 1) becomes "  mode: devel".
   2. _pkgdown.yml: a template.includes.before_body banner (class medfit-dev-banner) naming the
      Version from DESCRIPTION and linking the released site. Styles live in pkgdown/extra.scss.
-     Without a template.includes block the script adds one; with exactly one it adds before_body
-     inside it (next to, for example, before_navbar); a second includes block or an existing
-     before_body key is refused.
+     Without a template.includes block the script adds one; with exactly one plain block
+     ("  includes:", optionally followed by a # comment) it adds before_body inside it (next to, for
+     example, before_navbar). A second includes key, any other form of the key (flow form,
+     quoted, with a value) and an existing before_body key are refused.
   3. pkgdown/index.md: pak::pak("data-wise/medfit") (exactly 1) becomes pak::pak("data-wise/medfit@dev").
   4. vignettes/articles/guide-changes.qmd: the absolute released-site links become /medfit/dev/
      links (exactly LINK_COUNT).
 
 Fail closed: every rule must match its exact count, or the script prints the reason on stderr,
-exits 1 and writes no file. All edits are computed in memory, then each file is written to a temporary file in its directory and moved
-into place with os.replace.
+exits 1 and writes no file. All edits are computed in memory. Then every output is written to a
+temporary file beside its target; any failure there removes the temporary files and leaves every
+target untouched. Only after all temporary files exist does the script move them into place with
+os.replace, one file at a time. Each replace is atomic, but the three are not one transaction: an
+OS error between them (a permission change, say) would leave some files flavored. The script then
+removes the unused temporary files, reports the error and exits 1; discard such a checkout and
+start again from a fresh one (CI and local flavored copies are disposable).
+
+Line endings are kept: files are read and written without newline translation, and a CRLF
+_pkgdown.yml gets CRLF in the lines the script adds.
 
 Second run: refused. A flavored tree carries the banner marker (or "mode: devel"), so the script
 reports "already flavored" and writes nothing. Run it once on a fresh checkout.
 """
 
+import html
 import os
 import re
 import sys
@@ -56,7 +66,7 @@ def count(text, needle, expected, where):
 
 
 def version_of(description):
-    found = re.findall(r"^Version:[ \t]*(\S+)[ \t]*$", description, re.M)
+    found = re.findall(r"^Version:[ \t]*(\S+)[ \t\r]*$", description, re.M)
     if len(found) != 1:
         raise Refused(f"DESCRIPTION: expected exactly 1 Version line, found {len(found)}")
     return found[0]
@@ -64,6 +74,7 @@ def version_of(description):
 
 def add_banner(yml, version):
     """Add the before_body banner under template.includes, creating the block when absent."""
+    eol = "\r\n" if "\r\n" in yml else "\n"
     lines = yml.splitlines(keepends=True)
     starts = [i for i, line in enumerate(lines) if line.rstrip() == "template:"]
     if len(starts) != 1:
@@ -75,37 +86,45 @@ def add_banner(yml, version):
             end = i
             break
     inside = range(starts[0] + 1, end)
-    includes = [i for i in inside if re.match(r"  includes:[ \t]*$", lines[i])]
-    body = BODY.format(version=version)
+    includes = [i for i in inside if re.match(r"  [\"']?includes[\"']?\s*:", lines[i])]
+    body = BODY.format(version=html.escape(version)).replace("\n", eol)
     if len(includes) > 1:
-        raise Refused(f"_pkgdown.yml: expected at most 1 template includes block, found {len(includes)}")
+        raise Refused(f"_pkgdown.yml: expected at most 1 template includes key, found {len(includes)}")
     if includes:
+        if not re.fullmatch(r"  includes:[ \t]*(#.*)?", lines[includes[0]].rstrip("\r\n")):
+            raise Refused("_pkgdown.yml: template.includes must be a plain block (other forms are refused)")
         stop = end
         for i in range(includes[0] + 1, end):
             if lines[i].strip() and not lines[i].startswith("    ") and not lines[i].lstrip().startswith("#"):
                 stop = i
                 break
-        if any(re.match(r"    before_body:", lines[i]) for i in range(includes[0] + 1, stop)):
+        if any(re.match(r"    [\"']?before_body[\"']?\s*:", lines[i]) for i in range(includes[0] + 1, stop)):
             raise Refused("_pkgdown.yml: template.includes already has before_body")
         lines.insert(includes[0] + 1, body)
         return "".join(lines)
-    anchors = [i for i in inside if lines[i] == INCLUDES_ANCHOR]
+    anchors = [i for i in inside if lines[i].rstrip("\r\n") == INCLUDES_ANCHOR.rstrip("\n")]
     if len(anchors) != 1:
         raise Refused(f"_pkgdown.yml: expected 1 {INCLUDES_ANCHOR.strip()!r} anchor, found {len(anchors)}")
-    lines.insert(anchors[0] + 1, "  includes:\n" + body)
+    lines.insert(anchors[0] + 1, "  includes:" + eol + body)
     return "".join(lines)
 
 
-def write_atomic(path, text):
-    handle, name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+def write_all(edits):
+    """Write every text to a temporary file first, then replace the targets; clean up on failure."""
+    staged = []
     try:
-        with os.fdopen(handle, "w", encoding="utf-8", newline="") as out:
-            out.write(text)
-        os.chmod(name, path.stat().st_mode & 0o7777)
-        os.replace(name, path)
+        for path, text in edits.items():
+            handle, name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+            staged.append((name, path))
+            with os.fdopen(handle, "w", encoding="utf-8", newline="") as out:
+                out.write(text)
+            os.chmod(name, path.stat().st_mode & 0o7777)
+        for name, path in staged:
+            os.replace(name, path)
     except BaseException:
-        if os.path.exists(name):
-            os.unlink(name)
+        for name, _ in staged:
+            if os.path.exists(name):
+                os.unlink(name)
         raise
 
 
@@ -117,14 +136,18 @@ def flavor_dev(root):
     texts = {}
     for path in (pkgdown, index, guide, root / "DESCRIPTION"):
         try:
-            texts[path] = path.read_text(encoding="utf-8")
+            with open(path, encoding="utf-8", newline="") as handle:
+                texts[path] = handle.read()
         except OSError as exc:
             raise Refused(f"cannot read {path}: {exc}")
     yml = texts[pkgdown]
-    if MARKER in yml or "  mode: devel\n" in yml:
+    if MARKER in yml or re.search(r"^  mode: devel\r?$", yml, re.M):
         raise Refused("_pkgdown.yml is already flavored; run the dev flavor once on a fresh checkout")
-    count(yml, MODE_OLD, 1, "_pkgdown.yml")
-    yml = yml.replace(MODE_OLD, MODE_NEW)
+    eol = "\r\n" if "\r\n" in yml else "\n"
+    if eol == "\r\n" and yml.count("\n") != yml.count("\r\n"):
+        raise Refused("_pkgdown.yml: mixed line endings")
+    count(yml, MODE_OLD.replace("\n", eol), 1, "_pkgdown.yml")
+    yml = yml.replace(MODE_OLD.replace("\n", eol), MODE_NEW.replace("\n", eol))
     yml = add_banner(yml, version_of(texts[root / "DESCRIPTION"]))
     md = texts[index]
     count(md, INSTALL_OLD, 1, "pkgdown/index.md")
@@ -150,8 +173,11 @@ def main(argv):
     except Refused as exc:
         print(f"site-flavor: {exc}", file=sys.stderr)
         return 1
-    for path, text in edits.items():
-        write_atomic(path, text)
+    try:
+        write_all(edits)
+    except OSError as exc:
+        print(f"site-flavor: write failed: {exc}", file=sys.stderr)
+        return 1
     return 0
 
 

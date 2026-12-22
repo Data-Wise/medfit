@@ -3,6 +3,7 @@
 
 import hashlib
 import importlib.util
+import re
 import shutil
 import subprocess
 import sys
@@ -182,7 +183,7 @@ class FlavorTests(unittest.TestCase):
     def test_planted_two_includes_blocks(self):
         self.add_includes("    before_navbar: |\n      <p>a</p>\n")
         self.add_includes("    after_body: |\n      <p>b</p>\n")
-        self.refused("at most 1 template includes block")
+        self.refused("at most 1 template includes key")
 
     def test_no_stray_files_after_a_run(self):
         before = sorted(p.relative_to(self.root).as_posix() for p in self.root.rglob("*") if p.is_file())
@@ -190,17 +191,52 @@ class FlavorTests(unittest.TestCase):
         after = sorted(p.relative_to(self.root).as_posix() for p in self.root.rglob("*") if p.is_file())
         self.assertEqual(before, after)
 
-    def test_planted_failed_replace_leaves_no_partial_file(self):
+    def two_edits(self):
+        return {self.root / "_pkgdown.yml": "partial one", self.root / "pkgdown/index.md": "partial two"}
+
+    def leftovers(self):
+        return [p.name for p in self.root.rglob(".*.tmp")]
+
+    def test_planted_failure_while_staging_leaves_every_target_untouched(self):
+        before = digests(self.root)
+        original = flavor.tempfile.mkstemp
+        calls = []
+
+        def flaky(*args, **kwargs):
+            calls.append(1)
+            if len(calls) == 2:
+                raise OSError("planted")
+            return original(*args, **kwargs)
+
+        flavor.tempfile.mkstemp = flaky
+        try:
+            with self.assertRaises(OSError):
+                flavor.write_all(self.two_edits())
+        finally:
+            flavor.tempfile.mkstemp = original
+        self.assertEqual(digests(self.root), before)
+        self.assertEqual(self.leftovers(), [])
+
+    def test_planted_failed_replace_removes_every_temp_file(self):
         before = digests(self.root)
         original = flavor.os.replace
         flavor.os.replace = lambda *_: (_ for _ in ()).throw(OSError("planted"))
         try:
             with self.assertRaises(OSError):
-                flavor.write_atomic(self.root / "_pkgdown.yml", "partial")
+                flavor.write_all(self.two_edits())
         finally:
             flavor.os.replace = original
         self.assertEqual(digests(self.root), before)
-        self.assertEqual([p.name for p in self.root.glob(".*.tmp")], [])
+        self.assertEqual(self.leftovers(), [])
+
+    def test_main_reports_a_failed_replace_and_cleans_up(self):
+        original = flavor.os.replace
+        flavor.os.replace = lambda *_: (_ for _ in ()).throw(OSError("planted"))
+        try:
+            self.assertEqual(flavor.main(["site-flavor.py", "dev", str(self.root)]), 1)
+        finally:
+            flavor.os.replace = original
+        self.assertEqual(self.leftovers(), [])
 
     def test_main_writes_every_file_through_os_replace(self):
         calls = []
@@ -211,6 +247,51 @@ class FlavorTests(unittest.TestCase):
         finally:
             flavor.os.replace = original
         self.assertEqual(sorted(calls), ["_pkgdown.yml", "guide-changes.qmd", "index.md"])
+
+    def test_includes_with_trailing_comment_gets_a_valid_banner(self):
+        self.edit("_pkgdown.yml", "  light-switch: true\n",
+                  "  light-switch: true\n  includes:  # site hooks\n    before_navbar: |\n      <p>nav</p>\n")
+        self.assertEqual(run("dev", self.root).returncode, 0)
+        yml = self.read("_pkgdown.yml")
+        self.assertEqual(len(re.findall(r"^  includes", yml, re.M)), 1)
+        found = self.read_yaml()
+        self.assertIn("medfit-dev-banner", found["before_body"])
+        self.assertIn("nav", found["before_navbar"])
+
+    def test_planted_flow_form_includes_is_refused(self):
+        self.edit("_pkgdown.yml", "  light-switch: true\n",
+                  "  light-switch: true\n  includes: {before_navbar: '<p>nav</p>'}\n")
+        self.refused("plain block")
+
+    def test_planted_quoted_and_valued_includes_are_refused(self):
+        for line in ('  "includes":\n    before_navbar: x\n', "  includes: null\n", "  includes : \n"):
+            with self.subTest(line=line):
+                self.setUp()
+                self.edit("_pkgdown.yml", "  light-switch: true\n", "  light-switch: true\n" + line)
+                self.refused("plain block")
+
+    def test_crlf_files_stay_crlf(self):
+        for f in FILES:
+            data = (self.root / f).read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+            (self.root / f).write_bytes(data)
+        self.assertEqual(run("dev", self.root).returncode, 0)
+        for f in ("_pkgdown.yml", "pkgdown/index.md", "vignettes/articles/guide-changes.qmd"):
+            data = (self.root / f).read_bytes()
+            self.assertEqual(data.count(b"\n"), data.count(b"\r\n"), f)
+        self.assertIn(b"  mode: devel\r\n", (self.root / "_pkgdown.yml").read_bytes())
+        self.assertIn(b"medfit-dev-banner", (self.root / "_pkgdown.yml").read_bytes())
+        self.assertIn("medfit-dev-banner", self.read_yaml()["before_body"])
+
+    def test_mixed_line_endings_are_refused(self):
+        self.edit("_pkgdown.yml", "  mode: auto\n", "  mode: auto\r\n")
+        self.refused("mixed line endings")
+
+    def test_version_is_html_escaped_in_the_banner(self):
+        self.edit("DESCRIPTION", "Version: 0.25.0", "Version: 0.25.0<b>&")
+        self.assertEqual(run("dev", self.root).returncode, 0)
+        yml = self.read("_pkgdown.yml")
+        self.assertIn("(0.25.0&lt;b&gt;&amp;)", yml)
+        self.assertNotIn("<b>", yml)
 
     def test_planted_missing_version(self):
         self.edit("DESCRIPTION", "Version:", "Versions:")
