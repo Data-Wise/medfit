@@ -146,10 +146,11 @@ Goal: Carry 0.5.0's fixes to CRAN (0.3.2 still has the serial te()/pm() and conf
 - None for medfit. Ext C.1 (CMAverse) is blocked: not on CRAN, and its simulation-based effects have no slot
 
 ### Dependencies (on medfit)
-- probmed - Imports medfit (>= 0.3.0)
-- RMediation - Suggests medfit (>= 0.2.0)
+- probmed - Imports medfit (>= 0.21.3)
+- RMediation - Suggests medfit (>= 0.8.0)
 - medsim - Suggests medfit (>= 0.2.0)
-- mediationverse - Imports medfit (>= 0.2.0)
+- mediationverse - Imports medfit (>= 0.5.0)
+- missingmed - Imports medfit (>= 0.14.0)
 - medrobust - does not depend on medfit
 - A CRAN dependent that needs the regmedint engine or `m_star` needs medfit >= 0.4.0 on CRAN
 
