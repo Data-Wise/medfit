@@ -20,7 +20,7 @@ class PublicationTests(unittest.TestCase):
             ("release", "refs/tags/v0.23.0"),
             ("workflow_dispatch", "refs/tags/v0.23.0"),
             ("pull_request", "refs/heads/main"),
-            ("push", "refs/heads/dev"),
+            ("pull_request", "refs/heads/dev"),
         ):
             with self.subTest(event=event, ref=ref), self.assertRaises(ValueError):
                 publication.current(event, ref, "1" * 40)
@@ -66,6 +66,93 @@ class PublicationTests(unittest.TestCase):
             preview = admit("workflow_dispatch", "refs/heads/dev", before)
             self.assertEqual(preview.returncode, 0, preview.stderr)
             self.assertEqual(preview.stdout.strip(), "dev")
+
+    def test_dev_push_is_admitted_and_superseded_only_for_dev_push(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+
+            def git(*args):
+                return subprocess.check_output(
+                    ["git", *args], cwd=root, text=True, stderr=subprocess.PIPE
+                ).strip()
+
+            git("init", "--quiet", "--initial-branch=main", "--template=")
+            git("config", "user.name", "Fixture")
+            git("config", "user.email", "fixture@example.invalid")
+            git("init", "--quiet", "--bare", "--template=", "remote.git")
+            git("remote", "add", "origin", str(root / "remote.git"))
+            git("commit", "--quiet", "--allow-empty", "-m", "first")
+            git("branch", "dev")
+            git("push", "--quiet", "origin", "main", "dev")
+            old = git("rev-parse", "HEAD")
+            git("checkout", "--quiet", "dev")
+            git("commit", "--quiet", "--allow-empty", "-m", "second")
+            new = git("rev-parse", "HEAD")
+            git("push", "--quiet", "origin", "dev")
+            git("checkout", "--quiet", "main")
+            git("commit", "--quiet", "--allow-empty", "-m", "third")
+            git("push", "--quiet", "origin", "main")
+
+            def admit(event, ref, sha):
+                return subprocess.run(
+                    ["python3", str(SCRIPT), "current", event, ref, sha],
+                    cwd=root,
+                    check=False,
+                    capture_output=True,
+                    text=True,
+                )
+
+            # A dev push at the tip is admitted as dev.
+            git("checkout", "--quiet", "dev")
+            tip = admit("push", "refs/heads/dev", new)
+            self.assertEqual(tip.returncode, 0, tip.stderr)
+            self.assertEqual(tip.stdout.strip(), "dev")
+            # A superseded dev push is skipped, not failed.
+            skipped = admit("push", "refs/heads/dev", old)
+            self.assertEqual(skipped.returncode, 0, skipped.stderr)
+            self.assertEqual(skipped.stdout.strip(), "superseded")
+            # Planted control: the same state is an error for every other writer.
+            moved_main = admit("push", "refs/heads/main", old)
+            self.assertEqual(moved_main.returncode, 1)
+            self.assertIn("source branch moved", moved_main.stderr)
+            self.assertNotIn("superseded", moved_main.stdout)
+            manual_main = admit("workflow_dispatch", "refs/heads/main", old)
+            self.assertEqual(manual_main.returncode, 1)
+            manual_dev = admit("workflow_dispatch", "refs/heads/dev", old)
+            self.assertEqual(manual_dev.returncode, 1)
+            self.assertIn("source branch moved", manual_dev.stderr)
+            self.assertNotIn("superseded", manual_dev.stdout)
+            # A dev push at the tip with another checkout is a broken runner.
+            git("checkout", "--quiet", "main")
+            mismatch = admit("push", "refs/heads/dev", new)
+            self.assertEqual(mismatch.returncode, 1)
+            self.assertIn("checkout does not match", mismatch.stderr)
+            # An unreachable remote stays an error for a dev push.
+            git("remote", "set-url", "origin", str(root / "missing.git"))
+            unreachable = admit("push", "refs/heads/dev", new)
+            self.assertEqual(unreachable.returncode, 1)
+            self.assertNotIn("superseded", unreachable.stdout)
+
+    def test_dev_version_cannot_go_to_root(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in publication.ASSETS:
+                asset = root / name
+                asset.parent.mkdir(exist_ok=True, parents=True)
+                asset.write_text("fixture")
+            (root / "index.html").write_text(
+                '<small class="nav-text example">0.24.2.9000</small>'
+            )
+            args = ["python3", str(SCRIPT), "stamp", str(root), "1" * 40, "0.24.2.9000"]
+            refused = subprocess.run(
+                [*args, "root"], check=False, capture_output=True, text=True
+            )
+            self.assertEqual(refused.returncode, 1)
+            self.assertIn("release version", refused.stderr)
+            allowed = subprocess.run(
+                [*args, "dev"], check=False, capture_output=True, text=True
+            )
+            self.assertEqual(allowed.returncode, 0, allowed.stderr)
 
     def test_marker_binds_release_assets_and_version(self):
         with tempfile.TemporaryDirectory() as tmp:

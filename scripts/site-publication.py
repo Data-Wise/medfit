@@ -19,14 +19,19 @@ def current(event, ref, sha):
         ("push", "refs/heads/main"): "root",
         ("workflow_dispatch", "refs/heads/main"): "root",
         ("workflow_dispatch", "refs/heads/dev"): "dev",
+        ("push", "refs/heads/dev"): "dev",
     }
     destination = destinations.get((event, ref))
     if destination is None:
-        raise ValueError("only main pushes and manual main or dev runs can publish")
+        raise ValueError("only main and dev pushes and manual main or dev runs can publish")
     live = subprocess.check_output(
         ["git", "ls-remote", "--exit-code", "origin", ref], text=True
     ).split()
     if live != [sha, ref]:
+        # A newer dev push owns the site; this run has nothing to publish. Every
+        # other writer still fails, so a moved main stays a visible error.
+        if (event, ref) == ("push", "refs/heads/dev"):
+            return "superseded"
         raise ValueError("the source branch moved; run publication again at its tip")
     checked_out = subprocess.check_output(
         ["git", "rev-parse", "HEAD"], text=True
