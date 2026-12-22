@@ -72,11 +72,17 @@ def version_of(description):
     return found[0]
 
 
+def terminated(line, eol):
+    """Return the line with a line ending, so text inserted after the last line starts on its own line."""
+    return line if line.endswith("\n") else line + eol
+
+
 def add_banner(yml, version):
     """Add the before_body banner under template.includes, creating the block when absent."""
     eol = "\r\n" if "\r\n" in yml else "\n"
-    lines = yml.splitlines(keepends=True)
-    starts = [i for i, line in enumerate(lines) if line.rstrip() == "template:"]
+    # split on "\n" only: splitlines() also breaks at U+2028, \x85 and \x0c, which are legal inside YAML text
+    lines = re.findall(r"[^\n]*\n|[^\n]+", yml)
+    starts = [i for i, line in enumerate(lines) if line.rstrip(" \t\r\n") == "template:"]
     if len(starts) != 1:
         raise Refused(f"_pkgdown.yml: expected 1 template: block, found {len(starts)}")
     end = len(lines)
@@ -100,11 +106,13 @@ def add_banner(yml, version):
                 break
         if any(re.match(r"    [\"']?before_body[\"']?\s*:", lines[i]) for i in range(includes[0] + 1, stop)):
             raise Refused("_pkgdown.yml: template.includes already has before_body")
+        lines[includes[0]] = terminated(lines[includes[0]], eol)
         lines.insert(includes[0] + 1, body)
         return "".join(lines)
     anchors = [i for i in inside if lines[i].rstrip("\r\n") == INCLUDES_ANCHOR.rstrip("\n")]
     if len(anchors) != 1:
         raise Refused(f"_pkgdown.yml: expected 1 {INCLUDES_ANCHOR.strip()!r} anchor, found {len(anchors)}")
+    lines[anchors[0]] = terminated(lines[anchors[0]], eol)
     lines.insert(anchors[0] + 1, "  includes:" + eol + body)
     return "".join(lines)
 

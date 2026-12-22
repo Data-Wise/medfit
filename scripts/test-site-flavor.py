@@ -293,6 +293,36 @@ class FlavorTests(unittest.TestCase):
         self.assertIn("(0.25.0&lt;b&gt;&amp;)", yml)
         self.assertNotIn("<b>", yml)
 
+    def parse_text(self, text):
+        """Parse YAML text with PyYAML or R yaml; return the template.includes mapping as strings."""
+        (self.root / "_pkgdown.yml").write_text(text, encoding="utf-8")
+        return self.read_yaml()
+
+    def test_unterminated_last_line_anchor_gets_its_own_line(self):
+        source = "template:\n  bootstrap: 5\n  light-switch: true"
+        out = flavor.add_banner(source, "0.25.0")
+        self.assertIn("  light-switch: true\n  includes:\n", out)
+        self.assertIn("medfit-dev-banner", self.parse_text(out)["before_body"])
+
+    def test_unterminated_last_line_includes_gets_its_own_line(self):
+        source = "template:\n  bootstrap: 5\n  includes:"
+        out = flavor.add_banner(source, "0.25.0")
+        self.assertIn("  includes:\n    before_body: |\n", out)
+        self.assertIn("medfit-dev-banner", self.parse_text(out)["before_body"])
+
+    def test_unterminated_last_line_keeps_crlf(self):
+        out = flavor.add_banner("template:\r\n  bootstrap: 5\r\n  light-switch: true", "0.25.0")
+        self.assertIn("  light-switch: true\r\n  includes:\r\n", out)
+
+    def test_unusual_unicode_line_breaks_inside_text_are_not_line_ends(self):
+        source = ("template:\n  bootstrap: 5\n  # note\u2028with\x85odd\x0cbreaks\n  light-switch: true\n"
+                  "  bslib:\n    primary: \"a\u2028b\"\nother: 1\n")
+        out = flavor.add_banner(source, "0.25.0")
+        self.assertEqual(out.count("  includes:\n"), 1)
+        self.assertIn("# note\u2028with\x85odd\x0cbreaks\n", out)
+        self.assertIn('primary: "a\u2028b"\nother: 1\n', out)
+        self.assertEqual(out.replace(flavor.BODY.format(version="0.25.0"), "").replace("  includes:\n", ""), source)
+
     def test_planted_missing_version(self):
         self.edit("DESCRIPTION", "Version:", "Versions:")
         self.refused("Version line")
