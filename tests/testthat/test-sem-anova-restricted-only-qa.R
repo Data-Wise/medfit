@@ -685,3 +685,139 @@ test_that("QA r4: differential check: a pair the proof accepts is read the same 
   bad <- testthat::with_mocked_bindings(roq_fuzz(400L, 20261221L, same), .sem_anova_exact_same = swap_all)
   expect_gt(length(bad$false), 0L)
 })
+
+# ---- QA re-pass of d81afb05 (fix round 5): flat rows, a zero on the left, decimal coefficients through a tie -------
+roq_btie <- "mediator1 ~ a*treatment\noutcome ~ a*mediator1 + cp*treatment" # b tied to a, no b
+roq_def <- function(def, syntax = roq_base, op = "d > 0") roq_fit(paste0("d := ", def, "\n", op), syntax)
+# does the restricted fit's row mean the full fit's? (a named logical by text), without running anova()
+roq_tie_same <- function(full_def, restricted_def) {
+  unname(.sem_anova_ineq_meaning(roq_def(full_def), roq_def(restricted_def, roq_btie))) # nolint: object_usage_linter.
+}
+
+test_that("QA r5: decimal coefficients through a tie are one sum, whatever the order, sign or grouping of the terms", {
+  lr_tie <- roq_run(roq_fit(), roq_fit(syntax = roq_btie))$lr
+  # a kept pair: valid, quiet, and the LR is the pair without the inequality (the row is far from active)
+  for (def in list(c("0.1*a + 0.2*b + 0.3", "0.1*a + 0.2*a + 0.3"), c("0.1*a + 0.2*b + 0.3", "0.2*a + 0.3 + 0.1*a"),
+                   c("0.1*a + 0.2*b + 0.3*a", "0.3*a + 0.2*a + 0.1*a"))) {
+    out <- roq_run(roq_def(def[1]), roq_def(def[2], roq_btie))
+    expect_true(out$valid, info = paste(def, collapse = " vs "))
+    expect_length(out$warned, 0L)
+    expect_equal(out$lr, lr_tie, tolerance = 1e-8, info = paste(def, collapse = " vs "))
+  }
+  # another decimal is another row: refused end to end
+  expect_true(roq_refused(roq_def("0.1*a + 0.2*b + 0.3"), roq_def("0.1*a + 0.21*a + 0.3", roq_btie), "d > 0"))
+  # the sum of three terms is the same double in any order (the canonical ascending sum), and a sign flip is not
+  expect_true(roq_tie_same("0.1*a + 0.2*b + 0.3*a", "0.3*a + 0.2*a + 0.1*a"))
+  expect_true(roq_tie_same("0.1*a - 0.2*b + 0.3", "0.1*a - 0.2*a + 0.3"))
+  expect_true(roq_tie_same("0.3 - 0.2*b - 0.1*a", "0.3 - 0.1*a - 0.2*a"))
+  expect_true(roq_tie_same("-(0.1*a + 0.2*b)", "-(0.1*a) - (0.2*a)"))
+  expect_true(roq_tie_same("a/3 + b/3 + a/3", "a"))
+  expect_true(roq_tie_same("a + b + a", "3*a"))
+  expect_false(roq_tie_same("0.1*a - 0.2*b + 0.3", "0.1*a + 0.2*a + 0.3"))
+  expect_false(roq_tie_same("0.1*a + 0.2*b + 0.3", "0.1*a + 0.2*a + 0.30000000000000004"))
+  expect_false(roq_tie_same("0.1*a + 0.2*b + 0.3", "0.3*a + 0.3")) # 0.1 + 0.2 is not 0.3 in doubles: no tolerance
+  expect_false(roq_tie_same("0.1*a + 0.1*b + 0.1*a", "0.3*a"))
+  expect_false(roq_tie_same("0.1*a + 0.2*b", "0.3*a"))
+})
+
+test_that("QA r5: a value fixed in the restricted fit multiplies each literal term of the row", {
+  fixed <- function(def) {
+    suppressWarnings(fit_sem(paste0("mediator1 ~ 0.5*treatment\noutcome ~ b*mediator1 + cp*treatment\nd := ", def,
+                                    "\nd > 0"), roq_data()))
+  }
+  full <- roq_def("0.1*a + b")
+  out <- roq_run(full, fixed("0.05 + b")) # 0.1 * 0.5 is the constant 0.05
+  expect_true(out$valid)
+  expect_length(out$warned, 0L)
+  expect_equal(out$lr, roq_lav_lr("", "a == 0.5"), tolerance = 1e-6)
+  expect_true(roq_refused(full, fixed("0.1 + b"), "d > 0"))
+  expect_true(roq_refused(full, fixed("0.06 + b"), "d > 0"))
+})
+
+test_that("QA r5: a zero on the left is looked through for a positive factor only, end to end", {
+  lr0 <- roq_lav_lr("", "cp == 0")
+  for (pair in list(c("2*(a*b)", "a*b"), c("(a*b)/4", "a*b"), c("0 - 0 + 2*(a*b)", "(a*b)/4"))) {
+    out <- roq_run(roq_def(pair[1], op = "0 < d"), roq_fit(paste0("d := ", pair[2], "\n0 < d\ncp == 0")))
+    expect_true(out$valid, info = paste(pair, collapse = " vs "))
+    expect_length(out$warned, 0L)
+    expect_equal(out$lr, lr0, tolerance = 1e-6, info = paste(pair, collapse = " vs "))
+  }
+  refused <- function(full_def, restricted_def, op = "0 < d") {
+    roq_refused(roq_def(full_def, op = op), roq_fit(paste0("d := ", restricted_def, "\n", op, "\ncp == 0")), op)
+  }
+  expect_true(refused("-2*(a*b)", "a*b")) # a negative factor flips the sign of the row
+  expect_true(refused("a*b", "-(a*b)"))
+  expect_true(refused("2*(a*b)", "a*b", op = "0.5 < d")) # 0.5 is not the zero the factor may hide behind
+  expect_true(refused("2*(a*b)", "a*b", op = "0 < d - 0.01"))
+  # the two spellings of one inequality are two texts: not the same constraint, as on dev
+  expect_true(roq_refused(roq_def("a*b", op = "d > 0"), roq_fit("d := a*b\n0 < d\ncp == 0"), "d > 0"))
+  # the function level: only a whole positive factor under `0 - `, nothing under another left constant
+  expect_true(roq_proof(quote(0 - 2 * a), quote(0 - a)))
+  expect_true(roq_proof(quote(0 - 2 * (a * b)), quote(0 - 3 * (a * b))))
+  expect_true(roq_proof(quote(0 - 2 * (a * b)), quote(0 - (a * b) * 2)))
+  expect_true(roq_proof(quote(0L - 2 * (a * b)), quote(0 - a * b)))
+  expect_true(roq_proof(quote(0 - -2 * -1 * (a * b)), quote(0 - a * b))) # (-2) * (-1) folds to 2
+  expect_false(roq_proof(quote(0 - (-2) * (a * b)), quote(0 - a * b)))
+  expect_false(roq_proof(quote(0 - 2 * (a * b)), quote(a * b - 0))) # opposite sign
+  expect_false(roq_proof(quote(0 - 2 * (a * b)), quote(2 * (a * b) - 0)))
+  expect_false(roq_proof(quote(0 - a * b), quote(a * b)))
+  expect_false(roq_proof(quote(0 - 2 * (a * b)), quote(-(a * b)))) # not the same tree
+  expect_false(roq_proof(quote(0 - 0 * (a * b)), quote(0 - a * b))) # a zero factor is no factor
+  expect_false(roq_proof(quote(0 - 1e20 * (a * b)), quote(0 - a * b))) # a factor beyond 2^50 is not dropped
+  expect_false(roq_proof(quote(0.5 - 2 * (a * b)), quote(0.5 - a * b)))
+  expect_false(roq_proof(quote(-1 - 2 * (a * b)), quote(-1 - a * b)))
+  expect_false(roq_proof(quote(0 - 2 * (a * b) + 1), quote(0 - a * b + 1)))
+  expect_false(roq_proof(quote(0 - (0 - 2 * (a * b))), quote(0 - (0 - (-2) * (a * b))))) # nested zeros, opposite signs
+  expect_false(roq_proof(quote(0 - (1 - 2 * (a * b))), quote(0 - (1 - a * b))))
+})
+
+test_that("QA r5: the gradient size is overflow safe, and a row with no usable gradient is flat", {
+  size <- .sem_nli_size(rbind(c(3, 4), c(3e200, 4e200), c(1e-200, 1e-200), c(0, 0))) # nolint: object_usage_linter.
+  expect_equal(size[1:3], c(5, 5e200, sqrt(2) * 1e-200), tolerance = 1e-12)
+  expect_identical(size[4L], 0)
+  rows <- rbind(c(0, 0), c(1e300, 1e300), c(1, NaN), c(Inf, 1), c(1e-300, 0), c(1.7e308, 1.7e308))
+  flat <- .sem_nli_flat(rows) # nolint: object_usage_linter.
+  expect_identical(flat, c(TRUE, FALSE, TRUE, TRUE, FALSE, TRUE)) # the last length is beyond the double range
+  # a zero gradient is active exactly when the row value is within 1e-6 of 0 (or not a number)
+  jac <- matrix(0, 4L, 2L)
+  active <- .sem_nli_active(c(0, -1e-7, -1e-5, NaN), jac) # nolint: object_usage_linter.
+  expect_identical(active, c(TRUE, TRUE, FALSE, TRUE))
+  expect_length(.sem_nli_active(numeric(0), matrix(numeric(0), 0L, 3L)), 0L) # nolint: object_usage_linter.
+  # the first-order distance: the same value is active under a long gradient and inactive under a short one
+  expect_true(.sem_nli_active(-1e-5, rbind(c(100, 0)))) # nolint: object_usage_linter.
+  expect_false(.sem_nli_active(-1e-5, rbind(c(1, 0)))) # nolint: object_usage_linter.
+})
+
+test_that("QA r5: a restricted-only row with a non-finite gradient entry names that parameter, never NA", {
+  full <- roq_fit()
+  restricted <- roq_fit("cp == 0")
+  par <- restricted@internals$ram$par_names
+  p <- length(restricted@theta)
+  rows <- function(constraints, ram) {
+    list(ineq = NULL, nli = list(value = function(theta, ...) 0, text = "d < 0",
+                                 jac = function(theta, u) matrix(c(NaN, Inf, 2, rep(0, p - 3L)), 1L, p)))
+  }
+  named <- testthat::with_mocked_bindings(.sem_anova_restricted_only(full, restricted), # nolint: object_usage_linter.
+                                          .sem_constraint_rows = rows)
+  expect_false(anyNA(named))
+  expect_setequal(named, par[1:3])
+})
+
+test_that("QA r5: mbco_sem() is unchanged from dev b60320ac on rows the anova path now treats differently", {
+  fit <- function(extra) suppressWarnings(fit_sem(paste(roq_base, extra, sep = "\n"), medfit::mediation_demo))
+  run <- function(extra) {
+    warned <- character()
+    res <- withCallingHandlers(mbco_sem(fit(extra), "a", "b"), warning = function(w) {
+      warned <<- c(warned, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    })
+    list(stat = unname(res$statistic), n = sum(grepl("is active at the refit", warned, fixed = TRUE)))
+  }
+  # values read off the clean copy of dev b60320ac (statistic, count of the active-at-the-refit warnings)
+  for (spec in list(list("d := (a-b)^2\nd > 0", 17.5574053831, 0L), list("b > a", 17.5574053831, 1L),
+                    list("cp < 0.1", 17.5574053831, 0L), list("d := 0 - 2*a*b\n0 < d", 0, 2L))) {
+    got <- run(spec[[1L]])
+    expect_equal(got$stat, spec[[2L]], tolerance = 1e-9, info = spec[[1L]])
+    expect_identical(got$n, spec[[3L]], info = spec[[1L]])
+  }
+})
