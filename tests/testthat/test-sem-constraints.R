@@ -810,3 +810,48 @@ test_that("a bound's multiplier slope that is roundoff in the gradient norm is n
   # with a small gradient the same absolute slope is real: the cutoff scales with the gradient
   expect_identical(judge(-1e-6, 1e-2), "Vy")
 })
+
+test_that("zero-gradient min() constraints fit or fail with a classed error naming the constraint (#752)", {
+  base <- "mediator1 ~ a*treatment\noutcome ~ b*mediator1 + cp*treatment"
+  free <- fit_sem(base, mediation_demo)
+  fit <- fit_sem(paste0(base, "\nd := min(1, 10 - a)\nd > 0"), mediation_demo)
+  expect_true(fit@converged)
+  expect_equal(coef(fit), coef(free), tolerance = 1e-6)
+  expect_equal(fit@defined$est, 1, tolerance = 1e-12)
+  expect_length(fit@diagnostics$active_constraints, 0L)
+
+  # Boundary (cval == 0, len == 0) inequality and flat equality both succeed without NA in active_row or dist
+  bnd <- fit_sem(paste0(base, "\nmin(a, 0.3) > 0.3"), mediation_demo)
+  expect_true(bnd@converged)
+  expect_identical(bnd@diagnostics$active_constraints, "min(a, 0.3) > 0.3")
+  eq <- fit_sem(paste0(base, "\nmin(1, 10 - a) == 1"), mediation_demo)
+  expect_true(eq@converged)
+  expect_identical(eq@diagnostics$active_constraints, "min(1, 10 - a) == 1")
+
+  # Violated flat min() constraint errors with medfit_error_no_convergence naming the constraint
+  expect_error(
+    fit_sem(paste0(base, "\nmin(1, 10 - a) > 2"), mediation_demo, n_starts = 1L, control = list(maxeval = 200L)),
+    class = "medfit_error_no_convergence",
+    regexp = "min\\(1, 10 - a\\) > 2"
+  )
+
+  # Direct active-set check on zero-gradient rows: no NaN/NA in dist or active_row
+  ram <- free@internals$ram
+  smp <- .sem_sample(free@data, ram)
+  lb <- rep(-Inf, ram$q)
+  ub <- rep(Inf, ram$q)
+  cons_syn <- paste(
+    base,
+    "min(1, 10 - a) > 0",
+    "min(a, 0.3) > 0.3",
+    "min(1, 10 - a) == 1",
+    "min(1, 10 - a) > 2",
+    sep = "\n"
+  )
+  cons <- .sem_constraint_rows(.sem_parse(cons_syn)$constraints, ram)
+  act <- .sem_active_set(unname(coef(free)), ram, smp, lb, ub, cons)
+  expect_false(anyNA(act$dist))
+  expect_false(anyNA(act$active_row))
+  expect_identical(act$dist, c(0, 0, 0, Inf))
+  expect_identical(act$active_row, c(TRUE, FALSE, TRUE, TRUE))
+})
