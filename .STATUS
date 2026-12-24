@@ -1,3 +1,12 @@
+# 2026-12-23 EST · medfit 0.25.0 release candidate on dev (not tagged); the development site is live
+Dev-site T3 to T6 are done. Merged into dev: #764 T3 (`a9fe43d0`: Release / Dev switch, banner styles, a fix for dev links that broke after
+rendering) and #765 T4 and T5 (`83d6b848`: `pkgdown.yaml` publishes `/dev/` on dev pushes, anchored `/dev/` exclude, a check of both
+sites after a root deploy, docs). T6, first live deploy: run 51503965704 (push, `83d6b848`) succeeded in about 8 min; `site-publication.py verify` passes
+for <https://data-wise.github.io/medfit/dev/> (0.25.0) and for the root (0.24.2, manifest unchanged). A dev merge that touches rendered files now
+deploys. Verification was reduced at the maintainer's request: touched-area tests and local builds, no check-dev, hosted-mode suite or
+independent review for #764 and #765. PR #763 (outside contributor, fixes #752) reviewed: retarget to dev, cover the roundoff
+case, tier 2 before merge. Open: T7 (deploy key, optional, maintainer), the first root deploy with the new check (next release).
+
 # 2026-12-22 EST · medfit 0.25.0 release candidate on dev (not tagged); dev-site T1 and T2, gates process
 Merged into dev: #758 dev-site T1 (`scripts/site-flavor.py`, `e55c7797`), #759 dev-site T2 (`site-publication.py` admits
 dev pushes and reports a superseded dev push, `8917e6a9`), #760 gates text rules (`f0d127f7`) and #761 check-dev network
