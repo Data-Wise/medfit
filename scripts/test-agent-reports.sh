@@ -220,10 +220,31 @@ tier_reject 'gates: invalid tier' 'Tier: 1' 'Tier: 2' "$tt"
 tier_reject 'gates: invalid tier triggers' "$t1"
 tier_reject 'gates: invalid tier triggers' "$t1" 'Tier triggers:'
 tier_reject 'gates: invalid tier triggers' "$t1" "$tt" 'Tier triggers: again'
-# A docs-only run is unaffected.
-printf 'Source: %s\nVerdict: PASS\n' "$(git rev-parse HEAD)" > "$dir/docs.md"
-{ echo 'Mode: final'; printf 'Source: %s\nVerdict: PASS\n' "$(git rev-parse HEAD)"; } > "$dir/gates.md"
-tier_run docs-only yes >/dev/null
+# A docs-only run needs the same tier lines, and its Tier: 1 is rechecked in the same way.
+docs_reports() {
+  tier_reports "$@"
+  printf 'Source: %s\nVerdict: PASS\n' "$(git rev-parse HEAD)" > "$dir/docs.md"
+}
+docs_ok() {
+  docs_reports "$@"
+  if ! msg=$(tier_run docs-only yes 2>&1); then echo "unexpected docs-only failure: $*"; echo "$msg"; exit 1; fi
+}
+docs_reject() {
+  want=$1
+  shift
+  docs_reports "$@"
+  if msg=$(tier_run docs-only yes 2>&1); then echo "unexpected docs-only pass: $want ($*)"; exit 1; fi
+  echo "$msg" | grep -F "$want" >/dev/null || { echo "$want"; echo "$msg"; exit 1; }
+}
+docs_ok "$t1" "$tt"
+docs_reject 'gates: invalid tier'
+docs_reject 'gates: invalid tier triggers' "$t1"
+tier_reset
+echo "#' help" > R/sem-foo.R
+commit
+docs_reject 'Tier: 1 conflicts with trigger path R/sem-foo.R' "$t1" "$tt"
+docs_ok 'Tier: 2' 'Tier triggers: path R/sem-foo.R'
+tier_neutral
 # Path triggers: each one refuses Tier: 1, names the path, and passes under Tier: 2.
 for path in R/sem-foo.R R/classes-x.R tests/sim/gates.csv DESCRIPTION NAMESPACE tests/testthat.R \
   tests/testthat/local-only-tests.txt tests/testthat/helper-a.R tests/testthat/helpers.R \

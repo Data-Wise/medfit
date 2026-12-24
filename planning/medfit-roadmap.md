@@ -1877,7 +1877,9 @@ Integration is successful when:
 
 ### Package work · December 24, 2026
 
-**Release 0.25.0 published** ([GitHub release](https://github.com/Data-Wise/medfit/releases/tag/v0.25.0), tag `v0.25.0` at `ef934981`, release PR [#770](https://github.com/Data-Wise/medfit/pull/770)). It ships the December 21 candidate below plus equality constraints compared by parameter in single-level `anova()` ([#747](https://github.com/Data-Wise/medfit/issues/747), [#768](https://github.com/Data-Wise/medfit/pull/768)). The local receipt with all 11 simulation gates is green. Open decisions for 0.25.1: the level-2 admissibility rule at a variance of 0, and [#748](https://github.com/Data-Wise/medfit/issues/748). CRAN stays on hold.
+**Release 0.25.0 published** ([GitHub release](https://github.com/Data-Wise/medfit/releases/tag/v0.25.0), tag `v0.25.0` at `ef934981`, release PR [#770](https://github.com/Data-Wise/medfit/pull/770)). It ships the December 21 candidate below plus equality constraints compared by parameter in single-level `anova()` ([#747](https://github.com/Data-Wise/medfit/issues/747), [#768](https://github.com/Data-Wise/medfit/pull/768)). The local receipt with all 11 simulation gates is green. Its two open decisions are settled (next paragraph). CRAN stays on hold.
+
+**Merged into `dev` for 0.26.0.** A valid test of one zero level-2 outcome variance ([#774](https://github.com/Data-Wise/medfit/pull/774), size study [#775](https://github.com/Data-Wise/medfit/pull/775)); `mbco_sem()` warns when a bound is active only at a null refit ([#748](https://github.com/Data-Wise/medfit/issues/748), [#776](https://github.com/Data-Wise/medfit/pull/776)); each test and check runs once ([#778](https://github.com/Data-Wise/medfit/pull/778)). Open: [#763](https://github.com/Data-Wise/medfit/pull/763) (waiting on the contributor) and [#777](https://github.com/Data-Wise/medfit/issues/777) (`a^2 == 0`). Next: the 0.26.0 scope.
 
 ### Package work · December 21, 2026
 

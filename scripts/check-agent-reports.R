@@ -87,7 +87,7 @@ qa_stale <- function(source, head) {
   FALSE
 }
 
-# Tier rule (gates final, implementation runs). Recompute the path and content triggers of the tier-2 rule from
+# Tier rule (gates final, both run kinds). Recompute the path and content triggers of the tier-2 rule from
 # the diff of the checked commit against its merge base with origin/dev (this script has no other base notion).
 # The mock-signature and bundle triggers need judgment and are not recomputed. Fail closed: any git problem, or a
 # path git had to quote, is a trigger.
@@ -159,7 +159,7 @@ check <- function(stage) {
   if (!identical(git("cat-file", "-t", source), "commit")) fail("invalid commit")
   git("merge-base", "--is-ancestor", source, tip)
   if (stage %in% c("docs", "gates") && source != tip) fail("exact HEAD required")
-  if (stage == "gates" && kind == "implementation") {
+  if (stage == "gates") {
     tier <- grep("^\\s*Tier\\s*:", x, ignore.case = TRUE, value = TRUE)
     if (length(tier) != 1L || !grepl("^Tier: [12]$", tier)) fail("invalid tier")
     triggers <- grep("^\\s*Tier triggers\\s*:", x, ignore.case = TRUE, value = TRUE)
