@@ -59,6 +59,7 @@ test_that("rows with curvature and no gradient are singular, whatever their form
   expect_identical(rows_of("a^4 == 0"), "a^4 == 0")
   expect_identical(rows_of("1e-6*a^2 == 0"), "1e-6*a^2 == 0")
   expect_identical(rows_of("1e6*a^2 == 0"), "1e6*a^2 == 0")
+  expect_identical(rows_of("1e-200*a^2 == 0"), "1e-200*a^2 == 0")
   expect_identical(rows_of("a^2 + b^2 == 0"), "a^2 + b^2 == 0")
   expect_identical(rows_of("a*b + b*cp == 0"), "a*b + b*cp == 0")
   expect_identical(rows_of("(a - b)^2 == 0", theta = c(a = 0.4, b = 0.4)), "(a - b)^2 == 0")

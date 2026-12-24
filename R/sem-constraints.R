@@ -277,8 +277,12 @@
     z <- sv$v[, seq_len(q)[-seq_len(sum(sv$d > .sem_rank_tol))], drop = FALSE]
   }
   size <- function(h) sqrt(sum(h^2))
-  scale <- sqrt(len^2 + vapply(curv, size, numeric(1))^2)
-  use <- which(scale > 0)
+  # divide by the largest entry first: the squares of a tiny row (1e-200) underflow to 0
+  top <- pmax(apply(abs(rows), 1L, max), vapply(curv, function(h) max(abs(h)), numeric(1)))
+  use <- which(top > 0)
+  rows <- rows / ifelse(top > 0, top, 1)
+  curv <- Map(`/`, curv, ifelse(top > 0, top, 1))
+  scale <- sqrt(rowSums(rows^2) + vapply(curv, size, numeric(1))^2)
   if (!length(use) || !ncol(z)) {
     return(character())
   }
@@ -459,11 +463,12 @@
   act <- .sem_active_set(theta, ram, smp, lb, ub, cons)
   violated <- if (length(act$dist) && any(act$dist > .sem_constraint_tol)) {
     j <- which.max(act$dist)
-    # `dist` is Inf for a violated zero-gradient row: report its raw violation instead
+    # `dist` is Inf for a violated row whose gradient is 0 or underflows: report its raw violation instead
     if (is.finite(act$dist[j])) {
       sprintf("constraint '%s' is violated by %.2e in natural units", act$text[j], act$dist[j])
     } else {
-      sprintf("constraint '%s' is violated by %.2e (zero gradient)", act$text[j], abs(act$cval[j]))
+      sprintf("constraint '%s' is violated by %.2e (%s)", act$text[j], abs(act$cval[j]),
+              if (sum(abs(act$ax[j, ])) == 0) "zero gradient" else "gradient too small to use")
     }
   }
   if (!isTRUE(status %in% .sem_ok_status)) {

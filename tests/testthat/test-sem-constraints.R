@@ -868,6 +868,6 @@ test_that("a violated row whose gradient only underflows is not counted as satis
   # 1e-200 * (a^2 + 1) is never negative; its gradient is not 0, but the square of the gradient underflows to 0
   expect_error(
     fit_sem(paste0(base, "\n1e-200*(a^2 + 1) < 0"), mediation_demo, n_starts = 1L, control = list(maxeval = 200L)),
-    "is violated by", class = "medfit_error_no_convergence"
+    "is violated by .* \\(gradient too small to use\\)", class = "medfit_error_no_convergence"
   )
 })
