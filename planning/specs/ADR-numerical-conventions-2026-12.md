@@ -53,13 +53,14 @@ spec, implementation, review or CI); and the **scope**: *MediationVerse* (probme
   a sum of logs, and a comparison between two such quantities is made on the log scale with a margin that scales with
   `max(1, |log value|)`. A log determinant comes from a Cholesky factor (`2 * sum(log(diag(ch)))`), never from `det()`.
   Write `log1p` and `expm1` where an argument is near zero.
-- Evidence: none: convention. Code already follows it: `.sem_logdet()` in `R/sem-ml.R`, the log-scale feasibility test with
-  margin `16 * .Machine$double.eps * max(1, abs(log_ratio))` in `R/sem-nonzero.R`, `log1p` in `R/sem-fiml.R`. No failure
-  motivated it, so the rule rests on the standard numerics literature (for example the `log1mexp` note in Rmpfr and
-  SciPy's `logsumexp`), not on a medfit finding.
+- Evidence: the rule rests on the standard numerics literature (for example the `log1mexp` note in Rmpfr and SciPy's
+  `logsumexp`); the medfit finding behind the margin is Data-Wise/medfit#667 (below). Code already follows it:
+  `.sem_logdet()` in `R/sem-ml.R`, the log-scale feasibility test with margin
+  `16 * .Machine$double.eps * max(1, abs(log_ratio), lg)` in `R/sem-nonzero.R` (`lg`: the finite `abs()` of the bound
+  logs, since #667), `log1p` in `R/sem-fiml.R`.
 - Detection: review checklist line: in a diff that touches `R/`, grep for `det(` and for `prod(`, and read every hit over
   probabilities, counts or likelihood terms. Exists: the extreme-scale fixture `tests/testthat/test-sem-ml-log-scale.R`
-  (a regression guard, not a fix: no medfit incident motivated N-1).
+  (it guards the #667 fix and the rule; a raw product or a margin that ignores `lg` fails it).
 - Planted defect: replace the log-sum in the branch feasibility test with the raw product, or `.sem_logdet()` with
   `log(det(m))`; the extreme-scale fixture must fail (verified 2026-12-15 on three variants, see the PR). A two-factor
   product that underflows to 0 or overflows to `Inf` does not by itself change a decision, because rounding to nearest is
@@ -74,16 +75,18 @@ spec, implementation, review or CI); and the **scope**: *MediationVerse* (probme
   a factor of about 1.5 to 2 on each side, not exactly. Not killed: `<=` for `<` in the two margin comparisons and `<`
   for `<=` in the zero-bound tests (an exact tie on a continuum, or the same answer through `log(0)`), which are
   equivalent in practice. Each decision was also checked against a one-ulp change of any single log.
-- Known issue (Data-Wise/medfit#667, not fixed here): the margin `16 * eps * max(1, |log_ratio|)` does not scale with the
-  size of the individual logs. For the point box `c(2^k, r * 2^-k)`, whose product is exactly the ratio `r`,
-  `.sem_sign_bounds()` proves the feasible branch empty at some `k`: ratio 7 from `k = 95` (and at every `k` from 184 to
+- Fixed in Data-Wise/medfit#667 (development version after 0.24.2): the former margin `16 * eps * max(1, |log_ratio|)` did not scale with the size of
+  the individual logs. For the point box `c(2^k, r * 2^-k)`, whose product is exactly the ratio `r`,
+  `.sem_sign_bounds()` proved the feasible branch empty at some `k`: ratio 7 from `k = 95` (and at every `k` from 184 to
   300), ratio 1.5 from `k = 48` (factors about 5.3e28 apart), ratio 3 from `k = 51`, ratio 1 never up to 300, because
-  `sum(log(lo))` cancels two logs of size `0.69 * k`. The onset is not monotone in `k`, so no minimum separation is claimed.
-  Real exposure depends on what bounds real fits pass to the function, which was not measured. A fix is a maintainer
-  decision (the fixture asserts the working scales unconditionally and skips only the four failing ones while the code is wrong). One
-  candidate fix, margin `16 * eps * max(1, |log_ratio|, |log(lo)|, |log(hi)|)` taken over the finite logs only, passes the
-  whole fixture; the same formula without the finite filter is infinite whenever a bound is 0 or `Inf` and fails 7
-  expectations. Checked against the fixture only, not against real fits.
+  `sum(log(lo))` cancels two logs of size `0.69 * k`. The onset was not monotone in `k`. The margin is now
+  `16 * eps * max(1, |log_ratio|, lg)`, `lg` the `abs()` of `log(lo)` and `log(hi)` taken over the finite logs only; the
+  same formula without the finite filter is infinite whenever a bound is 0 or `Inf` and fails 7 expectations of the
+  fixture. The fixture asserts every scale unconditionally. With `S = max(1, |log_ratio|, lg)` the screen error is at
+  most `E = 7 * eps * S` (three log errors, the endpoint sum, the shifted threshold) and the margin `M = 16 * eps * S`: a
+  feasible box is never pruned (`M >= E`), a box infeasible by more than `M + E` (`23 * eps * S`, about 3.5e-12 in log
+  scale at `k = 1000`) is always pruned, and between the two either may happen; a kept box goes to the solver. A fixture
+  case pins `lg` from both sides (gaps of `0.5 M` kept, `1.5 M` pruned, `|log(bound)|` up to 693).
 
 **N-2. Variance and boundary floors.** Scope: the principle is MediationVerse; the numbers are medfit only. Owner: method,
 then spec.

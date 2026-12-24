@@ -1,7 +1,7 @@
 Package: medfit
 Type: Package
 Title: Infrastructure for Mediation Model Fitting and Extraction
-Version: 0.24.2
+Version: 0.25.0
 Date: 2026-12-18
 Authors@R: person("Davood", "Tofighi",
     email = "dtofighi@gmail.com",
@@ -46,6 +46,7 @@ Suggests:
     pbkrtest,
     regmedint,
     RMediation,
+    Rmpfr,
     sandwich,
     testthat (>= 3.0.0),
     tibble,

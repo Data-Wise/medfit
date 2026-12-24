@@ -216,10 +216,10 @@ MyClass <- S7::new_class(
 **TwoLevelMediationData** (X, M, Y on level-1 units, two-level lavaan fit or native `fit_sem(cluster = )` fit, 1-1-1)
 - Paths `a_within`, `b_within`, `c_prime_within` and the `_between` three; per level NIE = a × b, NDE = c', TE, PM; `nie(level = "within" | "between" | "contrast" | "both")`, contrast descriptive, not a test; the contrast is `NA` (constrained) only when both `a` and `b` are equated across levels, found by label, index, `==` row or the numeric zero-difference-and-variance check (never correlation; `.twolevel_pair_equal()`)
 - Fixed slopes (not ab + sigma_ab), latent cluster means; `@vcov` is the joint 6 × 6 sub-block (cross-level covariance carried); within-only object (`medfit_between_unidentified`) when the treatment or mediator ICC < 0.01, the h1 (unrestricted) ICC on both routes (lavaan `lavInspect(fit, "icc")`; native EM, `R/sem-twolevel-h1.R`; routes can differ near the .01 and .05 cuts in about 2% of boundary-heavy datasets, `em.h1.args = list(tol = 1e-10, max_iter = 100000L)` tightens lavaan); refuses `standardized`, products, three-level, multigroup
-- Native route (S4a, experimental, released in 0.20.0): `fit_sem(model, data, cluster = )` or `fit_mediation(engine = "sem", model = , cluster = )` fits observed variables with fixed slopes and `level:` blocks; `extract_mediation(<SEMFit>)` returns this class with provenance; an unset `fixed_x` resolves silently to `FALSE` (explicit `TRUE` errors, `medfit_error_twolevel_fixed_x`), `meanstructure = FALSE` errors; an inadmissible level-2 solution errors; `compare_lr()` refuses (`medfit_error_twolevel_unsupported`, #495), and so do `anova()`, `AIC()` and `BIC()` (#704), while `mbco_sem()` tests one level (`mbco_sem(fit, "a_b", "b_b")`, #501; labels at two levels refuse with the same class) and `twolevel_equal_indirect()` tests the equality of the two indirect effects; refusal table in `?"medfit-syntax"`; `se_type = "sandwich"` gives CR0 cluster-robust SEs (per-cluster scores after the fit in `R/sem-sandwich-twolevel.R`, observed-information bread, projected under linear constraints; matches lavaan `robust.huber.white`; weights, products, nonlinear constraints and `information = "expected"` still refuse; #499)
+- Native route (S4a, experimental, released in 0.20.0): `fit_sem(model, data, cluster = )` or `fit_mediation(engine = "sem", model = , cluster = )` fits observed variables with fixed slopes and `level:` blocks; `extract_mediation(<SEMFit>)` returns this class with provenance; an unset `fixed_x` resolves silently to `FALSE` (explicit `TRUE` errors, `medfit_error_twolevel_fixed_x`), `meanstructure = FALSE` errors; an inadmissible level-2 solution errors; `compare_lr()` refuses (`medfit_error_twolevel_unsupported`, #495); `AIC()`/`BIC()` (S2a, #744) and `anova()` (S2b, #708) of several two-level fits run behind same-data checks (rows, observed variables per level, cluster assignment; `medfit_error_twolevel_incomparable`, `check` names the failed check), and `anova()` is the likelihood-ratio table with level-by-level nesting (`check = "nesting"` or `"df"`; `Chisq` `NA`; a nonlinear constraint refuses; level-2 variance fixed at 0 or a bound active only in the restricted fit: `medfit_warning_twolevel_boundary`, `p_valid = FALSE`; a level-2 variance below 1% of its implied total: `medfit_warning_twolevel_near_boundary`), while a two-level fit mixed with a single-level fit or a `logLik()` still refuses (`medfit_error_twolevel_unsupported`); `mbco_sem()` tests one level (`mbco_sem(fit, "a_b", "b_b")`, #501; labels at two levels refuse with the same class) and `twolevel_equal_indirect()` tests the equality of the two indirect effects; refusal table in `?"medfit-syntax"`; `se_type = "sandwich"` gives CR0 cluster-robust SEs (per-cluster scores after the fit in `R/sem-sandwich-twolevel.R`, observed-information bread, projected under linear constraints; matches lavaan `robust.huber.white`; weights, products, nonlinear constraints and `information = "expected"` still refuse; #499)
 - Page `model-twolevel.qmd`, cookbook recipes 23 and 24; `twolevel_statistic()` (`R/twolevel-statistic.R`) builds the `bootstrap_mediation()` callback: the object for the parametric route, the lavaan fit plus roles for the cluster refit (`se`, `test`, `check.post` overridden only; inadmissible refits kept, so report the percentile interval, not the SD)
 
-**TwoLevelParallelMediationData** (parallel mediators M_j in a two-level lavaan or native fit, experimental)
+**TwoLevelParallelMediationData** (parallel mediators M_j in a two-level lavaan or sem engine fit, experimental)
 - Vector paths `a_within`, `b_within`, `a_between`, `b_between` (one entry per mediator), scalar `c_prime_within`/`c_prime_between`; NIE per level = Σ a_j b_j, `nie(type = "specific")` for one per mediator; `@vcov` carries Cov(a_j, a_j') from the joint fit; serial mediators are refused
 - `twolevel_statistic()` builds its bootstrap callback too; page `model-twolevel.qmd` (several-mediator example), cookbook recipe 24
 
@@ -339,7 +339,14 @@ local choice, not a CI requirement. Pick the tier by change shape and name the t
   shared test helpers, `tests/testthat.R` or `local-only-tests.txt`; changes the arity of a function that tests mock; or
   bundles several PRs.
 - **Safety net:** run tier 2 on `dev` after about five merged tier-1 PRs (a starting count, not a measured one) and
-  before a release candidate; a failure there is fixed by a PR that names the commit that introduced it.
+  before a release candidate; a failure there is fixed by a PR that names the commit that introduced it. One tier 2
+  per release candidate: the release-candidate PR's own tier 2 (it changes `DESCRIPTION`) is the pre-release safety
+  net when its merge tree equals the tree it ran on, so do not run a second tier 2 on the merge commit. The release
+  receipt from `scripts/check-release-local.sh` is still required.
+- **One gates run per revision (decided 2026-12-22, from the gates audit):** reviews and QA return with no open finding
+  and `origin/dev` is merged in before the docs stage (before `final` gates when there is none); one gates run in flight per PR; review findings go into one
+  fix commit; `pre-docs` runs no `check-dev.py` or `R CMD check`; a merge whose tree equals the gated tree reuses the
+  PASS. Detail: the orchestrator skill, Phase 3 and Phase 5.
 - **Release:** the local full-run receipt for the release commit, run with `scripts/check-release-local.sh` (about 16 min: the suite without the
   local-only files runs at the same time as the local-only tier, each file once; see `scripts/README.md`).
 
@@ -360,6 +367,8 @@ usethis::use_pkgdown_github_pages()  # Creates gh-pages, workflow, config
 - Use `starts_with()` for method patterns
 - Enable MathJax: `template: math-rendering: mathjax`
 - Local builds go to `docs/`; the site is published by the `pkgdown.yaml` workflow to `gh-pages`
+- `main` pushes publish the root; `dev` pushes publish <https://data-wise.github.io/medfit/dev/> with the flavor from
+  `scripts/site-flavor.py` (rules and checks: `scripts/README.md`, "Publish and verify the website")
 
 **Vignette dependencies:**
 - Add to DESCRIPTION `Suggests` OR
@@ -631,8 +640,8 @@ pages and NEWS (decided 2026-11-11, `planning/DECISIONS-0.17.0-release-grill-202
 | `SerialMediationData` | X → M1 → … → Mk → Y | chain a × d × … × b; total over every path via `nie(type = "total")` |
 | `ParallelMediationData` | X → M_j → Y | Σ a_j b_j |
 | `JointMediationData` | several mediators with X × M products | joint NIE over the block |
-| `TwoLevelMediationData` | X → M → Y on level-1 units, two-level lavaan or native fit | a_w × b_w within, a_b × b_b between (contrast descriptive) |
-| `TwoLevelParallelMediationData` | parallel mediators M_j in a two-level lavaan or native fit | Σ a_j b_j per level; `nie(type = "specific")` per mediator |
+| `TwoLevelMediationData` | X → M → Y on level-1 units, two-level lavaan or sem engine fit | a_w × b_w within, a_b × b_b between (contrast descriptive) |
+| `TwoLevelParallelMediationData` | parallel mediators M_j in a two-level lavaan or sem engine fit | Σ a_j b_j per level; `nie(type = "specific")` per mediator |
 | `ClusterMediationData` | cluster-level X → M → Y with mixed models | a × b_between (own a × b_within, spillover the rest) |
 
 **Why separate classes?** Clean separation, no over-engineering, extend without
@@ -751,8 +760,9 @@ with the same inputs and stage contract.
 **Package:** `planning/medfit-roadmap.md`
 **FIML (2026-11-11):** bounded inference (#379) and the covariate, parallel and serial fitting slices (#383 to #392) are merged into dev; statistical admission, studies, release and CRAN stay unauthorized. Contract: `planning/DECISION-FI-B0-existing-model-inference-2026-10-31.md`; the roadmap's current board owns the queue.
 
-**Release plan:** [GitHub 0.24.2](planning/releases/0.24.2/release-notes.md) is the release in preparation (fixes only; the
-last published release is [0.24.1](planning/releases/0.24.1/release-notes.md), tag `v0.24.1` at `d65ce03d`, 2026-12-18). CRAN and PR #635 stay on hold. See `planning/TODOS.md` for open work.
+**Release plan:** [0.25.0](planning/releases/0.25.0/release-notes.md) is a release candidate on dev (version 0.25.0, not tagged or
+published; GitHub only). [GitHub 0.24.2](planning/releases/0.24.2/release-notes.md) is the published release (tag `v0.24.2` at `ccc3e1f6`,
+2026-12-18; fixes only; the previous release is [0.24.1](planning/releases/0.24.1/release-notes.md)). CRAN and PR #635 stay on hold. See `planning/TODOS.md` for open work.
 
 **Harness pilot:** Parked at 7/10 in `planning/PROPOSAL-harness-evidence-2026-12-13.md`. Resume only on maintainer request. Keep manual checks in both runtimes.
 **Historical plan record (2026-11-24 snapshot; none of it is an active plan pointer):** `planning/PLAN-lavaan-parity-0.21.0-2026-11-24.md` (lavaan parity for 0.21.0: P1a MLR (#542) and P2(c) product conditions (#540) are done and shipped in 0.21.0 (tag `v0.21.0`); 0.22.0 then closed P2(b) by retaining the `NA` global test for product models with an endogenous factor (population argument in the plan; a replacement test is optional future research) and deferred the P3 two-level refusal lifts, so the plan holds no open implementation task; supersedes the 2026-11-17 plan's release grouping). Previous plan: `planning/PLAN-multilevel-remainder-2026-11-18.md` (multilevel remainder: U1, U3, U2, S4; no release until T6/U4). S4a (native two-level core, `planning/PLAN-S4a-native-twolevel-core-2026-11-18.md`) is done (#489, #491-#493, #495); IG2 cluster-robust SEs is done (#499, `planning/specs/SCOPE-IG2-cluster-robust-se-2026-11-19.md`); IG3 two-level tests are done (T-A #501, T-B #502, `planning/specs/SCOPE-IG3-twolevel-tests-2026-11-19.md`). The release gate (few-clusters T8, #520) is met and the 0.20.0 release is in prep (R1 done on `feature/release-0.20.0`, no tag yet; T7 dropped, M2); S4b is next cycle (the plan's "Release gate" section). Parallel: `planning/PLAN-lavaan-parity-2026-11-17.md` (lavaan parity, T0-T6; nothing implemented yet).
@@ -776,9 +786,11 @@ last published release is [0.24.1](planning/releases/0.24.1/release-notes.md), t
 **Last Updated**: 2026-12-15
 **Maintained by**: medfit development team
 
-**Current status:** medfit 0.24.2 is prepared (fixes only: #650, the #711 bootstrap and `glance()` fixes, the site menus; GitHub only) and the last published release is 0.24.1. 0.24.0 made a drawing
-bootstrap statistic reproducible for any `ncores`, adds bootstrap diagnostics, refuses `anova()`/`AIC()`/`BIC()` of native
-two-level fits, fixes six two-level and cluster-bootstrap defects and corrects the documentation site. Numerical-conventions
+**Current status:** GitHub 0.24.2 is published (fixes only: #650, the #711 bootstrap and `glance()` fixes, the site menus) and dev is the 0.25.0 release candidate
+(not tagged): `AIC()`/`BIC()` (#744) and `anova()` (#745) of native two-level fits behind same-data and nesting checks (#708), the single-level
+`anova()` boundary flag that changes `p_valid` (#746, #753), the #667 sign-feasibility margin and the #743 infinite-bound fix. 0.24.0 made a drawing
+bootstrap statistic reproducible for any `ncores`, adds bootstrap diagnostics, refused `anova()`/`AIC()`/`BIC()` of native
+two-level fits (0.25.0 lifts the refusal behind same-data checks), fixes six two-level and cluster-bootstrap defects and corrects the documentation site. Numerical-conventions
 ADR checks C1, C3, C4, C6 and C7 are merged (`planning/PLAN-numerical-conventions-checks-2026-12-15.md`). See the
 [current board](planning/medfit-roadmap.md#current-board) for QC reporting
 and statistical decisions. CRAN remains on hold.

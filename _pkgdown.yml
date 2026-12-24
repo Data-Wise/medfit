@@ -3,6 +3,13 @@ url: https://data-wise.github.io/medfit/
 template:
   bootstrap: 5
   light-switch: true
+  # The switch is on both flavors. scripts/site-flavor.py adds the development banner (before_body) to this block.
+  includes:
+    before_navbar: |
+      <div class="medfit-switch" role="group" aria-label="Documentation version">
+        <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
+        <a href="https://data-wise.github.io/medfit/dev/" aria-label="Dev documentation">Dev</a>
+      </div>
   # No Bootswatch theme: litera set paragraphs in Georgia over base_font (two body fonts, home-page audit H1).
   math-rendering: mathjax
   bslib:
@@ -44,6 +51,8 @@ home:
           </div>
           <small>Source: RStudio CRAN mirror</small>
   links:
+  - text: "Development docs"
+    href: https://data-wise.github.io/medfit/dev/
   - text: "Request Feature"
     href: https://github.com/data-wise/medfit/issues/new
 

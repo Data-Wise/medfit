@@ -28,20 +28,40 @@ and on `dev/` and opens an issue on a failure. Run
 
 ### Publish and verify the website
 
-A push to `main` builds and publishes the release site. PRs targeting
-`main` build a preview with read access. GitHub release events do not build
-the site again. Use the live site check below when cutting a release.
+| Source | Destination | Version rule |
+| --- | --- | --- |
+| push to `main`, or a manual run on `main` | <https://data-wise.github.io/medfit/> | release version (three parts) only |
+| push to `dev`, or a manual run on `dev` | <https://data-wise.github.io/medfit/dev/> | any |
+
+Both run `.github/workflows/pkgdown.yaml`. A push that changes only
+`planning/`, `tests/`, `.claude/`, `tasks/` or `.STATUS` does not start it.
+That list is in the workflow and in `IGNORED` in `scripts/site-publication.py`;
+change both together. PRs targeting `main` build a preview with read access.
+GitHub release events do not build the site again. Use the live site check
+below when cutting a release.
+
+A dev push that a newer dev push replaced is skipped, not failed: the newer
+run publishes. Newer commits that change only the ignored files do not replace
+it. A moved `main` stays an error.
+
+The dev build is flavored in its disposable checkout by
+`python3 scripts/site-flavor.py dev .`: devel mode under `docs/dev`, the
+banner, the `@dev` install line and links that stay in the dev site. Each rule
+must match an exact count or the build stops, so a change to the install line
+in `pkgdown/index.md` or to the released-site links in `guide-changes.qmd` may
+need a change in the script (`python3 -B scripts/test-site-flavor.py`).
 
 The deployment job checks that its source is still the branch tip and that
 the downloaded build matches its source, version, destination and asset
 hashes. Main and dev deployments share the same GitHub Actions queue because
-both write `gh-pages`. Root publication preserves `dev/`. Each build artifact
-is retained for seven days for inspection.
+both write `gh-pages`. Root publication preserves the top-level `dev/`
+(`clean-exclude: /dev/`) and then checks that both homepages are on the branch.
+If that check fails because `dev/` is gone, run the workflow on `dev`. Each
+build artifact is retained for seven days for inspection.
 
 If the release build or deployment fails, diagnose the failed job first.
 Rerun it while the source is still current, or run the pkgdown workflow on
-the current `main` branch. Manual runs on `dev` publish only under `dev/`.
-An old source or tag is refused. After Pages finishes publishing, verify the
+the current `main` branch. An old source or tag is refused. After Pages finishes publishing, verify the
 source and rendered version against the release tag:
 
 ```sh
@@ -51,10 +71,35 @@ source_sha=$(git rev-parse "$tag^{commit}")
 python3 scripts/site-publication.py verify "$site" "$source_sha" "${tag#v}" root
 ```
 
-Use the actual release tag in the command. The verifier reads the marker,
+Use the actual release tag in the command. For the development site, use the
+commit the run published (it can be older than the tip when only ignored files
+changed since) and its `DESCRIPTION` version:
+
+```sh
+site=https://data-wise.github.io/medfit/dev
+source_sha=$(curl -fsS "$site/site-build.json" | python3 -c 'import json, sys; print(json.load(sys.stdin)["source"])')
+git fetch origin dev
+git log --oneline "$source_sha..origin/dev"  # what the site does not have yet
+version=$(git show "$source_sha:DESCRIPTION" | awk '/^Version:/{print $2}')
+python3 scripts/site-publication.py verify "$site" "$source_sha" "$version" dev
+```
+
+The verifier reads the marker,
 homepage, reference and article indexes, and pkgdown JavaScript from Pages.
 A missing marker or a content mismatch leaves deployment unverified.
 Run `python3 -B scripts/test-site-publication.py` for the local guard tests.
+
+To see both sites before a deploy, build each in its own disposable copy of
+the tree (the flavor script edits files):
+
+```sh
+python3 scripts/site-flavor.py dev .  # dev copy only
+Rscript -e 'pkgdown::build_site_github_pages(new_process = FALSE, install = FALSE)'
+Rscript scripts/fix-pkgdown-404.R docs
+Rscript scripts/add-article-meta.R docs
+python3 scripts/check-site-links.py docs --exclude dev/  # release copy
+python3 scripts/check-site-links.py docs/dev             # dev copy
+```
 
 ## Local verification
 
@@ -84,8 +129,10 @@ changed `function(` argument lists with the names near `local_mocked_bindings`, 
 `assignInNamespace` in `tests/testthat`), or when the task block names more than one task or PR. Otherwise tier 1; when
 unsure, tier 2. `NEWS.md` and `CLAUDE.md` are not exempt. A release PR (`dev` to `main`) is not tier-selected: its
 `origin/dev...HEAD` diff is empty, so it takes the release path, unchanged. Any empty diff is tier 2, including a
-run after merge (it reuses the recorded tier). `scripts/check-agent-reports.R` rechecks the
-path and content triggers against the recorded `Tier:` line.
+run after merge (it reuses the recorded tier). A merge whose tree equals the reviewed head's tree reuses that final
+gates PASS instead of a rerun, and a release-candidate PR's tier 2 is the pre-release safety net when its merge tree
+matches (one tier 2 per release candidate; the release receipt is still required).
+`scripts/check-agent-reports.R` rechecks the path and content triggers against the recorded `Tier:` line.
 
 Before pushing a feature to `dev`, use Python 3.12 with R, lintr, the package
 dependencies and an Rforge checkout. Set `RFORGE_ROOT` if the checkout is
@@ -98,6 +145,14 @@ scripts/check-local.sh --full-tests
 
 Add `--site` to the Python command if the change can affect the site, including
 R examples, articles, README, NEWS, reference pages, templates or assets.
+
+`check-dev.py` runs `R CMD check --as-cran` with `_R_CHECK_CRAN_INCOMING_=false`,
+`_R_CHECK_CRAN_INCOMING_REMOTE_=false` and `R_DEFAULT_INTERNET_TIMEOUT=120`
+unless the environment sets them: the CRAN incoming feasibility checks read CRAN
+over the network and belong to the CRAN-style assessment (`scripts/assess.sh`). A check
+whose errors and warnings all name a network failure (an unreachable index, a
+URL that cannot be opened, a timeout) is retried once; the first run's log and envelope are kept as
+`check-network.log` and `check-network.json`.
 The runner checks harness contracts and risk fixtures, installs medfit in a
 temporary library, then runs Rforge docs audit, lint and one package check
 with `--as-cran`. It builds the site in a disposable copy when requested.

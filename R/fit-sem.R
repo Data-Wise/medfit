@@ -109,7 +109,8 @@
 #'   means `FALSE` on this route; an explicit `fixed_x = TRUE`, `meanstructure = FALSE`, `weights`,
 #'   `missing = "fiml"`, `information = "expected"`, latent variables, product terms and
 #'   nonlinear constraints are refused with classed errors (`medfit_error_twolevel_*`), as are `compare_lr()` and
-#'   `anova()`, `AIC()` or `BIC()` of several fits with such a fit (`medfit_error_twolevel_unsupported`); the one
+#'   `anova()`, `AIC()` or `BIC()` of such a fit mixed with a single-level fit (`medfit_error_twolevel_unsupported`;
+#'   two two-level fits are compared); the one
 #'   nonlinear row admitted is the equality of the within and between indirect effects (`a_w*b_w == a_b*b_b`, the
 #'   null of [twolevel_equal_indirect()]). `se_type = "sandwich"` gives
 #'   the cluster-robust sandwich (see `se_type`), and `glance()` then reports `se_type`. Appended last to preserve

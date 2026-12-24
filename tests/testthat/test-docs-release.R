@@ -343,6 +343,50 @@ contrast_problems <- function(scss, bg = "#d9dadb", min = 4.5) {
   low <- cols[vapply(cols, contrast, numeric(1), b = bg) < min]
   if (length(low)) paste("colors below 4.5:1 on", bg, ":", paste(low, collapse = " ")) else character()
 }
+# The Release / Dev switch (every page) and the development banner (dev flavor only) take their colors from $yz-*
+# variables, which contrast_problems() does not read. Each rule must set both colors and reach 4.5:1.
+flavor_contrast_problems <- function(scss, min = 4.5) {
+  scss <- gsub("/\\*.*?\\*/", "", paste(scss, collapse = "\n"))
+  hex <- function(value) {
+    if (startsWith(value, "$")) {
+      def <- regmatches(scss, regexec(paste0("\\", value, ": *(#[0-9a-fA-F]{6})"), scss))[[1L]]
+      value <- if (length(def)) def[[2L]] else NA_character_
+    }
+    if (identical(value, "#fff")) "#ffffff" else value
+  }
+  bad <- character()
+  for (sel in c(".medfit-switch a", ".medfit-switch a:hover", ".medfit-dev-banner", ".medfit-dev-banner a")) {
+    rule <- regmatches(scss, regexec(paste0("(?:^|[\n,]) *", gsub(".", "\\.", sel, fixed = TRUE),
+                                            " *(?:,[^{}]*)?\\{([^}]*)\\}"), scss, perl = TRUE))[[1L]]
+    if (!length(rule)) {
+      bad <- c(bad, paste(sel, "has no rule"))
+      next
+    }
+    pick <- function(prop) {
+      pattern <- paste0("(?:^|[;\\s])", prop, ": *([$#][A-Za-z0-9-]+)")
+      m <- regmatches(rule[[2L]], regexec(pattern, rule[[2L]], perl = TRUE))
+      if (length(m[[1L]])) hex(m[[1L]][[2L]]) else NA_character_
+    }
+    pair <- c(pick("color"), pick("background-color"))
+    if (anyNA(pair)) bad <- c(bad, paste(sel, "does not set both colors"))
+    else if (contrast(pair[[1L]], pair[[2L]]) < min) bad <- c(bad, paste(sel, "is below 4.5:1"))
+  }
+  # the fixed 56px navbar hid the banner until the banner took over the offset
+  if (!grepl("\\.medfit-dev-banner \\{[^}]*margin-top: 56px", scss)) bad <- c(bad, "the navbar covers the banner")
+  bad
+}
+# scripts/site-flavor.py needs exactly one "mode: auto" and adds the banner itself; the switch is on both flavors
+switch_problems <- function(yml, root = "https://data-wise.github.io/medfit/") {
+  cfg <- yaml::yaml.load(paste(yml, collapse = "\n"))
+  inc <- cfg$template$includes
+  nav <- if (is.null(inc$before_navbar)) "" else inc$before_navbar
+  has <- function(url) grepl(sprintf('href="%s"', url), nav, fixed = TRUE)
+  c(if (sum(yml == "  mode: auto") != 1L) "development mode is not auto exactly once",
+    if (!grepl("medfit-switch", nav, fixed = TRUE)) "no Release / Dev switch",
+    if (!has(root)) "the switch does not link the release site",
+    if (!has(paste0(root, "dev/"))) "the switch does not link the development site",
+    if (!is.null(inc$before_body)) "the tracked config carries a before_body include")
+}
 # Layout shift: pkgdown gives img.logo a width but no height, and badges carry no size, so the home page moved as they
 # loaded (Lighthouse CLS 0.236, target 0.1); at phone width the badge row also wrapped from one line to two once the
 # badges had widths. The rules that reserve their space must stay in extra.scss (with them: 0.065 and 0.082). On
@@ -656,6 +700,39 @@ test_that("model pages follow the template, the navbar is short and its colors a
   skip_if_not(file.exists(root_path("pkgdown", "extra.scss")), "extra.scss not available")
   expect_identical(contrast_problems(readLines(root_path("pkgdown", "extra.scss"), warn = FALSE)), character())
   expect_identical(cls_problems(readLines(root_path("pkgdown", "extra.scss"), warn = FALSE)), character())
+})
+
+test_that("the Release / Dev switch links both sites and its colors and the banner's reach 4.5:1", {
+  skip_if_not_installed("yaml")
+  skip_if_not(have_tree() && file.exists(root_path("pkgdown", "extra.scss")), "pkgdown sources unavailable")
+  expect_null(switch_problems(readLines(root_path("_pkgdown.yml"), warn = FALSE)))
+  expect_identical(flavor_contrast_problems(readLines(root_path("pkgdown", "extra.scss"), warn = FALSE)), character())
+})
+
+test_that("planted defects: the switch gates catch a lost link, a pinned mode, a tracked banner and pale colors", {
+  skip_if_not_installed("yaml")
+  yml <- c("template:", "  includes:", "    before_navbar: |",
+           '      <div class="medfit-switch"><a href="https://data-wise.github.io/medfit/">Release</a>',
+           '      <a href="https://data-wise.github.io/medfit/dev/">Dev</a></div>',
+           "development:", "  mode: auto")
+  expect_null(switch_problems(yml))
+  expect_match(switch_problems(yml[-5L]), "development site")
+  expect_match(switch_problems(replace(yml, 4L, '      <div class="medfit-switch">')), "release site")
+  expect_match(switch_problems(sub("auto", "devel", yml)), "mode is not auto")
+  expect_match(switch_problems(append(yml, "    before_body: x", 5L)), "before_body")
+  expect_true("no Release / Dev switch" %in% switch_problems(yml[6:7]))
+  scss <- c("$ink: #1D1946;", "$gold: #c8902e;",
+            ".medfit-switch a { color: #fff; background-color: $ink; }",
+            ".medfit-switch a:hover, .medfit-switch a:focus { color: #fff; background-color: #0b5d5e; }",
+            ".medfit-dev-banner { margin-top: 56px; color: $ink; background-color: $gold; }",
+            ".medfit-dev-banner a { color: $ink; background-color: $gold; }")
+  expect_identical(flavor_contrast_problems(scss), character())
+  expect_identical(flavor_contrast_problems(sub("a { color: $ink", "a { color: #fff", scss, fixed = TRUE)),
+                   ".medfit-dev-banner a is below 4.5:1")
+  expect_identical(flavor_contrast_problems(sub("margin-top: 56px; ", "", scss, fixed = TRUE)),
+                   "the navbar covers the banner")
+  expect_identical(flavor_contrast_problems(scss[-4L]), ".medfit-switch a:hover has no rule")
+  expect_match(flavor_contrast_problems(sub(" background-color: $ink;", "", scss, fixed = TRUE)), "both colors")
 })
 
 test_that("planted defects: layout gates catch a missing Next block, shown setup, a long navbar and a pale color", {

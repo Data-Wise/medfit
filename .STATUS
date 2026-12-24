@@ -1,4 +1,90 @@
-# 2026-12-18 MST · medfit 0.24.2 prepared (patch release, branch chore/release-0.24.2)
+# 2026-12-23 EST · medfit 0.25.0 release candidate on dev (not tagged); the development site is live
+Dev-site T3 to T6 are done. Merged into dev: #764 T3 (`a9fe43d0`: Release / Dev switch, banner styles, a fix for dev links that broke after
+rendering) and #765 T4 and T5 (`83d6b848`: `pkgdown.yaml` publishes `/dev/` on dev pushes, anchored `/dev/` exclude, a check of both
+sites after a root deploy, docs). T6, first live deploy: run 51503965704 (push, `83d6b848`) succeeded in about 8 min; `site-publication.py verify` passes
+for <https://data-wise.github.io/medfit/dev/> (0.25.0) and for the root (0.24.2, manifest unchanged). A dev merge that touches rendered files now
+deploys. Verification was reduced at the maintainer's request: touched-area tests and local builds, no check-dev, hosted-mode suite or
+independent review for #764 and #765. PR #763 (outside contributor, fixes #752) reviewed: retarget to dev, cover the roundoff
+case, tier 2 before merge. Open: T7 (deploy key, optional, maintainer), the first root deploy with the new check (next release).
+
+# 2026-12-22 EST · medfit 0.25.0 release candidate on dev (not tagged); dev-site T1 and T2, gates process
+Merged into dev: #758 dev-site T1 (`scripts/site-flavor.py`, `e55c7797`), #759 dev-site T2 (`site-publication.py` admits
+dev pushes and reports a superseded dev push, `8917e6a9`), #760 gates text rules (`f0d127f7`) and #761 check-dev network
+fix (`12b0ebd1`). #760 follows a gates audit of 2026-12-20 to 2026-12-22 (a session audit of the transcripts found about
+30% of about 9.5 h of checks were repeats): reviews and QA before final gates, one gates run in flight per PR revision,
+review fixes in one commit, a light `pre-docs`, a base-moved stop, tree-match reuse after merge and one tier 2 per
+release candidate (`CLAUDE.md`, orchestrator Phase 3 and 5). #761: check-dev runs `R CMD check --as-cran` with the CRAN
+incoming checks off and a 120 s internet timeout, and retries once on a network-only failure, so
+`R_DEFAULT_INTERNET_TIMEOUT=600` is no longer needed. Each PR: one check-dev PASS after review, guards pre and post exit
+0, merge tree equal to the checked tree. Next: dev-site T3 and T4. No tag, release or CRAN action.
+
+# 2026-12-21 MST (late) · medfit 0.25.0 release candidate merged into dev (not tagged)
+T8 merged as PR #755, `6581b81e` (reviewed head `976bb5b0`, guards pre and post exit 0, merge tree equals the reviewed tree).
+Its tier 2 ran at `9449dc47`: 32,502 passed, 0 failed, 1 warning (planted control), 7 skipped, 1,682 s; hosted-mode suite
+16,052 passed, 0 failed. A site audit then fixed two stale pages (refcard and lavaan comparison still said `anova()`,
+`AIC()` and `BIC()` refuse two-level fits). Final dev SHA `6581b81e`: `sh scripts/check-local.sh --full-tests` PASS,
+32,502 passed, 0 failed, 1 warning, 7 skipped, 1,864 s; `python3.12 scripts/check-dev.py` PASS (R CMD check --as-cran
+Status: OK) with `R_DEFAULT_INTERNET_TIMEOUT=600`, because CRAN served `PACKAGES.in` in 54 s against R's 60 s default
+and the incoming-feasibility step timed out (it failed the same way on clean dev). This PR then edits the 0.25.0 NEWS
+and site prose for clarity (docs and roxygen only, no code). Ecosystem: mediationverse #58 and mediation-planning #21
+merged (medfit 0.21.3 CRAN, 0.24.2 GitHub, 0.25.0 in preparation). No tag, GitHub release or CRAN action; #635 on hold.
+
+# 2026-12-21 MST (T8) · medfit 0.25.0 release candidate on dev (version 0.25.0, not tagged)
+T8 on `feature/release-0.25.0-rc` (docs only, no R/ change): DESCRIPTION 0.25.0, NEWS `# medfit 0.25.0` with a release summary and a one-line T9
+(#743) bug-fix entry (an infinite factor bound gives an empty sign branch; no caller in the package passed such bounds), the T3 entry
+tightened, README, getting-started, guide-changes (0.25.0 row with the single-level `anova()` change and #667), refcard, CLAUDE.md,
+roadmap, TODOS and `planning/releases/0.25.0/release-notes.md`. T3 (#746, #753) merged as `af20e11b`.
+Post-T3 safety net (0.25.0 spec section 6), counted from the T3 PR run, not a separate run on dev: dev `af20e11b` has the same tree
+(`602c5a97`) as the PR #753 head `eed54d41`. Tier 2 (`sh scripts/check-local.sh --full-tests`) ran at `a02e8b03`: 32,501 passed, 1 failed,
+0 errors, 7 skipped, 1,702 s. The failure was `test-sem-mean-fit.R:225`, which reads the new `at_bound` attribute; `eed54d41` fixed that
+test (test file only, no R/ change) and narrow re-runs passed. The earlier run on dev `b60320ac` is in the entry below (3 environmental semopy failures).
+T8 changes `DESCRIPTION`, a tier 2 trigger: tier 2 runs on the T8 tip. No tag, GitHub release or CRAN action; CRAN and #635 stay on hold.
+
+# 2026-12-21 MST (evening) · medfit 0.25.0 in progress (dev 0.24.2.9000)
+Safety-net tier 2 on dev b60320ac (`sh scripts/check-local.sh --full-tests`, before T8 per the 0.25.0 spec section 6): 31,752 passed,
+3 failed, 1 warning, 7 skipped, 6,099 s. All three failures are `test-semopy-oracle.R:231-234` (semopy through uv returned no result
+after 926 s on a machine loaded by concurrent T3 runs); the file passes alone on the same tree in 4 s. Read as an environment timeout,
+not a package defect. T3 is in its third fix round (Codex and QA found false accepts in the expanded-inequality comparison).
+
+# 2026-12-21 MST · medfit 0.25.0 in progress (dev 0.24.2.9000)
+Merged into dev this session: #742 (0.25.0 spec progress, T9 task), #743 (T9 deferred nits: an infinite factor bound gives an empty
+sign branch in `.sem_sign_bounds()`, `scripts/test-check-dev.py` wired into check-dev and lint; tier 2 31,206 passed, 0 failed),
+#744 (T1, #708 S2a: two-level `AIC()`/`BIC()` behind same-data checks, `medfit_error_twolevel_incomparable`; K4 cluster codes follow
+`factor()`; Codex FIX FIRST fixed, Opus PASS; tier 2 31,432 passed, 0 failed), #745 (T2, #708 S2b: two-level `anova()` with
+level-aware nesting and boundary checks; QA found a rule-6 false accept (swapped labels in an inequality), fixed by comparing
+(coefficient, level-aware key) pairs; Opus PASS; the Codex review returned FIX FIRST (read after the merge; its sandbox could not write the report file): swapped labels
+and a changed `:=` definition were already fixed by round 2, the fixed-at-bound one-sided case moved into T3, two safe
+refusals stay (correction on #745);
+tier 2 31,755 passed, 0 failed). Issues filed: #746 (T3: single-level `anova()` misses a bound or inequality active only at the
+restricted fit), #747 (single-level equalities matched by label name; out of T3), #748 (probe `mbco_sem()` for the #746 analog).
+In flight: T3 on `feature/t3-anova-restricted-only` (#746 plus the single-level inequality text-match hole; Opus design, warning stays
+unclassed). Next: T8 (0.25.0 release candidate: bump, roadmap/TODOS/.STATUS lines, tier 2 on dev; no tag, release or CRAN). CRAN and #635
+stay on hold.
+
+# 2026-12-20 MST · medfit 0.25.0 in progress (dev 0.24.2.9000)
+Spec `planning/specs/SPEC-0-25-release-2026-12-20.md` (#738) and the #708 design (#737) are on dev. Merged into dev this session: #739 (T5, ADR C2
+mean-shift check), #740 (T7, "sem engine fit" wording sweep and script nits), #741 (T4, #667: the sign-bounds margin now scales with the bound
+logs; Opus margin review PASS, Codex FIX FIRST fixed, tier 2 suite 31,199 passed, 0 failed, 7 skipped; #667 closed by the PR). #622 closed
+(S7 1.0.1 hosted-mode suite green). Handoff for T1 (S2a, two-level AIC()/BIC(), `medfit_error_twolevel_incomparable`): branch
+`feature/s2a-twolevel-aic-bic` at a505dc34 in `~/.git-worktrees/medfit/s2a-twolevel-aic-bic` (dev 9f2bd718 merged in), QA PASS (f1da98b8,
+fresh) and docs PASS (a505dc34); its tier 2 final gates were running when the session ended: read `_agents_workspace/s2a/gates.md` and
+`pr-body.md`; if absent or its Source is not the tip, rerun `medfit-gates` (tier 2). Then `check-agent-reports.R s2a implementation yes <tip>`,
+leak scan, push, `gh pr create --base dev` (Refs #708), independent review, integration guard (to a file), squash merge on the reviewed SHA.
+T2 (S2b, two-level `anova()`) is implemented on `feature/s2b-twolevel-anova` (PR not yet merged; read `_agents_workspace/s2b/`). Not started: T3 (single-level F24 flag; needs a new issue, ask before
+filing), T8 (0.25.0 release candidate: bump, roadmap/TODOS/.STATUS lines for #667 and the `check_selection.py` deferral, "0.25.0 (next)" wording,
+spec header "D1 to D5" to "D1 to D7", tier 2 on dev; no tag, release or CRAN). Deferred nits: wire `scripts/test-check-dev.py` into check-dev
+HARNESS and lint.yaml; `lb = c(Inf, 0)` gives Inf + -Inf in `.sem_sign_bounds()` (invalid input, no caller passes it). CRAN and #635 stay on hold.
+
+# 2026-12-18 MST · medfit 0.24.2 published (dev 0.24.2.9000)
+GitHub release v0.24.2 at ccc3e1f6 (release PR #734, merge commit; main back-merged into dev as #735). Fixes only (#650, #730 for #711, #724).
+No local full-run receipt and no simulation-gate run: the maintainer waived them. Evidence instead: full local suite on the final #730 tree
+(31,063 assertions, 0 failures, local-only files included), an independent Opus review of the release diff (PASS; three small findings fixed in
+#733), 23 hosted PR checks passing and the four main workflows green (lint, test-coverage, R-CMD-check, pkgdown), tagged-install smoke
+(version 0.24.2, nie 0.325, nde 0.041, a no-intercept fit keeps its first predictor) and the root-site verifier (live site serves 0.24.2;
+the News, upgrade guide and Reference Card pages name it; navbar menus allow 100vh minus 4rem, 704px at a 768px window). Issue #711 closed.
+Not done: #708 spec, the T-9 wording sweep, splitting eight slow test files, the stale /dev/ preview (a maintainer action). CRAN and #635 stay on hold.
+
+# 2026-12-18 MST · medfit 0.24.2 prepared (patch release)
 Version 0.24.2 (DESCRIPTION, NEWS, README What's new, getting-started, guide-changes, refcard, CLAUDE.md status, release notes). Contents
 since v0.24.1: #650 (predictor lists of a no-intercept lm/glm extraction, with its NEWS entry #726), #730 (the #711 follow-ups: single numeric
 cluster id, named scalar statistic, names under parallel, Box-Muller caller state, forged medfit_basis, saved two-level glance, test nits),
@@ -725,7 +811,7 @@ priority: P1
 progress: 100
 kind: package
 cran_state: accepted
-version: 0.24.2 (prepared, release pending; see the newest entry). Latest published GitHub release: 0.24.1, tag v0.24.1 at d65ce03d, release PR #719.
+version: 0.25.0 (release candidate on dev, not tagged). Latest GitHub release: 0.24.2, tag v0.24.2 at ccc3e1f6, release PR #734.
 next: Open work is in planning/TODOS.md (task index) and the roadmap's current board (priorities, `#current-board`). CRAN: HOLD (decided 2026-12-06, cadence); CRAN has 0.21.3 (published 2026-11-28) and later releases are GitHub-only. A CRAN upload is the maintainer's, from a detached release tag (read Version in the confirmation email), after win-builder, and only when CRAN's email about the macOS ERROR arrives, not on a date (decided 2026-12-06). After an upload, read CRAN's check page for the three macOS rows (r-release-macos-x86_64, r-oldrel-macos-arm64, r-oldrel-macos-x86_64): the 0.21.3 macOS locale ERROR was fixed in 0.22.2 and is unproven on CRAN's recheck. Open: CRAN's reply to the 2026-12-02 email.
 next_history_2026-10-29: Issue #357 first milestone is merged into dev via PR #361 (446cf12d); post-merge coverage passes, plan reconciled and merged branch/worktree removed. Global certificates and broad cross-API reporting remain deferred; no further implementation or release is authorized. 0.15.0 shipped; the obsolete `medfit.native_defaults` option is removed on dev (#351), docs refreshed (#352) and the pkgdown Articles menu updated (#353). Fixed: the `gates (rest)` mutants self-test failure on dev (native-defaults control, "the baseline itself is bad") came from #351 renaming the combo "optin" to "unset" while tests/sim/results/native-defaults-oracle-2026-10-24.csv kept 119 "optin" rows; #354 relabeled them (data only) and merged to dev, and both gates shards pass (run 40443220309). Semopy oracle PR #356 merged to dev as 469a2b53; Ubuntu OpenBLAS QC rest (149/149) and reliability (6/6) passed on PR head 296951d (run 40583565985). Session cleanup: merged worktrees removed; release-0-15-0 and feature-d4-typed-covariance retained with their local evidence. Historical evidence and session records archived in ignored _agents_workspace/historical-evidence-2026-10-27.zip and _agents_workspace/worktree-records-2026-10-27.zip (local only). D4 PR #358 is merged into dev (b9af937a); plan and status reconciled, verified evidence archived for merged-branch/worktree cleanup. Preserve release timing.csv and sem-fixed-x-gate-2026-10-26.csv. Later: the OpenMx/semopy syntax page (planning/specs/BRAINSTORM-semopy-oracle-2026-10-24.md). CRAN deferred (#83 closed 2026-10-22; GitHub-only releases continue); no patch release before the next planned one (author, 2026-10-21): #292 and #290 ride with it. #276 closed. Gates runner is OpenBLAS, see memory gates-runner-uses-openblas.
 d1_ledger_p1: 2026-10-25 - MERGED to dev, PR #336 (`c052baa`). Plan `planning/PLAN-missingmed-evidence-D1-D4-2026-10-24.md` P1; decisions ADR D-12 and the NOTE-D1 reconciliation table (field `ledger`, class `medfit_error_ledger`). Native fits, branches and `mbco_sem()` keep a versioned outcome ledger; the D-11 error carries `$ledger` and `$best_survivor`. Gates: `sem-fixed-x-gate.R` and `sem-nonlinear-gate.R` (clean and every mutant) pass on the macOS reference BLAS; not run: the OpenBLAS runner (`gates.yaml` dispatch). Next: P2/P3.

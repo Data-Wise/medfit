@@ -259,18 +259,32 @@ solution (a negative variance or a non-positive-definite implied covariance at e
    \code{information = "expected"} \tab "information = ... is not supported in a two-level model; use" \cr
    An inadmissible solution \tab "the two-level solution is inadmissible" \cr
    \code{compare_lr()} on the fit \tab "is not available for a native two-level fit yet" \cr
-   \code{anova()}, or \code{AIC()}/\code{BIC()} of several fits, with the fit \tab "is not available for a native two-level fit yet" \cr
+   \code{anova()} or \code{AIC()}/\code{BIC()} mixed with another class \tab "is compared only with other native two-level fits" \cr
+   \code{AIC()}/\code{BIC()}/\code{anova()} with different cluster assignments \tab "assign the rows to different clusters" \cr
+   \code{anova()} of two-level fits that are not nested level by level \tab "is not nested in" \cr
+   \code{anova()} of two-level fits with the same degrees of freedom \tab "have the same degrees of freedom" \cr
+   \code{anova()} of a two-level fit with a nonlinear constraint \tab "twolevel_equal_indirect()" \cr
    \code{mbco_sem()} with paths from different levels \tab "tests a product of paths at one level of a two-level fit" \cr
 }
 
 
-medfit's own \code{anova()}, \code{AIC()} and \code{BIC()} of several fits apply the comparability checks that exist for them, and
-refuse a native two-level fit because the checks that would make such a comparison valid (same rows, same cluster
-assignment, nesting level by level) do not exist yet. A function from another package that builds a
-likelihood-ratio test or an information-criterion table from \code{logLik()} and \code{nobs()} of each fit runs none of
-medfit's checks and can return a number for fits on different rows or cluster partitions, or for non-nested fits.
+medfit's own \code{anova()}, \code{AIC()} and \code{BIC()} of several fits apply the comparability checks that exist for them.
+\code{AIC()}, \code{BIC()} and \code{anova()} of two or more sem engine two-level fits return a result only when the fits have the
+same observed variables at each level, the same rows in the same order and the same cluster assignment; otherwise
+they stop with class \code{medfit_error_twolevel_incomparable} (a child of \code{medfit_error_twolevel_unsupported}; its
+\code{check} field names the failed check). \code{anova()} also checks that the restricted fit is nested in the full one level
+by level (\code{check = "nesting"}) and that the degrees of freedom differ (\code{check = "df"}), reports \code{Chisq} as \code{NA} (no
+saturated two-level model is fitted) and tests nothing with a nonlinear constraint: use \code{twolevel_equal_indirect()}
+for the equality of the within and between indirect effects. A restricted fit that forces a level-2 variance to 0
+puts the null on the boundary of the parameter space: \code{medfit_warning_twolevel_boundary} and \code{p_valid = FALSE}; so
+does an active bound or inequality that only the restricted fit has (the same class); a level-2
+variance below 1\% of its implied between plus within variance raises \code{medfit_warning_twolevel_near_boundary} and
+leaves \code{p_valid} alone (a cut borrowed from \code{mbco_sem()}, not calibrated for \code{anova()}). A two-level fit mixed with a
+single-level fit, another class or a \code{logLik()} is refused. A function from another package that
+builds a likelihood-ratio test or an information-criterion table from \code{logLik()} and \code{nobs()} of each fit runs none
+of medfit's checks and can return a number for fits on different rows or cluster partitions, or for non-nested fits.
 medfit's own \code{AIC()} and \code{BIC()} also check a \code{logLik()} passed beside a fit, and refuse two things: the
-\code{logLik()} of a native two-level fit, and one whose \code{fixed_x} set differs from the fits'. Nothing else about that
+\code{logLik()} of a sem engine two-level fit, and one whose \code{fixed_x} set differs from the fits'. Nothing else about that
 \code{logLik()} is compared; among the cases that stay unchecked are a \code{logLik()} with a different row count, one from
 a fit with different observed variables (a product column included), one from a bounded FIML fit against listwise
 fits of the same rows, \code{AIC(logLik(a), logLik(b))} (base R returns one number for the first), a first argument

@@ -2,7 +2,10 @@
 # Need help debugging build failures? Start at https://github.com/r-lib/actions#where-to-find-help
 on:
   push:
-    branches: [main]
+    # main publishes the root, dev publishes dev/ (scripts/site-publication.py).
+    branches: [main, dev]
+    # Files the site does not render. Keep this list equal to IGNORED in scripts/site-publication.py.
+    paths-ignore: ['planning/**', 'tests/**', '.claude/**', 'tasks/**', '.STATUS']
   pull_request:
     branches: [main, master]
     # Files the site does not render (NEWS.md is rendered, so .md is not ignored here).
@@ -19,15 +22,15 @@ concurrency:
 permissions: read-all
 
 jobs:
-  pkgdown:
-    # Pinned to ubuntu-24.04: setup-r hung at apt-get update on ubuntu-26.04 (mirror timeouts, PR #376 2026-11-11).
+  # Decide the destination first: a dev push that a newer dev push replaced builds nothing.
+  admit:
     runs-on: ubuntu-24.04
-    # Bound a stalled runner (e.g. a throttled apt mirror) instead of the 360-minute default.
-    timeout-minutes: 45
-    env:
-      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+    timeout-minutes: 5
     permissions:
       contents: read
+    outputs:
+      destination: ${{ steps.source.outputs.destination }}
+      version: ${{ steps.source.outputs.version }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -42,11 +45,31 @@ jobs:
           echo "destination=$destination" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-      - name: Build manual dev previews under dev/
-        if: steps.source.outputs.destination == 'dev'
+  pkgdown:
+    needs: admit
+    if: needs.admit.outputs.destination != 'superseded'
+    # Pinned to ubuntu-24.04: setup-r hung at apt-get update on ubuntu-26.04 (mirror timeouts, PR #376 2026-11-11).
+    runs-on: ubuntu-24.04
+    # Bound a stalled runner (e.g. a throttled apt mirror) instead of the 360-minute default.
+    timeout-minutes: 45
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Before the flavor step: these tests read the tracked, unflavored files.
+      - name: Test site publication guards
         run: |
-          sed -i 's/^  mode: auto$/  mode: devel/' _pkgdown.yml
-          grep -q '^  mode: devel$' _pkgdown.yml
+          python3 -B scripts/test-site-publication.py
+          python3 -B scripts/test-site-flavor.py
+
+      - name: Apply the development flavor
+        if: needs.admit.outputs.destination == 'dev'
+        run: python3 scripts/site-flavor.py dev .
 
       - uses: quarto-dev/quarto-actions/setup@v2
 
@@ -73,9 +96,6 @@ jobs:
           # tracked files are untouched.
           rm -f CLAUDE.md AGENTS.md
 
-      - name: Test site publication guards
-        run: python3 -B scripts/test-site-publication.py
-
       - name: Test 404 repair
         run: Rscript scripts/test-fix-pkgdown-404.R
 
@@ -96,8 +116,8 @@ jobs:
       - name: Stamp publication files
         if: github.event_name != 'pull_request'
         env:
-          DESTINATION: ${{ steps.source.outputs.destination }}
-          VERSION: ${{ steps.source.outputs.version }}
+          DESTINATION: ${{ needs.admit.outputs.destination }}
+          VERSION: ${{ needs.admit.outputs.version }}
         run: |
           if [ "$DESTINATION" = dev ]; then
             test ! -f docs/index.html
@@ -115,7 +135,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: medfit-site
-          path: ${{ steps.source.outputs.destination == 'dev' && 'docs/dev' || 'docs' }}
+          path: ${{ needs.admit.outputs.destination == 'dev' && 'docs/dev' || 'docs' }}
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 7
@@ -144,9 +164,13 @@ jobs:
         id: source
         run: |
           destination=$(python3 scripts/site-publication.py current "$GITHUB_EVENT_NAME" "$GITHUB_REF" "$GITHUB_SHA")
+          echo "destination=$destination" >> "$GITHUB_OUTPUT"
+          if [ "$destination" = superseded ]; then
+            echo "A newer dev push publishes the site; nothing to deploy."
+            exit 0
+          fi
           version=$(awk '/^Version:/{print $2}' DESCRIPTION)
           python3 scripts/site-publication.py verify built-site "$GITHUB_SHA" "$version" "$destination"
-          echo "destination=$destination" >> "$GITHUB_OUTPUT"
 
       - name: Deploy dev docs to gh-pages/dev
         if: steps.source.outputs.destination == 'dev'
@@ -162,6 +186,22 @@ jobs:
         uses: JamesIves/github-pages-deploy-action@v4.9.0
         with:
           clean: true
-          clean-exclude: dev/
+          # Anchored: only the top-level dev/ is kept, not a dev/ folder inside the release site.
+          clean-exclude: /dev/
           branch: gh-pages
           folder: built-site
+
+      # Detective check. If dev/ is gone, run this workflow on dev to publish it again.
+      - name: Check out the published branch
+        if: steps.source.outputs.destination == 'root'
+        uses: actions/checkout@v7
+        with:
+          ref: gh-pages
+          path: published
+          persist-credentials: false
+
+      - name: Check that both sites are published
+        if: steps.source.outputs.destination == 'root'
+        run: |
+          test -s published/index.html
+          test -s published/dev/index.html

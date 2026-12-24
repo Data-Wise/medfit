@@ -108,15 +108,24 @@
   if (anyNA(nm) || anyDuplicated(nm)) nm <- paste0("model", seq_along(models))
   names(models) <- nm
   sem <- vapply(models, function(m) S7::S7_inherits(m, SEMFit), logical(1))
-  # #670: a comparison that involves a native two-level fit (a mixed pair too) is refused before the same-data
-  # checks, which read single-level fields (`ram$obs`); single-fit AIC() and BIC() never reach this table
-  for (m in models[sem]) .sem_twolevel_refuse(m, "AIC() or BIC() of several fits", hint = .sem_twolevel_compare_hint)
+  # #670, #708: native two-level fits compared with each other pass the two-level same-data checks (observed variables,
+  # rows, cluster assignment); a mixed call is refused before the single-level same-data checks, which read
+  # `ram$obs`. Single-fit AIC() and BIC() never reach this table.
+  if (all(sem) && .sem_twolevel_all(models)) {
+    # D3, D9: the single-level same-data and comparability checks read `ram$obs` and are never reached here
+    .sem_twolevel_same_data(models, "AIC() or BIC() of several fits")
+    return(.sem_ic_values(models, penalty))
+  } else {
+    for (m in models[sem]) {
+      .sem_twolevel_refuse(m, "AIC() or BIC() of several fits", hint = .sem_twolevel_compare_hint, yet = FALSE)
+    }
+  }
   # a logLik passed beside a SEMFit carries the basis of the fit it came from (`.sem_loglik_basis()`): refuse a
   # two-level one the same way. A logLik without the attribute (stats::logLik of an lm) is not checked.
   basis <- Filter(Negate(is.null), lapply(models[!sem], .sem_read_basis))
   for (b in basis) {
     if (b$twolevel) {
-      .twolevel_abort(paste0("AIC() or BIC() of several fits is not available for a native two-level fit yet; ",
+      .twolevel_abort(paste0("AIC() or BIC() of several fits is not available for a native two-level fit; ",
                              .sem_twolevel_compare_hint), "medfit_error_twolevel_unsupported")
     }
   }
@@ -135,6 +144,10 @@
   if (length(basis)) {
     .sem_check_basis_fixed_sets(c(lapply(models[sem], .sem_fixed_signature), lapply(basis, function(b) b$fixed_x)))
   }
+  .sem_ic_values(models, penalty)
+}
+
+.sem_ic_values <- function(models, penalty) {
   lls <- lapply(models, stats::logLik)
   df <- vapply(lls, attr, numeric(1), "df")
   val <- -2 * vapply(lls, as.numeric, numeric(1)) + penalty(lls) * df
