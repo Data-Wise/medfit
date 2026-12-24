@@ -14,31 +14,32 @@ execute:
 ---
 
 probmed builds on medfit: it reads a medfit mediation object and reports the probability of a mediated
-shift (P_med), a standardized effect size, for a single-mediator model. medfit supplies the
-fit and extracts its mediation paths and covariance. probmed computes P_med and its intervals. This page
-runs both on one fit and lists which medfit objects probmed 0.5.0 accepts.
+shift (P_med), a standardized effect size, for one mediator, with or without a treatment-by-mediator
+interaction, or for parallel mediators. medfit supplies the fit and extracts its mediation paths and covariance.
+probmed computes P_med and its intervals. This page runs both on one fit and lists which medfit objects probmed
+0.7.3 accepts.
 
 ::: {.callout-note title="At a glance"}
 **Use this when:** you are deciding whether you need P_med from probmed on top of a medfit fit.\
-**You get:** one fit analyzed two ways and a compatibility table tested against tagged probmed 0.5.0.\
+**You get:** one fit analyzed two ways and a compatibility table tested against tagged probmed 0.7.3.\
 **Reading time:** 3 min
 :::
 
 | | |
 |---|---|
 | **Use medfit when** | you want the indirect, direct and total effects with delta-method or bootstrap intervals, or any model class medfit supports |
-| **Use probmed when** | you want P_med and its interval for a one-mediator model |
-| **Both** | share one object: probmed calls `extract_mediation()` and reads the `MediationData` properties, so a medfit fit is the input to either |
+| **Use probmed when** | you want P_med and its interval for one mediator or for parallel mediators |
+| **Both** | share one object: probmed calls `extract_mediation()` and reads the properties of the medfit object, so a medfit fit is the input to either |
 
-The comparison uses the [probmed 0.5.0 GitHub release](https://github.com/Data-Wise/probmed/releases/tag/v0.5.0).
-probmed 0.5.0 contains the core `pmed()` estimator only; the extension estimators of probmed 0.3.0 to 0.4.2 are not part of it. probmed
-is not a dependency of medfit, so the example runs when version 0.5.0 is installed. Other builds show the code and the recorded results.
+The comparison uses the [probmed 0.7.3 GitHub release](https://github.com/Data-Wise/probmed/releases/tag/v0.7.3).
+probmed is not a dependency of medfit, so the example runs when version 0.7.3 or later is installed. Other builds show
+the code and the results recorded with 0.7.3.
 
 ```{r}
 #| label: setup
 library(medfit)
 library(generics)
-ok <- requireNamespace("probmed", quietly = TRUE) && utils::packageVersion("probmed") == "0.5.0"
+ok <- requireNamespace("probmed", quietly = TRUE) && utils::packageVersion("probmed") >= "0.7.3"
 ```
 
 ## The same fit in both
@@ -64,35 +65,51 @@ the `nie(fit)` of medfit (0.325); read effects from medfit and P_med from probme
 
 ## Which medfit objects probmed accepts
 
-A fit from `fit_sem()` is not read directly. Extract it first; the extracted `MediationData` is accepted.
+- **One mediator:** a `MediationData` or an `InteractionMediationData` from `fit_mediation()` is accepted as it is. The
+  interaction needs a Gaussian mediator and outcome.
+- **Parallel mediators:** a `ParallelMediationData` is accepted when all mediators and the outcome are Gaussian. P_med is
+  for the mediators jointly.
+- **Extracts from `lm()` or `glm()` fits:** pass the data, `extract_mediation(..., data = )`. probmed refits the models on
+  the stored data to check the extract. Without the outcome column it stops for an interaction and warns for parallel
+  mediators.
+- **A fit from `fit_sem()`** is not read directly. Extract it first. probmed cannot refit such an extract, so it
+  computes P_med and warns that weights were not checked. An extract with a treatment-by-mediator product is not
+  accepted: fit that model with `fit_mediation()`.
+- **Weighted fits** are not a valid input. probmed computes an unweighted P_med, and it stops when an unweighted refit of the
+  stored data does not reproduce an `lm()` or `glm()` fit, as with `weights`, an offset or a `subset`. For a weighted `fit_sem()`
+  extract you only get the warning above. See [Weighted fits](model-weights.html) for the effects medfit reports.
 
 ## Feature table
 
-Status describes probmed 0.5.0 acting on the medfit object in the first column.
+Status describes probmed 0.7.3 acting on the medfit object in the first column.
 
 | Feature | medfit | probmed | Status |
 |---|---|---|---|
 | P_med from `MediationData` | `fit_mediation()`, `extract_mediation()` | `pmed()` | Supported |
-| P_med from `ParallelMediationData` | `extract_mediation(structure = "parallel")` | no method | Unsupported |
+| P_med from a weighted `MediationData` | `fit_mediation(weights = )` | `pmed()` stops | Unsupported |
+| P_med from `ParallelMediationData` | `extract_mediation(structure = "parallel", data = )` | `pmed()` | Supported |
 | P_med from `SerialMediationData` | `extract_mediation()` with `mediator_models` | no method | Unsupported |
-| P_med from `InteractionMediationData` | four-way decomposition | no method | Unsupported |
+| P_med from `InteractionMediationData` | `fit_mediation()`, `extract_mediation(data = )` | `pmed()` | Supported |
 | P_med from a `SEMFit` directly | `fit_sem()` | no method | Unsupported |
 | P_med from a `SEMFit` after `extract_mediation()` | `extract_mediation(<SEMFit>)` | `pmed()` | Supported |
 
-"Unsupported" means the call fails today with a message that names the missing method, not that it never will;
+"Unsupported" means the call stops today with a message that names the reason, not that it always will;
 check the `NEWS.md` of probmed before relying on a row. medfit's `ClusterMediationData`, `TwoLevelMediationData`,
 `TwoLevelParallelMediationData`, `JointMediationData` and the FIML classes are not in the table: they have no probmed workflow and were not exercised
 here.
 
 ## What each package supplies
 
-- **probmed** computes P_med and its interval for a single-mediator model, using its own parametric
+- **probmed** computes P_med and its interval for the models above, using its own parametric
   and nonparametric bootstrap, deterministic MBCO interval for Gaussian models or model-based
-  bootstrap for binary models. When called with formulas, probmed fits the models with `stats::glm()`.
+  bootstrap. When called with formulas, probmed fits the models with `stats::glm()`.
 - **medfit** supplies fitting and outcome-scale effects in the example above. probmed uses medfit
   to extract mediation paths and covariance.
 - **Contract:** medfit's cross-package tests pin the properties of `MediationData` and `ParallelMediationData` in
-  `test-dependents-contract.R`. The compatibility table above describes the methods in probmed 0.5.0.
+  `test-dependents-contract.R`. The compatibility table above describes the methods in probmed 0.7.3.
+- **More detail:** probmed's article
+  [Using probmed with medfit](https://data-wise.github.io/probmed/articles/medfit-integration.html) describes the refit
+  check and its limits.
 
 Back to the [Reference Card](refcard.html), the [Cookbook](cookbook.html) or
 [the RMediation comparison](rmediation-comparison.html).
