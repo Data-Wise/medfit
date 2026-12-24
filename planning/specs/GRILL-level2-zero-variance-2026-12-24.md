@@ -10,7 +10,10 @@
 | 4 | Simulation evidence | One size gate; full run on Hopper (added by the maintainer after the grill) | yes, venue changed | Job files need approval before submission; a small version stays local |
 | 5 | Version | 0.26.0, with other work | yes | Released users wait for the next planned release |
 
-**Assumed without asking:** the tolerance rule itself (R1 to R5), and naming an undefined slope in the existing
+**Assumed without asking:** the admissibility rule (R1 to R6), and naming an undefined slope in the existing
 no-convergence error. The maintainer can veto either.
+
+**After the grill:** a Codex review (FIX FIRST) replaced the tolerance with an exact rule and limited the mixture to a level-2
+outcome that predicts nothing (Y in the 1-1-1 model). No decision above changed; see section 8 of the spec.
 
 **Next:** implement on `feature/level2-zero-variance` after a go from the maintainer.
