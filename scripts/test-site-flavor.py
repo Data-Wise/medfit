@@ -37,6 +37,14 @@ class FlavorTests(unittest.TestCase):
         for f in FILES:
             (self.root / f).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(REPO / f, self.root / f)
+        self.tracked = self.read("_pkgdown.yml")
+        self.plain_config()
+
+    def plain_config(self):
+        """Write the tracked _pkgdown.yml without its includes block, so each test plants its own."""
+        text, found = re.subn(r"^  includes:\n(?:    .*\n)+", "", self.tracked, flags=re.M)
+        self.assertEqual(found, 1)
+        (self.root / "_pkgdown.yml").write_text(text, encoding="utf-8")
 
     def read(self, f):
         return (self.root / f).read_text(encoding="utf-8")
@@ -68,7 +76,9 @@ class FlavorTests(unittest.TestCase):
         self.assertNotIn('pak::pak("data-wise/medfit")', self.read("pkgdown/index.md"))
         qmd = self.read("vignettes/articles/guide-changes.qmd")
         self.assertNotIn(flavor.RELEASED, qmd)
-        self.assertEqual(qmd.count("/medfit/dev/"), flavor.LINK_COUNT)
+        self.assertNotIn("/medfit/dev/", qmd)  # rendering would turn it into the missing ../medfit/dev/
+        self.assertEqual(qmd, (REPO / "vignettes/articles/guide-changes.qmd").read_text(encoding="utf-8")
+                         .replace(flavor.RELEASED, "../"))
         self.assertEqual(self.read("DESCRIPTION"), (REPO / "DESCRIPTION").read_text(encoding="utf-8"))
 
     def test_yaml_stays_valid(self):
@@ -133,6 +143,14 @@ class FlavorTests(unittest.TestCase):
         self.assertIn("medfit-dev-banner", found["before_body"])
         self.assertIn("medfit-switch", found["before_navbar"])
         self.assertIn("Release", found["before_navbar"])
+
+    def test_tracked_config_keeps_its_switch(self):
+        (self.root / "_pkgdown.yml").write_text(self.tracked, encoding="utf-8")
+        self.assertEqual(run("dev", self.root).returncode, 0)
+        found = self.read_yaml()
+        self.assertEqual(self.read("_pkgdown.yml").count("  includes:\n"), 1)
+        self.assertIn("medfit-dev-banner", found["before_body"])
+        self.assertIn("medfit-switch", found["before_navbar"])
 
     def test_banner_inside_includes_with_other_keys_after(self):
         self.add_includes("    in_header: |\n      <meta name=\"x\">\n    after_body: |\n      <p>tail</p>\n")

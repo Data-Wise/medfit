@@ -50,7 +50,7 @@ medfit already has most of the deploy plumbing; probmed adds automation, wording
 - **Links between flavors.** Tracked `_pkgdown.yml` gets a Release / Dev switch (`before_navbar`,
   absolute URLs) on both flavors. Absolute root links in articles
   (`data-wise.github.io/medfit/#install`, 2 in `vignettes/articles/guide-changes.qmd`) are rewritten
-  to `/dev/` in the dev flavor so a dev reader stays in the dev site.
+  to relative `../` links in the dev flavor so a dev reader stays in the dev site.
 - **noindex.** Rely on pkgdown's `in_dev` meta; add a guard (section 5) that every built dev page
   carries it and no root page does.
 
@@ -121,7 +121,7 @@ All tasks are tier 1 (`python3.12 scripts/check-dev.py`, hosted-mode suite, touc
 |---|---|---|
 | T1 | `site-flavor.py` + tests | unit tests and 3 planted defects pass; script idempotence documented. Done: #758, `e55c7797` |
 | T2 | `site-publication.py` dev push + superseded + tests | new cases and the main-stays-strict control pass. Done: #759, `8917e6a9` |
-| T3 | `_pkgdown.yml` switch, banner and switch styles, docs-release tests | local two-flavor build (section 6 steps 1-2) clean; contrast test passes |
+| T3 | `_pkgdown.yml` switch, banner and switch styles, docs-release tests | local two-flavor build (section 6 steps 1-2) clean; contrast test passes. Done 2026-12-23; the build also showed that the T1 `/medfit/dev/` links break after rendering, now `../` |
 | T4 | `pkgdown.yaml`: dev trigger with paths filter, flavor step, anchored exclude, post-deploy check; `test-ci-workflows.R` | workflow tests and planted defects pass; rsync dry run (step 3) recorded in PR. Also from T1/T2: both `site-publication.py` call sites treat `superseded` as skip build and deploy; run `python3 -B scripts/test-site-flavor.py` in the workflow; the inline sed becomes `python3 scripts/site-flavor.py dev .`; check the scripts list in `test-ci-workflows.R` |
 | T5 | `scripts/README.md`, `CLAUDE.md` line, memory note `medfit-site-deploy` refreshed | docs say dev auto-deploys to `/dev/` and how to verify |
 | T6 | first live dev deploy (after T4 merges) | section 6 step 4 evidence in `.STATUS` |
