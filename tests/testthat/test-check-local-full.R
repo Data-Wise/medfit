@@ -103,7 +103,8 @@ test_that("the suite result is read from its run log, and any mismatch is not ok
   sha <- strrep("a", 40)
   good <- c("run start time=t mode=--full-tests root=/r", paste0("commit=", sha, " tree=x source_state=clean"),
             "exclude_local_only=yes", good_suite$text,
-            paste0("source_end commit=", sha, " tree=x source_state=clean source_eligible=yes"), "run finish time=t seconds=9 status=passed exit=0")
+            paste0("source_end commit=", sha, " tree=x source_state=clean source_eligible=yes"),
+            "run finish time=t seconds=9 status=passed exit=0")
   read <- function(lines, id = sha) {
     writeLines(lines, file.path(d, "run.log"))
     writeLines(paste0("check-local: medfit (NOT_CRAN=true), log: ", file.path(d, "run.log")), file.path(d, "suite.log"))
