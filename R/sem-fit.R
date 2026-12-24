@@ -298,7 +298,8 @@
 # cross-level block is carried), and the same output list as a single-level fit. Rows with a missing model variable
 # are dropped (listwise); the guard has already refused a missing cluster id. Level-2 variances have no floor unless
 # the user declares one (`lower(0)*`; spec SPEC-level2-zero-variance-2026-12-24, D1): an inadmissible solution is the
-# classed error `medfit_error_twolevel_inadmissible`, which carries the accepted fit as evidence (`fit`) and the reasons (`improper`).
+# classed error `medfit_error_twolevel_inadmissible`, which carries the accepted fit as evidence (`fit`) and the
+# reasons (`improper`).
 .sem_fit_twolevel <- function(data, information, n_starts, control, parsed, cluster, se_type = "model") {
   sets <- .sem_twolevel_sets(parsed, data, cluster)
   tl <- .sem_twolevel_ram(parsed, sets)

@@ -186,9 +186,10 @@ fits no saturated two-level model. Fits that fail a check stop with class \code{
 difference, \code{Y} predicts nothing at level 2 and has no free residual covariance there, neither fit has a constraint
 row, no other level-2 variance is near 0 and no other bound is active, the p-value uses the 50:50 mixture of
 chi-square(0) and chi-square(1) (Self and Liang, 1987; Stram and Lee, 1994): half the chi-square(1) tail, and 1
-when the estimate is at its bound. The printed table names this reference and \code{p_valid} is \code{TRUE}, which means that
-it is the right large-sample reference; with few clusters the test is conservative. Any other level-2 variance that
-the restricted fit fixes at 0, a full fit without the declared bound included,
+when the estimate is at its bound (if the two fits then differ by more than 1e-6 in the statistic, one of them is
+not at its optimum: a warning, and \code{p_valid = FALSE}). The printed table names this reference and \code{p_valid} is
+\code{TRUE}, which means that it is the right large-sample reference; with few clusters the test is conservative. Any
+other level-2 variance that the restricted fit fixes at 0, a full fit without the declared bound included,
 puts the null on the boundary of the parameter space (\code{medfit_warning_twolevel_boundary}, \code{p_valid = FALSE}), as
 does an active bound or
 inequality that only the restricted fit has; a level-2 variance below 1\% of its implied between plus within

@@ -202,13 +202,15 @@
       p_valid <- TRUE
       if (mixture$at_bound) diff <- 0
     }
-    p <- stats::pchisq(diff, df = ddf, lower.tail = FALSE)
+    row <- list(df = df[[i]], chisq_diff = diff, df_diff = ddf,
+                p = stats::pchisq(diff, df = ddf, lower.tail = FALSE), p_valid = p_valid)
     if (!is.null(mixture)) {
-      if (diff > 0) p <- 0.5 * p
+      # P(T >= diff) under the mixture: 1 at 0, else half the chi-square(1) tail
+      if (diff > 0) row$p <- 0.5 * row$p
       reference <- sprintf(paste0("Reference for the level-2 variance of %s: 50:50 mixture of chi-square(0) and ",
                                   "chi-square(1); large-sample, conservative with few clusters\n"), mixture$variable)
     }
-    rows[[i]] <- list(df = df[[i]], chisq_diff = diff, df_diff = ddf, p = p, p_valid = p_valid)
+    rows[[i]] <- row
   }
   tab <- data.frame(
     Df = vapply(rows, `[[`, numeric(1), "df"), Chisq = rep(NA_real_, length(rows)),
@@ -484,7 +486,8 @@
 .sem_anova_zero_variance <- function(full, restricted) {
   fr <- .sem_twolevel_rows(full)
   rr <- .sem_twolevel_rows(restricted)
-  has_cons <- function(m) !is.null(m@internals$constraints) && nrow(m@internals$constraints) > 0L
+  # a defined effect (`ind := a*b`) is stored beside the constraints and restricts nothing
+  has_cons <- function(m) any(m@internals$constraints$op != ":=")
   if (!fr$aligned[1L] || !rr$aligned[1L] || has_cons(full) || has_cons(restricted) || anyDuplicated(fr$key) ||
         !setequal(fr$key, rr$key) || nrow(fr) != nrow(rr)) {
     return(NULL)
@@ -514,17 +517,22 @@
   b <- f0$level == 2L
   touches <- b & f0$op == "~~" & (f0$lhs == v | f0$rhs == v)
   if (any(touches & (f0$free | f0$est != 0)) || !any(b & f0$op == "~" & f0$lhs == v) ||
-        any(b & f0$op == "~" & f0$rhs == v)) {
+        any(b & f0$op == "~" & f0$rhs == v & (f0$free | f0$est != 0))) {
     return(NULL)
   }
   # C5
   own <- full@internals$ram$par_names[fr$index[k]]
   clear <- function(m) {
     ram <- m@internals$ram
+    other <- setdiff(ram$ram2$vars, v)
     s <- .sem_level2_residual(ram, unname(m@theta))
-    s <- s[ram$ram2$vars != v, ram$ram2$vars != v, drop = FALSE]
-    near <- .mbco_level2_near_zero(list(table = m@table, ram = ram, theta = m@theta, par_map = m@internals$par_map))
-    if (any(diag(s) <= 0) || length(setdiff(near, v)) || length(setdiff(m@diagnostics$active_bounds, own))) {
+    s <- s[match(other, ram$ram2$vars), match(other, ram$ram2$vars), drop = FALSE]
+    # every variance, estimated or fixed (`.mbco_level2_near_zero()` reads the estimated ones only)
+    mom <- .sem_twolevel_implied(ram, unname(m@theta))
+    total <- diag(mom$sigma_b)[match(other, rownames(mom$sigma_b))]
+    w <- match(other, rownames(mom$sigma_w))
+    total <- total + ifelse(is.na(w), 0, diag(mom$sigma_w)[w])
+    if (any(diag(s) < 0.01 * total) || length(setdiff(m@diagnostics$active_bounds, own))) {
       return(FALSE)
     }
     min(eigen(stats::cov2cor(s), symmetric = TRUE, only.values = TRUE)$values) >= 0.01

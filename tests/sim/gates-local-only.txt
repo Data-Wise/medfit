@@ -6,6 +6,7 @@
 # full-run receipt (planning/local-full-runs/RECEIPT-*.md).
 twolevel-equal-size   # 1868 s (28 to 53 min)
 twolevel-mbco-size    # 542 s
+twolevel-zero-variance-size    # 15 s; local because its full version runs on Hopper
 four-way-kat          # 348 s
 # 2026-11-27: the gates of 70 s or more also move local (hosted `gates (rest)` 1,132 s to 411 s). The qc-monthly workflow
 # still runs them on the OpenBLAS runner every month (it passes --local-only).

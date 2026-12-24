@@ -91,13 +91,14 @@
 # the objective value (the sentinel is finite and large values can be valid).
 # Two levels: the within covariance is positive definite, the level-2 residual matrix is a covariance matrix (a variance
 # fixed at 0 included, `.sem_level2_residual_ok()`), and the cluster marginal Sigma_B + diag(Sigma_W / n, 0) is positive
-# definite. With both parts positive semidefinite its rank does not depend on n, so n = 1 decides for every size.
-.sem_start_valid <- function(theta, ram) {
+# definite at the largest cluster of the sample `smp`, where Sigma_W / n helps least (n = 1 without a sample).
+.sem_start_valid <- function(theta, ram, smp = NULL) {
   if (isTRUE(ram$twolevel)) {
     mom <- tryCatch(.sem_twolevel_implied(ram, theta), error = function(e) NULL)
+    n <- if (is.null(smp)) 1 else max(vapply(smp$sizes, function(s) as.numeric(s$n), numeric(1)))
     return(!is.null(mom) && all(is.finite(mom$sigma_w)) && all(is.finite(mom$sigma_b)) &&
              .sem_sigma_pd(mom$sigma_w) && .sem_level2_residual_ok(.sem_level2_residual(ram, theta)) &&
-             .sem_sigma_pd(.sem_ml2_between_cov(mom$sigma_b, mom$sigma_w, 1, seq_len(nrow(mom$sigma_w)))))
+             .sem_sigma_pd(.sem_ml2_between_cov(mom$sigma_b, mom$sigma_w, n, seq_len(nrow(mom$sigma_w)))))
   }
   sigma <- tryCatch(.sem_implied(ram, theta), error = function(e) NULL)
   !is.null(sigma) && all(is.finite(sigma)) && .sem_sigma_pd(sigma)
@@ -140,7 +141,7 @@
   .sem_with_seed(.sem_seed(ram), lapply(seq_len(n), function(i) {
     for (try in seq_len(20L)) {
       cand <- .sem_clamp(start + stats::rnorm(length(start), 0, 0.5 * pmax(abs(start), u)), lb, ub)
-      if (.sem_start_valid(cand, ram)) return(cand)
+      if (.sem_start_valid(cand, ram, smp)) return(cand)
     }
     start
   }))
@@ -522,7 +523,7 @@
   # perturbation; it is reached only after every earlier attempt failed, and a model that tries every start
   # (nonlinear rows) keeps its starts as they were.
   dflt <- if (!best_of && n_starts >= 3L) .sem_clamp(.sem_default_start(ram, smp), lb, ub) else NULL
-  if (!is.null(dflt) && (!.sem_start_valid(dflt, ram) || isTRUE(all.equal(dflt, start0, tolerance = 0)))) {
+  if (!is.null(dflt) && (!.sem_start_valid(dflt, ram, smp) || isTRUE(all.equal(dflt, start0, tolerance = 0)))) {
     dflt <- NULL
   }
   n_perturbed <- n_starts - 1L - !is.null(dflt)

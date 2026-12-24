@@ -121,13 +121,13 @@ All of these, else today's ordinary p-value, `p_valid = FALSE` and warning:
 - **C1.** The full fit declares a lower bound of exactly 0 and no upper bound on the tested level-2 variance, active or not.
   The variance is free there with its own coefficient (no shared label, constraint or product).
 - **C2.** The restricted fit fixes it at a literal 0, and the two completed model tables are otherwise identical, row by
-  row: rows, shared parameters, fixed values and bounds. Neither fit has a constraint row (a single-label bound such as
+  row: rows, shared parameters, fixed values and bounds. Neither fit has a constraint row (a `:=` row is not one; a single-label bound such as
   `v > 0` is stored as a bound and is fine). This is a new check, stricter than nesting with 1 df.
 - **C3.** The tested variance has no level-2 residual covariance in either completed model. With a free one, a zero
   variance also forces the covariance to 0, and the reference becomes a mixture of chi-square(1) and chi-square(2).
-- **C4.** The tested variable is an observed level-2 outcome that predicts nothing at level 2 (Y in the 1-1-1 model). A zero
+- **C4.** The tested variable is an observed level-2 outcome that predicts nothing at level 2, a path fixed at 0 aside (Y in the 1-1-1 model). A zero
   variance for X or M can leave slopes undefined; those tests keep today's p-value and warning.
-- **C5.** No other level-2 variance is fixed at 0 or below 1% of its implied total (the existing near-zero rule) in either
+- **C5.** No other level-2 variance, estimated or fixed, is below 1% of its implied total in either
   fit, the remaining residual correlation matrix has no eigenvalue below .01, and no other bound or inequality is active.
 - **C6.** Both fits pass the usual convergence and Hessian checks in a table of exactly two models.
 
@@ -144,7 +144,7 @@ exact with few clusters. The help page and the printed note say so.
 
 1. Section 2 repeats on the finished code: same usable pairs at both scales, statistics within 1e-6.
 2. Fits that succeed today are numerically identical.
-3. **Oracle for the statistic at the boundary:** S4b's analytic balanced optimum, and OpenMx with `lbound = 0`. The O8 optimizer
+3. **Oracle for the statistic at the boundary:** OpenMx with `lbound = 0`, absolute gap in the statistic below 1e-5. The O8 optimizer
    cannot be used at 0, because it works with log variances; the O8 likelihood can be evaluated there. Not lavaan, which
    stopped at a poorer optimum on seeds 3, 39 and 40.
 4. **Must be refused:** variance -5e-9 (free and fixed); zero variance with a covariance of 1e-5; an indefinite S with

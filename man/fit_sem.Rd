@@ -120,9 +120,10 @@ levels, fewer than two clusters and a missing or incomplete cluster column); mis
 \code{medfit_error_twolevel_syntax}; a within variable constant in every cluster, or a cluster-level variable in a
 \code{level: 1} row, is \code{medfit_error_twolevel_varset}. A model that passes the two-level checks is fitted by maximum
 likelihood (experimental); an inadmissible solution (a negative variance or an implied covariance that is not
-a covariance matrix, at either level; a level-2 variance fixed at 0 is allowed) stops with \code{medfit_error_twolevel_inadmissible}, which keeps the fit and its outcome
-ledger. \code{extract_mediation()} on a native two-level fit returns a \code{TwoLevelMediationData} for one mediator and a
-\code{TwoLevelParallelMediationData} for two or more (\verb{@source} is \code{"native"}), with the warnings of the lavaan
+a covariance matrix, at either level; a level-2 variance fixed at 0 is allowed) stops with
+\code{medfit_error_twolevel_inadmissible}, which keeps the fit and its outcome ledger. \code{extract_mediation()} on a
+native two-level fit returns a \code{TwoLevelMediationData} for one mediator and a \code{TwoLevelParallelMediationData}
+for two or more (\verb{@source} is \code{"native"}), with the warnings of the lavaan
 two-level adapter. \code{glance()} adds \code{n_clusters},
 \code{cluster_size_min} and \code{cluster_size_max} (counted after listwise deletion); its \code{chisq} and \code{p_value} are \code{NA}
 with a note, because the engine fits no saturated two-level model. See the "Two-level models" section of

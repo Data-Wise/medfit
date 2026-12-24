@@ -18,8 +18,13 @@ tlz_data <- function(seed, J = 30, n = 10, vy = 0) {
 tlz_model <- function(extra = "", between = "M ~ ab*X\nY ~ bb*M + cb*X") {
   paste0("level: 1\nM ~ a*X\nY ~ b*M + cp*X\nlevel: 2\n", between, "\n", extra)
 }
-tlz_fit <- function(extra = "", data = tlz_data(24, vy = .15), ...) {
-  fit_sem(tlz_model(extra, ...), data, cluster = "g")
+tlz_fit <- function(extra = "", data = tlz_data(24, vy = .15), labels = FALSE, ...) {
+  model <- tlz_model(extra, ...)
+  if (labels) { # the labels twolevel_equal_indirect() reads by default
+    model <- sub("a*X", "a_w*X", sub("b*M", "b_w*M", model, fixed = TRUE), fixed = TRUE)
+    model <- sub("ab*X", "a_b*X", sub("bb*M", "b_b*M", model, fixed = TRUE), fixed = TRUE)
+  }
+  fit_sem(model, data, cluster = "g")
 }
 tlz_quiet <- function(expr) suppressWarnings(suppressMessages(expr))
 tlz_p <- function(tab, i = 2L) tab[["Pr(>Chisq)"]][i]
@@ -97,10 +102,17 @@ test_that("a perturbed start of a model with a variance fixed at 0 is valid", {
   r <- tlz_fit(tlz_zero)
   tl <- r@internals$ram
   expect_true(.sem_start_valid(unname(r@theta), tl))
-  # between-only variable with zero variance and no covariance: the cluster marginal is singular
-  bad <- unname(r@theta)
-  bad[r@internals$par_map[r@table$level == 1 & r@table$lhs == "Y" & r@table$op == "~~"]] <- 0
-  expect_false(.sem_start_valid(bad, tl))
+  # an impossible level-2 residual matrix is no start, whatever the within part adds
+  neg <- unname(r@theta)
+  neg[r@internals$par_map[r@table$level == 2 & r@table$lhs == "M" & r@table$op == "~~"]] <- -1e-3
+  expect_false(.sem_start_valid(neg, tl))
+  # Y between is an exact function of X and M between, so only Sigma_W / n keeps the cluster marginal from being
+  # singular: with tiny within variances it is numerically singular at the largest cluster, not at n = 1
+  tiny <- unname(r@theta)
+  tiny[r@internals$par_map[r@table$level == 1 & r@table$op == "~~"]] <- 1e-8
+  tiny[r@internals$par_map[r@table$level == 1 & r@table$op == "~"]] <- 0
+  expect_true(.sem_start_valid(tiny, tl))
+  expect_false(.sem_start_valid(tiny, tl, list(sizes = list(list(n = 2), list(n = 1000)))))
 })
 
 test_that("the statistic at the zero variance matches OpenMx", {
@@ -113,22 +125,32 @@ test_that("the statistic at the zero variance matches OpenMx", {
     } else {
       OpenMx::omxSetParameters(fit, "vy_b", lbound = 0, values = .1)
     }
-    suppressWarnings(suppressMessages(OpenMx::mxRun(fit, silent = TRUE)))$output$Minus2LogLikelihood
+    out <- suppressWarnings(suppressMessages(OpenMx::mxRun(fit, silent = TRUE)))$output
+    expect_lte(out$status$code, 1)
+    out$Minus2LogLikelihood
   }
   for (d in list(tlz_data(24, vy = .15), tlz_data(1))) {
-    r <- tlz_fit(tlz_zero, d)
-    b <- tlz_fit(tlz_bound, d)
-    expect_equal(-2 * as.numeric(logLik(r)), mx(d, TRUE), tolerance = 1e-7)
-    expect_equal(-2 * as.numeric(logLik(b)), mx(d, FALSE), tolerance = 1e-7)
+    m2_r <- -2 * as.numeric(logLik(tlz_fit(tlz_zero, d)))
+    m2_b <- -2 * as.numeric(logLik(tlz_fit(tlz_bound, d)))
+    mx_r <- mx(d, TRUE)
+    mx_b <- mx(d, FALSE)
+    # absolute gaps: the statistic is a small difference of two large numbers
+    expect_lt(abs(m2_r - mx_r), 1e-5)
+    expect_lt(abs(m2_b - mx_b), 1e-5)
+    expect_lt(abs((m2_r - m2_b) - (mx_r - mx_b)), 1e-5)
   }
 })
 
-test_that("accepted boundary fits reach extraction, AIC() and mbco_sem()", {
+test_that("accepted boundary fits reach extraction, AIC(), BIC(), mbco_sem() and twolevel_equal_indirect()", {
   r <- tlz_fit(tlz_zero)
   b <- tlz_fit(tlz_bound)
   e <- tlz_quiet(extract_mediation(r, treatment = "X", mediator = "M", outcome = "Y"))
   expect_equal(e@a_between, unname(coef(r)[["ab"]]))
   expect_equal(nrow(AIC(r, b)), 2L)
+  expect_equal(BIC(r, b)$BIC[2L] - AIC(r, b)$AIC[2L], length(coef(b)) * (log(nobs(b)) - 2), tolerance = 1e-8)
+  q <- tlz_quiet(twolevel_equal_indirect(tlz_fit("Y ~~ 0*Y", labels = TRUE)))
+  expect_true(all(is.finite(c(q$statistic, q$p.value))))
+  expect_gte(q$statistic, 0)
   m <- tlz_quiet(mbco_sem(r, "ab", "bb"))
   expect_true(all(is.finite(m$statistic)))
   expect_gte(m$statistic, 0)
@@ -149,12 +171,21 @@ test_that("an eligible pair gets half the chi-square tail, marked valid, with no
   # argument order does not matter; a label on the tested variance, or `v > 0`, is the same bound
   expect_equal(tlz_p(anova(r, b)), tlz_p(tab))
   expect_equal(tlz_p(anova(tlz_fit("Y ~~ v*Y\nv > 0"), r)), tlz_p(tab), tolerance = 1e-6)
+  # a defined effect restricts nothing
+  def <- tlz_quiet(anova(tlz_fit(paste0(tlz_bound, "\nind := ab*bb")), tlz_fit(paste0(tlz_zero, "\nind := ab*bb"))))
+  expect_equal(tlz_p(def), tlz_p(tab), tolerance = 1e-6)
+  expect_identical(tlz_valid(def), c(NA, TRUE))
 })
 
 test_that("the p-value is 1 when the full fit sits at its bound", {
   tab <- anova(tlz_fit(tlz_bound, tlz_data(1)), tlz_fit(tlz_zero, tlz_data(1)))
   expect_identical(tab[["Chisq diff"]][2L], 0)
   expect_identical(tlz_p(tab), 1)
+  # a positive gap within rounding is 0 there, not half a tail
+  r <- tlz_fit(tlz_zero, tlz_data(1))
+  r@f <- r@f + 5e-7 / 300
+  tab2 <- anova(tlz_fit(tlz_bound, tlz_data(1)), r)
+  expect_identical(c(tab2[["Chisq diff"]][2L], tlz_p(tab2)), c(0, 1))
   expect_identical(tlz_valid(tab), c(NA, TRUE))
 })
 
@@ -193,6 +224,9 @@ test_that("any other difference between the two models is refused (C2)", {
   tlz_expect_ordinary(b, tlz_fit(tlz_zero, between = "M ~ ab*X\nY ~ bb*M"))
   # a changed inactive bound on another parameter
   tlz_expect_ordinary(b, tlz_fit("Y ~~ 0*Y\nM ~~ lower(0)*M"))
+  tlz_expect_ordinary(b, tlz_fit("Y ~~ 0*Y\nM ~~ upper(50)*M"))
+  # a constraint row in the restricted fit only
+  tlz_expect_ordinary(b, tlz_fit("Y ~~ 0*Y\nab < bb + 50"))
   # an extra inequality that is not active
   tlz_expect_ordinary(b, tlz_fit("Y ~~ 0*Y\nab > -50"))
   # not a literal 0
@@ -219,6 +253,21 @@ test_that("a residual covariance with the tested variance is refused (C3)", {
 test_that("a tested variable that predicts another is refused (C4)", {
   b <- "M ~ ab*X\nY ~ bb*M"
   tlz_expect_ordinary(tlz_fit("M ~~ lower(0)*M", between = b), tlz_fit("M ~~ 0*M", between = b))
+  # a variable with no level-2 regression is no outcome there
+  free <- "M ~ ab*X\nY ~~ 0*X\nY ~~ 0*M"
+  tlz_expect_ordinary(tlz_quiet(tlz_fit(tlz_bound, between = free)), tlz_quiet(tlz_fit(tlz_zero, between = free)))
+  # a path out of Y that is fixed at 0 is no path; a fixed nonzero one is
+  d <- tlz_data(24, vy = .15)
+  d$Z <- withr::with_seed(2, rnorm(30))[d$g] + ave(d$X, d$g)
+  pair <- function(k) {
+    lapply(c("lower(0)", "0"), function(v) {
+      tlz_quiet(tlz_fit(sprintf("Z ~ X + %s*Y\nY ~~ %s*Y\nY ~~ 0*Z", k, v), d))
+    })
+  }
+  p0 <- pair("0")
+  expect_identical(tlz_valid(tlz_quiet(anova(p0[[1]], p0[[2]]))), c(NA, TRUE))
+  p1 <- pair("0.1")
+  tlz_expect_ordinary(p1[[1]], p1[[2]])
 })
 
 test_that("another variance at or near 0 is refused (C5)", {
@@ -229,6 +278,23 @@ test_that("another variance at or near 0 is refused (C5)", {
   k <- r@internals$par_map[r@table$level == 2 & r@table$lhs == "M" & r@table$op == "~~"]
   r@theta[k] <- 1e-4
   expect_null(.sem_anova_zero_variance(full, r))
+  # a bound of another parameter that is active in both fits
+  tlz_expect_ordinary(tlz_fit("Y ~~ lower(0)*Y\ncb > 1"), tlz_fit("Y ~~ 0*Y\ncb > 1"))
+  # the other residuals nearly collinear (theta set by hand)
+  d <- tlz_data(24, vy = .15)
+  d$Z <- withr::with_seed(2, rnorm(30))[d$g] + ave(d$X, d$g)
+  p <- lapply(c(tlz_bound, tlz_zero), function(v) tlz_quiet(tlz_fit(paste0("Z ~ X\nM ~~ Z\nY ~~ 0*Z\n", v), d)))
+  expect_type(.sem_anova_zero_variance(p[[1]], p[[2]]), "list")
+  near <- p[[2]]
+  tab <- near@table
+  at <- function(l, r) {
+    near@internals$par_map[tab$level == 2 & tab$op == "~~" & tab$lhs %in% c(l, r) & tab$rhs %in% c(l, r)]
+  }
+  m_z <- setdiff(at("M", "Z"), c(at("M", "M"), at("Z", "Z")))
+  near@theta[m_z] <- 0.995 * sqrt(near@theta[at("M", "M")] * near@theta[at("Z", "Z")])
+  expect_null(.sem_anova_zero_variance(p[[1]], near))
+  # a variance fixed at a small positive value has no parameter, and is as near 0 as an estimated one
+  tlz_expect_ordinary(tlz_fit("M ~~ 0.001*M\nY ~~ lower(0)*Y"), tlz_fit("M ~~ 0.001*M\nY ~~ 0*Y"))
 })
 
 test_that("only a table of two models qualifies (C6)", {

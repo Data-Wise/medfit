@@ -23,7 +23,7 @@ bounded random-X FIML with serial mediators and one covariate,syntax,fiml-ext,mo
 bounded random-X FIML with the pure chain of serial mediators and one covariate,syntax,fiml-ext,model-sem
 bounded random-X FIML with serial mediators and two covariates,syntax,fiml-ext,model-sem
 bounded random-X FIML with the pure chain of serial mediators and two covariates,syntax,fiml-ext,model-sem
-two-level observed (1-1-1),syntax,twolevel-parity|twolevel-sandwich|twolevel-mbco-size|twolevel-equal-size,model-twolevel
+two-level observed (1-1-1),syntax,twolevel-parity|twolevel-sandwich|twolevel-mbco-size|twolevel-equal-size|twolevel-zero-variance-size,model-twolevel
 MLR estimator (scaled chi-square),syntax,mlr,model-sem
 MLF estimator (first-order information SEs),syntax,mlfamily,model-sem
 MLM estimator (Satorra-Bentler scaled chi-square),syntax,mlfamily,model-sem
