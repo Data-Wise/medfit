@@ -236,7 +236,8 @@
 # `theta`, each row of unit length in the solver's natural units (a nonlinear row's gradient is that of the
 # linearization there, so its rank is the number of parameters the equalities remove locally). A start
 # or solution where a Jacobian vanishes (`a*b == c` at a = b = 0 still has the -1 for c; `a*b == 0` does not)
-# counts that row as removing nothing.
+# counts that row as removing nothing; the acceptance gate rejects a solution where that is wrong
+# (`.sem_singular_equality()`).
 .sem_eq_rank_at <- function(cons, theta, u) {
   if (is.null(cons)) {
     return(0L)
@@ -249,6 +250,52 @@
     return(0L)
   }
   qr(t(rows), tol = .sem_rank_tol)$rank
+}
+
+# Nonlinear equalities that make `.sem_eq_rank_at()` count too few removed parameters at `theta` (#777). `a^2 == 0`
+# at a = 0 has a zero gradient, so the rank misses it, but its curvature still pins `a`; `b == 0` with `a^2 + b ==
+# 0` has two parallel gradients and pins two parameters. Both are a combination of the rows with a negligible
+# gradient and a curvature that is not negligible in the directions the counted equalities leave free. Rows are in
+# natural units and divided by their gradient and curvature together, so a row's scale drops out. A row that is
+# constant around `theta` (`min(1, 10 - a) == 1`) has neither, and a repeated row or `a == 0` with `a^2 == 0` has no
+# such curvature: all are counted correctly. The curvature cutoff is above the finite-difference noise.
+.sem_singular_ratio <- 1e-5
+.sem_singular_curvature <- 1e-4
+.sem_singular_equality <- function(cons, theta, u) {
+  if (is.null(cons$nl)) {
+    return(character())
+  }
+  q <- length(theta)
+  n_lin <- nrow(cons$eq$A)
+  rows <- rbind(sweep(cons$eq$A, 2L, u, "*"), sweep(cons$nl$jac(theta, u), 2L, u, "*"))
+  curv <- c(rep(list(matrix(0, q, q)), n_lin), lapply(cons$nl$hess(theta, u), function(h) h * outer(u, u)))
+  len <- sqrt(rowSums(rows^2))
+  z <- diag(q)
+  counted <- rows[len > 1e-12, , drop = FALSE] / len[len > 1e-12]
+  if (nrow(counted)) {
+    sv <- svd(counted, nu = 0L, nv = q)
+    z <- sv$v[, seq_len(q)[-seq_len(sum(sv$d > .sem_rank_tol))], drop = FALSE]
+  }
+  size <- function(h) sqrt(sum(h^2))
+  scale <- sqrt(len^2 + vapply(curv, size, numeric(1))^2)
+  use <- which(scale > 0)
+  if (!length(use) || !ncol(z)) {
+    return(character())
+  }
+  curv <- lapply(curv[use], function(h) crossprod(z, h %*% z))
+  # each left singular vector is a combination of the rows whose gradient has length `d`
+  sv <- svd(rows[use, , drop = FALSE] / scale[use], nu = length(use), nv = 0L)
+  d <- c(sv$d, numeric(length(use) - length(sv$d)))
+  singular <- integer()
+  for (i in seq_along(d)) {
+    w <- sv$u[, i] / scale[use]
+    parts <- Map(`*`, curv, w)
+    free <- size(Reduce(`+`, parts))
+    if (free > .sem_singular_curvature && d[i] <= .sem_singular_ratio * free) {
+      singular <- c(singular, use[which.max(vapply(parts, size, numeric(1)))])
+    }
+  }
+  cons$nl$text[sort(unique(singular)) - n_lin]
 }
 
 # The equality rows the solver can be given: an independent subset, in the original order. A linearly
@@ -456,6 +503,15 @@
     out$decrement <- red$decrement
     out$reason <- red$reason
     out$accepted <- red$accepted
+  }
+  singular <- if (out$accepted) .sem_singular_equality(cons, theta, act$u)
+  if (length(singular)) {
+    out$accepted <- FALSE
+    out$reason <- sprintf(paste(
+      "constraint '%s' has a gradient near zero, or parallel to another constraint's, at the solution, so the",
+      "parameters it removes cannot be counted; write it as linear constraints, for example",
+      "'a == 0' instead of 'a^2 == 0'"
+    ), singular[1L])
   }
   if (out$accepted) {
     out <- .sem_sign_check(out, act$ax, act$active_row, act$is_eq, act$text, act$at_lb, act$at_ub, ram, hx, gx)

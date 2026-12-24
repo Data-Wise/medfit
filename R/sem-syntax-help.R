@@ -52,7 +52,10 @@
 #' the outcome ledger of every branch as `$ledger` (see [fit_sem()]). A sum of products
 #' (`a1*b1 + a2*b2 == 0`) has no exact reduction, so it is best-effort: the fit is
 #' the best of the starts tried, a disagreement warning means a better optimum may
-#' exist, and `n_starts` raises the number of starts. Constrained standard errors use the active tangent space:
+#' exist, and `n_starts` raises the number of starts. Write a restriction to zero as a linear constraint (`a == 0`, not
+#' `a^2 == 0`): a square has a zero gradient where it holds, so the parameters it removes cannot be counted there. Such
+#' a solution is rejected, and the fit stops with `medfit_error_no_convergence` when no start gives another one.
+#' Constrained standard errors use the active tangent space:
 #' observed information includes nonlinear constraint
 #' curvature, while expected information retains its Fisher definition. Active inequalities and bounds, including
 #' solver variance floors, give a local tangent approximation rather than the full boundary sampling distribution.
