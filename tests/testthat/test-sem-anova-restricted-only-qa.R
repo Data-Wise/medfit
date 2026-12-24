@@ -817,9 +817,10 @@ test_that("QA r5: mbco_sem() is unchanged from dev b60320ac on rows the anova pa
     })
     list(stat = unname(res$statistic), n = sum(grepl("is active at the refit", warned, fixed = TRUE)))
   }
-  # values read off the clean copy of dev b60320ac (statistic, count of the active-at-the-refit warnings)
+  # values read off the clean copy of dev b60320ac (statistic, count of the active-at-the-refit warnings); the count of
+  # `cp < 0.1` was 0 there and is 1 since #748 (active only at the refit with b == 0)
   for (spec in list(list("d := (a-b)^2\nd > 0", 17.5574053831, 0L), list("b > a", 17.5574053831, 1L),
-                    list("cp < 0.1", 17.5574053831, 0L), list("d := 0 - 2*a*b\n0 < d", 0, 2L))) {
+                    list("cp < 0.1", 17.5574053831, 1L), list("d := 0 - 2*a*b\n0 < d", 0, 2L))) {
     got <- run(spec[[1L]])
     expect_equal(got$stat, spec[[2L]], tolerance = 1e-9, info = spec[[1L]])
     expect_identical(got$n, spec[[3L]], info = spec[[1L]])
