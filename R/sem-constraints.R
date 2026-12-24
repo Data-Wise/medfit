@@ -236,7 +236,8 @@
 # `theta`, each row of unit length in the solver's natural units (a nonlinear row's gradient is that of the
 # linearization there, so its rank is the number of parameters the equalities remove locally). A start
 # or solution where a Jacobian vanishes (`a*b == c` at a = b = 0 still has the -1 for c; `a*b == 0` does not)
-# counts that row as removing nothing.
+# counts that row as removing nothing; the acceptance gate rejects a solution where that is wrong
+# (`.sem_singular_equality()`).
 .sem_eq_rank_at <- function(cons, theta, u) {
   if (is.null(cons)) {
     return(0L)
@@ -249,6 +250,34 @@
     return(0L)
   }
   qr(t(rows), tol = .sem_rank_tol)$rank
+}
+
+# The nonlinear equalities whose removed parameters `.sem_eq_rank_at()` cannot count at `theta` (#777): `a^2 == 0` at
+# a = 0 has a zero gradient, so the rank misses it, but its curvature still pins `a`. A row is reported when, in the
+# directions the counted equalities leave free, its gradient is negligible beside its curvature (both in natural units,
+# so the row's scale drops out). A row that is constant around `theta` (`min(1, 10 - a) == 1`) has no curvature, and one
+# that repeats a linear row (`a == 0` with `a^2 == 0`) has none in the free directions: both are counted correctly.
+.sem_singular_ratio <- 1e-5
+.sem_singular_equality <- function(cons, theta, u) {
+  if (is.null(cons$nl)) {
+    return(character())
+  }
+  grad <- sweep(cons$nl$jac(theta, u), 2L, u, "*")
+  rows <- rbind(sweep(cons$eq$A, 2L, u, "*"), grad)
+  len <- sqrt(rowSums(rows^2))
+  rows <- rows[len > 1e-12, , drop = FALSE] / len[len > 1e-12]
+  z <- diag(length(theta))
+  if (nrow(rows)) {
+    sv <- svd(rows, nu = 0L, nv = length(theta))
+    z <- sv$v[, seq_along(theta)[-seq_len(sum(sv$d > .sem_rank_tol))], drop = FALSE]
+  }
+  singular <- mapply(function(h, slope) {
+    h <- h * outer(u, u)
+    free <- sqrt(sum(crossprod(z, h %*% z)^2))
+    # the second condition drops the finite-difference noise of a curvature that lies in the counted directions
+    free > 1e-4 * sqrt(sum(h^2)) && slope <= .sem_singular_ratio * free
+  }, cons$nl$hess(theta, u), sqrt(rowSums(grad^2)))
+  cons$nl$text[singular]
 }
 
 # The equality rows the solver can be given: an independent subset, in the original order. A linearly
@@ -456,6 +485,14 @@
     out$decrement <- red$decrement
     out$reason <- red$reason
     out$accepted <- red$accepted
+  }
+  singular <- if (out$accepted) .sem_singular_equality(cons, theta, act$u)
+  if (length(singular)) {
+    out$accepted <- FALSE
+    out$reason <- sprintf(paste(
+      "constraint '%s' has a zero gradient at the solution, so the parameters it removes cannot be counted;",
+      "write it as linear constraints, for example 'a == 0' instead of 'a^2 == 0'"
+    ), singular[1L])
   }
   if (out$accepted) {
     out <- .sem_sign_check(out, act$ax, act$active_row, act$is_eq, act$text, act$at_lb, act$at_ub, ram, hx, gx)

@@ -59,7 +59,10 @@ stops with a \code{medfit_error_no_convergence} error instead of returning the b
 the outcome ledger of every branch as \verb{$ledger} (see \code{\link[=fit_sem]{fit_sem()}}). A sum of products
 (\code{a1*b1 + a2*b2 == 0}) has no exact reduction, so it is best-effort: the fit is
 the best of the starts tried, a disagreement warning means a better optimum may
-exist, and \code{n_starts} raises the number of starts. Constrained standard errors use the active tangent space:
+exist, and \code{n_starts} raises the number of starts. Write a restriction to zero as a linear constraint (\code{a == 0}, not
+\code{a^2 == 0}): a square has a zero gradient where it holds, so the parameters it removes cannot be counted there. Such a
+solution is rejected, and the fit stops with \code{medfit_error_no_convergence} when no start gives another one.
+Constrained standard errors use the active tangent space:
 observed information includes nonlinear constraint
 curvature, while expected information retains its Fisher definition. Active inequalities and bounds, including
 solver variance floors, give a local tangent approximation rather than the full boundary sampling distribution.
