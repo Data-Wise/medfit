@@ -101,7 +101,7 @@ version_only <- function(base, source) {
     version <- "^Version: [0-9]+([.-][0-9]+)+$"
     date <- "^Date: [0-9]{4}-[0-9]{2}-[0-9]{2}$"
     if (any(vapply(text, function(x) sum(grepl("^Version:", x)) != 1L || sum(grepl(version, x)) != 1L, NA))) return(FALSE)
-    same <- lapply(text, function(x) sub(date, "Date", sub(version, "Version", x)))
+    same <- lapply(text, function(x) sub(date, "\001Date", sub(version, "\001Version", x)))
     identical(same[[1]], same[[2]])
   }, error = function(e) FALSE)
 }

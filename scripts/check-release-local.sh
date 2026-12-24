@@ -71,7 +71,7 @@ tail -n 3 "$out/tier.log"
 dirty=$(git status --porcelain --untracked-files=no)
 [ -z "$dirty" ] || { echo "check-release-local: tracked files changed during the run" >&2; tier_rc=1; }
 # The local-only files can also write a new snapshot, which testthat passes outside CI.
-snaps=$(git status --porcelain --untracked-files=all -- tests/testthat/_snaps)
+snaps=$(git ls-files --others -- tests/testthat/_snaps)
 [ -z "$snaps" ] || { echo "check-release-local: uncommitted snapshots: $snaps" >&2; tier_rc=1; }
 [ "$(git rev-parse HEAD)" = "$head" ] || { echo "check-release-local: HEAD moved during the run" >&2; tier_rc=1; }
 if [ "$suite_rc" -eq 0 ] && [ "$tier_rc" -eq 0 ]; then

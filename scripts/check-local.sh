@@ -147,7 +147,9 @@ fail() {
 # makes the same check on its clones. Without a Git checkout there is nothing to compare with.
 snapshots_clean() {
   git -C "$root" rev-parse --verify HEAD >/dev/null 2>&1 || return 0
-  snaps=$(git -C "$root" --no-optional-locks status --porcelain --untracked-files=all -- tests/testthat/_snaps) || return 1
+  snaps=$(git -C "$root" --no-optional-locks status --porcelain --untracked-files=no -- tests/testthat/_snaps) || return 1
+  # ls-files without exclude options also lists a new snapshot that a personal ignore rule hides from status.
+  snaps=$snaps$(git -C "$root" ls-files --others -- tests/testthat/_snaps) || return 1
   [ -n "$snaps" ] || return 0
   printf 'snapshots changed or not committed:\n%s\n' "$snaps" >> "$LOG"
   return 1

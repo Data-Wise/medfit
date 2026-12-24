@@ -233,7 +233,8 @@ if ! (unset CI; run "$tmp/new-snap" --full-tests) > "$tmp/out-snap-ok" 2>&1; the
   exit 1
 fi
 echo 'test_that("a new snapshot", expect_snapshot(print(3)))' >> "$tmp/new-snap/tests/testthat/test-heavy-extra.R"
-for pass in first second; do
+for pass in first second hidden; do
+  if [ "$pass" = hidden ]; then echo '*.md' > "$tmp/new-snap/.git/info/exclude"; fi
   if (unset CI; run "$tmp/new-snap" --full-tests) > "$tmp/out-snap-$pass" 2>&1; then
     echo "Full mode accepted an uncommitted snapshot ($pass run)" >&2
     exit 1

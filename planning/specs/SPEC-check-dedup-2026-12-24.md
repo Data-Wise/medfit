@@ -60,7 +60,7 @@ The runs overlap, but dropping them is not safe or useful:
 **Now:** tier 2 is "tier 1, then the full suite", so the hosted-mode run (246 s) and the touched-area files run twice.
 
 **Change:** tier 2 is `check-dev.py` plus `check-local.sh --full-tests`. The hosted-mode run stays in tier 1. It is also
-added to tier 2 when the PR changes `tests/testthat.R`, `helper-local-only.R`, `local-only-tests.txt` or a workflow.
+added to tier 2 when the PR changes `helper-local-only.R`, `local-only-tests.txt` or a workflow.
 
 **Gap to close first:** testthat fails on a new, uncommitted snapshot only when `CI=true`. Locally it writes the file and
 passes. `check-local.sh --full-tests` must therefore fail when `tests/testthat/_snaps` has uncommitted changes after the

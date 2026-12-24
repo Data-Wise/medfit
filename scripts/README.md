@@ -109,7 +109,7 @@ A PR to `dev` has no hosted checks. Pick the tier by change shape (the rule and 
 | Tier | When | Commands | Time |
 | --- | --- | --- | --- |
 | 1 | every PR without a tier 2 trigger | `python3.12 scripts/check-dev.py`, then `CI=true NOT_CRAN=true Rscript -e 'devtools::test()'` (the hosted-mode suite: every file except the local-only tier), then `git checkout -- tests/testthat/_snaps` right away (the hosted-mode run deletes the snapshots of tests it skips; a later `NOT_CRAN=true` run would re-create them and pass uncompared), then the touched area's files with `NOT_CRAN=true` | about 5 to 8 min |
-| 2 | risk files, `R/sem-*.R`, conditions, gates, registries, shared files, batches | `python3.12 scripts/check-dev.py`, then `scripts/check-local.sh --full-tests`, which replaces tier 1's two test runs; add the hosted-mode suite when `tests/testthat.R`, `helper-local-only.R`, `local-only-tests.txt` or a workflow changes | 25 to 33 min |
+| 2 | risk files, `R/sem-*.R`, conditions, gates, registries, shared files, batches | `python3.12 scripts/check-dev.py`, then `scripts/check-local.sh --full-tests`, which replaces tier 1's two test runs; add the hosted-mode suite when `helper-local-only.R`, `local-only-tests.txt` or a workflow changes | 25 to 33 min |
 | release | the last `dev` commit before the PR to `main`, once | `scripts/check-release-local.sh` (the suite without the local-only files, `check-local.sh --full-tests --exclude-local-only`, at the same time as the local-only testthat files of `check-local-full.sh`, then the gates alone; each file runs once) and a green full-run receipt | about 16 min (41 min when the suite and the tier run one after the other) |
 
 The `medfit-gates` role picks the tier in `final` mode for a PR to `dev` from

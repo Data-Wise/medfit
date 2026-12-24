@@ -250,7 +250,7 @@ tier_ok "$t1" "$tt"
 desc 0.1.1 2026-02-02 a
 commit
 tier_ok "$t1" "$tt"
-for plant in deps added removed garbage twice mode sem; do
+for plant in deps added removed garbage twice mode sem nodate; do
   bump
   desc 0.1.1 2026-01-01 a
   case "$plant" in
@@ -259,6 +259,7 @@ for plant in deps added removed garbage twice mode sem; do
     removed) sed '/^Imports/d' DESCRIPTION > d && mv d DESCRIPTION ;;
     garbage) desc '0.1.1 (dev)' 2026-01-01 a ;;
     twice) echo 'Version: 0.1.2' >> DESCRIPTION ;;
+    nodate) sed 's/^Date:.*/Date/' DESCRIPTION > d && mv d DESCRIPTION ;;
     mode) chmod +x DESCRIPTION ;;
     sem) echo changed > R/sem-foo.R ;;
   esac

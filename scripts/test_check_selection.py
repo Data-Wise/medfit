@@ -196,6 +196,15 @@ class Selection(unittest.TestCase):
             "--site", next(c for c in self.checks if c["id"] == "check-dev")["command"]
         )
 
+    def test_site_script(self):
+        self.write("scripts/fix-pkgdown-404.R", "x <- 1")
+        self.commit()
+        self.refresh()
+        self.assertTrue({"links", "qa"} <= self.invoke())
+        self.assertIn(
+            "--site", next(c for c in self.checks if c["id"] == "check-dev")["command"]
+        )
+
     def test_help_text_and_news_need_no_site_build(self):
         for path in ("NEWS.md", "man/x.Rd"):
             with self.subTest(path=path):

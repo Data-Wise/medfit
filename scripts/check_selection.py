@@ -319,9 +319,12 @@ def classify(paths, risk, guide, unknown):
             "README.Rmd",
             "_pkgdown.yml",
             "index.md",
+            "scripts/fix-pkgdown-404.R",
+            "scripts/add-article-meta.R",
+            "scripts/site-flavor.py",
         ):
             site = True
-            qa |= p.startswith("vignettes/")
+            qa |= p.startswith(("vignettes/", "scripts/"))
         elif p.startswith(("scripts/", ".github/", ".agents/", ".claude/", "tests/")):
             qa = True
             numerical |= p.startswith(("tests/sim/", "tests/testthat/"))

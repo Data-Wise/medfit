@@ -102,7 +102,7 @@ acceptance.
 - Tier 1: `python3.12 scripts/check-dev.py`, `CI=true NOT_CRAN=true Rscript -e 'devtools::test()'`, then the touched
   area's test files with `NOT_CRAN=true`; run `git checkout -- tests/testthat/_snaps` right after the hosted-mode run
   (see Mode). Tier 2: `python3.12 scripts/check-dev.py`, then `scripts/check-local.sh --full-tests` in place of both
-  test runs; add the hosted-mode run when `tests/testthat.R`, `helper-local-only.R`, `local-only-tests.txt` or a
+  test runs; add the hosted-mode run when `helper-local-only.R`, `local-only-tests.txt` or a
   workflow changes. Record the exact source and counts. Apply the
   [local verification receipt rules](../../scripts/README.md#local-verification) before reusing a result.
 - Local gate for `dev`: `python3.12 scripts/check-dev.py` (includes lint)

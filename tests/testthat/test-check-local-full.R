@@ -43,6 +43,17 @@ test_that("untracked files other than receipts make the tree dirty, tracked-only
   expect_true(tracked())
 })
 
+test_that("a new snapshot is seen even when an ignore rule hides it from git status", {
+  d <- make_repo()
+  new <- function() withr::with_dir(d, lf$lf_new_snapshots())
+  expect_false(new())
+  dir.create(file.path(d, "tests", "testthat", "_snaps"), recursive = TRUE)
+  put(d, "tests/testthat/_snaps/x.md", "new")
+  put(d, ".git/info/exclude", "*.md")
+  expect_false(withr::with_dir(d, lf$lf_tree_dirty()))
+  expect_true(new())
+})
+
 test_that("a git argument is quoted, so a file name cannot run a command", {
   d <- make_repo()
   put(d, "R/x$(touch pwned).R", "z <- 1")
@@ -91,7 +102,8 @@ test_that("the suite result is read from its run log, and any mismatch is not ok
   d <- withr::local_tempdir()
   sha <- strrep("a", 40)
   good <- c("run start time=t mode=--full-tests root=/r", paste0("commit=", sha, " tree=x source_state=clean"),
-            "exclude_local_only=yes", good_suite$text, "run finish time=t seconds=9 status=passed exit=0")
+            "exclude_local_only=yes", good_suite$text,
+            paste0("source_end commit=", sha, " tree=x source_state=clean source_eligible=yes"), "run finish time=t seconds=9 status=passed exit=0")
   read <- function(lines, id = sha) {
     writeLines(lines, file.path(d, "run.log"))
     writeLines(paste0("check-local: medfit (NOT_CRAN=true), log: ", file.path(d, "run.log")), file.path(d, "suite.log"))
@@ -106,6 +118,8 @@ test_that("the suite result is read from its run log, and any mismatch is not ok
   expect_false(plant("passed=1", "passed=0"))
   expect_false(plant("status=passed exit=0", "status=failed exit=1"))
   expect_false(plant("source_state=clean", "source_state=dirty"))
+  expect_false(plant("source_eligible=yes", "source_eligible=no"))
+  expect_false(plant("mode=--full-tests", "mode=--tests-only"))
   expect_false(plant("exclude_local_only=yes", "exclude_local_only=no"))
   expect_false(read(good[-4])$ok)
   expect_false(lf$lf_suite(file.path(d, "absent.log"), sha)$ok)

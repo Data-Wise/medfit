@@ -339,8 +339,9 @@ local choice, not a CI requirement. Pick the tier by change shape and name the t
   touches a file in `tests/sim/risk-files.txt` or `R/sem-*.R`; adds or changes a condition class, gate, structure or
   registry (`tests/sim/`, condition docs, the criteria CSV); changes `DESCRIPTION` (other than its `Version` and `Date`
   lines), `NAMESPACE`, class definitions, shared test helpers, `tests/testthat.R` or `local-only-tests.txt`; changes the arity
-  of a function that tests mock; or bundles several PRs. A tier 2 PR that changes `tests/testthat.R`,
-  `helper-local-only.R`, `local-only-tests.txt` or a workflow also runs tier 1's hosted-mode suite.
+  of a function that tests mock; or bundles several PRs. A tier 2 PR that changes
+  `helper-local-only.R`, `local-only-tests.txt` or a workflow also runs tier 1's hosted-mode suite (the package check
+  in `check-dev.py` already runs `tests/testthat.R`).
 - **Safety net:** run tier 2 on `dev` after about five merged tier-1 PRs (a starting count, not a measured one); a
   failure there is fixed by a PR that names the commit that introduced it. A release candidate needs no run of its own:
   the release check below is the one full run of a release.
