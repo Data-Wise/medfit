@@ -276,21 +276,23 @@
     sv <- svd(counted, nu = 0L, nv = q)
     z <- sv$v[, seq_len(q)[-seq_len(sum(sv$d > .sem_rank_tol))], drop = FALSE]
   }
-  size <- vapply(curv, function(h) sqrt(sum(h^2)), numeric(1))
-  scale <- sqrt(len^2 + size^2)
+  size <- function(h) sqrt(sum(h^2))
+  scale <- sqrt(len^2 + vapply(curv, size, numeric(1))^2)
   use <- which(scale > 0)
   if (!length(use) || !ncol(z)) {
     return(character())
   }
+  curv <- lapply(curv[use], function(h) crossprod(z, h %*% z))
   # each left singular vector is a combination of the rows whose gradient has length `d`
   sv <- svd(rows[use, , drop = FALSE] / scale[use], nu = length(use), nv = 0L)
   d <- c(sv$d, numeric(length(use) - length(sv$d)))
   singular <- integer()
   for (i in seq_along(d)) {
     w <- sv$u[, i] / scale[use]
-    free <- sqrt(sum(crossprod(z, Reduce(`+`, Map(`*`, curv[use], w)) %*% z)^2))
+    parts <- Map(`*`, curv, w)
+    free <- size(Reduce(`+`, parts))
     if (free > .sem_singular_curvature && d[i] <= .sem_singular_ratio * free) {
-      singular <- c(singular, use[which.max(abs(w) * size[use])])
+      singular <- c(singular, use[which.max(vapply(parts, size, numeric(1)))])
     }
   }
   cons$nl$text[sort(unique(singular)) - n_lin]

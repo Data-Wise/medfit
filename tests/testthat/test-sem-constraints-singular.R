@@ -65,6 +65,8 @@ test_that("rows with curvature and no gradient are singular, whatever their form
   # the gradients are parallel, so their rank is 1, but the two rows together pin both parameters
   expect_identical(rows_of("b == 0", "a^2 + b == 0"), "a^2 + b == 0")
   expect_identical(rows_of("cp == a*b", "cp == 0"), "cp == a*b")
+  # the row named is the one that pins the uncounted parameter
+  expect_identical(rows_of("b + 10*b^2 == 0", "b + a^2 == 0"), "b + a^2 == 0")
   # near the origin the gradient counts one direction, but the row removes two parameters
   expect_identical(rows_of("a^2 + b^2 == 0", theta = c(a = 1e-7, b = 1e-7)), "a^2 + b^2 == 0")
 })
