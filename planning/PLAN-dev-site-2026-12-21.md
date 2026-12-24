@@ -1,7 +1,7 @@
 ---
 title: "Development website at /dev"
 date: 2026-12-21
-status: in progress (T1 to T5 implemented; T6, the first live dev deploy, is next)
+status: T1 to T6 done 2026-12-23; T7 (optional, maintainer) open
 base: origin/dev af20e11b (Version 0.24.2.9000)
 template: probmed (`probmed/.github/workflows/pkgdown.yaml`, `probmed/scripts/prepare-site-flavor.R`,
   `probmed/scripts/apply-dev-flavor.R`, `probmed/docs/decisions/ADR-004-release-scope-after-restore.md`)
@@ -124,7 +124,7 @@ All tasks are tier 1 (`python3.12 scripts/check-dev.py`, hosted-mode suite, touc
 | T3 | `_pkgdown.yml` switch, banner and switch styles, docs-release tests | local two-flavor build (section 6 steps 1-2) clean; contrast test passes. Done 2026-12-23; the build also showed that the T1 `/medfit/dev/` links break after rendering, now `../` |
 | T4 | `pkgdown.yaml`: dev trigger with paths filter, flavor step, anchored exclude, post-deploy check; `test-ci-workflows.R` | workflow tests and planted defects pass; rsync dry run (step 3) recorded in PR. Also from T1/T2: both `site-publication.py` call sites treat `superseded` as skip build and deploy; run `python3 -B scripts/test-site-flavor.py` in the workflow; the inline sed becomes `python3 scripts/site-flavor.py dev .`; check the scripts list in `test-ci-workflows.R`. Done 2026-12-23: also ignores `.STATUS`, and ignored-only newer dev commits no longer supersede a run (they start none, so dev/ would have stayed stale) |
 | T5 | `scripts/README.md`, `CLAUDE.md` line, memory note `medfit-site-deploy` refreshed | docs say dev auto-deploys to `/dev/` and how to verify. Done 2026-12-23 |
-| T6 | first live dev deploy (after T4 merges) | section 6 step 4 evidence in `.STATUS` |
+| T6 | first live dev deploy (after T4 merges) | section 6 step 4 evidence in `.STATUS`. Done 2026-12-23: run 51503965704 |
 | T7 (optional, user) | `pages-deploy` environment, deploy key, gh-pages ruleset; then workflow switch to `ssh-key` | user confirms settings; one dev deploy green before the ruleset lock (probmed #123 order) |
 
 T1 to T3 are independent; T4 needs T1 and T2; T6 needs T4.
