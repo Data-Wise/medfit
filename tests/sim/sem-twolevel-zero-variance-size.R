@@ -45,9 +45,10 @@ simulate <- function(n_cl) {
   m <- 0.4 * x + 0.3 * xb + stats::rnorm(n_cl, 0, 0.6)[g] + stats::rnorm(n)
   data.frame(X = x, M = m, Y = 0.3 * m + 0.2 * x + stats::rnorm(n), g = g)
 }
+fit <- function(extra, d) fit_sem(model(extra), d, cluster = "g", fixed_x = FALSE, meanstructure = TRUE)
 # the discrepancy of a fit, or of the inadmissible fit its error carries (the raw free optimum)
 raw_f <- function(extra, d) {
-  r <- tryCatch(fit_sem(model(extra), d, cluster = "g"), error = identity)
+  r <- tryCatch(fit(extra, d), error = identity)
   if (inherits(r, "medfit_error_twolevel_inadmissible")) r$fit$f else if (inherits(r, "error")) stop(r) else r@f
 }
 one <- function(n_cl, rep) {
@@ -60,8 +61,7 @@ one <- function(n_cl, rep) {
       row$p <- 0.5 * stats::pchisq(row$stat, 1, lower.tail = FALSE)
       row$valid <- TRUE
     } else {
-      tab <- anova(fit_sem(model("Y ~~ lower(0)*Y"), d, cluster = "g"),
-                   fit_sem(model("Y ~~ 0*Y"), d, cluster = "g"))
+      tab <- anova(fit("Y ~~ lower(0)*Y", d), fit("Y ~~ 0*Y", d))
       row$stat <- tab[["Chisq diff"]][2L]
       row$p <- tab[["Pr(>Chisq)"]][2L]
       row$valid <- unname(attr(tab, "p_valid")[2L])
