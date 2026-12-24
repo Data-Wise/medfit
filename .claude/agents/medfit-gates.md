@@ -32,7 +32,7 @@ Make a verified change mergeable: evidence counts, the risk-tier checklist, lint
 List the planned commands once per requested mode and environment. The default quick package check
 already includes the quick source tests. Do not add a separate `--tests-only` invocation for that same
 request. Keep the full suite, focused feedback, lint, simulation and strict installed checks distinct.
-Check the uv cache before the full suite. Reserve `check-local-full.sh` for isolated release evidence.
+Check the uv cache before the full suite. Reserve `check-release-local.sh` for release evidence.
 For the advisory pilot record durations, duplicate requests and unknown inputs per scripts/README.md.
 Do not credit any new reuse path before acceptance.
 
@@ -52,10 +52,10 @@ every check on that tree would be stale on arrival. A run after merge checks the
 of `origin/dev`); a release PR keeps the release path.
 
 **Tier selection.** From `git diff --no-renames --name-only origin/dev...HEAD` (three dots; without the range it diffs
-the clean working tree), run tier 2 (tier 1, then the full suite) when any of these holds, otherwise tier 1. When
+the clean working tree), run tier 2 (the full suite in place of tier 1's test runs) when any of these holds, otherwise tier 1. When
 unsure, run tier 2. `NEWS.md` and `CLAUDE.md` are not exempt from any trigger.
 - Path: a changed path is in either revision of `tests/sim/risk-files.txt`, or matches `R/sem-*.R`, `R/classes*.R`,
-  `tests/sim/`, `DESCRIPTION`, `NAMESPACE`, `tests/testthat.R`, `tests/testthat/local-only-tests.txt`,
+  `tests/sim/`, `DESCRIPTION` (unless only its `Version` and `Date` lines change), `NAMESPACE`, `tests/testthat.R`, `tests/testthat/local-only-tests.txt`,
   `tests/testthat/helper*.R`, `tests/testthat/setup*.R` or `planning/specs/CRITERIA-*.csv`.
 - Content: this exact command prints a file name when a condition name or class definition changed:
   `git diff --no-renames --text -G 'medfit_(error|warning|message)_|S7::new_class\(' --name-only origin/dev...HEAD -- R`.
@@ -75,7 +75,7 @@ PR body (as "Verification tier 1", not a standalone `Tier:` line). Tier 1 delete
 hosted-mode run, before the touched-area `NOT_CRAN=true` run (which would re-create a deleted snapshot and pass it
 uncompared), and again before any commit and the `Source:` check (`scripts/check-local.sh` marks a dirty start as
 ineligible evidence). A `pre-docs` PASS
-is not a merge-ready PASS; only a `final` PASS is. For a feature targeting `dev`, run `python3.12 scripts/check-dev.py` once on the final tree, adding `--site` for rendered changes. Record lint, docs, harness and package results. For a release, a `final` PASS also requires two package checks on the final tree, each with its NOTE/WARNING/ERROR result recorded and judged against the dev baseline: `scripts/check-local.sh` (the narrower local gate: it builds with `--no-build-vignettes` and checks with `--ignore-vignettes --no-tests`, without `--as-cran`), and a separate `R CMD build` plus `R CMD check --as-cran` on the built tarball (strict flavor env vars per the repo's CRAN check practice; vignette build included where the optional packages exist, otherwise say what was skipped). A missing or failed package check is a FAIL, not a PASS.
+is not a merge-ready PASS; only a `final` PASS is. For a feature targeting `dev`, run `python3.12 scripts/check-dev.py` once on the final tree, adding `--site` for rendered changes other than help text and `NEWS.md`. Record lint, docs, harness and package results. For a release, a `final` PASS also requires two package checks on the final tree, each with its NOTE/WARNING/ERROR result recorded and judged against the dev baseline: `scripts/check-local.sh` (the narrower local gate: it builds with `--no-build-vignettes` and checks with `--ignore-vignettes --no-tests`, without `--as-cran`), and a separate `R CMD build` plus `R CMD check --as-cran` on the built tarball (strict flavor env vars per the repo's CRAN check practice; vignette build included where the optional packages exist, otherwise say what was skipped). A missing or failed package check is a FAIL, not a PASS.
 
 ## Input
 The worktree, the earlier reports in `_agents_workspace/<task>/` (`implementer.md`, `qa.md`, and `docs.md` on the final
@@ -101,8 +101,9 @@ acceptance.
 ## Commands
 - Tier 1: `python3.12 scripts/check-dev.py`, `CI=true NOT_CRAN=true Rscript -e 'devtools::test()'`, then the touched
   area's test files with `NOT_CRAN=true`; run `git checkout -- tests/testthat/_snaps` right after the hosted-mode run
-  (see Mode). Tier 2 adds the full suite:
-  `scripts/check-local.sh --full-tests`. Record the exact source and counts. Apply the
+  (see Mode). Tier 2: `python3.12 scripts/check-dev.py`, then `scripts/check-local.sh --full-tests` in place of both
+  test runs; add the hosted-mode run when `tests/testthat.R`, `helper-local-only.R`, `local-only-tests.txt` or a
+  workflow changes. Record the exact source and counts. Apply the
   [local verification receipt rules](../../scripts/README.md#local-verification) before reusing a result.
 - Local gate for `dev`: `python3.12 scripts/check-dev.py` (includes lint)
 - Standalone lint for focused work: `Rscript -e 'lintr::lint_package()'` (CI fails on line length; `object_usage_linter` notes also appear on `dev`)
