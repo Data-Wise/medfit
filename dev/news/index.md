@@ -14,7 +14,9 @@
   [`anova()`](https://rdrr.io/r/stats/anova.html) of single-level sem
   engine fits flags a bound or inequality that is active only at the
   restricted fit, which changes `p_valid` for such pairs
-  ([\#746](https://github.com/data-wise/medfit/issues/746)). The
+  ([\#746](https://github.com/data-wise/medfit/issues/746)), and
+  compares equality constraints by parameter instead of label name
+  ([\#747](https://github.com/data-wise/medfit/issues/747)). The
   sign-feasibility test no longer drops feasible boxes at large
   parameter scale
   ([\#667](https://github.com/data-wise/medfit/issues/667)).
@@ -81,6 +83,25 @@
   Behavior change: [`anova()`](https://rdrr.io/r/stats/anova.html) of
   two two-level fits stopped in 0.24.x and now returns a table; a mixed
   pair still stops, and the refusal message no longer ends in “yet”.
+
+### Known limitations
+
+- A two-level model that fixes a level-2 variance at exactly 0
+  (`Y ~~ 0*Y` at level 2) can stop while it is fitted, with
+  `medfit_error_twolevel_inadmissible`: the implied between covariance
+  is then singular, and rounding can decide the admissibility check. It
+  stopped in 26 of 60 simulated data sets.
+  [`anova()`](https://rdrr.io/r/stats/anova.html) then has no restricted
+  fit to test. No wrong result is returned.
+- [`anova()`](https://rdrr.io/r/stats/anova.html) and
+  [`mbco_sem()`](https://data-wise.github.io/medfit/dev/reference/mbco_sem.md)
+  treat one case differently
+  ([\#748](https://github.com/data-wise/medfit/issues/748)). When a
+  bound or inequality on an untested parameter is active only at the
+  restricted fit, [`anova()`](https://rdrr.io/r/stats/anova.html) now
+  warns and sets `p_valid` to `FALSE`;
+  [`mbco_sem()`](https://data-wise.github.io/medfit/dev/reference/mbco_sem.md)
+  does not warn, as its help page says.
 
 ### Bug fixes
 
