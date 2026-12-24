@@ -575,10 +575,10 @@
   if (ref_ok && (is.na(win) || attempts[[win]]$f > ref$f + eps_f)) {
     g <- .sem_gate(ref$theta, ref$status, ram, smp, lb, ub, constraints)
     if (!g$accepted) {
-      stop(sprintf(
+      .sem_no_convergence(sprintf(
         paste0("optimization incomplete: a feasible point with a lower discrepancy exists (the fit without the ",
                "nonlinear rows satisfies them), but it was not accepted (%s)"), g$reason
-      ), call. = FALSE)
+      ))
     }
     g$f <- ref$f
     g$theta <- ref$theta

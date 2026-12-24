@@ -1,6 +1,7 @@
-# An equality whose gradient is zero at the solution but whose curvature is not (`a^2 == 0`) still removes parameters. The
-# rank of the equality gradients misses it, so such a point used to be accepted with df one too low and a positive standard
-# error (#777). The acceptance gate now rejects it. A row that is constant around the solution removes nothing and stays.
+# An equality whose gradient is zero at the solution but whose curvature is not (`a^2 == 0`) still removes parameters.
+# The rank of the equality gradients misses it, so such a point used to be accepted with df one too low and a positive
+# standard error (#777). The acceptance gate now rejects it. A row that is constant around the solution removes nothing
+# and stays.
 
 singular_data <- function(shift = 0) {
   withr::local_seed(1)
@@ -32,7 +33,7 @@ test_that("the gate rejects a^2 == 0 at a rounding-level zero and names the line
   }
   bad <- gate("a^2 == 0")
   expect_false(bad$accepted)
-  expect_match(bad$reason, "constraint 'a^2 == 0' has a zero gradient at the solution", fixed = TRUE)
+  expect_match(bad$reason, "constraint 'a^2 == 0' has a gradient near zero", fixed = TRUE)
   expect_match(bad$reason, "'a == 0' instead of 'a^2 == 0'", fixed = TRUE)
   expect_true(gate("a == 0")$accepted)
 })
@@ -43,7 +44,7 @@ test_that("a squared zero restriction returns the linear fit or stops, never a w
   same_or_stops <- function(square, linear) {
     fit <- tryCatch(suppressWarnings(fit_sem(singular_model(square), d)), medfit_error_no_convergence = identity)
     if (inherits(fit, "error")) {
-      return(expect_match(conditionMessage(fit), "zero gradient|is violated by"))
+      return(expect_match(conditionMessage(fit), "gradient near zero|is violated by"))
     }
     ref <- fit_sem(singular_model(linear), d)
     expect_equal(glance(fit)$df, glance(ref)$df)
@@ -61,6 +62,9 @@ test_that("rows with curvature and no gradient are singular, whatever their form
   expect_identical(rows_of("a^2 + b^2 == 0"), "a^2 + b^2 == 0")
   expect_identical(rows_of("a*b + b*cp == 0"), "a*b + b*cp == 0")
   expect_identical(rows_of("(a - b)^2 == 0", theta = c(a = 0.4, b = 0.4)), "(a - b)^2 == 0")
+  # the gradients are parallel, so their rank is 1, but the two rows together pin both parameters
+  expect_identical(rows_of("b == 0", "a^2 + b == 0"), "a^2 + b == 0")
+  expect_identical(rows_of("cp == a*b", "cp == 0"), "cp == a*b")
   # near the origin the gradient counts one direction, but the row removes two parameters
   expect_identical(rows_of("a^2 + b^2 == 0", theta = c(a = 1e-7, b = 1e-7)), "a^2 + b^2 == 0")
 })
@@ -75,6 +79,9 @@ test_that("rows that are counted correctly are not singular", {
   # the linear rows already remove what the flat row pins
   expect_identical(rows_of("a == 0", "a^2 == 0"), character())
   expect_identical(rows_of("a == b", "(a - b)^2 == 0", theta = c(a = 0.4, b = 0.4)), character())
+  # repeated nonlinear rows, and a nonlinear row implied by a linear one
+  expect_identical(rows_of("cp == a*b", "a*b == cp", theta = c(a = 0.5, b = 0.2, cp = 0.1)), character())
+  expect_identical(rows_of("a == b", "a^2 - b^2 == 0", theta = c(a = 0.3, b = 0.3)), character())
   expect_identical(rows_of("a == 0"), character())
   expect_identical(rows_of("a^2 < 0.5"), character())
 })
