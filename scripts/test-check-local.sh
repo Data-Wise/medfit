@@ -222,6 +222,28 @@ log=$(log_path "$tmp/out-noleak")
 require_text '^exclude_local_only=no$' "$log"
 require_text '^test_quick_excluded files=0$' "$log"
 
+# testthat passes a new snapshot outside CI: a full run in a Git checkout must fail on it, before and after a rerun.
+cp -R "$tmp/ci-full" "$tmp/new-snap"
+git -C "$tmp/new-snap" -c init.defaultBranch=fixture init -q
+git -C "$tmp/new-snap" add .
+git -C "$tmp/new-snap" -c user.name='Gate Fixture' -c user.email=gate@example.org commit -qm 'test: snapshots'
+if ! (unset CI; run "$tmp/new-snap" --full-tests) > "$tmp/out-snap-ok" 2>&1; then
+  cat "$(log_path "$tmp/out-snap-ok")" >&2
+  echo 'Full mode refused committed snapshots' >&2
+  exit 1
+fi
+echo 'test_that("a new snapshot", expect_snapshot(print(3)))' >> "$tmp/new-snap/tests/testthat/test-heavy-extra.R"
+for pass in first second; do
+  if (unset CI; run "$tmp/new-snap" --full-tests) > "$tmp/out-snap-$pass" 2>&1; then
+    echo "Full mode accepted an uncommitted snapshot ($pass run)" >&2
+    exit 1
+  fi
+  log=$(log_path "$tmp/out-snap-$pass")
+  require_text 'test_totals .* failed=0 errors=0 ' "$log"
+  require_text '_snaps/heavy-extra.md' "$log"
+  require_text 'run finish .*status=failed exit=1' "$log"
+done
+
 # False, zero and empty markers are not hosted; with CI unset nothing is inherited or cleared.
 if ! (unset CI; GITHUB_ACTIONS=false GITLAB_CI=0 CIRCLECI='' TRAVIS=False \
   run "$tmp/ci-full" --full-tests) > "$tmp/out-false-markers" 2>&1; then
@@ -469,6 +491,10 @@ STUB
   cat > "$1/scripts/check-local-full.sh" <<'STUB'
 #!/bin/sh
 echo "$*" > "$STUB_DIR/tier.args"
+if [ -n "${STUB_TIER_SNAP:-}" ]; then
+  mkdir -p tests/testthat/_snaps
+  echo new > tests/testthat/_snaps/new.md
+fi
 sleep "${STUB_TIER_SLEEP:-0}" &
 echo $! > "$STUB_DIR/tier.child"
 wait $!
@@ -485,7 +511,7 @@ export STUB_DIR
 rm -f "$STUB_DIR/tier.args"
 (cd "$tmp/rel" && TMPDIR="$tmp" sh scripts/check-release-local.sh) > "$tmp/out-rel-ok" 2>&1
 require_text 'GREEN at' "$tmp/out-rel-ok"
-require_text '.*--gates-wait-file .*suite.rc --gates-wait-pid' "$STUB_DIR/tier.args"
+require_text '.*--gates-wait-file .*suite.rc --gates-wait-pid [0-9]+ --suite-log .*suite.log' "$STUB_DIR/tier.args"
 rc=0
 (cd "$tmp/rel" && STUB_SUITE_RC=1 TMPDIR="$tmp" sh scripts/check-release-local.sh) > "$tmp/out-rel-red" 2>&1 || rc=$?
 [ "$rc" -eq 1 ]
@@ -494,6 +520,11 @@ rc=0
 (cd "$tmp/rel" && STUB_TIER_RC=1 TMPDIR="$tmp" sh scripts/check-release-local.sh) > "$tmp/out-rel-red2" 2>&1 || rc=$?
 [ "$rc" -eq 1 ]
 require_text 'RED \(suite exit 0, tier exit 1\)' "$tmp/out-rel-red2"
+rc=0
+(cd "$tmp/rel" && STUB_TIER_SNAP=1 TMPDIR="$tmp" sh scripts/check-release-local.sh) > "$tmp/out-rel-snap" 2>&1 || rc=$?
+[ "$rc" -eq 1 ]
+require_text 'uncommitted snapshots' "$tmp/out-rel-snap"
+rm -r "$tmp/rel/tests"
 for flag in --tests-only --gates-only --dry-run; do
   rc=0
   (cd "$tmp/rel" && TMPDIR="$tmp" sh scripts/check-release-local.sh "$flag") > "$tmp/out-rel-partial" 2>&1 || rc=$?

@@ -69,19 +69,46 @@ lf_tracked_dirty <- function() {
   !x$ok || any(nzchar(x$out))
 }
 
-lf_receipt <- function(path, sha, dirty, tests, gates, started, finished) {
+# The ordinary suite's result, read from the output of `check-local.sh --full-tests --exclude-local-only`, which names its
+# run log. Anything missing or different from a passing run of this commit in that mode is not ok.
+lf_suite <- function(out_log, sha) {
+  bad <- function(why) list(ok = FALSE, text = why)
+  if (!file.exists(out_log)) return(bad("no suite output"))
+  run_log <- sub("^check-local: .*, log: ", "", grep("^check-local: .*, log: ", readLines(out_log, warn = FALSE), value = TRUE))
+  if (length(run_log) != 1L || !file.exists(run_log)) return(bad("no suite run log"))
+  x <- readLines(run_log, warn = FALSE)
+  one <- function(pattern) {
+    hit <- grep(pattern, x, value = TRUE)
+    if (length(hit) == 1L) hit else ""
+  }
+  totals <- one("^test_totals ")
+  if (!nzchar(totals)) return(bad("no single test_totals line"))
+  count <- function(key) as.numeric(sub(paste0("^.* ", key, "=([0-9]+).*$"), "\\1", totals))
+  ok <- nzchar(one("^run finish .* status=passed exit=0$")) &&
+    startsWith(one("^commit="), paste0("commit=", sha, " ")) && endsWith(one("^commit="), " source_state=clean") &&
+    identical(one("^exclude_local_only="), "exclude_local_only=yes") &&
+    isTRUE(count("files") > 0) && isTRUE(count("passed") > 0) && isTRUE(count("failed") == 0) &&
+    isTRUE(count("errors") == 0)
+  list(ok = ok, text = totals)
+}
+
+lf_receipt <- function(path, sha, dirty, tests, gates, started, finished, suite = NULL, tree = NA_character_) {
   tbl <- function(d, cols) c(paste0("| ", paste(cols, collapse = " | "), " |"), paste0("|", strrep("---|", length(cols))),
     apply(d[, cols, drop = FALSE], 1, function(r) paste0("| ", paste(r, collapse = " | "), " |")))
-  all_ok <- nrow(tests) > 0 && nrow(gates) > 0 && all(tests$ok) && all(gates$ok)
-  partial <- !nrow(tests) || !nrow(gates)
+  items_ok <- all(tests$ok) && all(gates$ok) && (is.null(suite) || isTRUE(suite$ok))
+  partial <- !nrow(tests) || !nrow(gates) || is.null(suite)
   writeLines(c(
     sprintf("# Local full-run receipt: %s", substr(sha, 1, 12)),
     "", sprintf("- Commit: `%s`%s", sha, if (dirty) " (WORKING TREE DIRTY: not valid for a release)" else ""),
+    sprintf("- Tree: `%s`", tree),
     sprintf("- Started: %s, finished: %s, total %.0f s", format(started, "%F %T"), format(finished, "%F %T"),
             as.numeric(difftime(finished, started, units = "secs"))),
     sprintf("- Machine: %s, %d cores, R %s", Sys.info()[["nodename"]], parallel::detectCores(), getRversion()),
-    sprintf("- **Result: %s**", if (partial && all(tests$ok) && all(gates$ok)) "PARTIAL (tests or gates not run): not a release receipt"
-            else if (all_ok && !dirty) "GREEN" else if (all_ok) "green but dirty tree" else "RED"),
+    sprintf("- **Result: %s**", if (!items_ok) "RED"
+            else if (partial) "PARTIAL (suite, tests or gates not run): not a release receipt"
+            else if (dirty) "green but dirty tree" else "GREEN"),
+    "", "## Ordinary suite (check-local.sh --full-tests --exclude-local-only)", "",
+    if (is.null(suite)) "(not run)" else sprintf("%s: `%s`", if (isTRUE(suite$ok)) "ok" else "FAIL", suite$text),
     "", "## Local-only testthat files (tests/testthat/local-only-tests.txt)", "",
     if (nrow(tests)) tbl(transform(tests, seconds = round(seconds), ok = ifelse(ok, "ok", "FAIL")),
       c("file", "tests", "expectations", "failed", "errors", "skipped", "seconds", "ok")) else "(not run)",
@@ -125,11 +152,14 @@ if (sys.nframe() == 0L) {
   finished <- Sys.time()
   # a tracked file or the commit changed during the run: the result no longer belongs to the commit it names
   if (lf_tracked_dirty() || !identical(sha, lf_git(c("rev-parse", "HEAD"))$out)) dirty <- TRUE
+  sl <- opt("--suite-log", NA_character_)
+  suite <- if (!is.na(sl)) lf_suite(sl, sha)
+  tree <- lf_git(c("rev-parse", paste0(sha, "^{tree}")))$out
   rdir <- opt("--receipt-dir", "planning/local-full-runs"); dir.create(rdir, showWarnings = FALSE, recursive = TRUE)
   rp <- file.path(rdir, sprintf("RECEIPT-%s-%s.md", format(Sys.Date()), substr(sha, 1, 10)))
-  lf_receipt(rp, sha, dirty, tests, gres, started, finished)
+  lf_receipt(rp, sha, dirty, tests, gres, started, finished, suite, tree)
   cat(sprintf("\nreceipt: %s\nlogs: %s\n", rp, work))
-  ok <- (!nrow(tests) || all(tests$ok)) && (!nrow(gres) || all(gres$ok))
+  ok <- (!nrow(tests) || all(tests$ok)) && (!nrow(gres) || all(gres$ok)) && (is.null(suite) || isTRUE(suite$ok))
   if (!ok) { cat("LOCAL FULL RUN: RED\n"); quit(status = 1L) }
-  cat("LOCAL FULL RUN: GREEN\n")
+  cat(if (is.null(suite)) "LOCAL-ONLY TIER: GREEN (without the ordinary suite, not a release receipt)\n" else "LOCAL FULL RUN: GREEN\n")
 }

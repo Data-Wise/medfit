@@ -61,17 +61,52 @@ test_that("a partial run is a PARTIAL receipt, not a GREEN one", {
   expect_no_match(txt, "**Result: GREEN**", fixed = TRUE)
 })
 
+good_suite <- list(ok = TRUE, text = "test_totals files=231 blocks=1 passed=1 failed=0 errors=0 warnings=0 skipped=0")
+
 test_that("a dirty or red run is not GREEN", {
   f <- withr::local_tempfile(fileext = ".md")
   ok <- data.frame(file = "test-a.R", tests = 1, expectations = 1, failed = 0, errors = 0, skipped = 0,
                    seconds = 1, ok = TRUE)
   gate <- data.frame(gate = "g", verdict = "OVERALL: PASS", seconds = 1, ok = TRUE)
   now <- Sys.time()
-  lf$lf_receipt(f, strrep("b", 40), TRUE, ok, gate, now, now)
-  expect_match(paste(readLines(f), collapse = "\n"), "green but dirty tree", fixed = TRUE)
-  lf$lf_receipt(f, strrep("b", 40), FALSE, ok, gate, now, now)
-  expect_match(paste(readLines(f), collapse = "\n"), "**Result: GREEN**", fixed = TRUE)
+  write <- function(dirty, suite = good_suite) {
+    lf$lf_receipt(f, strrep("b", 40), dirty, ok, gate, now, now, suite, strrep("c", 40))
+    paste(readLines(f), collapse = "\n")
+  }
+  expect_match(write(TRUE), "green but dirty tree", fixed = TRUE)
+  txt <- write(FALSE)
+  expect_match(txt, "**Result: GREEN**", fixed = TRUE)
+  expect_match(txt, good_suite$text, fixed = TRUE)
+  expect_match(txt, strrep("c", 40), fixed = TRUE)
+  # Planted: the local-only tier alone used to write the same GREEN receipt.
+  txt <- write(FALSE, NULL)
+  expect_match(txt, "PARTIAL", fixed = TRUE)
+  expect_no_match(txt, "GREEN", fixed = TRUE)
+  expect_match(write(FALSE, list(ok = FALSE, text = "no suite run log")), "**Result: RED**", fixed = TRUE)
   gate$ok <- FALSE
-  lf$lf_receipt(f, strrep("b", 40), FALSE, ok, gate, now, now)
-  expect_match(paste(readLines(f), collapse = "\n"), "RED", fixed = TRUE)
+  expect_match(write(FALSE), "**Result: RED**", fixed = TRUE)
+})
+
+test_that("the suite result is read from its run log, and any mismatch is not ok", {
+  d <- withr::local_tempdir()
+  sha <- strrep("a", 40)
+  good <- c("run start time=t mode=--full-tests root=/r", paste0("commit=", sha, " tree=x source_state=clean"),
+            "exclude_local_only=yes", good_suite$text, "run finish time=t seconds=9 status=passed exit=0")
+  read <- function(lines, id = sha) {
+    writeLines(lines, file.path(d, "run.log"))
+    writeLines(paste0("check-local: medfit (NOT_CRAN=true), log: ", file.path(d, "run.log")), file.path(d, "suite.log"))
+    lf$lf_suite(file.path(d, "suite.log"), id)
+  }
+  expect_true(read(good)$ok)
+  expect_identical(read(good)$text, good_suite$text)
+  expect_false(read(good, strrep("b", 40))$ok)
+  plant <- function(from, to) read(sub(from, to, good, fixed = TRUE))$ok
+  expect_false(plant("failed=0", "failed=1"))
+  expect_false(plant("errors=0", "errors=2"))
+  expect_false(plant("passed=1", "passed=0"))
+  expect_false(plant("status=passed exit=0", "status=failed exit=1"))
+  expect_false(plant("source_state=clean", "source_state=dirty"))
+  expect_false(plant("exclude_local_only=yes", "exclude_local_only=no"))
+  expect_false(read(good[-4])$ok)
+  expect_false(lf$lf_suite(file.path(d, "absent.log"), sha)$ok)
 })
