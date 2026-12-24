@@ -397,10 +397,10 @@ by `Verdict: PASS`. Only `gates.md` carries a standalone `Mode: final` line.
 Implementer and QA sources must be HEAD or an ancestor. QA also goes stale
 when checked inputs change. Docs and gates must match HEAD exactly.
 
-For an implementation run, `gates.md` also carries exactly one `Tier: 1` or `Tier: 2` line and one `Tier triggers:`
+For both run kinds, `gates.md` also carries exactly one `Tier: 1` or `Tier: 2` line and one `Tier triggers:`
 line. The checker refuses `Tier: 1` for an empty diff, or when a path or content trigger of the tier rule matches the diff from the merge base
 with `origin/dev` to the checked commit; a git error or a path git must quote counts as a trigger. It does not recompute
-the mock-signature or bundle triggers. A docs-only run needs neither line.
+the mock-signature or bundle triggers.
 
 If a report is stale, rerun that stage and every later applicable stage.
 Commit any changes before recording each stage’s source, then check again.

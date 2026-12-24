@@ -1,3 +1,10 @@
+# 2026-12-24 EST (evening) · #748 and the test de-duplication merged (dev 0.25.0.9000)
+#776 (`0596d803`, #748): `mbco_sem()` warns when a bound or inequality on an untested parameter is active only at a null refit; no
+number changes. #778 (`400849b8`): each test and check runs once (`planning/specs/SPEC-check-dedup-2026-12-24.md`), and a release
+receipt is GREEN only with the ordinary suite. Dev site deployed at `400849b8`. The report checker now applies the tier rule to
+docs-only runs. Open: PR #763 (two small changes requested, waiting on the contributor) and #777 (`a^2 == 0` gives df 0).
+#748 stays open on GitHub until `main` gets the fix. Next: 0.26.0 scope. CRAN stays on hold.
+
 # 2026-12-24 EST · zero level-2 variance test merged (dev 0.25.0.9000)
 #774 (`23872256`): a level-2 variance fixed at 0 no longer stops on rounding, and `anova()` gives a valid p-value for one outcome variance
 against a declared `lower(0)`. Hopper size study passed (80,000 data sets). Next: 0.26.0 scope; #748 and PR #763 stay open.
