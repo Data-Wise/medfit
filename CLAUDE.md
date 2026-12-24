@@ -367,6 +367,8 @@ usethis::use_pkgdown_github_pages()  # Creates gh-pages, workflow, config
 - Use `starts_with()` for method patterns
 - Enable MathJax: `template: math-rendering: mathjax`
 - Local builds go to `docs/`; the site is published by the `pkgdown.yaml` workflow to `gh-pages`
+- `main` pushes publish the root; `dev` pushes publish <https://data-wise.github.io/medfit/dev/> with the flavor from
+  `scripts/site-flavor.py` (rules and checks: `scripts/README.md`, "Publish and verify the website")
 
 **Vignette dependencies:**
 - Add to DESCRIPTION `Suggests` OR
