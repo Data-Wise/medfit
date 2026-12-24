@@ -305,10 +305,11 @@ class FlavorTests(unittest.TestCase):
         self.refused("mixed line endings")
 
     def test_version_is_html_escaped_in_the_banner(self):
-        self.edit("DESCRIPTION", "Version: 0.25.0", "Version: 0.25.0<b>&")
+        version = flavor.version_of(self.read("DESCRIPTION"))
+        self.edit("DESCRIPTION", f"Version: {version}", f"Version: {version}<b>&")
         self.assertEqual(run("dev", self.root).returncode, 0)
         yml = self.read("_pkgdown.yml")
-        self.assertIn("(0.25.0&lt;b&gt;&amp;)", yml)
+        self.assertIn(f"({version}&lt;b&gt;&amp;)", yml)
         self.assertNotIn("<b>", yml)
 
     def parse_text(self, text):
