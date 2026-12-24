@@ -10,23 +10,22 @@ T1 to T6 of the [dev-site plan](PLAN-dev-site-2026-12-21.md) are done; <https://
 
 - [ ] **T7 (optional, maintainer only):** create the `pages-deploy` environment, the deploy key and the `gh-pages` ruleset;
   then switch the workflow to `ssh-key`, with one green dev deploy before the ruleset locks the branch.
-- [ ] **Next release:** confirm that the "Check that both sites are published" step passes on its first root deploy and that
+- [x] **Next release** (done with 0.25.0): confirm that the "Check that both sites are published" step passes on its first root deploy and that
   `/dev/` is still live (plan section 6, step 5).
 - [x] **Main checkout (maintainer's machine)** (done 2026-12-23): fast-forward the local `dev`, behind `origin/dev` since #764
   (`git pull --ff-only` in the main `medfit` folder).
 
 ---
 
-## 0.25.0 release candidate · December 21, 2026
+## GitHub 0.25.0 · December 24, 2026
 
-Version 0.25.0 is on `dev`, not tagged. Notes: [planning/releases/0.25.0/release-notes.md](releases/0.25.0/release-notes.md). See the
+[Released](https://github.com/Data-Wise/medfit/releases/tag/v0.25.0) from main at `ef934981` (#770), receipt green. Notes: [planning/releases/0.25.0/release-notes.md](releases/0.25.0/release-notes.md). See the
 [current board](medfit-roadmap.md#current-board). CRAN remains on hold.
 
 - [x] **#708 two-level comparisons merged** (#744 `AIC()`/`BIC()`, #745 `anova()`); **T3 merged** (#746, #753, `af20e11b`: single-level
   `anova()` flags a bound or inequality active only at the restricted fit); **#667 closed** (#741); T5, T7 and T9 merged.
 - [x] **#747 before the tag** (spec section 11, T10): single-level `anova()` compares equalities by parameter, not by label.
-- [ ] **Release 0.25.0:** tier 2 on the final tip (T13), independent review of the release diff, the release PR to `main`, the local
-  full-run receipt (`scripts/check-release-local.sh`), tag and GitHub release, the back-merge. Only on your word.
+- [x] **Release 0.25.0** (spec T12 to T14): review, tier 2, receipt with 11 gates, tag, GitHub release, both-sites check, back-merge.
 - [ ] From the 2026-12-23 pre-release review (after 0.25.0, known limitations in the release notes): the level-2 admissibility
   check when a variance is fixed at 0 (`.sem_admissibility_ml2()`, singular Sigma_B, a statistical decision), and row keys
   that read `X ~~ C` and `C ~~ X` as two rows (`anova()` refuses a nested pair).

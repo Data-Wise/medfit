@@ -115,7 +115,7 @@ quick(result_boot)
 ## More, when you need it
 
 <details>
-<summary><strong>What's new in 0.25.0</strong></summary>
+<summary><strong>What's new in 0.25.0.9000</strong></summary>
 
 * **New in 0.25.0:** `AIC()`, `BIC()` and `anova()` of several native two-level fits (experimental) return a table when the
   fits share their observed variables, rows and cluster assignment. `anova()` also checks nesting level by level, and it
