@@ -85,6 +85,10 @@ Development version after 0.25.0.
 
 ## Bug fixes
 
+* `fit_sem()` with a nonlinear constraint that has a zero gradient at the point judged (a flat branch of `min()` or
+  `max()`) no longer stops with `missing value where TRUE/FALSE needed` or `infinite or missing values in 'x'` (#752).
+  A satisfied row, also one violated by no more than the constraint tolerance, now fits. A violated row stops with
+  `medfit_error_no_convergence`, which names the constraint and its raw violation.
 * `anova()` of two sem engine fits now compares equality constraints by the parameters they constrain, not by label name
   (#747). Before, a restricted fit that used the same label on another path (`a == 0.3` after swapping the labels `a` and
   `b`) passed as nested and got a p-value. Such a pair now stops as not nested, and so does a nonlinear equality or a

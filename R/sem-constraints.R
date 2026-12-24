@@ -421,11 +421,19 @@
                 seq_along(nli$text))
   ax <- sweep(rows, 2L, u, "*")
   len <- sqrt(rowSums(ax^2))
-  dist <- ifelse(is_eq, abs(cval), pmax(0, cval)) / len
+  viol <- ifelse(is_eq, abs(cval), pmax(0, cval))
+  dist <- viol / len
+  # A zero-gradient row has no distance to the constraint, so within tolerance it counts as satisfied.
+  dist[viol == 0 | (len == 0 & viol <= .sem_constraint_tol)] <- 0
   at_lb <- (theta - lb) / u <= .sem_bound_window
   at_ub <- (ub - theta) / u <= .sem_bound_window
   free <- !(at_lb | at_ub)
-  active_row <- is_eq | (cval / len >= -.sem_bound_window)
+  # Zero-gradient rows (e.g. a flat branch of min()) have len == 0: strictly satisfied inequalities are inactive,
+  # whereas zero-residual or violated ones stay active and are dropped from the SVD basis below (#752).
+  active_row <- is_eq
+  nz <- len > 0
+  active_row[nz] <- active_row[nz] | (cval[nz] / len[nz] >= -.sem_bound_window)
+  active_row[!nz] <- active_row[!nz] | (cval[!nz] >= 0)
 
   g_act <- ax[active_row, free, drop = FALSE]
   g_act <- g_act[sqrt(rowSums(g_act^2)) > 1e-12, , drop = FALSE]
@@ -450,7 +458,12 @@
   act <- .sem_active_set(theta, ram, smp, lb, ub, cons)
   violated <- if (length(act$dist) && any(act$dist > .sem_constraint_tol)) {
     j <- which.max(act$dist)
-    sprintf("constraint '%s' is violated by %.2e in natural units", act$text[j], act$dist[j])
+    # `dist` is Inf for a violated zero-gradient row: report its raw violation instead
+    if (is.finite(act$dist[j])) {
+      sprintf("constraint '%s' is violated by %.2e in natural units", act$text[j], act$dist[j])
+    } else {
+      sprintf("constraint '%s' is violated by %.2e (zero gradient)", act$text[j], abs(act$cval[j]))
+    }
   }
   if (!isTRUE(status %in% .sem_ok_status)) {
     out$reason <- paste(c(sprintf("nloptr status %s is not a success code", status), violated), collapse = "; ")
