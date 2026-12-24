@@ -703,12 +703,14 @@ test_that("model pages follow the template, the navbar is short and its colors a
 })
 
 test_that("the Release / Dev switch links both sites and its colors and the banner's reach 4.5:1", {
+  skip_if_not_installed("yaml")
   skip_if_not(have_tree() && file.exists(root_path("pkgdown", "extra.scss")), "pkgdown sources unavailable")
   expect_null(switch_problems(readLines(root_path("_pkgdown.yml"), warn = FALSE)))
   expect_identical(flavor_contrast_problems(readLines(root_path("pkgdown", "extra.scss"), warn = FALSE)), character())
 })
 
 test_that("planted defects: the switch gates catch a lost link, a pinned mode, a tracked banner and pale colors", {
+  skip_if_not_installed("yaml")
   yml <- c("template:", "  includes:", "    before_navbar: |",
            '      <div class="medfit-switch"><a href="https://data-wise.github.io/medfit/">Release</a>',
            '      <a href="https://data-wise.github.io/medfit/dev/">Dev</a></div>',
