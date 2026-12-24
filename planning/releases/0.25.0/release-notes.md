@@ -36,6 +36,8 @@ report `p_valid = FALSE`, or stop as not nested, where 0.24.2 reported a valid t
 - A two-level fit that fixes a level-2 variance at exactly 0 (`Y ~~ 0*Y` at level 2) can stop with
   `medfit_error_twolevel_inadmissible`, because the implied between covariance is then singular and rounding decides the
   check. In a review simulation 26 of 60 data sets stopped. The boundary test of that variance then has no result.
+- `anova()` and `mbco_sem()` differ on purpose for now (#748): a bound or inequality on an untested parameter that is active only
+  at the restricted fit makes `anova()` warn (`p_valid = FALSE`), and `mbco_sem()` says nothing.
 - `anova()` refuses a nested pair when dropping a predictor reverses the order of an automatic covariance (`X ~~ C`
   against `C ~~ X`). Keep the predictor and fix its path at 0 (`0*X`).
 
