@@ -14,8 +14,9 @@ dev: apply the rules below to the checkout at <repo-root>.
      example, before_navbar). A second includes key, any other form of the key (flow form,
      quoted, with a value) and an existing before_body key are refused.
   3. pkgdown/index.md: pak::pak("data-wise/medfit") (exactly 1) becomes pak::pak("data-wise/medfit@dev").
-  4. vignettes/articles/guide-changes.qmd: the absolute released-site links become /medfit/dev/
-     links (exactly LINK_COUNT).
+  4. vignettes/articles/guide-changes.qmd: the absolute released-site links become links
+     relative to articles/ (exactly LINK_COUNT). A /medfit/dev/ path does not work: rendering turns it
+     into ../medfit/dev/, a missing page.
 
 Fail closed: every rule must match its exact count, or the script prints the reason on stderr,
 exits 1 and writes no file. All edits are computed in memory. Then every output is written to a
@@ -162,7 +163,7 @@ def flavor_dev(root):
     md = md.replace(INSTALL_OLD, INSTALL_NEW)
     qmd = texts[guide]
     count(qmd, RELEASED, LINK_COUNT, "vignettes/articles/guide-changes.qmd")
-    qmd = qmd.replace(RELEASED, "/medfit/dev/")
+    qmd = qmd.replace(RELEASED, "../")
     return {pkgdown: yml, index: md, guide: qmd}
 
 
