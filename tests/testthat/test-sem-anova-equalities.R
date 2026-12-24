@@ -4,7 +4,7 @@
 eqm <- function(a = "a", b = "b", cp = "cp", extra = "") {
   model <- paste0("mediator1 ~ ", a, "*treatment\noutcome ~ ", b, "*mediator1 + ", cp, "*treatment\n", extra)
   # the nonlinear fits may warn that their sign-branch starts disagree in the last digits; not what is tested here
-  suppressWarnings(suppressMessages(fit_sem(model, mediation_demo)))
+  suppressWarnings(suppressMessages(fit_sem(model, mediation_demo))) # nolint: object_usage_linter.
 }
 
 test_that("a linear equality on swapped labels is not the same constraint", {
