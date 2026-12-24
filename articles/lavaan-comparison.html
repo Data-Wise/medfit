@@ -39,8 +39,12 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.2</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.25.0</small>
 
+    <div class="medfit-switch" role="group" aria-label="Documentation version">
+  <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
+  <a href="https://data-wise.github.io/medfit/dev/" aria-label="Dev documentation">Dev</a>
+</div>
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
@@ -397,7 +401,7 @@ lavaan                 0.04715465</code></pre>
 <tr class="odd">
 <td>logLik, AIC, BIC</td>
 <td>yes</td>
-<td>equal when both fit the same settings (the 0.15.0 defaults count the intercepts, as <code>meanstructure = TRUE</code> does in lavaan); not for a product with an endogenous factor, where lavaan models the product column, so its log likelihood is not the engine’s, and the <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> settings note says so (<a href="model-sem.html#settings-vs-lavaan">page</a>); <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code> and <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> of several fits refuse a native two-level fit</td>
+<td>equal when both fit the same settings (the 0.15.0 defaults count the intercepts, as <code>meanstructure = TRUE</code> does in lavaan); not for a product with an endogenous factor, where lavaan models the product column, so its log likelihood is not the engine’s, and the <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> settings note says so (<a href="model-sem.html#settings-vs-lavaan">page</a>); <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code> and <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> of several native two-level fits need the same rows, observed variables and clusters, and a two-level fit mixed with a single-level fit is refused</td>
 <td>Supported</td>
 </tr>
 <tr class="even">
@@ -426,7 +430,7 @@ lavaan                 0.04715465</code></pre>
 <td>Nested model comparison</td>
 <td><code><a href="https://rdrr.io/pkg/lavaan/man/lavTestLRT.html" class="external-link">lavTestLRT()</a></code></td>
 <td>
-<code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> equals <code><a href="https://rdrr.io/pkg/lavaan/man/lavTestLRT.html" class="external-link">lavTestLRT()</a></code> for ML fits; for MLR, MLM, MLMV and MLMVS fits it is still the plain ML difference test, where lavaan scales the difference (a scaled difference test is not implemented), and the call raises the classed warning <code>medfit_warning_robust_difference</code>; a native two-level fit is refused (<code>medfit_error_twolevel_unsupported</code>)</td>
+<code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> equals <code><a href="https://rdrr.io/pkg/lavaan/man/lavTestLRT.html" class="external-link">lavTestLRT()</a></code> for ML fits; for MLR, MLM, MLMV and MLMVS fits it is still the plain ML difference test, where lavaan scales the difference (a scaled difference test is not implemented), and the call raises the classed warning <code>medfit_warning_robust_difference</code>; two native two-level fits are compared level by level (<code>Chisq</code> is <code>NA</code>, <code>Chisq diff</code> is -2 times the log-likelihood difference; a restricted fit that sets a level-2 variance to 0, or has a bound or inequality active only in that fit, warns, <code>medfit_warning_twolevel_boundary</code>), and a nonlinear constraint or a mixed pair is refused (<code>medfit_error_twolevel_unsupported</code>)</td>
 <td>Partial</td>
 </tr>
 <tr class="even">
@@ -440,7 +444,7 @@ lavaan                 0.04715465</code></pre>
 <tr class="odd">
 <td>Two-level models (<code>level:</code> blocks, <code>cluster =</code>)</td>
 <td>yes, many designs</td>
-<td>experimental, since 0.20.0: observed-variable 1-1-1 mediation through <code>fit_sem(cluster = )</code>; estimates match lavaan fitted with <code>fixed.x = FALSE</code>, <code>information = "observed"</code> and <code>h1.information = "structured"</code>; weights, latent variables, products, FIML and most constraints are refused, and so are <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> and <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>/<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> of several fits (<a href="model-twolevel.html#the-sem-engine-route">page</a>)</td>
+<td>experimental, since 0.20.0: observed-variable 1-1-1 mediation through <code>fit_sem(cluster = )</code>; estimates match lavaan fitted with <code>fixed.x = FALSE</code>, <code>information = "observed"</code> and <code>h1.information = "structured"</code>; weights, latent variables, products, FIML and most constraints are refused; <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>/<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> of several fits work for fits of the same rows, observed variables and clusters (<a href="model-twolevel.html#the-sem-engine-route">page</a>)</td>
 <td>Partial</td>
 </tr>
 </tbody>

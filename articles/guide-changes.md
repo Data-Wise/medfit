@@ -1,6 +1,6 @@
 # What changed since CRAN 0.3.2 and 0.21.3
 
-This site documents medfit 0.24.2. CRAN published 0.21.3 on 2026-11-28,
+This site documents medfit 0.25.0. CRAN published 0.21.3 on 2026-11-28,
 and the releases after it (0.22.0 and later) are GitHub releases unless
 the [CRAN page](https://cran.r-project.org/package=medfit) shows a newer
 one. The changes below are listed relative to 0.3.2, and every row names
@@ -48,7 +48,10 @@ calls that now stop with an error, and what is new. The full record is
 >   cluster id, and the sem engine’s two-level route refuses
 >   [`anova()`](https://rdrr.io/r/stats/anova.html) and
 >   [`AIC()`](https://rdrr.io/r/stats/AIC.html)/[`BIC()`](https://rdrr.io/r/stats/AIC.html)
->   of several fits.
+>   of several fits. The 0.25.0 row of the last table lifts the
+>   [`AIC()`](https://rdrr.io/r/stats/AIC.html)/[`BIC()`](https://rdrr.io/r/stats/AIC.html)
+>   and [`anova()`](https://rdrr.io/r/stats/anova.html) refusals behind
+>   same-data checks.
 
 ## Numbers that change
 
@@ -164,6 +167,7 @@ path (0.5.0).
 | 0.24.0 | [`bootstrap_mediation()`](https://data-wise.github.io/medfit/reference/bootstrap_mediation.md) warns, with class `medfit_warning_bootstrap_extreme_endpoints`, when the valid replicates cannot support `ci_level` (a 95% interval needs 40 valid replicates, a 99% interval 200), and [`confint()`](https://rdrr.io/r/stats/confint.html) of a `BootstrapResult` warns the same way at a level its stored replicates cannot support; the failed-replicate warning now has class `medfit_warning_bootstrap_failed` and reports the share of the requested replicates (`10 of 100 replicates, 10%`). The interval itself is unchanged ([how to read them](https://data-wise.github.io/medfit/articles/bootstrap.html#reading-the-bootstrap-diagnostics)) |
 | 0.24.1 | documentation only: no function returns a different result; the cookbook gains recipe 26 and the methods article a section on the two-level model in the sem engine. |
 | 0.24.2 | fixes only: the predictor lists of a no-intercept lm/glm extraction, bootstrap edge cases (one numeric cluster id, a named scalar statistic, names under `parallel`, Box-Muller) and the [`glance()`](https://generics.r-lib.org/reference/glance.html) cluster size of a saved two-level fit; no estimate, standard error or interval changes for a fit or bootstrap that ran correctly before. |
+| 0.25.0 | [`AIC()`](https://rdrr.io/r/stats/AIC.html) and [`BIC()`](https://rdrr.io/r/stats/AIC.html) of two or more sem engine two-level fits (`fit_sem(cluster = )`, experimental) return a table when the fits have the same observed variables per level, the same rows in the same order and the same cluster assignment; otherwise they stop with class `medfit_error_twolevel_incomparable` (a child of `medfit_error_twolevel_unsupported`; its `check` field names the failed check). [`anova()`](https://rdrr.io/r/stats/anova.html) of two-level fits is the likelihood-ratio table with the same checks plus nesting level by level (`check = "nesting"`) and a different number of degrees of freedom (`check = "df"`): `Chisq` is `NA`, `Chisq diff` is -2 times the log-likelihood difference, a restricted fit that sets a level-2 variance to 0 warns (`medfit_warning_twolevel_boundary`, `p_valid` is `FALSE`) and a nonlinear constraint is refused (use [`twolevel_equal_indirect()`](https://data-wise.github.io/medfit/reference/twolevel_equal_indirect.md)). A two-level fit mixed with a single-level fit is still refused, and the refusal message no longer says “yet” ([page](https://data-wise.github.io/medfit/articles/model-twolevel.html#the-sem-engine-route), `?SEMFit-methods`). Behavior change for single-level fits: [`anova()`](https://rdrr.io/r/stats/anova.html) of two sem engine fits now warns and sets `p_valid` to `FALSE` when a bound or inequality is active only at the restricted fit (it returned `TRUE` without a warning before), and a pair whose inequality means something different in the restricted fit is refused as not nested; the statistic and the p-value are unchanged. The sign-feasibility test for a product fixed to a nonzero value (`a * b == 0.2`) no longer drops feasible boxes when the bounds of one factor are huge and those of another tiny (#667), so a branch can move from `proved_empty` to a solver outcome; no exported function, argument or message changed |
 
 ## Dependencies
 

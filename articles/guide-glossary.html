@@ -39,8 +39,12 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.2</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.25.0</small>
 
+    <div class="medfit-switch" role="group" aria-label="Documentation version">
+  <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
+  <a href="https://data-wise.github.io/medfit/dev/" aria-label="Dev documentation">Dev</a>
+</div>
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
@@ -622,7 +626,7 @@
 <tr class="even">
 <td>
 <strong>dummy</strong> (<code>group_mid</code>)</td>
-<td>the 0/1 column a categorical covariate becomes in a native fit, one per non-reference level, named <code>&lt;column&gt;_&lt;level&gt;</code>
+<td>the 0/1 column a categorical covariate becomes in a sem engine fit, one per non-reference level, named <code>&lt;column&gt;_&lt;level&gt;</code>
 </td>
 <td><a href="cookbook.html#a-categorical-covariate-in-a-native-fit">Cookbook recipe 21</a></td>
 </tr>
@@ -671,7 +675,7 @@
 <tr class="even">
 <td>
 <strong>outcome ledger</strong> (<code>fit@diagnostics$ledger</code>)</td>
-<td>the record of how a native fit, each zero-product branch and each <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> null was reached; an unresolved node is unknown, and only a literal contradiction is certified empty</td>
+<td>the record of how a sem engine fit, each zero-product branch and each <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> null was reached; an unresolved node is unknown, and only a literal contradiction is certified empty</td>
 <td><a href="guide-troubleshooting.html#errors-that-carry-evidence">Errors that carry evidence</a></td>
 </tr>
 </tbody>

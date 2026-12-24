@@ -386,11 +386,11 @@ variance). Within-only is therefore rarer than in earlier development
 builds.
 
 Two conditions cover the cases where the h1 ICC is missing or not
-settled. A lavaan fit without an h1 estimate (`h1 = FALSE`), or a native
-fit whose summaries cannot give one, uses the model-implied ICC and
-warns with class `medfit_warning_twolevel_icc_h1_unavailable`. A native
-EM that does not converge keeps its last iterate and warns with class
-`medfit_warning_twolevel_icc_h1_unconverged`.
+settled. A lavaan fit without an h1 estimate (`h1 = FALSE`), or a sem
+engine fit whose summaries cannot give one, uses the model-implied ICC
+and warns with class `medfit_warning_twolevel_icc_h1_unavailable`. A
+native EM that does not converge keeps its last iterate and warns with
+class `medfit_warning_twolevel_icc_h1_unconverged`.
 
 The two routes agree on the ICC to about 3e-5 when lavaan’s h1 EM is run
 to convergence, but lavaan’s default h1 EM stops early. When an ICC sits
@@ -585,7 +585,7 @@ ntd
 ```
 
     <TwoLevelMediationData>
-      X -> M -> Y  (clusters: id; native 0.24.2 fit; between level: latent cluster means)
+      X -> M -> Y  (clusters: id; native 0.25.0 fit; between level: latent cluster means)
       n = 500 in 100 clusters (sizes 5 to 5)   |   ICC: X 0.503, M 0.323, Y 0.400
       a_within = +0.4432   b_within = +0.5518   c_prime_within = +0.2685
       a_between = +0.5595   b_between = +0.9553   c_prime_between = +0.2289
@@ -1240,25 +1240,51 @@ statistic `NA` with a warning. A warning also flags a level-2 variance
 below 0.01 of its implied between plus within variance at a refit, where
 chi-square(1) may not hold.
 [`compare_lr()`](https://data-wise.github.io/medfit/reference/compare_lr.md)
-is not available for a two-level fit yet, and neither are
-[`anova()`](https://rdrr.io/r/stats/anova.html) or
-[`AIC()`](https://rdrr.io/r/stats/AIC.html) and
-[`BIC()`](https://rdrr.io/r/stats/AIC.html) of several fits with a
-two-level fit (the fits are not checked for the same rows and cluster
-assignment, so a comparison could mix data); both stop with class
+is not available for a two-level fit yet; it stops with class
 `medfit_error_twolevel_unsupported`.
 [`AIC()`](https://rdrr.io/r/stats/AIC.html),
 [`BIC()`](https://rdrr.io/r/stats/AIC.html) and
 [`logLik()`](https://rdrr.io/r/stats/logLik.html) of one fit are
-available. medfit’s own [`anova()`](https://rdrr.io/r/stats/anova.html),
+available. [`AIC()`](https://rdrr.io/r/stats/AIC.html),
+[`BIC()`](https://rdrr.io/r/stats/AIC.html) and
+[`anova()`](https://rdrr.io/r/stats/anova.html) of two or more sem
+engine two-level fits work when the fits have the same observed
+variables at each level, the same rows in the same order and the same
+cluster assignment; otherwise they stop with class
+`medfit_error_twolevel_incomparable`, whose `check` field names the
+failed check. The assignment matters because a two-level likelihood
+counts a between-only variable once per cluster. A two-level fit mixed
+with a single-level fit stops with `medfit_error_twolevel_unsupported`.
+
+`anova(restricted, full)` of two-level fits is the likelihood-ratio test
+of the restrictions. It requires that the restricted fit keeps every
+constraint of the full one level by level (`check = "nesting"`; a shared
+label counts across levels) and that the degrees of freedom differ
+(`check = "df"`). `Chisq diff` is -2 times the log-likelihood
+difference. `Chisq` is `NA` because medfit fits no saturated two-level
+model. A restricted fit that forces a level-2 variance to 0 puts the
+null on the boundary of the parameter space:
+[`anova()`](https://rdrr.io/r/stats/anova.html) raises the classed
+warning `medfit_warning_twolevel_boundary` and sets the `p_valid`
+attribute to `FALSE`. It does the same for a bound or inequality that
+only the restricted fit has and that is active there, and for a
+restricted fit that fixes a parameter at a bound of the full fit. A
+level-2 variance of the restricted fit below 0.01 of its implied between
+plus within variance raises `medfit_warning_twolevel_near_boundary` and
+leaves `p_valid` alone. The 0.01 cut comes from
+[`mbco_sem()`](https://data-wise.github.io/medfit/reference/mbco_sem.md)
+and is not calibrated for
+[`anova()`](https://rdrr.io/r/stats/anova.html). A nonlinear constraint
+stops with `medfit_error_twolevel_unsupported`: test the equality of the
+within and between indirect effects with
+[`twolevel_equal_indirect()`](https://data-wise.github.io/medfit/reference/twolevel_equal_indirect.md).
+
+medfit’s own [`anova()`](https://rdrr.io/r/stats/anova.html),
 [`AIC()`](https://rdrr.io/r/stats/AIC.html) and
 [`BIC()`](https://rdrr.io/r/stats/AIC.html) of several fits apply the
-comparability checks that exist for them, and refuse a two-level fit
-because the checks that would make such a comparison valid (same rows,
-same cluster assignment, nesting level by level) do not exist yet. A
-function from another package that builds a likelihood-ratio test or an
-information-criterion table from
-[`logLik()`](https://rdrr.io/r/stats/logLik.html) and
+comparability checks that exist for them. A function from another
+package that builds a likelihood-ratio test or an information-criterion
+table from [`logLik()`](https://rdrr.io/r/stats/logLik.html) and
 [`nobs()`](https://rdrr.io/r/stats/nobs.html) of each fit runs none of
 medfit’s checks and can return a number for fits on different rows or
 cluster partitions, or for non-nested fits. medfit’s own
@@ -1377,7 +1403,10 @@ class (see
 | `medfit_warning_twolevel_labels_ignored` | warning | `a_label`, `b_label` or `cp_label` was set: the paths are read by variable names and level, not by label |
 | `medfit_error_twolevel_standardized` | error | `standardized = TRUE` |
 | `medfit_error_twolevel_product` | error | a product term or `interaction =` (the sem engine route: an `x:m` term) |
-| `medfit_error_twolevel_unsupported` | error | a mediator regressed on another mediator (serial), a covariate passed as a mediator, a duplicate or overlapping role, a variable missing at a level (2-1-1), an argument that does not apply, or [`anova()`](https://rdrr.io/r/stats/anova.html) or [`AIC()`](https://rdrr.io/r/stats/AIC.html)/[`BIC()`](https://rdrr.io/r/stats/AIC.html) of several fits with a native fit |
+| `medfit_error_twolevel_unsupported` | error | a mediator regressed on another mediator (serial), a covariate passed as a mediator, a duplicate or overlapping role, a variable missing at a level (2-1-1), an argument that does not apply, [`anova()`](https://rdrr.io/r/stats/anova.html) of a two-level fit with a nonlinear constraint, [`compare_lr()`](https://data-wise.github.io/medfit/reference/compare_lr.md) of a sem engine two-level fit, or [`anova()`](https://rdrr.io/r/stats/anova.html), [`AIC()`](https://rdrr.io/r/stats/AIC.html) or [`BIC()`](https://rdrr.io/r/stats/AIC.html) of one mixed with a single-level fit |
+| `medfit_error_twolevel_incomparable` | error | [`AIC()`](https://rdrr.io/r/stats/AIC.html), [`BIC()`](https://rdrr.io/r/stats/AIC.html) or [`anova()`](https://rdrr.io/r/stats/anova.html) of several sem engine two-level fits that differ in observed variables per level, rows or cluster assignment, or [`anova()`](https://rdrr.io/r/stats/anova.html) of fits that are not nested level by level or have equal degrees of freedom (a child of `medfit_error_twolevel_unsupported`; its `check` field names the failed check) |
+| `medfit_warning_twolevel_boundary` | warning | [`anova()`](https://rdrr.io/r/stats/anova.html) of two-level fits whose restricted fit forces a level-2 variance to 0 (the null is on the boundary, `p_valid` is `FALSE`) |
+| `medfit_warning_twolevel_near_boundary` | warning | [`anova()`](https://rdrr.io/r/stats/anova.html) of two-level fits with a level-2 variance of the restricted fit below 0.01 of its implied between plus within variance (`p_valid` unchanged) |
 | `medfit_error_twolevel_path_missing` | error | a, b or c’ absent at a level |
 | `medfit_error_twolevel_unusable` | error | the within block is unusable: the fit did not converge, or the within covariance is missing or not positive definite |
 | `medfit_error_twolevel_level` | error | `level = "contrast"` for [`nde()`](https://data-wise.github.io/medfit/reference/nde.md), [`te()`](https://data-wise.github.io/medfit/reference/te.md) or [`pm()`](https://data-wise.github.io/medfit/reference/pm.md); from [`twolevel_statistic()`](https://data-wise.github.io/medfit/reference/twolevel_statistic.md) with several mediators, an invalid `level` or `level = "contrast"` with `"nde"` or `"te"` |

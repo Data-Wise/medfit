@@ -306,17 +306,45 @@ its outcome ledger (`ledger`). Unset `fixed_x` means `FALSE` and unset
 | `information = "expected"` | "information = ... is not supported in a two-level model; use" |
 | An inadmissible solution | "the two-level solution is inadmissible" |
 | [`compare_lr()`](https://data-wise.github.io/medfit/reference/compare_lr.md) on the fit | "is not available for a native two-level fit yet" |
-| [`anova()`](https://rdrr.io/r/stats/anova.html), or [`AIC()`](https://rdrr.io/r/stats/AIC.html)/[`BIC()`](https://rdrr.io/r/stats/AIC.html) of several fits, with the fit | "is not available for a native two-level fit yet" |
+| [`anova()`](https://rdrr.io/r/stats/anova.html) or [`AIC()`](https://rdrr.io/r/stats/AIC.html)/[`BIC()`](https://rdrr.io/r/stats/AIC.html) mixed with another class | "is compared only with other native two-level fits" |
+| [`AIC()`](https://rdrr.io/r/stats/AIC.html)/[`BIC()`](https://rdrr.io/r/stats/AIC.html)/[`anova()`](https://rdrr.io/r/stats/anova.html) with different cluster assignments | "assign the rows to different clusters" |
+| [`anova()`](https://rdrr.io/r/stats/anova.html) of two-level fits that are not nested level by level | "is not nested in" |
+| [`anova()`](https://rdrr.io/r/stats/anova.html) of two-level fits with the same degrees of freedom | "have the same degrees of freedom" |
+| [`anova()`](https://rdrr.io/r/stats/anova.html) of a two-level fit with a nonlinear constraint | "twolevel_equal_indirect()" |
 | [`mbco_sem()`](https://data-wise.github.io/medfit/reference/mbco_sem.md) with paths from different levels | "tests a product of paths at one level of a two-level fit" |
 
 medfit's own [`anova()`](https://rdrr.io/r/stats/anova.html),
 [`AIC()`](https://rdrr.io/r/stats/AIC.html) and
 [`BIC()`](https://rdrr.io/r/stats/AIC.html) of several fits apply the
-comparability checks that exist for them, and refuse a native two-level
-fit because the checks that would make such a comparison valid (same
-rows, same cluster assignment, nesting level by level) do not exist yet.
-A function from another package that builds a likelihood-ratio test or
-an information-criterion table from
+comparability checks that exist for them.
+[`AIC()`](https://rdrr.io/r/stats/AIC.html),
+[`BIC()`](https://rdrr.io/r/stats/AIC.html) and
+[`anova()`](https://rdrr.io/r/stats/anova.html) of two or more sem
+engine two-level fits return a result only when the fits have the same
+observed variables at each level, the same rows in the same order and
+the same cluster assignment; otherwise they stop with class
+`medfit_error_twolevel_incomparable` (a child of
+`medfit_error_twolevel_unsupported`; its `check` field names the failed
+check). [`anova()`](https://rdrr.io/r/stats/anova.html) also checks that
+the restricted fit is nested in the full one level by level
+(`check = "nesting"`) and that the degrees of freedom differ
+(`check = "df"`), reports `Chisq` as `NA` (no saturated two-level model
+is fitted) and tests nothing with a nonlinear constraint: use
+[`twolevel_equal_indirect()`](https://data-wise.github.io/medfit/reference/twolevel_equal_indirect.md)
+for the equality of the within and between indirect effects. A
+restricted fit that forces a level-2 variance to 0 puts the null on the
+boundary of the parameter space: `medfit_warning_twolevel_boundary` and
+`p_valid = FALSE`; so does an active bound or inequality that only the
+restricted fit has (the same class); a level-2 variance below 1% of its
+implied between plus within variance raises
+`medfit_warning_twolevel_near_boundary` and leaves `p_valid` alone (a
+cut borrowed from
+[`mbco_sem()`](https://data-wise.github.io/medfit/reference/mbco_sem.md),
+not calibrated for [`anova()`](https://rdrr.io/r/stats/anova.html)). A
+two-level fit mixed with a single-level fit, another class or a
+[`logLik()`](https://rdrr.io/r/stats/logLik.html) is refused. A function
+from another package that builds a likelihood-ratio test or an
+information-criterion table from
 [`logLik()`](https://rdrr.io/r/stats/logLik.html) and
 [`nobs()`](https://rdrr.io/r/stats/nobs.html) of each fit runs none of
 medfit's checks and can return a number for fits on different rows or
@@ -325,10 +353,11 @@ cluster partitions, or for non-nested fits. medfit's own
 [`BIC()`](https://rdrr.io/r/stats/AIC.html) also check a
 [`logLik()`](https://rdrr.io/r/stats/logLik.html) passed beside a fit,
 and refuse two things: the
-[`logLik()`](https://rdrr.io/r/stats/logLik.html) of a native two-level
-fit, and one whose `fixed_x` set differs from the fits'. Nothing else
-about that [`logLik()`](https://rdrr.io/r/stats/logLik.html) is
-compared; among the cases that stay unchecked are a
+[`logLik()`](https://rdrr.io/r/stats/logLik.html) of a sem engine
+two-level fit, and one whose `fixed_x` set differs from the fits'.
+Nothing else about that
+[`logLik()`](https://rdrr.io/r/stats/logLik.html) is compared; among the
+cases that stay unchecked are a
 [`logLik()`](https://rdrr.io/r/stats/logLik.html) with a different row
 count, one from a fit with different observed variables (a product
 column included), one from a bounded FIML fit against listwise fits of

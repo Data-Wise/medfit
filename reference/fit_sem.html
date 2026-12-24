@@ -21,8 +21,12 @@ parameters (:=) with delta-method standard errors."><meta property="og:image" co
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.2</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.25.0</small>
 
+    <div class="medfit-switch" role="group" aria-label="Documentation version">
+  <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
+  <a href="https://data-wise.github.io/medfit/dev/" aria-label="Dev documentation">Dev</a>
+</div>
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
@@ -319,7 +323,8 @@ with a note, because the engine fits no saturated two-level model. See the "Two-
 means <code>FALSE</code> on this route; an explicit <code>fixed_x = TRUE</code>, <code>meanstructure = FALSE</code>, <code>weights</code>,
 <code>missing = "fiml"</code>, <code>information = "expected"</code>, latent variables, product terms and
 nonlinear constraints are refused with classed errors (<code>medfit_error_twolevel_*</code>), as are <code><a href="compare_lr.html">compare_lr()</a></code> and
-<code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>, <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code> or <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> of several fits with such a fit (<code>medfit_error_twolevel_unsupported</code>); the one
+<code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>, <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code> or <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> of such a fit mixed with a single-level fit (<code>medfit_error_twolevel_unsupported</code>;
+two two-level fits are compared); the one
 nonlinear row admitted is the equality of the within and between indirect effects (<code>a_w*b_w == a_b*b_b</code>, the
 null of <code><a href="twolevel_equal_indirect.html">twolevel_equal_indirect()</a></code>). <code>se_type = "sandwich"</code> gives
 the cluster-robust sandwich (see <code>se_type</code>), and <code>glance()</code> then reports <code>se_type</code>. Appended last to preserve

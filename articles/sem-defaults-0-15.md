@@ -2,8 +2,8 @@
 
 medfit 0.15.0 changed two defaults of
 [`fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.md)
-and `fit_mediation(engine = "native")`, so that a default native fit is
-posed like a default lavaan fit with `fixed.x = TRUE` and
+and `fit_mediation(engine = "native")`, so that a default sem engine fit
+is posed like a default lavaan fit with `fixed.x = TRUE` and
 `meanstructure = TRUE`:
 
 > **At a glance**
@@ -30,7 +30,7 @@ in the same article.
 
 ## What changed and when
 
-- **0.14.0** changed no result. A native fit that left `fixed_x` or
+- **0.14.0** changed no result. A sem engine fit that left `fixed_x` or
   `meanstructure` unset, in a model where that default would matter,
   warned once per session per argument (class
   `medfit_warning_default_change`).

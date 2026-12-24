@@ -314,7 +314,7 @@ every coefficient free and used once, the maximum-likelihood estimate of
 each equation’s coefficients is the least-squares estimate of that
 equation, so the four-way parts ([in Methods and
 Formulas](https://data-wise.github.io/medfit/articles/methods.html#treatmentmediator-interaction-the-four-way-decomposition))
-computed from a native fit equal the `lm`/`glm` route; outside that
+computed from a sem engine fit equal the `lm`/`glm` route; outside that
 class the equality can fail (a residual covariance gives a generalized
 least squares estimator, a shared or fixed coefficient changes it),
 which is why a product model outside the class is refused.
@@ -883,9 +883,28 @@ in
 a bound or an inequality on a tested parameter that is active at the
 restricted fit puts the null on the boundary of the parameter space, so
 the statistic is a mixture of chi-squares and the function warns that
-the p-value is not valid. The returned `anova` object keeps the row-wise
-verdict in `attr(result, "p_valid")`: `NA` for the first row and `FALSE`
-for a boundary test. Subsetting or binding rows drops this attribute.
+the p-value is not valid. A bound or inequality that only the restricted
+fit has, and that is active there, counts too, and so does a restricted
+fit that fixes a parameter at a bound of the larger fit. When the
+restricted fit does not hold an inequality of the larger fit in the same
+form, the pair is refused as not nested (`?SEMFit-methods` gives the
+exact rules). The returned `anova` object keeps the row-wise verdict in
+`attr(result, "p_valid")`: `NA` for the first row and `FALSE` for a
+boundary test. Subsetting or binding rows drops this attribute.
+
+For native two-level fits (experimental),
+[`anova()`](https://rdrr.io/r/stats/anova.html) computes the same
+statistic, \\D = n\\(F_r - F_f) = -2\\(\ell_r - \ell_f)\\ with \\\ell\\
+the two-level log likelihood. It first checks that the fits have the
+same observed variables, rows and cluster assignment, and that the
+restricted fit keeps every constraint of the full one level by level.
+The `Chisq` column is `NA` because medfit fits no saturated two-level
+model. A level-2 variance that the restricted fit fixes at 0 is on the
+boundary of the parameter space, so the p-value is not valid: `p_valid`
+is `FALSE`, with the warning `medfit_warning_twolevel_boundary`. A
+level-2 variance below 1% of its implied between plus within variance
+raises `medfit_warning_twolevel_near_boundary` and leaves `p_valid`
+alone.
 
 ``` r
 fit0 <- fit_sem(paste0(fit@model, "\nb == 0"), data = mediation_demo)

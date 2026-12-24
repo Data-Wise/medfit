@@ -63,7 +63,7 @@ flowchart LR
 [`fit_mediation()`](https://data-wise.github.io/medfit/reference/fit_mediation.md)
 fits and then extracts;
 [`extract_mediation()`](https://data-wise.github.io/medfit/reference/extract_mediation.md)
-alone reads a model you already fitted and never refits. Native fits
+alone reads a model you already fitted and never refits. Sem engine fits
 return a `SEMFit` first, which
 [`extract_mediation()`](https://data-wise.github.io/medfit/reference/extract_mediation.md)
 then converts.

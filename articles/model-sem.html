@@ -39,8 +39,12 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.2</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.25.0</small>
 
+    <div class="medfit-switch" role="group" aria-label="Documentation version">
+  <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
+  <a href="https://data-wise.github.io/medfit/dev/" aria-label="Dev documentation">Dev</a>
+</div>
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
@@ -311,7 +315,7 @@ Use summary() for the parameter table and diagnostics.</code></pre>
 </div>
 </section><section class="level2"><h2 id="intercepts">Intercepts<a class="anchor" aria-label="anchor" href="#intercepts"></a>
 </h2>
-<p>Since 0.15.0 every native fit has a mean structure by default (<code>meanstructure</code> left unset is <code>TRUE</code>), with a free intercept for every observed variable you did not mention, as lavaan does with <code>meanstructure = TRUE</code>. You write an intercept (<code>y ~ 1</code>, or <code>1</code> as a term, <code>y ~ 1 + x</code>) to restrict it or to give it a label. The paths, variances and their standard errors are the same as without the mean structure; the fit also reports the intercepts and the mean of each exogenous variable (fixed with the other exogenous moments by default, so those rows have no standard error).</p>
+<p>Since 0.15.0 every sem engine fit has a mean structure by default (<code>meanstructure</code> left unset is <code>TRUE</code>), with a free intercept for every observed variable you did not mention, as lavaan does with <code>meanstructure = TRUE</code>. You write an intercept (<code>y ~ 1</code>, or <code>1</code> as a term, <code>y ~ 1 + x</code>) to restrict it or to give it a label. The paths, variances and their standard errors are the same as without the mean structure; the fit also reports the intercepts and the mean of each exogenous variable (fixed with the other exogenous moments by default, so those rows have no standard error).</p>
 <div class="cell">
 <pre class="r cell-code"><code><span><span class="va">paths</span> <span class="op">&lt;-</span> <span class="st">"mediator1 ~ a * treatment\noutcome ~ b * mediator1 + cp * treatment"</span></span>
 <span><span class="va">free</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_sem.html">fit_sem</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="va">paths</span>, <span class="st">"\noutcome ~ 1"</span><span class="op">)</span>, <span class="va">mediation_demo</span><span class="op">)</span></span>

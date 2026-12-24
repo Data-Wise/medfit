@@ -39,8 +39,12 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.2</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.25.0</small>
 
+    <div class="medfit-switch" role="group" aria-label="Documentation version">
+  <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
+  <a href="https://data-wise.github.io/medfit/dev/" aria-label="Dev documentation">Dev</a>
+</div>
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
@@ -204,7 +208,7 @@
 
 
 
-    <p>This site documents medfit 0.24.2. CRAN published 0.21.3 on 2026-11-28, and the releases after it (0.22.0 and later) are GitHub releases unless the <a href="https://cran.r-project.org/package=medfit" class="external-link">CRAN page</a> shows a newer one. The changes below are listed relative to 0.3.2, and every row names the version that made the change, so a reader on a later release can start at the rows after their own version. This page lists what a user of 0.3.2 or 0.21.3 needs to know before upgrading: numbers that change, calls that now stop with an error, and what is new. The full record is <a href="https://data-wise.github.io/medfit/news/index.html">NEWS</a>.</p>
+    <p>This site documents medfit 0.25.0. CRAN published 0.21.3 on 2026-11-28, and the releases after it (0.22.0 and later) are GitHub releases unless the <a href="https://cran.r-project.org/package=medfit" class="external-link">CRAN page</a> shows a newer one. The changes below are listed relative to 0.3.2, and every row names the version that made the change, so a reader on a later release can start at the rows after their own version. This page lists what a user of 0.3.2 or 0.21.3 needs to know before upgrading: numbers that change, calls that now stop with an error, and what is new. The full record is <a href="https://data-wise.github.io/medfit/news/index.html">NEWS</a>.</p>
 <div>
 <blockquote>
 <p><strong>At a glance</strong></p>
@@ -236,7 +240,7 @@
 <li>
 <strong>No result changes</strong> in 0.22.0, 0.22.1, 0.22.2 and 0.23.1: 0.22.0 adds worked examples, and the others fix a test, the homepage and the maintainer workflow.</li>
 <li>
-<strong>New in 0.24.0</strong> (the rows marked <em>0.24.0</em>): the bootstrap seeds each task, warns about unusable intervals and refuses a missing cluster id, and the sem engine’s two-level route refuses <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> and <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>/<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> of several fits.</li>
+<strong>New in 0.24.0</strong> (the rows marked <em>0.24.0</em>): the bootstrap seeds each task, warns about unusable intervals and refuses a missing cluster id, and the sem engine’s two-level route refuses <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> and <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>/<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> of several fits. The 0.25.0 row of the last table lifts the <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>/<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> and <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> refusals behind same-data checks.</li>
 </ul>
 </blockquote>
 </div>
@@ -718,6 +722,11 @@
 <tr class="even">
 <td>0.24.2</td>
 <td>fixes only: the predictor lists of a no-intercept lm/glm extraction, bootstrap edge cases (one numeric cluster id, a named scalar statistic, names under <code>parallel</code>, Box-Muller) and the <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> cluster size of a saved two-level fit; no estimate, standard error or interval changes for a fit or bootstrap that ran correctly before.</td>
+</tr>
+<tr class="odd">
+<td>0.25.0</td>
+<td>
+<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code> and <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> of two or more sem engine two-level fits (<code>fit_sem(cluster = )</code>, experimental) return a table when the fits have the same observed variables per level, the same rows in the same order and the same cluster assignment; otherwise they stop with class <code>medfit_error_twolevel_incomparable</code> (a child of <code>medfit_error_twolevel_unsupported</code>; its <code>check</code> field names the failed check). <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> of two-level fits is the likelihood-ratio table with the same checks plus nesting level by level (<code>check = "nesting"</code>) and a different number of degrees of freedom (<code>check = "df"</code>): <code>Chisq</code> is <code>NA</code>, <code>Chisq diff</code> is -2 times the log-likelihood difference, a restricted fit that sets a level-2 variance to 0 warns (<code>medfit_warning_twolevel_boundary</code>, <code>p_valid</code> is <code>FALSE</code>) and a nonlinear constraint is refused (use <code><a href="../reference/twolevel_equal_indirect.html">twolevel_equal_indirect()</a></code>). A two-level fit mixed with a single-level fit is still refused, and the refusal message no longer says “yet” (<a href="model-twolevel.html#the-sem-engine-route">page</a>, <code>?SEMFit-methods</code>). Behavior change for single-level fits: <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> of two sem engine fits now warns and sets <code>p_valid</code> to <code>FALSE</code> when a bound or inequality is active only at the restricted fit (it returned <code>TRUE</code> without a warning before), and a pair whose inequality means something different in the restricted fit is refused as not nested; the statistic and the p-value are unchanged. The sign-feasibility test for a product fixed to a nonzero value (<code>a * b == 0.2</code>) no longer drops feasible boxes when the bounds of one factor are huge and those of another tiny (#667), so a branch can move from <code>proved_empty</code> to a solver outcome; no exported function, argument or message changed</td>
 </tr>
 </tbody>
 </table></section><section class="level2"><h2 id="dependencies">Dependencies<a class="anchor" aria-label="anchor" href="#dependencies"></a>

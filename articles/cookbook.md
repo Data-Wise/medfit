@@ -695,8 +695,8 @@ binds and is reported. `0 * treatment` fixes the direct effect at zero.
 
 ## 17. Check a sem engine fit before trusting it
 
-*When:* before you report a native fit. Read the diagnostics, then ask
-whether the model fits when it has restrictions (`df > 0`).
+*When:* before you report a sem engine fit. Read the diagnostics, then
+ask whether the model fits when it has restrictions (`df > 0`).
 
 ``` r
 chk <- fit_sem("
@@ -741,10 +741,10 @@ Formulas](https://data-wise.github.io/medfit/articles/methods.md).
 
 *When:* a native model with many covariates needs many parameters, or
 you want to compare with lavaan’s default `fixed.x = TRUE`. Since 0.15.0
-a native fit fixes the means, variances and covariances of the exogenous
-observed variables at their sample values by default (`fixed_x` left
-unset); `fixed_x = FALSE` estimates them instead. Left unset, `fixed_x`
-resolves to the explicit set of exogenous variables, so
+a sem engine fit fixes the means, variances and covariances of the
+exogenous observed variables at their sample values by default
+(`fixed_x` left unset); `fixed_x = FALSE` estimates them instead. Left
+unset, `fixed_x` resolves to the explicit set of exogenous variables, so
 `glance()$fixed_x` names what was fixed.
 
 ``` r
@@ -844,12 +844,12 @@ guide](https://data-wise.github.io/medfit/articles/sem-guide.md).
 ## 19. Observed intercepts and means
 
 *When:* you want the intercepts of a native model, or a test of whether
-an intercept is zero. Since 0.15.0 every native fit has a mean structure
-by default (`meanstructure` left unset is `TRUE`): an intercept is free
-for every observed variable you did not mention, as lavaan does with
-`meanstructure = TRUE`. Writing an intercept (`outcome ~ 1`) is only
-needed to restrict it. The paths and their standard errors do not
-change.
+an intercept is zero. Since 0.15.0 every sem engine fit has a mean
+structure by default (`meanstructure` left unset is `TRUE`): an
+intercept is free for every observed variable you did not mention, as
+lavaan does with `meanstructure = TRUE`. Writing an intercept
+(`outcome ~ 1`) is only needed to restrict it. The paths and their
+standard errors do not change.
 
 ``` r
 paths <- "
@@ -1469,13 +1469,19 @@ parametric bootstrap p-value for few clusters. A refit that is
 inadmissible or does not converge gives an unresolved result (statistic
 `NA`) with a warning, never a number. `se_type = "sandwich"` gives
 cluster-robust standard errors.
-[`anova()`](https://rdrr.io/r/stats/anova.html),
 [`compare_lr()`](https://data-wise.github.io/medfit/reference/compare_lr.md)
-and
+refuses a sem engine two-level fit
+(`medfit_error_twolevel_unsupported`).
+[`anova()`](https://rdrr.io/r/stats/anova.html) and
 [`AIC()`](https://rdrr.io/r/stats/AIC.html)/[`BIC()`](https://rdrr.io/r/stats/AIC.html)
-of several fits refuse a native two-level fit
-(`medfit_error_twolevel_unsupported`); use these two tests instead. A
-missing, `NaN` or single-valued cluster id stops with
+of several sem engine two-level fits return a table when the fits share
+their rows, observed variables and cluster assignment
+(`medfit_error_twolevel_incomparable` otherwise).
+[`anova()`](https://rdrr.io/r/stats/anova.html) also needs the
+restricted fit nested in the full one level by level, reports `Chisq` as
+`NA` and refuses a nonlinear constraint (use
+[`twolevel_equal_indirect()`](https://data-wise.github.io/medfit/reference/twolevel_equal_indirect.md)
+for that test). A missing, `NaN` or single-valued cluster id stops with
 `medfit_error_twolevel_cluster`.
 
 For an interval by resampling clusters,

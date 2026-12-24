@@ -306,7 +306,7 @@ but say so in a report.
 
 ### The outcome ledger
 
-Every native fit keeps a versioned record of how it was reached,
+Every sem engine fit keeps a versioned record of how it was reached,
 `fit@diagnostics$ledger`: one node per fit, zero-product branch and
 [`mbco_sem()`](https://data-wise.github.io/medfit/reference/mbco_sem.md)
 null, each with its optimizer state, likelihood, covariance status and

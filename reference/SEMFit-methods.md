@@ -77,11 +77,26 @@ arguments in `...`, except that
   [`anova()`](https://rdrr.io/r/stats/anova.html), and
   [`AIC()`](https://rdrr.io/r/stats/AIC.html) and
   [`BIC()`](https://rdrr.io/r/stats/AIC.html) of several fits, apply the
-  comparability checks that exist for them. They refuse a native
-  two-level fit, because the checks that would make such a comparison
-  valid (same rows, same cluster assignment, nesting level by level) do
-  not exist yet. A function from another package that builds a
-  likelihood-ratio test or an information-criterion table from
+  comparability checks that exist for them.
+  [`AIC()`](https://rdrr.io/r/stats/AIC.html),
+  [`BIC()`](https://rdrr.io/r/stats/AIC.html) and
+  [`anova()`](https://rdrr.io/r/stats/anova.html) of two or more sem
+  engine two-level fits (`fit_sem(cluster = )`, experimental) return a
+  result only when the fits have the same observed variables at each
+  level, the same rows in the same order and the same cluster
+  assignment; otherwise they stop with class
+  `medfit_error_twolevel_incomparable` (a child of
+  `medfit_error_twolevel_unsupported`), whose `check` field names the
+  failed check (`"observed"`, `"rows"`, `"data"`, `"partition"`; also,
+  defensively, `"estimator"`, `"weights"` and `"admissibility"`; for
+  [`anova()`](https://rdrr.io/r/stats/anova.html) also `"nesting"`, a
+  restricted fit that is not nested in the full one level by level, and
+  `"df"`, equal degrees of freedom). A two-level fit mixed with a
+  single-level fit, another class or the
+  [`logLik()`](https://rdrr.io/r/stats/logLik.html) of another fit is
+  refused with class `medfit_error_twolevel_unsupported`. A function
+  from another package that builds a likelihood-ratio test or an
+  information-criterion table from
   [`logLik()`](https://rdrr.io/r/stats/logLik.html) and
   [`nobs()`](https://rdrr.io/r/stats/nobs.html) of each fit runs none of
   medfit's checks and can return a number for fits on different rows or
@@ -170,39 +185,108 @@ arguments in `...`, except that
   necessary for nesting, not sufficient; whether two models are nested
   in substance is the analyst's responsibility. A restricted fit with a
   smaller discrepancy than the model it restricts is an error (one fit
-  is not at its global optimum). When a bound or an inequality on a
-  tested parameter is active at the restricted fit, the null lies on the
-  boundary of the parameter space, the statistic is a mixture of
-  chi-squares, and the function warns that the p-value is not valid, as
+  is not at its global optimum). An inequality of the larger model,
+  linear or not, counts as kept only when the restricted fit has the
+  same constraint in its own parameters, proved and not probed: the same
+  text on swapped labels is the reverse constraint, and a changed `:=`
+  definition or constant is another constraint (`+ 1` and
+  `+ 1.0000000000005` are two constraints; no tolerance), so the pair is
+  refused as not nested. The fitter evaluates a constraint in floating
+  point, so algebra is not the test. Two nonlinear constraints are the
+  same only when they are the same tree after the changes that are exact
+  in IEEE arithmetic: constant subtrees folded to the double the fitter
+  computes (after a label fixed in the restricted fit is replaced by its
+  value), the two operands of one `+` or `*` swapped (`b*a` for `a*b`),
+  and a positive constant factor of the whole function dropped
+  (`2*(a*b)` for `a*b`, `k` from 2^-50 to 2^50, since the sign of `k*g`
+  is the sign of `g`). A grouping is never changed (`(x*y)*z` is not
+  `x*(y*z)`), and an algebraic rewrite (`a*a` for `a^2`,
+  `2*(a*b) - 0.02` for `a*b - 0.01`) is refused, the safe side. A linear
+  inequality is kept when its unnormalized coefficients and constant are
+  equal, or equal after an exact power-of-two scale. A label tie in the
+  restricted fit changes nothing. A bound whose parameter table does not
+  line up with its rows is refused. A path the restricted fit omits is
+  fixed at 0, so a bound of the larger fit that excludes 0 is not kept
+  (a fixed value or an omitted path is compared to a bound exactly, with
+  no slack; a free estimate is inside to the optimizer's 1e-8). When a
+  bound or an inequality on a tested parameter is active at the
+  restricted fit, the null lies on the boundary of the parameter space,
+  the statistic is a mixture of chi-squares, and the function warns that
+  the p-value is not valid, as
   [`mbco_sem()`](https://data-wise.github.io/medfit/reference/mbco_sem.md)
-  does. The p-value is still returned; the logical attribute
-  `attr(x, "p_valid")` (named by row, `NA` for the first) is `FALSE` for
-  each such row, so code can read the verdict without parsing the
-  warning. It belongs to the object
-  [`anova()`](https://rdrr.io/r/stats/anova.html) returns: subsetting it
-  with `[` or binding rows drops the attribute. Returns an object of
-  class `"anova"` with columns `Df`, `Chisq` (n times the discrepancy),
-  `Chisq diff`, `Df diff` and `Pr(>Chisq)`. Name rows by naming the
-  arguments after the first. For fits with `estimator = "MLR"`, `"MLM"`,
-  `"MLMV"` or `"MLMVS"` it is the plain ML chi-square difference test,
-  not a scaled difference test (lavaan's `lavTestLRT()` scales the
-  difference for these estimators; medfit does not);
+  does (a nonlinear inequality is active when its distance to the
+  boundary in parameter units, its value over the length of its
+  gradient, is below 1e-6, whatever its scale; an active row with no
+  usable gradient, flat or non-finite, is flagged whichever parameter is
+  tested). A pair is matched when both fits write the inequality the
+  same way: `0 < d` in both fits matches through a factor as `d > 0`
+  does, while for a defined parameter (`d := a*b`) `d > 0` in one fit
+  and `0 < d` in the other is refused as not nested; on a path label
+  both spellings are the same bound. Decimal coefficients are mapped
+  through a label tie by summing the parsed literals, so no tolerance is
+  involved. A bound or inequality that only the restricted fit has, or
+  that the larger fit does not hold active (with the same bounds or the
+  same rows), counts as tested when it is active at the restricted fit,
+  even if the null does not name its parameters (a bound with two ends
+  is compared end by end: the lower end in the larger fit and the upper
+  end in the restricted fit are different bounds); one held active at
+  both fits is treated as not moving the reference distribution, an
+  approximation that is not exact even for a Gaussian model (with a
+  nuisance bound on the boundary at both fits the exact reference is a
+  chi-bar-square mixture whose weights depend on the correlation with
+  the tested direction; a half-plane bound in the larger fit and a ray
+  in the restricted fit can bind together and give another law). The
+  simulated test size of 0.050 to 0.054 holds for the settings checked
+  (one nuisance bound, one tested parameter, correlations of -0.2 to
+  0.95) and is not a guarantee. One warning per pair names every cause.
+  A restricted fit that fixes a parameter at a value equal to a bound of
+  the larger fit, which frees it, is on the boundary too, whether or not
+  that bound is active at the larger fit (two-level fits as well). The
+  p-value is still returned; the logical attribute `attr(x, "p_valid")`
+  (named by row, `NA` for the first) is `FALSE` for each such row, so
+  code can read the verdict without parsing the warning. It belongs to
+  the object [`anova()`](https://rdrr.io/r/stats/anova.html) returns:
+  subsetting it with `[` or binding rows drops the attribute. Returns an
+  object of class `"anova"` with columns `Df`, `Chisq` (n times the
+  discrepancy), `Chisq diff`, `Df diff` and `Pr(>Chisq)`. Name rows by
+  naming the arguments after the first. For fits with
+  `estimator = "MLR"`, `"MLM"`, `"MLMV"` or `"MLMVS"` it is the plain ML
+  chi-square difference test, not a scaled difference test (lavaan's
+  `lavTestLRT()` scales the difference for these estimators; medfit does
+  not);
   [`mbco_sem()`](https://data-wise.github.io/medfit/reference/mbco_sem.md)
   likewise uses the plain ML likelihood ratios. Such a call raises the
   classed warning `medfit_warning_robust_difference`, once per call, and
   returns the same numbers as without it; fits with `"ML"` or `"MLF"` do
   not raise it. Suppress it with
   `suppressWarnings(expr, classes = "medfit_warning_robust_difference")`.
-  A native two-level fit (`fit_sem(cluster = )`, experimental) is
-  refused with `medfit_error_twolevel_unsupported`, alone or mixed with
-  a single-level fit, because the rows, the cluster assignment and the
-  nesting by level are not checked; use
+  `anova(fit_restricted, fit_full)` of sem engine two-level fits
+  (`fit_sem(cluster = )`, experimental) tests nesting level by level (a
+  shared label counts across levels) and returns the likelihood-ratio
+  table when the fits share their observed variables, rows and cluster
+  assignment. `Chisq diff` is -2 times the log-likelihood difference,
+  and `Chisq` is `NA` because medfit fits no saturated two-level model.
+  Fits that fail a check stop with class
+  `medfit_error_twolevel_incomparable` (`check = "nesting"` when the
+  restricted fit is not nested). A level-2 variance that the restricted
+  fit fixes at 0 puts the null on the boundary of the parameter space
+  (`medfit_warning_twolevel_boundary`, `p_valid = FALSE`), as does an
+  active bound or inequality that only the restricted fit has; a level-2
+  variance below 1% of its implied between plus within variance raises
+  `medfit_warning_twolevel_near_boundary` and leaves `p_valid` alone. A
+  nonlinear constraint is refused (use
+  [`twolevel_equal_indirect()`](https://data-wise.github.io/medfit/reference/twolevel_equal_indirect.md)),
+  and so is a two-level fit mixed with a single-level fit
+  (`medfit_error_twolevel_unsupported`); use
   [`mbco_sem()`](https://data-wise.github.io/medfit/reference/mbco_sem.md)
   or
   [`twolevel_equal_indirect()`](https://data-wise.github.io/medfit/reference/twolevel_equal_indirect.md)
   for a test on one fit. `AIC(fit_a, fit_b)` and
-  [`BIC()`](https://rdrr.io/r/stats/AIC.html) of several fits refuse
-  such a fit the same way.
+  [`BIC()`](https://rdrr.io/r/stats/AIC.html) of several sem engine
+  two-level fits return a table when the fits share their observed
+  variables, rows and cluster assignment (class
+  `medfit_error_twolevel_incomparable` otherwise) and refuse a two-level
+  fit mixed with a single-level one.
 
 - [`confint()`](https://rdrr.io/r/stats/confint.html) returns Wald
   (normal) intervals for the free parameters and the defined parameters,

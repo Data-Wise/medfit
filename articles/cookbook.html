@@ -39,8 +39,12 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.2</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.25.0</small>
 
+    <div class="medfit-switch" role="group" aria-label="Documentation version">
+  <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
+  <a href="https://data-wise.github.io/medfit/dev/" aria-label="Dev documentation">Dev</a>
+</div>
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
@@ -837,7 +841,7 @@ pm    0.3464914 0.8933069</code></pre>
 <p><code>lower(2)</code> is above the variance the data want (about 1.2), so the bound binds and is reported. <code>0 * treatment</code> fixes the direct effect at zero.</p>
 </section><section class="level2"><h2 id="check-a-native-fit-before-trusting-it">17. Check a sem engine fit before trusting it<a class="anchor" aria-label="anchor" href="#check-a-native-fit-before-trusting-it"></a>
 </h2>
-<p><em>When:</em> before you report a native fit. Read the diagnostics, then ask whether the model fits when it has restrictions (<code>df &gt; 0</code>).</p>
+<p><em>When:</em> before you report a sem engine fit. Read the diagnostics, then ask whether the model fits when it has restrictions (<code>df &gt; 0</code>).</p>
 <div class="cell">
 <pre class="r cell-code"><code><span><span class="va">chk</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_sem.html">fit_sem</a></span><span class="op">(</span><span class="st">"</span></span>
 <span><span class="st">  mediator1 ~ treatment</span></span>
@@ -870,7 +874,7 @@ $sign_check
 <p>More: <a href="methods.html">Methods and Formulas</a>.</p>
 </section><section class="level2"><h2 id="fix-exogenous-covariates-fixed_x">18. Fix exogenous covariates (<code>fixed_x</code>)<a class="anchor" aria-label="anchor" href="#fix-exogenous-covariates-fixed_x"></a>
 </h2>
-<p><em>When:</em> a native model with many covariates needs many parameters, or you want to compare with lavaan’s default <code>fixed.x = TRUE</code>. Since 0.15.0 a native fit fixes the means, variances and covariances of the exogenous observed variables at their sample values by default (<code>fixed_x</code> left unset); <code>fixed_x = FALSE</code> estimates them instead. Left unset, <code>fixed_x</code> resolves to the explicit set of exogenous variables, so <code>glance()$fixed_x</code> names what was fixed.</p>
+<p><em>When:</em> a native model with many covariates needs many parameters, or you want to compare with lavaan’s default <code>fixed.x = TRUE</code>. Since 0.15.0 a sem engine fit fixes the means, variances and covariances of the exogenous observed variables at their sample values by default (<code>fixed_x</code> left unset); <code>fixed_x = FALSE</code> estimates them instead. Left unset, <code>fixed_x</code> resolves to the explicit set of exogenous variables, so <code>glance()$fixed_x</code> names what was fixed.</p>
 <div class="cell">
 <pre class="r cell-code"><code><span><span class="va">syntax</span> <span class="op">&lt;-</span> <span class="st">"</span></span>
 <span><span class="st">  mediator1 ~ a * treatment + covariate1 + covariate2</span></span>
@@ -935,7 +939,7 @@ fixed_x 0.3493645 0.06609875</code></pre>
 <p>More: <a href="methods.html">Methods and Formulas</a>, <a href="sem-guide.html">the sem engine guide</a>.</p>
 </section><section class="level2"><h2 id="observed-intercepts-and-means">19. Observed intercepts and means<a class="anchor" aria-label="anchor" href="#observed-intercepts-and-means"></a>
 </h2>
-<p><em>When:</em> you want the intercepts of a native model, or a test of whether an intercept is zero. Since 0.15.0 every native fit has a mean structure by default (<code>meanstructure</code> left unset is <code>TRUE</code>): an intercept is free for every observed variable you did not mention, as lavaan does with <code>meanstructure = TRUE</code>. Writing an intercept (<code>outcome ~ 1</code>) is only needed to restrict it. The paths and their standard errors do not change.</p>
+<p><em>When:</em> you want the intercepts of a native model, or a test of whether an intercept is zero. Since 0.15.0 every sem engine fit has a mean structure by default (<code>meanstructure</code> left unset is <code>TRUE</code>): an intercept is free for every observed variable you did not mention, as lavaan does with <code>meanstructure = TRUE</code>. Writing an intercept (<code>outcome ~ 1</code>) is only needed to restrict it. The paths and their standard errors do not change.</p>
 <div class="cell">
 <pre class="r cell-code"><code><span><span class="va">paths</span> <span class="op">&lt;-</span> <span class="st">"</span></span>
 <span><span class="st">  mediator1 ~ a * treatment</span></span>
@@ -1352,7 +1356,7 @@ LR = 23.358, df = 1, p-value = 1.345e-06
 Within vs between indirect effect: free fit 0.1708 vs 0.7903; clusters = 100</code></pre>
 </div>
 </div>
-<p><code>mbco_sem(fit, "a_b", "b_b")</code> tests the between indirect effect against zero (<code>"a_w", "b_w"</code> the within one; paths from different levels stop with <code>medfit_error_twolevel_unsupported</code>). <code>twolevel_equal_indirect(fit)</code> is the likelihood-ratio test of <code>a_w*b_w == a_b*b_b</code> against chi-square(1); <code>n_boot = 200</code> adds a parametric bootstrap p-value for few clusters. A refit that is inadmissible or does not converge gives an unresolved result (statistic <code>NA</code>) with a warning, never a number. <code>se_type = "sandwich"</code> gives cluster-robust standard errors. <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>, <code><a href="../reference/compare_lr.html">compare_lr()</a></code> and <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>/<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> of several fits refuse a native two-level fit (<code>medfit_error_twolevel_unsupported</code>); use these two tests instead. A missing, <code>NaN</code> or single-valued cluster id stops with <code>medfit_error_twolevel_cluster</code>.</p>
+<p><code>mbco_sem(fit, "a_b", "b_b")</code> tests the between indirect effect against zero (<code>"a_w", "b_w"</code> the within one; paths from different levels stop with <code>medfit_error_twolevel_unsupported</code>). <code>twolevel_equal_indirect(fit)</code> is the likelihood-ratio test of <code>a_w*b_w == a_b*b_b</code> against chi-square(1); <code>n_boot = 200</code> adds a parametric bootstrap p-value for few clusters. A refit that is inadmissible or does not converge gives an unresolved result (statistic <code>NA</code>) with a warning, never a number. <code>se_type = "sandwich"</code> gives cluster-robust standard errors. <code><a href="../reference/compare_lr.html">compare_lr()</a></code> refuses a sem engine two-level fit (<code>medfit_error_twolevel_unsupported</code>). <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> and <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>/<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> of several sem engine two-level fits return a table when the fits share their rows, observed variables and cluster assignment (<code>medfit_error_twolevel_incomparable</code> otherwise). <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> also needs the restricted fit nested in the full one level by level, reports <code>Chisq</code> as <code>NA</code> and refuses a nonlinear constraint (use <code><a href="../reference/twolevel_equal_indirect.html">twolevel_equal_indirect()</a></code> for that test). A missing, <code>NaN</code> or single-valued cluster id stops with <code>medfit_error_twolevel_cluster</code>.</p>
 <p>For an interval by resampling clusters, <code><a href="../reference/twolevel_statistic.html">twolevel_statistic()</a></code> builds the callback from a <code>lavaan</code> fit only and stops with <code>medfit_error_twolevel_unsupported</code> for a <code><a href="../reference/fit_sem.html">fit_sem()</a></code> fit (it does accept the extracted <code>z26</code> for the parametric bootstrap, as in recipe 23). Write the callback yourself: <code>bootstrap_mediation(cluster = )</code> passes it the resampled data, with each drawn cluster relabeled as its own cluster, and it refits, extracts and returns one number.</p>
 <div class="cell">
 <pre class="r cell-code"><code><span><span class="va">between_nie</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">d</span><span class="op">)</span> <span class="op">{</span></span>

@@ -39,8 +39,12 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.24.2</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.25.0</small>
 
+    <div class="medfit-switch" role="group" aria-label="Documentation version">
+  <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
+  <a href="https://data-wise.github.io/medfit/dev/" aria-label="Dev documentation">Dev</a>
+</div>
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
@@ -795,10 +799,62 @@
 <td><code>is not available for a native two-level fit yet</code></td>
 <td><code>medfit_error_twolevel_unsupported</code></td>
 <td>
-<code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>, <code><a href="../reference/compare_lr.html">compare_lr()</a></code> or <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>/<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> of several fits was given a native two-level fit (<code>fit_sem(cluster = )</code>, experimental; <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>/<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> and <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> also when it is mixed with a single-level fit), or <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>/<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> got the <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> of one beside a fit (<code>AIC(fit, logLik(other_fit))</code>). Nothing checks that such fits share their rows and cluster assignment or nest level by level</td>
-<td>for a test on one fit use <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> or <code><a href="../reference/twolevel_equal_indirect.html">twolevel_equal_indirect()</a></code>, which refit on the fit’s own data and clusters; <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>, <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> and <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> of a single fit are available</td>
+<code><a href="../reference/compare_lr.html">compare_lr()</a></code> was given a native two-level fit (<code>fit_sem(cluster = )</code>, experimental)</td>
+<td>for a test on one fit use <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> or <code><a href="../reference/twolevel_equal_indirect.html">twolevel_equal_indirect()</a></code>, which refit on the fit’s own data and clusters</td>
 </tr>
 <tr class="odd">
+<td><code>is compared only with other native two-level fits</code></td>
+<td><code>medfit_error_twolevel_unsupported</code></td>
+<td>
+<code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>, <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code> or <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> was given a native two-level fit mixed with a single-level fit or another model class, or <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>/<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> got the <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> of one beside a fit (<code>AIC(fit, logLik(other_fit))</code>): the rows, observed variables and cluster assignment of the other fit cannot be checked</td>
+<td>compare two-level fits with each other; <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>, <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> and <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> of a single fit are available</td>
+</tr>
+<tr class="even">
+<td><code><a href="../reference/twolevel_equal_indirect.html">twolevel_equal_indirect()</a></code></td>
+<td><code>medfit_error_twolevel_unsupported</code></td>
+<td>
+<code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> of two-level fits where a fit has a nonlinear constraint (the equality of the within and between indirect effects, <code>a_w*b_w == a_b*b_b</code>): the likelihood-ratio test of that null is not chi-square(1) near its singular point</td>
+<td>test it with <code><a href="../reference/twolevel_equal_indirect.html">twolevel_equal_indirect()</a></code>, which can bootstrap the p-value</td>
+</tr>
+<tr class="odd">
+<td><code>assign the rows to different clusters</code></td>
+<td><code>medfit_error_twolevel_incomparable</code></td>
+<td>
+<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>, <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> or <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> of several sem engine two-level fits whose rows are assigned to different clusters. The same class, with another message, stops fits that use different observed variables per level (<code>use different observed variables</code>), different numbers of rows (<code>different numbers of rows</code>) or different data (<code>were fitted to different data</code>); the condition’s <code>check</code> field names the check (<code>observed</code>, <code>rows</code>, <code>data</code>, <code>partition</code>, and the defensive <code>estimator</code>, <code>weights</code> and <code>admissibility</code>)</td>
+<td>refit every model on the same data and the same <code>cluster</code> column; a two-level likelihood depends on the cluster assignment, so such fits cannot be ranked</td>
+</tr>
+<tr class="even">
+<td><code>is not nested in</code></td>
+<td><code>medfit_error_twolevel_incomparable</code></td>
+<td>
+<code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> of two-level fits where the restricted fit does not keep every constraint of the full one, level by level (<code>check = "nesting"</code>): a restriction at one level does not stand for the other, so a model that frees a path at one level and fixes it at the other is not nested in one that does the reverse</td>
+<td>write the restricted model as the full model plus constraints, level by level; a shared label counts across levels</td>
+</tr>
+<tr class="odd">
+<td><code>have the same degrees of freedom</code></td>
+<td><code>medfit_error_twolevel_incomparable</code></td>
+<td>
+<code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> of two-level fits with the same degrees of freedom (<code>check = "df"</code>): there is nothing to test</td>
+<td>compare fits that differ by at least one restriction</td>
+</tr>
+<tr class="even">
+<td>
+<code>fixes the level-2 variance of</code> (a warning)</td>
+<td><code>medfit_warning_twolevel_boundary</code></td>
+<td>
+<code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>: the restricted fit forces a level-2 variance to 0, so the null lies on the boundary of the parameter space, the statistic is a mixture of chi-squares and the p-value is not valid (<code>p_valid</code> is <code>FALSE</code>)</td>
+<td>read the p-value as invalid; a bounded or inequality-constrained restricted fit that is active at the bound gives the same flag</td>
+</tr>
+<tr class="odd">
+<td>
+<code>a level-2 variance is near zero at</code> (a warning)</td>
+<td><code>medfit_warning_twolevel_near_boundary</code></td>
+<td>
+<code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>: a level-2 variance of the restricted fit is below 1% of its implied between plus within variance; <code>p_valid</code> is not changed</td>
+<td>treat the p-value with care; the 1% cut is borrowed from <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> and is not calibrated for <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>
+</td>
+</tr>
+<tr class="even">
 <td>
 <code>all four paths are within two standard errors of 0</code> (a warning)</td>
 <td><code>medfit_warning_twolevel_equal_singular</code></td>
@@ -806,7 +862,7 @@
 <code><a href="../reference/twolevel_equal_indirect.html">twolevel_equal_indirect()</a></code> on a fit with no clear effect at either level: the null <code>a_w*b_w == a_b*b_b</code> is near its singular point, where the statistic is not chi-square(1)</td>
 <td>do not read the p-value as chi-square(1); use <code>n_boot</code> for a bootstrap p-value</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>
 <code>so the bootstrap p-value is NA</code> (a warning)</td>
 <td><code>medfit_warning_twolevel_equal_bootstrap_failed</code></td>
@@ -936,14 +992,14 @@
 <tr class="odd">
 <td><code>is not nested in</code></td>
 <td>
-<code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> got a restricted model that frees a parameter the larger model leaves out, or does not keep one of its constraints</td>
+<code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> got a restricted model that frees a parameter the larger model leaves out, or does not keep one of its constraints (an inequality written the same on other labels, such as <code>b &gt; a</code> with <code>a</code> and <code>b</code> exchanged, or on a changed <code>:=</code> definition, is not kept; a path the restricted model omits is fixed at 0, so a bound of the larger model that excludes 0 is not kept)</td>
 <td>fit the restricted model by constraining or fixing parameters of the larger one</td>
 </tr>
 <tr class="even">
 <td>
 <code>the null lies on the boundary of the parameter space</code> (a warning)</td>
 <td>
-<code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> or <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> tested a null that sits on an active bound or inequality, so the statistic is a mixture of chi-squares</td>
+<code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> or <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> tested a null that sits on an active bound or inequality (for <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> of single-level fits also one that only the restricted fit has, or that the larger fit does not hold active, or that fixes a parameter at a bound of the larger fit), so the statistic is a mixture of chi-squares; <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> records <code>p_valid = FALSE</code> (<code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> returns an <code>htest</code> with no <code>p_valid</code>). One warning names every cause. A bound or inequality active at both fits is not flagged, an approximation that is not exact even for a Gaussian model: the exact reference then depends on the correlation with the tested direction, and a half-plane bound of the larger fit with a ray of the restricted fit can bind together (the simulated test sizes of 0.050 to 0.054 hold for the settings checked only)</td>
 <td>do not read the p-value as chi-square(df); bootstrap, or compare on a model without the bound</td>
 </tr>
 <tr class="odd">
@@ -1064,7 +1120,7 @@
 <p>Check <code>res$unresolved</code> (or <code>all(res$tests$converged)</code>) before reading <code>p.value</code>. A model or data error, such as a missing column or a label constraint in a model with a product, still stops with its own message. <code><a href="../reference/compare_lr.html">compare_lr()</a></code> follows the same rule: when medfit has no accepted reference, its verdict is <code>"unresolved"</code> and <code>reference$lr</code> is <code>NA</code>.</p>
 </section><section class="level3"><h3 id="errors-that-carry-evidence">Errors that carry evidence<a class="anchor" aria-label="anchor" href="#errors-that-carry-evidence"></a>
 </h3>
-<p>A native fit that cannot be trusted stops with a classed error, never with a fit. Several of these errors carry the outcome ledger as <code>$ledger</code> (what a ledger is: <a href="sem-guide.html#the-outcome-ledger">the sem engine guide</a>); read it before you rerun anything. An unresolved branch means unknown, not infeasible: only a literal contradiction is a proof of emptiness.</p>
+<p>A sem engine fit that cannot be trusted stops with a classed error, never with a fit. Several of these errors carry the outcome ledger as <code>$ledger</code> (what a ledger is: <a href="sem-guide.html#the-outcome-ledger">the sem engine guide</a>); read it before you rerun anything. An unresolved branch means unknown, not infeasible: only a literal contradiction is a proof of emptiness.</p>
 <table class="table caption-top">
 <colgroup>
 <col style="width: 33%">

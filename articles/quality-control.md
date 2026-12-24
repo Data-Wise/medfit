@@ -155,13 +155,13 @@ ADR is the source; this table only reads it.
 
 ## Evidence validators
 
-A native fit carries an outcome ledger (`fit@diagnostics$ledger`, since
-0.14.1): the restriction, the sample, the optimizer’s acceptance state,
-the discrepancy and the notices, one node per zero-product branch. The
-ledger is evidence, and the code that decides whether evidence is
-accepted is itself a QC subject: a false acceptance passes a forged or
-mismatched fit, and a false refusal turns a genuine result into an
-error.
+A sem engine fit carries an outcome ledger (`fit@diagnostics$ledger`,
+since 0.14.1): the restriction, the sample, the optimizer’s acceptance
+state, the discrepancy and the notices, one node per zero-product
+branch. The ledger is evidence, and the code that decides whether
+evidence is accepted is itself a QC subject: a false acceptance passes a
+forged or mismatched fit, and a false refusal turns a genuine result
+into an error.
 [`mbco_sem()`](https://data-wise.github.io/medfit/reference/mbco_sem.md)
 runs the validators twice, on the ledger of the fit it is given and on
 its own root ledger before it returns. A refusal is the error
