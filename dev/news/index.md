@@ -85,6 +85,26 @@
 ### Bug fixes
 
 - [`anova()`](https://rdrr.io/r/stats/anova.html) of two sem engine fits
+  now compares equality constraints by the parameters they constrain,
+  not by label name
+  ([\#747](https://github.com/data-wise/medfit/issues/747)). Before, a
+  restricted fit that used the same label on another path (`a == 0.3`
+  after swapping the labels `a` and `b`) passed as nested and got a
+  p-value. Such a pair now stops as not nested, and so does a nonlinear
+  equality or a `:=` definition that changed meaning. Pairs that were
+  refused although they are nested are now tested: a renamed label, a
+  path fixed at the value the larger fit constrains it to, an omitted
+  path for `a == 0`, and one repeated label for `a == b`. Statistics of
+  pairs that were tested correctly do not change. A nonlinear equality
+  must be written the same way in both fits; an algebraic rewrite, also
+  inside a `:=` definition, stops as not nested, the safe side.
+
+- [`anova()`](https://rdrr.io/r/stats/anova.html) no longer accepts a
+  fit without a mean structure as nested in a fit that bounds an
+  intercept (`outcome ~ i*1` with `i < 0.05`). The intercepts such a fit
+  leaves out are free, not 0, so the bound is not kept.
+
+- [`anova()`](https://rdrr.io/r/stats/anova.html) of two sem engine fits
   now flags a bound or inequality that is active only at the restricted
   fit ([\#746](https://github.com/data-wise/medfit/issues/746)). Before,
   when the restricted fit had a bound or inequality row that the larger
