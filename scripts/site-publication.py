@@ -13,6 +13,24 @@ from urllib.request import urlopen
 MANIFEST = "site-build.json"
 ASSETS = ("index.html", "pkgdown.js", "reference/index.html", "articles/index.html")
 
+# The push paths-ignore list of .github/workflows/pkgdown.yaml ("planning/**" is "planning/" here).
+# test-ci-workflows.R keeps the two lists equal.
+IGNORED = ("planning/", "tests/", ".claude/", "tasks/", ".STATUS")
+
+
+def same_site(sha, tip):
+    """True when only ignored files differ between the two commits, so the site is the same."""
+    # The runner's checkout holds one commit; two trees are enough for the comparison.
+    subprocess.check_output(["git", "fetch", "--quiet", "--depth=1", "origin", tip])
+    listing = subprocess.check_output(
+        ["git", "diff", "--name-only", "--no-renames", "-z", sha, tip], text=True
+    )
+    return all(
+        any(path.startswith(entry) if entry.endswith("/") else path == entry for entry in IGNORED)
+        for path in listing.split("\0")
+        if path
+    )
+
 
 def current(event, ref, sha):
     if not re.fullmatch(r"[0-9a-f]{40}", sha):
@@ -37,9 +55,11 @@ def current(event, ref, sha):
     if rows[0][0] != sha:
         # A newer dev push owns the site; this run has nothing to publish. Every
         # other writer still fails, so a moved main stays a visible error.
-        if (event, ref) == ("push", "refs/heads/dev"):
+        if (event, ref) != ("push", "refs/heads/dev"):
+            raise ValueError("the source branch moved; run publication again at its tip")
+        # A push of ignored files starts no run, so it cannot take over this one.
+        if not same_site(sha, rows[0][0]):
             return "superseded"
-        raise ValueError("the source branch moved; run publication again at its tip")
     checked_out = subprocess.check_output(
         ["git", "rev-parse", "HEAD"], text=True
     ).strip()

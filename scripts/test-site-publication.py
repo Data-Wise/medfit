@@ -87,7 +87,9 @@ class PublicationTests(unittest.TestCase):
             git("push", "--quiet", "origin", "main", "dev")
             old = git("rev-parse", "HEAD")
             git("checkout", "--quiet", "dev")
-            git("commit", "--quiet", "--allow-empty", "-m", "second")
+            (root / "NEWS.md").write_text("second\n")
+            git("add", "NEWS.md")
+            git("commit", "--quiet", "-m", "second")
             new = git("rev-parse", "HEAD")
             git("push", "--quiet", "origin", "dev")
             git("checkout", "--quiet", "main")
@@ -133,6 +135,61 @@ class PublicationTests(unittest.TestCase):
             unreachable = admit("push", "refs/heads/dev", new)
             self.assertEqual(unreachable.returncode, 1)
             self.assertNotIn("superseded", unreachable.stdout)
+
+    def test_ignored_only_newer_commits_do_not_supersede_a_dev_push(self):
+        # A push that changes only paths-ignore files starts no run. If it superseded
+        # the run in progress, nothing would publish that run's documentation.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "origin"
+            root.mkdir()
+
+            def git(*args, cwd=root):
+                return subprocess.check_output(
+                    ["git", *args], cwd=cwd, text=True, stderr=subprocess.PIPE
+                ).strip()
+
+            git("init", "--quiet", "--initial-branch=dev", "--template=")
+            git("config", "user.name", "Fixture")
+            git("config", "user.email", "fixture@example.invalid")
+            git("config", "uploadpack.allowAnySHA1InWant", "true")
+
+            def commit(name):
+                path = root / name
+                path.parent.mkdir(exist_ok=True, parents=True)
+                path.write_text(path.read_text() + "x" if path.exists() else "x")
+                git("add", "--all")
+                git("commit", "--quiet", "-m", name)
+                return git("rev-parse", "HEAD")
+
+            sha = commit("NEWS.md")
+            # The runner has a depth-1 checkout of the pushed commit.
+            runner = Path(tmp) / "runner"
+            git("clone", "--quiet", "--depth=1", root.as_uri(), str(runner), cwd=tmp)
+
+            def admit(event="push"):
+                run = subprocess.run(
+                    ["python3", str(SCRIPT), "current", event, "refs/heads/dev", sha],
+                    cwd=runner, check=False, capture_output=True, text=True,
+                )
+                return run.returncode, run.stdout.strip()
+
+            for name in ("planning/a.md", "tests/testthat/b.R", ".claude/c.md", "tasks/d.md", ".STATUS"):
+                commit(name)
+                with self.subTest(name=name):
+                    self.assertEqual(admit(), (0, "dev"))
+            self.assertEqual(admit("workflow_dispatch"), (1, ""))
+            # Names that only start like an ignored path are rendered or unknown: superseded.
+            before = git("rev-parse", "HEAD")
+            for name in ("planning.md", ".STATUS.md", "vignettes/planning/e.qmd"):
+                git("reset", "--quiet", "--hard", before)
+                commit(name)
+                with self.subTest(name=name):
+                    self.assertEqual(admit(), (0, "superseded"))
+            # A file moved out of an ignored folder changes the site.
+            git("reset", "--quiet", "--hard", before)
+            git("mv", "planning/a.md", "guide.md")
+            git("commit", "--quiet", "-m", "move")
+            self.assertEqual(admit(), (0, "superseded"))
 
     def test_unlisted_event_and_branch_pairs_are_refused_at_the_tip(self):
         # At the tip, every pair outside the table must fail on admission, not on
