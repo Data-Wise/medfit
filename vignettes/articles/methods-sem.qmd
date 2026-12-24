@@ -800,7 +800,21 @@ $D = n\,(F_r - F_f) = -2\,(\ell_r - \ell_f)$ with $\ell$ the two-level log
 likelihood. It first checks that the fits have the same observed variables, rows
 and cluster assignment, and that the restricted fit keeps every constraint of the
 full one level by level. The `Chisq` column is `NA` because medfit fits no
-saturated two-level model. A level-2 variance that the restricted fit fixes at 0
+saturated two-level model.
+
+One boundary test has its own reference. When the full fit declares
+$\psi_B \ge 0$ for the level-2 residual variance of an outcome and the restricted
+fit fixes $\psi_B = 0$, the statistic converges to a 50:50 mixture of
+$\chi^2_0$ and $\chi^2_1$ (Self and Liang, 1987; Stram and Lee, 1994), so
+$p = \tfrac12 \Pr(\chi^2_1 > D)$ for $D > 0$ and $p = 1$ at $D = 0$. The result
+needs a single tested parameter on the boundary with regular nuisance
+parameters. medfit therefore applies it only when nothing else differs, the
+outcome predicts nothing at level 2 and has no free residual covariance there
+(a zero variance would force that covariance to 0 too), and no other variance or
+bound is at or near its limit. Maximum likelihood underestimates $\psi_B$ with
+few clusters, which makes the test conservative.
+
+Any other level-2 variance that the restricted fit fixes at 0
 is on the boundary of the parameter space, so the p-value is not valid:
 `p_valid` is `FALSE`, with the warning `medfit_warning_twolevel_boundary`. A
 level-2 variance below 1% of its implied between plus within variance raises
@@ -843,8 +857,11 @@ $p_b = p_w + p_z$; the engine fits no saturated two-level model, so `glance()` r
 ### Level-2 variances and admissibility
 
 Level-2 variances are fitted without a floor. After the solve each level gets a record: a level is **inadmissible** when
-one of its variance parameters is negative or its implied covariance ($\Sigma_W$ within, $\Sigma_B$ between) has a
-smallest eigenvalue at or below 0. `fit_sem()` then stops with class `medfit_error_twolevel_inadmissible`, which keeps the
+one of its variance parameters is negative or its implied covariance is not a covariance matrix. Within,
+$\Sigma_W$ must be positive definite. Between, $\Sigma_B = (I - A)^{-1} S (I - A)^{-\top}$ must be positive
+semidefinite, which holds exactly when the residual matrix $S$ is. The engine checks $S$, where a variance fixed at 0 is an
+exact 0: no negative variance, only zero covariances for a variable with variance 0, and the rest positive definite.
+`fit_sem()` then stops with class `medfit_error_twolevel_inadmissible`, which keeps the
 fit and the per-level record (`within`, `between`, each with a state and its reasons) in the outcome ledger as evidence,
 not as a result. A refit inside `mbco_sem()` or `twolevel_equal_indirect()` that ends inadmissible gives the unresolved
 result (statistic `NA`) below.

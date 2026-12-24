@@ -168,6 +168,7 @@
     }
   }
   n <- models[[1L]]@n_obs
+  reference <- NULL
   rows <- vector("list", length(models))
   rows[[1L]] <- list(df = df[[1L]], chisq_diff = NA_real_, df_diff = NA_real_, p = NA_real_, p_valid = NA)
   for (i in seq_along(models)[-1L]) {
@@ -182,10 +183,34 @@
                    label[2L], label[1L], diff), call. = FALSE)
     }
     diff <- max(diff, 0)
-    p_valid <- .sem_anova_twolevel_boundary(restricted, tested, label)
     ddf <- df[[i]] - df[[i - 1L]]
-    rows[[i]] <- list(df = df[[i]], chisq_diff = diff, df_diff = ddf,
-                      p = stats::pchisq(diff, df = ddf, lower.tail = FALSE), p_valid = p_valid)
+    # one level-2 variance tested against a declared bound of 0: the 50:50 mixture (C6: a table of two models only)
+    mixture <- if (length(models) == 2L) .sem_anova_zero_variance(full, restricted)
+    if (!is.null(mixture) && mixture$at_bound && diff > .sem_anova_zero_tol) {
+      rlang::warn(
+        sprintf(paste0("anova(): the level-2 variance of %s sits at its bound of 0 in '%s', the model '%s' fits, yet ",
+                       "the statistic is %.3g: one of the two fits is not at its optimum, so the p-value is not ",
+                       "valid."),
+                mixture$variable, label[1L], label[2L], diff),
+        class = "medfit_warning_twolevel_boundary"
+      )
+      mixture <- NULL
+      p_valid <- FALSE
+    } else if (is.null(mixture)) {
+      p_valid <- .sem_anova_twolevel_boundary(restricted, tested, label)
+    } else {
+      p_valid <- TRUE
+      if (mixture$at_bound) diff <- 0
+    }
+    row <- list(df = df[[i]], chisq_diff = diff, df_diff = ddf,
+                p = stats::pchisq(diff, df = ddf, lower.tail = FALSE), p_valid = p_valid)
+    if (!is.null(mixture)) {
+      # P(T >= diff) under the mixture: 1 at 0, else half the chi-square(1) tail
+      if (diff > 0) row$p <- 0.5 * row$p
+      reference <- sprintf(paste0("Reference for the level-2 variance of %s: 50:50 mixture of chi-square(0) and ",
+                                  "chi-square(1); large-sample, conservative with few clusters\n"), mixture$variable)
+    }
+    rows[[i]] <- row
   }
   tab <- data.frame(
     Df = vapply(rows, `[[`, numeric(1), "df"), Chisq = rep(NA_real_, length(rows)),
@@ -196,7 +221,7 @@
   structure(tab, heading = c("Likelihood-ratio (chi-square difference) test for SEMFit models\n",
                              sprintf(paste0("n = %d rows in %d clusters; Chisq diff is -2 times the log-likelihood ",
                                             "difference (Chisq is NA: no saturated two-level model is fitted)\n"),
-                                     n, n_clusters)),
+                                     n, n_clusters), reference),
             p_valid = stats::setNames(vapply(rows, `[[`, logical(1), "p_valid"), names(models)),
             class = c("anova", "data.frame"))
 }
@@ -442,9 +467,86 @@
   c(sort(parts, method = "radix"), paste("constant", format(round(b, 8L), nsmall = 8L)))
 }
 
+# A statistic this small at a variance on its bound is rounding between two fits of the same model.
+.sem_anova_zero_tol <- 1e-6
+
+# Is the pair a test of one level-2 variance against a declared bound of 0, for which the 50:50 mixture of chi-square(0)
+# and chi-square(1) is the large-sample reference (Self and Liang, 1987; Stram and Lee, 1994)? NULL when it is not,
+# else `variable` and `at_bound` (the full fit holds the variance at its bound). The conditions C1 to C5 are those of
+# SPEC-level2-zero-variance-2026-12-24, stricter than nesting with one df:
+#   C1. the full fit frees the variance with a coefficient of its own, a lower bound of exactly 0 and no upper bound;
+#   C2. the restricted fit fixes it at a literal 0, and every other row of the two tables is the same, bounds included;
+#       neither fit has an equality or inequality constraint;
+#   C3. no residual covariance of the variable is free or nonzero: a zero variance would force it to 0 as well, and the
+#       reference would be a mixture of chi-square(1) and chi-square(2);
+#   C4. the variable has a level-2 regression and predicts nothing at level 2 (a zero variance of a predictor can leave
+#       slopes undefined);
+#   C5. nothing else is on or near a boundary: no other level-2 variance is 0 or below 1% of its implied total, the
+#       other residuals are not nearly collinear, and no other bound is active, in either fit.
+.sem_anova_zero_variance <- function(full, restricted) {
+  fr <- .sem_twolevel_rows(full)
+  rr <- .sem_twolevel_rows(restricted)
+  # a defined effect (`ind := a*b`) is stored beside the constraints and restricts nothing
+  has_cons <- function(m) any(m@internals$constraints$op != ":=")
+  if (!fr$aligned[1L] || !rr$aligned[1L] || has_cons(full) || has_cons(restricted) || anyDuplicated(fr$key) ||
+        !setequal(fr$key, rr$key) || nrow(fr) != nrow(rr)) {
+    return(NULL)
+  }
+  rr <- rr[match(fr$key, rr$key), ]
+  k <- which(fr$free & !rr$free)
+  if (length(k) != 1L || fr$level[k] != 2L || fr$op[k] != "~~" || fr$lhs[k] != fr$rhs[k]) {
+    return(NULL)
+  }
+  v <- fr$lhs[k]
+  # C1 and C2, the tested row
+  if (!identical(unname(fr$lower[k]), 0) || is.finite(fr$upper[k]) || rr$est[k] != 0 ||
+        sum(fr$index == fr$index[k], na.rm = TRUE) != 1L) {
+    return(NULL)
+  }
+  # C2, every other row; free rows are matched by the pattern of shared parameters, fixed rows by value
+  f0 <- fr[-k, ]
+  r0 <- rr[-k, ]
+  pattern <- function(x) match(x$index, unique(x$index[x$free]))
+  bound <- function(x) ifelse(is.finite(x), x, NA_real_)
+  if (!identical(f0$free, r0$free) || !identical(pattern(f0), pattern(r0)) ||
+        !identical(f0$est[!f0$free], r0$est[!r0$free]) || !identical(bound(f0$lower), bound(r0$lower)) ||
+        !identical(bound(f0$upper), bound(r0$upper))) {
+    return(NULL)
+  }
+  # C3 and C4
+  b <- f0$level == 2L
+  touches <- b & f0$op == "~~" & (f0$lhs == v | f0$rhs == v)
+  if (any(touches & (f0$free | f0$est != 0)) || !any(b & f0$op == "~" & f0$lhs == v) ||
+        any(b & f0$op == "~" & f0$rhs == v & (f0$free | f0$est != 0))) {
+    return(NULL)
+  }
+  # C5
+  own <- full@internals$ram$par_names[fr$index[k]]
+  clear <- function(m) {
+    ram <- m@internals$ram
+    other <- setdiff(ram$ram2$vars, v)
+    s <- .sem_level2_residual(ram, unname(m@theta))
+    s <- s[match(other, ram$ram2$vars), match(other, ram$ram2$vars), drop = FALSE]
+    # every variance, estimated or fixed (`.mbco_level2_near_zero()` reads the estimated ones only)
+    mom <- .sem_twolevel_implied(ram, unname(m@theta))
+    total <- diag(mom$sigma_b)[match(other, rownames(mom$sigma_b))]
+    w <- match(other, rownames(mom$sigma_w))
+    total <- total + ifelse(is.na(w), 0, diag(mom$sigma_w)[w])
+    if (any(diag(s) < 0.01 * total) || length(setdiff(m@diagnostics$active_bounds, own))) {
+      return(FALSE)
+    }
+    min(eigen(stats::cov2cor(s), symmetric = TRUE, only.values = TRUE)$values) >= 0.01
+  }
+  if (!clear(full) || !clear(restricted)) {
+    return(NULL)
+  }
+  list(variable = v, at_bound = own %in% full@diagnostics$active_bounds)
+}
+
 # The null on the boundary of the parameter space for a two-level `anova()` (D7). K8a, exact: the restricted fit
 # forces a level-2 variance to 0 that the full fit leaves free, so the statistic is a mixture of chi-squares: the
-# classed warning and `p_valid = FALSE`. The active bounds and inequalities go through the same
+# classed warning and `p_valid = FALSE` (one variance tested against a declared bound of 0 is handled before this, by
+# `.sem_anova_zero_variance()`). The active bounds and inequalities go through the same
 # `.sem_anova_warn_boundary()` call, so a pair with several causes raises one warning that names them all. K8b: a
 # free level-2 variance below 1% of its implied between + within variance at the restricted fit (the IG3 D4 rule of
 # `mbco_sem()`) warns and leaves `p_valid` alone. Returns whether the chi-square p-value is valid.

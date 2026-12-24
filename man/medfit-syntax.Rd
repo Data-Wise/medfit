@@ -232,8 +232,10 @@ row belongs to a block, each level appears once, and level 1 comes first. A vari
 \code{level: 2} rows is a cluster-level variable and must be constant within each cluster. The same label at both
 levels is an equality constraint across levels. Paths have fixed slopes (no random slopes), and the between part of
 each within variable is a latent cluster mean. Level-2 variances are fitted without a floor: an inadmissible
-solution (a negative variance or a non-positive-definite implied covariance at either level) is the error
-\code{medfit_error_twolevel_inadmissible}, which carries the fit (\code{fit}) and its outcome ledger (\code{ledger}). Unset
+solution (a negative variance or an implied covariance that is not a covariance matrix, at either level) is the error
+\code{medfit_error_twolevel_inadmissible}, which carries the fit (\code{fit}) and its outcome ledger (\code{ledger}). Write
+\code{Y ~~ lower(0)*Y} in the level-2 block to keep a variance at 0 or above. A level-2 variance may be fixed at 0
+(\code{Y ~~ 0*Y}) when the variable has no residual covariance there. Unset
 \code{fixed_x} means \code{FALSE} and unset \code{meanstructure} means \code{TRUE} on this route.\tabular{ll}{
    Limit \tab Message (starts with, or contains) \cr
    \verb{cluster =} without \verb{level:} blocks \tab "is given but the model has no \verb{level:} blocks" \cr
@@ -275,7 +277,9 @@ they stop with class \code{medfit_error_twolevel_incomparable} (a child of \code
 \code{check} field names the failed check). \code{anova()} also checks that the restricted fit is nested in the full one level
 by level (\code{check = "nesting"}) and that the degrees of freedom differ (\code{check = "df"}), reports \code{Chisq} as \code{NA} (no
 saturated two-level model is fitted) and tests nothing with a nonlinear constraint: use \code{twolevel_equal_indirect()}
-for the equality of the within and between indirect effects. A restricted fit that forces a level-2 variance to 0
+for the equality of the within and between indirect effects. A test of one outcome's level-2 variance, \code{Y ~~ 0*Y}
+against \code{Y ~~ lower(0)*Y}, uses a 50:50 mixture of chi-squares (conditions in \link{SEMFit-methods}). Any other
+restricted fit that forces a level-2 variance to 0
 puts the null on the boundary of the parameter space: \code{medfit_warning_twolevel_boundary} and \code{p_valid = FALSE}; so
 does an active bound or inequality that only the restricted fit has (the same class); a level-2
 variance below 1\% of its implied between plus within variance raises \code{medfit_warning_twolevel_near_boundary} and
