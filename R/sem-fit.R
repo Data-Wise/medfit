@@ -281,12 +281,24 @@
   out
 }
 
+# What to write to keep a negative level-2 variance at 0 or above, for the inadmissible-solution error ("" when no
+# level-2 variance is negative).
+.sem_level2_bound_hint <- function(theta, tl) {
+  s <- .sem_level2_residual(tl, theta)
+  neg <- tl$ram2$vars[diag(s) < 0]
+  if (!length(neg)) {
+    return("")
+  }
+  sprintf(". To keep a level-2 variance at 0 or above, declare a bound in the level-2 block: %s",
+          paste(sprintf("`%s ~~ lower(0)*%s`", neg, neg), collapse = ", "))
+}
+
 # The native two-level fit (S4a.4, experimental): the likelihood of `.sem_eval_ml2()` minimized by the single-level
 # solver and acceptance gate, the joint covariance of both levels' parameters from the observed information (so the
 # cross-level block is carried), and the same output list as a single-level fit. Rows with a missing model variable
-# are dropped (listwise); the guard has already refused a missing cluster id. Level-2 variances have no floor (S4b
-# decides): an inadmissible solution is the classed error `medfit_error_twolevel_inadmissible`, which carries the
-# accepted fit as evidence (`fit`) and the reasons (`improper`).
+# are dropped (listwise); the guard has already refused a missing cluster id. Level-2 variances have no floor unless
+# the user declares one (`lower(0)*`; spec SPEC-level2-zero-variance-2026-12-24, D1): an inadmissible solution is the
+# classed error `medfit_error_twolevel_inadmissible`, which carries the accepted fit as evidence (`fit`) and the reasons (`improper`).
 .sem_fit_twolevel <- function(data, information, n_starts, control, parsed, cluster, se_type = "model") {
   sets <- .sem_twolevel_sets(parsed, data, cluster)
   tl <- .sem_twolevel_ram(parsed, sets)
@@ -347,7 +359,7 @@
     rlang::abort(
       paste0("the two-level solution is inadmissible: ", paste(fit$improper, collapse = "; "),
              ". Level-2 variances are fitted without a floor (experimental); the fit is kept in the condition ",
-             "(`fit`) as evidence"),
+             "(`fit`) as evidence", .sem_level2_bound_hint(fit$theta, tl)),
       class = "medfit_error_twolevel_inadmissible", call = NULL, fit = fit, improper = fit$improper
     )
   }

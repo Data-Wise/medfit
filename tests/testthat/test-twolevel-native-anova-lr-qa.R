@@ -283,7 +283,7 @@ test_that("QA fix B/D (two levels): an omitted path at a full-model bound of 0 i
 test_that("QA fix D (two levels): one cause is one clause; the K8a variance row is not named again", {
   d <- tl_data_balanced()
   fit2 <- function(s) suppressMessages(suppressWarnings(fit_sem(s, d, cluster = "cluster")))
-  f2 <- fit2(paste0(tl_lavaan_model, "  Y ~~ vy*Y\n  vy > 0\n"))
+  f2 <- fit2(paste0(tl_lavaan_model, "  Y ~~ vy*Y\n  vy > 0\n  vy < 50\n"))
   r2 <- fit2(paste0(tl_lavaan_model, "  Y ~~ 0*Y\n"))
   w <- NULL
   res <- withCallingHandlers(anova(f2, r2), warning = function(x) {

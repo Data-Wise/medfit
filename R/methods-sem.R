@@ -179,7 +179,14 @@
 #'   across levels) and returns the likelihood-ratio table when the fits share their observed variables, rows and
 #'   cluster assignment. `Chisq diff` is -2 times the log-likelihood difference, and `Chisq` is `NA` because medfit
 #'   fits no saturated two-level model. Fits that fail a check stop with class `medfit_error_twolevel_incomparable`
-#'   (`check = "nesting"` when the restricted fit is not nested). A level-2 variance that the restricted fit fixes at 0
+#'   (`check = "nesting"` when the restricted fit is not nested). To test whether the level-2 variance of an outcome is
+#'   0, compare a fit with `Y ~~ lower(0)*Y` in the level-2 block with one that has `Y ~~ 0*Y`. When that is the only
+#'   difference, `Y` predicts nothing at level 2 and has no free residual covariance there, neither fit has a constraint
+#'   row, no other level-2 variance is near 0 and no other bound is active, the p-value uses the 50:50 mixture of
+#'   chi-square(0) and chi-square(1) (Self and Liang, 1987; Stram and Lee, 1994): half the chi-square(1) tail, and 1
+#'   when the estimate is at its bound. The printed table names this reference and `p_valid` is `TRUE`, which means that
+#'   it is the right large-sample reference; with few clusters the test is conservative. Any other level-2 variance that
+#'   the restricted fit fixes at 0, a full fit without the declared bound included,
 #'   puts the null on the boundary of the parameter space (`medfit_warning_twolevel_boundary`, `p_valid = FALSE`), as
 #'   does an active bound or
 #'   inequality that only the restricted fit has; a level-2 variance below 1% of its implied between plus within

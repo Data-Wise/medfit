@@ -1,6 +1,6 @@
 # Spec: testing whether a level-2 variance is zero
 
-**Date:** 2026-12-24 · **Status:** DECIDED 2026-12-24 ([grill ledger](GRILL-level2-zero-variance-2026-12-24.md)); revised the same day after a Codex adversarial review (section 8); code not started · **Base:** `origin/dev` at `6acad365`
+**Date:** 2026-12-24 · **Status:** DECIDED 2026-12-24 ([grill ledger](GRILL-level2-zero-variance-2026-12-24.md)); revised the same day after a Codex adversarial review (section 8); implementation on `feature/level2-zero-variance` · **Base:** `origin/dev` at `6acad365`
 **Reopens:** the option S4b deferred ([plan](../PLAN-S4b-between-variance-2026-11-29.md); disposition in
 [PLAN-lavaan-parity-0.21.0](../PLAN-lavaan-parity-0.21.0-2026-11-24.md)). **Related:** N-2 in
 [ADR-numerical-conventions](ADR-numerical-conventions-2026-12.md), K7/K8/D7 in
@@ -121,7 +121,8 @@ All of these, else today's ordinary p-value, `p_valid = FALSE` and warning:
 - **C1.** The full fit declares a lower bound of exactly 0 and no upper bound on the tested level-2 variance, active or not.
   The variance is free there with its own coefficient (no shared label, constraint or product).
 - **C2.** The restricted fit fixes it at a literal 0, and the two completed model tables are otherwise identical, row by
-  row: rows, labels, fixed values, bounds and constraints. This is a new check, stricter than nesting with 1 df.
+  row: rows, shared parameters, fixed values and bounds. Neither fit has a constraint row (a single-label bound such as
+  `v > 0` is stored as a bound and is fine). This is a new check, stricter than nesting with 1 df.
 - **C3.** The tested variance has no level-2 residual covariance in either completed model. With a free one, a zero
   variance also forces the covariance to 0, and the reference becomes a mixture of chi-square(1) and chi-square(2).
 - **C4.** The tested variable is an observed level-2 outcome that predicts nothing at level 2 (Y in the 1-1-1 model). A zero

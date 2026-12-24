@@ -597,8 +597,9 @@ test_that("fix D: one pair raises one boundary warning that names every cause", 
   expect_identical(unname(attr(out$res, "p_valid")), c(NA, FALSE))
   w <- tryCatch(anova(full, r), warning = function(w) w)
   expect_s3_class(w, "medfit_warning_twolevel_boundary")
-  # Opus: an explicit level-2 variance bound in the full fit and `Y ~~ 0*Y` in the restricted fit are one cause
-  f2 <- tlr_fit(paste0(tl_lavaan_model, "  Y ~~ vy*Y\n  vy > 0\n"))
+  # Opus: an explicit level-2 variance bound in the full fit and `Y ~~ 0*Y` in the restricted fit are one cause (the
+  # upper bound keeps the pair out of the 50:50 mixture, test-twolevel-zero-variance.R)
+  f2 <- tlr_fit(paste0(tl_lavaan_model, "  Y ~~ vy*Y\n  vy > 0\n  vy < 50\n"))
   r2 <- tlr_fit(paste0(tl_lavaan_model, "  Y ~~ 0*Y\n"))
   out2 <- tlr_collect(anova(f2, r2))
   expect_length(out2$warned, 1L)

@@ -2,6 +2,27 @@
 
 Development version after 0.25.0.
 
+## New features
+
+* `anova()` of two sem engine two-level fits (experimental) gives a valid p-value for the test that an outcome's level-2
+  variance is 0. Compare a fit with `Y ~~ lower(0)*Y` in the `level: 2` block with one that has `Y ~~ 0*Y`. The p-value
+  uses the 50:50 mixture of chi-square(0) and chi-square(1): half the chi-square(1) tail for a positive statistic, and 1
+  when the estimate is at its bound. The printed table names the reference. Behavior change: for these pairs the p-value
+  is half its former value, `p_valid` is `TRUE` instead of `FALSE`, and `medfit_warning_twolevel_boundary` is not raised.
+  `p_valid = TRUE` means the reference is right in large samples; with few clusters the test is conservative. A full fit
+  without the declared bound, and every other test of a zero variance, keeps the ordinary p-value and the warning. The
+  conditions are in `?"SEMFit-methods"`.
+
+## Bug fixes
+
+* A two-level model that fixes a level-2 variance at 0 (`Y ~~ 0*Y`), or whose estimate sits at a declared bound of 0, no longer
+  stops because of rounding. The check now reads the level-2 residual matrix, where a fixed 0 is exact. Before, the
+  sign of a rounding error near 1e-17 decided, and about half of such fits stopped with
+  `medfit_error_twolevel_inadmissible`. Fits that already returned are unchanged. Negative variances, and a zero variance
+  with a nonzero covariance, still stop.
+* The error for a negative level-2 variance says how to declare a bound, and the "no start converged" error names a level-2
+  variance fixed at 0 when it can leave slopes undefined.
+
 # medfit 0.25.0
 
 ## Release summary
