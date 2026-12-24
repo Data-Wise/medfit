@@ -376,7 +376,8 @@
   len <- sqrt(rowSums(ax^2))
   viol <- ifelse(is_eq, abs(cval), pmax(0, cval))
   dist <- viol / len
-  dist[viol == 0] <- 0
+  # A zero-gradient row has no distance to the constraint, so within tolerance it counts as satisfied.
+  dist[viol == 0 | (len == 0 & viol <= .sem_constraint_tol)] <- 0
   at_lb <- (theta - lb) / u <= .sem_bound_window
   at_ub <- (ub - theta) / u <= .sem_bound_window
   free <- !(at_lb | at_ub)
@@ -410,7 +411,12 @@
   act <- .sem_active_set(theta, ram, smp, lb, ub, cons)
   violated <- if (length(act$dist) && any(act$dist > .sem_constraint_tol)) {
     j <- which.max(act$dist)
-    sprintf("constraint '%s' is violated by %.2e in natural units", act$text[j], act$dist[j])
+    # `dist` is Inf for a violated zero-gradient row: report its raw violation instead
+    if (is.finite(act$dist[j])) {
+      sprintf("constraint '%s' is violated by %.2e in natural units", act$text[j], act$dist[j])
+    } else {
+      sprintf("constraint '%s' is violated by %.2e (zero gradient)", act$text[j], abs(act$cval[j]))
+    }
   }
   if (!isTRUE(status %in% .sem_ok_status)) {
     out$reason <- paste(c(sprintf("nloptr status %s is not a success code", status), violated), collapse = "; ")

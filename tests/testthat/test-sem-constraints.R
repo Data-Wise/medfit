@@ -832,8 +832,15 @@ test_that("zero-gradient min() constraints fit or fail with a classed error nami
   expect_error(
     fit_sem(paste0(base, "\nmin(1, 10 - a) > 2"), mediation_demo, n_starts = 1L, control = list(maxeval = 200L)),
     class = "medfit_error_no_convergence",
-    regexp = "min\\(1, 10 - a\\) > 2"
+    regexp = "min\\(1, 10 - a\\) > 2' is violated by 1\\.00e\\+00 \\(zero gradient\\)"
   )
+
+  # A flat row violated by no more than .sem_constraint_tol counts as satisfied, as in .sem_ref_feasible()
+  for (row in c("min(a, 0.3) > 0.1 + 0.2", "min(1, 10 - a) > 1 + 5e-7", "min(1, 10 - a) == 1 + 5e-7")) {
+    near <- fit_sem(paste0(base, "\n", row), mediation_demo)
+    expect_true(near@converged, info = row)
+    expect_identical(near@diagnostics$active_constraints, row)
+  }
 
   # Direct active-set check on zero-gradient rows: no NaN/NA in dist or active_row
   ram <- free@internals$ram
