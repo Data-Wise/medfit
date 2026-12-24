@@ -692,14 +692,19 @@ class(err)[1]
 conditionMessage(err)
 ```
 
-    [1] "the two-level solution is inadmissible: negative level-2 variance: M~~M.l2, Y~~Y.l2; the implied between covariance Sigma_B is not positive definite. Level-2 variances are fitted without a floor (experimental); the fit is kept in the condition (`fit`) as evidence"
+    [1] "the two-level solution is inadmissible: negative level-2 variance: M~~M.l2, Y~~Y.l2; the implied between covariance Sigma_B is not positive semidefinite. Level-2 variances are fitted without a floor (experimental); the fit is kept in the condition (`fit`) as evidence. To keep a level-2 variance at 0 or above, declare a bound in the level-2 block: `M ~~ lower(0)*M`, `Y ~~ lower(0)*Y`"
 
 ``` r
 err$ledger$admissibility$between$reasons
 ```
 
     [1] "negative level-2 variance: M~~M.l2, Y~~Y.l2"
-    [2] "the implied between covariance Sigma_B is not positive definite"
+    [2] "the implied between covariance Sigma_B is not positive semidefinite"
+
+The message says what to write when you want the variance held at 0 or
+above: `Y ~~ lower(0)*Y` in the `level: 2` block. A level-2 variance
+fixed at 0 (`Y ~~ 0*Y`) is allowed when the variable has no residual
+covariance at that level.
 
 The lavaan route on the same data returns the estimates with the warning
 `medfit_warning_twolevel_inadmissible` instead. The sem engine route
@@ -1212,7 +1217,7 @@ other null alone:
 mbco_within <- mbco_sem(nfit_lab, "a_w", "b_w")
 ```
 
-    Warning: the refit with `b_w == 0` converged to an inadmissible solution (negative level-2 variance: Y~~Y.l2; the implied between covariance Sigma_B is not positive definite).
+    Warning: the refit with `b_w == 0` converged to an inadmissible solution (negative level-2 variance: Y~~Y.l2; the implied between covariance Sigma_B is not positive semidefinite).
     The MBCO statistic is not available (NA); `$tests` lists each refit.
 
 ``` r
@@ -1262,7 +1267,45 @@ constraint of the full one level by level (`check = "nesting"`; a shared
 label counts across levels) and that the degrees of freedom differ
 (`check = "df"`). `Chisq diff` is -2 times the log-likelihood
 difference. `Chisq` is `NA` because medfit fits no saturated two-level
-model. A restricted fit that forces a level-2 variance to 0 puts the
+model.
+
+To test whether the outcome varies between clusters beyond what the
+model explains, compare a fit that holds its level-2 variance at 0 or
+above with one that fixes it at 0:
+
+``` r
+bounded <- fit_sem(paste0(model, "\n  Y ~~ lower(0)*Y\n"), data = d, cluster = "id")
+zero <- fit_sem(paste0(model, "\n  Y ~~ 0*Y\n"), data = d, cluster = "id")
+anova(bounded, zero)
+```
+
+    Likelihood-ratio (chi-square difference) test for SEMFit models
+
+    n = 500 rows in 100 clusters; Chisq diff is -2 times the log-likelihood difference (Chisq is NA: no saturated two-level model is fitted)
+
+    Reference for the level-2 variance of Y: 50:50 mixture of chi-square(0) and chi-square(1); large-sample, conservative with few clusters
+
+            Df Chisq Chisq diff Df diff Pr(>Chisq)
+    bounded  0
+    zero     1           15.403       1  4.342e-05 ***
+    ---
+    Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+The null value sits on the edge of the parameter space, so the p-value
+uses a 50:50 mixture of chi-square(0) and chi-square(1): half the usual
+tail, and 1 when the estimate is at 0 and the two fits agree (if they do
+not, [`anova()`](https://rdrr.io/r/stats/anova.html) warns or stops).
+That is the right reference in large samples. With few clusters the test
+is conservative. The full fit must declare `lower(0)`: halving the
+p-value of a fit whose variance is free to go negative rejects a true
+zero too often. The mixture also needs an outcome that predicts nothing
+at level 2 and has no free residual covariance there, no other
+difference between the two models, no constraint rows, no other active
+bound, no other level-2 variance near 0 and no nearly collinear level-2
+residuals. The full rules are in
+[`?SEMFit-methods`](https://data-wise.github.io/medfit/dev/reference/SEMFit-methods.md).
+
+Any other restricted fit that forces a level-2 variance to 0 puts the
 null on the boundary of the parameter space:
 [`anova()`](https://rdrr.io/r/stats/anova.html) raises the classed
 warning `medfit_warning_twolevel_boundary` and sets the `p_valid`
@@ -1400,13 +1443,13 @@ class (see
 | `medfit_warning_twolevel_constrained` | warning | the contrast is `NA` because both a and b are equated across levels (with several mediators, those of that mediator, or of every mediator for the total) |
 | `medfit_warning_twolevel_inadmissible` | warning | lavaan’s `post.check` is `FALSE` (for example a negative variance) |
 | `medfit_warning_twolevel_few_clusters` | warning | fewer than 50 clusters |
-| `medfit_error_twolevel_inadmissible` | error | sem engine route only: a negative level-2 variance or a non-positive-definite implied covariance at either level. Level-2 variances are fitted without a floor; the condition carries the fit (`fit`) and the ledger (`ledger`). Its message is shown in [The sem engine route](#the-sem-engine-route) |
+| `medfit_error_twolevel_inadmissible` | error | sem engine route only: a negative level-2 variance or an implied covariance that is not a covariance matrix, at either level (a level-2 variance fixed at 0 is allowed). Level-2 variances are fitted without a floor unless you declare `lower(0)`; the condition carries the fit (`fit`) and the ledger (`ledger`). Its message is shown in [The sem engine route](#the-sem-engine-route) |
 | `medfit_warning_twolevel_labels_ignored` | warning | `a_label`, `b_label` or `cp_label` was set: the paths are read by variable names and level, not by label |
 | `medfit_error_twolevel_standardized` | error | `standardized = TRUE` |
 | `medfit_error_twolevel_product` | error | a product term or `interaction =` (the sem engine route: an `x:m` term) |
 | `medfit_error_twolevel_unsupported` | error | a mediator regressed on another mediator (serial), a covariate passed as a mediator, a duplicate or overlapping role, a variable missing at a level (2-1-1), an argument that does not apply, [`anova()`](https://rdrr.io/r/stats/anova.html) of a two-level fit with a nonlinear constraint, [`compare_lr()`](https://data-wise.github.io/medfit/dev/reference/compare_lr.md) of a sem engine two-level fit, or [`anova()`](https://rdrr.io/r/stats/anova.html), [`AIC()`](https://rdrr.io/r/stats/AIC.html) or [`BIC()`](https://rdrr.io/r/stats/AIC.html) of one mixed with a single-level fit |
 | `medfit_error_twolevel_incomparable` | error | [`AIC()`](https://rdrr.io/r/stats/AIC.html), [`BIC()`](https://rdrr.io/r/stats/AIC.html) or [`anova()`](https://rdrr.io/r/stats/anova.html) of several sem engine two-level fits that differ in observed variables per level, rows or cluster assignment, or [`anova()`](https://rdrr.io/r/stats/anova.html) of fits that are not nested level by level or have equal degrees of freedom (a child of `medfit_error_twolevel_unsupported`; its `check` field names the failed check) |
-| `medfit_warning_twolevel_boundary` | warning | [`anova()`](https://rdrr.io/r/stats/anova.html) of two-level fits whose restricted fit forces a level-2 variance to 0 (the null is on the boundary, `p_valid` is `FALSE`) |
+| `medfit_warning_twolevel_boundary` | warning | [`anova()`](https://rdrr.io/r/stats/anova.html) of two-level fits whose restricted fit forces a level-2 variance to 0, outside the one test that has a 50:50 mixture p-value (the null is on the boundary, `p_valid` is `FALSE`) |
 | `medfit_warning_twolevel_near_boundary` | warning | [`anova()`](https://rdrr.io/r/stats/anova.html) of two-level fits with a level-2 variance of the restricted fit below 0.01 of its implied between plus within variance (`p_valid` unchanged) |
 | `medfit_error_twolevel_path_missing` | error | a, b or c’ absent at a level |
 | `medfit_error_twolevel_unusable` | error | the within block is unusable: the fit did not converge, or the within covariance is missing or not positive definite |

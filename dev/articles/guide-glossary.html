@@ -660,7 +660,7 @@
 <td>
 <strong>admissible</strong>, <strong>inadmissible</strong>
 </td>
-<td>a solution is admissible when its variances are not negative and its implied covariance matrix is positive definite; the sem engine two-level route stops with <code>medfit_error_twolevel_inadmissible</code> rather than return an inadmissible level-2 solution, and the <code>lavaan</code> route warns</td>
+<td>a solution is admissible when its variances are not negative and its implied covariance matrix is a valid covariance matrix (positive definite, or singular only because a level-2 variance is 0); the sem engine two-level route stops with <code>medfit_error_twolevel_inadmissible</code> rather than return an inadmissible level-2 solution, and the <code>lavaan</code> route warns</td>
 <td><a href="model-twolevel.html#the-sem-engine-route">The sem engine route</a></td>
 </tr>
 <tr class="even">

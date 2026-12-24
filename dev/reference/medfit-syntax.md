@@ -274,10 +274,13 @@ cluster-level variable and must be constant within each cluster. The
 same label at both levels is an equality constraint across levels. Paths
 have fixed slopes (no random slopes), and the between part of each
 within variable is a latent cluster mean. Level-2 variances are fitted
-without a floor: an inadmissible solution (a negative variance or a
-non-positive-definite implied covariance at either level) is the error
-`medfit_error_twolevel_inadmissible`, which carries the fit (`fit`) and
-its outcome ledger (`ledger`). Unset `fixed_x` means `FALSE` and unset
+without a floor: an inadmissible solution (a negative variance or an
+implied covariance that is not a covariance matrix, at either level) is
+the error `medfit_error_twolevel_inadmissible`, which carries the fit
+(`fit`) and its outcome ledger (`ledger`). Write `Y ~~ lower(0)*Y` in
+the level-2 block to keep a variance at 0 or above. A level-2 variance
+may be fixed at 0 (`Y ~~ 0*Y`) when the variable has no residual
+covariance there. Unset `fixed_x` means `FALSE` and unset
 `meanstructure` means `TRUE` on this route.
 
 |  |  |
@@ -331,14 +334,17 @@ the restricted fit is nested in the full one level by level
 (`check = "df"`), reports `Chisq` as `NA` (no saturated two-level model
 is fitted) and tests nothing with a nonlinear constraint: use
 [`twolevel_equal_indirect()`](https://data-wise.github.io/medfit/dev/reference/twolevel_equal_indirect.md)
-for the equality of the within and between indirect effects. A
-restricted fit that forces a level-2 variance to 0 puts the null on the
-boundary of the parameter space: `medfit_warning_twolevel_boundary` and
-`p_valid = FALSE`; so does an active bound or inequality that only the
-restricted fit has (the same class); a level-2 variance below 1% of its
-implied between plus within variance raises
-`medfit_warning_twolevel_near_boundary` and leaves `p_valid` alone (a
-cut borrowed from
+for the equality of the within and between indirect effects. A test of
+one outcome's level-2 variance, `Y ~~ 0*Y` against `Y ~~ lower(0)*Y`,
+uses a 50:50 mixture of chi-squares (conditions in
+[SEMFit-methods](https://data-wise.github.io/medfit/dev/reference/SEMFit-methods.md)).
+Any other restricted fit that forces a level-2 variance to 0 puts the
+null on the boundary of the parameter space:
+`medfit_warning_twolevel_boundary` and `p_valid = FALSE`; so does an
+active bound or inequality that only the restricted fit has (the same
+class); a level-2 variance below 1% of its implied between plus within
+variance raises `medfit_warning_twolevel_near_boundary` and leaves
+`p_valid` alone (a cut borrowed from
 [`mbco_sem()`](https://data-wise.github.io/medfit/dev/reference/mbco_sem.md),
 not calibrated for [`anova()`](https://rdrr.io/r/stats/anova.html)). A
 two-level fit mixed with a single-level fit, another class or a

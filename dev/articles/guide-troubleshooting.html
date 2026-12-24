@@ -845,7 +845,7 @@
 <td><code>medfit_warning_twolevel_boundary</code></td>
 <td>
 <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>: the restricted fit forces a level-2 variance to 0, so the null lies on the boundary of the parameter space, the statistic is a mixture of chi-squares and the p-value is not valid (<code>p_valid</code> is <code>FALSE</code>)</td>
-<td>read the p-value as invalid; a bounded or inequality-constrained restricted fit that is active at the bound gives the same flag</td>
+<td>to test one outcome’s level-2 variance, declare <code>Y ~~ lower(0)*Y</code> in the full fit, which gives a valid p-value (<code>?SEMFit-methods</code>); otherwise read the p-value as invalid; a bounded or inequality-constrained restricted fit that is active at the bound gives the same flag</td>
 </tr>
 <tr class="odd">
 <td>

@@ -228,9 +228,9 @@
 </h2>
 <div class="cell">
 <div class="cell-output-display">
-<table class="table caption-top">
+<table class="table caption-top" style="width:100%;">
 <colgroup>
-<col style="width: 1%">
+<col style="width: 2%">
 <col style="width: 24%">
 <col style="width: 34%">
 <col style="width: 39%">
@@ -423,24 +423,30 @@
 <td style="text-align: left;">two-level observed (1-1-1)</td>
 </tr>
 <tr class="odd">
+<td style="text-align: left;">twolevel-zero-variance-size</td>
+<td style="text-align: left;">mixture tail formula and the alpha + 3 MC SE size rule; OpenMx (lbound 0) for the statistic in tests/testthat/test-twolevel-zero-variance.R</td>
+<td style="text-align: left;">halved_free, driver</td>
+<td style="text-align: left;">two-level observed (1-1-1)</td>
+</tr>
+<tr class="even">
 <td style="text-align: left;">mlr</td>
 <td style="text-align: left;">lavaan estimator = MLR (estimates; sandwich SEs; scaling factor; scaled chi-square)</td>
 <td style="text-align: left;">sfac_df1, keep_fixed, sandwich_h0, normal_trace, no_scaling, no_bound_guard, fixed_pos, driver</td>
 <td style="text-align: left;">MLR estimator (scaled chi-square)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">mlfamily</td>
 <td style="text-align: left;">lavaan estimator = MLF, MLM, MLMV, MLMVS (estimates; standard errors; scaling factor, scaled chi-square and p-value; shift parameter; scaled df)</td>
 <td style="text-align: left;">gamma_normal, gamma_nofx, sfac_df1, mlr_factor, ab_swap, shift_sign, shift_omitted, p_df, trace_sq, mlf_model_info, no_fixed_refusal, no_scaling_mlm, no_scaling_mlmv, mlmvs_shift_form, mlmvs_sb_factor, mlmvs_round_df, mlmvs_p_df, mlmvs_trace_sq, no_scaling_mlmvs, driver</td>
 <td style="text-align: left;">MLF estimator (first-order information SEs); MLM estimator (Satorra-Bentler scaled chi-square); MLMV estimator (scaled-and-shifted chi-square); MLMVS estimator (mean-and-variance adjusted chi-square)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">mlr-partial</td>
 <td style="text-align: left;">lavaan recast model (z ~ x for each free exogenous variable, fixed.x = TRUE; estimates, SEs of matched parameters, scaling factor, scaled chi-square, shift, scaled df), lavaan estimator = MLR, MLM, MLMV, MLMVS on the plain model where covariances are fixed at 0, and an independent hand derivation</td>
 <td style="text-align: left;">nuisance_off, nuisance_zero, nuisance_pos, mlr_plain, no_projection, no_cert, no_structure, no_mean_refusal, no_mlr_guard, wrong_df, driver</td>
 <td style="text-align: left;">Partial fixed_x scaled statistic (nuisance covariances)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">lavaan-drift</td>
 <td style="text-align: left;">lavaan (current CRAN release) against the recorded expectations</td>
 <td style="text-align: left;">perturb_number, flip_default, bump_version, wrong_fitter, lavaan_error, driver</td>
