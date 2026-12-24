@@ -339,7 +339,7 @@ mbco_sem <- function(object, a, b, n_starts = NULL, control = NULL, fit = lifecy
     }
     # the boundary warning is part of the null's evidence: raised here, after the fit's own notices are replayed
     boundary <- .sem_capture_outcome({
-      .mbco_warn_boundary(r, con, unique(c(tested, .mbco_refit_only(fit, r))))
+      .mbco_warn_boundary(r, con, tested, also = .mbco_refit_only(fit, r))
       if (twolevel) .mbco_warn_level2_boundary(r, con)
     })
     rebased$notices$warnings <- c(rebased$notices$warnings, lapply(boundary$notices$warnings, .sem_condition_record))
@@ -460,9 +460,10 @@ mbco_sem <- function(object, a, b, n_starts = NULL, control = NULL, fit = lifecy
 # scale of the row; `anova()` passes `scale_free = TRUE` for the distance to the boundary in parameter units
 # (`.sem_nli_active()`), and flags an active row with no usable gradient. `mbco_sem()` keeps the absolute cutoffs: its
 # results are unchanged (T3, rounds 4 and 5).
-.sem_boundary_active <- function(refit, labels, scale_free = FALSE) {
+# `also` adds conditions already known to be active (`.mbco_refit_only()`), each named once.
+.sem_boundary_active <- function(refit, labels, scale_free = FALSE, also = NULL) {
   active <- character()
-  bounds <- intersect(refit$active_bounds, labels)
+  bounds <- union(intersect(refit$active_bounds, labels), also$bounds)
   if (length(bounds)) {
     active <- c(active, sprintf("a bound on %s", paste(bounds, collapse = ", ")))
   }
@@ -473,6 +474,7 @@ mbco_sem <- function(object, a, b, n_starts = NULL, control = NULL, fit = lifecy
     idx <- idx[!is.na(idx)]
     value <- as.vector(ineq$A %*% refit$theta) + ineq$b
     hit <- which(value > -1e-6 & rowSums(abs(ineq$A[, idx, drop = FALSE]) > 0) > 0)
+    hit <- sort(union(hit, also$ineq))
     if (length(hit)) {
       active <- c(active, sprintf("the constraint '%s'", paste(ineq$text[hit], collapse = "', '")))
     }
@@ -491,6 +493,7 @@ mbco_sem <- function(object, a, b, n_starts = NULL, control = NULL, fit = lifecy
     } else {
       which(value > -1e-6 & rowSums(abs(jac[, idx, drop = FALSE])) > 1e-10)
     }
+    hit <- sort(union(hit, also$nli))
     if (length(hit)) {
       active <- c(active, sprintf("the constraint '%s'", paste(nli$text[hit], collapse = "', '")))
     }
@@ -498,41 +501,38 @@ mbco_sem <- function(object, a, b, n_starts = NULL, control = NULL, fit = lifecy
   active
 }
 
-# Parameters a boundary can bind at a refit although the null does not name them (#748, the rule of `anova()`,
-# `.sem_anova_restricted_only()`): those of a bound or an inequality that is active at the refit and not at the fit.
-# A refit is the fit's own model plus one null row, so the two share their parameters, bounds and inequality texts, and
-# only the activity differs. A bound counts as kept when the fit holds it at the same end.
+# The conditions that are active at a refit and not at the fit, whatever the null names (#748, the rule of `anova()`,
+# `.sem_anova_restricted_only()`): `bounds` (parameter names) and the indices of the linear (`ineq`) and nonlinear
+# (`nli`) inequality rows. A refit is the fit's own model plus one null row, so the two share their parameters, bounds
+# and inequality rows, and only the activity differs. A bound counts as kept when the fit holds it at the same end.
 .mbco_refit_only <- function(fit, refit) {
-  par <- refit$ram$par_names
   pt <- fit@internals$partable
-  index <- fit@internals$par_map
+  # the interval the fitter used for a parameter: the first bound its rows give (level 1 before level 2)
+  limit <- function(x) c(x[is.finite(x)], NA_real_)[1L]
+  side <- function(theta, j) {
+    i <- which(fit@internals$par_map == j)
+    .sem_anova_bound_side(theta[j], limit(pt$lower[i]), limit(pt$upper[i]))
+  }
   kept <- vapply(refit$active_bounds, function(nm) {
-    j <- match(nm, par)
-    i <- which(index == j)
-    limit <- function(x, pick) if (any(is.finite(x))) pick(x[is.finite(x)]) else NA_real_
-    lo <- limit(pt$lower[i], max)
-    up <- limit(pt$upper[i], min)
-    nm %in% fit@diagnostics$active_bounds &&
-      identical(.sem_anova_bound_side(fit@theta[j], lo, up), .sem_anova_bound_side(refit$theta[j], lo, up))
+    j <- match(nm, refit$ram$par_names)
+    nm %in% fit@diagnostics$active_bounds && identical(side(fit@theta, j), side(refit$theta, j))
   }, TRUE)
-  out <- refit$active_bounds[!kept]
   rows <- .sem_constraint_rows(refit$constraints, refit$ram)
+  ineq <- nli <- integer()
   if (length(rows$ineq$A)) {
     active <- function(theta) as.vector(rows$ineq$A %*% theta) + rows$ineq$b > -1e-6
-    new <- active(refit$theta) & !active(fit@theta)
-    out <- c(out, par[colSums(abs(rows$ineq$A[new, , drop = FALSE])) > 0])
+    ineq <- which(active(refit$theta) & !active(fit@theta))
   }
   if (!is.null(rows$nli)) {
-    new <- rows$nli$value(refit$theta) > -1e-6 & !(rows$nli$value(fit@theta) > -1e-6)
-    jac <- rows$nli$jac(refit$theta, rep(1, length(refit$theta)))
-    out <- c(out, par[colSums(abs(jac[which(new), , drop = FALSE])) > 1e-10])
+    active <- function(theta) .sem_nli_active(rows$nli$value(theta), rows$nli$jac(theta, rep(1, length(theta))))
+    nli <- which(active(refit$theta) & !active(fit@theta))
   }
-  unique(out)
+  list(bounds = refit$active_bounds[!kept], ineq = ineq, nli = nli)
 }
 
 # Warn when the null lies on the boundary of the parameter space at a refit.
-.mbco_warn_boundary <- function(refit, con, labels) {
-  active <- .sem_boundary_active(refit, labels)
+.mbco_warn_boundary <- function(refit, con, labels, also = NULL) {
+  active <- .sem_boundary_active(refit, labels, also = also)
   if (length(active)) {
     warning(sprintf(paste0("%s is active at the refit with `%s`: the null lies on the boundary of the parameter ",
                            "space, so the statistic is a mixture of chi-squares, not chi-square(1), and its ",
