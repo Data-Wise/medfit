@@ -33,6 +33,7 @@ tlz_bound <- "Y ~~ lower(0)*Y"
 tlz_zero <- "Y ~~ 0*Y"
 
 # an ineligible pair keeps the ordinary p-value and is not marked as a mixture
+# nolint start: object_usage_linter. expect_*() are testthat functions this file does not attach for the linter.
 tlz_expect_ordinary <- function(full, restricted, valid = FALSE) {
   tab <- tlz_quiet(anova(full, restricted))
   expect_equal(tlz_p(tab), pchisq(tab[["Chisq diff"]][2L], tab[["Df diff"]][2L], lower.tail = FALSE))
@@ -40,6 +41,7 @@ tlz_expect_ordinary <- function(full, restricted, valid = FALSE) {
   expect_false(any(grepl("50:50", attr(tab, "heading"), fixed = TRUE)))
   invisible(tab)
 }
+# nolint end
 
 # ---- admissibility ----------------------------------------------------------------------------------------------
 

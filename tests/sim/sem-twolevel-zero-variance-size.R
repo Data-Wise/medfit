@@ -54,7 +54,8 @@ raw_f <- function(extra, d) {
 one <- function(n_cl, rep) {
   set.seed(1e5 * n_cl + rep, kind = "Mersenne-Twister", normal.kind = "Inversion", sample.kind = "Rejection")
   d <- simulate(n_cl)
-  row <- data.frame(run = run_id, mode = mutant, J = n_cl, rep = rep, stat = NA_real_, p = NA_real_, valid = NA, err = "")
+  row <- data.frame(run = run_id, mode = mutant, J = n_cl, rep = rep, stat = NA_real_, p = NA_real_, valid = NA,
+                    err = "")
   tryCatch(suppressWarnings({
     if (mutant == "halved_free") {
       row$stat <- nrow(d) * (raw_f("Y ~~ 0*Y", d) - raw_f("", d))
