@@ -218,9 +218,9 @@ S7::method(anova, SEMFit) <- function(object, ...) {
 }
 
 # What `full` enforces that `restricted` does not keep: fixed values that differ, and constraints the restricted
-# model does not imply. A linear equality `a'theta + b = 0` of `full` is implied when it is a combination of the
-# restricted model's equalities and of its fixed values (restricted parameters pinned to a value, written in the
-# parameter space of `full`); a nonlinear equality or an inequality must appear verbatim. Anything that cannot
+# model does not imply. A linear equality `a'theta + b = 0` of `full`, written in the restricted parameters through the
+# table rows (`.sem_anova_eq_in()`), is implied when it is a combination of the restricted model's equalities; a
+# nonlinear equality or an inequality must appear verbatim and mean the same on the same rows. Anything that cannot
 # be established is reported, so no p-value rests on an unchecked nesting. Returns the texts not kept.
 .sem_anova_kept <- function(full, restricted) {
   ptab <- function(m) {
@@ -247,55 +247,66 @@ S7::method(anova, SEMFit) <- function(object, ...) {
   miss <- setdiff(verbatim, text(cr))
   # an inequality with the same text must also mean the same in the restricted fit's parameter space: `b > a` on swapped
   # labels is the reverse constraint, and a changed `:=` definition is another constraint (#746)
-  miss <- c(miss, .sem_anova_ineq_moved(full, restricted))
+  miss <- c(miss, .sem_anova_ineq_moved(full, restricted), .sem_anova_eq_moved(full, restricted, rows_f$nl$text))
   out <- c(out, if (length(miss)) paste0("the constraint '", miss, "'"))
   if (!length(rows_f$eq$A)) {
     return(out)
   }
-  pnames <- full@internals$ram$par_names
-  # restricted knowledge in the parameter space of `full`: its linear equalities, and its fixed parameters
-  know_a <- list()
-  know_b <- numeric()
-  rows_r <- if (is.null(cr)) NULL else .sem_constraint_rows(cr, restricted@internals$ram)
-  unknown <- character()
-  if (length(rows_r$eq$A)) {
-    rn <- restricted@internals$ram$par_names
-    for (i in seq_len(nrow(rows_r$eq$A))) {
-      nz <- which(abs(rows_r$eq$A[i, ]) > 0)
-      if (!all(rn[nz] %in% pnames)) {
-        unknown <- c(unknown, rows_r$eq$text[i])
-        next
-      }
-      v <- numeric(length(pnames))
-      v[match(rn[nz], pnames)] <- rows_r$eq$A[i, nz]
-      know_a[[length(know_a) + 1L]] <- v
-      know_b <- c(know_b, rows_r$eq$b[i])
-    }
-  }
-  rfree <- restricted@internals$ram$par_names
-  for (p in setdiff(pnames, rfree)) {
-    hit <- pr[pr$name == p & !pr$free, , drop = FALSE]
-    if (nrow(hit)) {
-      v <- numeric(length(pnames))
-      v[match(p, pnames)] <- 1
-      know_a[[length(know_a) + 1L]] <- v
-      know_b <- c(know_b, -hit$est[1L])
-    }
-  }
-  K <- if (length(know_a)) do.call(rbind, know_a) else matrix(0, 0L, length(pnames))
+  # each linear equality of `full` in the restricted parameters, by the rows it constrains and never by label (#747)
+  fr <- .sem_anova_rows(full)
+  rr <- .sem_anova_rows(restricted)
+  know <- .sem_twolevel_eq_rows(restricted)
+  p_r <- length(restricted@internals$ram$par_names)
+  implicit_means <- !isTRUE(restricted@internals$ram$has_mean)
   for (i in seq_len(nrow(rows_f$eq$A))) {
-    a <- rows_f$eq$A[i, ]
-    ok <- FALSE
-    if (nrow(K)) {
-      lambda <- tryCatch(qr.solve(t(K), a), error = function(e) NULL)
-      ok <- !is.null(lambda) && sqrt(sum((drop(t(K) %*% lambda) - a)^2)) < 1e-6 &&
-        abs(sum(lambda * know_b) - rows_f$eq$b[i]) < 1e-6
-    }
-    if (!ok) {
+    row <- .sem_anova_eq_in(fr, rr, rows_f$eq$A[i, ], rows_f$eq$b[i], p_r, implicit_means)
+    if (is.null(row) || !.sem_twolevel_zero_implied(row$a, row$b, know)) {
       out <- c(out, paste0("the constraint '", rows_f$eq$text[i], "'"))
     }
   }
   out
+}
+
+# The linear row `a'theta + b` of the fit with rows `from`, written in the `p_to` parameters of the fit with rows `to`:
+# each parameter becomes the value of its first row there, a free row its parameter, a fixed row its value, an omitted
+# row 0 (a label tie is checked on its own). NULL when a row cannot be read: a partable that does not line up, or an
+# intercept that `to` leaves implicit (`implicit_means`), which is free and not 0.
+.sem_anova_eq_in <- function(from, to, a, b, p_to, implicit_means) {
+  out <- numeric(p_to)
+  for (j in which(abs(a) > 0)) {
+    i <- match(j, from$index)
+    k <- if (is.na(i)) NA_integer_ else match(from$key[i], to$key)
+    if (is.na(i) || (is.na(k) && implicit_means && grepl(" ~1 ", from$key[i], fixed = TRUE))) {
+      return(NULL)
+    }
+    if (is.na(k)) {
+      next
+    }
+    if (!to$free[k]) {
+      b <- b + a[j] * to$est[k]
+    } else if (is.na(to$index[k])) {
+      return(NULL)
+    } else {
+      out[to$index[k]] <- out[to$index[k]] + a[j]
+    }
+  }
+  list(a = out, b = b)
+}
+
+# The nonlinear equalities of `full` that `restricted` writes with the same text but another meaning (swapped labels, a
+# changed `:=` definition). Returns their texts (#747; the inequality form is `.sem_anova_ineq_moved()`).
+.sem_anova_eq_moved <- function(full, restricted, text) {
+  tf <- .sem_anova_ineq_trees(full, "==")
+  tr <- .sem_anova_ineq_trees(restricted, "==")
+  fr <- .sem_anova_rows(full)
+  rr <- .sem_anova_rows(restricted)
+  same <- vapply(text, function(x) {
+    k <- match(x, tr$text)
+    is.na(k) || (fr$aligned[1L] && rr$aligned[1L] &&
+                   .sem_anova_tree_same(tf$tree[[match(x, tf$text)]], tr$tree[[k]], full@internals$ram$par_names, fr, rr,
+                                        restricted@internals$ram$par_names))
+  }, TRUE)
+  text[!same]
 }
 
 # Equalities that repeated labels impose in `full` (`M ~ a*X`, `Y ~ a*M`: one parameter on two rows, which the
@@ -399,25 +410,24 @@ S7::method(anova, SEMFit) <- function(object, ...) {
   out
 }
 
-# Parameters in the equality constraints that `restricted` has and `full` does not.
+# Parameters in the linear equality constraints that `restricted` has and `full` does not imply, compared by the rows
+# they constrain, not by text (#747). Works on single-level and level-aware (two-level) fits.
 .sem_anova_added <- function(full, restricted) {
-  text <- function(m) {
-    cons <- m@internals$constraints
-    if (is.null(cons)) {
-      return(character())
-    }
-    paste(cons$lhs, cons$op, cons$rhs)[cons$op == "=="]
-  }
-  added <- setdiff(text(restricted), text(full))
-  if (!length(added)) {
+  own <- .sem_twolevel_eq_rows(restricted)
+  if (is.null(own)) {
     return(character())
   }
-  cons <- restricted@internals$constraints
-  # the `:=` rows stay: an added equality may be written on a defined parameter (`s := a + b` with `s == 0.5`)
-  keep <- cons[cons$op == ":=" | (cons$op == "==" & paste(cons$lhs, cons$op, cons$rhs) %in% added), , drop = FALSE]
-  rows <- .sem_constraint_rows(keep, restricted@internals$ram)
-  idx <- which(colSums(abs(rows$eq$A)) > 0)
-  restricted@internals$ram$par_names[idx]
+  rows <- if (is.null(full@table$level)) .sem_anova_rows else .sem_twolevel_rows
+  fr <- rows(full)
+  rr <- rows(restricted)
+  know <- .sem_twolevel_eq_rows(full)
+  p_f <- length(full@internals$ram$par_names)
+  implicit_means <- !isTRUE(full@internals$ram$has_mean)
+  added <- vapply(seq_len(nrow(own$A)), function(i) {
+    row <- .sem_anova_eq_in(rr, fr, own$A[i, ], own$b[i], p_f, implicit_means)
+    is.null(row) || !.sem_twolevel_zero_implied(row$a, row$b, know)
+  }, TRUE)
+  restricted@internals$ram$par_names[colSums(abs(own$A[added, , drop = FALSE])) > 0]
 }
 
 # The parameter rows of a single-level fit in the shape `.sem_anova_ineq_signature()` reads: a key per row, the free
@@ -436,9 +446,9 @@ S7::method(anova, SEMFit) <- function(object, ...) {
   )
 }
 
-# The inequality rows of a fit as parsed trees: `text` (as the constraint rows write it), `tree` (`lhs - rhs` with the
+# The rows of a fit with an operator in `ops` (the inequalities by default) as parsed trees: `text` (as the constraint rows write it), `tree` (`lhs - rhs` with the
 # `:=` definitions substituted) and whether the tree is provably linear (the rule of `.sem_constraint_rows()`).
-.sem_anova_ineq_trees <- function(m) {
+.sem_anova_ineq_trees <- function(m, ops = c("<", ">")) {
   cons <- m@internals$constraints
   none <- list(text = character(), op = character(), tree = list(), linear = logical())
   if (is.null(cons)) {
@@ -446,7 +456,7 @@ S7::method(anova, SEMFit) <- function(object, ...) {
   }
   def <- cons[cons$op == ":=", , drop = FALSE]
   defs <- .sem_defs(stats::setNames(def$rhs, def$lhs))
-  ineq <- cons[cons$op %in% c("<", ">"), , drop = FALSE]
+  ineq <- cons[cons$op %in% ops, , drop = FALSE]
   if (!nrow(ineq)) {
     return(none)
   }

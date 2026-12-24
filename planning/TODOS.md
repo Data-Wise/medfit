@@ -12,7 +12,7 @@ T1 to T6 of the [dev-site plan](PLAN-dev-site-2026-12-21.md) are done; <https://
   then switch the workflow to `ssh-key`, with one green dev deploy before the ruleset locks the branch.
 - [ ] **Next release:** confirm that the "Check that both sites are published" step passes on its first root deploy and that
   `/dev/` is still live (plan section 6, step 5).
-- [ ] **Main checkout (maintainer's machine):** fast-forward the local `dev`, behind `origin/dev` since #764
+- [x] **Main checkout (maintainer's machine)** (done 2026-12-23): fast-forward the local `dev`, behind `origin/dev` since #764
   (`git pull --ff-only` in the main `medfit` folder).
 
 ---
@@ -24,10 +24,11 @@ Version 0.25.0 is on `dev`, not tagged. Notes: [planning/releases/0.25.0/release
 
 - [x] **#708 two-level comparisons merged** (#744 `AIC()`/`BIC()`, #745 `anova()`); **T3 merged** (#746, #753, `af20e11b`: single-level
   `anova()` flags a bound or inequality active only at the restricted fit); **#667 closed** (#741); T5, T7 and T9 merged.
-- [ ] **Release 0.25.0:** tier 2 on the T8 tip, independent review of the release diff, the release PR to `main`, the local
+- [x] **#747 before the tag** (spec section 11, T10): single-level `anova()` compares equalities by parameter, not by label.
+- [ ] **Release 0.25.0:** tier 2 on the final tip (T13), independent review of the release diff, the release PR to `main`, the local
   full-run receipt (`scripts/check-release-local.sh`), tag and GitHub release, the back-merge. Only on your word.
-- [ ] Deferred from 0.25.0: the `scripts/check_selection.py` `final` display line, the `abs()` tie label, #747 (single-level
-  equalities matched by label name), #748 (probe `mbco_sem()` for the #746 analog), the small-J size study of #708.
+- [ ] Deferred from 0.25.0: the `scripts/check_selection.py` `final` display line, the `abs()` tie label, #748 (decide: keep `mbco_sem()`
+  silent on a constraint active only at the null on an untested parameter, or adopt the `anova()` rule), the small-J size study of #708.
 
 ---
 

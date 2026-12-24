@@ -41,6 +41,13 @@
 
 ## Bug fixes
 
+* `anova()` of two sem engine fits now compares equality constraints by the parameters they constrain, not by label name
+  (#747). Before, a restricted fit that used the same label on another path (`a == 0.3` after swapping the labels `a` and
+  `b`) passed as nested and got a p-value. Such a pair now stops as not nested, and so does a nonlinear equality or a
+  `:=` definition that changed meaning. Pairs that were refused although they are nested are now tested: a renamed
+  label, a path fixed at the value the larger fit constrains it to, an omitted path for `a == 0`, and one repeated
+  label for `a == b`. Statistics of pairs that were tested correctly do not change.
+
 * `anova()` of two sem engine fits now flags a bound or inequality that is active only at the restricted fit (#746).
   Before, when the restricted fit had a bound or inequality row that the larger fit lacked or held inactive, `anova()`
   returned `p_valid = TRUE` and no warning. The null then lies on the boundary of the parameter space, and the statistic

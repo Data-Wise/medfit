@@ -23,6 +23,9 @@ report `p_valid = FALSE`, or stop as not nested, where 0.24.2 reported a valid t
   definition are refused as not nested (they were tested before), and a path the restricted fit omits counts as fixed at 0
   against a full-model bound. Constraints are compared with no tolerance: an algebraic rewrite of a constraint is refused
   as not nested, the safe side. Full list: the 0.25.0 entry of `NEWS.md`.
+- **Single-level `anova()`, equality constraints** (#747, correctness). They are compared by the parameters they constrain,
+  not by label name. A restricted fit that moves a label to another path stops as not nested (it got a p-value before); a
+  renamed label or a path fixed at the constrained value is accepted (it was refused before).
 - **Bug fixes.** The sign-feasibility test for a product of parameters (`a * b == 0.2`) no longer drops a feasible sign
   branch when one factor's bounds are huge and another's tiny (#667). A branch infeasible by less than the rounding margin
   is now sent to the solver, so it can move from `proved_empty` to a solver outcome. An infinite factor bound gives an empty
