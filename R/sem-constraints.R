@@ -423,8 +423,9 @@
   len <- sqrt(rowSums(ax^2))
   viol <- ifelse(is_eq, abs(cval), pmax(0, cval))
   dist <- viol / len
-  # A zero-gradient row has no distance to the constraint, so within tolerance it counts as satisfied.
-  dist[viol == 0 | (len == 0 & viol <= .sem_constraint_tol)] <- 0
+  # A zero-gradient row has no distance to the constraint, so within tolerance it counts as satisfied. `len == 0` is not
+  # that test: the squares of a tiny gradient (1e-200) underflow to 0.
+  dist[viol == 0 | (rowSums(abs(ax)) == 0 & viol <= .sem_constraint_tol)] <- 0
   at_lb <- (theta - lb) / u <= .sem_bound_window
   at_ub <- (ub - theta) / u <= .sem_bound_window
   free <- !(at_lb | at_ub)

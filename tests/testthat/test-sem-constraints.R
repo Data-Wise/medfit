@@ -862,3 +862,12 @@ test_that("zero-gradient min() constraints fit or fail with a classed error nami
   expect_identical(act$dist, c(0, 0, 0, Inf))
   expect_identical(act$active_row, c(TRUE, FALSE, TRUE, TRUE))
 })
+
+test_that("a violated row whose gradient only underflows is not counted as satisfied (#752)", {
+  base <- "mediator1 ~ a*treatment\noutcome ~ b*mediator1 + cp*treatment"
+  # 1e-200 * (a^2 + 1) is never negative; its gradient is not 0, but the square of the gradient underflows to 0
+  expect_error(
+    fit_sem(paste0(base, "\n1e-200*(a^2 + 1) < 0"), mediation_demo, n_starts = 1L, control = list(maxeval = 200L)),
+    "is violated by", class = "medfit_error_no_convergence"
+  )
+})
