@@ -7,7 +7,7 @@ Development version after 0.25.0.
 * `anova()` of two sem engine two-level fits (experimental) gives a valid p-value for the test that an outcome's level-2
   variance is 0. Compare a fit with `Y ~~ lower(0)*Y` in the `level: 2` block with one that has `Y ~~ 0*Y`. The p-value
   uses the 50:50 mixture of chi-square(0) and chi-square(1): half the chi-square(1) tail for a positive statistic, and 1
-  when the estimate is at its bound. The printed table names the reference. Behavior change: for these pairs the p-value
+  when the estimate is at its bound and the two fits agree (within 1e-6 in the statistic). The printed table names the reference. Behavior change: for these pairs the p-value
   of a positive statistic is half its former value, `p_valid` is `TRUE` instead of `FALSE`, and `medfit_warning_twolevel_boundary` is not raised.
   `p_valid = TRUE` means the reference is right in large samples; with few clusters the test is conservative. A full fit
   without the declared bound, and every other test of a zero variance, keeps the ordinary p-value and the warning. The

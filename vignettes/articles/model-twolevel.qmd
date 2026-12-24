@@ -786,11 +786,12 @@ anova(bounded, zero)
 ```
 
 The null value sits on the edge of the parameter space, so the p-value uses a 50:50 mixture of chi-square(0) and
-chi-square(1): half the usual tail, and 1 when the estimate is 0. That is the right reference in large samples. With few
+chi-square(1): half the usual tail, and 1 when the estimate is at 0 and the two fits agree (if they do not,
+`anova()` warns or stops). That is the right reference in large samples. With few
 clusters the test is conservative. The full fit must declare `lower(0)`: halving the p-value of a fit whose variance is
 free to go negative rejects a true zero too often. The mixture also needs an outcome that predicts nothing at level 2 and
 has no free residual covariance there, no other difference between the two models, no constraint rows, no other
-active bound and no other level-2 variance near 0. The full rules are in [`?SEMFit-methods`](../reference/SEMFit-methods.html).
+active bound, no other level-2 variance near 0 and no nearly collinear level-2 residuals. The full rules are in [`?SEMFit-methods`](../reference/SEMFit-methods.html).
 
 Any other restricted fit that forces a level-2
 variance to 0 puts the null on the boundary of the parameter space: `anova()` raises the classed warning

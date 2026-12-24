@@ -165,7 +165,7 @@ exact with few clusters. The help page and the printed note say so.
 - **Data:** the section 2 model (10 rows per cluster, true Y variance 0). Actual `lower(0)` and `0*` refits, not truncation.
 - **Cells:** 30, 80, 500 and 2,000 clusters, 20,000 data sets each, seeds split by shard, package commit and versions pinned.
 - **Denominator:** all data sets. A failed or ineligible pair counts as a failure, reported separately; more than 1% fails the cell.
-- **Pass:** in every cell the rejection rate at 5% is at most 5.5% (5% plus three simulation standard errors); at 2,000
+- **Pass:** in every cell the rejection rate at 5% is at most 5.46% (5% plus three simulation standard errors); at 2,000
   clusters it is also at least 3.5%.
 - **Why 2,000:** maximum likelihood underestimates the variance, and the bias fades only like 1 / sqrt(clusters).
   Extrapolating section 2 roughly predicts 1.1%, 2.1%, 3.6% and 4.3%. The earlier criterion, "approach 5% at 500", would have

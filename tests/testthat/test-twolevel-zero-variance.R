@@ -141,6 +141,21 @@ test_that("the statistic at the zero variance matches OpenMx", {
   }
 })
 
+test_that("twolevel_equal_indirect() on a zero-variance fit matches OpenMx under the same constraint", {
+  skip_if_not_installed("OpenMx")
+  d <- tlz_data(24, vy = .15)
+  q <- tlz_quiet(twolevel_equal_indirect(tlz_fit(tlz_zero, d, labels = TRUE)))
+  base <- tl_mx_fit(data.frame(cluster = d$g, d[c("X", "M", "Y")]))
+  base <- OpenMx::omxSetParameters(base, "vy_b", free = FALSE, values = 0)
+  run <- function(m) {
+    out <- suppressWarnings(suppressMessages(OpenMx::mxRun(m, silent = TRUE)))$output
+    expect_lte(out$status$code, 1)
+    out$Minus2LogLikelihood
+  }
+  con <- OpenMx::mxConstraint(a_w * b_w == a_b * b_b, name = "equal") # nolint: object_usage_linter.
+  expect_lt(abs(unname(q$statistic) - (run(OpenMx::mxModel(base, con)) - run(base))), 1e-4)
+})
+
 test_that("accepted boundary fits reach extraction, AIC(), BIC(), mbco_sem() and twolevel_equal_indirect()", {
   r <- tlz_fit(tlz_zero)
   b <- tlz_fit(tlz_bound)
@@ -213,6 +228,12 @@ test_that("a free full fit is never halved, even with a positive estimate (C1)",
   expect_warning(anova(f, r), class = "medfit_warning_twolevel_boundary")
   tlz_expect_ordinary(tlz_fit("Y ~~ lower(-0.01)*Y"), r)
   tlz_expect_ordinary(tlz_fit("Y ~~ v*Y\nv > 0\nv < 50"), r)
+  # the parameter shared with another variance, and nothing else changed
+  shared <- tlz_fit(tlz_bound)
+  expect_type(.sem_anova_zero_variance(shared, r), "list")
+  own <- function(v) which(shared@table$level == 2 & shared@table$lhs == v & shared@table$op == "~~")
+  shared@internals$par_map[own("M")] <- shared@internals$par_map[own("Y")]
+  expect_null(.sem_anova_zero_variance(shared, r))
   # the label shared with another variance
   tlz_expect_ordinary(tlz_fit("Y ~~ v*Y\nM ~~ v*M\nv > 0"),
                       tlz_fit("Y ~~ 0*Y\nM ~~ 0*M", between = "M ~ ab*X\nY ~ bb*M"))

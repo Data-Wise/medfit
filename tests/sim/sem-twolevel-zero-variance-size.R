@@ -18,7 +18,10 @@
 # must fail at 80 clusters.
 # Seeds: 1e5 * clusters + replication. Results: tests/sim/results/sem-twolevel-zero-variance-size-<date>.csv
 
-suppressMessages(if (nzchar(Sys.getenv("INSTALLED"))) library(medfit) else pkgload::load_all(quiet = TRUE))
+# INSTALLED=<library>: use the medfit installed there, and nothing else
+installed <- Sys.getenv("INSTALLED")
+suppressMessages(if (nzchar(installed)) library(medfit, lib.loc = installed) else pkgload::load_all(quiet = TRUE))
+run_id <- Sys.getenv("RUN_ID", "local")
 
 cells <- as.integer(strsplit(trimws(Sys.getenv("CELLS", "30 80")), "\\s+")[[1]])
 reps <- as.integer(Sys.getenv("REPS", "1000"))
@@ -27,7 +30,7 @@ cores <- as.integer(Sys.getenv("CORES", max(1L, parallel::detectCores() - 1L)))
 mutant <- Sys.getenv("MUTANT", "")
 out <- Sys.getenv("OUT", "")
 shards <- Sys.getenv("SUMMARIZE", "")
-stopifnot(mutant %in% c("", "halved_free"), rep_start + reps - 1L < 1e5)
+stopifnot(mutant %in% c("", "halved_free"), rep_start + reps - 1L < 1e5, rep_start == 1L || nzchar(out))
 alpha <- 0.05
 n_j <- 10L
 
@@ -50,7 +53,7 @@ raw_f <- function(extra, d) {
 one <- function(n_cl, rep) {
   set.seed(1e5 * n_cl + rep, kind = "Mersenne-Twister", normal.kind = "Inversion", sample.kind = "Rejection")
   d <- simulate(n_cl)
-  row <- data.frame(J = n_cl, rep = rep, stat = NA_real_, p = NA_real_, valid = NA, err = "")
+  row <- data.frame(run = run_id, mode = mutant, J = n_cl, rep = rep, stat = NA_real_, p = NA_real_, valid = NA, err = "")
   tryCatch(suppressWarnings({
     if (mutant == "halved_free") {
       row$stat <- nrow(d) * (raw_f("Y ~~ 0*Y", d) - raw_f("", d))
@@ -74,6 +77,10 @@ t0 <- Sys.time()
 if (nzchar(shards)) {
   runs <- do.call(rbind, lapply(sort(list.files(shards, "[.]csv$", full.names = TRUE)), utils::read.csv))
   runs$err[is.na(runs$err)] <- ""
+  runs$mode[is.na(runs$mode)] <- ""
+  # shards of one commit, all in the mode asked for
+  stopifnot(length(unique(runs$run)) == 1L, runs$mode == mutant, setequal(runs$J, cells))
+  cat("run:", runs$run[1L], "\n")
 } else {
   grid <- expand.grid(rep = seq(rep_start, length.out = reps), J = cells)
   runs <- parallel::mclapply(seq_len(nrow(grid)), function(i) one(grid$J[i], grid$rep[i]), mc.cores = cores)
@@ -98,14 +105,15 @@ summ <- do.call(rbind, lapply(cells, function(j) {
              limit = alpha + 3 * se, zero_share = mean(g$stat[ok] <= 0), mean_stat = mean(g$stat[ok]),
              oracle_gap = max(abs(g$p[ok] - want), 0), complete = setequal(g$rep, seq_len(reps)) && nrow(g) == reps)
 }))
+summ$pass <- summ$reject <= summ$limit & summ$fails / summ$reps <= 0.01 & (summ$J != 2000L | summ$reject >= 0.035) &
+  (nzchar(mutant) | summ$oracle_gap < 1e-12) & summ$complete
 checks <- c(
   size = all(summ$reject <= summ$limit),
   lower = all(summ$reject[summ$J == 2000L] >= 0.035),
   oracle = nzchar(mutant) || all(summ$oracle_gap < 1e-12),
   failures = all(summ$fails / summ$reps <= 0.01),
-  complete = rep_start != 1L || all(summ$complete)
+  complete = all(summ$complete)
 )
-summ$pass <- summ$reject <= summ$limit & summ$fails / summ$reps <= 0.01
 summ$mutant <- mutant
 tag <- paste0(if (nzchar(mutant)) paste0(mutant, "-") else "", if (nzchar(shards)) "hopper-" else "")
 dir.create("tests/sim/results", showWarnings = FALSE)
