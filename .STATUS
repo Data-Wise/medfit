@@ -1,3 +1,12 @@
+# 2026-12-24 EST · medfit 0.25.0 published (dev 0.25.0.9000)
+GitHub release v0.25.0 at `ef934981` (release PR #770, merge commit). Contents: the T8 candidate, plus #768 (#747: single-level `anova()`
+compares equality constraints by parameter; a covariance-only fit is not nested in a bounded-intercept fit), #769 (NEWS known
+limitations, decisions) and #771 (test guards for the noSuggests check). Receipt GREEN at `1d83d4f4` (suite, local-only files, 11
+simulation gates, 1,141 s); 24 hosted PR checks and the four main workflows green; tagged install and both live sites verified, and the
+first root deploy with the both-sites check passed. Independent review of the diff and a recheck of the last fix: no blocker.
+Open: #748 and the level-2 admissibility rule (0.25.1 decisions), PR #763 (outside contributor, review posted), dev-site T7
+(optional). CRAN stays on hold at 0.21.3 and PR #635 stays shelved.
+
 # 2026-12-23 EST · medfit 0.25.0 release candidate on dev (not tagged); the development site is live
 Dev-site T3 to T6 are done. Merged into dev: #764 T3 (`a9fe43d0`: Release / Dev switch, banner styles, a fix for dev links that broke after
 rendering) and #765 T4 and T5 (`83d6b848`: `pkgdown.yaml` publishes `/dev/` on dev pushes, anchored `/dev/` exclude, a check of both

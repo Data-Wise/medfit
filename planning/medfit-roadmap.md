@@ -1875,9 +1875,13 @@ Integration is successful when:
 
 ## Current board
 
+### Package work · December 24, 2026
+
+**Release 0.25.0 published** ([GitHub release](https://github.com/Data-Wise/medfit/releases/tag/v0.25.0), tag `v0.25.0` at `ef934981`, release PR [#770](https://github.com/Data-Wise/medfit/pull/770)). It ships the December 21 candidate below plus equality constraints compared by parameter in single-level `anova()` ([#747](https://github.com/Data-Wise/medfit/issues/747), [#768](https://github.com/Data-Wise/medfit/pull/768)). The local receipt with all 11 simulation gates is green. Open decisions for 0.25.1: the level-2 admissibility rule at a variance of 0, and [#748](https://github.com/Data-Wise/medfit/issues/748). CRAN stays on hold.
+
 ### Package work · December 21, 2026
 
-**0.25.0 release candidate on dev** (version 0.25.0; not tagged, GitHub only). It ships the two-level `AIC()`/`BIC()` ([#744](https://github.com/Data-Wise/medfit/pull/744)) and `anova()` ([#745](https://github.com/Data-Wise/medfit/pull/745)) of [#708](https://github.com/Data-Wise/medfit/issues/708), the single-level `anova()` boundary flag that changes `p_valid` ([#746](https://github.com/Data-Wise/medfit/issues/746), [#753](https://github.com/Data-Wise/medfit/pull/753)), the sign-bounds margin ([#667](https://github.com/Data-Wise/medfit/issues/667), closed) and the infinite-bound fix ([#743](https://github.com/Data-Wise/medfit/pull/743)). Notes: `planning/releases/0.25.0/release-notes.md`. Next: tier 2 on the T8 tip, the independent review of the release diff, the release PR. CRAN and #635 stay on hold. Deferred: the `scripts/check_selection.py` `final` display line, the `abs()` tie label, and #747 and #748.
+**0.25.0 release candidate** (published December 24, above). It ships the two-level `AIC()`/`BIC()` ([#744](https://github.com/Data-Wise/medfit/pull/744)) and `anova()` ([#745](https://github.com/Data-Wise/medfit/pull/745)) of [#708](https://github.com/Data-Wise/medfit/issues/708), the single-level `anova()` boundary flag that changes `p_valid` ([#746](https://github.com/Data-Wise/medfit/issues/746), [#753](https://github.com/Data-Wise/medfit/pull/753)), the sign-bounds margin ([#667](https://github.com/Data-Wise/medfit/issues/667), closed) and the infinite-bound fix ([#743](https://github.com/Data-Wise/medfit/pull/743)). Notes: `planning/releases/0.25.0/release-notes.md`. Next: tier 2 on the T8 tip, the independent review of the release diff, the release PR. CRAN and #635 stay on hold. Deferred: the `scripts/check_selection.py` `final` display line, the `abs()` tie label, and #747 and #748.
 
 ### Package work · December 18, 2026
 
