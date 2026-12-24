@@ -11,23 +11,25 @@
 # functions that do not support it yet (`compare_lr()`, IG3 D6); `mbco_sem()` routes the cluster
 # into its refits instead (IG3 T-A).
 .sem_twolevel_effects_hint <- "use extract_mediation() for the per-level effects and their delta-method intervals"
-.sem_twolevel_refuse <- function(x, operation, hint = .sem_twolevel_effects_hint) {
+.sem_twolevel_refuse <- function(x, operation, hint = .sem_twolevel_effects_hint, yet = TRUE) {
   if (S7::S7_inherits(x, SEMFit) && isTRUE(x@internals$ram$twolevel)) {
     .twolevel_abort(
-      paste0(operation, " is not available for a native two-level fit yet; ", hint),
+      paste0(operation, " is not available for a native two-level fit", if (yet) " yet", "; ", hint),
       "medfit_error_twolevel_unsupported"
     )
   }
   invisible(NULL)
 }
 
-# anova(), AIC() and BIC() of several fits (#670): the checks that the fits share their rows and cluster assignment
-# and nest level by level do not exist for a two-level fit, so the comparison is refused (the same-data statistic
-# itself is right; a later stage can lift this behind those checks). A refit on the fit's own data is the way to test.
+# anova(), AIC() and BIC() of several fits (#670, #708): native two-level fits compared with each other are checked
+# for the same rows, observed variables and cluster assignment (`.sem_twolevel_same_data()`) and, for anova(), for
+# nesting level by level. A mixed call, with a single-level fit, another class or a logLik(), cannot be checked and
+# stays refused (no "yet": nothing is planned). A refit on the fit's own data and clusters is the way to test one fit.
 .sem_twolevel_compare_hint <- paste0(
-  "the fits are not checked for the same rows and cluster assignment or, for anova(), for nesting level by level; ",
-  "for a test on one fit use mbco_sem() or twolevel_equal_indirect(), which refit on the fit's own data and ",
-  "clusters (AIC(), BIC() and logLik() of a single fit are available)"
+  "a native two-level fit is compared only with other native two-level fits of the same rows and clusters: a ",
+  "single-level fit, another model class or a logLik() cannot be checked for the same rows, observed variables and ",
+  "cluster assignment (a two-level likelihood counts a between-only variable once per cluster); for a test on one ",
+  "fit use mbco_sem() or twolevel_equal_indirect(), which refit on the fit's own data and clusters"
 )
 
 #' Minimum-of-k Likelihood-Ratio Test for an Indirect Effect (MBCO)
@@ -450,8 +452,12 @@ mbco_sem <- function(object, a, b, n_starts = NULL, control = NULL, fit = lifecy
 # not an inequality row). When the null lies there, the likelihood-ratio statistic is a mixture of chi-squares
 # rather than chi-square(df). An inequality that is inactive, one on another parameter, or one that leaves the
 # null in the interior (`a < 0.2` with the null at 0) changes nothing here. `refit` is the engine's fit list
-# (`active_bounds`, `constraints`, `ram`, `theta`); returns one phrase per active condition, or character(0).
-.sem_boundary_active <- function(refit, labels) {
+# (`active_bounds`, `constraints`, `ram`, `theta`); returns one phrase per active condition, or character(0). A
+# nonlinear row is active by the absolute cutoffs above (`value > -1e-6`, a gradient above 1e-10), which depend on the
+# scale of the row; `anova()` passes `scale_free = TRUE` for the distance to the boundary in parameter units
+# (`.sem_nli_active()`), and flags an active row with no usable gradient. `mbco_sem()` keeps the absolute cutoffs: its
+# results are unchanged (T3, rounds 4 and 5).
+.sem_boundary_active <- function(refit, labels, scale_free = FALSE) {
   active <- character()
   bounds <- intersect(refit$active_bounds, labels)
   if (length(bounds)) {
@@ -475,7 +481,13 @@ mbco_sem <- function(object, a, b, n_starts = NULL, control = NULL, fit = lifecy
     idx <- idx[!is.na(idx)]
     value <- nli$value(refit$theta)
     jac <- nli$jac(refit$theta, rep(1, length(refit$theta)))
-    hit <- which(value > -1e-6 & rowSums(abs(jac[, idx, drop = FALSE])) > 1e-10)
+    hit <- if (scale_free) {
+      # a row with no usable gradient (zero, non-finite or overflowing) cannot say which parameter moves it: active
+      # means flagged, whatever is tested (`.sem_nli_flat()`)
+      which(.sem_nli_active(value, jac) & (.sem_nli_flat(jac) | rowSums(abs(jac[, idx, drop = FALSE])) > 0))
+    } else {
+      which(value > -1e-6 & rowSums(abs(jac[, idx, drop = FALSE])) > 1e-10)
+    }
     if (length(hit)) {
       active <- c(active, sprintf("the constraint '%s'", paste(nli$text[hit], collapse = "', '")))
     }

@@ -41,13 +41,22 @@ assignment), of which medfit's own \code{AIC()} and \code{BIC()} read the two-le
 attribute (after \code{unclass()} or arithmetic on it) is not checked.
 \item \strong{Comparisons built on \code{logLik()} and \code{nobs()}.} medfit's own \code{anova()},
 and \code{AIC()} and \code{BIC()} of several fits, apply the comparability checks
-that exist for them. They refuse a native two-level fit, because the checks
-that would make such a comparison valid (same rows, same cluster
-assignment, nesting level by level) do not exist yet. A function from
-another package that builds a likelihood-ratio test or an
-information-criterion table from \code{logLik()} and \code{nobs()} of each fit runs
-none of medfit's checks and can return a number for fits on different rows
-or cluster partitions, or for non-nested fits. medfit's own \code{AIC()} and
+that exist for them. \code{AIC()}, \code{BIC()} and \code{anova()} of two or more sem engine two-level fits
+(\code{fit_sem(cluster = )}, experimental) return a result only when the fits have
+the same observed variables at each level, the same rows in the same order
+and the same cluster assignment; otherwise they stop with class
+\code{medfit_error_twolevel_incomparable} (a child of
+\code{medfit_error_twolevel_unsupported}), whose \code{check} field names the failed
+check (\code{"observed"}, \code{"rows"}, \code{"data"}, \code{"partition"}; also, defensively,
+\code{"estimator"}, \code{"weights"} and \code{"admissibility"}; for \code{anova()} also
+\code{"nesting"}, a restricted fit that is not nested in the full one level by
+level, and \code{"df"}, equal degrees of freedom). A two-level fit mixed with
+a single-level fit, another class or the \code{logLik()} of another fit is refused
+with class \code{medfit_error_twolevel_unsupported}. A function from another
+package that builds a likelihood-ratio test or an information-criterion
+table from \code{logLik()} and \code{nobs()} of each fit runs none of medfit's
+checks and can return a number for fits on different rows or cluster
+partitions, or for non-nested fits. medfit's own \code{AIC()} and
 \code{BIC()} also check a \code{logLik()} passed beside a fit
 (\code{AIC(fit, logLik(other_fit))}), and refuse two things: the \code{logLik()} of a
 native two-level fit, and one whose \code{fixed_x} set differs from the fits'.
@@ -102,11 +111,59 @@ fit may free no parameter the other leaves out and must have more degrees
 of freedom. That is necessary for nesting, not sufficient; whether two
 models are nested in substance is the analyst's responsibility. A
 restricted fit with a smaller discrepancy than the model it restricts is an
-error (one fit is not at its global optimum). When a bound or an
+error (one fit is not at its global optimum). An inequality of the larger
+model, linear or not, counts as kept only when the restricted fit has the
+same constraint in its own parameters, proved and not probed: the same
+text on swapped labels is the reverse constraint, and a changed \verb{:=}
+definition or constant is another constraint (\code{+ 1} and
+\code{+ 1.0000000000005} are two constraints; no tolerance), so the pair is
+refused as not nested. The fitter evaluates a constraint in floating
+point, so algebra is not the test. Two nonlinear constraints are the same
+only when they are the same tree after the changes that are exact in
+IEEE arithmetic: constant subtrees folded to the double the fitter
+computes (after a label fixed in the restricted fit is replaced by its
+value), the two operands of one \code{+} or \code{*} swapped (\code{b*a} for \code{a*b}),
+and a positive constant factor of the whole function dropped (\code{2*(a*b)}
+for \code{a*b}, \code{k} from 2^-50 to 2^50, since the sign of \code{k*g} is the sign of
+\code{g}). A grouping is never changed (\code{(x*y)*z} is not \code{x*(y*z)}), and an
+algebraic rewrite (\code{a*a} for \code{a^2}, \code{2*(a*b) - 0.02} for \code{a*b - 0.01}) is
+refused, the safe side. A linear inequality is kept when its unnormalized
+coefficients and constant are equal, or equal after an exact
+power-of-two scale. A label tie in the restricted fit changes nothing.
+A bound whose parameter table does not line up with its rows is refused. A
+path the restricted fit omits is fixed at 0, so a bound of the larger fit that excludes 0 is not kept (a
+fixed value or an omitted path is compared to a bound exactly, with no
+slack; a free estimate is inside to the optimizer's 1e-8). When a bound or an
 inequality on a tested parameter is active at the restricted fit, the null
 lies on the boundary of the parameter space, the statistic is a mixture of
 chi-squares, and the function warns that the p-value is not valid, as
-\code{\link[=mbco_sem]{mbco_sem()}} does. The p-value is still returned; the logical attribute
+\code{\link[=mbco_sem]{mbco_sem()}} does (a nonlinear inequality is active when its distance to
+the boundary in parameter units, its value over the length of its gradient,
+is below 1e-6, whatever its scale; an active row with no usable gradient,
+flat or non-finite, is flagged whichever parameter is tested). A pair is matched
+when both fits write the inequality the same way: \code{0 < d} in both fits
+matches through a factor as \code{d > 0} does, while for a defined parameter
+(\code{d := a*b}) \code{d > 0} in one fit and \code{0 < d} in the other is refused as not
+nested; on a path label both spellings are the same bound. Decimal coefficients are mapped
+through a label tie by summing the parsed literals, so no tolerance is
+involved. A bound or inequality that only the restricted fit has,
+or that the larger fit does not hold active (with the same bounds or the
+same rows), counts as tested when it is active at the restricted fit, even
+if the null does not name its parameters (a bound with two ends is compared end
+by end: the lower end in the larger fit and the upper end in the restricted fit
+are different bounds); one held active at both fits
+is treated as not moving the reference distribution, an approximation
+that is not exact even for a Gaussian model (with a nuisance bound on the
+boundary at both fits the exact reference is a chi-bar-square mixture
+whose weights depend on the correlation with the tested direction; a
+half-plane bound in the larger fit and a ray in the restricted fit can
+bind together and give another law). The simulated test size of 0.050 to
+0.054 holds for the settings checked (one nuisance bound, one tested
+parameter, correlations of -0.2 to 0.95) and is not a guarantee. One warning
+per pair names every cause. A restricted fit that fixes a parameter at a value equal to a
+bound of the larger fit, which frees it, is on the boundary too, whether
+or not that bound is active at the larger fit (two-level fits as well).
+The p-value is still returned; the logical attribute
 \code{attr(x, "p_valid")} (named by row, \code{NA} for the first) is \code{FALSE} for each
 such row, so code can read the verdict without parsing the warning. It
 belongs to the object \code{anova()} returns: subsetting it with \code{[} or binding
@@ -119,11 +176,21 @@ chi-square difference test, not a scaled difference test (lavaan's \code{lavTest
 for these estimators; medfit does not); \code{\link[=mbco_sem]{mbco_sem()}} likewise uses the plain ML likelihood ratios. Such a
 call raises the classed warning \code{medfit_warning_robust_difference}, once per call, and returns the same
 numbers as without it; fits with \code{"ML"} or \code{"MLF"} do not raise it. Suppress it with
-\code{suppressWarnings(expr, classes = "medfit_warning_robust_difference")}. A native two-level fit
-(\code{fit_sem(cluster = )}, experimental) is refused with \code{medfit_error_twolevel_unsupported}, alone or mixed with a
-single-level fit, because the rows, the cluster assignment and the nesting by level are not checked; use
-\code{\link[=mbco_sem]{mbco_sem()}} or \code{\link[=twolevel_equal_indirect]{twolevel_equal_indirect()}} for a test on one fit. \code{AIC(fit_a, fit_b)} and \code{BIC()} of several
-fits refuse such a fit the same way.
+\code{suppressWarnings(expr, classes = "medfit_warning_robust_difference")}. \code{anova(fit_restricted, fit_full)} of
+sem engine two-level fits (\code{fit_sem(cluster = )}, experimental) tests nesting level by level (a shared label counts
+across levels) and returns the likelihood-ratio table when the fits share their observed variables, rows and
+cluster assignment. \verb{Chisq diff} is -2 times the log-likelihood difference, and \code{Chisq} is \code{NA} because medfit
+fits no saturated two-level model. Fits that fail a check stop with class \code{medfit_error_twolevel_incomparable}
+(\code{check = "nesting"} when the restricted fit is not nested). A level-2 variance that the restricted fit fixes at 0
+puts the null on the boundary of the parameter space (\code{medfit_warning_twolevel_boundary}, \code{p_valid = FALSE}), as
+does an active bound or
+inequality that only the restricted fit has; a level-2 variance below 1\% of its implied between plus within
+variance raises \code{medfit_warning_twolevel_near_boundary} and leaves \code{p_valid} alone. A nonlinear constraint is
+refused (use \code{\link[=twolevel_equal_indirect]{twolevel_equal_indirect()}}), and so is a two-level fit mixed with a single-level fit
+(\code{medfit_error_twolevel_unsupported}); use \code{\link[=mbco_sem]{mbco_sem()}} or \code{\link[=twolevel_equal_indirect]{twolevel_equal_indirect()}} for a test on one fit.
+\code{AIC(fit_a, fit_b)} and \code{BIC()} of several
+sem engine two-level fits return a table when the fits share their observed variables, rows and cluster assignment
+(class \code{medfit_error_twolevel_incomparable} otherwise) and refuse a two-level fit mixed with a single-level one.
 \item \code{confint()} returns Wald (normal) intervals for the free parameters and
 the defined parameters, \code{confint(fit, parm, level = 0.95)}; \code{parm} takes
 names or positions. A parameter pinned by a constraint or sitting on a

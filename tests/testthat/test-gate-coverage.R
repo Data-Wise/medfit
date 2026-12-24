@@ -69,9 +69,10 @@ test_that("planted defect: an empty oracle, an empty mutants list and a stale mu
 
 # ADR N-7 (planning/specs/ADR-numerical-conventions-2026-12.md): a tolerance is the midpoint of a clean-side measurement
 # and a defect-side measurement, so a gate row with a `tol_est` or `tol_se` must say what it was measured against.
-#   R1  `source` names at least one real (non-driver) token of the row's own `mutants`, as a whole word: the planted
-#       defect that brackets the tolerance. `driver` and `driver:<kind>` plant fixed values in the results, so they
-#       prove the comparator rejects, not that a model defect lands above the tolerance.
+#   R1  `source` names at least one real (non-driver) token of the row's own `mutants`, as a whole word after
+#       `MUTANT=` (or in a `MUTANT=a|b|c` list), not in prose: the planted defect that brackets the tolerance.
+#       `driver` and `driver:<kind>` plant fixed values in the results, so they prove the comparator rejects, not
+#       that a model defect lands above the tolerance.
 #   R2  `source` states the clean-side measurement: the whole word `baseline` or `measured` followed, within 150
 #       characters, by a decimal or e-notation number (0.8, 5.2e-7). A date, an issue reference (`#213`), a version
 #       number (`0.7.3`), a git SHA (`3e068d9b`) and a bare integer such as a row count are not measurements.
@@ -117,6 +118,12 @@ gc_tol_gap_margin <- c(
   restoration = "states `4x` and `4.2x` in prose, not the `margin <number>` token",
   semopy = "states `1.35x` in prose, not the `margin <number>` token"
 )
+# the tokens a source names as planted defects: `MUTANT=<token>`, or a `MUTANT=a|b|c` list (the form the gate scripts
+# take). The same word in prose names no defect: an English-word mutant (`oracle`, `larger`) would pass R1 there.
+gc_named_mutants <- function(src) {
+  lists <- regmatches(src, gregexpr("MUTANT=[A-Za-z0-9_|]+", src))[[1L]]
+  unlist(strsplit(sub("^MUTANT=", "", lists), "|", fixed = TRUE))
+}
 gc_is_tol_row <- function(gates) !is.na(gates$tol_est) | !is.na(gates$tol_se)
 # the reasons a tolerance row breaks R1, R2 and R3, each prefixed with its rule
 gc_check_tol <- function(row) {
@@ -124,7 +131,7 @@ gc_check_tol <- function(row) {
   bad <- character()
   toks <- if (is.na(row$mutants)) character() else gc_tokens(row$mutants)
   toks <- toks[toks != "driver" & !startsWith(toks, "driver:")] # an empty token stays and is named by no source
-  if (!any(vapply(toks, function(t) gc_has_word(src, t), TRUE))) {
+  if (!any(toks %in% gc_named_mutants(src))) {
     bad <- c(bad, "R1: source names no non-driver mutant of this row")
   }
   # a date such as 2026-12-15, an issue reference such as #213, a version number such as 0.7.3 and a git SHA such as
@@ -200,6 +207,16 @@ test_that("planted defect: a tolerance source with no mutant, no baseline number
   expect_true(r1_bad("driver:scale_x|nocorr", paste("driver:scale_x", tail_ok))) # nor is a `driver:<kind>` defect
   expect_true(r1_bad("nocorr|olsdrop", paste("MUTANT=nocorrx", tail_ok))) # a token inside a longer word is not named
   expect_false(r1_bad("nocorr|olsdrop", paste("MUTANT=olsdrop", tail_ok))) # naming only the second token is enough
+  # the token must be named as a planted defect, `MUTANT=<token>` or inside a `MUTANT=a|b|c` list: the same word in
+  # prose (the real four-way-kat source says "hand oracle", and `oracle` is one of its mutants) names no defect
+  expect_true(r1_bad("nocorr|olsdrop", paste("the nocorr defect is described in prose;", tail_ok)))
+  expect_true(r1_bad("nocorr|oracle", paste("hand oracle, glm, lavaan;", tail_ok)))
+  expect_true(r1_bad("nocorr|olsdrop", paste("MUTANT= nocorr", tail_ok))) # the name follows the `=` at once
+  expect_false(r1_bad("nocorr|olsdrop", paste("MUTANT=nocorr|olsdrop", tail_ok))) # a list names each of its tokens
+  expect_false(r1_bad("nocorr|olsdrop", paste("MUTANT=olsdrop|nocorr", tail_ok)))
+  expect_false(r1_bad("nocorr|olsdrop", paste("rule 9; MUTANT=nocorr|olsdrop exit 1;", tail_ok)))
+  expect_false(r1_bad("olsdrop", paste("MUTANT=nocorr|olsdrop", tail_ok))) # a later token of a list counts
+  expect_true(r1_bad("nocorr|olsdrop", paste("MUTANT=nocorrx|olsdropx", tail_ok))) # whole tokens, not prefixes
   # R2: `baseline` with no number, with only a date, with only an issue reference or with only an integer count
   expect_match(r1("MUTANT=nocorr exits 1; baseline run only"), "product-corr: R2", all = FALSE)
   expect_match(r1("MUTANT=nocorr exits 1; baseline run 2026-12-15 only"), "product-corr: R2", all = FALSE)

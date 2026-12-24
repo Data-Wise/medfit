@@ -83,6 +83,31 @@ html[data-bs-theme="light"] .navbar-toggler-icon { filter: invert(1); }
   .navbar .dropdown-menu { max-height: none; overflow-y: visible; }
   .navbar .nav-link { width: 100%; padding-inline: 0.75rem; text-align: left; }
 }
+/* Release / Dev switch in the navbar (every page) and the banner that scripts/site-flavor.py adds to the development
+   site. Both colors are set in each rule: test-docs-release.R checks each pair against 4.5:1. */
+.medfit-switch { display: inline-flex; margin-inline: 0.5rem; border: 1px solid $yz-ochre; border-radius: 4px; }
+.medfit-switch a { color: $yz-ivory; background-color: $yz-indigo; min-height: 24px; padding: 0.1rem 0.5rem;
+  font-size: 0.8rem; line-height: 1.5rem; text-decoration: none; }
+.medfit-switch a + a { border-left: 1px solid $yz-ochre; }
+.medfit-switch a:hover, .medfit-switch a:focus { color: #fff; background-color: $yz-teal; text-decoration: underline; }
+.medfit-switch a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+/* Between the collapsed navbar and the widest container the switch pushed the light switch off the screen. */
+@media (min-width: 992px) and (max-width: 1399.98px) {
+  .navbar .form-control { width: 6.5rem; }
+  .navbar .navbar-nav .nav-link { padding-inline: 0.35rem; }
+  .navbar .navbar-collapse { margin-left: 0.25rem !important; }
+}
+@media (min-width: 992px) and (max-width: 1199.98px) {
+  .navbar .form-control { width: 5rem; }
+  .navbar .navbar-nav .nav-link { padding-inline: 0.2rem; font-size: 0.85rem; }
+  .medfit-switch { margin-inline: 0.25rem; }
+  .medfit-switch a { padding-inline: 0.3rem; }
+}
+/* The navbar is fixed and 56px high (pkgdown offsets main and aside by it), so the banner takes over that offset. */
+.medfit-dev-banner ~ .container .row > main, .medfit-dev-banner ~ .container .row > aside { margin-top: 0; }
+.medfit-dev-banner { margin-top: 56px; color: $yz-indigo; background-color: $yz-ochre; padding: 0.5rem 1rem; text-align: center; }
+.medfit-dev-banner a { color: $yz-indigo; background-color: $yz-ochre; font-weight: 600; text-decoration: underline; }
+.medfit-dev-banner a:focus-visible { outline: 2px solid $yz-indigo; outline-offset: 2px; }
 /* Home sidebar: an understated ivory panel (stacks below the content under 768px). */
 .template-home aside { background-color: var(--yz-panel); border-left: 4px solid var(--yz-link); border-radius: 8px;
   position: relative; top: 1.5rem; margin-bottom: 1.5rem; padding: 1rem; align-self: flex-start; }
