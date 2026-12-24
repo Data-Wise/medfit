@@ -1,7 +1,7 @@
 # medfit Reference Card
 
 Quick lookup for users who already know medfit. This card describes
-medfit 0.22.1.9000. For installation instructions, see the [home
+medfit 0.25.0. For installation instructions, see the [home
 page](https://data-wise.github.io/medfit/#install). Explanations are in
 the
 [articles](https://data-wise.github.io/medfit/dev/articles/getting-started.md);
@@ -77,7 +77,7 @@ med(mediation_demo, treatment = "treatment", mediator = "mediator1",
 | `lavaan` fit | `extract_mediation(lavaan_fit, ...)` |
 | Two-level `lavaan` fit (`level:` blocks, `cluster =`), X, M, Y on level-1 units (experimental) | `extract_mediation(lavaan_fit, treatment = , mediator = , outcome = )`, a `TwoLevelMediationData`; `nie(x, level = "within" \| "between" \| "contrast" \| "both")` |
 | The same two-level model fitted by the sem engine (0.20.0, experimental) | `fit_sem(model, data, cluster = )` or `fit_mediation(engine = "sem", model = , cluster = )`, then `extract_mediation(fit)`; `se_type = "sandwich"` for cluster-robust SEs; `mbco_sem(fit, "a_w", "b_w")` tests one level |
-| Two-level `lavaan` fit, two or more parallel mediators | `extract_mediation(lavaan_fit, treatment = , mediator = c("M1", "M2"), outcome = )`, a `TwoLevelParallelMediationData` (experimental); `nie(x, level = , type = "total" \| "specific")` |
+| Two-level `lavaan` or sem engine fit, two or more parallel mediators | `extract_mediation(fit, treatment = , mediator = c("M1", "M2"), outcome = )`, a `TwoLevelParallelMediationData` (experimental); `nie(x, level = , type = "total" \| "specific")` |
 | IPW weights | `fit_mediation(weights = , se_type = "sandwich")` |
 | Choose an engine, estimator and optimizer | [Which engine should I use?](https://data-wise.github.io/medfit/dev/articles/guide-engines.md): `"glm"`, `"regmedint"`, `"lmer"` or `"sem"` (`"native"` is the earlier spelling) |
 | Model syntax and data (observed or latent variables, constraints, `:=`) | `fit_sem(model, data)`, a `SEMFit` |
@@ -85,14 +85,14 @@ med(mediation_demo, treatment = "treatment", mediator = "mediator1",
 | Exogenous covariates on a sem engine fit | fixed at the sample moments by default (`fixed_x` left unset); `fixed_x = FALSE` estimates them, a character vector fixes a subset; `glance(fit)$fixed_x` lists what was fixed |
 | Factor, character or logical covariates on a sem engine fit | Name the column on a regression’s right side: it becomes dummies `g_b`, `g_c` (reference: first level); label one dummy (`b*g_b`), not `g` |
 | Intercepts and means on a sem engine fit | on by default (`meanstructure = TRUE`), with a free intercept for every observed variable you did not write; `y ~ 0*1` restricts one; `meanstructure = NULL` or `FALSE` turns the default off |
-| Log likelihood, AIC and BIC of a `SEMFit` | `logLik(fit)`, `AIC(fit1, fit2)`, `BIC(fit1, fit2)`; [`AIC()`](https://rdrr.io/r/stats/AIC.html) of a fit with a product term and one without are not comparable; the log likelihood is conditional on the fixed exogenous variables, so compare fits only with the same `fixed_x` |
+| Log likelihood, AIC and BIC of a `SEMFit` | `logLik(fit)`, `AIC(fit1, fit2)`, `BIC(fit1, fit2)`; [`AIC()`](https://rdrr.io/r/stats/AIC.html) of a fit with a product term and one without are not comparable; the log likelihood is conditional on the fixed exogenous variables, so compare fits only with the same `fixed_x`. [`AIC()`](https://rdrr.io/r/stats/AIC.html)/[`BIC()`](https://rdrr.io/r/stats/AIC.html)/[`anova()`](https://rdrr.io/r/stats/anova.html) of several sem engine two-level fits return a result only for the same rows, observed variables and cluster assignment (`medfit_error_twolevel_incomparable` otherwise; [`anova()`](https://rdrr.io/r/stats/anova.html) also needs the restricted fit nested level by level, reports `Chisq` as `NA` and warns, `medfit_warning_twolevel_boundary` with `p_valid = FALSE`, on a level-2 variance at 0 or a bound or inequality active only in the restricted fit); a two-level fit mixed with a single-level fit and its [`logLik()`](https://rdrr.io/r/stats/logLik.html) passed beside a fit are refused (`medfit_error_twolevel_unsupported`), as is [`anova()`](https://rdrr.io/r/stats/anova.html) with a nonlinear constraint (use [`twolevel_equal_indirect()`](https://data-wise.github.io/medfit/dev/reference/twolevel_equal_indirect.md)); a function from another package that reads [`logLik()`](https://rdrr.io/r/stats/logLik.html) and [`nobs()`](https://rdrr.io/r/stats/nobs.html) runs none of medfit’s checks |
 | Test of the indirect effect on a `SEMFit` (MBCO) | `mbco_sem(fit, "a", "b")`; `paths = c("a", "d", "b")` for a serial product |
 | Test that the within and between indirect effects of a two-level fit are equal | `twolevel_equal_indirect(fit)` (likelihood ratio of `a_w*b_w == a_b*b_b`; `n_boot = 200` adds a parametric bootstrap p-value; experimental) |
-| Robust standard errors and a scaled chi-square for a sem engine fit (lavaan’s MLR) | `fit_sem(model, data, estimator = "MLR")` or `fit_mediation(engine = "sem", model = , engine_args = list(estimator = "MLR"))`; `glance(fit)` adds `chisq_scaled`, `scaling_factor`, `p_value_scaled`; `"MLM"` and other estimators are refused |
+| Robust standard errors and a scaled chi-square for a sem engine fit (lavaan’s MLR) | `fit_sem(model, data, estimator = "MLR")` or `fit_mediation(engine = "sem", model = , engine_args = list(estimator = "MLR"))`; `glance(fit)` adds `chisq_scaled`, `scaling_factor`, `p_value_scaled`; `estimator = "MLM"` (Satorra-Bentler), `"MLMV"` (scaled and shifted, also `shift_parameter`), `"MLMVS"` (mean and variance adjusted, also `df_scaled`) and `"MLF"` (first-order standard errors, no scaled test) are the other ML-family values; `"GLS"`, `"ULS"`, `"WLS"`, `"DWLS"`, `"WLSMV"` and the other estimators are refused (`medfit_error_estimator`) |
 | Optimizer settings for a sem engine fit | `fit_sem(model, data, control = sem_control(n_starts = 7, nloptr = list(maxeval = 20000L)))`; a plain `nloptr` list still works; `fit@diagnostics$protocol` records what ran |
 | Rows with missing values on the mediator or outcome, continuous Gaussian model | `fit_sem(model, data, missing = "fiml", fixed_x = FALSE)`, then [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md) (bounded FIML; refuses outside its scope, never falls back) |
 | Check the product-null LR against lavaan or OpenMx | `compare_lr(fit, paths = c("a", "b"), engine = "lavaan")`; warns only on observed evidence |
-| Compare nested `SEMFit`s (likelihood-ratio test) | `anova(fit_full, fit_restricted)` |
+| Compare nested `SEMFit`s (likelihood-ratio test) | `anova(fit_full, fit_restricted)`; two sem engine two-level fits are compared level by level (same-data and nesting checks, `Chisq` `NA`; see the log likelihood, AIC and BIC row); a mixed pair or a nonlinear constraint is refused (`medfit_error_twolevel_unsupported`), so test those with [`mbco_sem()`](https://data-wise.github.io/medfit/dev/reference/mbco_sem.md) or [`twolevel_equal_indirect()`](https://data-wise.github.io/medfit/dev/reference/twolevel_equal_indirect.md) |
 | Parameter table, one-row fit summary and intervals for a `SEMFit` | `tidy(fit)`, `glance(fit)`, `confint(fit)` |
 
 ## Which object
@@ -110,7 +110,7 @@ med(mediation_demo, treatment = "treatment", mediator = "mediator1",
 | Bounded FIML fit, two parallel mediators | `FIMLParallelMediationData` | \\\sum a_j b_j\\ |
 | Bounded FIML fit, two serial mediators | `FIMLSerialMediationData` | \\a \\ d \\ b\\ |
 | Two-level fit (`lavaan` or sem engine), X, M, Y on level-1 units (experimental) | `TwoLevelMediationData` | \\a_w b_w\\ and \\a_b b_b\\ per level |
-| Two-level `lavaan` fit, parallel mediators (experimental) | `TwoLevelParallelMediationData` | \\\sum_j a\_{jw} b\_{jw}\\ and \\\sum_j a\_{jb} b\_{jb}\\ per level |
+| Two-level `lavaan` or sem engine fit, parallel mediators (experimental) | `TwoLevelParallelMediationData` | \\\sum_j a\_{jw} b\_{jw}\\ and \\\sum_j a\_{jb} b\_{jb}\\ per level |
 
 ## Effects
 
@@ -152,7 +152,9 @@ med(mediation_demo, treatment = "treatment", mediator = "mediator1",
 | `bootstrap_mediation(f, "nonparametric", data = d)` | Resampled rows, refit |
 | `bootstrap_mediation(f, "nonparametric", data = d, cluster = "id")` | Resampled clusters, refit |
 | `bootstrap_mediation(f, "plugin", mediation_data = x)` | Point estimate only |
-| `twolevel_statistic(td_or_fit, "nie_between", ...)` | The `f` for a two-level fit: parametric from the object, cluster refit from the `lavaan` fit |
+| `bootstrap_mediation(f, ..., n_boot = , ci_level = , seed = , parallel = TRUE, ncores = )` | Options. A fixed `seed` gives the same replicates for any `ncores` and for a sequential run, also when `f` draws random numbers ([Reproducibility](https://data-wise.github.io/medfit/dev/articles/bootstrap.html#reproducibility)) |
+| `med(data, treatment, mediator, outcome, boot = TRUE, n_boot = , seed = )` | The bootstrap of the indirect effect in one call, through [`bootstrap_mediation()`](https://data-wise.github.io/medfit/dev/reference/bootstrap_mediation.md) (it warns by the same rules) |
+| `twolevel_statistic(x, "nie_between")` | Parametric bootstrap for a two-level mediation data object. For a cluster refit, pass the `lavaan` fit and name the treatment, mediator and outcome. |
 | `twolevel_statistic(x, "nie_j", level = "between", specific = "M1")` | The same for parallel mediators: `effect` is `"nie"`, `"nie_j"`, `"nde"` or `"te"` |
 
 Every call returns a `BootstrapResult`: use
@@ -179,11 +181,16 @@ Every call returns a `BootstrapResult`: use
 | Fewer than 25 clusters, model SEs | Use `se_type = "kr"`, bootstrap clusters |
 | Fewer than 10 clusters | Treat intervals as rough |
 | Own-effect approximation gap | Read the split with care, small clusters |
-| Bootstrap samples failed | Check the count, interval uses the rest |
+| Bootstrap samples failed (`medfit_warning_bootstrap_failed`) | Check the share of the requested replicates; the interval uses the rest |
+| Bootstrap interval endpoints rest on the most extreme replicates (`medfit_warning_bootstrap_extreme_endpoints`) | Too few valid replicates for the level (40 at 95%, 200 at 99%): raise `n_boot` or lower `ci_level`; `confint(level = )` on a `BootstrapResult` can raise it too |
 | Normal approximation for the indirect effect | Prefer [`bootstrap_mediation()`](https://data-wise.github.io/medfit/dev/reference/bootstrap_mediation.md) |
+| Two-level: the between level is not identified (`medfit_between_unidentified`), or fewer than 50 clusters (`medfit_warning_twolevel_few_clusters`) | A within-only result, or between results that are unreliable: see [Troubleshooting](https://data-wise.github.io/medfit/dev/articles/guide-troubleshooting.html#two-level-mediation) |
+| Scaled statistic not defined (`medfit_warning_mlfamily_degenerate`) or `"MLR"` with a partial `fixed_x` set outside its scope (`medfit_warning_mlr_fixed_x`) | The statistic is reported as `NA`: see [Troubleshooting](https://data-wise.github.io/medfit/dev/articles/guide-troubleshooting.html#native-engine) |
+| Bounded FIML: a refusal (a `medfit_error_*` class) | Outside the validated scope; there is no fallback to listwise deletion: see [Bounded FIML refusals](https://data-wise.github.io/medfit/dev/articles/guide-troubleshooting.html#bounded-fiml-refusals) |
 | Total effect near zero | Proportion mediated undefined |
-| Native fit: the model test is not valid for this model | A product factor is a regression target or the exogenous block is restricted: [`glance()`](https://generics.r-lib.org/reference/glance.html) reports `NA`, and [`anova()`](https://rdrr.io/r/stats/anova.html) and [`mbco_sem()`](https://data-wise.github.io/medfit/dev/reference/mbco_sem.md) refuse |
-| Native fit: the starts disagree | Several accepted optima: the lowest was kept; raise `n_starts` |
+| Sem engine fit: the model test is not valid for this model | A product factor is a regression target or the exogenous block is restricted: [`glance()`](https://generics.r-lib.org/reference/glance.html) reports `NA`, and [`anova()`](https://rdrr.io/r/stats/anova.html) and [`mbco_sem()`](https://data-wise.github.io/medfit/dev/reference/mbco_sem.md) refuse |
+| Sem engine fit: the starts disagree | Several accepted optima: the lowest was kept; raise `n_starts` |
+| Sem engine fit: a variance is at the solver floor, or at the user’s upper or lower bound | A variance in a nonlinear constraint sits on a bound, so the likelihood-ratio statistic and the standard errors treat it as a bound: check the model or relax the bound |
 | Native [`anova()`](https://rdrr.io/r/stats/anova.html): not nested | The restricted model frees or drops something the larger one does not: constrain or fix parameters of the larger model instead |
 
 **Next:** Find a recipe:

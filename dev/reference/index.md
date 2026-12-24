@@ -89,13 +89,15 @@ Functions for fitting and extracting mediation models
   **\[experimental\]** : Test equal indirect effects across the two
   levels of a native two-level fit
 
-## Methods
+## tidy(), glance() and SEMFit methods
 
 tidy() and glance() for medfit classes; print, summary, anova, confint
 and logLik methods for SEMFit
 
-- [`tidy_s7_object()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
-  [`glance_s7_object()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+- [`tidy_s7_object`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  [`tidy.S7_object`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  [`glance.S7_object`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  [`glance_s7_object`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
   : Tidy, Glance, and Inference Methods for medfit Objects
 - [`SEMFit-methods`](https://data-wise.github.io/medfit/dev/reference/SEMFit-methods.md)
   : Methods for SEMFit objects

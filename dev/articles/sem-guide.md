@@ -20,9 +20,9 @@ quickstart](https://data-wise.github.io/medfit/dev/articles/sem-quickstart.md).
 |  |  |
 |----|----|
 | **Entry points** | `fit_sem(syntax, data)`; `fit_mediation(model = syntax, engine = "sem")` for one mediator |
-| **Class returned** | `SEMFit`, then `MediationData`, `SerialMediationData` or `ParallelMediationData` from [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md) |
+| **Class returned** | [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md): a `SEMFit`, which [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md) turns into a `MediationData`, `SerialMediationData` or `ParallelMediationData`, an `InteractionMediationData` (an `x:m` product, [four-way](https://data-wise.github.io/medfit/dev/articles/model-sem.html#product-terms)), a `TwoLevelMediationData` or `TwoLevelParallelMediationData` (`cluster =`, experimental, [two-level](https://data-wise.github.io/medfit/dev/articles/model-twolevel.html#the-sem-engine-route)) or a `FIML*MediationData` (`missing = "fiml"`, [bounded FIML](https://data-wise.github.io/medfit/dev/articles/model-fiml.md)); `fit_mediation(engine = "sem")`: that extracted object directly |
 | **Syntax reference** | [`?"medfit-syntax"`](https://data-wise.github.io/medfit/dev/reference/medfit-syntax.md) |
-| **Not covered** | latent means, latent products, groups, categorical outcomes, other estimators; see [the limits](#limits) |
+| **Not covered** | latent means, latent products, groups, categorical outcomes, estimators outside the ML family (`"GLS"`, `"ULS"`, `"WLS"`, `"DWLS"`, `"WLSMV"`); see [the limits](#limits) |
 
 ``` r
 library(medfit)
@@ -98,6 +98,21 @@ summary(fit)
     Converged: Yes
     logLik is conditional on: treatment, covariate1
 
+    Settings:
+      setting        used                lavaan default      note
+      estimator      ML                  ML                  -
+      test statistic standard            standard            -
+      std. errors    model-based         model-based         -
+      information    observed            expected            no effect on reported
+                                                             numbers
+      fixed_x        treatment, covar... treatment, covar... -
+      mean structure yes                 no                  adds intercepts only
+      missing data   listwise            listwise            -
+      logLik basis   conditional on t... conditional on t... -
+
+    Differs from lavaan only in settings that do not change estimates, standard
+    errors, tests or likelihood.
+
     Parameters:
                          name     est     se       z       p fixed_x
                             a  0.5814 0.0986  5.8977 < 1e-04   FALSE
@@ -134,6 +149,7 @@ summary(fit)
 | a table with intervals | `tidy(fit, conf_int = TRUE)`; `confint(fit)` for the matrix |
 | defined parameters | `fit@defined`, or the `:=` rows of [`tidy()`](https://generics.r-lib.org/reference/tidy.html) and [`confint()`](https://rdrr.io/r/stats/confint.html) |
 | chi-square, df, logLik, AIC, BIC | `glance(fit)`; `logLik(fit)`, `nobs(fit)` |
+| settings that differ from lavaan’s defaults | the `Settings:` table of `summary(fit)`; `print(fit, settings = "all")` ([page](https://data-wise.github.io/medfit/dev/articles/model-sem.html#settings-vs-lavaan)) |
 
 ``` r
 tidy(fit, conf_int = TRUE)[, c("term", "estimate", "std_error", "conf_low", "conf_high")]
@@ -290,7 +306,7 @@ but say so in a report.
 
 ### The outcome ledger
 
-Every native fit keeps a versioned record of how it was reached,
+Every sem engine fit keeps a versioned record of how it was reached,
 `fit@diagnostics$ledger`: one node per fit, zero-product branch and
 [`mbco_sem()`](https://data-wise.github.io/medfit/dev/reference/mbco_sem.md)
 null, each with its optimizer state, likelihood, covariance status and
@@ -333,10 +349,28 @@ a chain gives a `SerialMediationData`, mediators side by side a
   stops with “latent means are planned for a later release”.
 - **One group**; listwise deletion is the missing-data default. The
   separate [bounded FIML opt-in](#bounded-fiml) retains partially
-  observed rows only for its random-X model: X, M and Y, with up to two
-  covariates.
-- **ML only**, plus the HC0 sandwich; no robust chi-square, no fit
-  indices beyond the chi-square, AIC and BIC.
+  observed rows only for its random-X models: X, M and Y, two parallel
+  mediators, or two serial mediators (the saturated graph or the pure
+  chain), each with up to two covariates.
+- **Maximum likelihood and its ML-family variants; no fit indices beyond
+  the chi-square, AIC and BIC.** The default `estimator = "ML"` gives
+  model-based standard errors, or the HC0 sandwich with
+  `se_type = "sandwich"`. `"MLR"` (0.21.0) and `"MLF"`, `"MLM"`,
+  `"MLMV"` and `"MLMVS"` (0.23.0) keep the ML estimates and change the
+  standard errors or add a scaled chi-square, as lavaan’s estimators of
+  those names do. Among other limits they need single-level complete
+  data, no `weights`, and at most linear equality constraints; a case
+  outside them stops with a classed `medfit_error_<est>_*` error (see
+  [the ML
+  family](https://data-wise.github.io/medfit/dev/articles/model-sem.html#ml-family)
+  and
+  [`?"medfit-syntax"`](https://data-wise.github.io/medfit/dev/reference/medfit-syntax.md)).
+  [`anova()`](https://rdrr.io/r/stats/anova.html) and
+  [`mbco_sem()`](https://data-wise.github.io/medfit/dev/reference/mbco_sem.md)
+  of an `"MLR"`, `"MLM"`, `"MLMV"` or `"MLMVS"` fit use the plain ML
+  difference and warn with `medfit_warning_robust_difference`. `"GLS"`,
+  `"ULS"`, `"WLS"`, `"DWLS"` and `"WLSMV"` stop with
+  `medfit_error_estimator`.
 - **Products** (`x:m`, which give the four-way decomposition) work for
   two observed variables inside a supported class; the table of limits
   and messages is on [the sem engine model
@@ -527,10 +561,12 @@ disturbances, and any variable may be incomplete. The rules:
   [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
   may name any exogenous variable as the treatment. With exactly one `Y`
   path fixed at zero (`0*X`), that variable is the treatment.
-- Three or more covariates, a covariate on one equation only, residual
-  covariances, constraints, ties, products and serial mediators remain
-  refused. Covariates combined with two parallel mediators are covered
-  in the [next section](#bounded-fiml-parallel).
+- For one mediator, three or more covariates, a covariate on one
+  equation only, residual covariances, constraints, ties and products
+  remain refused. Two parallel mediators, with or without covariates,
+  are covered in the [next section](#bounded-fiml-parallel) and two
+  serial mediators in [the serial section](#bounded-fiml-serial); three
+  or more mediators remain refused.
 
 These fits are implemented and numerically verified against lavaan and
 an independent likelihood. They are not calibrated for coverage and not

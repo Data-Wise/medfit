@@ -2,10 +2,17 @@
 
 > **Note**
 >
-> This site documents medfit 0.22.1.9000. CRAN has 0.3.2, which lacks
-> `mediation_demo` and the native, joint and cluster functions; install
-> from GitHub or r-universe (see the [home
-> page](https://data-wise.github.io/medfit/#install)).
+> This site documents medfit 0.25.0. Releases up to 0.3.2 lack
+> `mediation_demo` and the sem engine, joint and cluster functions, so
+> check `packageVersion("medfit")`. CRAN published 0.21.3 on 2026-11-28;
+> the releases after it (0.22.0 and later) are GitHub releases unless
+> the [CRAN page](https://cran.r-project.org/package=medfit) shows a
+> newer one. The `"MLF"`, `"MLM"`, `"MLMV"` and `"MLMVS"` estimators and
+> the corrected MLR statistic for a partial `fixed_x` subset need 0.23.0
+> or later, so install from GitHub to run the estimator examples (see
+> the [home page](https://data-wise.github.io/medfit/#install) and [what
+> changed](https://data-wise.github.io/medfit/dev/articles/guide-changes.md)
+> for the version that added each feature).
 
 > **At a glance**
 >

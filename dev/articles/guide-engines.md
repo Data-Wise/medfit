@@ -93,6 +93,10 @@ A separate argument, `estimator = "MLR"`, leaves the estimates alone and
 changes the standard errors (sandwich) and the model test (Yuan-Bentler
 scaled chi-square); see [the sem engine
 page](https://data-wise.github.io/medfit/dev/articles/model-sem.html#mlr).
+`"MLF"`, `"MLM"`, `"MLMV"` and `"MLMVS"` do the same with other standard
+errors and scaled tests, and the least-squares estimators are not
+offered ([the ML
+family](https://data-wise.github.io/medfit/dev/articles/model-sem.html#ml-family)).
 
 ## Optimizer
 
@@ -129,7 +133,7 @@ does not return a different answer.
 | Layer | Question | Examples | Does swapping it change the meaning of the result? |
 |----|----|----|----|
 | Engine | which fitter, hence which models and effects exist | `glm`, `regmedint`, `lmer`, `sem` | yes |
-| Estimator | what is minimized | OLS, REML, listwise ML, bounded FIML | yes |
+| Estimator | what is minimized | OLS, REML, listwise ML (`"ML"`, `"MLR"`, `"MLF"`, `"MLM"`, `"MLMV"`, `"MLMVS"`), bounded FIML | yes |
 | Optimizer | which algorithm finds the minimum | SLSQP, `nlminb` | no: same objective; a failure is an error or an unresolved result |
 | Inference | how uncertainty is computed | delta method, sandwich, bootstrap, MBCO | the interval, not the estimate |
 

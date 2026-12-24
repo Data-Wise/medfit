@@ -198,10 +198,12 @@ step](https://data-wise.github.io/medfit/dev/articles/sem-tutorial.md)
 - [The sem engine
   guide](https://data-wise.github.io/medfit/dev/articles/sem-guide.md):
   syntax, inference, constraints, diagnostics and limits in one place.
-- [Cookbook recipes 11 to
-  20](https://data-wise.github.io/medfit/dev/articles/cookbook.md): a
+- [Cookbook recipes 11 to 21 and
+  25](https://data-wise.github.io/medfit/dev/articles/cookbook.md): a
   latent mediator, a nonlinear constraint, comparing models, defined
-  parameters, bounds, checks, fixed covariates and intercepts.
+  parameters, bounds, checks, fixed covariates, intercepts, the four-way
+  decomposition, a categorical covariate and robust standard errors
+  (`"MLR"`).
 - [lavaan and the sem
   engine](https://data-wise.github.io/medfit/dev/articles/lavaan-comparison.md):
   what the sem engine does and does not do compared with lavaan.

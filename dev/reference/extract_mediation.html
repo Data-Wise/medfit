@@ -5,7 +5,7 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Inter-0.5.0/font.css" rel="stylesheet"><link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet"><link href="../deps/Montserrat-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Extract Mediation Structure from Fitted Models — extract_mediation"><meta name="description" content="Generic function to extract mediation structure (a, b, c' paths and
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Inter-0.5.0/font.css" rel="stylesheet"><link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet"><link href="../deps/Montserrat-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><script src="../extra.js"></script><meta property="og:title" content="Extract Mediation Structure from Fitted Models — extract_mediation"><meta name="description" content="Generic function to extract mediation structure (a, b, c' paths and
 variance-covariance matrices) from fitted models. This function provides
 a unified interface for extracting mediation information from various
 model types (lm, glm, lavaan, lmer, and a SEMFit from the sem engine)."><meta property="og:description" content="Generic function to extract mediation structure (a, b, c' paths and
@@ -13,14 +13,19 @@ variance-covariance matrices) from fitted models. This function provides
 a unified interface for extracting mediation information from various
 model types (lm, glm, lavaan, lmer, and a SEMFit from the sem engine)."><meta property="og:image" content="https://data-wise.github.io/medfit/logo.png"><meta name="robots" content="noindex"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
+    <div class="medfit-dev-banner">You are reading the development documentation (0.25.0). The released version is at <a href="https://data-wise.github.io/medfit/">data-wise.github.io/medfit</a>.</div>
 
 
-    <nav class="navbar navbar-expand-lg fixed-top bg-light" data-bs-theme="light" aria-label="Site navigation"><div class="container">
+    <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.22.1.9000</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.25.0</small>
 
+    <div class="medfit-switch" role="group" aria-label="Documentation version">
+  <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
+  <a href="https://data-wise.github.io/medfit/dev/" aria-label="Dev documentation">Dev</a>
+</div>
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
@@ -67,12 +72,12 @@ model types (lm, glm, lavaan, lmer, and a SEMFit from the sem engine)."><meta pr
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-cookbook" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Cookbook</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-cookbook"><li><a class="dropdown-item" href="../articles/cookbook.html">All 25 recipes</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-cookbook"><li><a class="dropdown-item" href="../articles/cookbook.html">All 26 recipes</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Recipes by task</h6></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#one-line-mediation">Basics: one line, lm fits, binary outcome, weights (1-4)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#two-mediators-in-a-chain">Several mediators and interactions (5-8)</a></li>
-    <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24)</a></li>
+    <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24, 26)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#a-latent-mediator-native-engine">The sem engine: latent, constraints, checks, four-way (11, 12, 14-21)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#joint-significance-for-a-binary-or-count-outcome">Inference, missing data and MLR (13, 22, 25)</a></li>
   </ul></li>
@@ -86,7 +91,7 @@ model types (lm, glm, lavaan, lmer, and a SEMFit from the sem engine)."><meta pr
     <li><a class="dropdown-item" href="../articles/guide-glossary.html">Glossary and symbols</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Upgrade and learn</h6></li>
-    <li><a class="dropdown-item" href="../articles/guide-changes.html">Upgrading: what changed since CRAN 0.3.2</a></li>
+    <li><a class="dropdown-item" href="../articles/guide-changes.html">Upgrading: what changed since CRAN 0.3.2 and 0.21.3</a></li>
     <li><a class="dropdown-item" href="../articles/guide-twolevel-tutorial.html">Two-level workflow, step by step</a></li>
     <li><a class="dropdown-item" href="../articles/sem-quickstart.html">The sem engine in five minutes</a></li>
     <li><a class="dropdown-item" href="../articles/sem-tutorial.html">The sem engine, step by step</a></li>
@@ -136,6 +141,12 @@ model types (lm, glm, lavaan, lmer, and a SEMFit from the sem engine)."><meta pr
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/data-wise/medfit" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
+  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch"><li><button class="dropdown-item" data-bs-theme-value="light"><span class="fa fa-sun"></span> Light</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="dark"><span class="fa fa-moon"></span> Dark</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
+  </ul></li>
       </ul></div>
 
 
@@ -210,7 +221,11 @@ name any exogenous variable when no outcome path is fixed at zero; with
 exactly one outcome path fixed at zero, that variable is the treatment. The
 other exogenous variables are the covariates; three or more covariates, a
 covariate on one equation only and every other structure are refused.
-A fit with two parallel mediators extracts to a <code>FIMLParallelMediationData</code>
+A fit made with <code>cluster =</code> (the native two-level route, experimental)
+returns a <a href="TwoLevelMediationData.html">TwoLevelMediationData</a> object for one mediator and a
+<a href="TwoLevelParallelMediationData.html">TwoLevelParallelMediationData</a> object when <code>mediator</code> names two or more
+(see the two-level paragraph below).
+A FIML fit with two parallel mediators extracts to a <code>FIMLParallelMediationData</code>
 object when <code>mediator</code> names both mediators (<code>structure = "parallel"</code> or
 <code>"auto"</code>); it carries the full covariance of the paths, and a refusal has
 class <code>medfit_error_fiml_extract_unsupported</code>. With one or two covariates
@@ -258,8 +273,53 @@ interacting mediators).</p></li>
 <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">stats::vcov()</a></code>; for example <code><a href="https://zeileis.codeberg.page/sandwich/reference/vcovHC.html" class="external-link">sandwich::vcovHC</a></code>). Not supported for
 <a href="JointMediationData.html">JointMediationData</a>.</p></li>
 <li><p><code>outcome</code>, <code>data</code>: optional; detected from the models when omitted.</p></li>
-</ul><p>The lavaan method takes a fitted lavaan model and the variable names; see
-<code><a href="extract_mediation_lavaan.html">?extract_mediation_lavaan</a></code> for its arguments.</p>
+</ul></div>
+
+<div class="section">
+<h3 id="arguments-for-lavaan-models">Arguments for lavaan models<a class="anchor" aria-label="anchor" href="#arguments-for-lavaan-models"></a></h3>
+
+
+<p>With <code>object</code> a fitted lavaan model, the lavaan method takes:</p><ul><li><p><code>treatment</code>: name of the treatment variable.</p></li>
+<li><p><code>mediator</code>: name of the mediator, or an ordered character vector of two
+or more mediator names (a serial chain or parallel mediators).</p></li>
+<li><p><code>outcome</code>: name of the outcome variable (optional). When omitted it is
+the left side of the b path if the a, b and cp paths are all labeled,
+else the first variable regressed on the mediator (on the last mediator
+for a chain). Name it when several variables are regressed on the mediator.</p></li>
+<li><p><code>a_label</code>, <code>b_label</code>, <code>cp_label</code>: the labels of the a, b and c' paths in
+the lavaan model (defaults <code>"a"</code>, <code>"b"</code> and <code>"cp"</code>). Paths without labels
+are located by variable name from <code>treatment</code> and <code>mediator</code>, with
+<code>outcome</code> detected as above.</p></li>
+<li><p><code>standardized</code>: extract standardized coefficients? (default <code>FALSE</code>).</p></li>
+<li><p><code>structure</code>: <code>"auto"</code> (default), <code>"serial"</code> or <code>"parallel"</code>. It selects
+the multi-mediator structure when <code>mediator</code> has length two or more;
+<code>"auto"</code> reads it from the regression rows: a mediator regressed on
+another mediator implies <code>"serial"</code>, and <code>"parallel"</code> needs one outcome
+equation that holds every mediator as a predictor; any other pattern is
+read as <code>"serial"</code>. An explicit value is authoritative and skips
+detection.</p></li>
+<li><p><code>decomposition</code>: <code>"auto"</code> (default) uses the four-way decomposition when a
+single mediator's outcome equation has a treatment-by-mediator product;
+<code>"four_way"</code> requires that product; <code>"two_way"</code> ignores it.</p></li>
+<li><p><code>interaction</code>: name of the product column in the outcome equation (lavaan
+takes the product as a data column). When <code>NULL</code>, <code>treatment:mediator</code>
+and <code>mediator:treatment</code> are tried.</p></li>
+<li><p><code>m_star</code>: the reference mediator level for the controlled direct effect in
+the four-way decomposition (default 0).</p></li>
+</ul><p>A two-level fit (<code>lavaan::sem(..., cluster = )</code> with <code>level:</code> blocks) returns a
+<a href="TwoLevelMediationData.html">TwoLevelMediationData</a> object with the a, b and c' paths at the within and
+the between level (linear paths, no products, <code>standardized = FALSE</code>); see
+that class for the identification rules. Two or more mediators return a
+<a href="TwoLevelParallelMediationData.html">TwoLevelParallelMediationData</a> object (experimental). A native two-level fit
+(<code><a href="fit_sem.html">fit_sem()</a></code> with <code>cluster =</code>) is extracted the same way: one mediator gives a
+<a href="TwoLevelMediationData.html">TwoLevelMediationData</a> and two or more give a <a href="TwoLevelParallelMediationData.html">TwoLevelParallelMediationData</a>,
+with <code>@source</code> <code>"native"</code>. Serial mediators, a
+covariate passed as a mediator, and duplicate or overlapping roles are
+refused with <code>medfit_error_twolevel_unsupported</code>. Fits with more than two
+levels are refused with the classed error <code>medfit_error_lavaan_multilevel</code>;
+extraction would otherwise read the within level only. Multigroup fits
+(<code>group =</code>) are refused with <code>medfit_error_lavaan_multigroup</code>; extraction
+would otherwise return the first group's paths with the total sample size.</p>
 </div>
 
 <div class="section">
@@ -281,7 +341,7 @@ the sampling variance of the estimated mean, <code>theta3 * gamma</code> times t
 variance of the covariate mean, so they can understate the uncertainty of a
 population-average effect. CDE, <code>int_med</code>, PIE and the NIE do not depend on
 the mean. For population-average standard errors set
-<code>options(medfit.covariate_mean_variance = TRUE)</code>: <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> and <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> then add the
+<code>options(medfit.covariate_mean_variance = TRUE)</code>: <code>tidy()</code> and <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> then add the
 variance of the estimated covariate mean,
 <code>(theta3 * gamma)^2</code> times the variance of the covariate mean (case-weighted
 when the fit has weights), to <code>int_ref</code>, the NDE and the total effect; the
@@ -324,6 +384,25 @@ affected.</p>
 <span class="r-in"><span>            data <span class="op">=</span> <span class="va">mediation_demo</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">med_data</span> <span class="op">&lt;-</span> <span class="fu">extract_mediation</span><span class="op">(</span><span class="va">fit_m</span>, model_y <span class="op">=</span> <span class="va">fit_y</span>,</span></span>
 <span class="r-in"><span>                              treatment <span class="op">=</span> <span class="st">"treatment"</span>, mediator <span class="op">=</span> <span class="st">"mediator1"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># }</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># \donttest{</span></span></span>
+<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"lavaan"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
+<span class="r-in"><span>  <span class="co"># A labeled lavaan mediation model (X -&gt; M -&gt; Y)</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">123</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">n</span> <span class="op">&lt;-</span> <span class="fl">200</span></span></span>
+<span class="r-in"><span>  <span class="va">X</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">M</span> <span class="op">&lt;-</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="va">X</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">Y</span> <span class="op">&lt;-</span> <span class="fl">0.3</span> <span class="op">*</span> <span class="va">M</span> <span class="op">+</span> <span class="fl">0.2</span> <span class="op">*</span> <span class="va">X</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">dat</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>X <span class="op">=</span> <span class="va">X</span>, M <span class="op">=</span> <span class="va">M</span>, Y <span class="op">=</span> <span class="va">Y</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">model</span> <span class="op">&lt;-</span> <span class="st">"</span></span></span>
+<span class="r-in"><span><span class="st">    M ~ a*X</span></span></span>
+<span class="r-in"><span><span class="st">    Y ~ b*M + cp*X</span></span></span>
+<span class="r-in"><span><span class="st">  "</span></span></span>
+<span class="r-in"><span>  <span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">lavaan</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/lavaan/man/sem.html" class="external-link">sem</a></span><span class="op">(</span><span class="va">model</span>, data <span class="op">=</span> <span class="va">dat</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">med_data</span> <span class="op">&lt;-</span> <span class="fu">extract_mediation</span><span class="op">(</span><span class="va">fit</span>, treatment <span class="op">=</span> <span class="st">"X"</span>, mediator <span class="op">=</span> <span class="st">"M"</span>,</span></span>
+<span class="r-in"><span>                                outcome <span class="op">=</span> <span class="st">"Y"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">}</span></span></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># \donttest{</span></span></span>

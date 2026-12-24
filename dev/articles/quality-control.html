@@ -19,7 +19,7 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Inter-0.5.0/font.css" rel="stylesheet">
 <link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet">
@@ -28,20 +28,25 @@
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><script src="quality-control_files/libs/quarto-html/popper.min.js"></script><script src="quality-control_files/libs/quarto-html/tippy.umd.min.js"></script><link href="quality-control_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="quality-control_files/libs/quarto-html/light-border.css" rel="stylesheet">
-<!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Quality control of the optimizer">
+<!-- pkgdown --><script src="../pkgdown.js"></script><script src="../extra.js"></script><meta property="og:title" content="Quality control of the optimizer">
 <meta property="og:image" content="https://data-wise.github.io/medfit/logo.png">
 <meta name="robots" content="noindex">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
+    <div class="medfit-dev-banner">You are reading the development documentation (0.25.0). The released version is at <a href="https://data-wise.github.io/medfit/">data-wise.github.io/medfit</a>.</div>
 
 
-    <nav class="navbar navbar-expand-lg fixed-top bg-light" data-bs-theme="light" aria-label="Site navigation"><div class="container">
+    <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.22.1.9000</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.25.0</small>
 
+    <div class="medfit-switch" role="group" aria-label="Documentation version">
+  <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
+  <a href="https://data-wise.github.io/medfit/dev/" aria-label="Dev documentation">Dev</a>
+</div>
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
@@ -94,12 +99,12 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-cookbook" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Cookbook</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-cookbook">
-<li><a class="dropdown-item" href="../articles/cookbook.html">All 25 recipes</a></li>
+<li><a class="dropdown-item" href="../articles/cookbook.html">All 26 recipes</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Recipes by task</h6></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#one-line-mediation">Basics: one line, lm fits, binary outcome, weights (1-4)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#two-mediators-in-a-chain">Several mediators and interactions (5-8)</a></li>
-    <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24)</a></li>
+    <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24, 26)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#a-latent-mediator-native-engine">The sem engine: latent, constraints, checks, four-way (11, 12, 14-21)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#joint-significance-for-a-binary-or-count-outcome">Inference, missing data and MLR (13, 22, 25)</a></li>
   </ul>
@@ -115,7 +120,7 @@
     <li><a class="dropdown-item" href="../articles/guide-glossary.html">Glossary and symbols</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Upgrade and learn</h6></li>
-    <li><a class="dropdown-item" href="../articles/guide-changes.html">Upgrading: what changed since CRAN 0.3.2</a></li>
+    <li><a class="dropdown-item" href="../articles/guide-changes.html">Upgrading: what changed since CRAN 0.3.2 and 0.21.3</a></li>
     <li><a class="dropdown-item" href="../articles/guide-twolevel-tutorial.html">Two-level workflow, step by step</a></li>
     <li><a class="dropdown-item" href="../articles/sem-quickstart.html">The sem engine in five minutes</a></li>
     <li><a class="dropdown-item" href="../articles/sem-tutorial.html">The sem engine, step by step</a></li>
@@ -175,6 +180,14 @@
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
 </form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/data-wise/medfit" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
+  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
+<li><button class="dropdown-item" data-bs-theme-value="light"><span class="fa fa-sun"></span> Light</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="dark"><span class="fa fa-moon"></span> Dark</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
+  </ul>
+</li>
       </ul>
 </div>
 
@@ -217,10 +230,10 @@
 <div class="cell-output-display">
 <table class="table caption-top">
 <colgroup>
-<col style="width: 2%">
-<col style="width: 17%">
-<col style="width: 37%">
-<col style="width: 42%">
+<col style="width: 1%">
+<col style="width: 24%">
+<col style="width: 34%">
+<col style="width: 39%">
 </colgroup>
 <thead><tr class="header">
 <th style="text-align: left;">Gate</th>
@@ -415,6 +428,24 @@
 <td style="text-align: left;">sfac_df1, keep_fixed, sandwich_h0, normal_trace, no_scaling, no_bound_guard, fixed_pos, driver</td>
 <td style="text-align: left;">MLR estimator (scaled chi-square)</td>
 </tr>
+<tr class="even">
+<td style="text-align: left;">mlfamily</td>
+<td style="text-align: left;">lavaan estimator = MLF, MLM, MLMV, MLMVS (estimates; standard errors; scaling factor, scaled chi-square and p-value; shift parameter; scaled df)</td>
+<td style="text-align: left;">gamma_normal, gamma_nofx, sfac_df1, mlr_factor, ab_swap, shift_sign, shift_omitted, p_df, trace_sq, mlf_model_info, no_fixed_refusal, no_scaling_mlm, no_scaling_mlmv, mlmvs_shift_form, mlmvs_sb_factor, mlmvs_round_df, mlmvs_p_df, mlmvs_trace_sq, no_scaling_mlmvs, driver</td>
+<td style="text-align: left;">MLF estimator (first-order information SEs); MLM estimator (Satorra-Bentler scaled chi-square); MLMV estimator (scaled-and-shifted chi-square); MLMVS estimator (mean-and-variance adjusted chi-square)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">mlr-partial</td>
+<td style="text-align: left;">lavaan recast model (z ~ x for each free exogenous variable, fixed.x = TRUE; estimates, SEs of matched parameters, scaling factor, scaled chi-square, shift, scaled df), lavaan estimator = MLR, MLM, MLMV, MLMVS on the plain model where covariances are fixed at 0, and an independent hand derivation</td>
+<td style="text-align: left;">nuisance_off, nuisance_zero, nuisance_pos, mlr_plain, no_projection, no_cert, no_structure, no_mean_refusal, no_mlr_guard, wrong_df, driver</td>
+<td style="text-align: left;">Partial fixed_x scaled statistic (nuisance covariances)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">lavaan-drift</td>
+<td style="text-align: left;">lavaan (current CRAN release) against the recorded expectations</td>
+<td style="text-align: left;">perturb_number, flip_default, bump_version, wrong_fitter, lavaan_error, driver</td>
+<td style="text-align: left;">lavaan drift watch (monthly)</td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -427,10 +458,10 @@
 <table class="table caption-top">
 <colgroup>
 <col style="width: 2%">
-<col style="width: 68%">
-<col style="width: 5%">
+<col style="width: 72%">
 <col style="width: 4%">
-<col style="width: 19%">
+<col style="width: 4%">
+<col style="width: 16%">
 </colgroup>
 <thead><tr class="header">
 <th style="text-align: left;">Id</th>
@@ -791,48 +822,125 @@
 <td style="text-align: left;">ADR-native-solver-and-engines-2026-10-23</td>
 </tr>
 <tr class="odd">
+<td style="text-align: left;">N-1</td>
+<td style="text-align: left;">Products, ratios and determinants of quantities that can over- or underflow are computed and compared on the log scale</td>
+<td style="text-align: left;">proposed</td>
+<td style="text-align: left;">2026-12-15</td>
+<td style="text-align: left;">ADR-numerical-conventions-2026-12</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">N-2</td>
+<td style="text-align: left;">Variance and boundary parameters get a floor in the variable’s natural unit, never in absolute units, and an active floor is reported</td>
+<td style="text-align: left;">proposed</td>
+<td style="text-align: left;">2026-12-15</td>
+<td style="text-align: left;">ADR-numerical-conventions-2026-12</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">N-3</td>
+<td style="text-align: left;">A threshold on a scale-dependent quantity is relative to that quantity’s own scale; a solver status code is not a certificate</td>
+<td style="text-align: left;">proposed</td>
+<td style="text-align: left;">2026-12-15</td>
+<td style="text-align: left;">ADR-numerical-conventions-2026-12</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">N-4</td>
+<td style="text-align: left;">No result may depend on extended-precision accumulation; location-invariant quantities are formed in centered coordinates</td>
+<td style="text-align: left;">proposed</td>
+<td style="text-align: left;">2026-12-15</td>
+<td style="text-align: left;">ADR-numerical-conventions-2026-12</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">N-5</td>
+<td style="text-align: left;">Counts are checked for overflow before each multiply, typed by size, and labeled approximate above 2^53</td>
+<td style="text-align: left;">proposed</td>
+<td style="text-align: left;">2026-12-15</td>
+<td style="text-align: left;">ADR-numerical-conventions-2026-12</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">N-6</td>
+<td style="text-align: left;">A seed gives the same result for any ncores: random indices are drawn in the parent process, or each task is seeded from its own id, never per worker</td>
+<td style="text-align: left;">proposed</td>
+<td style="text-align: left;">2026-12-15</td>
+<td style="text-align: left;">ADR-numerical-conventions-2026-12</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">N-7</td>
+<td style="text-align: left;">Every tolerance is derived from the measured error of the reference, fixed before the comparison, and bracketed by a planted defect</td>
+<td style="text-align: left;">proposed</td>
+<td style="text-align: left;">2026-12-15</td>
+<td style="text-align: left;">ADR-numerical-conventions-2026-12</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">N-8</td>
+<td style="text-align: left;">A numerical gate is valid for the BLAS it ran on, which a name does not identify: unknown or mismatched backends fail the gate; the release protocol is an open decision; noLD and MKL are named gaps</td>
+<td style="text-align: left;">proposed</td>
+<td style="text-align: left;">2026-12-15</td>
+<td style="text-align: left;">ADR-numerical-conventions-2026-12</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">N-9</td>
+<td style="text-align: left;">Frozen optimizer fixtures are pinned at 1e-6 and record their platform; bit identity is checked locally only</td>
+<td style="text-align: left;">proposed</td>
+<td style="text-align: left;">2026-12-15</td>
+<td style="text-align: left;">ADR-numerical-conventions-2026-12</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">N-10</td>
+<td style="text-align: left;">No result depends on locale collation; a test that changes the locale must prove the change took effect</td>
+<td style="text-align: left;">proposed</td>
+<td style="text-align: left;">2026-12-15</td>
+<td style="text-align: left;">ADR-numerical-conventions-2026-12</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">N-11</td>
+<td style="text-align: left;">A statistic computed through cancellation is refused or returned as NA below a documented cutoff, never returned as roundoff</td>
+<td style="text-align: left;">proposed</td>
+<td style="text-align: left;">2026-12-15</td>
+<td style="text-align: left;">ADR-numerical-conventions-2026-12</td>
+</tr>
+<tr class="even">
 <td style="text-align: left;">TL-1</td>
 <td style="text-align: left;">Two-level estimates match lavaan to 0.01 SE with a 1e-4 absolute floor; adapter arithmetic to 1e-10; a closed form to about 1e-5</td>
 <td style="text-align: left;">decided</td>
 <td style="text-align: left;">2026-11-18</td>
 <td style="text-align: left;">ADR-twolevel-oracle-tolerances-2026-11-18</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">TL-2</td>
 <td style="text-align: left;">Two-level SEs match to 1e-3 relative only against fixed.x = FALSE at the same information</td>
 <td style="text-align: left;">decided</td>
 <td style="text-align: left;">2026-11-18</td>
 <td style="text-align: left;">ADR-twolevel-oracle-tolerances-2026-11-18</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">TL-3</td>
 <td style="text-align: left;">Native two-level fits are compared with lavaan fixed.x = FALSE</td>
 <td style="text-align: left;">decided</td>
 <td style="text-align: left;">2026-11-18</td>
 <td style="text-align: left;">ADR-twolevel-oracle-tolerances-2026-11-18</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">TL-4</td>
 <td style="text-align: left;">Hand-built O8 log-likelihood: absolute logLik without Z, nested-fit differences with Z, both to 1e-6</td>
 <td style="text-align: left;">decided</td>
 <td style="text-align: left;">2026-11-18</td>
 <td style="text-align: left;">ADR-twolevel-oracle-tolerances-2026-11-18</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">TL-5</td>
 <td style="text-align: left;">OpenMx is a third oracle under the same rules; a disagreement beyond them stops the work</td>
 <td style="text-align: left;">decided</td>
 <td style="text-align: left;">2026-11-18</td>
 <td style="text-align: left;">ADR-twolevel-oracle-tolerances-2026-11-18</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">TL-6</td>
 <td style="text-align: left;">Frozen SLSQP fixtures are pinned at 1e-6 across platforms</td>
 <td style="text-align: left;">decided</td>
 <td style="text-align: left;">2026-11-18</td>
 <td style="text-align: left;">ADR-twolevel-oracle-tolerances-2026-11-18</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">TL-7</td>
 <td style="text-align: left;">Each tolerance is valid only if its matching planted defect fails it; the zeroed cross-level vcov block validates the SE bound</td>
 <td style="text-align: left;">decided</td>
@@ -846,7 +954,7 @@
 <p>Each ADR opens with a YAML <code>decisions:</code> list (<code>id</code>, <code>title</code>, <code>status</code>, <code>date</code>, optional <code>supersedes</code>); <code>test-adr-front-matter.R</code> checks it. The ADR is the source; this table only reads it.</p>
 </section><section class="level2"><h2 id="evidence-validators">Evidence validators<a class="anchor" aria-label="anchor" href="#evidence-validators"></a>
 </h2>
-<p>A native fit carries an outcome ledger (<code>fit@diagnostics$ledger</code>, since 0.14.1): the restriction, the sample, the optimizer’s acceptance state, the discrepancy and the notices, one node per zero-product branch. The ledger is evidence, and the code that decides whether evidence is accepted is itself a QC subject: a false acceptance passes a forged or mismatched fit, and a false refusal turns a genuine result into an error. <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> runs the validators twice, on the ledger of the fit it is given and on its own root ledger before it returns. A refusal is the error <code>medfit_error_ledger</code>, a class that is never an optimizer failure and never becomes an unresolved row. The semantics of the ledger are in the <a href="guide-troubleshooting.html">troubleshooting guide</a>; the decisions are ADR D-11 and D-12.</p>
+<p>A sem engine fit carries an outcome ledger (<code>fit@diagnostics$ledger</code>, since 0.14.1): the restriction, the sample, the optimizer’s acceptance state, the discrepancy and the notices, one node per zero-product branch. The ledger is evidence, and the code that decides whether evidence is accepted is itself a QC subject: a false acceptance passes a forged or mismatched fit, and a false refusal turns a genuine result into an error. <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> runs the validators twice, on the ledger of the fit it is given and on its own root ledger before it returns. A refusal is the error <code>medfit_error_ledger</code>, a class that is never an optimizer failure and never becomes an unresolved row. The semantics of the ledger are in the <a href="guide-troubleshooting.html">troubleshooting guide</a>; the decisions are ADR D-11 and D-12.</p>
 <p><strong>What the validators accept and refuse.</strong> A node is accepted only when what it must contain can be rebuilt from its own constraints and the call: the child count and branch map, the IDs and parents, the shared sample (by digest), domain and settings, the minimum over the resolved branches, and, for a certified-empty branch, the premises of its certificate. A forged ID, count, state, digest, certificate or dropped child is refused. The MBCO root additionally ties each null to the returned <code>$tests</code> table and to the settings its refit used.</p>
 <p><strong>Nonzero-product coverage has a separate validator.</strong> The optional internal <code>search_evidence</code> record does not alter the version-1 ledger. Its validator rebuilds supported-shape classification and sign bounds from the canonical model, checks the sample/settings context, exact parameter coordinates, candidate objectives, acceptance gates and actual attempt counts, and refuses fabricated local coverage or false emptiness. The independent tests use a separately parameterized likelihood and covariance calculation, plus forged-record and removed-validator defects (<code>test-sem-nonzero-branches.R</code>, <code>test-sem-nonzero-evidence.R</code>). Covered sign domains do not establish global optimality; see <a href="computation-algorithms.html#a-nonzero-product-has-two-sign-branches">Computation and algorithms</a>.</p>
 <p><strong>Genuine shapes must validate.</strong> A validator is also tested the other way: every shape <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> can produce must pass it. The shapes of a null node are:</p>
@@ -983,7 +1091,8 @@
 </table></section><section class="level2"><h2 id="the-monthly-run">The monthly run<a class="anchor" aria-label="anchor" href="#the-monthly-run"></a>
 </h2>
 <p>The monthly-only semopy gate compares estimates and standard errors for observed, latent, parallel and serial models. A comparison counts only when semopy also agrees with lavaan. The gate uses semopy 2.3.11 and requires <code>uv</code> in the monthly workflow; outside that workflow an unavailable dependency produces <code>n/a</code> rows. semopy and medfit both use SLSQP, so lavaan provides a separate solver check.</p>
-<p>The <code>qc-monthly</code> workflow runs the gates on <code>dev</code> on the first of each month, appends one row to a history on the <code>qc-results</code> branch (the environment fingerprint, one PASS or FAIL per gate, the largest restoration ratio, the reliability match rate, the oracle-sweep outcomes), and opens one deduplicated GitHub issue when a gate fails or the R version, BLAS library, nloptr, lavaan or OpenMx version changes. The runner image is recorded and never alerts. Drift bands are not set yet: they need about eight rows (eight months at this cadence; a manual run adds one sooner), and a change merged to <code>dev</code> can go unseen for up to a month unless a run is started by hand or a pull request carries the <code>run-qc</code> label. A labeled pull-request run verifies that pull request; it does not append a scheduled/manual history row. The exact source and run must be checked before reusing either kind of evidence.</p>
+<p>The monthly-only <code>lavaan-drift</code> gate watches lavaan itself. A lavaan release can change a default or a number without notice, and the Estimators row of the lavaan comparison (Supported) and the settings registry (observed against expected information) assume the lavaan of the day. The gate fits what the current CRAN lavaan resolves and computes, and compares it with the expectations recorded in <code>tests/sim/lavaan-drift-expected.csv</code>: the lavaan version, its resolved default settings for each probe case and each estimator, whether its standard errors move with the information, and its chi-square, scaled statistics and standard errors on a fixed-seed fixture (statistics within 1e-4 and standard errors within 5e-5, relative; the recording was made on macOS and is compared on the Linux runner). It also re-runs medfit against lavaan live: the Estimators status, the six ML-family estimators, the registry against lavaan, and the registry’s information verdict against lavaan’s own. An error raised by a lavaan call counts as drift: the affected items read <code>ERROR: &lt;message&gt;</code> and fail, so a lavaan release that breaks a probe cannot abort the run silently. The gate runs in its own job, apart from the long simulation gates, so a slow or timed-out shard cannot keep it from running. When an item moves, a separate job opens one issue that names each item and the lavaan version, and it opens no second issue for the same version and the same set of items (the key comes from the item names, not their values). If the drift job never ran the gate, the run opens a generic “QC gate failing” issue for <code>lavaan-drift</code> instead of staying silent. If lavaan’s new behavior is intended, rerun <code>Rscript tests/sim/lavaan-drift-gate.R --record</code> and review the diff of the expectations file. A new lavaan version is itself an item, and it also triggers the environment-change issue described below, so a release can open two issues. Runs do not overlap (one concurrency group), but GitHub keeps only one pending run per group, so a scheduled run queued behind two manual runs can be replaced.</p>
+<p>The <code>qc-monthly</code> workflow runs the gates on <code>dev</code> on the first of each month (the reliability grid, the lavaan-drift gate and the other gates in three time-balanced shards, each its own job, so that every gate fits its time limit), appends one row to a history on the <code>qc-results</code> branch (the environment fingerprint, one PASS or FAIL per gate, the largest restoration ratio, the reliability match rate, the oracle-sweep outcomes), and opens one deduplicated GitHub issue when a gate fails (a lavaan drift gets its own issue, above) or the R version, BLAS library, nloptr, lavaan or OpenMx version changes. The runner image is recorded and never alerts. Drift bands are not set yet: they need about eight rows (eight months at this cadence; a manual run adds one sooner), and a change merged to <code>dev</code> can go unseen for up to a month unless a run is started by hand or a pull request carries the <code>run-qc</code> label. A labeled pull-request run verifies that pull request; it does not append a scheduled/manual history row. The exact source and run must be checked before reusing either kind of evidence.</p>
 </section><section class="level2"><h2 id="known-limits">Known limits<a class="anchor" aria-label="anchor" href="#known-limits"></a>
 </h2>
 <ul>

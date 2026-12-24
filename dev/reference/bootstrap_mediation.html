@@ -5,20 +5,25 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Inter-0.5.0/font.css" rel="stylesheet"><link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet"><link href="../deps/Montserrat-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Perform Bootstrap Inference for Mediation Statistics — bootstrap_mediation"><meta name="description" content="Conduct bootstrap inference to compute confidence intervals for
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Inter-0.5.0/font.css" rel="stylesheet"><link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet"><link href="../deps/Montserrat-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><script src="../extra.js"></script><meta property="og:title" content="Perform Bootstrap Inference for Mediation Statistics — bootstrap_mediation"><meta name="description" content="Conduct bootstrap inference to compute confidence intervals for
 mediation statistics. Supports parametric, nonparametric, and
 plugin methods."><meta property="og:description" content="Conduct bootstrap inference to compute confidence intervals for
 mediation statistics. Supports parametric, nonparametric, and
 plugin methods."><meta property="og:image" content="https://data-wise.github.io/medfit/logo.png"><meta name="robots" content="noindex"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
+    <div class="medfit-dev-banner">You are reading the development documentation (0.25.0). The released version is at <a href="https://data-wise.github.io/medfit/">data-wise.github.io/medfit</a>.</div>
 
 
-    <nav class="navbar navbar-expand-lg fixed-top bg-light" data-bs-theme="light" aria-label="Site navigation"><div class="container">
+    <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.22.1.9000</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.25.0</small>
 
+    <div class="medfit-switch" role="group" aria-label="Documentation version">
+  <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
+  <a href="https://data-wise.github.io/medfit/dev/" aria-label="Dev documentation">Dev</a>
+</div>
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
@@ -65,12 +70,12 @@ plugin methods."><meta property="og:image" content="https://data-wise.github.io/
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-cookbook" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Cookbook</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-cookbook"><li><a class="dropdown-item" href="../articles/cookbook.html">All 25 recipes</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-cookbook"><li><a class="dropdown-item" href="../articles/cookbook.html">All 26 recipes</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Recipes by task</h6></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#one-line-mediation">Basics: one line, lm fits, binary outcome, weights (1-4)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#two-mediators-in-a-chain">Several mediators and interactions (5-8)</a></li>
-    <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24)</a></li>
+    <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24, 26)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#a-latent-mediator-native-engine">The sem engine: latent, constraints, checks, four-way (11, 12, 14-21)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#joint-significance-for-a-binary-or-count-outcome">Inference, missing data and MLR (13, 22, 25)</a></li>
   </ul></li>
@@ -84,7 +89,7 @@ plugin methods."><meta property="og:image" content="https://data-wise.github.io/
     <li><a class="dropdown-item" href="../articles/guide-glossary.html">Glossary and symbols</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Upgrade and learn</h6></li>
-    <li><a class="dropdown-item" href="../articles/guide-changes.html">Upgrading: what changed since CRAN 0.3.2</a></li>
+    <li><a class="dropdown-item" href="../articles/guide-changes.html">Upgrading: what changed since CRAN 0.3.2 and 0.21.3</a></li>
     <li><a class="dropdown-item" href="../articles/guide-twolevel-tutorial.html">Two-level workflow, step by step</a></li>
     <li><a class="dropdown-item" href="../articles/sem-quickstart.html">The sem engine in five minutes</a></li>
     <li><a class="dropdown-item" href="../articles/sem-tutorial.html">The sem engine, step by step</a></li>
@@ -134,6 +139,12 @@ plugin methods."><meta property="og:image" content="https://data-wise.github.io/
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/data-wise/medfit" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
+  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch"><li><button class="dropdown-item" data-bs-theme-value="light"><span class="fa fa-sun"></span> Light</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="dark"><span class="fa fa-moon"></span> Dark</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
+  </ul></li>
       </ul></div>
 
 
@@ -235,7 +246,8 @@ a fresh cluster id before <code>statistic_fn</code> sees the data, so a cluster 
 twice is refit as two clusters, not one bigger one. Singular fits and
 convergence warnings from a refit count as failures: they are excluded,
 their messages are suppressed, and their number is added to the warning.
-<code>NULL</code> (default) resamples rows as before.</p></dd>
+A missing cluster id (<code>NA</code>, <code>NaN</code>, or an explicit <code>NA</code> factor level) is an error of class
+<code>medfit_error_bootstrap_cluster</code>: drop those rows first. <code>NULL</code> (default) resamples rows as before.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -263,8 +275,12 @@ required with <code>source_fit</code> and unavailable without it. Supplied by na
 </ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-
-<div class="section">
+    <p><strong>Replicate diagnostics.</strong> A warning of class <code>medfit_warning_bootstrap_failed</code> reports the replicates that failed
+and their share of <code>n_boot</code>. A warning of class <code>medfit_warning_bootstrap_extreme_endpoints</code> means the valid
+replicates are too few for <code>ci_level</code>: with <code>R</code> non-missing replicates an interval probability <code>alpha</code> needs
+<code>1 &lt; (R + 1) * alpha &lt; R</code> (the rule of <code>boot::norm.inter()</code>), so a 95% interval needs 40 valid replicates and a 99%
+interval 200. The interval is computed either way; the warning says its endpoints rest on the most extreme
+replicates.</p><div class="section">
 <h3 id="bounded-fiml-source-intervals-unavailable-pending-admission-">Bounded FIML source intervals (unavailable pending admission)<a class="anchor" aria-label="anchor" href="#bounded-fiml-source-intervals-unavailable-pending-admission-"></a></h3>
 
 
@@ -352,7 +368,8 @@ These source intervals are development code added after 0.16.0 and are withheld.
 <h3 id="parallel-processing">Parallel Processing<a class="anchor" aria-label="anchor" href="#parallel-processing"></a></h3>
 
 
-<p>Set <code>parallel = TRUE</code> to use multiple cores:</p><ul><li><p>Uses <code><a href="https://rdrr.io/r/parallel/mclapply.html" class="external-link">parallel::mclapply()</a></code> on Unix systems</p></li>
+<p>Set <code>parallel = TRUE</code> to use multiple cores:</p><ul><li><p>Uses <code><a href="https://rdrr.io/r/parallel/mclapply.html" class="external-link">parallel::mclapply()</a></code> on Unix systems; each task runs under its own seed drawn in the parent, so a
+<code>statistic_fn</code> that draws random numbers gives the same replicates for any <code>ncores</code></p></li>
 <li><p>Falls back to sequential on Windows</p></li>
 <li><p>Automatically detects available cores</p></li>
 </ul></div>
@@ -363,14 +380,21 @@ These source intervals are development code added after 0.16.0 and are withheld.
 
 <p>Always set a seed for reproducible results:</p>
 <p></p><div class="sourceCode r"><pre><code><span><span class="fu"><a href="../reference/bootstrap_mediation.html">bootstrap_mediation</a></span><span class="op">(</span><span class="va">...</span>, seed <span class="op">=</span> <span class="fl">12345</span><span class="op">)</span></span></code></pre><p></p></div>
+<p>Without <code>seed</code>, a bootstrap advances your session's random-number stream (the resamples and the task seeds are
+drawn in it). Under <code>RNGkind(normal.kind = "Box-Muller")</code> R also keeps a cached normal draw outside
+<code>.Random.seed</code>; the parametric, nonparametric and cluster routes discard it, so your next normal draws are the same
+for every <code>parallel</code> and <code>ncores</code> but differ from a session that never ran the bootstrap.</p>
 <p>A fixed seed gives the same resamples for any <code>ncores</code>, and for sequential runs, because every
 resample is drawn before the work is split across cores. This holds for the nonparametric and
 cluster methods (earlier versions drew inside each worker). The statistic is still computed in the
-workers, so a <code>statistic_fn</code> that uses random numbers itself is not covered (in a sequential run its
-draws now follow all the resampling draws instead of interleaving with them, so its stream differs
-from earlier versions), and floating-point results can differ in the last digits when BLAS threads
-differ. The resamples are held in memory before the refits start: <code>n_boot</code> integer vectors of length
-<code>n</code> (about <code>4 * n * n_boot</code> bytes; 800 MB for <code>n = 100000</code> and <code>n_boot = 2000</code>).</p>
+workers, but each task runs under its own seed drawn in the parent after the resamples, so a
+<code>statistic_fn</code> that uses random numbers gives the same replicates for any <code>ncores</code> and for a
+sequential run (its stream differs from earlier versions). The caller's random number state after a
+bootstrap also differs from earlier versions for every statistic: it advances by the task-seed
+draws and by the point-estimate call, no longer by the replicates, so a second call without <code>seed</code>
+gives different results. Floating-point results can differ in the last digits
+when BLAS threads differ. The resamples are held in memory before the refits start: <code>n_boot</code> integer
+vectors of length <code>n</code> (about <code>4 * n * n_boot</code> bytes; 800 MB for <code>n = 100000</code> and <code>n_boot = 2000</code>).</p>
 </div>
 
     </div>
@@ -478,21 +502,21 @@ differ. The resamples are held in memory before the refits start: <code>n_boot</
 <span class="r-in"><span><span class="op">}</span></span></span>
 <span class="r-in"><span><span class="va">result_cluster</span> <span class="op">&lt;-</span> <span class="fu">bootstrap_mediation</span><span class="op">(</span></span></span>
 <span class="r-in"><span>  <span class="va">nie_of</span>, method <span class="op">=</span> <span class="st">"nonparametric"</span>, data <span class="op">=</span> <span class="va">cdat</span>, cluster <span class="op">=</span> <span class="st">"school"</span>,</span></span>
-<span class="r-in"><span>  n_boot <span class="op">=</span> <span class="fl">20</span>, seed <span class="op">=</span> <span class="fl">1</span></span></span>
+<span class="r-in"><span>  n_boot <span class="op">=</span> <span class="fl">50</span>, seed <span class="op">=</span> <span class="fl">1</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">result_cluster</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>3 bootstrap samples failed and were excluded (3 of them singular or non-convergent refits)</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>5 bootstrap samples failed and were excluded (5 of them singular or non-convergent refits; 5 of 50 replicates, 10%)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> BootstrapResult object</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ======================</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Method:   nonparametric</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Estimate:   0.2927</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> N bootstrap samples: 17</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> N bootstrap samples: 45</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 95% Confidence Interval:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Lower:   0.0631</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Upper:   0.5778</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Lower:   0.0152</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Upper:   0.5334</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

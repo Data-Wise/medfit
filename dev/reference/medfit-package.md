@@ -46,6 +46,10 @@ Key functions:
 - [`twolevel_statistic`](https://data-wise.github.io/medfit/dev/reference/twolevel_statistic.md):
   Bootstrap callback for two-level fits (experimental)
 
+- [`twolevel_equal_indirect`](https://data-wise.github.io/medfit/dev/reference/twolevel_equal_indirect.md):
+  Likelihood-ratio test that the within and between indirect effects are
+  equal, for a two-level fit from the sem engine (experimental)
+
 Key classes:
 
 - [`MediationData`](https://data-wise.github.io/medfit/dev/reference/MediationData.md):
@@ -70,8 +74,8 @@ Key classes:
 
 - [`TwoLevelMediationData`](https://data-wise.github.io/medfit/dev/reference/TwoLevelMediationData.md),
   [`TwoLevelParallelMediationData`](https://data-wise.github.io/medfit/dev/reference/TwoLevelParallelMediationData.md):
-  Two-level `lavaan` fits (1-1-1), one or several parallel mediators
-  (experimental)
+  Two-level `lavaan` or sem engine fits (1-1-1), one or several parallel
+  mediators (experimental)
 
 - [`SEMFit`](https://data-wise.github.io/medfit/dev/reference/SEMFit.md):
   A sem engine fit

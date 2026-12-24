@@ -13,20 +13,26 @@ until it works.
 
 ## Before anything else: install the GitHub version
 
-CRAN has medfit 0.3.2. It does not run the examples on this site: it
-lacks `mediation_demo`,
+Releases up to 0.3.2 do not run the examples on this site: they lack
+`mediation_demo`,
 [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)
-and most model classes. Install the current version from r-universe or
-GitHub (see
-[Install](https://data-wise.github.io/medfit/dev/index.html#install)),
-then check it:
+and most model classes. CRAN published 0.21.3 on 2026-11-28; later
+releases are GitHub releases unless the [CRAN
+page](https://cran.r-project.org/package=medfit) shows a newer one, so
+check which version you have. Install from GitHub to get the newest
+changes (see
+[Install](https://data-wise.github.io/medfit/dev/index.html#install)).
 
 ``` r
-packageVersion("medfit")  # should be 0.21 or later
+packageVersion("medfit")  # 0.23.0 or later runs the estimator examples
 ```
 
-If you must stay on 0.3.2, read [Upgrading: what changed since CRAN
-0.3.2](https://data-wise.github.io/medfit/dev/articles/guide-changes.md)
+Each page says when a feature needs a particular version: the `"MLF"`,
+`"MLM"`, `"MLMV"` and `"MLMVS"` estimators need 0.23.0, the two-level
+route of the sem engine 0.20.0, the bootstrap seeding and warnings and
+the two-level comparison refusals 0.24.0. If you must stay on an older
+release, read [Upgrading: what changed since CRAN 0.3.2 and
+0.21.3](https://data-wise.github.io/medfit/dev/articles/guide-changes.md)
 first.
 
 ## Pick your row
@@ -40,7 +46,7 @@ first.
 | **Working with clusters** (schools, clinics) | [Cluster-randomized trial](https://data-wise.github.io/medfit/dev/articles/model-cluster.md) | [Two-level mediation](https://data-wise.github.io/medfit/dev/articles/model-twolevel.md) (experimental) |
 | **Writing model syntax** (latent mediators, constraints) | [The sem engine in five minutes](https://data-wise.github.io/medfit/dev/articles/sem-quickstart.md) | [The sem engine, step by step](https://data-wise.github.io/medfit/dev/articles/sem-tutorial.md) |
 | **Facing missing data** | [Missing data: bounded FIML](https://data-wise.github.io/medfit/dev/articles/model-fiml.md) | [Which interval should I use?](https://data-wise.github.io/medfit/dev/articles/guide-intervals.md) |
-| **Looking for a code snippet** | [Cookbook](https://data-wise.github.io/medfit/dev/articles/cookbook.md): 25 recipes, find yours in its table | [Reference Card](https://data-wise.github.io/medfit/dev/articles/refcard.md) |
+| **Looking for a code snippet** | [Cookbook](https://data-wise.github.io/medfit/dev/articles/cookbook.md): 26 recipes, find yours in its table | [Reference Card](https://data-wise.github.io/medfit/dev/articles/refcard.md) |
 | **Stuck on an error** | [When something fails](https://data-wise.github.io/medfit/dev/articles/guide-troubleshooting.md) | [Glossary and symbols](https://data-wise.github.io/medfit/dev/articles/guide-glossary.md) |
 | **Building a package on medfit** | [How medfit is organized](https://data-wise.github.io/medfit/dev/articles/guide-architecture.md) | [Reference](https://data-wise.github.io/medfit/dev/reference/index.md) |
 | **Checking the math** | [Methods and formulas](https://data-wise.github.io/medfit/dev/articles/methods.md) | [Computation algorithms](https://data-wise.github.io/medfit/dev/articles/computation-algorithms.md) |

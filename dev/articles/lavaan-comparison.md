@@ -50,7 +50,7 @@ library(generics)
 library(lavaan)
 ```
 
-    This is lavaan 0.7-3
+    This is lavaan 0.7-4
     lavaan is FREE software! Please report any bugs.
 
 ``` r
@@ -115,7 +115,7 @@ changing the behavior makes that test fail.
 | Several modifiers on one term | yes | one per term | Unsupported |
 | Means and intercepts | yes | observed intercepts and means (`y ~ 1`, `y ~ 1 + x`); latent means are planned | Supported |
 | Multiple groups | yes | no | Unsupported |
-| Estimators other than ML | yes | ML, and MLR (`estimator = "MLR"`: ML estimates, the HC0 sandwich and the Yuan-Bentler scaled chi-square `chisq_scaled` with `scaling_factor` in [`glance()`](https://generics.r-lib.org/reference/glance.html), as lavaan’s MLR; complete single-level data, linear equality constraints only); MLM, MLMV, WLSMV and the rest are refused | Partial |
+| Estimators other than ML | yes | ML, and five more of lavaan’s ML family, each as lavaan’s: MLR (`estimator = "MLR"`: ML estimates, the HC0 sandwich and the Yuan-Bentler scaled chi-square `chisq_scaled` with `scaling_factor` in [`glance()`](https://generics.r-lib.org/reference/glance.html)), MLM (robust standard errors and the Satorra-Bentler scaled chi-square), MLMV (the MLM standard errors and the scaled-and-shifted statistic, with `shift_parameter` in [`glance()`](https://generics.r-lib.org/reference/glance.html)), MLMVS (the MLM standard errors and the mean-and-variance adjusted statistic with Satterthwaite degrees of freedom, `df_scaled` in [`glance()`](https://generics.r-lib.org/reference/glance.html)) and MLF (first-order information standard errors); complete single-level data and linear equality constraints only; the scope is the ML family (ML, MLR, MLF, MLM, MLMV, MLMVS), checked live against the installed lavaan, on one unconstrained complete-data model, on estimates, standard errors (`ML`’s against lavaan’s observed information, medfit’s default) and every scaled quantity the estimator reports, and the least-squares and categorical estimators (GLS, ULS, WLS, DWLS, WLSMV) are out of scope and refused | Supported |
 | Missing data | FIML | listwise by default; separate bounded random-X FIML opt-in | Partial |
 | Categorical outcomes | WLSMV and others | numeric variables only; use lavaan (WLSMV) | Unsupported |
 | Information matrix | expected | observed by default | Different by design |
@@ -125,13 +125,13 @@ changing the behavior makes that test fail.
 | Defined parameters | `:=` | `:=` with delta-method errors | Supported |
 | Chi-square and df | yes | [`glance()`](https://generics.r-lib.org/reference/glance.html) | Supported |
 | CFI, RMSEA, SRMR | yes | not reported | Unsupported |
-| logLik, AIC, BIC | yes | equal when both fit the same settings (the 0.15.0 defaults count the intercepts, as `meanstructure = TRUE` does in lavaan) | Supported |
+| logLik, AIC, BIC | yes | equal when both fit the same settings (the 0.15.0 defaults count the intercepts, as `meanstructure = TRUE` does in lavaan); not for a product with an endogenous factor, where lavaan models the product column, so its log likelihood is not the engine’s, and the [`summary()`](https://rdrr.io/r/base/summary.html) settings note says so ([page](https://data-wise.github.io/medfit/dev/articles/model-sem.html#settings-vs-lavaan)); [`AIC()`](https://rdrr.io/r/stats/AIC.html) and [`BIC()`](https://rdrr.io/r/stats/AIC.html) of several native two-level fits need the same rows, observed variables and clusters, and a two-level fit mixed with a single-level fit is refused | Supported |
 | Standardized estimates, modification indices, fitted values, residuals | yes | no | Unsupported |
 | Fixed exogenous covariates | `fixed.x = TRUE` is the default | `fixed_x = TRUE` or names, and `TRUE` is the default since 0.15.0; product columns are fixed with the rest; a statement on a selected variable is an error | Supported |
 | Product terms (`x:m`) and four-way effects | `x:m` is an observed exogenous column, kept as written; no mediation effects | `x:m` stored as `m:x`; coefficients and sandwich standard errors equal lavaan’s; [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md) gives the four-way parts; chi-square, df and p-value are `NA` and [`anova()`](https://rdrr.io/r/stats/anova.html), [`mbco_sem()`](https://data-wise.github.io/medfit/dev/reference/mbco_sem.md) refuse when a factor is a regression target; a supported class only | Partial |
-| Nested model comparison | [`lavTestLRT()`](https://rdrr.io/pkg/lavaan/man/lavTestLRT.html) | [`anova()`](https://rdrr.io/r/stats/anova.html) | Supported |
+| Nested model comparison | [`lavTestLRT()`](https://rdrr.io/pkg/lavaan/man/lavTestLRT.html) | [`anova()`](https://rdrr.io/r/stats/anova.html) equals [`lavTestLRT()`](https://rdrr.io/pkg/lavaan/man/lavTestLRT.html) for ML fits; for MLR, MLM, MLMV and MLMVS fits it is still the plain ML difference test, where lavaan scales the difference (a scaled difference test is not implemented), and the call raises the classed warning `medfit_warning_robust_difference`; two native two-level fits are compared level by level (`Chisq` is `NA`, `Chisq diff` is -2 times the log-likelihood difference; a restricted fit that sets a level-2 variance to 0, or has a bound or inequality active only in that fit, warns, `medfit_warning_twolevel_boundary`), and a nonlinear constraint or a mixed pair is refused (`medfit_error_twolevel_unsupported`) | Partial |
 | Mediation effects and the MBCO test | no | [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md), [`mbco_sem()`](https://data-wise.github.io/medfit/dev/reference/mbco_sem.md) | Supported |
-| Two-level models (`level:` blocks, `cluster =`) | yes, many designs | experimental, since 0.20.0: observed-variable 1-1-1 mediation through `fit_sem(cluster = )`; estimates match lavaan fitted with `fixed.x = FALSE`, `information = "observed"` and `h1.information = "structured"`; weights, latent variables, products, FIML and most constraints are refused ([page](https://data-wise.github.io/medfit/dev/articles/model-twolevel.html#the-sem-engine-route)) | Partial |
+| Two-level models (`level:` blocks, `cluster =`) | yes, many designs | experimental, since 0.20.0: observed-variable 1-1-1 mediation through `fit_sem(cluster = )`; estimates match lavaan fitted with `fixed.x = FALSE`, `information = "observed"` and `h1.information = "structured"`; weights, latent variables, products, FIML and most constraints are refused; [`AIC()`](https://rdrr.io/r/stats/AIC.html)/[`BIC()`](https://rdrr.io/r/stats/AIC.html) of several fits work for fits of the same rows, observed variables and clusters ([page](https://data-wise.github.io/medfit/dev/articles/model-twolevel.html#the-sem-engine-route)) | Partial |
 
 The first column names the feature; the probe for a row is in the test,
 not here, so the table cannot drift from the code without a failing

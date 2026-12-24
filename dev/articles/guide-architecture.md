@@ -63,7 +63,7 @@ flowchart LR
 [`fit_mediation()`](https://data-wise.github.io/medfit/dev/reference/fit_mediation.md)
 fits and then extracts;
 [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
-alone reads a model you already fitted and never refits. Native fits
+alone reads a model you already fitted and never refits. Sem engine fits
 return a `SEMFit` first, which
 [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
 then converts.
@@ -78,8 +78,8 @@ then converts.
 | `ParallelMediationData` | X to several mediators to Y | `lm`, `glm`, `lavaan`, native |
 | `JointMediationData` | several mediators with X by M products | `lm` |
 | `ClusterMediationData` | cluster-level treatment (2-1-1) | `lmer`, `fit_mediation(engine = "lmer")` |
-| `TwoLevelMediationData` | X, M and Y on level-1 units (1-1-1), within and between effects | two-level `lavaan` fit |
-| `TwoLevelParallelMediationData` | the same with two or more parallel mediators (experimental) | two-level `lavaan` fit |
+| `TwoLevelMediationData` | X, M and Y on level-1 units (1-1-1), within and between effects | two-level `lavaan` fit, or `fit_sem(cluster = )` fit |
+| `TwoLevelParallelMediationData` | the same with two or more parallel mediators (experimental) | two-level `lavaan` fit, or `fit_sem(cluster = )` fit |
 | `FIMLMediationData`, `FIMLParallelMediationData`, `FIMLSerialMediationData` | bounded full-information ML for missing data | sem engine with `missing = "fiml"` |
 | `SEMFit` | a native structural equation fit (the input to extraction) | [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md) |
 | `BootstrapResult` | an interval and its draws | [`bootstrap_mediation()`](https://data-wise.github.io/medfit/dev/reference/bootstrap_mediation.md) |

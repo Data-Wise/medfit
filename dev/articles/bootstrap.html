@@ -19,7 +19,7 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Inter-0.5.0/font.css" rel="stylesheet">
 <link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet">
@@ -28,20 +28,25 @@
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><script src="bootstrap_files/libs/quarto-html/popper.min.js"></script><script src="bootstrap_files/libs/quarto-html/tippy.umd.min.js"></script><link href="bootstrap_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="bootstrap_files/libs/quarto-html/light-border.css" rel="stylesheet">
-<!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Bootstrap Inference">
+<!-- pkgdown --><script src="../pkgdown.js"></script><script src="../extra.js"></script><meta property="og:title" content="Bootstrap Inference">
 <meta property="og:image" content="https://data-wise.github.io/medfit/logo.png">
 <meta name="robots" content="noindex">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
+    <div class="medfit-dev-banner">You are reading the development documentation (0.25.0). The released version is at <a href="https://data-wise.github.io/medfit/">data-wise.github.io/medfit</a>.</div>
 
 
-    <nav class="navbar navbar-expand-lg fixed-top bg-light" data-bs-theme="light" aria-label="Site navigation"><div class="container">
+    <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.22.1.9000</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.25.0</small>
 
+    <div class="medfit-switch" role="group" aria-label="Documentation version">
+  <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
+  <a href="https://data-wise.github.io/medfit/dev/" aria-label="Dev documentation">Dev</a>
+</div>
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
@@ -94,12 +99,12 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-cookbook" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Cookbook</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-cookbook">
-<li><a class="dropdown-item" href="../articles/cookbook.html">All 25 recipes</a></li>
+<li><a class="dropdown-item" href="../articles/cookbook.html">All 26 recipes</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Recipes by task</h6></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#one-line-mediation">Basics: one line, lm fits, binary outcome, weights (1-4)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#two-mediators-in-a-chain">Several mediators and interactions (5-8)</a></li>
-    <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24)</a></li>
+    <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24, 26)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#a-latent-mediator-native-engine">The sem engine: latent, constraints, checks, four-way (11, 12, 14-21)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#joint-significance-for-a-binary-or-count-outcome">Inference, missing data and MLR (13, 22, 25)</a></li>
   </ul>
@@ -115,7 +120,7 @@
     <li><a class="dropdown-item" href="../articles/guide-glossary.html">Glossary and symbols</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Upgrade and learn</h6></li>
-    <li><a class="dropdown-item" href="../articles/guide-changes.html">Upgrading: what changed since CRAN 0.3.2</a></li>
+    <li><a class="dropdown-item" href="../articles/guide-changes.html">Upgrading: what changed since CRAN 0.3.2 and 0.21.3</a></li>
     <li><a class="dropdown-item" href="../articles/guide-twolevel-tutorial.html">Two-level workflow, step by step</a></li>
     <li><a class="dropdown-item" href="../articles/sem-quickstart.html">The sem engine in five minutes</a></li>
     <li><a class="dropdown-item" href="../articles/sem-tutorial.html">The sem engine, step by step</a></li>
@@ -175,6 +180,14 @@
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
 </form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/data-wise/medfit" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
+  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
+<li><button class="dropdown-item" data-bs-theme-value="light"><span class="fa fa-sun"></span> Light</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="dark"><span class="fa fa-moon"></span> Dark</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
+  </ul>
+</li>
       </ul>
 </div>
 
@@ -526,9 +539,8 @@ N bootstrap samples: 1000
 <span>  n_boot <span class="op">=</span> <span class="fl">200</span>, ci_level <span class="op">=</span> <span class="fl">0.95</span>, seed <span class="op">=</span> <span class="fl">123</span></span>
 <span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stderr">
-<pre><code>Warning in .bootstrap_nonparametric_cluster(data, statistic_fn, n_boot, : 3
-bootstrap samples failed and were excluded (3 of them singular or
-non-convergent refits)</code></pre>
+<pre><code>Warning: 3 bootstrap samples failed and were excluded (3 of them singular or
+non-convergent refits; 3 of 200 replicates, 2%)</code></pre>
 </div>
 <pre class="r cell-code"><code><span><span class="va">boot_cl</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
@@ -655,9 +667,33 @@ Estimate:   0.3328
 <pre><code>[1] "Indirect effect is statistically significant"</code></pre>
 </div>
 </div>
+</section><section class="level3"><h3 id="reading-the-bootstrap-diagnostics">Reading the bootstrap diagnostics<a class="anchor" aria-label="anchor" href="#reading-the-bootstrap-diagnostics"></a>
+</h3>
+<p>Two warnings say that the interval rests on less than you asked for. Since 0.24.0 the first gained its class and the failed share, and the second is new; the interval itself is the same with or without them.</p>
+<p><strong>Failed replicates.</strong> A refit can fail on a resample, for example when a resample has no treated units. The replicate is dropped, and the warning <code>bootstrap samples failed and were excluded</code> (class <code>medfit_warning_bootstrap_failed</code>) gives the share of the requested replicates, such as <code>(10 of 100 replicates, 10%)</code>. A cluster bootstrap adds how many of them were singular or non-convergent refits. A small share does no harm. A large share, or one that depends on the data (many failures when a group is small), means the interval describes only the resamples that survived, so check the statistic and the model. With fewer than 10 valid replicates the call stops.</p>
+<p><strong>Too few valid replicates for the level.</strong> The percentile endpoints sit at the tail probabilities <span class="math inline">\(p = (1 - \text{level})/2\)</span> and <span class="math inline">\(1 - p\)</span>. With <span class="math inline">\(R\)</span> non-missing replicates an endpoint is rests on interior replicates only when <span class="math inline">\(1 &lt; (R + 1)\,p &lt; R\)</span>, the rule of <code>boot::norm.inter()</code>. The interval is always the type-7 quantile of the replicates; when the rule fails, that quantile is computed from the one or two most extreme replicates. A 95% interval needs at least 40 valid replicates and a 99% interval 200. When the rule fails, <code><a href="../reference/bootstrap_mediation.html">bootstrap_mediation()</a></code> warns with class <code>medfit_warning_bootstrap_extreme_endpoints</code>:</p>
+<div class="cell">
+<pre class="r cell-code"><code><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">withCallingHandlers</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/bootstrap_mediation.html">bootstrap_mediation</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">d</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">mediator1</span><span class="op">)</span>, method <span class="op">=</span> <span class="st">"nonparametric"</span>,</span>
+<span>                      data <span class="op">=</span> <span class="va">mediation_demo</span>, n_boot <span class="op">=</span> <span class="fl">30</span>, seed <span class="op">=</span> <span class="fl">3</span><span class="op">)</span>,</span>
+<span>  medfit_warning_bootstrap_extreme_endpoints <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">w</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/message.html" class="external-link">message</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">conditionMessage</a></span><span class="op">(</span><span class="va">w</span><span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">invokeRestart</a></span><span class="op">(</span><span class="st">"muffleWarning"</span><span class="op">)</span></span>
+<span>  <span class="op">}</span></span>
+<span><span class="op">)</span></span></code></pre>
+<div class="cell-output cell-output-stderr">
+<pre><code>A 95% interval from 30 valid bootstrap replicates has endpoints that rest on the most extreme replicates; use a larger n_boot or a lower ci_level</code></pre>
+</div>
+<pre class="r cell-code"><code><span><span class="co"># The two endpoint ranks for R = 30 and 95%: the first is below 1 and the second above R = 30</span></span>
+<span><span class="op">(</span><span class="fl">30</span> <span class="op">+</span> <span class="fl">1</span><span class="op">)</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.025</span>, <span class="fl">0.975</span><span class="op">)</span></span></code></pre>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1]  0.775 30.225</code></pre>
+</div>
+</div>
+<p>The fix is a larger <code>n_boot</code> or a lower <code>ci_level</code>. Failed replicates count against the requirement, because only the valid ones are used. <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> of a <code>BootstrapResult</code> raises the same warning when you ask for a level other than the stored one and the stored replicates cannot support it; the stored interval is returned without a new warning.</p>
 </section></section><section class="level2"><h2 id="serial-mediation-bootstrap">Serial Mediation Bootstrap<a class="anchor" aria-label="anchor" href="#serial-mediation-bootstrap"></a>
 </h2>
-<p>For serial mediation (treatment -&gt; mediator1 -&gt; mediator2 -&gt; outcome), the indirect effect is the product of the chain’s paths, <span class="math inline">\(a \times d \times b\)</span>. The parametric and plugin methods accept a <code>SerialMediationData</code> object (and <code>ParallelMediationData</code>, <code>InteractionMediationData</code>, <code>JointMediationData</code>, or <code>ClusterMediationData</code>) as well as <code>MediationData</code>. <code>statistic_fn</code> receives the named <code>@estimates</code> vector, which carries the chain’s path aliases <code>a</code>, <code>d1</code>, <code>b</code>, and <code>c_prime</code>:</p>
+<p>For serial mediation (treatment -&gt; mediator1 -&gt; mediator2 -&gt; outcome), the indirect effect is the product of the chain’s paths, <span class="math inline">\(a \times d \times b\)</span>. The parametric and plugin methods accept a <code>SerialMediationData</code> object (and <code>ParallelMediationData</code>, <code>InteractionMediationData</code>, <code>JointMediationData</code>, <code>ClusterMediationData</code>, <code>TwoLevelMediationData</code> or <code>TwoLevelParallelMediationData</code>; for the two-level classes <code><a href="../reference/twolevel_statistic.html">twolevel_statistic()</a></code> builds the callback, see <a href="model-twolevel.html">two-level mediation</a>) as well as <code>MediationData</code>. <code>statistic_fn</code> receives the named <code>@estimates</code> vector, which carries the chain’s path aliases <code>a</code>, <code>d1</code>, <code>b</code>, and <code>c_prime</code>:</p>
 <div class="cell">
 <pre class="r cell-code"><code><span><span class="co"># Fit the chain: each model adjusts for the covariates and every upstream</span></span>
 <span><span class="co"># variable, so the outcome model includes mediator1 as well as mediator2</span></span>
@@ -733,7 +769,27 @@ N bootstrap samples: 1000
 </div>
 </section><section class="level2"><h2 id="reproducibility">Reproducibility<a class="anchor" aria-label="anchor" href="#reproducibility"></a>
 </h2>
-<p>Set a seed for reproducible results. For nonparametric and cluster bootstraps, the same seed gives the same resamples with sequential runs and any <code>ncores</code>. The resulting statistics also agree when <code>statistic_fn</code> uses no random numbers:</p>
+<p>Set a seed for reproducible results. The same seed gives the same results with a sequential run and any <code>ncores</code>. The parametric, nonparametric and cluster methods draw every parameter vector or resample in the parent process, and each task then runs under a seed that is also drawn in the parent (the plugin method has no tasks), so a <code>statistic_fn</code> that draws its own random numbers (a random start, a simulated quantity) sees the same stream whatever the number of workers. Only last-digit differences from threaded numerical libraries can remain.</p>
+<div class="cell">
+<pre class="r cell-code"><code><span><span class="co"># A statistic that draws: the same seed gives the same replicates for any ncores</span></span>
+<span><span class="va">noisy</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">d</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">mediator1</span><span class="op">)</span> <span class="op">+</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">1</span>, sd <span class="op">=</span> <span class="fl">0.01</span><span class="op">)</span></span>
+<span><span class="va">run_seq</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bootstrap_mediation.html">bootstrap_mediation</a></span><span class="op">(</span><span class="va">noisy</span>, method <span class="op">=</span> <span class="st">"nonparametric"</span>,</span>
+<span>                               data <span class="op">=</span> <span class="va">mediation_demo</span>, n_boot <span class="op">=</span> <span class="fl">50</span>, seed <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
+<span><span class="va">run_par</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bootstrap_mediation.html">bootstrap_mediation</a></span><span class="op">(</span><span class="va">noisy</span>, method <span class="op">=</span> <span class="st">"nonparametric"</span>,</span>
+<span>                               data <span class="op">=</span> <span class="va">mediation_demo</span>, n_boot <span class="op">=</span> <span class="fl">50</span>, seed <span class="op">=</span> <span class="fl">5</span>,</span>
+<span>                               parallel <span class="op">=</span> <span class="cn">TRUE</span>, ncores <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">run_seq</span><span class="op">@</span><span class="va">boot_estimates</span>, <span class="va">run_par</span><span class="op">@</span><span class="va">boot_estimates</span><span class="op">)</span></span></code></pre>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+<div>
+<blockquote>
+<p><strong>Changed in 0.24.0</strong></p>
+<p>Before 0.24.0 a statistic that drew random numbers was outside the <code>ncores</code> guarantee: its replicates could differ with the number of workers. A seeded run of such a statistic now gives different replicates from 0.23.x, sequential runs included. A statistic that does not draw keeps its replicates exactly. The parametric, nonparametric and cluster methods also draw one seed per task in the parent, and each task restores your random number state when it ends, so a statistic’s own draws no longer reach it. The state after the call therefore differs from 0.23.x for every statistic, and a second call without <code>seed =</code> gives different results than before. <code>method = "plugin"</code> draws nothing and is unchanged. See the <a href="guide-changes.html">upgrade guide</a>.</p>
+</blockquote>
+</div>
+<p>A seeded run is repeatable, and a different seed gives different draws:</p>
 <div class="cell">
 <pre class="r cell-code"><code><span><span class="co"># Same seed = same results</span></span>
 <span><span class="va">boot1</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bootstrap_mediation.html">bootstrap_mediation</a></span><span class="op">(</span></span>
@@ -865,7 +921,7 @@ bootstrap 0.2170026 0.4630625</code></pre>
 </li>
 <li><p><strong>Set seed</strong>: Always set seed for reproducibility</p></li>
 <li><p><strong>Use enough bootstraps</strong>: At least 1000, preferably 5000+</p></li>
-<li><p><strong>Check convergence</strong>: Ensure models converged on bootstrap samples</p></li>
+<li><p><strong>Check convergence</strong>: Ensure models converged on bootstrap samples, and read the warnings: a failed-replicate share or a “rest on the most extreme replicates” message means the interval needs a larger <code>n_boot</code> or a look at the statistic (see <a href="#reading-the-bootstrap-diagnostics">Reading the bootstrap diagnostics</a>)</p></li>
 <li><p><strong>Visualize distribution</strong>: Plot histogram and Q-Q plot</p></li>
 <li><p><strong>Use parallel processing</strong>: For nonparametric with large B</p></li>
 </ol></section><section class="level2"><h2 id="next-steps">Next Steps<a class="anchor" aria-label="anchor" href="#next-steps"></a>
@@ -942,6 +998,7 @@ estimate 0.2170026 0.4630625</code></pre>
 estimate 0.2345624 0.4418077</code></pre>
 </div>
 </div>
+<p>Computing a level other than the stored one warns (class <code>medfit_warning_bootstrap_extreme_endpoints</code>) when the stored replicates cannot support the level, for example a 99% interval from fewer than 200 valid replicates; see <a href="#reading-the-bootstrap-diagnostics">Reading the bootstrap diagnostics</a>.</p>
 </section></section><section class="level2"><h2 id="what-the-bootstrap-covers">What the bootstrap covers<a class="anchor" aria-label="anchor" href="#what-the-bootstrap-covers"></a>
 </h2>
 <ul>
@@ -949,8 +1006,8 @@ estimate 0.2345624 0.4418077</code></pre>
 <li>Parametric, nonparametric and plugin methods, with seed-based reproducibility and parallel processing.</li>
 <li>Cluster resampling for nonparametric bootstrap (<code>cluster =</code>, see the <a href="cookbook.html">Cookbook</a>).</li>
 <li>Integration with <code><a href="../reference/med.html">med()</a></code> through <code>boot = TRUE</code>.</li>
-<li>Tidyverse methods (<code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code>, <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>) and base R methods (<code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>).</li>
-<li>Serial, parallel and interaction data in the parametric and plugin methods.</li>
+<li>Tidyverse methods (<code>tidy()</code>, <code>glance()</code>) and base R methods (<code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>).</li>
+<li>Serial, parallel, interaction, joint, cluster and two-level data in the parametric and plugin methods.</li>
 <li>Percentile intervals only; BCa intervals are not implemented.</li>
 </ul>
 <p>See <code>NEWS.md</code> for updates.</p>

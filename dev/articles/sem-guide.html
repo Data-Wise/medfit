@@ -19,7 +19,7 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Inter-0.5.0/font.css" rel="stylesheet">
 <link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet">
@@ -28,20 +28,25 @@
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><script src="sem-guide_files/libs/quarto-html/popper.min.js"></script><script src="sem-guide_files/libs/quarto-html/tippy.umd.min.js"></script><link href="sem-guide_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="sem-guide_files/libs/quarto-html/light-border.css" rel="stylesheet">
-<!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="The sem engine guide">
+<!-- pkgdown --><script src="../pkgdown.js"></script><script src="../extra.js"></script><meta property="og:title" content="The sem engine guide">
 <meta property="og:image" content="https://data-wise.github.io/medfit/logo.png">
 <meta name="robots" content="noindex">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
+    <div class="medfit-dev-banner">You are reading the development documentation (0.25.0). The released version is at <a href="https://data-wise.github.io/medfit/">data-wise.github.io/medfit</a>.</div>
 
 
-    <nav class="navbar navbar-expand-lg fixed-top bg-light" data-bs-theme="light" aria-label="Site navigation"><div class="container">
+    <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.22.1.9000</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.25.0</small>
 
+    <div class="medfit-switch" role="group" aria-label="Documentation version">
+  <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
+  <a href="https://data-wise.github.io/medfit/dev/" aria-label="Dev documentation">Dev</a>
+</div>
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
@@ -94,12 +99,12 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-cookbook" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Cookbook</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-cookbook">
-<li><a class="dropdown-item" href="../articles/cookbook.html">All 25 recipes</a></li>
+<li><a class="dropdown-item" href="../articles/cookbook.html">All 26 recipes</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Recipes by task</h6></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#one-line-mediation">Basics: one line, lm fits, binary outcome, weights (1-4)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#two-mediators-in-a-chain">Several mediators and interactions (5-8)</a></li>
-    <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24)</a></li>
+    <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24, 26)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#a-latent-mediator-native-engine">The sem engine: latent, constraints, checks, four-way (11, 12, 14-21)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#joint-significance-for-a-binary-or-count-outcome">Inference, missing data and MLR (13, 22, 25)</a></li>
   </ul>
@@ -115,7 +120,7 @@
     <li><a class="dropdown-item" href="../articles/guide-glossary.html">Glossary and symbols</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Upgrade and learn</h6></li>
-    <li><a class="dropdown-item" href="../articles/guide-changes.html">Upgrading: what changed since CRAN 0.3.2</a></li>
+    <li><a class="dropdown-item" href="../articles/guide-changes.html">Upgrading: what changed since CRAN 0.3.2 and 0.21.3</a></li>
     <li><a class="dropdown-item" href="../articles/guide-twolevel-tutorial.html">Two-level workflow, step by step</a></li>
     <li><a class="dropdown-item" href="../articles/sem-quickstart.html">The sem engine in five minutes</a></li>
     <li><a class="dropdown-item" href="../articles/sem-tutorial.html">The sem engine, step by step</a></li>
@@ -175,6 +180,14 @@
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
 </form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/data-wise/medfit" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
+  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
+<li><button class="dropdown-item" data-bs-theme-value="light"><span class="fa fa-sun"></span> Light</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="dark"><span class="fa fa-moon"></span> Dark</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
+  </ul>
+</li>
       </ul>
 </div>
 
@@ -213,8 +226,7 @@
 <tr class="even">
 <td><strong>Class returned</strong></td>
 <td>
-<code>SEMFit</code>, then <code>MediationData</code>, <code>SerialMediationData</code> or <code>ParallelMediationData</code> from <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code>
-</td>
+<code><a href="../reference/fit_sem.html">fit_sem()</a></code>: a <code>SEMFit</code>, which <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> turns into a <code>MediationData</code>, <code>SerialMediationData</code> or <code>ParallelMediationData</code>, an <code>InteractionMediationData</code> (an <code>x:m</code> product, <a href="model-sem.html#product-terms">four-way</a>), a <code>TwoLevelMediationData</code> or <code>TwoLevelParallelMediationData</code> (<code>cluster =</code>, experimental, <a href="model-twolevel.html#the-sem-engine-route">two-level</a>) or a <code>FIML*MediationData</code> (<code>missing = "fiml"</code>, <a href="model-fiml.html">bounded FIML</a>); <code>fit_mediation(engine = "sem")</code>: that extracted object directly</td>
 </tr>
 <tr class="odd">
 <td><strong>Syntax reference</strong></td>
@@ -222,7 +234,7 @@
 </tr>
 <tr class="even">
 <td><strong>Not covered</strong></td>
-<td>latent means, latent products, groups, categorical outcomes, other estimators; see <a href="#limits">the limits</a>
+<td>latent means, latent products, groups, categorical outcomes, estimators outside the ML family (<code>"GLS"</code>, <code>"ULS"</code>, <code>"WLS"</code>, <code>"DWLS"</code>, <code>"WLSMV"</code>); see <a href="#limits">the limits</a>
 </td>
 </tr>
 </tbody></table>
@@ -328,6 +340,21 @@ Standard errors: model-based
 Converged: Yes
 logLik is conditional on: treatment, covariate1
 
+Settings:
+  setting        used                lavaan default      note
+  estimator      ML                  ML                  -
+  test statistic standard            standard            -
+  std. errors    model-based         model-based         -
+  information    observed            expected            no effect on reported
+                                                         numbers
+  fixed_x        treatment, covar... treatment, covar... -
+  mean structure yes                 no                  adds intercepts only
+  missing data   listwise            listwise            -
+  logLik basis   conditional on t... conditional on t... -
+
+Differs from lavaan only in settings that do not change estimates, standard
+errors, tests or likelihood.
+
 Parameters:
                      name     est     se       z       p fixed_x
                         a  0.5814 0.0986  5.8977 &lt; 1e-04   FALSE
@@ -359,10 +386,6 @@ Diagnostics:
 </div>
 </div>
 <table class="table caption-top">
-<colgroup>
-<col style="width: 50%">
-<col style="width: 50%">
-</colgroup>
 <thead><tr class="header">
 <th>To get</th>
 <th>Use</th>
@@ -394,6 +417,10 @@ Diagnostics:
 <td>
 <code>glance(fit)</code>; <code>logLik(fit)</code>, <code>nobs(fit)</code>
 </td>
+</tr>
+<tr class="even">
+<td>settings that differ from lavaan’s defaults</td>
+<td>the <code>Settings:</code> table of <code>summary(fit)</code>; <code>print(fit, settings = "all")</code> (<a href="model-sem.html#settings-vs-lavaan">page</a>)</td>
 </tr>
 </tbody>
 </table>
@@ -591,7 +618,7 @@ MBCO = 33.353, df = 1, p-value = 7.685e-09</code></pre>
 <p>When a model with a nonlinear constraint warns that the starts reached different optima, the constraint has more than one solution (<code>a*b &gt; 0.1</code> holds for two positive or two negative paths). The kept fit is the best, but say so in a report.</p>
 <section class="level3"><h3 id="the-outcome-ledger">The outcome ledger<a class="anchor" aria-label="anchor" href="#the-outcome-ledger"></a>
 </h3>
-<p>Every native fit keeps a versioned record of how it was reached, <code>fit@diagnostics$ledger</code>: one node per fit, zero-product branch and <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> null, each with its optimizer state, likelihood, covariance status and notices. A node is <code>resolved</code> (the optimizer accepted it) or <code>unresolved</code>, and <code>unresolved</code> means unknown: only a <code>feasibility</code> of <code>certified_empty</code> is a proof that a branch has no solution, and only a literal contradiction such as <code>a == 0</code> with <code>a == 1</code> earns it. Errors that stop a fit carry the same ledger as <code>$ledger</code>, and <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> and <code><a href="../reference/compare_lr.html">compare_lr()</a></code> return it with an unresolved result. Read it with <code>str(fit@diagnostics$ledger, max.level = 2)</code>; the cases and what to do are in <a href="guide-troubleshooting.html#errors-that-carry-evidence">Troubleshooting</a>, and the construction is in <a href="computation-algorithms.html#a-zero-product-is-a-union-of-simpler-models">Computation and algorithms</a>.</p>
+<p>Every sem engine fit keeps a versioned record of how it was reached, <code>fit@diagnostics$ledger</code>: one node per fit, zero-product branch and <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> null, each with its optimizer state, likelihood, covariance status and notices. A node is <code>resolved</code> (the optimizer accepted it) or <code>unresolved</code>, and <code>unresolved</code> means unknown: only a <code>feasibility</code> of <code>certified_empty</code> is a proof that a branch has no solution, and only a literal contradiction such as <code>a == 0</code> with <code>a == 1</code> earns it. Errors that stop a fit carry the same ledger as <code>$ledger</code>, and <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> and <code><a href="../reference/compare_lr.html">compare_lr()</a></code> return it with an unresolved result. Read it with <code>str(fit@diagnostics$ledger, max.level = 2)</code>; the cases and what to do are in <a href="guide-troubleshooting.html#errors-that-carry-evidence">Troubleshooting</a>, and the construction is in <a href="computation-algorithms.html#a-zero-product-is-a-union-of-simpler-models">Computation and algorithms</a>.</p>
 </section></section><section class="level2"><h2 id="from-a-fit-to-mediation-objects">7. From a fit to mediation objects<a class="anchor" aria-label="anchor" href="#from-a-fit-to-mediation-objects"></a>
 </h2>
 <div class="cell">
@@ -609,9 +636,9 @@ MBCO = 33.353, df = 1, p-value = 7.685e-09</code></pre>
 <li>
 <strong>Observed means only.</strong> Intercepts (<code>y ~ 1</code>, <code>y ~ 1 + x</code>) are estimated for observed variables; a free latent mean or intercept stops with “latent means are planned for a later release”.</li>
 <li>
-<strong>One group</strong>; listwise deletion is the missing-data default. The separate <a href="#bounded-fiml">bounded FIML opt-in</a> retains partially observed rows only for its random-X model: X, M and Y, with up to two covariates.</li>
+<strong>One group</strong>; listwise deletion is the missing-data default. The separate <a href="#bounded-fiml">bounded FIML opt-in</a> retains partially observed rows only for its random-X models: X, M and Y, two parallel mediators, or two serial mediators (the saturated graph or the pure chain), each with up to two covariates.</li>
 <li>
-<strong>ML only</strong>, plus the HC0 sandwich; no robust chi-square, no fit indices beyond the chi-square, AIC and BIC.</li>
+<strong>Maximum likelihood and its ML-family variants; no fit indices beyond the chi-square, AIC and BIC.</strong> The default <code>estimator = "ML"</code> gives model-based standard errors, or the HC0 sandwich with <code>se_type = "sandwich"</code>. <code>"MLR"</code> (0.21.0) and <code>"MLF"</code>, <code>"MLM"</code>, <code>"MLMV"</code> and <code>"MLMVS"</code> (0.23.0) keep the ML estimates and change the standard errors or add a scaled chi-square, as lavaan’s estimators of those names do. Among other limits they need single-level complete data, no <code>weights</code>, and at most linear equality constraints; a case outside them stops with a classed <code>medfit_error_&lt;est&gt;_*</code> error (see <a href="model-sem.html#ml-family">the ML family</a> and <code><a href="../reference/medfit-syntax.html">?"medfit-syntax"</a></code>). <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> and <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> of an <code>"MLR"</code>, <code>"MLM"</code>, <code>"MLMV"</code> or <code>"MLMVS"</code> fit use the plain ML difference and warn with <code>medfit_warning_robust_difference</code>. <code>"GLS"</code>, <code>"ULS"</code>, <code>"WLS"</code>, <code>"DWLS"</code> and <code>"WLSMV"</code> stop with <code>medfit_error_estimator</code>.</li>
 <li>
 <strong>Products</strong> (<code>x:m</code>, which give the four-way decomposition) work for two observed variables inside a supported class; the table of limits and messages is on <a href="model-sem.html#product-terms">the sem engine model page</a>. The model test is <code>NA</code> when a product factor is a regression target.</li>
 <li>
@@ -743,7 +770,7 @@ MBCO = 33.353, df = 1, p-value = 7.685e-09</code></pre>
 <li>Write every exogenous covariance pair (either order) or none. A partial set would fix the unwritten pairs at zero, so it is refused rather than completed.</li>
 <li>Every exogenous variable needs a written path to <code>Y</code>, and every covariate path to <code>M</code> is free. Omitting a <code>Y</code> path is refused.</li>
 <li>With no <code>Y</code> path fixed at zero, <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> may name any exogenous variable as the treatment. With exactly one <code>Y</code> path fixed at zero (<code>0*X</code>), that variable is the treatment.</li>
-<li>Three or more covariates, a covariate on one equation only, residual covariances, constraints, ties, products and serial mediators remain refused. Covariates combined with two parallel mediators are covered in the <a href="#bounded-fiml-parallel">next section</a>.</li>
+<li>For one mediator, three or more covariates, a covariate on one equation only, residual covariances, constraints, ties and products remain refused. Two parallel mediators, with or without covariates, are covered in the <a href="#bounded-fiml-parallel">next section</a> and two serial mediators in <a href="#bounded-fiml-serial">the serial section</a>; three or more mediators remain refused.</li>
 </ul>
 <p>These fits are implemented and numerically verified against lavaan and an independent likelihood. They are not calibrated for coverage and not statistically admitted, so the normal (delta-method) intervals carry the same caveat as the three-variable fit. <code>bootstrap_mediation(source_fit = )</code> is withheld for every FIML fit, and a covariate fit is additionally refused by its own error (<code>medfit_error_fiml_covariate_source_fit</code>).</p>
 </section><section class="level3"><h3 id="bounded-fiml-parallel">Parallel mediators<a class="anchor" aria-label="anchor" href="#bounded-fiml-parallel"></a>

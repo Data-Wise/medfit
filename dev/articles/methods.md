@@ -64,7 +64,7 @@ on the outcome scale.
 | several mediators, not chained, no product | `ParallelMediationData` | \\\sum_j a_j b_j\\ |
 | several mediators, \\X \times M_i\\ in the outcome | `JointMediationData` | joint NIE through all mediators |
 | treatment assigned to whole clusters, `lmer` fits | `ClusterMediationData` | \\a \\ b_B\\, split into own \\a \\ b_W\\ and spillover \\a (b_B - b_W)\\ |
-| \\X\\, \\M\\, \\Y\\ on level-1 units, two-level `lavaan` fit | `TwoLevelMediationData` | \\a_w b_w\\ within and \\a_b b_b\\ between; the contrast is descriptive |
+| \\X\\, \\M\\, \\Y\\ on level-1 units, two-level `lavaan` or sem engine fit | `TwoLevelMediationData` | \\a_w b_w\\ within and \\a_b b_b\\ between; the contrast is descriptive |
 | the same with several parallel mediators (experimental) | `TwoLevelParallelMediationData` | \\\sum_j a\_{jw} b\_{jw}\\ within and \\\sum_j a\_{jb} b\_{jb}\\ between |
 
 [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
@@ -456,6 +456,13 @@ effects.
 
 ## Two-level mediation (1-1-1)
 
+The effects and the delta method below are those of the extracted
+object, whichever fit it came from. A fit from the sem engine
+(`fit_sem(cluster = )`, `@source` `"native"`) has its own likelihood,
+level-2 variance handling, unrestricted ICC, cluster-robust covariance
+and tests, which are in [Methods and Formulas: the sem
+engine](https://data-wise.github.io/medfit/dev/articles/methods-sem.html#twolevel-sem).
+
 ### Model and effects
 
 Treatment, mediator and outcome are measured on level-1 units \\i\\ in
@@ -752,9 +759,10 @@ route.
 The formulas of the sem engine
 ([`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md),
 `fit_mediation(engine = "sem")`): the likelihood, bounded FIML, the mean
-structure, products, standard errors, the MLR test, constraints, starts,
-MBCO and [`anova()`](https://rdrr.io/r/stats/anova.html), are in
-[Methods and Formulas: the sem
+structure, products, standard errors, the ML-family scaled tests,
+constraints, starts, MBCO,
+[`anova()`](https://rdrr.io/r/stats/anova.html) and the two-level model,
+are in [Methods and Formulas: the sem
 engine](https://data-wise.github.io/medfit/dev/articles/methods-sem.md).
 
 **Next:** See the formulas of the sem engine: [Methods and Formulas: the

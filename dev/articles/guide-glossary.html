@@ -19,7 +19,7 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Inter-0.5.0/font.css" rel="stylesheet">
 <link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet">
@@ -28,20 +28,25 @@
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><script src="guide-glossary_files/libs/quarto-html/popper.min.js"></script><script src="guide-glossary_files/libs/quarto-html/tippy.umd.min.js"></script><link href="guide-glossary_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="guide-glossary_files/libs/quarto-html/light-border.css" rel="stylesheet">
-<!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Glossary and symbols">
+<!-- pkgdown --><script src="../pkgdown.js"></script><script src="../extra.js"></script><meta property="og:title" content="Glossary and symbols">
 <meta property="og:image" content="https://data-wise.github.io/medfit/logo.png">
 <meta name="robots" content="noindex">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
+    <div class="medfit-dev-banner">You are reading the development documentation (0.25.0). The released version is at <a href="https://data-wise.github.io/medfit/">data-wise.github.io/medfit</a>.</div>
 
 
-    <nav class="navbar navbar-expand-lg fixed-top bg-light" data-bs-theme="light" aria-label="Site navigation"><div class="container">
+    <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.22.1.9000</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.25.0</small>
 
+    <div class="medfit-switch" role="group" aria-label="Documentation version">
+  <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
+  <a href="https://data-wise.github.io/medfit/dev/" aria-label="Dev documentation">Dev</a>
+</div>
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
@@ -94,12 +99,12 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-cookbook" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Cookbook</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-cookbook">
-<li><a class="dropdown-item" href="../articles/cookbook.html">All 25 recipes</a></li>
+<li><a class="dropdown-item" href="../articles/cookbook.html">All 26 recipes</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Recipes by task</h6></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#one-line-mediation">Basics: one line, lm fits, binary outcome, weights (1-4)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#two-mediators-in-a-chain">Several mediators and interactions (5-8)</a></li>
-    <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24)</a></li>
+    <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24, 26)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#a-latent-mediator-native-engine">The sem engine: latent, constraints, checks, four-way (11, 12, 14-21)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#joint-significance-for-a-binary-or-count-outcome">Inference, missing data and MLR (13, 22, 25)</a></li>
   </ul>
@@ -115,7 +120,7 @@
     <li><a class="dropdown-item" href="../articles/guide-glossary.html">Glossary and symbols</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Upgrade and learn</h6></li>
-    <li><a class="dropdown-item" href="../articles/guide-changes.html">Upgrading: what changed since CRAN 0.3.2</a></li>
+    <li><a class="dropdown-item" href="../articles/guide-changes.html">Upgrading: what changed since CRAN 0.3.2 and 0.21.3</a></li>
     <li><a class="dropdown-item" href="../articles/guide-twolevel-tutorial.html">Two-level workflow, step by step</a></li>
     <li><a class="dropdown-item" href="../articles/sem-quickstart.html">The sem engine in five minutes</a></li>
     <li><a class="dropdown-item" href="../articles/sem-tutorial.html">The sem engine, step by step</a></li>
@@ -175,6 +180,14 @@
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
 </form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/data-wise/medfit" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
+  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
+<li><button class="dropdown-item" data-bs-theme-value="light"><span class="fa fa-sun"></span> Light</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="dark"><span class="fa fa-moon"></span> Dark</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
+  </ul>
+</li>
       </ul>
 </div>
 
@@ -505,20 +518,47 @@
 <td><a href="bootstrap.html">Bootstrap Inference</a></td>
 </tr>
 <tr class="odd">
+<td><strong>bootstrap replicate</strong></td>
+<td>the value of the statistic on one resample (or one parameter draw); <code>@boot_estimates</code> holds the valid ones, and <code>n_boot</code> of the result counts them</td>
+<td><a href="bootstrap.html#reading-the-bootstrap-diagnostics">Bootstrap Inference</a></td>
+</tr>
+<tr class="even">
+<td>
+<strong>failed replicate</strong>, <strong>failed share</strong>
+</td>
+<td>a replicate whose refit errored or returned <code>NA</code> (in the cluster bootstrap also one that warned or was singular); it is dropped and the warning (class <code>medfit_warning_bootstrap_failed</code>) gives the share of the requested replicates, such as <code>10 of 100 replicates, 10%</code>
+</td>
+<td><a href="bootstrap.html#reading-the-bootstrap-diagnostics">Bootstrap Inference</a></td>
+</tr>
+<tr class="odd">
+<td><strong>extreme endpoints</strong></td>
+<td>an interval endpoint computed from the one or two most extreme replicates because there are too few valid ones for the level (a 95% interval needs 40, a 99% interval 200); class <code>medfit_warning_bootstrap_extreme_endpoints</code>
+</td>
+<td><a href="bootstrap.html#reading-the-bootstrap-diagnostics">Bootstrap Inference</a></td>
+</tr>
+<tr class="even">
 <td><strong>percentile interval</strong></td>
 <td>the 2.5th and 97.5th percentiles of the bootstrap draws, for a 95% interval</td>
 <td><a href="bootstrap.html">Bootstrap Inference</a></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><strong>sandwich</strong></td>
 <td>a robust standard error, used with weights (<code>se_type = "sandwich"</code>); HC3 for the <code>glm</code> engine, HC0-type for the sem engine</td>
 <td><a href="model-weights.html">Weights and robust SEs</a></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><strong>MLR</strong></td>
 <td>
 <code>estimator = "MLR"</code> in the sem engine: the ML estimates with sandwich standard errors and the Yuan-Bentler scaled chi-square (<code>chisq_scaled</code>, <code>scaling_factor</code>, <code>p_value_scaled</code> in <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>), as lavaan’s MLR</td>
 <td><a href="model-sem.html#mlr">The sem engine</a></td>
+</tr>
+<tr class="odd">
+<td>
+<strong>MLF</strong>, <strong>MLM</strong>, <strong>MLMV</strong>, <strong>MLMVS</strong>
+</td>
+<td>
+<code>estimator = "MLF"</code> (first-order information standard errors), <code>"MLM"</code> (robust standard errors and the Satorra-Bentler scaled chi-square) and <code>"MLMV"</code> (the same standard errors and a scaled-and-shifted statistic, with <code>shift_parameter</code> in <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>) and <code>"MLMVS"</code> (the same standard errors and a mean-and-variance adjusted statistic, with <code>df_scaled</code> in <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>) in the sem engine, as lavaan’s</td>
+<td><a href="model-sem.html#ml-family">The ML family</a></td>
 </tr>
 <tr class="even">
 <td><strong>MBCO</strong></td>
@@ -588,7 +628,7 @@
 <tr class="even">
 <td>
 <strong>dummy</strong> (<code>group_mid</code>)</td>
-<td>the 0/1 column a categorical covariate becomes in a native fit, one per non-reference level, named <code>&lt;column&gt;_&lt;level&gt;</code>
+<td>the 0/1 column a categorical covariate becomes in a sem engine fit, one per non-reference level, named <code>&lt;column&gt;_&lt;level&gt;</code>
 </td>
 <td><a href="cookbook.html#a-categorical-covariate-in-a-native-fit">Cookbook recipe 21</a></td>
 </tr>
@@ -605,19 +645,39 @@
 </tr>
 <tr class="odd">
 <td>
+<strong>FIML</strong> (full-information maximum likelihood)</td>
+<td>
+<code>missing = "fiml"</code>: keeps a row with at least one observed model variable and uses what it has, under joint normality and missingness that is ignorable; opt-in and narrow, and a failed fit never falls back to listwise deletion</td>
+<td><a href="model-fiml.html">Bounded FIML</a></td>
+</tr>
+<tr class="even">
+<td>
+<strong>starts</strong> (<code>n_starts</code>)</td>
+<td>the number of starting points the optimizer may try before a fit is declared failed (default 5; the FIML protocol uses 3), set through <code>n_starts</code> or <code><a href="../reference/sem_control.html">sem_control()</a></code>; with a nonlinear constraint every start is tried and the best accepted one is kept</td>
+<td><a href="guide-engines.html">Which engine?</a></td>
+</tr>
+<tr class="odd">
+<td>
+<strong>admissible</strong>, <strong>inadmissible</strong>
+</td>
+<td>a solution is admissible when its variances are not negative and its implied covariance matrix is positive definite; the sem engine two-level route stops with <code>medfit_error_twolevel_inadmissible</code> rather than return an inadmissible level-2 solution, and the <code>lavaan</code> route warns</td>
+<td><a href="model-twolevel.html#the-sem-engine-route">The sem engine route</a></td>
+</tr>
+<tr class="even">
+<td>
 <strong>nested comparison</strong> (<code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>)</td>
 <td>the likelihood-ratio test of a restricted fit against a fuller one; it refits nothing and refuses fits that are not nested</td>
 <td><a href="model-sem-constraints.html#compare-nested-fits">Compare nested fits</a></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><strong>conditional log likelihood</strong></td>
 <td>the log likelihood given the fixed variables under <code>fixed_x</code> (the default since 0.15.0), so <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code>, AIC and BIC of fits with different fixed sets cannot be compared</td>
 <td><a href="model-sem.html#limits">Limits</a></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>
 <strong>outcome ledger</strong> (<code>fit@diagnostics$ledger</code>)</td>
-<td>the record of how a native fit, each zero-product branch and each <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> null was reached; an unresolved node is unknown, and only a literal contradiction is certified empty</td>
+<td>the record of how a sem engine fit, each zero-product branch and each <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> null was reached; an unresolved node is unknown, and only a literal contradiction is certified empty</td>
 <td><a href="guide-troubleshooting.html#errors-that-carry-evidence">Errors that carry evidence</a></td>
 </tr>
 </tbody>

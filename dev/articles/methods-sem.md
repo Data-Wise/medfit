@@ -13,20 +13,22 @@ this page covers what the sem engine adds.
 > **Use this when:** you need the likelihood, the standard errors, the
 > constraints or the tests behind a fit from the sem engine.  
 > **You get:** the discrepancy function, bounded FIML, the mean
-> structure, products, standard errors, MLR, constraints, starts, MBCO
-> and [`anova()`](https://rdrr.io/r/stats/anova.html).  
-> **Reading time:** 27 min
+> structure, products, standard errors, the ML-family estimators (MLR,
+> MLF, MLM, MLMV, MLMVS), constraints, starts, MBCO,
+> [`anova()`](https://rdrr.io/r/stats/anova.html) and the two-level
+> model.  
+> **Reading time:** 30 min
 
 > **On this page**
 >
 > 1.  [Bounded FIML](#bounded-fiml)
 > 2.  [Discrepancy](#discrepancy)
-> 3.  [Mean structure](#mean-structure)
-> 4.  [Standard errors](#standard-errors)
-> 5.  [Constraints](#constraints)
-> 6.  [Testing the indirect effect:
+> 3.  [Standard errors](#standard-errors)
+> 4.  [Constraints](#constraints)
+> 5.  [Testing the indirect effect:
 >     MBCO](#testing-the-indirect-effect-mbco)
-> 7.  [Comparing nested fits](#comparing-nested-fits-anova)
+> 6.  [Comparing nested fits](#comparing-nested-fits-anova)
+> 7.  [Two-level model](#twolevel-sem)
 
 [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)
 and `fit_mediation(engine = "sem")` fit a model written in medfit model
@@ -42,15 +44,14 @@ stated otherwise.
 
 The separate `missing = "fiml"` route supports only Gaussian random-X
 simple mediation with three continuous numeric observed variables (or
-the development-version variants with one or two covariates and a free
-joint exogenous covariance, or with two parallel mediators, alone or
-with one or two such covariates, or with two serial mediators in the
-saturated graph or the pure chain, with up to two covariates),
-independent disturbances (the parallel form also allows a free mediator
-residual covariance), free intercepts and a free or exactly zero direct
-path. It assumes ignorable missingness under that model; choosing FIML
-does not validate MAR or protect against nonignorable missingness. See
-the [sem engine
+the variants with one or two covariates and a free joint exogenous
+covariance, or with two parallel mediators, alone or with one or two
+such covariates, or with two serial mediators in the saturated graph or
+the pure chain, with up to two covariates), independent disturbances
+(the parallel form also allows a free mediator residual covariance),
+free intercepts and a free or exactly zero direct path. It assumes
+ignorable missingness under that model; choosing FIML does not validate
+MAR or protect against nonignorable missingness. See the [sem engine
 guide](https://data-wise.github.io/medfit/dev/articles/sem-guide.html#bounded-fiml)
 for settings and API limits.
 
@@ -313,7 +314,7 @@ every coefficient free and used once, the maximum-likelihood estimate of
 each equation’s coefficients is the least-squares estimate of that
 equation, so the four-way parts ([in Methods and
 Formulas](https://data-wise.github.io/medfit/dev/articles/methods.html#treatmentmediator-interaction-the-four-way-decomposition))
-computed from a native fit equal the `lm`/`glm` route; outside that
+computed from a sem engine fit equal the `lm`/`glm` route; outside that
 class the equality can fail (a residual covariance gives a generalized
 least squares estimator, a shared or fixed coefficient changes it),
 which is why a product model outside the class is refused.
@@ -417,11 +418,163 @@ B_0)\\ is the sum of the elementwise product of the model-based
 covariance of \\\hat\theta\\ and \\B_0\\, projected on the active
 constraints as every standard error is. Moments of fixed exogenous
 variables are not saturated parameters; their rows and columns leave
-\\A_1\\ and \\B_1\\. The Satorra-Bentler factor (`"MLM"`) uses
-normal-theory fourth moments and is a different number; it is not
-offered. [`glance()`](https://generics.r-lib.org/reference/glance.html)
+\\A_1\\ and \\B_1\\. The Satorra-Bentler factor (`"MLM"`) uses the
+sample fourth moments and is a different number; it is described in the
+next section.
+[`glance()`](https://generics.r-lib.org/reference/glance.html) reports
+\\\hat c\\ as `scaling_factor`, \\T\_{scaled}\\ as `chisq_scaled` and
+its chi-square(\\df\\) p-value as `p_value_scaled`.
+
+## MLF, MLM, MLMV and MLMVS
+
+All four keep \\\hat\theta\\ and \\T = n \hat F\_{ML}\\ and change the
+covariance of \\\hat\theta\\ (all four) and the reported statistic
+(`"MLM"`, `"MLMV"`, `"MLMVS"`). Let \\g_i\\ be the moment vector of case
+\\i\\, the means and the lower triangle of the centered cross products,
+
+\\ g_i = \big(y_i,\\ \mathrm{vech}\\\[(y_i - \bar y)(y_i - \bar
+y)^\top\]\big), \\
+
+and \\\Delta\\ the Jacobian of the model’s means and covariances in the
+free parameters. \\W\\ is the normal-theory weight at the estimates,
+with \\D\\ the duplication matrix,
+
+\\ W = \mathrm{diag}\big(\Sigma^{-1},\\ \tfrac12 D^\top (\Sigma^{-1}
+\otimes \Sigma^{-1}) D\big), \\
+
+so the expected information is \\n \Delta^\top W \Delta\\. \\\Gamma\\ is
+the **sample** covariance of \\g_i\\ (divisor \\n\\); a normal-theory
+\\\Gamma\\ would give a scaling factor of exactly 1, so the sample one
+carries everything the data say about departures from normality. The
+moments of a fixed exogenous variable are not parameters: their means
+and mutual covariances leave \\W\\, \\\Delta\\ and \\\Gamma\\, and with
+`fixed_x = TRUE` \\\Gamma\\ itself takes lavaan’s fixed-regressor form
+(the casewise vector is \\g(y_i) - g(\hat y_i)\\, with \\\hat y_i\\ the
+least-squares fit of the other variables on the fixed ones), not the
+plain matrix with rows dropped.
+
+**MLF.** The covariance is the inverse of the cross product of the
+casewise model scores, \\\hat V = (\sum_i s_i s_i^\top)^{-1}\\ (the
+first-order information, projected on the active constraints like every
+other covariance). There is no scaled statistic.
+
+**MLM.** The covariance is lavaan’s `robust.sem` one,
+
+\\ \hat V = (\Delta^\top W \Delta)^{-1} \Delta^\top W \Gamma W \Delta
+(\Delta^\top W \Delta)^{-1} / n, \\
+
+with the expected information as the bread (under linear equality
+constraints the bread is projected on the active constraints, as every
+covariance is). With \\U = W - W \Delta (\Delta^\top W \Delta)^{-1}
+\Delta^\top W\\ the Satorra-Bentler statistic is
+
+\\ T\_{scaled} = T / \hat c, \qquad \hat c = \operatorname{tr}(U \Gamma)
+/ df, \\
+
+and [`glance()`](https://generics.r-lib.org/reference/glance.html)
 reports \\\hat c\\ as `scaling_factor`, \\T\_{scaled}\\ as
 `chisq_scaled` and its chi-square(\\df\\) p-value as `p_value_scaled`.
+
+**MLMV.** The covariance is the one of MLM. The statistic is scaled and
+shifted so that its first two moments match a chi-square(\\df\\)
+variable:
+
+\\ T\_{scaled} = a T + b, \qquad a =
+\sqrt{\frac{df}{\operatorname{tr}\big((U\Gamma)^2\big)}}, \qquad b =
+df - a \operatorname{tr}(U \Gamma), \\
+
+referred to a chi-square(\\df\\) distribution.
+[`glance()`](https://generics.r-lib.org/reference/glance.html) reports
+\\1/a\\ as `scaling_factor`, \\T\_{scaled}\\ as `chisq_scaled` and \\b\\
+as `shift_parameter`. With \\df = 1\\, \\\operatorname{tr}((U\Gamma)^2)
+= \operatorname{tr}(U\Gamma)^2\\, so \\b = 0\\ and the statistic equals
+that of MLM. The trace of \\(U\Gamma)^2\\ is not the square of the trace
+in general; the eigenvalues of \\U\Gamma\\ give both.
+
+**MLMVS.** The covariance is the one of MLM. The statistic is the
+mean-and-variance adjusted (Satterthwaite) one: with \\t_1 =
+\operatorname{tr}(U\Gamma)\\ and \\t_2 =
+\operatorname{tr}\big((U\Gamma)^2\big)\\, the sums of the eigenvalues
+\\\lambda_k\\ of \\U\Gamma\\ and of their squares,
+
+\\ df^\* = \frac{t_1^2}{t_2}, \qquad \hat c = \frac{t_1}{df^\*} =
+\frac{t_2}{t_1}, \qquad T\_{scaled} = T / \hat c, \\
+
+referred to a chi-square distribution with \\df^\*\\ degrees of freedom,
+which is fractional in general, so \\p = \Pr(\chi^2\_{df^\*} \>
+T\_{scaled})\\.
+[`glance()`](https://generics.r-lib.org/reference/glance.html) reports
+\\\hat c\\ as `scaling_factor`, \\T\_{scaled}\\ as `chisq_scaled`,
+\\df^\*\\ as `df_scaled` and \\p\\ as `p_value_scaled`; there is no
+shift. The statistic has the first two moments of a
+chi-square(\\df^\*\\) variable. With \\df = 1\\ there is one eigenvalue,
+so \\df^\* = 1\\, \\\hat c = t_1\\ and the statistic equals that of MLM
+and MLMV. With \\df = 0\\ there is nothing to scale: `df_scaled` is 0
+and `scaling_factor` and `p_value_scaled` are `NA`, as in lavaan, and
+`chisq_scaled` equals the plain chi-square, which is zero up to rounding
+(1e-29 to 2.7e-13 in review runs) where lavaan reports exactly 0.
+
+**A degenerate scaling.** The factor of MLM, MLMV and MLMVS is built
+from \\t_1 = \operatorname{tr}(U\Gamma)\\ (and \\t_2\\). When \\\Gamma\\
+has no variance in the directions \\U\\ keeps (for example the only
+restriction is on the variance of a balanced binary predictor, whose
+squared deviations are constant), \\t_1\\ is zero in exact arithmetic
+and its computed value is roundoff of either sign. medfit then reports
+`chisq_scaled`, `scaling_factor`, `p_value_scaled` (and
+`shift_parameter`, `df_scaled`) as `NA`, with one
+`medfit_warning_mlfamily_degenerate` warning that names the check that
+fired: a trace that is not finite, \\t_1 \le
+10^{-10}\operatorname{tr}(W\Gamma)\\, a \\t_2\\ that is not positive, or
+an effective df \\t_1^2/t_2\\ outside its possible range. \\U\Gamma\\
+has at most \\df\\ nonzero eigenvalues, all nonnegative, so \\t_1^2 \le
+df\\t_2\\ (Cauchy-Schwarz) and \\t_2 \le t_1^2\\, i.e. \\1 \le t_1^2/t_2
+\le df\\; the checks fire at \\t_1^2/t_2 \> df\\(1 + 10^{-8})\\ and at
+\\t_1^2/t_2 \< 1 - 10^{-8}\\. The plain test, estimates and standard
+errors are unchanged. Above the cutoff the roundoff in \\t_1\\ (about
+\\10^{-16}\operatorname{tr}(W\Gamma)\\) still shows: the relative error
+of the scaling factor and of the scaled statistic is about \\10^{-16}\\
+divided by the ratio \\t_1/\operatorname{tr}(W\Gamma)\\ (\\10^{-6}\\ at
+a ratio of \\10^{-10}\\, \\10^{-8}\\ at \\10^{-8}\\), and MLMV and MLMVS
+are suppressed by the two df checks from \\10^{-10}\\ up to a ratio of
+about \\10^{-8}\\ (every fit up to \\3\times10^{-9}\\ in the cases
+measured, some to \\1.3\times10^{-8}\\, none from \\10^{-7}\\); MLM has
+no \\t_2\\ and is reported with that error. Because the fourth moments
+are formed from the raw data, the three scaled statistics also lose
+accuracy when a variable’s mean is more than about \\10^{5}\\ times its
+standard deviation (MLMV and MLMVS are suppressed from about
+\\10^{4}\\); center such variables first.
+
+### A partial fixed set
+
+Let \\F\\ be the fixed exogenous variables and \\E\\ the free ones. The
+engine fixes the means and variances of \\F\\ and the covariances among
+\\F\\ at their sample values, as above, and also the covariance
+\\\sigma\_{ef}\\ of each pair \\e \in E\\, \\f \in F\\ at its sample
+value \\s\_{ef}\\, which is its maximum likelihood estimate. Those pairs
+are estimated, not known, so the scaled statistic treats each as a
+nuisance parameter \\\nu\_{ef}\\ appended to \\\theta\\. The Jacobian
+gains one column \\\Delta\_\nu = \partial (\mu, \mathrm{vech}\\\Sigma) /
+\partial \nu\_{ef}\\ (not a unit vector: the covariance passes through
+every descendant of \\e\\), computed on a copy of the model in which the
+entry is a free parameter. The model-based covariance is that of the
+augmented parameter vector \\(\theta, \nu)\\, so for the MLM family \\U
+= W - W \Delta^\* (\Delta^{\*\top} W \Delta^\*)^{-1} \Delta^{\*\top} W\\
+uses \\\Delta^\* = \[\Delta, \Delta\_\nu\]\\, and for MLR the trace
+\\\operatorname{tr}(E^{-1} B_0)\\ is the sum of the elementwise product
+of the augmented model-based covariance and the augmented \\B_0\\.
+\\W\\, \\\Gamma\\, the kept moments, \\df\\ and the saturated trace
+\\\operatorname{tr}(A_1^{-1} B_1)\\ do not change. This equals lavaan’s
+recast model (each \\e\\ regressed on \\F\\, with `fixed.x = TRUE`). It
+holds for observed variables with a recursive structure, and only if the
+nuisance values are stationary for the augmented likelihood (gradient at
+most `1e-6`, a check run on every fit; no real model tripped it). A
+fixed or tied mean of \\e\\ is outside the shape shown (the engine
+restricts the marginal mean of \\e\\, a restriction checked against the
+recast model on a few cases only), as are a latent variable and a
+nonrecursive path; there the MLM family refuses and MLR reports `NA`. A
+covariance of \\e\\ and \\f\\ that the model fixes at 0 (a statement on
+\\e\\ with `~~`) is a restriction, a kept moment counted in \\df\\ and
+in the traces, as in lavaan.
 
 ## Constraints
 
@@ -730,9 +883,28 @@ in
 a bound or an inequality on a tested parameter that is active at the
 restricted fit puts the null on the boundary of the parameter space, so
 the statistic is a mixture of chi-squares and the function warns that
-the p-value is not valid. The returned `anova` object keeps the row-wise
-verdict in `attr(result, "p_valid")`: `NA` for the first row and `FALSE`
-for a boundary test. Subsetting or binding rows drops this attribute.
+the p-value is not valid. A bound or inequality that only the restricted
+fit has, and that is active there, counts too, and so does a restricted
+fit that fixes a parameter at a bound of the larger fit. When the
+restricted fit does not hold an inequality of the larger fit in the same
+form, the pair is refused as not nested (`?SEMFit-methods` gives the
+exact rules). The returned `anova` object keeps the row-wise verdict in
+`attr(result, "p_valid")`: `NA` for the first row and `FALSE` for a
+boundary test. Subsetting or binding rows drops this attribute.
+
+For native two-level fits (experimental),
+[`anova()`](https://rdrr.io/r/stats/anova.html) computes the same
+statistic, \\D = n\\(F_r - F_f) = -2\\(\ell_r - \ell_f)\\ with \\\ell\\
+the two-level log likelihood. It first checks that the fits have the
+same observed variables, rows and cluster assignment, and that the
+restricted fit keeps every constraint of the full one level by level.
+The `Chisq` column is `NA` because medfit fits no saturated two-level
+model. A level-2 variance that the restricted fit fixes at 0 is on the
+boundary of the parameter space, so the p-value is not valid: `p_valid`
+is `FALSE`, with the warning `medfit_warning_twolevel_boundary`. A
+level-2 variance below 1% of its implied between plus within variance
+raises `medfit_warning_twolevel_near_boundary` and leaves `p_valid`
+alone.
 
 ``` r
 fit0 <- fit_sem(paste0(fit@model, "\nb == 0"), data = mediation_demo)
@@ -748,6 +920,141 @@ anova(fit, fit0)
     fit0  1 102.3      102.3       1  < 2.2e-16 ***
     ---
     Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+## Two-level model in the sem engine
+
+`fit_sem(model, data, cluster = )` with `level:` blocks fits a two-level
+model with observed variables, fixed slopes and latent cluster means
+(experimental). The model page [The sem engine
+route](https://data-wise.github.io/medfit/dev/articles/model-twolevel.html#the-sem-engine-route)
+shows it in use; this section holds the formulas. Let \\W\\ be the
+\\p_w\\ variables measured on level-1 units and \\Z\\ the \\p_z\\
+variables that exist only at level 2, and let cluster \\j\\ have \\n_j\\
+rows \\y\_{j,i}\\ over \\W\\ and one value \\z_j\\ over \\Z\\. With
+\\y\_{j,i} = \mu_W + u\_{W,j} + e\_{j,i}\\, \\z_j = \mu_Z + u\_{Z,j}\\,
+\\(u\_{W,j}, u\_{Z,j}) \sim N(0, \Sigma_B)\\ and \\e\_{j,i} \sim N(0,
+\Sigma_W)\\, the within contrasts of a cluster are independent of its
+mean vector \\c_j = (\bar y_j, z_j) \sim N(\mu_B, V\_{n_j})\\, with
+\\V_n = \Sigma_B + \operatorname{diag}(\Sigma_W / n,\\ 0)\\.
+\\\Sigma_W\\ comes from the level-1 RAM and \\\Sigma_B\\, \\\mu_B\\ from
+the level-2 RAM, each as in the model form above.
+
+### Likelihood
+
+With \\\text{SSW}\_j\\ the within cross-products of cluster \\j\\ about
+\\\bar y_j\\,
+
+\\ \log L_j = -\tfrac12 \Big\[ (n_j p_w + p_z) \log 2\pi + (n_j - 1)
+\log\|\Sigma_W\| + p_w \log n_j + \operatorname{tr}\left(\Sigma_W^{-1}
+\text{SSW}\_j\right) + \log\|V\_{n_j}\| + (c_j - \mu_B)^\top
+V\_{n_j}^{-1} (c_j - \mu_B) \Big\]. \\
+
+The likelihood depends on the data only through \\\text{SSW}\_j\\ and
+\\c_j\\, so clusters of one size \\n\\ share \\V_n\\ and are summarized
+by their count, the pooled \\\text{SSW}\\ and the matrix of vectors
+\\c_j\\. The engine minimizes \\-2 \log L / N\\ with \\N = \sum_j n_j\\
+level-1 rows, with an analytic gradient, and
+[`logLik()`](https://rdrr.io/r/stats/logLik.html) reports \\\log L =
+\sum_j \log L_j\\. The model degrees of freedom are \\p_w(p_w+1)/2 +
+p_b(p_b+1)/2 + p_b\\ less the number of free parameters (after equality
+constraints), with \\p_b = p_w + p_z\\; the engine fits no saturated
+two-level model, so
+[`glance()`](https://generics.r-lib.org/reference/glance.html) reports
+`chisq` and `p_value` as `NA`.
+
+### Level-2 variances and admissibility
+
+Level-2 variances are fitted without a floor. After the solve each level
+gets a record: a level is **inadmissible** when one of its variance
+parameters is negative or its implied covariance (\\\Sigma_W\\ within,
+\\\Sigma_B\\ between) has a smallest eigenvalue at or below 0.
+[`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)
+then stops with class `medfit_error_twolevel_inadmissible`, which keeps
+the fit and the per-level record (`within`, `between`, each with a state
+and its reasons) in the outcome ledger as evidence, not as a result. A
+refit inside
+[`mbco_sem()`](https://data-wise.github.io/medfit/dev/reference/mbco_sem.md)
+or
+[`twolevel_equal_indirect()`](https://data-wise.github.io/medfit/dev/reference/twolevel_equal_indirect.md)
+that ends inadmissible gives the unresolved result (statistic `NA`)
+below.
+
+### The h1 ICC and the within-only rule
+
+The between level is treated as not identified (a within-only result)
+when the treatment’s or any mediator’s intraclass correlation is below
+0.01 (or the joint covariance of the paths is not finite or not positive
+definite, or the fit did not converge), and extraction warns that the
+between level is weak below 0.05; both cutoffs are judgments and
+options. The ICC of a variable \\v\\ is \\\Sigma_B\[v,v\] /
+(\Sigma_B\[v,v\] + \Sigma_W\[v,v\])\\ at the unrestricted (h1) moments,
+which put no structure on \\\Sigma_W\\, \\\Sigma_B\\ and \\\mu_B\\ and
+share the likelihood above; a variable that exists only at level 2 has
+ICC 1. The engine finds those moments by EM with the cluster effect
+\\b_j = (u\_{W,j}, u\_{Z,j}) + \mu_B\\ as the latent variable. With
+\\G_n = \Sigma_B V_n^{-1}\\ and \\C_n = \Sigma_B - G_n \Sigma_B\\,
+
+\\ m_j = \mu_B + G\_{n_j} (c_j - \mu_B), \qquad \mu_B \gets \tfrac1J
+\sum_j m_j, \qquad \Sigma_B \gets \tfrac1J \sum_j \left\[ (m_j -
+\mu_B)(m_j - \mu_B)^\top + C\_{n_j} \right\], \\
+
+\\ \Sigma_W \gets \tfrac1N \sum_j \Big\[ \text{SSW}\_j + n_j \big( (\bar
+y_j - m\_{W,j})(\bar y_j - m\_{W,j})^\top + C\_{n_j}\[W, W\] \big)
+\Big\]. \\
+
+Every step keeps \\\Sigma_W\\ and \\\Sigma_B\\ positive definite and
+does not lower the log likelihood; the engine accelerates the map with
+SQUAREM, and stops when the largest change of a plain step is below
+`1e-9` relative to the largest variance (a non-converged run warns with
+class `medfit_warning_twolevel_icc_h1_unconverged`; when no positive
+definite estimate exists the model-implied ICC is used with class
+`medfit_warning_twolevel_icc_h1_unavailable`). The closed form for
+balanced clusters is not used, because it gives a negative ICC exactly
+where the unrestricted maximum sits on the boundary.
+
+### Cluster-robust standard errors
+
+With `se_type = "sandwich"` the covariance is \\A^{-1} B A^{-1}\\, with
+\\A\\ the observed information and \\B = \sum_j s_j s_j^\top\\, where
+\\s_j = \partial \log L_j / \partial \theta\\ is the score of cluster
+\\j\\ (the gradient of the likelihood of a one-cluster sample), with no
+small-sample factor (CR0). Pooling by cluster size gives the sum of the
+scores but not their outer products, so \\B\\ is built cluster by
+cluster. Under active linear constraints the sandwich is projected as in
+a single-level fit, \\Z (Z^\top A Z)^{-1} Z^\top B Z (Z^\top A Z)^{-1}
+Z^\top\\. Weights, products, nonlinear constraints and
+`information = "expected"` are refused.
+
+### Tests of the indirect effect
+
+`mbco_sem(fit, "a_w", "b_w")` (or `"a_b"`, `"b_b"` for the between
+level) is the MBCO test of the previous section at one level: each refit
+sets one path to 0 and re-estimates both levels on the same clusters,
+with \\D_a = n\\(F\_{a=0} - F)\\, \\D_b = n\\(F\_{b=0} - F)\\, \\T =
+\min(D_a, D_b)\\ and \\n\\ the level-1 rows used, referred to
+\\\chi^2_1\\. It is conservative when both paths are 0 and is not a test
+of the between-minus-within contrast. A refit that ends inadmissible or
+does not converge makes the result unresolved, never the minimum over
+the other refit, and a warning says when a level-2 variance at a refit
+is below 1% of its implied between plus within variance, where
+\\\chi^2_1\\ may not hold.
+
+`twolevel_equal_indirect(fit)` tests \\H_0\colon a_w b_w = a_b b_b\\ by
+refitting with that one nonlinear equality row, which the nonlinear
+solver of the constraints section handles, and refers \\\text{LR} =
+n\\(F_0 - F)\\ to \\\chi^2_1\\. The null surface is singular where all
+four paths are 0, so the function warns when all four estimates are
+within two standard errors of 0. The row is unchanged by flipping the
+signs of \\(a_w, b_w)\\, of \\(a_b, b_b)\\ or of both, at a worse
+likelihood, so the refit has sign twins as separate local optima. After
+the refit the **twin certificate** fits once from the kept estimates
+with each such flip (up to three single-start solves, skipping a pair
+that has a zero) and keeps the lowest discrepancy; it is a local search,
+not a proof of a global optimum. A refit that is inadmissible, does not
+converge or beats the free fit gives an unresolved result (`NA`, with
+the reason). `n_boot > 0` adds a parametric bootstrap p-value \\(1 +
+\\\\\text{LR}^\* \ge \text{LR}\\) / (n\_{\text{valid}} + 1)\\ over the
+replications that resolve.
 
 **Next:** See how the numbers are computed: [Computation
 algorithms](https://data-wise.github.io/medfit/dev/articles/computation-algorithms.md)

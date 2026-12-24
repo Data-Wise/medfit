@@ -8,7 +8,8 @@ of the
 [Models](https://data-wise.github.io/medfit/dev/articles/models.md)
 collection, with the other [sem
 engine](https://data-wise.github.io/medfit/dev/articles/model-sem.md)
-pages. This page needs medfit 0.11.0 or later (GitHub; CRAN has 0.3.2).
+pages. This page needs medfit 0.11.0 or later; releases up to 0.3.2 lack
+the feature.
 
 |  |  |
 |----|----|

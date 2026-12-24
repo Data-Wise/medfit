@@ -201,13 +201,13 @@ the page fast; use several hundred in a real analysis.
 ``` r
 b <- bootstrap_mediation(
   twolevel_statistic(fit, "nie_between", treatment = "X", mediator = "M", outcome = "Y"),
-  method = "nonparametric", data = d, cluster = "id", n_boot = 30, seed = 1
+  method = "nonparametric", data = d, cluster = "id", n_boot = 50, seed = 1
 )
 c(estimate = b@estimate, lower = b@ci_lower, upper = b@ci_upper, n_used = b@n_boot)
 ```
 
       estimate      lower      upper     n_used
-     0.5344197  0.3379050  0.7479089 30.0000000 
+     0.5344197  0.3287018  0.8977732 50.0000000 
 
 Report the percentile interval (`ci_lower`, `ci_upper`), not the
 standard deviation of the draws: refits with a negative between variance

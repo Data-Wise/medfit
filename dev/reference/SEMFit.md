@@ -52,16 +52,24 @@ SEMFit(theta, vcov, table, defined, f, n_obs, n_dropped, df, information,
 
 - information:
 
-  Character scalar: `"observed"` or `"expected"`
+  Character scalar: `"observed"` or `"expected"`, the information the
+  optimizer's acceptance gate and the refits of
+  [`mbco_sem()`](https://data-wise.github.io/medfit/dev/reference/mbco_sem.md)
+  and
+  [`compare_lr()`](https://data-wise.github.io/medfit/dev/reference/compare_lr.md)
+  use. It is not always the information of the standard errors: an
+  `estimator = "MLF"` fit keeps `"observed"` here and takes its standard
+  errors from the first-order information (`diagnostics$se_type` is
+  `"firstorder"`; [`summary()`](https://rdrr.io/r/base/summary.html) and
+  [`print()`](https://rdrr.io/r/base/print.html) report `first-order`).
 
 - converged:
 
   Logical scalar: the acceptance gate passed.
   [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)
   returns a fit only for an accepted solution (otherwise it errors), so
-  this is `TRUE` for every fit it returns and
-  [`glance()`](https://generics.r-lib.org/reference/glance.html) does
-  not report it
+  this is `TRUE` for every fit it returns and `glance()` does not report
+  it
 
 - data:
 

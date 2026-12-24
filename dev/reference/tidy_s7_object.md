@@ -1,24 +1,20 @@
 # Tidy, Glance, and Inference Methods for medfit Objects
 
-[`tidy()`](https://generics.r-lib.org/reference/tidy.html) converts a
-mediation data object or a
+`tidy()` converts a mediation data object or a
 [BootstrapResult](https://data-wise.github.io/medfit/dev/reference/BootstrapResult.md)
-into a tidy tibble, one row per path coefficient or effect.
-[`glance()`](https://generics.r-lib.org/reference/glance.html) returns a
-one-row summary. The base generics
+into a tidy tibble, one row per path coefficient or effect. `glance()`
+returns a one-row summary. The base generics
 [`stats::coef()`](https://rdrr.io/r/stats/coef.html),
 [`stats::vcov()`](https://rdrr.io/r/stats/vcov.html),
 [`stats::confint()`](https://rdrr.io/r/stats/confint.html), and
 [`stats::nobs()`](https://rdrr.io/r/stats/nobs.html) also have methods
 for every mediation class; see Details.
 
-## Usage
+Call the generics from the generics package (also re-exported by broom);
+medfit registers a method for each and exports no function of its own:
 
-``` r
-tidy_s7_object(x, ...)
-
-glance_s7_object(x, ...)
-```
+    tidy(x, ...)
+    glance(x, ...)
 
 ## Arguments
 
@@ -32,6 +28,7 @@ glance_s7_object(x, ...)
   [JointMediationData](https://data-wise.github.io/medfit/dev/reference/JointMediationData.md),
   [ClusterMediationData](https://data-wise.github.io/medfit/dev/reference/ClusterMediationData.md),
   [TwoLevelMediationData](https://data-wise.github.io/medfit/dev/reference/TwoLevelMediationData.md),
+  [TwoLevelParallelMediationData](https://data-wise.github.io/medfit/dev/reference/TwoLevelParallelMediationData.md),
   [BootstrapResult](https://data-wise.github.io/medfit/dev/reference/BootstrapResult.md),
   or
   [SEMFit](https://data-wise.github.io/medfit/dev/reference/SEMFit.md)
@@ -41,7 +38,14 @@ glance_s7_object(x, ...)
   `nie_between`, `nie_contrast`, ...); the between effect rows and the
   contrast are `NA` with a classed warning when the between level is
   unidentified (the contrast also when both `a` and `b` are equated
-  across levels) (between path rows are `NA` without one).
+  across levels) (between path rows are `NA` without one). A
+  `TwoLevelParallelMediationData` has the same rows, with path rows
+  `a_<mediator>_within` and so on, one specific indirect effect per
+  mediator (`nie_<mediator>_within`, `nie_<mediator>_between`,
+  `nie_<mediator>_contrast`) and the total effects, and the same `NA`
+  rules and classed warnings; its `glance()` row holds `nie_within`,
+  `nie_between`, `nie_contrast`, `n_mediators`, `n_clusters`, `nobs`,
+  `converged`, `between_identified` and `admissible`.
 
 - ...:
 
@@ -51,14 +55,14 @@ glance_s7_object(x, ...)
 
 ## Value
 
-[`tidy()`](https://generics.r-lib.org/reference/tidy.html): a tibble (a
-data frame if tibble is not installed) with columns `term`, `estimate`,
-`std_error`, and, when `conf_int = TRUE`, `conf_low` and `conf_high`.
+`tidy()`: a tibble (a data frame if tibble is not installed) with
+columns `term`, `estimate`, `std_error`, and, when `conf_int = TRUE`,
+`conf_low` and `conf_high`.
 
-[`glance()`](https://generics.r-lib.org/reference/glance.html): a
-one-row tibble with `nie`, `nde`, `te`, `pm`, `nobs`, and `converged`;
-interaction objects add `interaction` and `m_star`, and joint objects
-add `cde`, `structure`, `n_mediators`, `interactions`, and `m_star`.
+`glance()`: a one-row tibble with `nie`, `nde`, `te`, `pm`, `nobs`, and
+`converged`; interaction objects add `interaction` and `m_star`, and
+joint objects add `cde`, `structure`, `n_mediators`, `interactions`, and
+`m_star`.
 
 ## Details
 
@@ -72,28 +76,23 @@ are normal approximations (\\\hat{\theta} \pm z \\ SE\\); the sampling
 distribution of a product of coefficients is skewed, so for inference on
 indirect effects prefer
 [`bootstrap_mediation()`](https://data-wise.github.io/medfit/dev/reference/bootstrap_mediation.md).
-[`tidy()`](https://generics.r-lib.org/reference/tidy.html) raises no
-warning about this; [`confint()`](https://rdrr.io/r/stats/confint.html)
-does.
+`tidy()` raises no warning about this;
+[`confint()`](https://rdrr.io/r/stats/confint.html) does.
 
 For a serial chain fitted as separate lm/glm regressions, `@vcov` has
 zero covariances between equations, and the effect standard errors
-inherit that. The proportion mediated (reported by
-[`glance()`](https://generics.r-lib.org/reference/glance.html)) has no
+inherit that. The proportion mediated (reported by `glance()`) has no
 standard error: it is a ratio whose delta-method standard error is
 unstable when the total effect is near zero, so bootstrap it instead.
 
 ### Bounded FIML
 
-For data extracted from a bounded FIML fit,
-[`tidy()`](https://generics.r-lib.org/reference/tidy.html),
-coefficients, covariance and normal path/effect intervals are supported,
-but [`glance()`](https://generics.r-lib.org/reference/glance.html),
+For data extracted from a bounded FIML fit, `tidy()`, coefficients,
+covariance and normal path/effect intervals are supported, but
+`glance()`,
 [`pm()`](https://data-wise.github.io/medfit/dev/reference/pm.md) and
 bootstrap intervals refuse. The bootstrap recommendations above apply
-only to other supported objects.
-[`glance()`](https://generics.r-lib.org/reference/glance.html) on the
-source
+only to other supported objects. `glance()` on the source
 [SEMFit](https://data-wise.github.io/medfit/dev/reference/SEMFit.md)
 instead retains likelihood and information-criterion fields, with model
 tests unavailable. See

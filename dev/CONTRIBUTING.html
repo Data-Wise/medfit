@@ -5,16 +5,21 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/Inter-0.5.0/font.css" rel="stylesheet"><link href="deps/Fira_Code-0.5.0/font.css" rel="stylesheet"><link href="deps/Montserrat-0.5.0/font.css" rel="stylesheet"><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Contributing to medfit"><meta property="og:image" content="https://data-wise.github.io/medfit/logo.png"><meta name="robots" content="noindex"></head><body>
+</script><script src="lightswitch.js"></script><script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/Inter-0.5.0/font.css" rel="stylesheet"><link href="deps/Fira_Code-0.5.0/font.css" rel="stylesheet"><link href="deps/Montserrat-0.5.0/font.css" rel="stylesheet"><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><script src="extra.js"></script><meta property="og:title" content="Contributing to medfit"><meta property="og:image" content="https://data-wise.github.io/medfit/logo.png"><meta name="robots" content="noindex"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
+    <div class="medfit-dev-banner">You are reading the development documentation (0.25.0). The released version is at <a href="https://data-wise.github.io/medfit/">data-wise.github.io/medfit</a>.</div>
 
 
-    <nav class="navbar navbar-expand-lg fixed-top bg-light" data-bs-theme="light" aria-label="Site navigation"><div class="container">
+    <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.22.1.9000</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.25.0</small>
 
+    <div class="medfit-switch" role="group" aria-label="Documentation version">
+  <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
+  <a href="https://data-wise.github.io/medfit/dev/" aria-label="Dev documentation">Dev</a>
+</div>
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
@@ -61,12 +66,12 @@
   </ul></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-cookbook" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Cookbook</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-cookbook"><li><a class="dropdown-item" href="articles/cookbook.html">All 25 recipes</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-cookbook"><li><a class="dropdown-item" href="articles/cookbook.html">All 26 recipes</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Recipes by task</h6></li>
     <li><a class="dropdown-item" href="articles/cookbook.html#one-line-mediation">Basics: one line, lm fits, binary outcome, weights (1-4)</a></li>
     <li><a class="dropdown-item" href="articles/cookbook.html#two-mediators-in-a-chain">Several mediators and interactions (5-8)</a></li>
-    <li><a class="dropdown-item" href="articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24)</a></li>
+    <li><a class="dropdown-item" href="articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24, 26)</a></li>
     <li><a class="dropdown-item" href="articles/cookbook.html#a-latent-mediator-native-engine">The sem engine: latent, constraints, checks, four-way (11, 12, 14-21)</a></li>
     <li><a class="dropdown-item" href="articles/cookbook.html#joint-significance-for-a-binary-or-count-outcome">Inference, missing data and MLR (13, 22, 25)</a></li>
   </ul></li>
@@ -80,7 +85,7 @@
     <li><a class="dropdown-item" href="articles/guide-glossary.html">Glossary and symbols</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Upgrade and learn</h6></li>
-    <li><a class="dropdown-item" href="articles/guide-changes.html">Upgrading: what changed since CRAN 0.3.2</a></li>
+    <li><a class="dropdown-item" href="articles/guide-changes.html">Upgrading: what changed since CRAN 0.3.2 and 0.21.3</a></li>
     <li><a class="dropdown-item" href="articles/guide-twolevel-tutorial.html">Two-level workflow, step by step</a></li>
     <li><a class="dropdown-item" href="articles/sem-quickstart.html">The sem engine in five minutes</a></li>
     <li><a class="dropdown-item" href="articles/sem-tutorial.html">The sem engine, step by step</a></li>
@@ -130,6 +135,12 @@
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="search.json"></form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/data-wise/medfit" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
+  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch"><li><button class="dropdown-item" data-bs-theme-value="light"><span class="fa fa-sun"></span> Light</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="dark"><span class="fa fa-moon"></span> Dark</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
+  </ul></li>
       </ul></div>
 
 
@@ -143,19 +154,87 @@
 
 <div id="contributing-to-medfit" class="section level1">
 
-<p>Contributions are welcome. To propose a change:</p>
-<ol style="list-style-type: decimal"><li>Fork the repository.</li>
+<p>medfit is the foundation package of the mediationverse: it provides S7 classes, extraction, fitting and bootstrap infrastructure, and leaves effect-size methods to the packages built on it. Read <a href="https://data-wise.github.io/medfit/articles/guide-architecture.html">the architecture guide</a> for how the pieces fit together.</p>
+<div class="section level2">
+<h2 id="proposing-a-change">Proposing a change<a class="anchor" aria-label="anchor" href="#proposing-a-change"></a></h2>
+<ol style="list-style-type: decimal"><li>Fork the repository, or work in a clone if you have write access.</li>
 <li>Create a feature branch from <code>dev</code>.</li>
-<li>Make your changes with tests.</li>
-<li>Open a pull request to <code>dev</code>.</li>
-</ol><p>Report bugs and ask questions in <a href="https://github.com/data-wise/medfit/issues" class="external-link">GitHub Issues</a>.</p>
+<li>Make your change with tests.</li>
+<li>Run the local checks below and open a pull request to <code>dev</code> with the results.</li>
+</ol><p>Report bugs and ask questions in <a href="https://github.com/Data-Wise/medfit/issues" class="external-link">GitHub Issues</a>.</p>
+</div>
+<div class="section level2">
+<h2 id="branches">Branches<a class="anchor" aria-label="anchor" href="#branches"></a></h2>
+<table class="table"><thead><tr><th>Branch</th>
+<th>Role</th>
+</tr></thead><tbody><tr><td><code>main</code></td>
+<td>released code; changed by pull request only</td>
+</tr><tr><td><code>dev</code></td>
+<td>integration branch; start work from here</td>
+</tr><tr><td><code>feature/*</code></td>
+<td>one change each, opened as a pull request to <code>dev</code>
+</td>
+</tr></tbody></table><p>Use conventional commit messages (<code>feat:</code>, <code>fix:</code>, <code>docs:</code>, <code>test:</code>, <code>chore:</code>). Squash-merge feature pull requests into <code>dev</code>; release pull requests from <code>dev</code> to <code>main</code> use a merge commit.</p>
+</div>
+<div class="section level2">
+<h2 id="check-your-change-locally-first">Check your change locally first<a class="anchor" aria-label="anchor" href="#check-your-change-locally-first"></a></h2>
+<p>A pull request to <code>dev</code> has no hosted checks, so the checks run on your machine. Pick the tier by what you changed (<a href="https://github.com/Data-Wise/medfit/blob/dev/scripts/README.md#local-verification" class="external-link">local verification</a> has the details and the receipt rules). Regenerate changed roxygen documentation with <code><a href="https://devtools.r-lib.org/reference/document.html" class="external-link">devtools::document()</a></code> first.</p>
+<ul><li>
+<strong>Every pull request:</strong> <code>python3.12 scripts/check-dev.py</code> (Rforge: lint, documentation, package check; add <code>--site</code> when the change can affect the website, including examples, NEWS and article code), then the hosted-mode suite <code>CI=true NOT_CRAN=true Rscript -e 'devtools::test()'</code>, then <code>git checkout -- tests/testthat/_snaps</code>, then the test files of the area you touched with <code>NOT_CRAN=true</code>. About 5 to 8 minutes.</li>
+<li>
+<strong>Also the full source suite</strong> (<code>scripts/check-local.sh --full-tests</code>, 25 to 33 minutes) when you change a risk file (<code>tests/sim/risk-files.txt</code>) or <code>R/sem-*.R</code>; add or change a condition class, gate or registry; change <code>DESCRIPTION</code>, <code>NAMESPACE</code>, a class definition or a shared test helper; or bundle several changes.</li>
+<li>
+<strong>Releases</strong> are run by the maintainer with <code>scripts/check-release-local.sh</code> and need a green local full-run receipt.</li>
+</ul><p>Record the tier you ran and the test counts in the pull request. Verify a numeric claim against an independent oracle (lavaan, a hand calculation, a fit without the feature) and plant a defect the test must catch. For a tolerance or a gate row, the review question is: which planted defect (a <code>mutants</code> token) fails this tolerance, what is the clean error, and by what margin? <code>tests/testthat/test-gate-coverage.R</code> enforces the wording for <code>tests/sim/gates.csv</code> (ADR N-7).</p>
+</div>
+<div class="section level2">
+<h2 id="what-the-hosted-checks-do">What the hosted checks do<a class="anchor" aria-label="anchor" href="#what-the-hosted-checks-do"></a></h2>
+<table class="table"><colgroup><col width="33%"><col width="33%"><col width="33%"></colgroup><thead><tr><th>Check</th>
+<th>Runs on</th>
+<th>Notes</th>
+</tr></thead><tbody><tr><td><code>lint</code></td>
+<td>pull requests and pushes to <code>main</code> or <code>master</code>
+</td>
+<td>pinned to <code>ubuntu-24.04</code>; timeout 35 minutes (a cold package cache compiles OpenMx from source)</td>
+</tr><tr><td><code>pkgdown</code></td>
+<td>pull requests to <code>main</code> or <code>master</code>, pushes to <code>main</code>, manual dispatch</td>
+<td>pinned to <code>ubuntu-24.04</code>; articles evaluate their code, so an article that breaks fails here; pull requests that change only <code>planning/</code>, <code>tests/</code> or <code>.claude/</code> do not run it. A push to <code>main</code> publishes the site to the root; a manual run on <code>dev</code> publishes the preview under <code>/dev/</code>.</td>
+</tr><tr><td><code>risk-tier</code></td>
+<td>pull requests to <code>main</code> (local guard for <code>dev</code>)</td>
+<td>a change to the objective, parameters, constraints, bounds or solver path needs the admission checklist in the pull request body</td>
+</tr><tr><td>
+<code>R-CMD-check</code>, <code>test-coverage</code>
+</td>
+<td>pull requests to <code>main</code> and pushes to <code>main</code>
+</td>
+<td>platform matrix and hosted coverage. The matrix also supports manual dispatch.</td>
+</tr><tr><td><code>gates</code></td>
+<td>pull requests to <code>main</code> and manual dispatch</td>
+<td>two simulation shards, <code>gates (rest)</code> and <code>gates (reliability)</code>
+</td>
+</tr><tr><td><code>qc-monthly</code></td>
+<td>
+<code>dev</code> pull requests labeled <code>run-qc</code>, schedule and manual dispatch</td>
+<td>runs the simulation gates on the selected ref. A gate that crashes before writing results keeps its FAIL verdict and leaves its metrics blank.</td>
+</tr></tbody></table><p>Pinning to <code>ubuntu-24.04</code> fixed a stall where <code>setup-r</code> hung at <code>apt-get update</code> on a newer image. If a hosted job stalls in its setup step, rerun it once; a second failure is a real problem.</p>
+</div>
+<div class="section level2">
+<h2 id="documentation">Documentation<a class="anchor" aria-label="anchor" href="#documentation"></a></h2>
+<p>Articles in <code>vignettes/articles/</code> are Quarto files that evaluate their code at site build; chunk options use the hash-pipe form (<code>#| label: my-chunk</code>, lowercase <code>true</code>/<code>false</code>). Every <code>guide-*.qmd</code> must be in the articles index and the Guides menu of <code>_pkgdown.yml</code>; <code>tests/testthat/test-guide-pages.R</code> checks this. Every classed condition the package signals (<code>medfit_error_*</code>, <code>medfit_warning_*</code>) must be named in the docs; <code>tests/testthat/test-condition-docs.R</code> checks this, so add a row to the <a href="https://data-wise.github.io/medfit/articles/guide-troubleshooting.html">Troubleshooting guide</a> with a new condition.</p>
+<p>Update <code>NEWS.md</code> under the development heading for any user-visible change. Spelling is US English.</p>
+</div>
+<div class="section level2">
+<h2 id="breaking-changes">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes"></a></h2>
+<p>Open an issue with the <code>[BREAKING]</code> prefix, keep a deprecation period of at least two months with <code><a href="https://lifecycle.r-lib.org/reference/deprecate_soft.html" class="external-link">lifecycle::deprecate_warn()</a></code>, and document the migration path. A correctness fix that replaces a wrong result with the right one skips the deprecation period but needs a NEWS behavior-change note.</p>
+</div>
 <div class="section level2">
 <h2 id="code-of-conduct">Code of Conduct<a class="anchor" aria-label="anchor" href="#code-of-conduct"></a></h2>
 <p>The medfit project is released with a <a href="https://contributor-covenant.org/version/2/1/CODE_OF_CONDUCT.html" class="external-link">Contributor Code of Conduct</a>. By contributing to this project, you agree to abide by its terms.</p>
 </div>
 </div>
 
-  </main></div>
+  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+    </nav></aside></div>
 
 
     <footer><div class="pkgdown-footer-left">

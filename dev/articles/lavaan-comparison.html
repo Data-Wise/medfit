@@ -19,7 +19,7 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Inter-0.5.0/font.css" rel="stylesheet">
 <link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet">
@@ -28,20 +28,25 @@
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><script src="lavaan-comparison_files/libs/quarto-html/popper.min.js"></script><script src="lavaan-comparison_files/libs/quarto-html/tippy.umd.min.js"></script><link href="lavaan-comparison_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="lavaan-comparison_files/libs/quarto-html/light-border.css" rel="stylesheet">
-<!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="lavaan and the sem engine">
+<!-- pkgdown --><script src="../pkgdown.js"></script><script src="../extra.js"></script><meta property="og:title" content="lavaan and the sem engine">
 <meta property="og:image" content="https://data-wise.github.io/medfit/logo.png">
 <meta name="robots" content="noindex">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
+    <div class="medfit-dev-banner">You are reading the development documentation (0.25.0). The released version is at <a href="https://data-wise.github.io/medfit/">data-wise.github.io/medfit</a>.</div>
 
 
-    <nav class="navbar navbar-expand-lg fixed-top bg-light" data-bs-theme="light" aria-label="Site navigation"><div class="container">
+    <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.22.1.9000</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.25.0</small>
 
+    <div class="medfit-switch" role="group" aria-label="Documentation version">
+  <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
+  <a href="https://data-wise.github.io/medfit/dev/" aria-label="Dev documentation">Dev</a>
+</div>
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
@@ -94,12 +99,12 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-cookbook" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Cookbook</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-cookbook">
-<li><a class="dropdown-item" href="../articles/cookbook.html">All 25 recipes</a></li>
+<li><a class="dropdown-item" href="../articles/cookbook.html">All 26 recipes</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Recipes by task</h6></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#one-line-mediation">Basics: one line, lm fits, binary outcome, weights (1-4)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#two-mediators-in-a-chain">Several mediators and interactions (5-8)</a></li>
-    <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24)</a></li>
+    <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24, 26)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#a-latent-mediator-native-engine">The sem engine: latent, constraints, checks, four-way (11, 12, 14-21)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#joint-significance-for-a-binary-or-count-outcome">Inference, missing data and MLR (13, 22, 25)</a></li>
   </ul>
@@ -115,7 +120,7 @@
     <li><a class="dropdown-item" href="../articles/guide-glossary.html">Glossary and symbols</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Upgrade and learn</h6></li>
-    <li><a class="dropdown-item" href="../articles/guide-changes.html">Upgrading: what changed since CRAN 0.3.2</a></li>
+    <li><a class="dropdown-item" href="../articles/guide-changes.html">Upgrading: what changed since CRAN 0.3.2 and 0.21.3</a></li>
     <li><a class="dropdown-item" href="../articles/guide-twolevel-tutorial.html">Two-level workflow, step by step</a></li>
     <li><a class="dropdown-item" href="../articles/sem-quickstart.html">The sem engine in five minutes</a></li>
     <li><a class="dropdown-item" href="../articles/sem-tutorial.html">The sem engine, step by step</a></li>
@@ -175,6 +180,14 @@
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
 </form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/data-wise/medfit" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
+  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
+<li><button class="dropdown-item" data-bs-theme-value="light"><span class="fa fa-sun"></span> Light</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="dark"><span class="fa fa-moon"></span> Dark</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
+  </ul>
+</li>
       </ul>
 </div>
 
@@ -250,7 +263,7 @@ Attaching package: 'generics'</code></pre>
 </div>
 <pre class="r cell-code"><code><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://lavaan.ugent.be" class="external-link">lavaan</a></span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stderr">
-<pre><code>This is lavaan 0.7-3
+<pre><code>This is lavaan 0.7-4
 lavaan is FREE software! Please report any bugs.</code></pre>
 </div>
 <pre class="r cell-code"><code><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="st">"</span></span>
@@ -328,8 +341,8 @@ lavaan                 0.04715465</code></pre>
 <tr class="odd">
 <td>Estimators other than ML</td>
 <td>yes</td>
-<td>ML, and MLR (<code>estimator = "MLR"</code>: ML estimates, the HC0 sandwich and the Yuan-Bentler scaled chi-square <code>chisq_scaled</code> with <code>scaling_factor</code> in <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>, as lavaan’s MLR; complete single-level data, linear equality constraints only); MLM, MLMV, WLSMV and the rest are refused</td>
-<td>Partial</td>
+<td>ML, and five more of lavaan’s ML family, each as lavaan’s: MLR (<code>estimator = "MLR"</code>: ML estimates, the HC0 sandwich and the Yuan-Bentler scaled chi-square <code>chisq_scaled</code> with <code>scaling_factor</code> in <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>), MLM (robust standard errors and the Satorra-Bentler scaled chi-square), MLMV (the MLM standard errors and the scaled-and-shifted statistic, with <code>shift_parameter</code> in <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>), MLMVS (the MLM standard errors and the mean-and-variance adjusted statistic with Satterthwaite degrees of freedom, <code>df_scaled</code> in <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>) and MLF (first-order information standard errors); complete single-level data and linear equality constraints only; the scope is the ML family (ML, MLR, MLF, MLM, MLMV, MLMVS), checked live against the installed lavaan, on one unconstrained complete-data model, on estimates, standard errors (<code>ML</code>’s against lavaan’s observed information, medfit’s default) and every scaled quantity the estimator reports, and the least-squares and categorical estimators (GLS, ULS, WLS, DWLS, WLSMV) are out of scope and refused</td>
+<td>Supported</td>
 </tr>
 <tr class="even">
 <td>Missing data</td>
@@ -390,7 +403,7 @@ lavaan                 0.04715465</code></pre>
 <tr class="odd">
 <td>logLik, AIC, BIC</td>
 <td>yes</td>
-<td>equal when both fit the same settings (the 0.15.0 defaults count the intercepts, as <code>meanstructure = TRUE</code> does in lavaan)</td>
+<td>equal when both fit the same settings (the 0.15.0 defaults count the intercepts, as <code>meanstructure = TRUE</code> does in lavaan); not for a product with an endogenous factor, where lavaan models the product column, so its log likelihood is not the engine’s, and the <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> settings note says so (<a href="model-sem.html#settings-vs-lavaan">page</a>); <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code> and <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> of several native two-level fits need the same rows, observed variables and clusters, and a two-level fit mixed with a single-level fit is refused</td>
 <td>Supported</td>
 </tr>
 <tr class="even">
@@ -418,8 +431,9 @@ lavaan                 0.04715465</code></pre>
 <tr class="odd">
 <td>Nested model comparison</td>
 <td><code><a href="https://rdrr.io/pkg/lavaan/man/lavTestLRT.html" class="external-link">lavTestLRT()</a></code></td>
-<td><code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code></td>
-<td>Supported</td>
+<td>
+<code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> equals <code><a href="https://rdrr.io/pkg/lavaan/man/lavTestLRT.html" class="external-link">lavTestLRT()</a></code> for ML fits; for MLR, MLM, MLMV and MLMVS fits it is still the plain ML difference test, where lavaan scales the difference (a scaled difference test is not implemented), and the call raises the classed warning <code>medfit_warning_robust_difference</code>; two native two-level fits are compared level by level (<code>Chisq</code> is <code>NA</code>, <code>Chisq diff</code> is -2 times the log-likelihood difference; a restricted fit that sets a level-2 variance to 0, or has a bound or inequality active only in that fit, warns, <code>medfit_warning_twolevel_boundary</code>), and a nonlinear constraint or a mixed pair is refused (<code>medfit_error_twolevel_unsupported</code>)</td>
+<td>Partial</td>
 </tr>
 <tr class="even">
 <td>Mediation effects and the MBCO test</td>
@@ -432,7 +446,7 @@ lavaan                 0.04715465</code></pre>
 <tr class="odd">
 <td>Two-level models (<code>level:</code> blocks, <code>cluster =</code>)</td>
 <td>yes, many designs</td>
-<td>experimental, since 0.20.0: observed-variable 1-1-1 mediation through <code>fit_sem(cluster = )</code>; estimates match lavaan fitted with <code>fixed.x = FALSE</code>, <code>information = "observed"</code> and <code>h1.information = "structured"</code>; weights, latent variables, products, FIML and most constraints are refused (<a href="model-twolevel.html#the-sem-engine-route">page</a>)</td>
+<td>experimental, since 0.20.0: observed-variable 1-1-1 mediation through <code>fit_sem(cluster = )</code>; estimates match lavaan fitted with <code>fixed.x = FALSE</code>, <code>information = "observed"</code> and <code>h1.information = "structured"</code>; weights, latent variables, products, FIML and most constraints are refused; <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>/<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> of several fits work for fits of the same rows, observed variables and clusters (<a href="model-twolevel.html#the-sem-engine-route">page</a>)</td>
 <td>Partial</td>
 </tr>
 </tbody>

@@ -60,7 +60,10 @@ twolevel_equal_indirect(
   bootstrap p-value is conditional on admissible refits, and the number
   dropped is reported (`boot$n_dropped`). The bootstrap p-value is
   `(1 + #{LR* >= LR}) / (n_valid + 1)`; use it at a small number of
-  clusters, where the between-level asymptotics are poor.
+  clusters, where the between-level asymptotics are poor. When no
+  replication resolves (`boot$n_valid` is 0) the bootstrap p-value is
+  `NA` and the function warns (class
+  `medfit_warning_twolevel_equal_bootstrap_failed`).
 
 - seed:
 

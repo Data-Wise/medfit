@@ -348,9 +348,8 @@ boot_cl <- bootstrap_mediation(
 )
 ```
 
-    Warning in .bootstrap_nonparametric_cluster(data, statistic_fn, n_boot, : 3
-    bootstrap samples failed and were excluded (3 of them singular or
-    non-convergent refits)
+    Warning: 3 bootstrap samples failed and were excluded (3 of them singular or
+    non-convergent refits; 3 of 200 replicates, 2%)
 
 ``` r
 boot_cl
@@ -492,16 +491,76 @@ if (boot_result@ci_lower > 0 || boot_result@ci_upper < 0) {
 
     [1] "Indirect effect is statistically significant"
 
+### Reading the bootstrap diagnostics
+
+Two warnings say that the interval rests on less than you asked for.
+Since 0.24.0 the first gained its class and the failed share, and the
+second is new; the interval itself is the same with or without them.
+
+**Failed replicates.** A refit can fail on a resample, for example when
+a resample has no treated units. The replicate is dropped, and the
+warning `bootstrap samples failed and were excluded` (class
+`medfit_warning_bootstrap_failed`) gives the share of the requested
+replicates, such as `(10 of 100 replicates, 10%)`. A cluster bootstrap
+adds how many of them were singular or non-convergent refits. A small
+share does no harm. A large share, or one that depends on the data (many
+failures when a group is small), means the interval describes only the
+resamples that survived, so check the statistic and the model. With
+fewer than 10 valid replicates the call stops.
+
+**Too few valid replicates for the level.** The percentile endpoints sit
+at the tail probabilities \\p = (1 - \text{level})/2\\ and \\1 - p\\.
+With \\R\\ non-missing replicates an endpoint is rests on interior
+replicates only when \\1 \< (R + 1)\\p \< R\\, the rule of
+`boot::norm.inter()`. The interval is always the type-7 quantile of the
+replicates; when the rule fails, that quantile is computed from the one
+or two most extreme replicates. A 95% interval needs at least 40 valid
+replicates and a 99% interval 200. When the rule fails,
+[`bootstrap_mediation()`](https://data-wise.github.io/medfit/dev/reference/bootstrap_mediation.md)
+warns with class `medfit_warning_bootstrap_extreme_endpoints`:
+
+``` r
+res <- withCallingHandlers(
+  bootstrap_mediation(function(d) mean(d$mediator1), method = "nonparametric",
+                      data = mediation_demo, n_boot = 30, seed = 3),
+  medfit_warning_bootstrap_extreme_endpoints = function(w) {
+    message(conditionMessage(w))
+    invokeRestart("muffleWarning")
+  }
+)
+```
+
+    A 95% interval from 30 valid bootstrap replicates has endpoints that rest on the most extreme replicates; use a larger n_boot or a lower ci_level
+
+``` r
+# The two endpoint ranks for R = 30 and 95%: the first is below 1 and the second above R = 30
+(30 + 1) * c(0.025, 0.975)
+```
+
+    [1]  0.775 30.225
+
+The fix is a larger `n_boot` or a lower `ci_level`. Failed replicates
+count against the requirement, because only the valid ones are used.
+[`confint()`](https://rdrr.io/r/stats/confint.html) of a
+`BootstrapResult` raises the same warning when you ask for a level other
+than the stored one and the stored replicates cannot support it; the
+stored interval is returned without a new warning.
+
 ## Serial Mediation Bootstrap
 
 For serial mediation (treatment -\> mediator1 -\> mediator2 -\>
 outcome), the indirect effect is the product of the chain’s paths, \\a
 \times d \times b\\. The parametric and plugin methods accept a
 `SerialMediationData` object (and `ParallelMediationData`,
-`InteractionMediationData`, `JointMediationData`, or
-`ClusterMediationData`) as well as `MediationData`. `statistic_fn`
-receives the named `@estimates` vector, which carries the chain’s path
-aliases `a`, `d1`, `b`, and `c_prime`:
+`InteractionMediationData`, `JointMediationData`,
+`ClusterMediationData`, `TwoLevelMediationData` or
+`TwoLevelParallelMediationData`; for the two-level classes
+[`twolevel_statistic()`](https://data-wise.github.io/medfit/dev/reference/twolevel_statistic.md)
+builds the callback, see [two-level
+mediation](https://data-wise.github.io/medfit/dev/articles/model-twolevel.md))
+as well as `MediationData`. `statistic_fn` receives the named
+`@estimates` vector, which carries the chain’s path aliases `a`, `d1`,
+`b`, and `c_prime`:
 
 ``` r
 # Fit the chain: each model adjusts for the covariates and every upstream
@@ -584,10 +643,45 @@ print(boot_serial)
 
 ## Reproducibility
 
-Set a seed for reproducible results. For nonparametric and cluster
-bootstraps, the same seed gives the same resamples with sequential runs
-and any `ncores`. The resulting statistics also agree when
-`statistic_fn` uses no random numbers:
+Set a seed for reproducible results. The same seed gives the same
+results with a sequential run and any `ncores`. The parametric,
+nonparametric and cluster methods draw every parameter vector or
+resample in the parent process, and each task then runs under a seed
+that is also drawn in the parent (the plugin method has no tasks), so a
+`statistic_fn` that draws its own random numbers (a random start, a
+simulated quantity) sees the same stream whatever the number of workers.
+Only last-digit differences from threaded numerical libraries can
+remain.
+
+``` r
+# A statistic that draws: the same seed gives the same replicates for any ncores
+noisy <- function(d) mean(d$mediator1) + stats::rnorm(1, sd = 0.01)
+run_seq <- bootstrap_mediation(noisy, method = "nonparametric",
+                               data = mediation_demo, n_boot = 50, seed = 5)
+run_par <- bootstrap_mediation(noisy, method = "nonparametric",
+                               data = mediation_demo, n_boot = 50, seed = 5,
+                               parallel = TRUE, ncores = 2)
+identical(run_seq@boot_estimates, run_par@boot_estimates)
+```
+
+    [1] TRUE
+
+> **Changed in 0.24.0**
+>
+> Before 0.24.0 a statistic that drew random numbers was outside the
+> `ncores` guarantee: its replicates could differ with the number of
+> workers. A seeded run of such a statistic now gives different
+> replicates from 0.23.x, sequential runs included. A statistic that
+> does not draw keeps its replicates exactly. The parametric,
+> nonparametric and cluster methods also draw one seed per task in the
+> parent, and each task restores your random number state when it ends,
+> so a statistic’s own draws no longer reach it. The state after the
+> call therefore differs from 0.23.x for every statistic, and a second
+> call without `seed =` gives different results than before.
+> `method = "plugin"` draws nothing and is unchanged. See the [upgrade
+> guide](https://data-wise.github.io/medfit/dev/articles/guide-changes.md).
+
+A seeded run is repeatable, and a different seed gives different draws:
 
 ``` r
 # Same seed = same results
@@ -729,7 +823,11 @@ coverage
 
 3.  **Use enough bootstraps**: At least 1000, preferably 5000+
 
-4.  **Check convergence**: Ensure models converged on bootstrap samples
+4.  **Check convergence**: Ensure models converged on bootstrap samples,
+    and read the warnings: a failed-replicate share or a “rest on the
+    most extreme replicates” message means the interval needs a larger
+    `n_boot` or a look at the statistic (see [Reading the bootstrap
+    diagnostics](#reading-the-bootstrap-diagnostics))
 
 5.  **Visualize distribution**: Plot histogram and Q-Q plot
 
@@ -825,6 +923,12 @@ confint(boot_result, level = 0.90)
                    5 %      95 %
     estimate 0.2345624 0.4418077
 
+Computing a level other than the stored one warns (class
+`medfit_warning_bootstrap_extreme_endpoints`) when the stored replicates
+cannot support the level, for example a 99% interval from fewer than 200
+valid replicates; see [Reading the bootstrap
+diagnostics](#reading-the-bootstrap-diagnostics).
+
 ## What the bootstrap covers
 
 - The `BootstrapResult` class with direct property access (`@estimate`,
@@ -836,13 +940,11 @@ confint(boot_result, level = 0.90)
 - Integration with
   [`med()`](https://data-wise.github.io/medfit/dev/reference/med.md)
   through `boot = TRUE`.
-- Tidyverse methods
-  ([`tidy()`](https://generics.r-lib.org/reference/tidy.html),
-  [`glance()`](https://generics.r-lib.org/reference/glance.html)) and
-  base R methods ([`coef()`](https://rdrr.io/r/stats/coef.html),
+- Tidyverse methods (`tidy()`, `glance()`) and base R methods
+  ([`coef()`](https://rdrr.io/r/stats/coef.html),
   [`confint()`](https://rdrr.io/r/stats/confint.html)).
-- Serial, parallel and interaction data in the parametric and plugin
-  methods.
+- Serial, parallel, interaction, joint, cluster and two-level data in
+  the parametric and plugin methods.
 - Percentile intervals only; BCa intervals are not implemented.
 
 See `NEWS.md` for updates.

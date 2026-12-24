@@ -1,15 +1,19 @@
-# What changed since CRAN 0.3.2
+# What changed since CRAN 0.3.2 and 0.21.3
 
-CRAN has medfit 0.3.2; this site documents the development version
-0.22.1.9000. This page lists what a 0.3.2 user needs to know before
-upgrading: numbers that change, calls that now stop with an error, and
-what is new. The full record is
-[NEWS](https://data-wise.github.io/medfit/news/index.html).
+This site documents medfit 0.25.0. CRAN published 0.21.3 on 2026-11-28,
+and the releases after it (0.22.0 and later) are GitHub releases unless
+the [CRAN page](https://cran.r-project.org/package=medfit) shows a newer
+one. The changes below are listed relative to 0.3.2, and every row names
+the version that made the change, so a reader on a later release can
+start at the rows after their own version. This page lists what a user
+of 0.3.2 or 0.21.3 needs to know before upgrading: numbers that change,
+calls that now stop with an error, and what is new. The full record is
+[NEWS](https://data-wise.github.io/medfit/dev/news/index.md).
 
 > **At a glance**
 >
-> **Use this when:** you used CRAN’s 0.3.2 and want to know what changes
-> before you upgrade.  
+> **Use this when:** you used CRAN’s 0.3.2 or 0.21.3 and want to know
+> what changes before you upgrade.  
 > **You get:** the results that changed, the calls that now stop with an
 > error, and what is new, release by release.  
 > **Reading time:** 13 min
@@ -23,7 +27,31 @@ what is new. The full record is
 > - **Several silent mistakes now stop with an error.** If code that ran
 >   before fails now, check the second table.
 > - **Install** from r-universe or GitHub; see the [home
->   page](https://data-wise.github.io/medfit/#install).
+>   page](https://data-wise.github.io/medfit/dev/#install).
+
+> **Coming from 0.21.3**
+>
+> The rows dated 0.22.0 or later are the ones you have not seen:
+>
+> - **A number changes** in 0.23.0: `chisq_scaled`, `scaling_factor` and
+>   `p_value_scaled` of `estimator = "MLR"` when `fixed_x` fixes only
+>   some exogenous variables. Refit those models.
+> - **New in 0.23.0:** the `"MLF"`, `"MLM"`, `"MLMV"` and `"MLMVS"`
+>   estimators and the `Settings:` table of
+>   [`summary()`](https://rdrr.io/r/base/summary.html). They need 0.23.0
+>   or later.
+> - **No result changes** in 0.22.0, 0.22.1, 0.22.2 and 0.23.1: 0.22.0
+>   adds worked examples, and the others fix a test, the homepage and
+>   the maintainer workflow.
+> - **New in 0.24.0** (the rows marked *0.24.0*): the bootstrap seeds
+>   each task, warns about unusable intervals and refuses a missing
+>   cluster id, and the sem engine’s two-level route refuses
+>   [`anova()`](https://rdrr.io/r/stats/anova.html) and
+>   [`AIC()`](https://rdrr.io/r/stats/AIC.html)/[`BIC()`](https://rdrr.io/r/stats/AIC.html)
+>   of several fits. The 0.25.0 row of the last table lifts the
+>   [`AIC()`](https://rdrr.io/r/stats/AIC.html)/[`BIC()`](https://rdrr.io/r/stats/AIC.html)
+>   and [`anova()`](https://rdrr.io/r/stats/anova.html) refusals behind
+>   same-data checks.
 
 ## Numbers that change
 
@@ -44,6 +72,9 @@ what is new. The full record is
 | 0.15.0 | [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md) and `fit_mediation(engine = "native")` with `fixed_x` or `meanstructure` left unset | the 0.14.x defaults, `fixed_x = FALSE` and `meanstructure = NULL` (with the 0.14.0 warning) | the defaults are the exogenous observed variables (as lavaan’s `fixed.x = TRUE`) and `TRUE`. Structural estimates and their standard errors do not change. [`logLik()`](https://rdrr.io/r/stats/logLik.html) is conditional on the fixed variables, `npar`, [`AIC()`](https://rdrr.io/r/stats/AIC.html) and [`BIC()`](https://rdrr.io/r/stats/AIC.html) change, and [`coef()`](https://rdrr.io/r/stats/coef.html), [`vcov()`](https://rdrr.io/r/stats/vcov.html) and [`tidy()`](https://generics.r-lib.org/reference/tidy.html) drop the fixed exogenous rows and gain one intercept per observed variable that is not fixed. [`AIC()`](https://rdrr.io/r/stats/AIC.html) and [`BIC()`](https://rdrr.io/r/stats/AIC.html) keep medfit’s own count, which always includes the observed means, so they equal lavaan’s with `meanstructure = TRUE`, not those of a default [`lavaan::sem()`](https://rdrr.io/pkg/lavaan/man/sem.html). Which random start a multi-start fit tries can change. Pass `fixed_x = FALSE, meanstructure = NULL` to keep the 0.14.x results ([article](https://data-wise.github.io/medfit/dev/articles/sem-defaults-0-15.md)). `options(medfit.native_defaults)` is ignored (with one message per session) and is removed in 0.16.0; `medfit_warning_default_change` no longer fires |
 | 0.5.0 | `se_type = "sandwich"` with a treatment-by-mediator term | returned the model-based covariance, with no warning | applies the sandwich estimator |
 | 0.5.0 | lavaan fits with custom path labels | the alias rows of `@vcov` were all zero, so a parametric bootstrap had a zero-width interval | the alias rows are filled from the labeled parameters |
+| 0.23.0 | `chisq_scaled`, `scaling_factor` and `p_value_scaled` of `fit_sem(estimator = "MLR")` when `fixed_x` fixes only some of the exogenous observed variables (also the unset default when the model writes `~1` or `~~` on some, not all, of them) | wrong in 0.21.0 to 0.22.2 (2.3 where lavaan’s equivalent model gives 0.8947 on the dataset used to develop the fix; 1.57 to 2.36 against 0.96 to 1.30 on 24 review datasets) | equal lavaan’s recast model (each free exogenous variable regressed on the fixed ones) to about `1e-6`; `fixed_x = TRUE`, `FALSE` and a full vector are unchanged to the last bit, and so are the plain `chisq`, the estimates and the standard errors. `"MLM"`, `"MLMV"` and `"MLMVS"` now run such a fit in an observed-variable recursive model (they refused it); a latent or nonrecursive model, and a fixed or tied mean of a free exogenous variable beside a fixed one, are still refused by them (a scope limit), and `"MLR"` returns `NA` with the warning `medfit_warning_mlr_fixed_x` there ([page](https://data-wise.github.io/medfit/dev/articles/model-sem.html#partial-fixed-x-scaled)) |
+| 0.24.0 | the replicates of [`bootstrap_mediation()`](https://data-wise.github.io/medfit/dev/reference/bootstrap_mediation.md) when `statistic_fn` draws random numbers ([`rnorm()`](https://rdrr.io/r/stats/Normal.html), [`sample()`](https://rdrr.io/r/base/sample.html)) and you fix `seed` | outside the `ncores` guarantee: the replicates could change with the number of workers | in the parametric, nonparametric and cluster methods each task runs under its own seed, drawn in the parent after the resamples or parameter draws: the same replicates for any `ncores` and for a sequential run, and **different replicates from 0.23.x** for the same seed (sequential runs included); a statistic that does not draw keeps its replicates exactly |
+| 0.24.0 | the random number state of your session after [`bootstrap_mediation()`](https://data-wise.github.io/medfit/dev/reference/bootstrap_mediation.md) with `method = "parametric"` or `"nonparametric"` (rows or clusters), drawing statistic or not | advanced by the parameter or resample draws, the one point-estimate call and, in a sequential run, whatever the statistic drew | the call also draws one seed per task in the parent, each task restores your state when it ends, and the statistic’s own draws no longer reach it, so the state after the call differs from 0.23.x and a second call without `seed =` gives different results than before; `method = "plugin"` draws nothing and is unchanged |
 
 What did **not** change:
 [`nie()`](https://data-wise.github.io/medfit/dev/reference/nie.md) for
@@ -84,6 +115,9 @@ Each of these was accepted before and gave a wrong or ignored result.
 | 0.11.1 | [`anova()`](https://rdrr.io/r/stats/anova.html) of two `SEMFit`s where a nonzero fixed parameter (for example `M1 ~~ 0.5*M2`) is in one fit and absent from the other | `nonzero fixed parameters differ` | fit the restricted model by fixing or constraining parameters of the larger one, so both fits carry the same fixed values |
 | 0.13.0 | [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md) of a model with a zero-product constraint (`a*b == 0`) where one branch cannot be fitted while another succeeds | `zero-product branches did not converge` | 0.12.0 returned the best surviving branch with a warning, and that fit could be used as if it were certified; fit the model without the product constraint, or raise `n_starts` |
 | 0.14.1 | [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md) of a model whose own equalities contradict literally, such as `a == 0` with `a == 1e-9` | `literal zero/nonzero contradiction` (class `medfit_sem_infeasible`) | it used to stop only after the optimizer failed; the check is now exact, with no tolerance, and runs before the optimizer; remove or correct one equality (see [Troubleshooting](https://data-wise.github.io/medfit/dev/articles/guide-troubleshooting.html#errors-that-carry-evidence)) |
+| 0.24.0 | `bootstrap_mediation(cluster = )` where the cluster column holds a missing id (`NA`, `NaN` or an explicit `NA` factor level) | `has missing values; drop those rows first` (class `medfit_error_bootstrap_cluster`) | a resample that drew the missing id had no rows for it, without a warning, so the replicates mixed sample sizes; drop the rows with a missing cluster id first |
+| 0.24.0 | [`anova()`](https://rdrr.io/r/stats/anova.html), or [`AIC()`](https://rdrr.io/r/stats/AIC.html) and [`BIC()`](https://rdrr.io/r/stats/AIC.html) of several fits, with a native two-level fit (`fit_sem(cluster = )`, experimental) among them, a single-level fit beside it included | `is not available for a native two-level fit yet` (class `medfit_error_twolevel_unsupported`) | these calls used to return a table without checking the cluster assignment, the retained rows or the observed variables, so a different cluster partition, swapped level-specific restrictions or a dropped cross-level label tie got a likelihood-ratio table. For a test on one fit use [`mbco_sem()`](https://data-wise.github.io/medfit/dev/reference/mbco_sem.md) or [`twolevel_equal_indirect()`](https://data-wise.github.io/medfit/dev/reference/twolevel_equal_indirect.md); [`AIC()`](https://rdrr.io/r/stats/AIC.html), [`BIC()`](https://rdrr.io/r/stats/AIC.html) and [`logLik()`](https://rdrr.io/r/stats/logLik.html) of a single fit are unchanged. A function from another package that builds a table from [`logLik()`](https://rdrr.io/r/stats/logLik.html) and [`nobs()`](https://rdrr.io/r/stats/nobs.html) of each fit runs none of medfit’s checks ([page](https://data-wise.github.io/medfit/dev/articles/model-twolevel.html#the-sem-engine-route), `?SEMFit-methods`) |
+| 0.24.0 | `AIC(fit, logLik(other_fit))` or [`BIC()`](https://rdrr.io/r/stats/AIC.html) of the same form, when the [`logLik()`](https://rdrr.io/r/stats/logLik.html) comes from a native two-level fit or from a fit whose `fixed_x` set differs from the fits’ | `is not available for a native two-level fit yet` (class `medfit_error_twolevel_unsupported`), or, for a `fixed_x` mismatch, `has a conditional likelihood and cannot be compared with a model of another class` when a `SEMFit` argument has a `fixed_x` set (the default), and otherwise the message that begins `the fits have different` (the `fixed_x` sets) | the call used to rank a joint likelihood against a conditional one, or a two-level likelihood against another; compare fits with the same `fixed_x` set, and test a two-level fit with [`mbco_sem()`](https://data-wise.github.io/medfit/dev/reference/mbco_sem.md). The [`logLik()`](https://rdrr.io/r/stats/logLik.html) itself is unchanged apart from an advisory `medfit_basis` attribute |
 
 Two more stop in situations 0.3.2 could not reach: two `lmer` fits that
 kept different individuals within the same clusters (0.6.0), and a
@@ -96,6 +130,8 @@ path (0.5.0).
 |----|----|----|
 | 0.5.0 | serial objects gain a `nie_total` row in [`tidy()`](https://generics.r-lib.org/reference/tidy.html), a `nie_total` column in [`glance()`](https://generics.r-lib.org/reference/glance.html), and `indirect_total` in `coef(type = "effects")` | appended after the existing entries, so positions are unchanged |
 | 0.7.0 | a lavaan fit of a simple single-mediator model appends the rows `m_<treatment>`, `y_<mediator>` and `y_<treatment>` to `@estimates` and `@vcov` | code that indexes these by position past the `a`, `b`, `c_prime` rows sees three more rows; code that looks rows up by name is fine |
+| 0.23.0 | [`glance()`](https://generics.r-lib.org/reference/glance.html) of an `estimator = "MLM"` fit gains `chisq_scaled`, `scaling_factor` and `p_value_scaled`, of an `estimator = "MLMV"` fit those three and `shift_parameter`, and of an `estimator = "MLMVS"` fit those three and `df_scaled` (two new public columns; only those fits have them) | inserted after `p_value`, so code that reads `logLik`, `AIC`, `BIC` or `fixed_x` of such a fit by position sees them move; code that looks columns up by name is fine; fits with `"ML"` and `"MLF"` have the columns they had |
+| 0.24.0 | [`logLik()`](https://rdrr.io/r/stats/logLik.html) of a `SEMFit` carries an advisory `medfit_basis` attribute (whether the fit is two-level, its `fixed_x` set, its row count and its cluster assignment) | the value, `df` and `nobs` are unchanged; code that compares whole `logLik` objects with [`identical()`](https://rdrr.io/r/base/identical.html) or lists [`attributes()`](https://rdrr.io/r/base/attributes.html) sees one more attribute, and medfit’s own [`AIC()`](https://rdrr.io/r/stats/AIC.html) and [`BIC()`](https://rdrr.io/r/stats/AIC.html) read it when a [`logLik()`](https://rdrr.io/r/stats/logLik.html) is passed beside a fit |
 
 ## What is new
 
@@ -124,8 +160,14 @@ path (0.5.0).
 | 0.21.1 | no change to the package code: the longest test files are skipped on CRAN, the test warnings are gone and the cookbook gains recipe 25 (MLR). |
 | 0.21.2 | no change to what any function returns: fixes the Rd usage note and the check time CRAN reported, and the open S7 issue on 0.3.2; the slowest tests and gates run in the local full run. |
 | 0.21.3 | no change to what any function returns: cuts the tests that run on CRAN by about half, after CRAN’s pretest measured the Windows check at 11 minutes against a 10-minute limit. |
-| 0.22.1 | The mobile homepage gives model links more touch space and reserves room for status badges as they load. |
 | 0.22.0 | In a native two-level fit, a zero between-mediator residual variance can leave the total slope identified while several direct and indirect effects fit equally well. The native variance rules stay the same. When a product includes a variable modeled as a regression outcome, the global chi-square still returns `NA` ([product terms](https://data-wise.github.io/medfit/dev/articles/model-sem.html#product-terms)). The [extraction](https://data-wise.github.io/medfit/dev/articles/extraction.md) and [interaction](https://data-wise.github.io/medfit/dev/articles/model-interaction.md) articles give worked examples. |
+| 0.22.1 | The mobile homepage gives model links more touch space and reserves room for status badges as they load. |
+| 0.22.2 | A test-only fix for CRAN’s macOS builders; no function changes. |
+| 0.23.0 | `fit_sem(model, data, estimator = )` also takes `"MLF"` (first-order information standard errors), `"MLM"` (robust standard errors and the Satorra-Bentler scaled chi-square) and `"MLMV"` (the same standard errors and the scaled-and-shifted statistic) and `"MLMVS"` (the same standard errors and the mean-and-variance adjusted statistic): all keep the ML estimates, `chisq`, `df` and `p_value`; [`glance()`](https://generics.r-lib.org/reference/glance.html) adds `chisq_scaled`, `scaling_factor` and `p_value_scaled` for MLM, MLMV and MLMVS, `shift_parameter` for MLMV only and `df_scaled` for MLMVS only ([page](https://data-wise.github.io/medfit/dev/articles/model-sem.html#ml-family)). Their refusals are classed (`medfit_error_mlf_*`, `medfit_error_mlm_*`, `medfit_error_mlmv_*`, `medfit_error_mlmvs_*`, each also of the parent class); `"GLS"`, `"ULS"`, `"WLS"`, `"DWLS"` and `"WLSMV"` still stop with `medfit_error_estimator`. [`summary()`](https://rdrr.io/r/base/summary.html) shows `Information: first-order` for an MLF fit. Additions only: the default `estimator = "ML"` and `"MLR"` results are unchanged. [`summary()`](https://rdrr.io/r/base/summary.html) of a `SEMFit` gains a `Settings:` table of the settings the fit used against lavaan’s defaults, and [`print()`](https://rdrr.io/r/base/print.html) gains one line when a difference can change a printed number ([page](https://data-wise.github.io/medfit/dev/articles/model-sem.html#settings-vs-lavaan)); `settings = "none"` or `options(medfit.show_settings = "none")` prints the earlier text byte for byte, and no estimate, standard error or test statistic changes. |
+| 0.24.0 | [`bootstrap_mediation()`](https://data-wise.github.io/medfit/dev/reference/bootstrap_mediation.md) warns, with class `medfit_warning_bootstrap_extreme_endpoints`, when the valid replicates cannot support `ci_level` (a 95% interval needs 40 valid replicates, a 99% interval 200), and [`confint()`](https://rdrr.io/r/stats/confint.html) of a `BootstrapResult` warns the same way at a level its stored replicates cannot support; the failed-replicate warning now has class `medfit_warning_bootstrap_failed` and reports the share of the requested replicates (`10 of 100 replicates, 10%`). The interval itself is unchanged ([how to read them](https://data-wise.github.io/medfit/dev/articles/bootstrap.html#reading-the-bootstrap-diagnostics)) |
+| 0.24.1 | documentation only: no function returns a different result; the cookbook gains recipe 26 and the methods article a section on the two-level model in the sem engine. |
+| 0.24.2 | fixes only: the predictor lists of a no-intercept lm/glm extraction, bootstrap edge cases (one numeric cluster id, a named scalar statistic, names under `parallel`, Box-Muller) and the [`glance()`](https://generics.r-lib.org/reference/glance.html) cluster size of a saved two-level fit; no estimate, standard error or interval changes for a fit or bootstrap that ran correctly before. |
+| 0.25.0 | [`AIC()`](https://rdrr.io/r/stats/AIC.html) and [`BIC()`](https://rdrr.io/r/stats/AIC.html) of two or more sem engine two-level fits (`fit_sem(cluster = )`, experimental) return a table when the fits have the same observed variables per level, the same rows in the same order and the same cluster assignment; otherwise they stop with class `medfit_error_twolevel_incomparable` (a child of `medfit_error_twolevel_unsupported`; its `check` field names the failed check). [`anova()`](https://rdrr.io/r/stats/anova.html) of two-level fits is the likelihood-ratio table with the same checks plus nesting level by level (`check = "nesting"`) and a different number of degrees of freedom (`check = "df"`): `Chisq` is `NA`, `Chisq diff` is -2 times the log-likelihood difference, a restricted fit that sets a level-2 variance to 0 warns (`medfit_warning_twolevel_boundary`, `p_valid` is `FALSE`) and a nonlinear constraint is refused (use [`twolevel_equal_indirect()`](https://data-wise.github.io/medfit/dev/reference/twolevel_equal_indirect.md)). A two-level fit mixed with a single-level fit is still refused, and the refusal message no longer says “yet” ([page](https://data-wise.github.io/medfit/dev/articles/model-twolevel.html#the-sem-engine-route), `?SEMFit-methods`). Behavior change for single-level fits: [`anova()`](https://rdrr.io/r/stats/anova.html) of two sem engine fits now warns and sets `p_valid` to `FALSE` when a bound or inequality is active only at the restricted fit (it returned `TRUE` without a warning before), and a pair whose inequality means something different in the restricted fit is refused as not nested; the statistic and the p-value are unchanged. The sign-feasibility test for a product fixed to a nonzero value (`a * b == 0.2`) no longer drops feasible boxes when the bounds of one factor are huge and those of another tiny (#667), so a branch can move from `proved_empty` to a solver outcome; no exported function, argument or message changed |
 
 ## Dependencies
 

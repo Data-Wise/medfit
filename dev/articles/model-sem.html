@@ -19,7 +19,7 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Inter-0.5.0/font.css" rel="stylesheet">
 <link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet">
@@ -28,20 +28,25 @@
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><script src="model-sem_files/libs/quarto-html/popper.min.js"></script><script src="model-sem_files/libs/quarto-html/tippy.umd.min.js"></script><link href="model-sem_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="model-sem_files/libs/quarto-html/light-border.css" rel="stylesheet">
-<!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="The sem engine: paths and defined parameters">
+<!-- pkgdown --><script src="../pkgdown.js"></script><script src="../extra.js"></script><meta property="og:title" content="The sem engine: paths and defined parameters">
 <meta property="og:image" content="https://data-wise.github.io/medfit/logo.png">
 <meta name="robots" content="noindex">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
+    <div class="medfit-dev-banner">You are reading the development documentation (0.25.0). The released version is at <a href="https://data-wise.github.io/medfit/">data-wise.github.io/medfit</a>.</div>
 
 
-    <nav class="navbar navbar-expand-lg fixed-top bg-light" data-bs-theme="light" aria-label="Site navigation"><div class="container">
+    <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.22.1.9000</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.25.0</small>
 
+    <div class="medfit-switch" role="group" aria-label="Documentation version">
+  <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
+  <a href="https://data-wise.github.io/medfit/dev/" aria-label="Dev documentation">Dev</a>
+</div>
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
@@ -94,12 +99,12 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-cookbook" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Cookbook</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-cookbook">
-<li><a class="dropdown-item" href="../articles/cookbook.html">All 25 recipes</a></li>
+<li><a class="dropdown-item" href="../articles/cookbook.html">All 26 recipes</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Recipes by task</h6></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#one-line-mediation">Basics: one line, lm fits, binary outcome, weights (1-4)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#two-mediators-in-a-chain">Several mediators and interactions (5-8)</a></li>
-    <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24)</a></li>
+    <li><a class="dropdown-item" href="../articles/cookbook.html#cluster-randomized-trial">Clusters, two-level and lavaan (9, 10, 23, 24, 26)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#a-latent-mediator-native-engine">The sem engine: latent, constraints, checks, four-way (11, 12, 14-21)</a></li>
     <li><a class="dropdown-item" href="../articles/cookbook.html#joint-significance-for-a-binary-or-count-outcome">Inference, missing data and MLR (13, 22, 25)</a></li>
   </ul>
@@ -115,7 +120,7 @@
     <li><a class="dropdown-item" href="../articles/guide-glossary.html">Glossary and symbols</a></li>
     <li><h6 class="dropdown-header" data-toc-skip>─────────────</h6></li>
     <li><h6 class="dropdown-header" data-toc-skip>Upgrade and learn</h6></li>
-    <li><a class="dropdown-item" href="../articles/guide-changes.html">Upgrading: what changed since CRAN 0.3.2</a></li>
+    <li><a class="dropdown-item" href="../articles/guide-changes.html">Upgrading: what changed since CRAN 0.3.2 and 0.21.3</a></li>
     <li><a class="dropdown-item" href="../articles/guide-twolevel-tutorial.html">Two-level workflow, step by step</a></li>
     <li><a class="dropdown-item" href="../articles/sem-quickstart.html">The sem engine in five minutes</a></li>
     <li><a class="dropdown-item" href="../articles/sem-tutorial.html">The sem engine, step by step</a></li>
@@ -175,6 +180,14 @@
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
 </form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/data-wise/medfit" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
+  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
+<li><button class="dropdown-item" data-bs-theme-value="light"><span class="fa fa-sun"></span> Light</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="dark"><span class="fa fa-moon"></span> Dark</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
+  </ul>
+</li>
       </ul>
 </div>
 
@@ -271,7 +284,7 @@ Use summary() for the parameter table and diagnostics.</code></pre>
 2 total cp + a * b 0.5385678 0.11873128</code></pre>
 </div>
 </div>
-<p><code>summary(fit)</code> prints the full parameter table and the optimizer diagnostics.</p>
+<p><code>summary(fit)</code> prints the full parameter table, the optimizer diagnostics and a table of the settings the fit used against lavaan’s defaults (<a href="#settings-vs-lavaan">below</a>).</p>
 </section><section class="level2"><h2 id="get-the-usual-objects">Get the usual objects<a class="anchor" aria-label="anchor" href="#get-the-usual-objects"></a>
 </h2>
 <p><code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> turns the fit into a <code>MediationData</code>, so <code><a href="../reference/nie.html">nie()</a></code>, <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> and the bootstrap work as on any other page:</p>
@@ -304,7 +317,7 @@ Use summary() for the parameter table and diagnostics.</code></pre>
 </div>
 </section><section class="level2"><h2 id="intercepts">Intercepts<a class="anchor" aria-label="anchor" href="#intercepts"></a>
 </h2>
-<p>Since 0.15.0 every native fit has a mean structure by default (<code>meanstructure</code> left unset is <code>TRUE</code>), with a free intercept for every observed variable you did not mention, as lavaan does with <code>meanstructure = TRUE</code>. You write an intercept (<code>y ~ 1</code>, or <code>1</code> as a term, <code>y ~ 1 + x</code>) to restrict it or to give it a label. The paths, variances and their standard errors are the same as without the mean structure; the fit also reports the intercepts and the mean of each exogenous variable (fixed with the other exogenous moments by default, so those rows have no standard error).</p>
+<p>Since 0.15.0 every sem engine fit has a mean structure by default (<code>meanstructure</code> left unset is <code>TRUE</code>), with a free intercept for every observed variable you did not mention, as lavaan does with <code>meanstructure = TRUE</code>. You write an intercept (<code>y ~ 1</code>, or <code>1</code> as a term, <code>y ~ 1 + x</code>) to restrict it or to give it a label. The paths, variances and their standard errors are the same as without the mean structure; the fit also reports the intercepts and the mean of each exogenous variable (fixed with the other exogenous moments by default, so those rows have no standard error).</p>
 <div class="cell">
 <pre class="r cell-code"><code><span><span class="va">paths</span> <span class="op">&lt;-</span> <span class="st">"mediator1 ~ a * treatment\noutcome ~ b * mediator1 + cp * treatment"</span></span>
 <span><span class="va">free</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_sem.html">fit_sem</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="va">paths</span>, <span class="st">"\noutcome ~ 1"</span><span class="op">)</span>, <span class="va">mediation_demo</span><span class="op">)</span></span>
@@ -627,7 +640,247 @@ standard errors (observed information) are unaffected.</code></pre>
 1     1  3.54         3.46           1.02         0.0629</code></pre>
 </div>
 </div>
-<p>Coefficients and <code>chisq</code> equal the default fit; the standard errors and the scaled columns differ. The same numbers come from <code>lavaan::sem(model, data, estimator = "MLR")</code> read with <code>lavaan::fitMeasures(fit, c("chisq.scaled", "chisq.scaling.factor", "pvalue.scaled"))</code>; the agreement is tested to 1e-5. MLR needs single-level complete data and linear equality constraints; the Satorra-Bentler <code>"MLM"</code> and the other estimators stop with <code>medfit_error_estimator</code>. <a href="methods-sem.html#mlr-scaled">Methods and Formulas: the sem engine</a> gives the formula. <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> prints no chi-square, so read the scaled test from <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>.</p>
+<p>Coefficients and <code>chisq</code> equal the default fit; the standard errors and the scaled columns differ. The same numbers come from <code>lavaan::sem(model, data, estimator = "MLR")</code> read with <code>lavaan::fitMeasures(fit, c("chisq.scaled", "chisq.scaling.factor", "pvalue.scaled"))</code>; the agreement is tested to 1e-5. MLR needs single-level complete data and linear equality constraints. With <code>fixed_x</code> naming only some exogenous variables, see <a href="#partial-fixed-x-scaled">a partial <code>fixed_x</code> subset</a>. <a href="methods-sem.html#mlr-scaled">Methods and Formulas: the sem engine</a> gives the formula. <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> prints no chi-square, so read the scaled test from <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>.</p>
+</section><section class="level2"><h2 id="ml-family">The other ML-family estimators: MLF, MLM, MLMV and MLMVS<a class="anchor" aria-label="anchor" href="#ml-family"></a>
+</h2>
+<p>Four more of lavaan’s maximum-likelihood estimators work the same way: <code>estimator = "MLF"</code>, <code>"MLM"</code>, <code>"MLMV"</code> and <code>"MLMVS"</code> keep the ML estimates (identical to <code>estimator = "ML"</code> to the last bit) and the plain <code>chisq</code>, <code>df</code>, <code>p_value</code>, <code>logLik</code>, <code>AIC</code> and <code>BIC</code>, and change the standard errors and the extra test columns of <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>.</p>
+<table class="table caption-top">
+<thead><tr class="header">
+<th style="text-align: left;"><code>estimator</code></th>
+<th style="text-align: left;">Standard errors</th>
+<th style="text-align: left;">Scaled statistic added to <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>
+</th>
+<th style="text-align: left;">Refuses</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>"ML"</code></td>
+<td style="text-align: left;">model-based</td>
+<td style="text-align: left;">none</td>
+<td style="text-align: left;"></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>"MLR"</code></td>
+<td style="text-align: left;">sandwich</td>
+<td style="text-align: left;">Yuan-Bentler: <code>chisq_scaled</code>, <code>scaling_factor</code>, <code>p_value_scaled</code>
+</td>
+<td style="text-align: left;">the shape limits below; <code>NA</code> scaled fields with a warning in the partial-subset shapes</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>"MLF"</code></td>
+<td style="text-align: left;">first-order information</td>
+<td style="text-align: left;">none</td>
+<td style="text-align: left;">the shape limits, an explicit <code>information</code>, <code>se_type = "sandwich"</code>
+</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>"MLM"</code></td>
+<td style="text-align: left;">robust (<code>robust.sem</code>: expected information, sample fourth moments)</td>
+<td style="text-align: left;">Satorra-Bentler: the same three columns</td>
+<td style="text-align: left;">as <code>"MLF"</code>, a partial <code>fixed_x</code> subset when the model has a latent variable, a nonrecursive path or a fixed or tied mean of a free exogenous variable (see <a href="#partial-fixed-x-scaled">a partial subset</a>), a <code>:</code> product with an endogenous factor</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>"MLMV"</code></td>
+<td style="text-align: left;">as <code>"MLM"</code>
+</td>
+<td style="text-align: left;">scaled and shifted: the same three columns and <code>shift_parameter</code>
+</td>
+<td style="text-align: left;">as <code>"MLM"</code>
+</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>"MLMVS"</code></td>
+<td style="text-align: left;">as <code>"MLM"</code>
+</td>
+<td style="text-align: left;">mean and variance adjusted (Satterthwaite): the same three columns and <code>df_scaled</code>
+</td>
+<td style="text-align: left;">as <code>"MLM"</code>
+</td>
+</tr>
+</tbody>
+</table>
+<p>The example fits one model with all six and puts the standard errors side by side. The three paths are the two labeled ones and the effect of <code>covariate1</code> on the outcome; the model leaves <code>covariate2</code> out of the outcome equation, so it has two degrees of freedom.</p>
+<div class="cell">
+<pre class="r cell-code"><code><span><span class="va">syntax_ml</span> <span class="op">&lt;-</span> <span class="st">"</span></span>
+<span><span class="st">  mediator1 ~ a * treatment + covariate1 + covariate2</span></span>
+<span><span class="st">  outcome ~ b * mediator1 + covariate1</span></span>
+<span><span class="st">"</span></span>
+<span><span class="va">estimators</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ML"</span>, <span class="st">"MLR"</span>, <span class="st">"MLF"</span>, <span class="st">"MLM"</span>, <span class="st">"MLMV"</span>, <span class="st">"MLMVS"</span><span class="op">)</span></span>
+<span><span class="va">fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">estimators</span>, <span class="kw">function</span><span class="op">(</span><span class="va">est</span><span class="op">)</span> <span class="fu"><a href="../reference/fit_sem.html">fit_sem</a></span><span class="op">(</span><span class="va">syntax_ml</span>, <span class="va">mediation_demo</span>, estimator <span class="op">=</span> <span class="va">est</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">fits</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="va">estimators</span></span>
+<span><span class="va">paths</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"a"</span>, <span class="st">"b"</span>, <span class="st">"outcome~covariate1"</span><span class="op">)</span></span>
+<span><span class="va">se</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">fits</span>, <span class="kw">function</span><span class="op">(</span><span class="va">f</span><span class="op">)</span> <span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span><span class="op">$</span><span class="va">std_error</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">paths</span>, <span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span><span class="op">$</span><span class="va">term</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">se</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="va">paths</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">se</span>, <span class="fl">4</span><span class="op">)</span></span></code></pre>
+<div class="cell-output cell-output-stdout">
+<pre><code>                       ML    MLR    MLF    MLM   MLMV  MLMVS
+a                  0.0984 0.0973 0.1019 0.0973 0.0973 0.0973
+b                  0.0511 0.0530 0.0504 0.0530 0.0530 0.0530
+outcome~covariate1 0.0552 0.0550 0.0569 0.0545 0.0545 0.0545</code></pre>
+</div>
+<pre class="r cell-code"><code><span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fits</span><span class="op">$</span><span class="va">MLM</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fits</span><span class="op">$</span><span class="va">ML</span><span class="op">)</span><span class="op">)</span></span></code></pre>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] TRUE</code></pre>
+</div>
+</div>
+<p>The estimates are the same; only the standard errors move. The scaled statistics sit next to the plain one:</p>
+<div class="cell">
+<pre class="r cell-code"><code><span><span class="va">cols</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"df"</span>, <span class="st">"chisq"</span>, <span class="st">"chisq_scaled"</span>, <span class="st">"scaling_factor"</span>, <span class="st">"p_value_scaled"</span>, <span class="st">"shift_parameter"</span>, <span class="st">"df_scaled"</span><span class="op">)</span></span>
+<span><span class="va">scaled</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">fits</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"MLR"</span>, <span class="st">"MLM"</span>, <span class="st">"MLMV"</span>, <span class="st">"MLMVS"</span><span class="op">)</span><span class="op">]</span>, <span class="kw">function</span><span class="op">(</span><span class="va">f</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="va">g</span><span class="op">[</span>, <span class="fu"><a href="https://generics.r-lib.org/reference/setops.html" class="external-link">intersect</a></span><span class="op">(</span><span class="va">cols</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">g</span><span class="op">)</span><span class="op">)</span>, drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span></span>
+<span><span class="op">}</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">scaled</span>, <span class="va">round</span>, digits <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></code></pre>
+<div class="cell-output cell-output-stdout">
+<pre><code>$MLR
+  df chisq chisq_scaled scaling_factor p_value_scaled
+1  2 3.747        3.713          1.009          0.156
+
+$MLM
+  df chisq chisq_scaled scaling_factor p_value_scaled
+1  2 3.747        3.627          1.033          0.163
+
+$MLMV
+  df chisq chisq_scaled scaling_factor p_value_scaled shift_parameter
+1  2 3.747        3.626          1.034          0.163           0.001
+
+$MLMVS
+  df chisq chisq_scaled scaling_factor p_value_scaled df_scaled
+1  2 3.747        3.622          1.035          0.163     1.997</code></pre>
+</div>
+</div>
+<p><code>shift_parameter</code> is the shift <code>b</code> of the statistic <span class="math inline">\(a T + b\)</span> and only an MLMV fit has the column; <code>scaling_factor</code> is <span class="math inline">\(1/a\)</span>. <code>df_scaled</code> is the fractional degrees of freedom <span class="math inline">\(df^*\)</span> of the MLMVS statistic, which is referred to a chi-square distribution with <span class="math inline">\(df^*\)</span> degrees of freedom, and only an MLMVS fit has the column. These data are close to normal, so the four factors are near 1 and the shift is small; the scaled statistics matter for skewed or heavy-tailed data. With one degree of freedom MLMV, MLMVS and MLM give the same statistic. With no degrees of freedom the MLMVS <code>df_scaled</code> is 0 and <code>scaling_factor</code> and <code>p_value_scaled</code> are <code>NA</code>, as in lavaan, and <code>chisq_scaled</code> equals the plain chi-square (zero up to rounding, where lavaan reports exactly 0). <a href="methods-sem.html#ml-family-scaled">Methods and Formulas: the sem engine</a> gives the formulas. <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> of an <code>"MLF"</code> fit has the same columns as an ML fit. <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> shows <code>Information: first-order</code> for MLF and <code>expected</code> for MLM, MLMV and MLMVS (the <code>information</code> element of the summary list says the same; the S7 slot <code>@information</code> stays <code>"observed"</code> for MLF, because it is the information of the optimizer’s gate and of the <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> and <code><a href="../reference/compare_lr.html">compare_lr()</a></code> refits).</p>
+<p>One limit of <code>"MLF"</code>: with <code>fixed_x = FALSE</code> and a 0/1 exogenous variable, with the mean structure (the default), the first-order information is singular (the mean and variance scores of such a variable are collinear), so the standard errors are <code>NA</code> with a singular-information warning. lavaan 0.7-3 fails the same way (“Could not compute standard errors”). Without the mean structure (<code>meanstructure = FALSE</code>) both return finite standard errors. Use <code>fixed_x = TRUE</code> (the default), <code>meanstructure = FALSE</code> or <code>estimator = "MLR"</code>.</p>
+<p>All five estimators other than ML need single-level complete data, no <code>weights</code>, linear equality constraints and no estimate on a bound. A refusal is a classed error of the family <code>medfit_error_mlr_*</code>, <code>medfit_error_mlf_*</code>, <code>medfit_error_mlm_*</code>, <code>medfit_error_mlmv_*</code> or <code>medfit_error_mlmvs_*</code>, each also of the parent class (<code>medfit_error_mlm</code>, for example):</p>
+<div class="cell">
+<pre class="r cell-code"><code><span><span class="kw"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">tryCatch</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/fit_sem.html">fit_sem</a></span><span class="op">(</span><span class="va">syntax_ml</span>, <span class="va">mediation_demo</span>, estimator <span class="op">=</span> <span class="st">"MLM"</span>, se_type <span class="op">=</span> <span class="st">"sandwich"</span><span class="op">)</span>,</span>
+<span>  error <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">e</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">class</a></span><span class="op">(</span><span class="va">e</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">]</span></span>
+<span><span class="op">)</span></span></code></pre>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "medfit_error_mlm_se_type" "medfit_error_mlm"        </code></pre>
+</div>
+</div>
+<p><code>"MLF"</code>, <code>"MLM"</code>, <code>"MLMV"</code> and <code>"MLMVS"</code> also refuse an explicit <code>information</code> (<code>medfit_error_mlf_information</code> and its siblings): MLF uses the first-order information, MLM, MLMV and MLMVS the expected information. <code>se_type = "sandwich"</code> is refused for them (<code>_se_type</code>); <code>estimator = "MLR"</code> gives the sandwich. <code>"MLM"</code>, <code>"MLMV"</code> and <code>"MLMVS"</code> refuse a product of an endogenous variable (<code>medfit_error_mlm_product</code>, <code>medfit_error_mlmv_product</code>, <code>medfit_error_mlmvs_product</code>), because their expected-information standard errors are wrong there; use <code>"MLR"</code>. They also refuse a <code>fixed_x</code> character subset that leaves an exogenous variable free when the model has a latent variable or a nonrecursive path (<code>medfit_error_mlm_fixed_x</code>, <code>medfit_error_mlmv_fixed_x</code>, <code>medfit_error_mlmvs_fixed_x</code>, raised before any fit; a fixed or tied mean beside a fixed exogenous variable is refused after it, see the partial-subset section below): use <code>TRUE</code>, <code>FALSE</code>, a vector naming every exogenous variable, or <code>"ML"</code>. In an observed-variable recursive model a partial subset runs for <code>"MLR"</code>, <code>"MLM"</code>, <code>"MLMV"</code> and <code>"MLMVS"</code>. When the model writes a <code>~1</code> or <code>~~</code> statement on some but not all of the exogenous variables (<code>x ~ 1</code>, <code>x ~~ z</code>), the unset default leaves those free and fixes the rest (a partial subset; a statement on the only exogenous variable, or on every one, leaves none fixed and runs), and <code>TRUE</code> and a full vector fail on the statement: use <code>fixed_x = FALSE</code>, or <code>"ML"</code> or <code>"MLR"</code> where the model is latent or nonrecursive. <code>"MLF"</code> fits a <code>:</code> product with a warning that recommends <code>"MLR"</code>.</p>
+<p>When the fourth-moment variance behind the restricted moments is numerically zero (a restriction only on the variance of a balanced binary predictor), the scaled statistic of <code>"MLM"</code>, <code>"MLMV"</code> and <code>"MLMVS"</code> is <code>NA</code>, with one <code>medfit_warning_mlfamily_degenerate</code> warning that names the failed check; the plain chi-square, the estimates and the standard errors are unchanged. Above the <code>1e-10</code> cutoff the roundoff in <code>tr(U Gamma)</code> (about <code>1e-16</code> of <code>tr(W Gamma)</code>) still shows: when <code>tr(U Gamma) / tr(W Gamma)</code> is below about <code>1e-6</code>, the relative error of the scaled statistic is about <code>1e-16</code> divided by the ratio (<code>1e-6</code> at <code>1e-10</code>, <code>1e-8</code> at <code>1e-8</code>), and <code>"MLMV"</code> and <code>"MLMVS"</code> return <code>NA</code> with the warning from <code>1e-10</code> up to a ratio of about <code>1e-8</code> (every fit up to <code>3e-9</code> in the cases measured, some to <code>1.3e-8</code>, none from <code>1e-7</code>); <code>"MLM"</code> is reported with that error. lavaan also fails or returns extreme values there. The scaled statistics of the three also lose accuracy when a variable’s mean is more than about <code>1e5</code> times its standard deviation (the fourth moments are formed from the raw data; <code>"MLMV"</code> and <code>"MLMVS"</code> return <code>NA</code> from about <code>1e4</code> when <code>df = 1</code>, while at a larger <code>df</code> the effective-df check may not fire and only the loss of accuracy remains), so center such variables first.</p>
+<section class="level3"><h3 id="partial-fixed-x-scaled">A partial <code>fixed_x</code> subset<a class="anchor" aria-label="anchor" href="#partial-fixed-x-scaled"></a>
+</h3>
+<p>With <code>fixed_x</code> naming only some of the exogenous variables, the engine holds each covariance between a fixed and a free exogenous variable at its sample value. That value is an estimate, so the scaled statistic of <code>"MLR"</code>, <code>"MLM"</code>, <code>"MLMV"</code> and <code>"MLMVS"</code> counts it as one nuisance parameter (the formulas are in <a href="methods-sem.html#partial-fixed-scaled">Methods and Formulas for the sem engine</a>). In an observed-variable recursive model the factor, <code>chisq_scaled</code> and <code>p_value_scaled</code> equal lavaan’s recast model (each free exogenous variable regressed on the fixed ones, with <code>fixed.x = TRUE</code>; lavaan has no partial <code>fixed.x</code>) to about <code>1e-6</code>, and <code>df</code>, the plain chi-square, the estimates and the standard errors do not change. Releases 0.21.0 to 0.22.2 returned a wrong <code>"MLR"</code> scaled statistic for a partial subset (on the dataset used to develop the fix a factor of 2.3 where lavaan’s recast gives 0.8947; on 24 review datasets 1.57 to 2.36 where lavaan’s recast gave 0.96 to 1.30); <code>NEWS.md</code> has the details. A path fixed at 0 (<code>0*y</code>) does not count against the recursive structure; a path fixed at a nonzero value does.</p>
+<p>Three shapes are outside what is shown. A latent variable or a nonrecursive path: <code>"MLM"</code>, <code>"MLMV"</code> and <code>"MLMVS"</code> refuse before any fit. A fixed or tied mean (<code>z ~ 0*1</code>, a constant, or a label that a constraint or another row uses) of a free exogenous variable that is paired with a fixed one: the three refuse after the fit. That is a scope limit and not a wrong number. The engine restricts the marginal mean of <code>z</code>, and it equals lavaan’s recast model written with the same restriction (<code>z ~ i*1 + g*x</code> with <code>i + g * xbar == c</code>, <code>xbar</code> the sample mean of the fixed variable) to about <code>2e-7</code> in the few cases checked, whereas the recast that fixes the conditional intercept is a different model (<code>"MLR"</code> 0.882 against 0.808, <code>"MLM"</code> 0.714 against 0.793, on one dataset). The restriction is validated on a handful of cases only, so it is not admitted (the message says the mean “is outside the validated case” and to leave it free); a free mean that is labeled but used in no constraint runs. A safety check after the fit, that the fixed-free covariances at their sample values are stationary for the model that estimates them, is the third reason; no real model tripped it (at most <code>2.5e-9</code> over 19 shapes). In these shapes <code>"MLR"</code> reports the three scaled fields as <code>NA</code> with the classed warning <code>medfit_warning_mlr_fixed_x</code> (parent <code>medfit_warning_mlr</code>) when the fit has a fixed-free covariance, and <code>fit@diagnostics$mlr$unsupported</code> holds the reason. A latent model whose partial subset has no fixed-free covariance (a written <code>w ~~ 1*w</code> on the free variable) runs for <code>"MLR"</code> and equals lavaan (<code>3.9e-7</code> over 6 seeds); the other three still refuse it before the fit, conservatively (bypassed, they equal lavaan to <code>2.5e-6</code>).</p>
+<p>Calibration, with two fixed and two free exogenous variables and heavy-tailed or skewed errors (1,000 replications per cell, 300 at <code>n = 10000</code>, <code>alpha = 0.05</code>): the null rejection rate of <code>"MLR"</code> was 0.054 to 0.077 over eight cells at <code>n = 500</code> and <code>2000</code>, with the interval excluding 0.05 in four (0.068 to 0.077), falling with <code>n</code> (0.077, 0.060 and 0.057 at <code>n = 500</code>, <code>2000</code> and <code>10000</code> for a scale mixture). This is lavaan’s own Yuan-Bentler behavior and not a property of the partial subset: the engine’s <code>"MLR"</code> decision equaled lavaan’s <code>"MLR"</code> on the recast model in 8,000 of 8,000 paired datasets, and equaled medfit’s <code>"MLR"</code> with every exogenous variable fixed. <code>"MLM"</code> and <code>"MLMV"</code> contained 0.05 in every cell. A second study with errors of kurtosis about 36 (500 replications, <code>n = 500</code> and <code>2000</code>) gave 0.082 to 0.127 for <code>"MLR"</code>, again identical to <code>"MLR"</code> with every exogenous variable fixed, and the intervals of <code>"MLM"</code>, <code>"MLMV"</code> and <code>"MLMVS"</code> contained 0.05 in 16 of 18 cells (the two others, <code>"MLMV"</code> and <code>"MLMVS"</code> at <code>n = 500</code>, were conservative at 0.026). Power against an omitted path of 0.15 at <code>n = 2000</code> was 0.83 to 0.97, equal to lavaan’s.</p>
+<p>The standard errors of the paths, the endogenous intercepts and the residual variances are those of the recast model. The standard error of a free exogenous variable’s own mean or variance is conditional on the fixed covariances, which the engine holds as known (so conditional on the fixed variables): its mean standard error equals lavaan’s standard error of the fitted mean at the sample means of the fixed variables (the recast model with centered predictors), not the raw-x intercept standard error (0.988 to 1.013 of it), and is 0.906 to 0.941 of the marginal one in the cases measured; its variance standard error was up to 16 percent below the marginal one (up to 17 percent for <code>"ML"</code>, as in earlier releases). These are documented, not refused; <code>"MLM"</code>, <code>"MLMV"</code> and <code>"MLMVS"</code> now report them for a partial subset. Use <code>fixed_x = FALSE</code> for the marginal values.</p>
+<p>The other lavaan estimators (<code>"GLS"</code>, <code>"ULS"</code>, <code>"WLS"</code>, <code>"DWLS"</code>, <code>"WLSMV"</code>) are not offered and stop with <code>medfit_error_estimator</code>. <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> and <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> on an MLR, MLM, MLMV or MLMVS fit use the plain ML chi-square, not a scaled difference test; lavaan’s <code><a href="https://rdrr.io/pkg/lavaan/man/lavTestLRT.html" class="external-link">lavTestLRT()</a></code> scales the difference for these estimators, so the two differ there. Each call raises the classed warning <code>medfit_warning_robust_difference</code> (once per call; <code>"ML"</code> and <code>"MLF"</code> fits, which use the plain test, do not raise it), and the numbers are the ones the call returned before. Suppress it with <code>suppressWarnings(expr, classes = "medfit_warning_robust_difference")</code>. <code>"MLM"</code>, <code>"MLMV"</code> and <code>"MLMVS"</code> build the sample fourth-moment matrix of the <span class="math inline">\(p + p(p+1)/2\)</span> moments of <span class="math inline">\(p\)</span> observed variables, so their time and memory grow with the square of that count: a 60-variable model with 1,000 rows fitted in about 1.5 times the ML time, and larger models were not measured.</p>
+</section></section><section class="level2"><h2 id="settings-vs-lavaan">Settings compared with lavaan<a class="anchor" aria-label="anchor" href="#settings-vs-lavaan"></a>
+</h2>
+<p>medfit’s defaults are not always lavaan’s. <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> of a <code>SEMFit</code> lists eight settings: the value the fit used, the value <code><a href="https://rdrr.io/pkg/lavaan/man/sem.html" class="external-link">lavaan::sem()</a></code> uses by default for the same model, and a note.</p>
+<div class="cell">
+<pre class="r cell-code"><code><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">fit</span>, settings <span class="op">=</span> <span class="st">"all"</span><span class="op">)</span></span></code></pre>
+<div class="cell-output cell-output-stdout">
+<pre><code>SEMFit (native maximum likelihood)
+==================================
+
+  Observations:  400
+  Parameters:    11 free, 0 df
+  Information:   observed
+  Std. errors:   model-based
+  Converged:     Yes
+  logLik is conditional on: treatment, covariate1, covariate2
+
+Settings:
+  setting        used                lavaan default      note
+  estimator      ML                  ML                  -
+  test statistic standard            standard            -
+  std. errors    model-based         model-based         -
+  information    observed            expected            no effect on reported
+                                                         numbers
+  fixed_x        treatment, covar... treatment, covar... -
+  mean structure yes                 no                  adds intercepts only
+  missing data   listwise            listwise            -
+  logLik basis   conditional on t... conditional on t... -
+
+Differs from lavaan only in settings that do not change estimates, standard
+errors, tests or likelihood.
+
+Defined parameters:
+  ab              0.3328  (SE 0.0642)
+  total           0.5386  (SE 0.1187)
+
+Use summary() for the parameter table and diagnostics.</code></pre>
+</div>
+</div>
+<p>Every row is listed, but a difference is only worth a reader’s attention when it can change a number the fit prints. This fit differs from lavaan in <code>information</code> (observed against expected) and in <code>mean structure</code>, and the table marks both as harmless: in a recursive path model the two information matrices give the same standard errors (the row reads <code>no effect on reported numbers</code>), and a saturated mean structure only adds intercept parameters (<code>adds intercepts only</code>) and leaves the estimates, standard errors, chi-square and degrees of freedom as they are. So the line under the table says the differences do not change estimates, standard errors, tests or likelihood, and <code>print(fit)</code> adds nothing to its usual text.</p>
+<p>A fit that departs from lavaan where it matters gets a line:</p>
+<div class="cell">
+<pre class="r cell-code"><code><span><span class="va">fit_mlr</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_sem.html">fit_sem</a></span><span class="op">(</span><span class="va">syntax</span>, <span class="va">mediation_demo</span>, estimator <span class="op">=</span> <span class="st">"MLR"</span><span class="op">)</span></span>
+<span><span class="va">fit_mlr</span></span></code></pre>
+<div class="cell-output cell-output-stdout">
+<pre><code>SEMFit (native maximum likelihood)
+==================================
+
+  Observations:  400
+  Parameters:    11 free, 0 df
+  Information:   observed
+  Std. errors:   sandwich (robust)
+  Converged:     Yes
+  logLik is conditional on: treatment, covariate1, covariate2
+  Differs from lavaan (most likely to change results): estimator (MLR vs ML);
+    std. errors (sandwich (robust) vs model-based); see summary() for all
+    settings.
+
+Defined parameters:
+  ab              0.3328  (SE 0.0667)
+  total           0.5386  (SE 0.1183)
+
+Use summary() for the parameter table and diagnostics.</code></pre>
+</div>
+</div>
+<p>The line names the qualifying settings of the lowest tier that has one, so it never lists everything that differs:</p>
+<ul>
+<li>
+<strong>Tier 1, inference:</strong> estimator, std. errors, information, test statistic, missing data, mean structure. These can move estimates, standard errors or test statistics.</li>
+<li>
+<strong>Tier 2, fit and likelihood:</strong> <code>fixed_x</code> and the logLik basis. These move <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code>, <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>, <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> and the degrees of freedom, not the paths or their standard errors.</li>
+</ul>
+<p>Two settings change tier with the fit. <code>fixed_x</code> is tier 1 when <code>missing = "fiml"</code> meets missing values in an exogenous variable (lavaan’s default drops those rows) and in a two-level fit (the fixed exogenous variables change a between-level standard error). A setting also has to differ in effect: <code>information</code> qualifies only when the observed and expected information matrices differ at the estimate (a latent-variable model, for example), <code>mean structure</code> only when an intercept is fixed or constrained, and <code>missing data</code> only when rows have missing values.</p>
+<p><code>settings</code> controls the output of <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>: <code>"auto"</code> (the default) shows the one-line note in <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> only when a qualifying difference exists and the table with the note in <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>; <code>"all"</code> shows the table and the note in both; <code>"none"</code> prints the text from before the table existed, byte for byte. Set <code>options(medfit.show_settings = )</code> to one of the three to change the default for the session. See <code>?SEMFit-methods</code>.</p>
+<p>The lavaan column is a fixed table, not a call to lavaan at print time, so it describes the lavaan release the package tests were run against; the tests compare it with <code>lavaan::lavInspect(fit, "options")</code>. The <code>information</code> comparison uses the engine’s own observed and expected matrices with a scale-free criterion, including a model with a product of exogenous variables; for a model with a product of an endogenous variable (the engine refuses expected information there), FIML on complete rows and an object without an engine record the row reads <code>not measured</code> and is never named in the line or called harmless; the note under the table then says the effect of that setting was not measured. An invalid <code>options(medfit.show_settings)</code> raises the classed warning <code>medfit_warning_show_settings</code> once per session and the default applies; <code>settings = "none"</code> builds nothing, so printing such a summary with <code>settings = "all"</code> raises the classed warning <code>medfit_warning_no_settings_table</code> and prints no table. Summaries saved before 0.23.0 print without a table by default. To see the settings, run <code>summary(fit, settings = "all")</code> on the original fit.</p>
+<p>A product with an endogenous factor is a special case: lavaan models the product column with a free variance and no covariance to the fixed exogenous variables, so its log likelihood is not the engine’s, which is conditional on the product (held fixed) or carries a covariance term to it (modeled). For an unweighted fit with such a product (a weighted fit has no log likelihood) the <code>logLik basis</code> row differs from lavaan’s and reads <code>not comparable</code>, whatever <code>fixed_x</code> is; the <code>fixed_x</code> row differs too when the engine holds the product fixed. The note under the table says that <code>logLik</code>, <code>AIC</code>, <code>BIC</code> and likelihood-ratio tests cannot be compared with a lavaan fit of the same model, giving the reason that fits the case (lavaan models the product instead of holding it fixed; or, when the engine models it too, lavaan has no covariance between the fixed exogenous variables and the product). When the note names these rows (no tier-1 setting qualifies, as in a default ML fit), its tier-2 sentence also says the estimates are not changed and the standard errors are not changed under observed information, the only information the engine allows for such a model. A factor of the product counts as endogenous when it is a regression target; an indicator of a latent variable does so only if the model also regresses it on something. A model with no product, or with exogenous products only, has the same <code>logLik</code> as lavaan with a single outcome; with several outcomes in a product model the engine fixes the residual covariance between outcomes at zero, where lavaan frees it, so the values can differ slightly, and the note does not mention that.</p>
+<p>The four-way fit of the product section is such a fit. It uses sandwich standard errors, so <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> names <code>std. errors</code> (tier 1); the table and the note under it show the product’s effect on <code>logLik</code>:</p>
+<div class="cell">
+<pre class="r cell-code"><code><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">four</span>, settings <span class="op">=</span> <span class="st">"all"</span><span class="op">)</span></span></code></pre>
+<div class="cell-output cell-output-stdout">
+<pre><code>SEMFit (native maximum likelihood)
+==================================
+
+  Observations:  400
+  Parameters:    8 free, 1 df
+  Information:   observed
+  Std. errors:   sandwich (robust)
+  Converged:     Yes
+  Note:          model test not valid with a product of an endogenous variable or a restricted exogenous block (the product 'mediator1:treatment' has an endogenous factor ('mediator1'))
+  logLik is conditional on: treatment, mediator1:treatment
+
+Settings:
+  setting        used                lavaan default      note
+  estimator      ML                  ML                  -
+  test statistic n/a                 standard            not reported
+  std. errors    sandwich (robust)   model-based         differs
+  information    observed            expected            not measured
+  fixed_x        treatment, media... treatment           fixed set differs
+  mean structure yes                 no                  adds intercepts only
+  missing data   listwise            listwise            -
+  logLik basis   conditional on t... conditional on t... not comparable
+
+Most likely to change results: std. errors (sandwich (robust) vs model-based).
+Estimates, standard errors or test statistics can differ from a default lavaan
+fit. lavaan models the product mediator1:treatment instead of holding it fixed,
+so logLik, AIC, BIC and likelihood-ratio tests cannot be compared with a lavaan
+fit of the same model. The effect of information on reported numbers was not
+measured.
+
+Use summary() for the parameter table and diagnostics.</code></pre>
+</div>
+</div>
 </section><section class="level2"><h2 id="limits">Limits<a class="anchor" aria-label="anchor" href="#limits"></a>
 </h2>
 <ul>
