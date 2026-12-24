@@ -661,8 +661,8 @@ c(medfit = as.character(utils::packageVersion("medfit")),
   })
 ```
 
-      medfit        R   lavaan
-    "0.25.0"  "4.6.2"  "0.7.4" 
+           medfit             R        lavaan
+    "0.25.0.9000"       "4.6.2"       "0.7.4" 
 
 Seeds: data `20261017`; bootstrap `123`; Monte Carlo `1` (n = 500) and
 `2` (n = 100). The simulation functions use

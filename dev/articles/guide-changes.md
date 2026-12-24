@@ -1,12 +1,13 @@
 # What changed since CRAN 0.3.2 and 0.21.3
 
-This site documents medfit 0.25.0. CRAN published 0.21.3 on 2026-11-28,
-and the releases after it (0.22.0 and later) are GitHub releases unless
-the [CRAN page](https://cran.r-project.org/package=medfit) shows a newer
-one. The changes below are listed relative to 0.3.2, and every row names
-the version that made the change, so a reader on a later release can
-start at the rows after their own version. This page lists what a user
-of 0.3.2 or 0.21.3 needs to know before upgrading: numbers that change,
+This site documents medfit 0.25.0.9000. CRAN published 0.21.3 on
+2026-11-28, and the releases after it (0.22.0 and later) are GitHub
+releases unless the [CRAN
+page](https://cran.r-project.org/package=medfit) shows a newer one. The
+changes below are listed relative to 0.3.2, and every row names the
+version that made the change, so a reader on a later release can start
+at the rows after their own version. This page lists what a user of
+0.3.2 or 0.21.3 needs to know before upgrading: numbers that change,
 calls that now stop with an error, and what is new. The full record is
 [NEWS](https://data-wise.github.io/medfit/dev/news/index.md).
 
