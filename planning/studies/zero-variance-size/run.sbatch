@@ -1,7 +1,7 @@
 #!/bin/bash -l
 # Size of the zero level-2 variance test: 4 cells x 40 shards of 500 data sets = 80,000 data sets, one core per task.
-# Submission needs the maintainer's approval of this exact file. Expected cost: about 2 core-hours in all (timed on the
-# maintainer's machine at 0.3 s per data set with 2,000 clusters, less elsewhere); the longest task is a few minutes.
+# Submission needs the maintainer's approval of this exact file. Cost on 2026-12-24: 9.3 core-hours in all, the
+# longest task 6 minutes (2,000 clusters).
 #SBATCH --job-name=medfit-zero-var
 #SBATCH --account=2016507
 #SBATCH --partition=general

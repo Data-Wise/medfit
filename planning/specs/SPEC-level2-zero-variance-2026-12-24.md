@@ -1,6 +1,6 @@
 # Spec: testing whether a level-2 variance is zero
 
-**Date:** 2026-12-24 · **Status:** DECIDED 2026-12-24 ([grill ledger](GRILL-level2-zero-variance-2026-12-24.md)); revised the same day after a Codex adversarial review (section 8); implementation on `feature/level2-zero-variance` · **Base:** `origin/dev` at `6acad365`
+**Date:** 2026-12-24 · **Status:** DECIDED 2026-12-24 ([grill ledger](GRILL-level2-zero-variance-2026-12-24.md)); revised the same day after a Codex adversarial review (section 8); merged in #774; Hopper study passed ([results](../studies/zero-variance-size/README.md)) · **Base:** `origin/dev` at `6acad365`
 **Reopens:** the option S4b deferred ([plan](../PLAN-S4b-between-variance-2026-11-29.md); disposition in
 [PLAN-lavaan-parity-0.21.0](../PLAN-lavaan-parity-0.21.0-2026-11-24.md)). **Related:** N-2 in
 [ADR-numerical-conventions](ADR-numerical-conventions-2026-12.md), K7/K8/D7 in
