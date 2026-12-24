@@ -487,6 +487,7 @@ test_that("QA r4: Codex round 3 items 1 to 3 are refused end to end, the identic
 })
 
 test_that("QA r4: a fixed factor that folds to a positive constant keeps the pair; the LR is lavaan's", {
+  skip_if_not_installed("lavaan")
   full <- roq_fit("d := sqrt(a)*b\nd > 0")
   restricted <- suppressWarnings(fit_sem("mediator1 ~ 4*treatment\noutcome ~ b*mediator1 + cp*treatment\nd := b\nd > 0",
                                          roq_data()))
@@ -499,6 +500,7 @@ test_that("QA r4: a fixed factor that folds to a positive constant keeps the pai
 })
 
 test_that("QA r4: a path fixed at 1 or omitted (0) folds out of the function: x * 1 and x + 0 are x", {
+  skip_if_not_installed("lavaan")
   # fixed at 1: the full `a*b` reads `1*b`, the restricted `b` (fold x * 1); the LR is lavaan's with a == 1
   one <- suppressWarnings(fit_sem("mediator1 ~ 1*treatment\noutcome ~ b*mediator1 + cp*treatment\nd := b\nd > 0",
                                   roq_data()))
@@ -721,6 +723,7 @@ test_that("QA r5: decimal coefficients through a tie are one sum, whatever the o
 })
 
 test_that("QA r5: a value fixed in the restricted fit multiplies each literal term of the row", {
+  skip_if_not_installed("lavaan")
   fixed <- function(def) {
     suppressWarnings(fit_sem(paste0("mediator1 ~ 0.5*treatment\noutcome ~ b*mediator1 + cp*treatment\nd := ", def,
                                     "\nd > 0"), roq_data()))
@@ -735,6 +738,7 @@ test_that("QA r5: a value fixed in the restricted fit multiplies each literal te
 })
 
 test_that("QA r5: a zero on the left is looked through for a positive factor only, end to end", {
+  skip_if_not_installed("lavaan")
   lr0 <- roq_lav_lr("", "cp == 0")
   for (pair in list(c("2*(a*b)", "a*b"), c("(a*b)/4", "a*b"), c("0 - 0 + 2*(a*b)", "(a*b)/4"))) {
     out <- roq_run(roq_def(pair[1], op = "0 < d"), roq_fit(paste0("d := ", pair[2], "\n0 < d\ncp == 0")))
