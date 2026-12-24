@@ -143,6 +143,18 @@ fail() {
   exit 1
 }
 
+# testthat writes a new snapshot and passes unless CI is true, so a full run must see the file itself. Two-worker mode
+# makes the same check on its clones. Without a Git checkout there is nothing to compare with.
+snapshots_clean() {
+  git -C "$root" rev-parse --verify HEAD >/dev/null 2>&1 || return 0
+  snaps=$(git -C "$root" --no-optional-locks status --porcelain --untracked-files=no -- tests/testthat/_snaps) || return 1
+  # ls-files without exclude options also lists a new snapshot that a personal ignore rule hides from status.
+  snaps=$snaps$(git -C "$root" ls-files --others -- tests/testthat/_snaps) || return 1
+  [ -n "$snaps" ] || return 0
+  printf 'snapshots changed or not committed:\n%s\n' "$snaps" >> "$LOG"
+  return 1
+}
+
 ci_cleared=no
 unset MEDFIT_EXCLUDE_LOCAL_ONLY
 if [ "$exclude_local" = yes ]; then
@@ -194,6 +206,9 @@ if [ "$workers" -eq 2 ]; then
 fi
 if [ "$workers" -eq 1 ]; then
   run_phase tests "$root" Rscript -e 'source(commandArgs(TRUE)[1L])' "$scripts/check-local-tests.R" || fail "tests"
+  if [ "$mode" = --full-tests ]; then
+    snapshots_clean || fail "uncommitted snapshots in tests/testthat/_snaps"
+  fi
 fi
 test_seconds=$phase_seconds
 if [ "$mode" != check ]; then

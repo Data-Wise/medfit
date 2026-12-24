@@ -322,33 +322,40 @@ x <- 1 + 1
 ### Development checks
 
 Before pushing to a `dev` PR, follow [local verification](scripts/README.md#local-verification).
-Use Rforge via `python3.12 scripts/check-dev.py` with `--site` for rendered changes.
+Use Rforge via `python3.12 scripts/check-dev.py`, with `--site` for rendered changes other than help text and `NEWS.md`
+(the runner always checks the site index). After the merge, confirm the dev site deploy.
 Run the local integration guard with `--local-risk` for these PRs. Keep the release checks for `main`.
 
 **Verification tiers for `dev` PRs (decided 2026-12-16).** A PR to `dev` has no hosted checks, so the full suite is a
 local choice, not a CI requirement. Pick the tier by change shape and name the tier that ran in the PR body:
 
-- **Tier 1, every PR (about 5 to 8 minutes):** `python3.12 scripts/check-dev.py`; the hosted-mode suite
+- **Tier 1, unless a tier 2 trigger applies (about 5 to 8 minutes):** `python3.12 scripts/check-dev.py`; the hosted-mode suite
   `CI=true NOT_CRAN=true Rscript -e 'devtools::test()'` (everything except the local-only tier: 225 files, 14,962
   assertions, 246 s on 2026-12-18); and, with `NOT_CRAN=true`, the test files of the touched area, local-only ones
   included (filter by file prefix). The hosted-mode run deletes the snapshot files of tests it skips (`cluster-211.md`,
   `extract-joint.md` on 2026-12-16), so finish it with `git checkout -- tests/testthat/_snaps`.
-- **Tier 2, the full local suite** (`sh scripts/check-local.sh --full-tests`, 25 to 33 minutes), required when a PR
+- **Tier 2, instead of tier 1's test runs** (`check-dev.py`, then `sh scripts/check-local.sh --full-tests`, 25 to 33
+  minutes; it fails on an uncommitted snapshot), required when a PR
   touches a file in `tests/sim/risk-files.txt` or `R/sem-*.R`; adds or changes a condition class, gate, structure or
-  registry (`tests/sim/`, condition docs, the criteria CSV); changes `DESCRIPTION`, `NAMESPACE`, class definitions,
-  shared test helpers, `tests/testthat.R` or `local-only-tests.txt`; changes the arity of a function that tests mock; or
-  bundles several PRs.
-- **Safety net:** run tier 2 on `dev` after about five merged tier-1 PRs (a starting count, not a measured one) and
-  before a release candidate; a failure there is fixed by a PR that names the commit that introduced it. One tier 2
-  per release candidate: the release-candidate PR's own tier 2 (it changes `DESCRIPTION`) is the pre-release safety
-  net when its merge tree equals the tree it ran on, so do not run a second tier 2 on the merge commit. The release
-  receipt from `scripts/check-release-local.sh` is still required.
+  registry (`tests/sim/`, condition docs, the criteria CSV); changes `DESCRIPTION` (other than its `Version` and `Date`
+  lines), `NAMESPACE`, class definitions, shared test helpers, `tests/testthat.R` or `local-only-tests.txt`; changes the arity
+  of a function that tests mock; or bundles several PRs. A tier 2 PR that changes
+  `helper-local-only.R`, `local-only-tests.txt` or a workflow also runs tier 1's hosted-mode suite (the package check
+  in `check-dev.py` already runs `tests/testthat.R`).
+- **Safety net:** run tier 2 on `dev` after about five merged tier-1 PRs (a starting count, not a measured one); a
+  failure there is fixed by a PR that names the commit that introduced it. A release candidate needs no run of its own:
+  the release check below is the one full run of a release.
 - **One gates run per revision (decided 2026-12-22, from the gates audit):** reviews and QA return with no open finding
   and `origin/dev` is merged in before the docs stage (before `final` gates when there is none); one gates run in flight per PR; review findings go into one
   fix commit; `pre-docs` runs no `check-dev.py` or `R CMD check`; a merge whose tree equals the gated tree reuses the
-  PASS. Detail: the orchestrator skill, Phase 3 and Phase 5.
-- **Release:** the local full-run receipt for the release commit, run with `scripts/check-release-local.sh` (about 16 min: the suite without the
+  PASS. The same holds for a contributor's PR: during review run the affected test files and the structural guards
+  (`test-gate-coverage.R`, `test-adr-front-matter.R`, the docs-consistency tests), then the selected tier once, on the
+  final revision merged with `origin/dev`, with no finding open. Detail: the orchestrator skill, Phase 3 and Phase 5.
+- **Release:** the local full-run receipt for the release commit, run once with `scripts/check-release-local.sh` on the last
+  `dev` commit before the PR to `main` (a fix after it means a new run; about 16 min: the suite without the
   local-only files runs at the same time as the local-only tier, each file once; see `scripts/README.md`).
+
+Spec for running each check once: `planning/specs/SPEC-check-dedup-2026-12-24.md`.
 
 Why: the hosted-mode suite was 14,463 of about 30,400 assertions in 3.5 of 25 to 33 minutes on 2026-12-16, the rest being the
 local-only files (62 then, 63 on 2026-12-18). Six timed full runs on 2026-12-16 (2.7 hours in all) found nothing that tier 1 and review had not;
@@ -406,7 +413,8 @@ files list themselves in `tests/testthat/local-only-tests.txt` and start with `s
 `tests/sim/gates-local-only.txt` and `run-gates.R` drops them unless `--local-only` is passed (the `gates (rest)` and
 `gates (reliability)` check names do not change; `qc-monthly` passes `--local-only`, so the monthly OpenBLAS record
 keeps them). `scripts/check-local-full.sh` runs the whole tier and writes
-`planning/local-full-runs/RECEIPT-<date>-<sha>.md`. **A release requires a green local full-run receipt for the release
+`planning/local-full-runs/RECEIPT-<date>-<sha>.md` (PARTIAL without the ordinary suite, which
+`scripts/check-release-local.sh` runs too). **A release requires a green local full-run receipt for the release
 commit**, because hosted CI does not verify these items. Rule of thumb since 2026-11-27: a test file that takes more than
 about 3 s in hosted mode (`CI=true NOT_CRAN=true`) on the maintainer's machine is local-only, apart from the cookbook,
 troubleshooting and two-level docs guards, which stay on CI; a gate of 70 s or more is local-only. Result: hosted-mode

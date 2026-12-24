@@ -41,6 +41,38 @@ class Finish(unittest.TestCase):
         self.assertNotIn("devtools::test()", text)
 
 
+class SiteIndex(unittest.TestCase):
+    def drive(self, code):
+        calls = []
+        def fake(cmd, cwd, env=None, log=None):
+            calls.append((cmd, cwd, env))
+            return type("P", (), {"returncode": code})()
+        saved = check_dev.run
+        check_dev.run = fake
+        check_dev.failures.clear()
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                check_dev.check_site_index(Path("evidence"), {"R_LIBS": "lib"})
+            return calls, list(check_dev.failures)
+        finally:
+            check_dev.run = saved
+            check_dev.failures.clear()
+
+    def test_an_incomplete_index_fails_the_check(self):
+        calls, failed = self.drive(1)
+        self.assertEqual(calls, [(["Rscript", "-e", "pkgdown::check_pkgdown()"], check_dev.REPO, {"R_LIBS": "lib"})])
+        self.assertEqual(len(failed), 1)
+        self.assertIn("check_pkgdown", failed[0])
+
+    def test_a_complete_index_passes(self):
+        self.assertEqual(self.drive(0)[1], [])
+
+    def test_it_runs_without_the_site_option(self):
+        import inspect
+        body = inspect.getsource(check_dev.main)
+        self.assertRegex(body, r"(?m)^    check_site_index\(out, env\)$")
+
+
 def envelope(errors=(), warnings=()):
     return {"check": {"errors": list(errors), "warnings": list(warnings)}}
 
