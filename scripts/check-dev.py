@@ -3,7 +3,7 @@
 
 Mirrors .github/workflows/lint.yaml with Rforge: harness contract scripts, risk-tier
 fixtures, an isolated install of this exact tree, docaudit (advisory), lintr, and
-R CMD check --as-cran. --site adds a pkgdown build in a disposable copy.
+pkgdown::check_pkgdown(), R CMD check --as-cran. --site adds a pkgdown build in a disposable copy.
 Not run here: the medfit source test suite (tier 1 hosted-mode run, tier 2 scripts/check-local.sh --full-tests).
 
 Usage: python3.12 scripts/check-dev.py [--site]
@@ -201,6 +201,9 @@ def main() -> int:
         for m in doc.get("messages", []):
             print(f"      note: {m}")
 
+    # The site index: an export missing from _pkgdown.yml stops the dev deploy, and R CMD check cannot see it.
+    check_site_index(out, env)
+
     # 4. lint, then check --as-cran
     print("[4/5] lint and package check", flush=True)
     p, lint = rforge("rcmd", ["--kind", "lint", "--path", str(REPO)], out, "lint", env)
@@ -227,6 +230,14 @@ def main() -> int:
     if ns.site:
         build_site(out, env)
     return finish(out)
+
+
+def check_site_index(out, env):
+    """Fail when _pkgdown.yml does not index every topic and article (about 30 s, no site build)."""
+    print("      pkgdown::check_pkgdown()", flush=True)
+    log = out / "site-index.log"
+    if run(["Rscript", "-e", "pkgdown::check_pkgdown()"], REPO, env, log).returncode:
+        fail(f"pkgdown::check_pkgdown() failed; see {log}")
 
 
 def build_site(out, env):
@@ -259,7 +270,7 @@ def finish(out: Path) -> int:
         return 1
     print(f"check-dev: PASS; evidence {out}")
     print("Next, tier 1: CI=true NOT_CRAN=true Rscript -e 'devtools::test()', then git checkout -- tests/testthat/_snaps")
-    print("Tier 2 only (risk files, R/sem-*.R, conditions, gates): sh scripts/check-local.sh --full-tests")
+    print("Or tier 2 instead (risk files, R/sem-*.R, conditions, gates): sh scripts/check-local.sh --full-tests")
     return 0
 
 

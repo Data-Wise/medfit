@@ -236,6 +236,36 @@ for path in R/sem-foo.R R/classes-x.R tests/sim/gates.csv DESCRIPTION NAMESPACE 
   tier_reject "$path" "$t1" "$tt"
   tier_ok 'Tier: 2' 'Tier triggers: path'
 done
+# A release bump (the Version and Date lines of DESCRIPTION) is not a trigger. Any other change to the file still is.
+desc() { printf 'Package: x\nVersion: %s\nDate: %s\nImports: %s\n' "$1" "$2" "$3" > DESCRIPTION; }
+tier_reset
+desc 0.1.0.9000 2026-01-01 a
+commit
+git update-ref refs/remotes/origin/dev HEAD
+dbase=$(git rev-parse HEAD)
+bump() { git reset -q --hard "$dbase"; }
+desc 0.1.1 2026-01-01 a
+commit
+tier_ok "$t1" "$tt"
+desc 0.1.1 2026-02-02 a
+commit
+tier_ok "$t1" "$tt"
+for plant in deps added removed garbage twice mode sem; do
+  bump
+  desc 0.1.1 2026-01-01 a
+  case "$plant" in
+    deps) desc 0.1.1 2026-01-01 b ;;
+    added) echo 'Suggests: z' >> DESCRIPTION ;;
+    removed) sed '/^Imports/d' DESCRIPTION > d && mv d DESCRIPTION ;;
+    garbage) desc '0.1.1 (dev)' 2026-01-01 a ;;
+    twice) echo 'Version: 0.1.2' >> DESCRIPTION ;;
+    mode) chmod +x DESCRIPTION ;;
+    sem) echo changed > R/sem-foo.R ;;
+  esac
+  commit
+  tier_reject 'Tier: 1 conflicts with trigger' "$t1" "$tt"
+done
+git update-ref refs/remotes/origin/dev "$tbase"
 # A risk file listed only in the head revision of the list is caught (the list itself is under tests/sim/).
 tier_reset
 echo 'R/fit-new.R' >> tests/sim/risk-files.txt

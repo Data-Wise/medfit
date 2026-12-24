@@ -311,15 +311,17 @@ def classify(paths, risk, guide, unknown):
             continue
         if p.startswith("planning/") and p.endswith(".md") or p == ".STATUS":
             continue
-        if p.startswith(("pkgdown/", "vignettes/", "man/")) or p in (
+        # Help text and NEWS need no local site build: check-dev.py always checks the index.
+        if p.startswith("man/") or p == "NEWS.md":
+            qa |= p.startswith("man/")
+        elif p.startswith(("pkgdown/", "vignettes/")) or p in (
             "README.md",
             "README.Rmd",
-            "NEWS.md",
             "_pkgdown.yml",
             "index.md",
         ):
             site = True
-            qa |= p.startswith(("man/", "vignettes/"))
+            qa |= p.startswith("vignettes/")
         elif p.startswith(("scripts/", ".github/", ".agents/", ".claude/", "tests/")):
             qa = True
             numerical |= p.startswith(("tests/sim/", "tests/testthat/"))
