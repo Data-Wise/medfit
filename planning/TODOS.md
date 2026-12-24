@@ -27,6 +27,9 @@ Version 0.25.0 is on `dev`, not tagged. Notes: [planning/releases/0.25.0/release
 - [x] **#747 before the tag** (spec section 11, T10): single-level `anova()` compares equalities by parameter, not by label.
 - [ ] **Release 0.25.0:** tier 2 on the final tip (T13), independent review of the release diff, the release PR to `main`, the local
   full-run receipt (`scripts/check-release-local.sh`), tag and GitHub release, the back-merge. Only on your word.
+- [ ] From the 2026-12-23 pre-release review (after 0.25.0, known limitations in the release notes): the level-2 admissibility
+  check when a variance is fixed at 0 (`.sem_admissibility_ml2()`, singular Sigma_B, a statistical decision), and row keys
+  that read `X ~~ C` and `C ~~ X` as two rows (`anova()` refuses a nested pair).
 - [ ] Deferred from 0.25.0: the `scripts/check_selection.py` `final` display line, the `abs()` tie label, #748 (decide: keep `mbco_sem()`
   silent on a constraint active only at the null on an untested parameter, or adopt the `anova()` rule), the small-J size study of #708.
 

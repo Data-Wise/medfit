@@ -300,11 +300,12 @@ S7::method(anova, SEMFit) <- function(object, ...) {
   tr <- .sem_anova_ineq_trees(restricted, "==")
   fr <- .sem_anova_rows(full)
   rr <- .sem_anova_rows(restricted)
+  par_f <- full@internals$ram$par_names
+  par_r <- restricted@internals$ram$par_names
   same <- vapply(text, function(x) {
     k <- match(x, tr$text)
     is.na(k) || (fr$aligned[1L] && rr$aligned[1L] &&
-                   .sem_anova_tree_same(tf$tree[[match(x, tf$text)]], tr$tree[[k]], full@internals$ram$par_names, fr, rr,
-                                        restricted@internals$ram$par_names))
+                   .sem_anova_tree_same(tf$tree[[match(x, tf$text)]], tr$tree[[k]], par_f, fr, rr, par_r))
   }, TRUE)
   text[!same]
 }
@@ -395,7 +396,12 @@ S7::method(anova, SEMFit) <- function(object, ...) {
   for (i in which(!is.na(pf$lower) | !is.na(pf$upper))) {
     j <- match(pf$key[i], pr$key)
     if (is.na(j)) {
-      # a path the restricted model omits is fixed at 0 (#746): the bound must hold there
+      # a path the restricted model omits is fixed at 0 (#746): the bound must hold there. An intercept that a
+      # covariance-only fit leaves implicit is free, so no bound on it is kept.
+      if (!isTRUE(restricted@internals$ram$has_mean) && grepl(" ~1 ", pf$key[i], fixed = TRUE)) {
+        out <- c(out, paste0("the bound on ", pf$key[i]))
+        next
+      }
       if (pf$free[i] && !.sem_anova_inside(0, lo(pf$lower[i]), up(pf$upper[i]), TRUE)) {
         out <- c(out, paste0("the bound on ", pf$key[i]))
       }
@@ -446,7 +452,8 @@ S7::method(anova, SEMFit) <- function(object, ...) {
   )
 }
 
-# The rows of a fit with an operator in `ops` (the inequalities by default) as parsed trees: `text` (as the constraint rows write it), `tree` (`lhs - rhs` with the
+# The rows of a fit with an operator in `ops` (the inequalities by default) as parsed trees: `text` (as the constraint
+# rows write it), `tree` (`lhs - rhs` with the
 # `:=` definitions substituted) and whether the tree is provably linear (the rule of `.sem_constraint_rows()`).
 .sem_anova_ineq_trees <- function(m, ops = c("<", ">")) {
   cons <- m@internals$constraints

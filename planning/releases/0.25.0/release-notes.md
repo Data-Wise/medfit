@@ -31,6 +31,14 @@ report `p_valid = FALSE`, or stop as not nested, where 0.24.2 reported a valid t
   is now sent to the solver, so it can move from `proved_empty` to a solver outcome. An infinite factor bound gives an empty
   sign branch instead of `NA` (#743; no caller in the package passed such bounds).
 
+## Known limitations
+
+- A two-level fit that fixes a level-2 variance at exactly 0 (`Y ~~ 0*Y` at level 2) can stop with
+  `medfit_error_twolevel_inadmissible`, because the implied between covariance is then singular and rounding decides the
+  check. In a review simulation 26 of 60 data sets stopped. The boundary test of that variance then has no result.
+- `anova()` refuses a nested pair when dropping a predictor reverses the order of an automatic covariance (`X ~~ C`
+  against `C ~~ X`). Keep the predictor and fix its path at 0 (`0*X`).
+
 ## Maintainer-side changes (no user effect)
 
 A plain-ML mean-shift metamorphic check (ADR numerical conventions C2, #739), a sem engine wording sweep and script nits

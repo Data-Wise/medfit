@@ -76,3 +76,16 @@ test_that("planted defects: comparing equalities by text or by label name accept
     .sem_anova_eq_moved = function(...) character()
   )
 })
+
+test_that("a bound on an intercept is not kept by a covariance-only fit, whose intercepts are free", {
+  model <- "mediator1 ~ a*treatment\noutcome ~ b*mediator1 + cp*treatment\n"
+  bounded <- function(row) {
+    fit_sem(paste0(model, "outcome ~ i*1\n", row), mediation_demo, fixed_x = FALSE)
+  }
+  cov_only <- fit_sem(paste0(model, "cp == 0"), mediation_demo, fixed_x = FALSE, meanstructure = FALSE)
+  # 0 is inside the first bound and on the second: the implicit intercept was read as fixed at 0 and the pair tested
+  expect_error(anova(bounded("i < 0.05"), cov_only), "not nested.*bound on outcome ~1")
+  expect_error(anova(bounded("i > 0"), cov_only), "not nested.*bound on outcome ~1")
+  # with the mean structure and the bound kept, the pair is nested
+  expect_no_error(suppressWarnings(anova(bounded("i < 0.05"), bounded("i < 0.05\ncp == 0"))))
+})
