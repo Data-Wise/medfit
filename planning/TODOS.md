@@ -27,7 +27,7 @@ T1 to T6 of the [dev-site plan](PLAN-dev-site-2026-12-21.md) are done; <https://
 - [x] **#747 before the tag** (spec section 11, T10): single-level `anova()` compares equalities by parameter, not by label.
 - [x] **Release 0.25.0** (spec T12 to T14): review, tier 2, receipt with 11 gates, tag, GitHub release, both-sites check, back-merge.
 - [ ] From the 2026-12-23 pre-release review (after 0.25.0, known limitations in the release notes): the level-2 admissibility
-  check when a variance is fixed at 0 (`.sem_admissibility_ml2()`, singular Sigma_B, a statistical decision), and row keys
+  check when a variance is fixed at 0 (`.sem_admissibility_ml2()`, singular Sigma_B; decided 2026-12-24, `planning/specs/SPEC-level2-zero-variance-2026-12-24.md`), and row keys
   that read `X ~~ C` and `C ~~ X` as two rows (`anova()` refuses a nested pair).
 - [ ] Deferred from 0.25.0: the `scripts/check_selection.py` `final` display line, the `abs()` tie label, #748 (decide: keep `mbco_sem()`
   silent on a constraint active only at the null on an untested parameter, or adopt the `anova()` rule), the small-J size study of #708.
