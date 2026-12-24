@@ -4,6 +4,19 @@ Active tasks, implementation plan, and progress tracking.
 
 ---
 
+## Development site follow-ups · December 23, 2026
+
+T1 to T6 of the [dev-site plan](PLAN-dev-site-2026-12-21.md) are done; <https://data-wise.github.io/medfit/dev/> deploys on `dev` pushes.
+
+- [ ] **T7 (optional, maintainer only):** create the `pages-deploy` environment, the deploy key and the `gh-pages` ruleset;
+  then switch the workflow to `ssh-key`, with one green dev deploy before the ruleset locks the branch.
+- [ ] **Next release:** confirm that the "Check that both sites are published" step passes on its first root deploy and that
+  `/dev/` is still live (plan section 6, step 5).
+- [ ] **Main checkout (maintainer's machine):** fast-forward the local `dev`, behind `origin/dev` since #764
+  (`git pull --ff-only` in the main `medfit` folder).
+
+---
+
 ## 0.25.0 release candidate · December 21, 2026
 
 Version 0.25.0 is on `dev`, not tagged. Notes: [planning/releases/0.25.0/release-notes.md](releases/0.25.0/release-notes.md). See the
