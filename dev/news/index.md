@@ -25,6 +25,14 @@ Development version after 0.25.0.
 
 ### Bug fixes
 
+- [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)
+  no longer returns a wrong df and standard error for a constraint such
+  as `a^2 == 0` when the estimate is already 0
+  ([\#777](https://github.com/data-wise/medfit/issues/777)). The
+  gradient of a square is 0 there, so the constraint was not counted:
+  the df was one too low and the standard error of `a` was positive. The
+  fit now matches the one with `a == 0`, or stops with
+  `medfit_error_no_convergence` and suggests the linear form.
 - [`mbco_sem()`](https://data-wise.github.io/medfit/dev/reference/mbco_sem.md)
   now warns that its p-value is not valid when a bound or an inequality
   on an untested parameter is active at a refit but not at the fit
