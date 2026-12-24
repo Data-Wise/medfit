@@ -118,9 +118,12 @@
 #' the boundary of the parameter space. If a bound or an inequality that
 #' involves the tested parameter is active at its refit (`a > 0` with the null
 #' `a = 0`), the function warns that the statistic is a mixture of chi-squares,
-#' not chi-square(1), and that the p-value is not valid. A bound the null sits
-#' inside (`a < 0.2`), an inactive inequality and one on another parameter are
-#' not mentioned. A null the constraints rule out (`a > 0.3` with the null
+#' not chi-square(1), and that the p-value is not valid. It warns in the same
+#' way about a bound or an inequality on another parameter that is active at a
+#' refit but not at the fit itself (`cp < 0.1` that binds only once `b = 0`), as
+#' `anova()` does. A bound the null sits inside (`a < 0.2`), an inactive
+#' inequality and one on another parameter that is active in both are not
+#' mentioned. A null the constraints rule out (`a > 0.3` with the null
 #' `a = 0`) is an unresolved row whose note says so.
 #'
 #' Only a product of labeled paths is tested; a sum of products (several
@@ -336,7 +339,7 @@ mbco_sem <- function(object, a, b, n_starts = NULL, control = NULL, fit = lifecy
     }
     # the boundary warning is part of the null's evidence: raised here, after the fit's own notices are replayed
     boundary <- .sem_capture_outcome({
-      .mbco_warn_boundary(r, con, tested)
+      .mbco_warn_boundary(r, con, unique(c(tested, .mbco_refit_only(fit, r))))
       if (twolevel) .mbco_warn_level2_boundary(r, con)
     })
     rebased$notices$warnings <- c(rebased$notices$warnings, lapply(boundary$notices$warnings, .sem_condition_record))
@@ -450,7 +453,7 @@ mbco_sem <- function(object, a, b, n_starts = NULL, control = NULL, fit = lifecy
 # The boundary conditions at a fit, for the tested parameter labels: a bound on one of them that is active, or an
 # inequality constraint that involves one of them and is active (the parser folds `a > 0` into a bound, so it is
 # not an inequality row). When the null lies there, the likelihood-ratio statistic is a mixture of chi-squares
-# rather than chi-square(df). An inequality that is inactive, one on another parameter, or one that leaves the
+# rather than chi-square(df). An inequality that is inactive, one on none of `labels`, or one that leaves the
 # null in the interior (`a < 0.2` with the null at 0) changes nothing here. `refit` is the engine's fit list
 # (`active_bounds`, `constraints`, `ram`, `theta`); returns one phrase per active condition, or character(0). A
 # nonlinear row is active by the absolute cutoffs above (`value > -1e-6`, a gradient above 1e-10), which depend on the
@@ -493,6 +496,38 @@ mbco_sem <- function(object, a, b, n_starts = NULL, control = NULL, fit = lifecy
     }
   }
   active
+}
+
+# Parameters a boundary can bind at a refit although the null does not name them (#748, the rule of `anova()`,
+# `.sem_anova_restricted_only()`): those of a bound or an inequality that is active at the refit and not at the fit.
+# A refit is the fit's own model plus one null row, so the two share their parameters, bounds and inequality texts, and
+# only the activity differs. A bound counts as kept when the fit holds it at the same end.
+.mbco_refit_only <- function(fit, refit) {
+  par <- refit$ram$par_names
+  pt <- fit@internals$partable
+  index <- fit@internals$par_map
+  kept <- vapply(refit$active_bounds, function(nm) {
+    j <- match(nm, par)
+    i <- which(index == j)
+    limit <- function(x, pick) if (any(is.finite(x))) pick(x[is.finite(x)]) else NA_real_
+    lo <- limit(pt$lower[i], max)
+    up <- limit(pt$upper[i], min)
+    nm %in% fit@diagnostics$active_bounds &&
+      identical(.sem_anova_bound_side(fit@theta[j], lo, up), .sem_anova_bound_side(refit$theta[j], lo, up))
+  }, TRUE)
+  out <- refit$active_bounds[!kept]
+  rows <- .sem_constraint_rows(refit$constraints, refit$ram)
+  if (length(rows$ineq$A)) {
+    active <- function(theta) as.vector(rows$ineq$A %*% theta) + rows$ineq$b > -1e-6
+    new <- active(refit$theta) & !active(fit@theta)
+    out <- c(out, par[colSums(abs(rows$ineq$A[new, , drop = FALSE])) > 0])
+  }
+  if (!is.null(rows$nli)) {
+    new <- rows$nli$value(refit$theta) > -1e-6 & !(rows$nli$value(fit@theta) > -1e-6)
+    jac <- rows$nli$jac(refit$theta, rep(1, length(refit$theta)))
+    out <- c(out, par[colSums(abs(jac[which(new), , drop = FALSE])) > 1e-10])
+  }
+  unique(out)
 }
 
 # Warn when the null lies on the boundary of the parameter space at a refit.

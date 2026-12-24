@@ -15,6 +15,9 @@ Development version after 0.25.0.
 
 ## Bug fixes
 
+* `mbco_sem()` now warns that its p-value is not valid when a bound or an inequality on an untested parameter is active at
+  a refit but not at the fit (`cp < 0.1` that binds only once `b = 0`), as `anova()` has done since 0.25.0 (#748). The
+  constraint can inflate the statistic. Behavior change: such calls were silent. No statistic or p-value changes.
 * A two-level model that fixes a level-2 variance at 0 (`Y ~~ 0*Y`), or whose estimate sits at a declared bound of 0, no longer
   stops because of rounding. The check now reads the level-2 residual matrix, where a fixed 0 is exact. Before, the
   sign of a rounding error near 1e-17 decided, and about half of such fits stopped with

@@ -32,8 +32,7 @@ T1 to T6 of the [dev-site plan](PLAN-dev-site-2026-12-21.md) are done; <https://
   release receipt).
 - [ ] From the 2026-12-23 pre-release review (after 0.25.0): row keys
   that read `X ~~ C` and `C ~~ X` as two rows (`anova()` refuses a nested pair).
-- [ ] Deferred from 0.25.0: the `scripts/check_selection.py` `final` display line, the `abs()` tie label, #748 (decide: keep `mbco_sem()`
-  silent on a constraint active only at the null on an untested parameter, or adopt the `anova()` rule), the small-J size study of #708.
+- [ ] Deferred from 0.25.0: the `scripts/check_selection.py` `final` display line, the `abs()` tie label, the small-J size study of #708.
 
 ---
 
