@@ -1,3 +1,7 @@
+# 2026-12-24 EST · zero level-2 variance test merged (dev 0.25.0.9000)
+#774 (`23872256`): a level-2 variance fixed at 0 no longer stops on rounding, and `anova()` gives a valid p-value for one outcome variance
+against a declared `lower(0)`. Hopper size study passed (80,000 data sets). Next: 0.26.0 scope; #748 and PR #763 stay open.
+
 # 2026-12-24 EST · medfit 0.25.0 published (dev 0.25.0.9000)
 GitHub release v0.25.0 at `ef934981` (release PR #770, merge commit). Contents: the T8 candidate, plus #768 (#747: single-level `anova()`
 compares equality constraints by parameter; a covariance-only fit is not nested in a bounded-intercept fit), #769 (NEWS known

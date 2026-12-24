@@ -26,8 +26,11 @@ T1 to T6 of the [dev-site plan](PLAN-dev-site-2026-12-21.md) are done; <https://
   `anova()` flags a bound or inequality active only at the restricted fit); **#667 closed** (#741); T5, T7 and T9 merged.
 - [x] **#747 before the tag** (spec section 11, T10): single-level `anova()` compares equalities by parameter, not by label.
 - [x] **Release 0.25.0** (spec T12 to T14): review, tier 2, receipt with 11 gates, tag, GitHub release, both-sites check, back-merge.
-- [ ] From the 2026-12-23 pre-release review (after 0.25.0, known limitations in the release notes): the level-2 admissibility
-  check when a variance is fixed at 0 (`.sem_admissibility_ml2()`, singular Sigma_B; decided 2026-12-24, `planning/specs/SPEC-level2-zero-variance-2026-12-24.md`), and row keys
+- [x] **Level-2 variance fixed at 0** (#774, for 0.26.0): exact admissibility check and a 50:50 mixture p-value in `anova()`; the Hopper
+  size study passed (`planning/studies/zero-variance-size/README.md`).
+- [ ] Before 0.26.0: rerun the local gates `twolevel-mbco-size` and `twolevel-equal-size` (spec section 6, item 5; part of the
+  release receipt).
+- [ ] From the 2026-12-23 pre-release review (after 0.25.0): row keys
   that read `X ~~ C` and `C ~~ X` as two rows (`anova()` refuses a nested pair).
 - [ ] Deferred from 0.25.0: the `scripts/check_selection.py` `final` display line, the `abs()` tie label, #748 (decide: keep `mbco_sem()`
   silent on a constraint active only at the null on an untested parameter, or adopt the `anova()` rule), the small-J size study of #708.
