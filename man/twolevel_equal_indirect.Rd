@@ -27,7 +27,8 @@ twolevel_equal_indirect(
 
 \item{n_boot}{Number of parametric bootstrap replications of the statistic (default 0, none). Each replication
 draws clustered data of the same cluster sizes from the constrained fit, refits both models and keeps the
-statistic; replications that do not resolve (an inadmissible, non-positive-definite or non-converged refit) are
+statistic; replications that do not resolve (a refit that is inadmissible, does not converge, or gives a covariance
+matrix of the estimates that is not positive definite) are
 dropped, so the bootstrap p-value is conditional on admissible refits, and the number dropped is reported
 (\code{boot$n_dropped}). The bootstrap p-value is \verb{(1 + #\{LR* >= LR\}) / (n_valid + 1)}; use it at a small number of
 clusters, where the between-level asymptotics are poor. When no replication resolves (\code{boot$n_valid} is 0) the
@@ -76,9 +77,9 @@ with no zero is fitted once from the kept estimates with that flip, and the lowe
 search of up to three single-start solves, not a proof of a global optimum: a twin refit that fails is skipped, and
 the search runs at every \code{n_starts}, so a worse twin is not kept with \code{n_starts = 1}, where no second start is
 compared. It changes the statistic only when a twin ends lower. A twin that ends at an inadmissible solution (a
-level-2 variance on its boundary) or with a covariance matrix that is not positive definite, below the kept
-discrepancy, makes the result unresolved, as it does with more starts. When the better optimum has a level-2
-variance on its boundary the result is therefore unresolved or, with \code{n_starts = 1} in very small samples (about 12
+negative level-2 variance, for example) or with a covariance matrix of the estimates that is not positive definite,
+below the kept discrepancy, makes the result unresolved, as it does with more starts. When the better optimum has a
+negative level-2 variance the result is therefore unresolved or, with \code{n_starts = 1} in very small samples (about 12
 clusters), a non-global optimum, as before the certificate.
 The row allows eight sign patterns; flipping pairs together reaches the four of the kept fit's orbit. The other
 orbit does hold local optima: a per-elimination oracle found local optima in both orbits in 30 of 35 small cells
@@ -94,9 +95,10 @@ The guard admits the equality of any two a-then-b chains with the same x, m and 
 oracle and a gate here.
 
 The constrained fit is never trusted blindly: if it ends at an inadmissible solution (a negative variance at either
-level, a covariance matrix that is not positive definite, class \code{medfit_warning_twolevel_inadmissible}), does not
-converge, or has a lower discrepancy than the free fit, the result is \strong{unresolved} (\code{statistic} and \code{p.value}
-\code{NA}, \code{unresolved = TRUE}, the reason in \code{note}) with a warning, never a likelihood-ratio number. If the fit
+level, for example; a level-2 variance fixed at 0 is allowed) or its estimates have a covariance matrix that is not
+positive definite (both class \code{medfit_warning_twolevel_inadmissible}), if it does not converge, or if it has a
+lower discrepancy than the free fit, the result is \strong{unresolved} (\code{statistic} and \code{p.value} \code{NA},
+\code{unresolved = TRUE}, the reason in \code{note}) with a warning, never a likelihood-ratio number. If the fit
 already carries a nonlinear constraint, or the four paths are not the level-1 and level-2 regressions, the call is
 refused with class \code{medfit_error_twolevel_unsupported}; a single-level fit is \code{medfit_error_twolevel_required}.
 }
