@@ -1877,7 +1877,7 @@ Integration is successful when:
 
 ### Package work · December 24, 2026
 
-**0.26.0 release candidate** on `dev`, not tagged. Notes: `planning/releases/0.26.0/release-notes.md`. Next: the release check, the PR to `main` and the tag, each on the maintainer's word. CRAN and #635 stay on hold.
+**Release 0.26.0 published** ([GitHub release](https://github.com/Data-Wise/medfit/releases/tag/v0.26.0), tag `v0.26.0` at `0e7c400c`, release PR [#785](https://github.com/Data-Wise/medfit/pull/785)). Contents: the "Merged into `dev` for 0.26.0" paragraph below. The local receipt with all 12 simulation gates is green; the first run was red because the runner could not start the new gate ([#786](https://github.com/Data-Wise/medfit/pull/786)). Notes: `planning/releases/0.26.0/release-notes.md`. Next: the hosted planted-defect step for the local-only gates and the `?twolevel_equal_indirect` wording, in one PR. CRAN and #635 stay on hold.
 
 **Release 0.25.0 published** ([GitHub release](https://github.com/Data-Wise/medfit/releases/tag/v0.25.0), tag `v0.25.0` at `ef934981`, release PR [#770](https://github.com/Data-Wise/medfit/pull/770)). It ships the December 21 candidate below plus equality constraints compared by parameter in single-level `anova()` ([#747](https://github.com/Data-Wise/medfit/issues/747), [#768](https://github.com/Data-Wise/medfit/pull/768)). The local receipt with all 11 simulation gates is green. Its two open decisions are settled (next paragraph). CRAN stays on hold.
 

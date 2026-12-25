@@ -1,6 +1,6 @@
 # medfit 0.26.0
 
-A GitHub release. CRAN stays on hold at 0.21.3 and PR #635 stays shelved. The two-level API stays experimental.
+A GitHub release (2026-12-24). CRAN stays on hold at 0.21.3 and PR #635 stays shelved. The two-level API stays experimental.
 Numbers change in two special cases only: the p-value of one two-level `anova()` test, and the df and standard error of a fit with
 a constraint such as `a^2 == 0`. Some calls that ran before can now stop, and some that stopped now return; both are listed below.
 
@@ -44,4 +44,13 @@ The report checker applies the tier rule to docs-only runs (#779). The site-flav
 
 ## Release record
 
-Not released yet. The release check, the hosted checks and the tag are recorded here when they are done.
+Tag `v0.26.0` at `0e7c400c` (release PR #785, merge commit). Local receipt GREEN at `12d71e36`
+(`planning/local-full-runs/RECEIPT-2026-12-24-12d71e36af.md`: suite 16,247 passed, 0 failed; local-only files; all 12 simulation gates; 2,261 s).
+The release commit `b63b2dc2` (#786, squash) has the same tree. The first run, at `bf43b886`, was red: `run-gates.R` had no script, column list or
+verdict rule for `twolevel-zero-variance-size`; #786 adds them and a test for every gate. Hosted: every PR check green except the optional
+`codecov/patch` (66% of changed lines in the smoke subset; the other tests are local-only); the four main workflows green. Tests with
+Suggests hidden, before the PR: 4,240 passed, 0 failed.
+
+After the tag: the tagged source installs as 0.26.0 (nie 0.333, nde 0.206; a zero-variance pair gives half the chi-square(1) tail with `p_valid`
+`TRUE`; `a^2 == 0` gives the df of `a == 0`). #787 (`72531339`) corrected the two-level article on `main`: it again names a covariance matrix of the
+estimates that is not positive definite as a reason for an unresolved `twolevel_equal_indirect()` result. The website has the correction; the tag does not.
