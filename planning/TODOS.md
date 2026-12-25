@@ -30,8 +30,8 @@ T1 to T6 of the [dev-site plan](PLAN-dev-site-2026-12-21.md) are done; <https://
   size study passed (`planning/studies/zero-variance-size/README.md`).
 - [ ] Before 0.26.0: rerun the local gates `twolevel-mbco-size` and `twolevel-equal-size` (spec section 6, item 5; part of the
   release receipt).
-- [ ] From the 2026-12-23 pre-release review (after 0.25.0): row keys
-  that read `X ~~ C` and `C ~~ X` as two rows (`anova()` refuses a nested pair).
+- [x] **0.26.0 fixes merged into dev:** #776 (#748), #780 (#777, `a^2 == 0`), #781 (#752, finishes #763), and the row order of
+  covariances in `anova()` (from the 2026-12-23 pre-release review).
 - [ ] Deferred from 0.25.0: the `scripts/check_selection.py` `final` display line, the `abs()` tie label, the small-J size study of #708.
 
 ---

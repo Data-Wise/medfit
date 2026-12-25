@@ -1,3 +1,9 @@
+# 2026-12-24 EST (late) · 0.26.0 fixes complete on dev (dev 0.25.0.9000)
+Merged: #780 (`07ec3214`, #777: `a^2 == 0` is counted), #781 (`5577ddd8`, #752: zero-gradient rows; finishes contributor PR #763, closed
+with credit) and #782 (`9e4ac55d`, #754: probmed comparison for 0.7.3). This PR: `anova()` matches a covariance written in either
+order. No known bug is left for 0.26.0. Next: the release (version and notes, one `check-release-local.sh` run with the gates,
+PR to `main`, tag), each step on the maintainer's word. #748, #752, #754 and #777 close when `main` gets the fixes. CRAN stays on hold.
+
 # 2026-12-24 EST (evening) · #748 and the test de-duplication merged (dev 0.25.0.9000)
 #776 (`0596d803`, #748): `mbco_sem()` warns when a bound or inequality on an untested parameter is active only at a null refit; no
 number changes. #778 (`400849b8`): each test and check runs once (`planning/specs/SPEC-check-dedup-2026-12-24.md`), and a release
