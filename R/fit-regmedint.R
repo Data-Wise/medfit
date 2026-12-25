@@ -145,6 +145,7 @@
     stop(sprintf("formula_m must have the mediator '%s' as its response.", mediator),
          call. = FALSE)
   }
+  .regmedint_check_formulas(formula_y, formula_m, treatment, mediator)
   labs_y <- attr(stats::terms(formula_y), "term.labels")
   labs_m <- attr(stats::terms(formula_m), "term.labels")
   int_term <- .find_interaction_term_formula(formula_y, treatment, mediator)
@@ -280,6 +281,43 @@
 }
 
 
+#' Refuse formula parts that regmedint would drop or change (#793)
+#'
+#' regmedint rebuilds both regressions from column names and always writes the
+#' intercept and both main effects, so these parts would silently give the fit
+#' of another model. `engine_args` has no override for them.
+#' @keywords internal
+#' @noRd
+.regmedint_check_formulas <- function(formula_y, formula_m, treatment, mediator) {
+  refuse <- function(...) stop("engine = \"regmedint\" ", ..., call. = FALSE)
+  formulas <- list(formula_y = formula_y, formula_m = formula_m)
+  for (nm in names(formulas)) {
+    response <- formulas[[nm]][[2]]
+    if (!is.name(response)) {
+      # No pointer to the glm engine here: it accepts `log(M) ~ X` and would
+      # multiply an effect on log(M) by an effect of M.
+      refuse("needs a data column as the response of ", nm, ", not `", deparse1(response), "`. ",
+             "Compute it as a new column of `data` first",
+             if (nm == "formula_m") " and use that column as the mediator in both formulas", ".")
+    }
+    tt <- stats::terms(formulas[[nm]])
+    if (!is.null(attr(tt, "offset"))) {
+      refuse("cannot fit the offset in ", nm, ". Use engine = \"glm\".")
+    }
+    if (attr(tt, "intercept") == 0) {
+      refuse("always fits an intercept, but ", nm, " removes it. Use engine = \"glm\".")
+    }
+  }
+  absent <- setdiff(c(treatment, mediator), attr(stats::terms(formula_y), "term.labels"))
+  if (length(absent) > 0) {
+    refuse("always fits the main effects of the treatment and the mediator: formula_y must have ",
+           paste0("`", absent, "`", collapse = " and "), " as ",
+           if (length(absent) > 1) "main effects." else "a main effect.")
+  }
+  invisible(NULL)
+}
+
+
 #' Map a stats family to a regmedint model-type string
 #' @keywords internal
 #' @noRd
@@ -298,6 +336,17 @@
       sprintf("Cannot map family '%s' to a regmedint %s type ", fam, which),
       sprintf("(auto-mapped families: %s). ", paste(names(map), collapse = ", ")),
       sprintf("Pass engine_args = list(%s = \"<regmedint type>\").", which),
+      call. = FALSE
+    )
+  }
+  # regmedint fixes the link of each type, so another link would be ignored (#793).
+  link <- if (is.character(family)) NULL else family$link
+  fitted_link <- c(gaussian = "identity", binomial = "logit")[[fam]]
+  if (!is.null(link) && !identical(link, fitted_link)) {
+    stop(
+      sprintf("engine = \"regmedint\" cannot fit %s = %s(link = \"%s\"): ",
+              if (which == "mreg") "family_m" else "family_y", fam, link),
+      sprintf("it fits this family with the %s link. Use engine = \"glm\".", fitted_link),
       call. = FALSE
     )
   }
