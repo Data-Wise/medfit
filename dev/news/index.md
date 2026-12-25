@@ -61,6 +61,28 @@ Development version after 0.26.0.
   the paths, `cde()` and
   [`nie()`](https://data-wise.github.io/medfit/dev/reference/nie.md)
   were right.** Fits without an offset are unchanged.
+- [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
+  on
+  [`lm()`](https://rdrr.io/r/stats/lm.html)/[`glm()`](https://rdrr.io/r/stats/glm.html)
+  fits and the `glm` engine now warn when a model with one mediator has
+  a product of the treatment or the mediator with a covariate, such as
+  `M ~ X * C` or `Y ~ X + M * C`
+  ([\#797](https://github.com/data-wise/medfit/issues/797)). The paths
+  are those where the covariate is 0 (a factor with the default
+  contrasts: at its reference level), not averages over the data. Center
+  the covariate to get the paths at its mean; `X * C` with a centered
+  `C` gives no warning. The warning has class `medfit_moderated_path`,
+  and the bootstraps give it once. With several mediators medfit already
+  stopped.
+- The NDE and the INTref component are now averages over the data when
+  the mediator model has a treatment-by-covariate product and the
+  outcome model a treatment-by-mediator product
+  ([\#797](https://github.com/data-wise/medfit/issues/797)). The average
+  mediator value without treatment used the first product at the
+  observed treatment. Recompute these effects. The TE adds the NIE,
+  which holds where the covariate is 0, so center the covariate for the
+  TE. A function-wrapped term with the treatment, such as `I(X * C)`,
+  now stops there: write `X:C`.
 - With a treatment-by-mediator product, the same functions now stop when
   the offset of a mediator model depends on the treatment or a mediator,
   such as `offset(0.5 * X)`

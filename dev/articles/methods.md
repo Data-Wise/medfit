@@ -158,16 +158,17 @@ m^\* \right) \\ \text{INT}\_{\text{med}} &= \theta_3 \beta_1 \\
 \text{PIE} &= \theta_2 \beta_1 \end{aligned} \\
 
 with \\E\[M \mid X = 0, \bar c\] = \beta_0 + \gamma^\top \bar c\\ (plus
-the mean of an offset in the mediator model), \\\text{NDE} =
-\text{CDE} + \text{INT}\_{\text{ref}}\\, \\\text{NIE} =
-\text{INT}\_{\text{med}} + \text{PIE}\\, and \\\text{TE} = \text{NDE} +
-\text{NIE}\\. NDE, NIE and TE do not depend on \\m^\*\\; only the split
-of the NDE between CDE and INT_(ref) does. The assumptions are those of
-simple mediation; the CDE alone needs only no unmeasured
-treatment–outcome and mediator–outcome confounding. With \\\theta_3 =
-0\\ the decomposition reduces to simple mediation. The
-`InteractionMediationData` validator checks each identity when the
-object is built. A native
+the mean of an offset in the mediator model; a treatment-by-covariate
+product enters at its value without treatment, and the paths are then
+those where that covariate is 0), \\\text{NDE} = \text{CDE} +
+\text{INT}\_{\text{ref}}\\, \\\text{NIE} = \text{INT}\_{\text{med}} +
+\text{PIE}\\, and \\\text{TE} = \text{NDE} + \text{NIE}\\. NDE, NIE and
+TE do not depend on \\m^\*\\; only the split of the NDE between CDE and
+INT_(ref) does. The assumptions are those of simple mediation; the CDE
+alone needs only no unmeasured treatment–outcome and mediator–outcome
+confounding. With \\\theta_3 = 0\\ the decomposition reduces to simple
+mediation. The `InteractionMediationData` validator checks each identity
+when the object is built. A native
 [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)
 fit with the product `x:m` in the outcome equation gives the same object
 ([the sem engine product

@@ -161,7 +161,7 @@ several mediators), the lm/glm method takes:
 
 - `vcov_fun`: function returning each model's covariance matrix (default
   [`stats::vcov()`](https://rdrr.io/r/stats/vcov.html); for example
-  [`sandwich::vcovHC`](https://zeileis.codeberg.page/sandwich/reference/vcovHC.html)).
+  [`sandwich::vcovHC`](https://rdrr.io/pkg/sandwich/man/vcovHC.html)).
   Not supported for
   [JointMediationData](https://data-wise.github.io/medfit/dev/reference/JointMediationData.md).
 
@@ -277,6 +277,25 @@ appended after the existing rows. A lavaan fit with a latent or ordered
 treatment, mediator or outcome, and any extraction with
 `standardized = TRUE`, gets none of the three and works with the plugin
 estimators only. Serial, parallel and four-way objects are not affected.
+
+## Products with a covariate
+
+For one mediator,
+[`lm()`](https://rdrr.io/r/stats/lm.html)/[`glm()`](https://rdrr.io/r/stats/glm.html)
+fits may have a product of the treatment or the mediator with a
+covariate, such as `M ~ X * C`. The paths use the main coefficients, so
+they are those where the covariate is 0 (a factor with the default
+contrasts: at its reference level), not averages over the data. A
+warning of class `medfit_moderated_path` says so. Center the covariate
+to get the paths at its mean; `X * C` with a centered `C` gives no
+warning. For a factor, choose the level with
+[`stats::relevel()`](https://rdrr.io/r/stats/relevel.html), or use
+centered 0/1 indicators. With products in both models, the indirect
+effect at the mean still differs from the average one.
+
+With a treatment-by-mediator product as well, the NDE uses the average
+mediator value without treatment, so the NDE and the NIE refer to
+different covariate values until the covariate is centered.
 
 ## How each equation was fitted
 

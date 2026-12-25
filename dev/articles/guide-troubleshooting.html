@@ -444,6 +444,20 @@
 </td>
 </tr>
 <tr class="odd">
+<td>
+<code>The paths are those where the covariate is 0</code> (a warning, class <code>medfit_moderated_path</code>)</td>
+<td>a model has a product of the treatment or the mediator with a covariate, such as <code>X * C</code>
+</td>
+<td>center the covariate to get the paths at its mean, and write <code>I(X * C)</code> as <code>X * C</code>; or drop the product</td>
+</tr>
+<tr class="even">
+<td><code>cannot tell the value at no treatment of the function-wrapped term(s)</code></td>
+<td>the mediator model has a term such as <code>I(X * C)</code> and the outcome model has <code>X:M</code>
+</td>
+<td>write the product as <code>X:C</code>
+</td>
+</tr>
+<tr class="odd">
 <td><code>quick() requires a MediationData</code></td>
 <td>
 <code><a href="../reference/quick.html">quick()</a></code> got something other than a medfit result</td>

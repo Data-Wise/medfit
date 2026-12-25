@@ -80,6 +80,8 @@ errors](#messages-that-are-not-errors) \| [Still stuck?](#still-stuck)
 | `applies only when the outcome model has a treatment-by-mediator` | `m_star` was given but the outcome model has no `treatment * mediator` term | drop `m_star`, or add the product term |
 | `requires an interaction term` | `decomposition = "four_way"` without a `treatment:mediator` term | add the product term, or use `decomposition = "two_way"` |
 | `Four-way decomposition currently supports continuous (Gaussian)` | the four-way decomposition with a binary or count variable | fit the interaction on continuous variables; see [Treatment-by-mediator interaction](https://data-wise.github.io/medfit/dev/articles/model-interaction.md) |
+| `The paths are those where the covariate is 0` (a warning, class `medfit_moderated_path`) | a model has a product of the treatment or the mediator with a covariate, such as `X * C` | center the covariate to get the paths at its mean, and write `I(X * C)` as `X * C`; or drop the product |
+| `cannot tell the value at no treatment of the function-wrapped term(s)` | the mediator model has a term such as `I(X * C)` and the outcome model has `X:M` | write the product as `X:C` |
 | `quick() requires a MediationData` | [`quick()`](https://data-wise.github.io/medfit/dev/reference/quick.md) got something other than a medfit result | use [`med()`](https://data-wise.github.io/medfit/dev/reference/med.md) or [`fit_mediation()`](https://data-wise.github.io/medfit/dev/reference/fit_mediation.md) first |
 | `parm must be 'paths' or 'effects'` | [`confint()`](https://rdrr.io/r/stats/confint.html) got another `parm` | use `"paths"` or `"effects"` |
 

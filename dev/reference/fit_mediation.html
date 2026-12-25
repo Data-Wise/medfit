@@ -258,7 +258,7 @@ inverse-probability weighting (IPW). <code>NULL</code> (default) fits unweighted
 <dt id="arg-se-type">se_type<a class="anchor" aria-label="anchor" href="#arg-se-type"></a></dt>
 <dd><p>Variance-covariance estimator for <code>@vcov</code>: <code>"model"</code> (default,
 model-based <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">stats::vcov</a></code>) or <code>"sandwich"</code> (heteroskedasticity-consistent
-<code><a href="https://zeileis.codeberg.page/sandwich/reference/vcovHC.html" class="external-link">sandwich::vcovHC</a></code>, type HC3, recommended for IPW-weighted fits). The
+<code><a href="https://rdrr.io/pkg/sandwich/man/vcovHC.html" class="external-link">sandwich::vcovHC</a></code>, type HC3, recommended for IPW-weighted fits). The
 <code>"sandwich"</code> option requires the suggested <span class="pkg">sandwich</span> package. With
 <code>engine = "lmer"</code> only, <code>"kr"</code> uses the Kenward-Roger adjusted covariance
 and stores a degrees of freedom for each path, so the path intervals are
