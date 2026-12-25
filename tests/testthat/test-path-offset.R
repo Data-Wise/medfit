@@ -14,8 +14,8 @@ path_data <- function(n = 200) {
 
 refused <- function(expr, response, variable) {
   cnd <- testthat::expect_error(expr, class = "medfit_error_path_offset")
-  testthat::expect_match(conditionMessage(cnd), sprintf("model for '%s' has an offset that depends on '%s'", response, variable),
-               fixed = TRUE)
+  msg <- sprintf("model for '%s' has an offset that depends on '%s'", response, variable)
+  testthat::expect_match(conditionMessage(cnd), msg, fixed = TRUE)
 }
 
 test_that("one mediator: an offset with the treatment or the mediator is refused in either model", {
