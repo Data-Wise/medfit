@@ -497,6 +497,7 @@
   if (is.null(data)) {
     data <- tryCatch(stats::model.frame(model_y), error = function(e) NULL)
   }
+  equations <- .equation_records(all_models, data, list(data = data, rows = seq_len(NROW(data))))
   # Keep the exact means with @data so the delta-method gradients reuse them:
   # caller-supplied data is not a model frame (no terms attribute, so factor
   # dummies and poly() columns cannot be rebuilt) and may hold rows the
@@ -516,6 +517,7 @@
     estimates = estimates, vcov = vcov,
     data = data, n_obs = as.integer(stats::nobs(model_y)),
     converged = converged,
-    source_package = if (any(is_glm)) "stats::glm" else "stats::lm"
+    source_package = if (any(is_glm)) "stats::glm" else "stats::lm",
+    equations = equations
   )
 }

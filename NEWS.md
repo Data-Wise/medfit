@@ -2,6 +2,20 @@
 
 Development version after 0.26.0.
 
+## New features
+
+* Objects extracted from `lm()` or `glm()` fits record how each regression was fitted, in the new `equations` property:
+  prior weights, offset, fitted rows, their positions in `@data`, family, and the terms, factor levels and contrasts
+  that rebuild the design. A package that computes an estimand from the stored coefficients can now tell a weighted or
+  offset fit from a plain one. The property is `NULL`, meaning not recorded, for lavaan and sem engine fits. No estimate
+  or standard error changes. See "How each equation was fitted" in `?extract_mediation` (#750).
+
+## Ecosystem notes
+
+* The `equations` property is additive and last in `MediationData`, `InteractionMediationData`, `SerialMediationData`,
+  `ParallelMediationData` and `JointMediationData`. Code that copies one of these objects and replaces its estimates or
+  data, such as pooling over imputations, should set `equations` to `NULL`.
+
 # medfit 0.26.0
 
 ## Release summary
