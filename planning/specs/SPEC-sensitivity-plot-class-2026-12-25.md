@@ -1,6 +1,6 @@
 # SPEC: a plot-data class for sensitivity results
 
-**Date:** 2026-12-25 | **Status:** proposed, after two adversarial reviews (section 8); no code
+**Date:** 2026-12-25 | **Status:** proposed, after two rounds of adversarial review (section 8); no code
 until the maintainer approves it.
 **Read at:** probmed `ea2a3f1`, RMediation `f8e1c85` (1.11.3), medrobust `3497716` (0.4.4).
 **Decided:** it lives in medfit; plot data only; `plot()` and `autoplot()` from the start, ggplot2 in Suggests; probmed
@@ -20,8 +20,8 @@ has no field for a sensitivity parameter: a name such as `rho_m` appears only as
 | Bands | | | | | NIE, NDE | |
 | Intervals | | 2 or 3, open or closed ends | | | | bounds, and a CI for each end |
 | Surface | | | yes | yes, with `NA` cells | | |
-| Reference values | threshold, neutral | threshold, neutral, reference | threshold, neutral, thin labeled guide levels | 0 | null; naive NIE and NDE (coded, not drawn today) | null |
-| Points | crossings, reference | | reference | | | naive |
+| Reference values (roles) | threshold, null | threshold, null, reference | null, guide levels; the threshold is the exact curve | null | null; estimates of NIE and NDE (coded, not drawn today) | null |
+| Points (roles) | crossing, reference | | reference | | | estimate |
 | Text | title, subtitle, notes, footer | same | same | title | title | title, subtitle |
 
 medrobust's heatmap and contour types are empty placeholders today; the surface type would cover them. Its naive lines are
@@ -43,25 +43,48 @@ missing because `sensitivity_plot()` reads `naive_estimates$NIE` while the store
 | `title`, `subtitle`, `xlab`, `ylab`, `zlab`, `footer` | one string each; `notes` is a character vector |
 | `xlim`, `ylim`, `zlim` | two numbers, or empty (rules below) |
 
-- **Role and series.** The role sets the line type and marker; the series sets the color, shared by every table. Roles are a
-  fixed set: `data` (curves only, the default), `threshold`, `neutral`, `null`, `estimate`, `crossing`, `boundary` and `guide`
-  (thin, with its value printed). In `references` and `points`, `series` may be `NA`: the item belongs to the whole panel and
-  takes the color of its role. A curve with a role other than `data` also takes the color of its role. Colors and line
-  types are not stored, so a threshold looks the same in every package.
+- **Roles** are a fixed set. The role sets the line type and marker.
+
+  | Role | Meaning |
+  |---|---|
+  | `data` | a result curve; the default for curves, and not allowed elsewhere |
+  | `threshold` | the value the user asked about |
+  | `null` | the no-effect value: 0, 1, or 0.5 for a probability |
+  | `estimate` | an effect estimated without the sensitivity analysis, such as a naive estimate |
+  | `reference` | the result, or the position, under the original assumption, such as independence |
+  | `crossing` | where a curve meets the threshold |
+  | `boundary` | the edge of the admissible region |
+  | `guide` | a thin helper level with its value printed on the line |
+
+- **Color** comes from the series, shared by every table, when `series` is set. It comes from the role when `series` is `NA` (allowed
+  in `references` and `points`) and for every curve whose role is not `data`. Colors and line types are not stored, so a
+  threshold looks the same in every package.
+- **Key.** Both methods show a key outside the data region: one entry per distinct `series`, and one per distinct `label` of
+  the references and points. `label` is the key text; `NA` means no entry, and a guide never has one. For a surface,
+  `autoplot()` also shows the color scale with `zlab`; `plot()` shows `zlab` in the key and no scale, so a package that wants numbers
+  on a base plot adds guides.
 - **Intervals** are drawn along the x axis, one row per distinct `label`, in order of first appearance, the first at the
-  bottom. A second `series` under the same label is drawn thinner: this holds medrobust's CI for each end. A point on an
-  interval plot uses that row position as `y`, not the row number of the table. Both ends may be `NA` together: the label
-  stays and no segment is drawn (medrobust's infeasible result).
+  bottom. A second `series` under the same label is drawn thinner: this holds medrobust's CI for each end. Ranges that can end close
+  together need separate labels, because markers on one row hide each other. A point on an interval plot uses the
+  row position as `y`, not the row number of the table.
+- **Missing values.** Both ends of an interval may be `NA` together: the label stays and no segment is drawn (medrobust's
+  infeasible result). Both ends of a band row may be `NA` together: the band is split into separate pieces there. One `NA`
+  end is an error in both tables.
 - **Surface.** A `"z"` reference is drawn as a contour at that value. A path computed elsewhere goes in `curves`: probmed's
-  exact level set with role `threshold`, RMediation's admissible boundary with role `boundary`. Cells reach halfway to their
-  neighbors in both methods, so an uneven grid has no gaps. If every `z` is `NA`, both methods draw the frame and the notes.
-- **Empty limits** cover the tables, the points and every reference on that axis, by one rule in both methods, so a
-  null line is never cut off. An empty `zlim` is the range of `z`, made symmetric around `midpoint` when there is one.
-- **Validator:** required columns and types; `lower <= upper`; interval ends finite, or both `NA`; finite references; `x` and `y` of a surface strictly
-  increasing and matching `dim(z)`; each type has its main table filled; a `"z"` reference needs a surface. Errors name the property.
+  exact level set with role `threshold`, RMediation's admissible boundary with role `boundary`. A package that gives an exact
+  path does not also give the `"z"` reference at that level: on a coarse grid the two lines differ. Cells reach halfway to
+  their neighbors in both methods, so an uneven grid has no gaps. If every `z` is `NA`, both methods draw the frame and the notes.
+- **Empty limits.** `xlim` and `ylim` cover the tables, the points, the references on that axis and the full cells of a surface,
+  plus 5% on each side, and never have zero width. `zlim` is the range of `z` and ignores references; with a `midpoint` it is
+  symmetric around it. If all `z` are equal it gets a small fixed width. A package that needs another floor sets `zlim`, as
+  probmed must. One helper computes the limits for both methods.
+- **Validator:** required columns and types; `lower <= upper`; interval and band ends finite, or both `NA`; finite references; `x` and `y` of a surface strictly
+  increasing, at least two values each, and matching `dim(z)`; each type has its main table filled; a `"z"` reference needs a surface;
+  bands need type `"curve"`. An empty table has zero rows, and its columns are filled in by the constructor. Errors name the property.
 - **Methods:** `print()` gives the type, counts and notes. `plot()` uses base graphics, restores `par()` and returns the
-  object invisibly. `autoplot()` returns a ggplot object that the user can change. Both show the notes and footer. `...` in
-  `plot()` goes to the frame call and overrides stored text and limits, as in `plot(x, main = "")`.
+  object invisibly. `autoplot()` returns a ggplot object that the user can change. Both show the footer and the notes, one
+  line per note, wrapped to the plot width. In `plot()`, `main`, `xlab`, `ylab`, `xlim`, `ylim` and `zlim` given in `...` replace the stored
+  values before anything is drawn; the rest goes to the frame call.
 - **Registration:** `autoplot()` through `S7::new_external_generic("ggplot2", "autoplot", "object")`. A throwaway package
   confirmed it works with ggplot2 loaded before or after. New Imports: `graphics`, `grDevices` (both ship with R).
 
@@ -75,6 +98,7 @@ package's choice.
   but this is the main cost of placing the class in medfit.
 - **RMediation:** it is on CRAN with medfit in Suggests. CRAN has medfit 0.21.3, without the class. Moving would also make a
   plot that needs no other package depend on medfit. It should wait for a CRAN release of medfit.
+  It also accepts a grid with one value on an axis, which the class refuses; for that case it keeps its own drawing.
 - **medrobust:** it does not depend on medfit now, so moving means a new dependency. Its own decision.
 
 Only probmed is a sure user. The two others shape the fields so that the class need not change when they arrive.
@@ -88,12 +112,13 @@ each model's design or residuals in an extract, which probmed also asked for and
 ## 6. Tests
 
 1. Rebuild the plot types of section 2 as objects from fixed numbers, and draw each with both methods. Include two naive
-   lines in one panel, a null outside the bands, an uneven grid, an all-`NA` surface and an `NA` interval.
+   lines in one panel, a null outside the bands, an uneven grid, an all-`NA` surface, a constant
+   surface, an `NA` interval, a band with a gap, and `zlim` in `...`.
 2. Compare what `autoplot()` draws with the tables: `ggplot2::layer_data()` for lines, bands and intervals, the
-   layer's input data for a surface, and the plot labels for title, axes, notes and footer. For `plot()`, check the calls it makes, not pixels.
-3. Planted defects the tests must catch: swapped `lower` and `upper`, a transposed surface (tested on
-   a square, asymmetric `z`, which passes the dimension check), an open end drawn closed, a
-   reference on the wrong axis, a dropped note.
+   drawn positions matched with the fill order for a surface, and the plot labels and key entries for all text. For `plot()`, check the calls it makes, not pixels.
+3. Planted defects the tests must catch: swapped `lower` and `upper`, a transposed surface (on a square, asymmetric `z`,
+   planted once in the table and once in the mapping), an open end drawn closed, a
+   reference on the wrong axis, a dropped note, a swapped key entry.
 4. Without ggplot2, the package loads, `plot()` works and the `autoplot()` tests skip.
 5. Affected tests during review, then tier 2 once (a new class); no simulation gates, because no estimate changes.
 
@@ -107,7 +132,11 @@ Size: one new R file for the class and methods, one test file, a help page, a NE
 
 ## 8. Review
 
-Two reviewers, 2026-12-25. One rebuilt the plots of section 2 with a throwaway class; the other checked S7, ggplot2, CRAN and
-the tests. All findings were accepted. They added `role` to `curves`, `series` to `references` and `points`, `zlim`, the
-`boundary` and `guide` roles, the rules for limits, uneven grids, empty surfaces and `NA` intervals, the text and surface
-checks in section 6, and the CRAN cost for probmed.
+Two rounds with two reviewers each, 2026-12-25; every finding was accepted.
+
+1. One reviewer rebuilt the plots of section 2 with a throwaway class; the other checked S7, ggplot2, CRAN and the tests. This
+   added `role` to `curves`, `series` to `references` and `points`, `zlim`, two roles, the rules for uneven grids and empty
+   surfaces, and the CRAN cost for probmed.
+2. One reviewer built the revised text word for word and looked at the plots; the other attacked the rules. This added the
+   key, the `reference` role and the role definitions, `NA` in bands, the full-cell limits, the `zlim` rules and the ban on
+   drawing one threshold twice. `neutral` was merged into `null`. No finding needed another property.
