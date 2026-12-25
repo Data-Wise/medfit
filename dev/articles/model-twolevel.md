@@ -585,7 +585,7 @@ ntd
 ```
 
     <TwoLevelMediationData>
-      X -> M -> Y  (clusters: id; native 0.26.0 fit; between level: latent cluster means)
+      X -> M -> Y  (clusters: id; native 0.26.0.9000 fit; between level: latent cluster means)
       n = 500 in 100 clusters (sizes 5 to 5)   |   ICC: X 0.503, M 0.323, Y 0.400
       a_within = +0.4432   b_within = +0.5518   c_prime_within = +0.2685
       a_between = +0.5595   b_between = +0.9553   c_prime_between = +0.2289
@@ -806,8 +806,8 @@ b_par
     N bootstrap samples: 1000
 
     95% Confidence Interval:
-      Lower:   0.2901
-      Upper:   0.8234
+      Lower:   0.2980
+      Upper:   0.8209
 
 ``` r
 b_cl <- bootstrap_mediation(
@@ -1147,8 +1147,8 @@ rbind(
 ```
 
                    estimate     lower     upper
-    total_between 1.4092637 1.0077536 1.9359104
-    M1_within     0.2294339 0.1584271 0.3057644
+    total_between 1.4092637 0.9201005 1.9129799
+    M1_within     0.2294339 0.1573649 0.3040551
 
 For the cluster bootstrap, pass the `lavaan` fit with all the mediators,
 as in
@@ -1369,24 +1369,25 @@ also tried from its estimates (a twin certificate): up to three
 single-start local solves at every `n_starts`, a twin refit that fails
 is skipped, and the result is not a proof of a global optimum. A worse
 twin is therefore not kept with `n_starts = 1`; a twin that ends
-inadmissible below the kept fit (a negative level-2 variance, or a
-covariance that is not a valid covariance matrix) makes the result
-unresolved, as it does with more starts. The row allows eight sign
-patterns; the certificate flips pairs together and reaches the four of
-the kept fit’s orbit. The other orbit does hold local optima (30 of 35
-small cells, closest gap 0.02 LR), and the kept orbit still won every
-time tested (evidence, not a proof). The result’s `twin` element records
-what the certificate did (`tried`, `replaced`, `flipped`, `f_gain`,
-`unresolved`); `flipped` is read from the signs of the adopted fit
-against the kept fit’s: `"within"` or `"between"` when both paths of
-that pair changed sign, `"other"` once for any other sign change
-(including a path that reaches or leaves zero), and empty when no sign
-changed. It costs about 3 to 4 times the time at `n_starts = 1`, about
-twice at the default and about 1.3 times at 30 starts; `n_boot` p-values
-for a given `seed` can differ from 0.19.0. A constrained fit that is
-inadmissible or not converged gives an unresolved result (statistic
-`NA`) with a warning, never a number. The descriptive contrast carries
-no p-value.
+inadmissible below the kept fit (a negative level-2 variance, for
+example), or whose estimates have a covariance matrix that is not
+positive definite, makes the result unresolved, as it does with more
+starts. The row allows eight sign patterns; the certificate flips pairs
+together and reaches the four of the kept fit’s orbit. The other orbit
+does hold local optima (30 of 35 small cells, closest gap 0.02 LR), and
+the kept orbit still won every time tested (evidence, not a proof). The
+result’s `twin` element records what the certificate did (`tried`,
+`replaced`, `flipped`, `f_gain`, `unresolved`); `flipped` is read from
+the signs of the adopted fit against the kept fit’s: `"within"` or
+`"between"` when both paths of that pair changed sign, `"other"` once
+for any other sign change (including a path that reaches or leaves
+zero), and empty when no sign changed. It costs about 3 to 4 times the
+time at `n_starts = 1`, about twice at the default and about 1.3 times
+at 30 starts; `n_boot` p-values for a given `seed` can differ from
+0.19.0. A constrained fit that is inadmissible, does not converge, or
+whose estimates have a covariance matrix that is not positive definite
+gives an unresolved result (statistic `NA`) with a warning, never a
+number. The descriptive contrast carries no p-value.
 
 ## Limits
 
