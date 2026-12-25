@@ -13,8 +13,8 @@ path_data <- function(n = 200) {
 }
 
 refused <- function(expr, response, variable) {
-  cnd <- expect_error(expr, class = "medfit_error_path_offset")
-  expect_match(conditionMessage(cnd), sprintf("model for '%s' has an offset that depends on '%s'", response, variable),
+  cnd <- testthat::expect_error(expr, class = "medfit_error_path_offset")
+  testthat::expect_match(conditionMessage(cnd), sprintf("model for '%s' has an offset that depends on '%s'", response, variable),
                fixed = TRUE)
 }
 
