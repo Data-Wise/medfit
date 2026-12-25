@@ -4,6 +4,20 @@ Active tasks, implementation plan, and progress tracking.
 
 ---
 
+## After 0.27.0 · December 25, 2026
+
+Merged into `dev`, unreleased. See the [current board](medfit-roadmap.md#current-board).
+
+- [x] **#798** (#804): an offset that contains the treatment or a mediator stops in every `lm`/`glm`/`lmer` model; the regmedint offset
+  message recommends the `glm` engine only where its effects are right.
+- [ ] **probmed tests, before the next medfit release** (its own repository; ask first): three tests in `test-refit-check.R`, two in
+  `test-xm-interaction.R` and one in `test-sensitivity-probability.R` must accept `medfit_error_path_offset`.
+- [ ] **probmed** (its own repository; ask first): read `equations`, now released.
+- [ ] **`I(M^2)`:** a transform of the mediator alone gives a wrong NIE without a warning (no issue yet).
+- [ ] **`codecov/patch`:** make it informational; it is red on every release PR because GitHub runs the smoke subset only.
+
+---
+
 ## GitHub 0.27.0 · December 25, 2026
 
 [Released](https://github.com/Data-Wise/medfit/releases/tag/v0.27.0) from main at `527f73a6` (#801). Notes: [planning/releases/0.27.0/release-notes.md](releases/0.27.0/release-notes.md). See the
@@ -15,11 +29,6 @@ Active tasks, implementation plan, and progress tracking.
 - [x] **Wrong estimates:** #793 (#795), #794 (#796) and #797 (#799).
 - [x] **missingmed** (its own repository): pooled objects clear `equations`.
 - [x] **Release 0.27.0:** candidate (#800), text corrections (#802), reduced check (`four-way-kat`, tests with Suggests hidden), PR to `main`, tag, GitHub release, back-merge.
-- [ ] **`codecov/patch`:** make it informational; it is red on every release PR because GitHub runs the smoke subset only.
-- [x] **regmedint offset message:** limit "Use engine = "glm"" to a linear mediator model, as the guides do; with #798.
-- [x] **#798** (on `dev` after 0.27.0; probmed's tests need a matching change before the next medfit release): an offset with the treatment or the mediator, in the outcome model or without the product; coordinate with probmed.
-- [ ] **`I(M^2)`:** a transform of the mediator alone gives a wrong NIE without a warning (no issue yet).
-- [ ] **probmed** (its own repository; ask first): read `equations`, after this release.
 
 ---
 
