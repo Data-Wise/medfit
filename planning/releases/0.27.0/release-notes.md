@@ -1,6 +1,6 @@
 # medfit 0.27.0
 
-A GitHub release that corrects wrong estimates. CRAN stays on hold at 0.21.3 and PR #635 stays shelved. The two-level API stays
+A GitHub release (2026-12-25) that corrects wrong estimates. CRAN stays on hold at 0.21.3 and PR #635 stays shelved. The two-level API stays
 experimental. Some calls that ran before now stop or warn; they are listed below.
 
 ## Refit or recompute if you used
@@ -48,10 +48,17 @@ The hosted planted-defect step covers the local-only gates, and `?twolevel_equal
 
 ## Release record
 
-Not tagged. **Reduced release check, decided by the maintainer on 2026-12-25; there is no GREEN receipt for this release.**
+Tag `v0.27.0` at `527f73a6` (release PR #801, merge commit; same tree as `86f54c00`). **Reduced release check, decided by the maintainer on
+2026-12-25; there is no GREEN receipt for this release.**
 
-- The full suite is not repeated: it passed on `25768611`, and the candidate changes no package code, tests or help pages.
-- Of the 12 local-only simulation gates only `four-way-kat` runs. The other 11 test the sem engine, which has had no code change since they
-  passed for 0.26.0 (`planning/local-full-runs/RECEIPT-2026-12-24-12d71e36af.md`).
+- The full suite was not repeated: it passed on `25768611`, and later commits change no package code, tests or help pages.
+- Of the 12 local-only simulation gates only `four-way-kat` ran, on `df141a63`: PASS, 6 of 6 checks, 84 rows, largest bias 2.68 Monte Carlo SEs
+  (limit 4), largest SE error 7.6% (limit 12%). The other 11 test the sem engine, which has had no code change since they passed for 0.26.0
+  (`planning/local-full-runs/RECEIPT-2026-12-24-12d71e36af.md`).
+- `R CMD check` with Suggests hidden, on `df141a63`: OK, 4,130 passed, 0 failed, 142 skipped.
+- Hosted: every PR check green except the optional `codecov/patch` (65% of changed lines in the smoke subset; 97% with their own tests), which the
+  maintainer accepted.
+- An adversarial review of the release text found three misleading statements; #802 corrects them.
 
-To do: `four-way-kat`, hosted tests with Suggests hidden, PR to `main`, tag, GitHub release, back-merge.
+After the merge the four `main` workflows were green. The tagged source installs as 0.27.0; the script in #797 gives an NDE of 0.545, equal to the
+`predict()` average (0.632 in 0.26.0), and each error message quoted in the upgrade guide appears.

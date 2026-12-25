@@ -1,3 +1,9 @@
+# 2026-12-25 EST (night) · medfit 0.27.0 published (dev 0.27.0.9000)
+GitHub release v0.27.0 at `527f73a6` (release PR #801, merge commit). Contents: #789, #790, #791, #795, #796, #799; candidate #800, text corrections
+#802. Reduced release check by decision: `four-way-kat` and the tests with Suggests hidden passed; no GREEN receipt. `codecov/patch` was red and
+accepted. #793, #794 and #797 are closed; #798 stays open. Next, on the maintainer's word: #798 with the regmedint offset message, `codecov/patch`
+as informational, and probmed reading `equations`. CRAN stays on hold at 0.21.3 and PR #635 stays shelved.
+
 # 2026-12-25 EST (evening) · 0.27.0 release candidate on dev (not tagged)
 Version 0.27.0, NEWS, README, the articles and `planning/releases/0.27.0/release-notes.md` are ready. Merged since the entry below: #795
 (`20014ac4`, #793: the regmedint engine stops for models it silently replaced), #796 (`d2450404`, #794: a mediator offset counts in the
