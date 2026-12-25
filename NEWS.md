@@ -20,10 +20,19 @@ Development version after 0.26.0.
 
   **The estimates for these models were wrong, since 0.4.0: refit them.** Use `engine = "glm"` for an offset, for no
   intercept, or for another link of the outcome model without a treatment-by-mediator product. Do not use it for another
-  link of the mediator model, or for an offset in `formula_m` with that product: its effects are not right there either.
-  Compute a transformed response as a new column first, and use a transformed mediator in both formulas. Models set
-  through `engine_args`, such as `yreg = "poisson"`, and all other fits are unchanged. A few calls that were right
-  also stop, such as `I(Y)` or `B == 1` for a 0/1 `B`: use the column itself.
+  link of the mediator model: its effects are not right there either. Compute a transformed response as a new column
+  first, and use a transformed mediator in both formulas. Models set through `engine_args`, such as `yreg =
+  "poisson"`, and all other fits are unchanged. A few calls that were right also stop, such as `I(Y)` or `B == 1` for
+  a 0/1 `B`: use the column itself.
+* `nde()`, `te()`, `pm()` and the INTref component are now right when a mediator model has an offset and the outcome model
+  a treatment-by-mediator product (#794). `extract_mediation()` on `lm()`/`glm()` fits and `fit_mediation()` with the
+  `glm` engine left the offset out of the average mediator value without treatment, so the NDE was off by the product
+  coefficient times the mean offset. Several mediators, `joint_effects()` and the standard errors are corrected too.
+  **Recompute these effects; the paths, `cde()` and `nie()` were right.** Fits without an offset are unchanged.
+* With a treatment-by-mediator product, the same functions now stop when the offset of a mediator model depends on the
+  treatment or a mediator, such as `offset(0.5 * X)` (#794). That part of the path was left out, so `nie()` was wrong.
+  Put the term in the formula as a predictor instead. Not detected: a column computed beforehand, such as
+  `d$z <- 0.5 * d$X`, and such an offset in a model without the product, whose `nie()` is still wrong.
 * `extract_mediation()` with a treatment-by-mediator product and several mediators gives the same result for a named
   `mediator_models` list, such as `list(M2 = fit)`, as for an unnamed one. The name used to end up in the coefficient
   names: `tidy()` and `confint()` lost the paths into the later mediators, `tidy()` and `summary()` had no standard error

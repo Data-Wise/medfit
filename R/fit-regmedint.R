@@ -303,14 +303,7 @@
     }
     tt <- stats::terms(formulas[[nm]])
     if (!is.null(attr(tt, "offset"))) {
-      # The four-way effects leave a mediator offset out of E[M | X = 0].
-      product <- !is.na(.find_interaction_term_formula(formula_y, treatment, mediator))
-      refuse("cannot fit the offset in ", nm, ". ",
-             if (nm == "formula_m" && product) {
-               "Remove it: medfit's four-way effects do not allow for an offset in the mediator model."
-             } else {
-               "Use engine = \"glm\"."
-             })
+      refuse("cannot fit the offset in ", nm, ". Use engine = \"glm\".")
     }
     if (attr(tt, "intercept") == 0) {
       refuse("always fits an intercept, but ", nm, " removes it. Use engine = \"glm\".")

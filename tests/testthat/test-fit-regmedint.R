@@ -366,8 +366,7 @@ test_that("a transformed response is refused in either formula", {
 test_that("an offset or a removed intercept is refused in either formula", {
   expect_error(silent_fit(Y ~ X + M + C + offset(C)), "offset.*formula_y.*engine = \"glm\"")
   expect_error(silent_fit(formula_m = M ~ X + C + offset(C)), "offset.*formula_m.*engine = \"glm\"")
-  # The glm engine leaves this offset out of E[M | X = 0], so NDE would be wrong.
-  expect_error(silent_fit(Y ~ X * M + C, M ~ X + C + offset(C)), "offset in formula_m. Remove it")
+  expect_error(silent_fit(Y ~ X * M + C, M ~ X + C + offset(C)), "offset in formula_m. Use engine = \"glm\"")
   expect_error(silent_fit(Y ~ X * M + C + offset(C)), "offset in formula_y. Use engine = \"glm\"")
   expect_error(silent_fit(Y ~ 0 + X + M + C), "intercept.*formula_y.*engine = \"glm\"")
   expect_error(silent_fit(formula_m = M ~ X + C - 1), "intercept.*formula_m.*engine = \"glm\"")
