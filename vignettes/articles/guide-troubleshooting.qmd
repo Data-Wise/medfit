@@ -71,10 +71,10 @@ you may have 0.3.2. See
 | `must be a numeric 0/1 variable for engine = "regmedint"` | the treatment is not coded 0/1 | recode it as 0/1, or pass `engine_args = list(a0 = , a1 = )` |
 | `regmedint fits the mediator model with the same covariates as the outcome model` | the two formulas have different covariates | give both formulas the same covariates |
 | `needs a data column as the response of` | a response is transformed, such as `log(Y)` | compute the column first; use a transformed mediator in both formulas |
-| `cannot fit the offset in` | a formula has an `offset()` | use the `glm` engine |
+| `cannot fit the offset in` | a formula has an `offset()` | use the `glm` engine; with `X:M` in `formula_y`, remove an offset from `formula_m` |
 | `always fits an intercept` | a formula removes the intercept | use the `glm` engine |
 | `always fits the main effects of the treatment and the mediator` | `formula_y` has `X:M` without `X` or `M` | write `X * M` |
-| `it fits this family with the` | the family has another link, such as probit | use the `glm` engine |
+| `it fits this family with the` | the family has another link, such as probit | for `family_y` without `X:M`, use the `glm` engine; for `family_m`, use the identity link |
 
 ## Extracting from fitted models
 

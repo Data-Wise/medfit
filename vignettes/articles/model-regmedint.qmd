@@ -76,7 +76,8 @@ c(regmedint = unname(nie(fit_rm)), glm = unname(nie(fit_glm)))
 - The responses must be columns of the data, not `log(Y)`. Formulas cannot have
   an `offset()` or drop the intercept, and `formula_y` needs the main effects of
   the treatment and the mediator. The links are the identity for `gaussian()`
-  and the logit for `binomial()`. The engine stops for any other model.
+  and the logit for `binomial()`. The engine stops for other formulas and links,
+  unless `engine_args` sets that part of the model, such as `yreg = "poisson"`.
 - Engine-specific settings go through `engine_args`; the reference level of the
   mediator for the controlled direct effect is `m_star`.
 

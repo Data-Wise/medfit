@@ -18,10 +18,12 @@ Development version after 0.26.0.
     - a `formula_y` with the treatment-by-mediator product but not both main effects (the missing one was added);
     - a link other than the identity for `gaussian()` or the logit for `binomial()`, such as probit.
 
-  **The estimates for these models were wrong, since 0.4.0: refit them.** Use `engine = "glm"` for an offset, no
-  intercept or another link. Compute a transformed response as a new column first, and use a transformed mediator in both
-  formulas. Models set through `engine_args`, such as `yreg = "poisson"`, and all other fits are unchanged. A few calls
-  that were right also stop, such as `I(Y)` or `B == 1` for a 0/1 `B`: use the column itself.
+  **The estimates for these models were wrong, since 0.4.0: refit them.** Use `engine = "glm"` for an offset, for no
+  intercept, or for another link of the outcome model without a treatment-by-mediator product. Do not use it for another
+  link of the mediator model, or for an offset in `formula_m` with that product: its effects are not right there either.
+  Compute a transformed response as a new column first, and use a transformed mediator in both formulas. Models set
+  through `engine_args`, such as `yreg = "poisson"`, and all other fits are unchanged. A few calls that were right
+  also stop, such as `I(Y)` or `B == 1` for a 0/1 `B`: use the column itself.
 * `extract_mediation()` with a treatment-by-mediator product and several mediators gives the same result for a named
   `mediator_models` list, such as `list(M2 = fit)`, as for an unnamed one. The name used to end up in the coefficient
   names: `tidy()` and `confint()` lost the paths into the later mediators, `tidy()` and `summary()` had no standard error
