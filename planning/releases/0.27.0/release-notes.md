@@ -9,7 +9,7 @@ experimental. Some calls that ran before now stop or warn; they are listed below
 |---|---|---|
 | `engine = "regmedint"` with a transformed response (`log(Y)`), an `offset()`, no intercept, a link other than the default, or `X:M` without both main effects (#793) | another model was fitted, without a message, since 0.4.0 | stops and says what to do |
 | a treatment-by-mediator product, and an offset in a mediator model (#794) | the NDE, the TE, PM and INTref left out the offset | right, with their standard errors; an offset that depends on the treatment or a mediator stops |
-| a treatment-by-mediator product, and `M ~ X * C` for one mediator (#797) | the NDE and INTref counted the `X:C` term at the observed treatment | averages over the data; `I(X * C)` stops: write `X:C` |
+| a treatment-by-mediator product, and `M ~ X * C` for one mediator (#797) | the NDE and INTref counted the `X:C` term at the observed treatment | averages over the data (if the outcome model also has `X:C`, center `C` for the NDE); `I(X * C)` stops: write `X:C` |
 
 The last two apply to `lm()`/`glm()` fits and the `glm` engine. The paths, `cde()` and `nie()` of those fits did not change; with
 a covariate product they hold where the covariate is 0.
@@ -29,7 +29,8 @@ a covariate product they hold where the covariate is 0.
 - An offset that contains the treatment or the mediator, in the outcome model or in models without the product, is still left out of
   the effects (#798).
 - A transform of the mediator alone in the outcome model, such as `I(M^2)`, gives a wrong NIE without a warning.
-- With covariate products in both models, the indirect effect at the covariate's mean differs from the average one.
+- `engine = "glm"` with a binary mediator gives an NIE that is not the average effect: it multiplies a log-odds coefficient by `b`.
+- With `X:C` in the mediator model and `M:C` in the outcome model, the indirect effect at the covariate's mean differs from the average one.
 
 ## Dependents
 
