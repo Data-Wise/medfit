@@ -19,8 +19,8 @@ expect_same_test <- function(restricted, reference, full) {
   test <- function(small) suppressWarnings(anova(small, full))
   got <- test(restricted)
   want <- test(reference)
-  expect_equal(as.data.frame(got), as.data.frame(want), tolerance = 1e-6)
-  expect_identical(attr(got, "p_valid"), attr(want, "p_valid"))
+  testthat::expect_equal(as.data.frame(got), as.data.frame(want), tolerance = 1e-6)
+  testthat::expect_identical(attr(got, "p_valid"), attr(want, "p_valid"))
 }
 
 test_that("a covariance written in the other order is the same parameter", {
