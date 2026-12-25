@@ -1,3 +1,11 @@
+# 2026-12-24 EST · medfit 0.26.0 published (dev 0.26.0.9000)
+GitHub release v0.26.0 at `0e7c400c` (release PR #785, merge commit). Contents: #774, #776, #780, #781, #782, #783; candidate #784. Receipt GREEN
+at `12d71e36` (same tree as the release commit; suite, local-only files, 12 simulation gates, 2,261 s). The first run was red because the gate
+runner could not start the new gate (#786, no package code). Hosted checks and the four main workflows green; tagged source and the live
+sites verified. #787 (`72531339`) corrected the two-level article on the release site after the tag. #748, #752, #754 and #777 are closed.
+Next: one PR with the hosted planted-defect step for the local-only gates and the `?twolevel_equal_indirect` wording. CRAN stays on hold at
+0.21.3 and PR #635 stays shelved.
+
 # 2026-12-24 EST (night) · 0.26.0 release candidate on dev (not tagged)
 Version 0.26.0, NEWS, README, the articles and `planning/releases/0.26.0/release-notes.md` are ready. #783 (`76f1f323`: covariance order in
 `anova()`) is merged. No function changes in this PR. Next, each on the maintainer's word: `scripts/check-release-local.sh` once on the release commit (12

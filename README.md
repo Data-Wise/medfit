@@ -115,7 +115,7 @@ quick(result_boot)
 ## More, when you need it
 
 <details>
-<summary><strong>What's new in 0.26.0</strong></summary>
+<summary><strong>What's new in 0.26.0.9000</strong></summary>
 
 * **New in 0.26.0:** `anova()` of two native two-level fits (experimental) gives a valid p-value for the test that an
   outcome's level-2 variance is 0: compare a fit that declares `Y ~~ lower(0)*Y` at level 2 with one that has `Y ~~ 0*Y`.

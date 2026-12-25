@@ -17,15 +17,14 @@ T1 to T6 of the [dev-site plan](PLAN-dev-site-2026-12-21.md) are done; <https://
 
 ---
 
-## GitHub 0.26.0 candidate · December 24, 2026
+## GitHub 0.26.0 · December 24, 2026
 
-Version and notes are on `dev`, not tagged. Notes: [planning/releases/0.26.0/release-notes.md](releases/0.26.0/release-notes.md).
+[Released](https://github.com/Data-Wise/medfit/releases/tag/v0.26.0) from main at `0e7c400c` (#785), receipt green. Notes: [planning/releases/0.26.0/release-notes.md](releases/0.26.0/release-notes.md). See the
+[current board](medfit-roadmap.md#current-board). CRAN remains on hold.
 
-- [x] Version, NEWS, README, articles and release notes.
-- [ ] Release check, once, on the release commit: `scripts/check-release-local.sh` (12 simulation gates, `twolevel-mbco-size` and
-  `twolevel-equal-size` among them).
-- [ ] Hosted tests with the Suggests packages hidden, before the PR to `main`.
-- [ ] PR to `main`, tag, GitHub release, back-merge. Close #748, #752, #754 and #777.
+- [x] **Release 0.26.0:** candidate (#784), receipt with 12 gates, hosted tests with Suggests hidden, PR to `main`, tag, GitHub release, back-merge.
+- [x] #748, #752, #754 and #777 closed.
+- [x] **Gate runner** (#786): `run-gates.R` could not start `twolevel-zero-variance-size`; a test now checks every registered gate.
 
 ---
 
