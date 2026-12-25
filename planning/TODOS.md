@@ -16,8 +16,8 @@ Active tasks, implementation plan, and progress tracking.
 - [x] **missingmed** (its own repository): pooled objects clear `equations`.
 - [x] **Release 0.27.0:** candidate (#800), text corrections (#802), reduced check (`four-way-kat`, tests with Suggests hidden), PR to `main`, tag, GitHub release, back-merge.
 - [ ] **`codecov/patch`:** make it informational; it is red on every release PR because GitHub runs the smoke subset only.
-- [ ] **regmedint offset message:** limit "Use engine = "glm"" to a linear mediator model, as the guides do; with #798.
-- [ ] **#798:** an offset with the treatment or the mediator, in the outcome model or without the product; coordinate with probmed.
+- [x] **regmedint offset message:** limit "Use engine = "glm"" to a linear mediator model, as the guides do; with #798.
+- [x] **#798** (on `dev` after 0.27.0; probmed's tests need a matching change before the next medfit release): an offset with the treatment or the mediator, in the outcome model or without the product; coordinate with probmed.
 - [ ] **`I(M^2)`:** a transform of the mediator alone gives a wrong NIE without a warning (no issue yet).
 - [ ] **probmed** (its own repository; ask first): read `equations`, after this release.
 

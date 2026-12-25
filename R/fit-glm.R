@@ -372,6 +372,10 @@ fit_mediation <- function(formula_y,
     }
   }
 
+  # The engines pass the value of `offset` on, so its variables can be read only here (#798).
+  in_offset <- intersect(c(treatment, mediator), .named_variables(substitute(list(...))[["offset"]]))
+  if (length(in_offset) > 0L) .abort_path_offset("`offset`", in_offset)
+
   # Dispatch to engine-specific function
   switch(engine,
     lmer = .fit_mediation_lmer(

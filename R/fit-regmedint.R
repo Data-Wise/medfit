@@ -292,6 +292,10 @@
 .regmedint_check_formulas <- function(formula_y, formula_m, treatment, mediator) {
   refuse <- function(...) stop("engine = \"regmedint\" ", ..., call. = FALSE)
   formulas <- list(formula_y = formula_y, formula_m = formula_m)
+  # The glm engine multiplies paths on two scales when the mediator model is not linear, and stops for a product with a
+  # nonlinear outcome model.
+  glm_when <- paste("With a linear mediator model (and, with a treatment-by-mediator product, a linear outcome model),",
+                    "use engine = \"glm\".")
   for (nm in names(formulas)) {
     response <- formulas[[nm]][[2]]
     if (!is.name(response)) {
@@ -303,10 +307,10 @@
     }
     tt <- stats::terms(formulas[[nm]])
     if (!is.null(attr(tt, "offset"))) {
-      refuse("cannot fit the offset in ", nm, ". Use engine = \"glm\".")
+      refuse("cannot fit the offset in ", nm, ". ", glm_when)
     }
     if (attr(tt, "intercept") == 0) {
-      refuse("always fits an intercept, but ", nm, " removes it. Use engine = \"glm\".")
+      refuse("always fits an intercept, but ", nm, " removes it. ", glm_when)
     }
   }
   labels <- gsub("^`|`$", "", attr(stats::terms(formula_y), "term.labels"))

@@ -230,6 +230,7 @@ S7::method(extract_mediation, glm_class) <- function(
 
   structure <- match.arg(structure)
   decomposition <- match.arg(decomposition)
+  .stop_on_path_offset(c(list(model_m), mediator_models, list(model_y)), c(treatment, mediator))
 
   # --- Multi-mediator: dispatch on mediator arity AND structure ---
   # The lm/glm S7 methods dispatch on object class only, so the simple-vs-
@@ -246,7 +247,6 @@ S7::method(extract_mediation, glm_class) <- function(
       split <- .partition_joint_products(hits, model_y, treatment, mediator)
       .stop_on_unsupported_joint_products(split$unsupported)
       med_models <- c(list(model_m), mediator_models)
-      .stop_on_path_offset(med_models, c(treatment, mediator))
       structure <- .check_joint_fit(med_models, model_y, treatment, mediator,
                                     structure, decomposition, vcov_fun)
       m_star <- .normalize_joint_m_star(m_star, split$interactions, m_star_supplied)
@@ -872,7 +872,6 @@ S7::method(extract_mediation, glm_class) <- function(
                   error = function(e) NULL)
   c_bar <- .interaction_covariate_means(data, m_covs, mm = mm_m, w = w_m)
   # An offset of the mediator model is part of the prediction (#794).
-  .stop_on_path_offset(list(model_m), c(treatment, mediator))
   offset_bar <- .mean_offset(model_m, w = w_m)
   m_ref <- beta0 + offset_bar
   for (cv in m_covs) {
@@ -1011,35 +1010,79 @@ S7::method(extract_mediation, glm_class) <- function(
 }
 
 
-#' Refuse a mediator offset that holds the treatment or a mediator (#794)
+#' Refuse an offset that holds the treatment or a mediator (#794, #798)
 #'
-#' Such an offset is part of a path, but no coefficient holds it: its mean at
-#' the observed treatment is not its mean at X = 0, and the indirect effect
-#' leaves it out. Called for models with a treatment-by-mediator product only:
-#' probmed extracts other fits with such an offset and refuses them itself.
+#' Such an offset is part of a path, but no coefficient holds it, so the effects
+#' would leave it out. Found by the variable names in the offset, never by its
+#' values: an offset correlated with the treatment is legitimate. For a term of
+#' several variables, such as `log(P / pop)`, the names cannot tell the mediator
+#' from a covariate, so only an offset with all of them is refused.
 #'
-#' @param models List of the fitted mediator models (`NULL` or another class
-#'   is left to the later checks).
-#' @param variables Treatment and mediator names.
+#' @param models List of the fitted mediator and outcome models (`NULL` or
+#'   another class is left to the later checks).
+#' @param variables Coefficient names of the treatment and the mediators.
 #' @return `NULL`, invisibly.
 #' @noRd
 .stop_on_path_offset <- function(models, variables) {
-  for (model in models) {
-    if (!inherits(model, "lm")) next
+  models <- Filter(function(model) inherits(model, c("lm", "merMod")), models)
+  used <- lapply(models, function(model) {
     tt <- stats::terms(model)
     terms <- as.list(attr(tt, "variables"))[-1L][attr(tt, "offset")]
-    used <- unique(unlist(lapply(c(terms, model$call$offset), all.vars)))
-    # A factor treatment `arm` enters as the coefficient `armB`.
-    levels <- model$xlevels[intersect(used, names(model$xlevels))]
-    used <- c(used, unlist(Map(paste0, names(levels), levels)))
-    bad <- intersect(variables, used)
+    unlist(lapply(c(terms, stats::getCall(model)$offset), .named_variables))
+  })
+  if (!any(lengths(used) > 0L)) return(invisible(NULL))
+  behind <- lapply(variables, function(v) {
+    sets <- Filter(length, lapply(models, .variables_behind, coef = v))
+    if (length(sets) > 0L) sets else list(v)
+  })
+  for (i in seq_along(models)) {
+    bad <- variables[vapply(behind, function(sets) {
+      any(vapply(sets, function(v) all(v %in% used[[i]]), logical(1)))
+    }, logical(1))]
     if (length(bad) > 0L) {
-      stop("The model for '", .get_response_var(model), "' has an offset that depends on ",
-           paste0("'", bad, "'", collapse = " and "), ". The effects would leave that part of the path out. ",
-           "Put it in the formula as a predictor instead.", call. = FALSE)
+      .abort_path_offset(paste0("The model for '", .get_response_var(models[[i]]), "' has an offset that"), bad)
     }
   }
   invisible(NULL)
+}
+
+#' @noRd
+.abort_path_offset <- function(what, variables) {
+  stop(errorCondition(paste0(
+    what, " depends on ", paste0("'", variables, "'", collapse = " and "), ". The effects would leave that part of ",
+    "the path out. Put it in the formula as a predictor instead."
+  ), class = "medfit_error_path_offset"))
+}
+
+#' Variables behind a coefficient: `arm` for `armB`, `M` for `log(M)`
+#'
+#' Constants, such as `k` in `I(M / k)`, are left out. `NULL` when the model has
+#' no such coefficient.
+#' @noRd
+.variables_behind <- function(model, coef) {
+  mm <- tryCatch(stats::model.matrix(model), error = function(e) NULL)
+  term <- attr(mm, "assign")[match(coef, colnames(mm))]
+  if (length(term) != 1L || is.na(term) || term == 0L) return(NULL)
+  vars <- all.vars(str2lang(attr(stats::terms(model), "term.labels")[term]))
+  if (length(vars) < 2L) return(vars)
+  env <- environment(stats::formula(model))
+  data <- tryCatch(eval(stats::getCall(model)$data, env), error = function(e) NULL)
+  constant <- vapply(vars, function(v) {
+    tryCatch(length(eval(as.name(v), data, env)) == 1L, error = function(e) FALSE)
+  }, logical(1))
+  if (all(constant)) vars else vars[!constant]
+}
+
+#' Variables an expression names, those in `d[["X"]]` and `d[, "X"]` included
+#' @noRd
+.named_variables <- function(expr) {
+  index <- function(e) {
+    if (!is.call(e)) return(NULL)
+    args <- as.list(e)[-1L]
+    is_index <- is.name(e[[1L]]) && as.character(e[[1L]]) %in% c("[[", "[")
+    c(if (is_index) unlist(Filter(is.character, args)), unlist(lapply(args, index)))
+  }
+  unique(c(all.vars(expr), index(expr)))
 }
 
 
