@@ -197,6 +197,21 @@
 #' estimators only. Serial, parallel and four-way objects are not
 #' affected.
 #'
+#' @section Products with a covariate:
+#' For one mediator, `lm()`/`glm()` fits may have a product of the treatment or
+#' the mediator with a covariate, such as `M ~ X * C`. The paths use the main
+#' coefficients, so they are those where the covariate is 0 (a factor with the
+#' default contrasts: at its reference level), not averages over the data. A
+#' warning of class `medfit_moderated_path` says so. Center the covariate to get
+#' the paths at its mean; `X * C` with a centered `C` gives no warning. For a
+#' factor, choose the level with [stats::relevel()], or use centered 0/1
+#' indicators. With products in both models, the indirect effect at the mean
+#' still differs from the average one.
+#'
+#' With a treatment-by-mediator product as well, the NDE uses the average
+#' mediator value without treatment, so the NDE and the NIE refer to different
+#' covariate values until the covariate is centered.
+#'
 #' @section How each equation was fitted:
 #' An object extracted from `lm()` or `glm()` fits, or built by [fit_mediation()]
 #' with `engine = "glm"` or a `"regmedint"` fit, records each regression in its
