@@ -248,9 +248,10 @@ and the total effect) treat that mean as a fixed constant, so their
 standard errors and intervals are conditional on the observed
 covariates. They omit the sampling variance of the estimated mean,
 `theta3 * gamma` times the variance of the covariate mean, so they can
-understate the uncertainty of a population-average effect. CDE,
-`int_med`, PIE and the NIE do not depend on the mean. For
-population-average standard errors set
+understate the uncertainty of a population-average effect. An offset in
+the mediator model enters at its mean; it must not depend on the
+treatment or a mediator. CDE, `int_med`, PIE and the NIE do not depend
+on the mean. For population-average standard errors set
 `options(medfit.covariate_mean_variance = TRUE)`: `tidy()` and
 [`confint()`](https://rdrr.io/r/stats/confint.html) then add the
 variance of the estimated covariate mean, `(theta3 * gamma)^2` times the
