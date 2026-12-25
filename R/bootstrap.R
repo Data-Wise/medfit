@@ -499,7 +499,8 @@ bootstrap_mediation <- function(statistic_fn,
         .with_task_seed(task_seeds[i], statistic_fn(boot_data)),
         error = function(e) NA_real_
       ),
-      medfit_moderated_path = function(w) invokeRestart("muffleWarning")
+      medfit_moderated_path = function(w) invokeRestart("muffleWarning"),
+      medfit_nonlinear_path = function(w) invokeRestart("muffleWarning")
     )
   }
 
@@ -740,7 +741,7 @@ bootstrap_mediation <- function(statistic_fn,
         # The few-cluster advisory (extract-lmer.R) is not a failed refit: a cluster bootstrap exists
         # because of it, and counting it would discard every replicate below 25 clusters. Nor is the
         # covariate advisory of `.warn_moderated_paths()`.
-        if (!inherits(w, c("medfit_few_clusters", "medfit_moderated_path"))) flagged <<- TRUE
+        if (!inherits(w, c("medfit_few_clusters", "medfit_moderated_path", "medfit_nonlinear_path"))) flagged <<- TRUE
         invokeRestart("muffleWarning")
       },
       message = function(m) {

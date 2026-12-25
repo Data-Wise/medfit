@@ -203,9 +203,10 @@
 #' part of the path, so the effects would leave it out. Such a fit stops with an
 #' error of class `medfit_error_path_offset`; put the term in the formula as a
 #' predictor. The variables named in the offset decide, so an offset computed
-#' beforehand from the treatment is not detected. For a treatment or mediator
-#' term of several variables, such as `log(P / pop)`, only an offset with all of
-#' them stops the fit: `offset(log(pop))` is allowed.
+#' beforehand from the treatment is not detected. In a mediator such as
+#' `log(P / pop)` or `I(P - base)`, the variable that divides or is subtracted
+#' counts as a covariate, so `offset(log(pop))` is allowed and `offset(P)` is not.
+#' For other terms of several variables, only an offset with all of them stops.
 #'
 #' @section Products with a covariate:
 #' For one mediator, `lm()`/`glm()` fits may have a product of the treatment or
@@ -221,6 +222,22 @@
 #' With a treatment-by-mediator product as well, the NDE uses the average
 #' mediator value without treatment, so the NDE and the NIE refer to different
 #' covariate values until the covariate is centered.
+#'
+#' @section Transforms of the treatment or a mediator:
+#' The effects read the main coefficient of the treatment and of each mediator.
+#' When an `lm()`, `glm()` or `lmer()` fit also has a transform of one of them,
+#' such as `I(M^2)` or a spline next to `M`, the transform changes with it, and
+#' the effects along that path are not the average effects and can be far from
+#' them, also after centering. A warning of class `medfit_nonlinear_path` names
+#' the term. The path coefficients are those of the fit. A term that is linear in
+#' the mediator and multiplied by a covariate, such as `I(M * C)`, gives the
+#' covariate warning above instead.
+#'
+#' Two cases stop with class `medfit_error_nonlinear_path`, because the NDE would
+#' be wrong as well: a product other than `X:M`, such as `X:I(M^2)`, and, with a
+#' treatment-by-mediator product, a transform of the treatment or a mediator in
+#' a mediator model. A transform computed beforehand as a new column is not
+#' detected.
 #'
 #' @section How each equation was fitted:
 #' An object extracted from `lm()` or `glm()` fits, or built by [fit_mediation()]
