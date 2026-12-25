@@ -231,7 +231,7 @@ S7::method(extract_mediation, glm_class) <- function(
   structure <- match.arg(structure)
   decomposition <- match.arg(decomposition)
 
-  .stop_on_path_offset(c(list(model_m), mediator_models, list(model_y)), c(treatment, mediator))
+  .stop_on_path_offset(c(list(model_m), mediator_models), c(treatment, mediator))
 
   # --- Multi-mediator: dispatch on mediator arity AND structure ---
   # The lm/glm S7 methods dispatch on object class only, so the simple-vs-
@@ -884,13 +884,14 @@ S7::method(extract_mediation, glm_class) <- function(
 }
 
 
-#' Refuse an offset that holds the treatment or a mediator (#794)
+#' Refuse a mediator offset that holds the treatment or a mediator (#794)
 #'
 #' Such an offset is part of a path, but no coefficient holds it, so every
-#' effect that uses the path would leave it out.
+#' effect that uses the path would leave it out. Outcome offsets are not
+#' checked here: probmed extracts such fits and refuses them itself.
 #'
-#' @param models List of fitted `lm`/`glm` models (`NULL` or another class is
-#'   left to the later checks).
+#' @param models List of the fitted mediator models (`NULL` or another class
+#'   is left to the later checks).
 #' @param variables Treatment and mediator names.
 #' @return `NULL`, invisibly.
 #' @noRd

@@ -121,7 +121,7 @@ test_that("an outcome offset changes nothing here, and no offset stores nothing"
   expect_null(attr(x@data, "medfit_mean_offset"))
 })
 
-test_that("an offset that holds the treatment or a mediator is refused", {
+test_that("a mediator offset that holds the treatment or a mediator is refused", {
   d <- offset_data()
   d$arm <- factor(ifelse(d$X == 1, "B", "A"))
   y <- lm(Y ~ X * M + C, d)
@@ -133,7 +133,6 @@ test_that("an offset that holds the treatment or a mediator is refused", {
   expect_error(one(glm(M ~ X + C + offset(o) + offset(0.5 * X), data = d), y), msg)
   # The product does not matter: the path is incomplete without it, too.
   expect_error(one(lm(M ~ X + C + offset(0.5 * X), d), lm(Y ~ X + M + C, d)), msg)
-  expect_error(one(lm(M ~ X + C, d), lm(Y ~ X + M + C + offset(0.3 * M), d)), "model for 'Y' .* depends on 'M'")
   expect_error(fit_mediation(Y ~ X + M, M ~ X + offset(0.5 * X), data = d, treatment = "X", mediator = "M"), msg)
   expect_error(extract_mediation(lm(M ~ arm + offset(0.5 * (arm == "B")), d), model_y = lm(Y ~ arm + M, d),
                                  treatment = "armB", mediator = "M"), "depends on 'armB'")
