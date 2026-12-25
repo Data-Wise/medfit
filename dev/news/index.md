@@ -20,6 +20,29 @@ Development version after 0.26.0.
 
 ### Bug fixes
 
+- `fit_mediation(engine = "regmedint")` now stops for models that it
+  silently replaced with another one
+  ([\#793](https://github.com/data-wise/medfit/issues/793)):
+  - a transformed response, such as `log(Y)` or `log(M)` (the variable
+    itself was fitted);
+  - an [`offset()`](https://rdrr.io/r/stats/offset.html) or a removed
+    intercept (both were ignored);
+  - a `formula_y` with the treatment-by-mediator product but not both
+    main effects (the missing one was added);
+  - a link other than the identity for
+    [`gaussian()`](https://rdrr.io/r/stats/family.html) or the logit for
+    [`binomial()`](https://rdrr.io/r/stats/family.html), such as probit.
+
+  **The estimates for these models were wrong, since 0.4.0: refit
+  them.** Use `engine = "glm"` for an offset, for no intercept, or for
+  another link of the outcome model without a treatment-by-mediator
+  product. Do not use it for another link of the mediator model, or for
+  an offset in `formula_m` with that product: its effects are not right
+  there either. Compute a transformed response as a new column first,
+  and use a transformed mediator in both formulas. Models set through
+  `engine_args`, such as `yreg = "poisson"`, and all other fits are
+  unchanged. A few calls that were right also stop, such as `I(Y)` or
+  `B == 1` for a 0/1 `B`: use the column itself.
 - [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
   with a treatment-by-mediator product and several mediators gives the
   same result for a named `mediator_models` list, such as

@@ -367,6 +367,37 @@
 <td>the two formulas have different covariates</td>
 <td>give both formulas the same covariates</td>
 </tr>
+<tr class="odd">
+<td><code>needs a data column as the response of</code></td>
+<td>a response is transformed, such as <code>log(Y)</code>
+</td>
+<td>compute the column first; use a transformed mediator in both formulas</td>
+</tr>
+<tr class="even">
+<td><code>cannot fit the offset in</code></td>
+<td>a formula has an <code><a href="https://rdrr.io/r/stats/offset.html" class="external-link">offset()</a></code>
+</td>
+<td>use the <code>glm</code> engine; with <code>X:M</code> in <code>formula_y</code>, remove an offset from <code>formula_m</code>
+</td>
+</tr>
+<tr class="odd">
+<td><code>always fits an intercept</code></td>
+<td>a formula removes the intercept</td>
+<td>use the <code>glm</code> engine</td>
+</tr>
+<tr class="even">
+<td><code>always fits the main effects of the treatment and the mediator</code></td>
+<td>
+<code>formula_y</code> has <code>X:M</code> without <code>X</code> or <code>M</code>
+</td>
+<td>write <code>X * M</code>
+</td>
+</tr>
+<tr class="odd">
+<td><code>it fits this family with the</code></td>
+<td>the family has another link, such as probit</td>
+<td>for <code>family_y</code> without <code>X:M</code>, use the <code>glm</code> engine; for <code>family_m</code>, use the identity link</td>
+</tr>
 </tbody>
 </table></section><section class="level2"><h2 id="extracting-from-fitted-models">Extracting from fitted models<a class="anchor" aria-label="anchor" href="#extracting-from-fitted-models"></a>
 </h2>

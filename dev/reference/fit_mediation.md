@@ -268,6 +268,14 @@ When `engine = "regmedint"`:
   interaction term; use `engine_args` to override the derived regmedint
   arguments
 
+- Stops for a model that regmedint would replace with another one: a
+  transformed response such as `log(Y)`, an
+  [`offset()`](https://rdrr.io/r/stats/offset.html), a removed
+  intercept, a `formula_y` without the treatment or the mediator as a
+  main effect, or a link other than identity for
+  [`gaussian()`](https://rdrr.io/r/stats/family.html) and logit for
+  [`binomial()`](https://rdrr.io/r/stats/family.html)
+
 ### Reference Mediator Level
 
 When the fit yields an
