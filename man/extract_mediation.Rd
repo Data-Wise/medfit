@@ -209,6 +209,17 @@ estimators only. Serial, parallel and four-way objects are not
 affected.
 }
 }
+\section{Products with a covariate}{
+
+For one mediator, \code{lm()}/\code{glm()} fits may have a product of the treatment or
+the mediator with a covariate, such as \code{M ~ X * C}. The effects use the main
+coefficients, so they are those where the covariate is 0 (a factor: at its
+reference level), not averages over the data. A warning of class
+\code{medfit_moderated_path} says so. Center the covariate to get the effects at
+its mean; there is no warning then. With products in both models, the
+effects at the mean still differ from the average effects.
+}
+
 \section{How each equation was fitted}{
 
 An object extracted from \code{lm()} or \code{glm()} fits, or built by \code{\link[=fit_mediation]{fit_mediation()}}

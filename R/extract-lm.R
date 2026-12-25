@@ -315,6 +315,8 @@ S7::method(extract_mediation, glm_class) <- function(
     ), call. = FALSE)
   }
 
+  .warn_moderated_paths(list(model_m, model_y), treatment, mediator)
+
   int_term <- .find_interaction_term(model_y, treatment, mediator)
   if (decomposition == "four_way" && is.na(int_term)) {
     stop(
@@ -543,6 +545,73 @@ S7::method(extract_mediation, glm_class) <- function(
 }
 
 
+#' Names under which a treatment or mediator enters a model's formula
+#'
+#' A factor or logical treatment `arm` has the coefficient `armB`, but its
+#' terms hold `arm`.
+#'
+#' @param model Fitted lm/glm model.
+#' @param coefs Coefficient names (treatment, mediator).
+#' @return Character vector: `coefs` and the variables behind them.
+#' @noRd
+.path_variables <- function(model, coefs) {
+  levels <- c(model$xlevels, lapply(Filter(function(k) k == "logical", attr(stats::terms(model), "dataClasses")),
+                                    function(k) "TRUE"))
+  behind <- vapply(names(levels), function(v) any(paste0(v, levels[[v]]) %in% coefs), logical(1))
+  unique(c(coefs, names(levels)[behind]))
+}
+
+
+#' Warn that the effects hold where a covariate is 0 (one mediator, #797)
+#'
+#' With a product such as `X:C` or `M:C`, the main coefficients are the paths at
+#' `C = 0`. That is also the average when every design column of `C` has mean 0,
+#' so a centered covariate gives no warning. The condition class
+#' `medfit_moderated_path` lets the bootstraps tell this advisory from a failed
+#' refit.
+#'
+#' @param models List of the mediator and the outcome model.
+#' @param treatment,mediator Coefficient names.
+#' @return `NULL`, invisibly.
+#' @noRd
+.warn_moderated_paths <- function(models, treatment, mediator) {
+  hits <- unlist(lapply(models, function(model) {
+    path <- .path_variables(model, c(treatment, mediator))
+    tt <- stats::terms(model)
+    labs <- attr(tt, "term.labels")
+    parts <- strsplit(labs, ":", fixed = TRUE)
+    product <- vapply(parts, function(p) length(p) > 1L && any(p %in% path) && !all(p %in% path), logical(1))
+    if (any(product)) {
+      mm <- stats::model.matrix(model)
+      w <- stats::model.weights(stats::model.frame(model)) %||% rep(1, nrow(mm))
+      product[product] <- !vapply(parts[product], function(p) {
+        length(p) == 2L && .is_centered(mm[, attr(mm, "assign") %in% match(setdiff(p, path), labs), drop = FALSE], w)
+      }, logical(1))
+    }
+    wrapped <- sub("^.*?: ", "", .find_wrapped_products(list(model), path), perl = TRUE)
+    found <- labs[product | labs %in% wrapped]
+    if (length(found) > 0L) {
+      paste0(paste0("`", found, "`", collapse = ", "), " in the model for '", .get_response_var(model), "'")
+    }
+  }))
+  if (length(hits) > 0L) {
+    warning(warningCondition(paste0(
+      "The effects are those where the covariate is 0 (a factor: at its reference level), not averages over the ",
+      "data, because of ", paste(hits, collapse = ", "), ". Center the covariate to get the effects at its mean."
+    ), class = "medfit_moderated_path"))
+  }
+  invisible(NULL)
+}
+
+
+# Do all columns have mean 0, with or without the weights `w`? No column (no main effect): FALSE.
+.is_centered <- function(columns, w) {
+  if (ncol(columns) == 0L) return(FALSE)
+  small <- 1e-8 * apply(abs(columns), 2L, max)
+  all(abs(colMeans(columns)) <= small) || all(abs(colSums(columns * w) / sum(w)) <= small)
+}
+
+
 #' Find function-wrapped product terms
 #'
 #' A product written inside a function call, such as `I(X * M)`, is a single
@@ -741,6 +810,18 @@ S7::method(extract_mediation, glm_class) <- function(
   m_covs <- setdiff(names(coef_m), c("(Intercept)", treatment))
   # With case weights (frequency, survey or IPW), the means are weighted.
   mm_m <- tryCatch(stats::model.matrix(model_m), error = function(e) NULL)
+  # A treatment-by-covariate column is 0 without treatment (#797).
+  wrapped_m <- .find_wrapped_products(list(model_m), .path_variables(model_m, treatment))
+  if (length(wrapped_m) > 0L) {
+    stop("medfit cannot tell the value at no treatment of the function-wrapped term(s) ",
+         paste(wrapped_m, collapse = ", "), ", which the NDE needs. Write a product with ':' or '*', such as ",
+         treatment, ":C.", call. = FALSE)
+  }
+  if (!is.null(mm_m)) {
+    with_trt <- vapply(strsplit(colnames(mm_m), ":", fixed = TRUE),
+                       function(parts) length(parts) > 1L && treatment %in% parts, logical(1))
+    mm_m[, with_trt] <- 0
+  }
   w_m <- tryCatch(stats::model.weights(stats::model.frame(model_m)),
                   error = function(e) NULL)
   c_bar <- .interaction_covariate_means(data, m_covs, mm = mm_m, w = w_m)

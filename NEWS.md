@@ -29,6 +29,15 @@ Development version after 0.26.0.
   `glm` engine left the offset out of the average mediator value without treatment, so the NDE was off by the product
   coefficient times the mean offset. Several mediators, `joint_effects()` and the standard errors are corrected too.
   **Recompute these effects; the paths, `cde()` and `nie()` were right.** Fits without an offset are unchanged.
+* `extract_mediation()` on `lm()`/`glm()` fits and the `glm` engine now warn when a model with one mediator has a product
+  of the treatment or the mediator with a covariate, such as `M ~ X * C` or `Y ~ X + M * C` (#797). The effects are those
+  where the covariate is 0 (a factor: at its reference level), not averages over the data. Center the covariate to get
+  the effects at its mean; a centered covariate gives no warning. The warning has class `medfit_moderated_path`, and the
+  bootstraps give it once. With several mediators medfit already stopped.
+* The NDE, the TE and the INTref component are now right when the mediator model has a treatment-by-covariate product and
+  the outcome model a treatment-by-mediator product (#797). The average mediator value without treatment counted the
+  first product at its observed mean, although it is 0 without treatment. Recompute these effects. A function-wrapped
+  term with the treatment, such as `I(X * C)`, now stops there: write `X:C`.
 * With a treatment-by-mediator product, the same functions now stop when the offset of a mediator model depends on the
   treatment or a mediator, such as `offset(0.5 * X)` (#794). That part of the path was left out, so `nie()` was wrong.
   Put the term in the formula as a predictor instead. Not detected: a column computed beforehand, such as
