@@ -48,28 +48,29 @@ ec_objects <- function() {
     parallel = medfit::extract_mediation(
       m1, model_y = stats::lm(outcome ~ mediator1 + mediator2 + treatment, md),
       mediator_models = list(stats::lm(mediator2 ~ treatment, md)),
-      treatment = "treatment", mediator = c("mediator1", "mediator2"), structure = "parallel"
+      treatment = "treatment", mediator = c("mediator1", "mediator2"), structure = "parallel", data = md
     ),
     interaction = medfit::extract_mediation(
       m1, model_y = stats::lm(outcome ~ mediator1 * treatment, md),
-      treatment = "treatment", mediator = "mediator1"
+      treatment = "treatment", mediator = "mediator1", data = md
     ),
+    weighted = medfit::fit_mediation(outcome ~ treatment + mediator1, mediator1 ~ treatment, data = md,
+                                     treatment = "treatment", mediator = "mediator1",
+                                     weights = rep_len(c(1, 3), nrow(md)), se_type = "sandwich"),
     sem = medfit::fit_sem("mediator1 ~ a*treatment\noutcome ~ b*mediator1 + cp*treatment", md)
   )
 }
 
-skip_unless_probmed_050 <- function() {
-  testthat::skip_if_not_installed("probmed", "0.5.0")
-  testthat::skip_if(utils::packageVersion("probmed") != "0.5.0",
-                    "probmed comparison documents the 0.5.0 release")
-}
+# A later probmed runs too: a row or number it changes fails here and says the article needs an update.
+skip_unless_probmed <- function() testthat::skip_if_not_installed("probmed", "0.7.3")
 
 pm_probes <- function() {
   o <- ec_objects()
   ex <- function(f) medfit::extract_mediation(f, treatment = "treatment", mediator = "mediator1")
-  pm <- function(x) probmed::pmed(x, n_boot = 50, seed = 1)
+  pm <- function(x) suppressWarnings(probmed::pmed(x, n_boot = 50, seed = 1))
   list(
     "P_med from `MediationData`" = function() ec_works(pm(o$simple)),
+    "P_med from a weighted Gaussian `MediationData`" = function() ec_works(pm(o$weighted)),
     "P_med from `ParallelMediationData`" = function() ec_works(pm(o$parallel)),
     "P_med from `SerialMediationData`" = function() ec_works(pm(o$serial)),
     "P_med from `InteractionMediationData`" = function() ec_works(pm(o$interaction)),
@@ -100,7 +101,7 @@ rm_probes <- function() {
 }
 
 test_that("probmed table: rows are exactly the probed features and statuses equal live calls", {
-  skip_unless_probmed_050()
+  skip_unless_probmed()
   rows <- ec_rows(ec_text("probmed-comparison.qmd"))
   expect_setequal(rows$feature, names(pm_probes()))
   expect_true(all(rows$status %in% c("Supported", "Partial", "Unsupported")))
@@ -116,7 +117,7 @@ test_that("RMediation table: rows are exactly the probed features and statuses e
 })
 
 test_that("planted defect: flipping a status in either table is caught", {
-  skip_unless_probmed_050()
+  skip_unless_probmed()
   skip_if_not_installed("RMediation", "1.11.1")
   pr <- ec_rows(ec_text("probmed-comparison.qmd"))
   pr$status[pr$feature == "P_med from `SerialMediationData`"] <- "Supported"
@@ -127,14 +128,14 @@ test_that("planted defect: flipping a status in either table is caught", {
 })
 
 test_that("the probmed article's numbers match a live fit", {
-  skip_unless_probmed_050()
+  skip_unless_probmed()
   txt <- ec_text("probmed-comparison.qmd")
   o <- ec_objects()
   expect_equal(round(as.numeric(medfit::nie(o$simple)), 3), 0.325)
   expect_equal(round(as.numeric(medfit::nde(o$simple)), 3), 0.041)
   p <- probmed::pmed(o$simple, n_boot = 500, seed = 1)
   expect_equal(round(p@estimate, 3), 0.569)
-  expect_equal(round(as.numeric(c(p@ci_lower, p@ci_upper)), 2), c(0.54, 0.61))
+  expect_lt(max(abs(c(p@ci_lower, p@ci_upper) - c(0.536, 0.608))), 0.001)
   expect_equal(round(p@ie_estimate, 3), 0.329)
   for (frag in c("0.325", "0.041", "0.569", "0.536 to 0.608", "0.329")) {
     expect_true(grepl(frag, txt, fixed = TRUE), info = frag)
@@ -161,4 +162,33 @@ test_that("the RMediation article's intervals and MBCO agreement match live call
   for (frag in c("0.172 to 0.488", "0.168 to 0.483", "2.79e-05")) {
     expect_true(grepl(frag, txt, fixed = TRUE), info = frag)
   }
+})
+
+test_that("the probmed article's input rules match live calls", {
+  skip_unless_probmed()
+  md <- ec_md()
+  m1 <- stats::lm(mediator1 ~ treatment, md)
+  pm <- function(x) probmed::pmed(x, method = "plugin")
+  # without `data =`: an interaction stops, parallel mediators warn
+  int <- medfit::extract_mediation(m1, model_y = stats::lm(outcome ~ mediator1 * treatment, md),
+                                   treatment = "treatment", mediator = "mediator1")
+  expect_error(pm(int), "stored data lack the outcome")
+  par <- medfit::extract_mediation(
+    m1, model_y = stats::lm(outcome ~ mediator1 + mediator2 + treatment, md),
+    mediator_models = list(stats::lm(mediator2 ~ treatment, md)),
+    treatment = "treatment", mediator = c("mediator1", "mediator2"), structure = "parallel"
+  )
+  expect_warning(pm(par), "stored data lack the outcome")
+  # a `fit_sem()` extract warns; one with a treatment-by-mediator product stops
+  o <- ec_objects()
+  expect_warning(pm(medfit::extract_mediation(o$sem, treatment = "treatment", mediator = "mediator1")), "not checked")
+  model <- "mediator1 ~ treatment\noutcome ~ mediator1 + treatment + treatment:mediator1"
+  prod <- suppressWarnings(medfit::fit_sem(model, md))
+  prod <- medfit::extract_mediation(prod, treatment = "treatment", mediator = "mediator1")
+  expect_error(pm(prod), "could not read the model coefficients of the interaction extract")
+  # weights stop at the unweighted refit, and an interaction with sandwich standard errors stops
+  expect_error(pm(o$weighted), "unweighted refit of the stored data does not reproduce it")
+  robust <- medfit::fit_mediation(outcome ~ treatment * mediator1, mediator1 ~ treatment, data = md,
+                                  treatment = "treatment", mediator = "mediator1", se_type = "sandwich")
+  expect_error(pm(robust), "covariance")
 })
