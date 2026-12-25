@@ -7,14 +7,14 @@
   };
 </script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Inter-0.5.0/font.css" rel="stylesheet"><link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet"><link href="../deps/Montserrat-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><script src="../extra.js"></script><meta property="og:title" content="Changelog"><meta property="og:image" content="https://data-wise.github.io/medfit/logo.png"><meta name="robots" content="noindex"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
-    <div class="medfit-dev-banner">You are reading the development documentation (0.26.0.9000). The released version is at <a href="https://data-wise.github.io/medfit/">data-wise.github.io/medfit</a>.</div>
+    <div class="medfit-dev-banner">You are reading the development documentation (0.27.0). The released version is at <a href="https://data-wise.github.io/medfit/">data-wise.github.io/medfit</a>.</div>
 
 
     <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.26.0.9000</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.27.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -153,14 +153,24 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="0.26.0.9000" id="medfit-02609000">medfit 0.26.0.9000<a class="anchor" aria-label="anchor" href="#medfit-02609000"></a></h2>
-<p>Development version after 0.26.0.</p>
+<h2 class="pkg-version" data-toc-text="0.27.0" id="medfit-0270">medfit 0.27.0<a class="anchor" aria-label="anchor" href="#medfit-0270"></a></h2>
 <div class="section level3">
-<h3 id="new-features-0-26-0-9000">New features<a class="anchor" aria-label="anchor" href="#new-features-0-26-0-9000"></a></h3>
+<h3 id="release-summary-0-27-0">Release summary<a class="anchor" aria-label="anchor" href="#release-summary-0-27-0"></a></h3>
+<ul><li>A minor release (GitHub only; CRAN stays on hold at 0.21.3) that corrects wrong estimates. <strong>Refit or recompute</strong> if you used:
+<ul><li>
+<code>fit_mediation(engine = "regmedint")</code> with a transformed response, an <code><a href="https://rdrr.io/r/stats/offset.html" class="external-link">offset()</a></code>, no intercept, a link other than the default or a missing main effect: medfit fitted another model (<a href="https://github.com/data-wise/medfit/issues/793" class="external-link">#793</a>);</li>
+<li>
+<code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>/<code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits or the <code>glm</code> engine with a treatment-by-mediator product, when a mediator model also has an offset (<a href="https://github.com/data-wise/medfit/issues/794" class="external-link">#794</a>) or, with one mediator, a treatment-by-covariate product (<a href="https://github.com/data-wise/medfit/issues/797" class="external-link">#797</a>): the NDE, the TE, PM and the INTref component were wrong.</li>
+</ul></li>
+<li>A new warning says when the paths hold only where a covariate is 0, as in <code>M ~ X * C</code> (<a href="https://github.com/data-wise/medfit/issues/797" class="external-link">#797</a>).</li>
+<li>Extracts from <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits record how each regression was fitted (<a href="https://github.com/data-wise/medfit/issues/750" class="external-link">#750</a>).</li>
+</ul></div>
+<div class="section level3">
+<h3 id="new-features-0-27-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-27-0"></a></h3>
 <ul><li>Objects extracted from <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> or <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits record how each regression was fitted, in the new <code>equations</code> property: prior weights, offset, fitted rows, their positions in <code>@data</code>, family, and the terms, factor levels and contrasts that rebuild the design. A package that computes an estimand from the stored coefficients can now tell a weighted or offset fit from a plain one. The property is <code>NULL</code>, meaning not recorded, for lavaan and sem engine fits. No estimate or standard error changes. See “How each equation was fitted” in <code><a href="../reference/extract_mediation.html">?extract_mediation</a></code> (<a href="https://github.com/data-wise/medfit/issues/750" class="external-link">#750</a>).</li>
 </ul></div>
 <div class="section level3">
-<h3 id="bug-fixes-0-26-0-9000">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-26-0-9000"></a></h3>
+<h3 id="bug-fixes-0-27-0">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-27-0"></a></h3>
 <ul><li>
 <code>fit_mediation(engine = "regmedint")</code> now stops for models that it silently replaced with another one (<a href="https://github.com/data-wise/medfit/issues/793" class="external-link">#793</a>):
 <ul><li>a transformed response, such as <code>log(Y)</code> or <code>log(M)</code> (the variable itself was fitted);</li>
@@ -178,7 +188,7 @@
 <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> with a treatment-by-mediator product and several mediators gives the same result for a named <code>mediator_models</code> list, such as <code>list(M2 = fit)</code>, as for an unnamed one. The name used to end up in the coefficient names: <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> and <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> lost the paths into the later mediators, <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> had no standard error for any effect, and <code>confint(parm = "effects")</code> and <code><a href="../reference/joint_effects.html">joint_effects()</a></code> stopped with an error. The effect estimates were right.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="ecosystem-notes-0-26-0-9000">Ecosystem notes<a class="anchor" aria-label="anchor" href="#ecosystem-notes-0-26-0-9000"></a></h3>
+<h3 id="ecosystem-notes-0-27-0">Ecosystem notes<a class="anchor" aria-label="anchor" href="#ecosystem-notes-0-27-0"></a></h3>
 <ul><li>The <code>equations</code> property is additive and last in <code>MediationData</code>, <code>InteractionMediationData</code>, <code>SerialMediationData</code>, <code>ParallelMediationData</code> and <code>JointMediationData</code>. Code that copies one of these objects and replaces its estimates or data, such as pooling over imputations, should set <code>equations</code> to <code>NULL</code>.</li>
 </ul></div>
 </div>

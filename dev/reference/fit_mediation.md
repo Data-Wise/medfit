@@ -114,7 +114,7 @@ fit_mediation(
   Variance-covariance estimator for `@vcov`: `"model"` (default,
   model-based [`stats::vcov`](https://rdrr.io/r/stats/vcov.html)) or
   `"sandwich"` (heteroskedasticity-consistent
-  [`sandwich::vcovHC`](https://rdrr.io/pkg/sandwich/man/vcovHC.html),
+  [`sandwich::vcovHC`](https://zeileis.codeberg.page/sandwich/reference/vcovHC.html),
   type HC3, recommended for IPW-weighted fits). The `"sandwich"` option
   requires the suggested sandwich package. With `engine = "lmer"` only,
   `"kr"` uses the Kenward-Roger adjusted covariance and stores a degrees

@@ -1,8 +1,30 @@
 # Changelog
 
-## medfit 0.26.0.9000
+## medfit 0.27.0
 
-Development version after 0.26.0.
+### Release summary
+
+- A minor release (GitHub only; CRAN stays on hold at 0.21.3) that
+  corrects wrong estimates. **Refit or recompute** if you used:
+  - `fit_mediation(engine = "regmedint")` with a transformed response,
+    an [`offset()`](https://rdrr.io/r/stats/offset.html), no intercept,
+    a link other than the default or a missing main effect: medfit
+    fitted another model
+    ([\#793](https://github.com/data-wise/medfit/issues/793));
+  - [`lm()`](https://rdrr.io/r/stats/lm.html)/[`glm()`](https://rdrr.io/r/stats/glm.html)
+    fits or the `glm` engine with a treatment-by-mediator product, when
+    a mediator model also has an offset
+    ([\#794](https://github.com/data-wise/medfit/issues/794)) or, with
+    one mediator, a treatment-by-covariate product
+    ([\#797](https://github.com/data-wise/medfit/issues/797)): the NDE,
+    the TE, PM and the INTref component were wrong.
+- A new warning says when the paths hold only where a covariate is 0, as
+  in `M ~ X * C`
+  ([\#797](https://github.com/data-wise/medfit/issues/797)).
+- Extracts from [`lm()`](https://rdrr.io/r/stats/lm.html) and
+  [`glm()`](https://rdrr.io/r/stats/glm.html) fits record how each
+  regression was fitted
+  ([\#750](https://github.com/data-wise/medfit/issues/750)).
 
 ### New features
 

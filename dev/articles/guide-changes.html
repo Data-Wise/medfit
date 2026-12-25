@@ -34,14 +34,14 @@
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
-    <div class="medfit-dev-banner">You are reading the development documentation (0.26.0.9000). The released version is at <a href="https://data-wise.github.io/medfit/">data-wise.github.io/medfit</a>.</div>
+    <div class="medfit-dev-banner">You are reading the development documentation (0.27.0). The released version is at <a href="https://data-wise.github.io/medfit/">data-wise.github.io/medfit</a>.</div>
 
 
     <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.26.0.9000</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.27.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -210,7 +210,7 @@
 
 
 
-    <p>This site documents medfit 0.26.0.9000. CRAN published 0.21.3 on 2026-11-28, and the releases after it (0.22.0 and later) are GitHub releases unless the <a href="https://cran.r-project.org/package=medfit" class="external-link">CRAN page</a> shows a newer one. The changes below are listed relative to 0.3.2, and every row names the version that made the change, so a reader on a later release can start at the rows after their own version. This page lists what a user of 0.3.2 or 0.21.3 needs to know before upgrading: numbers that change, calls that now stop with an error, and what is new. The full record is <a href="../news/index.html">NEWS</a>.</p>
+    <p>This site documents medfit 0.27.0. CRAN published 0.21.3 on 2026-11-28, and the releases after it (0.22.0 and later) are GitHub releases unless the <a href="https://cran.r-project.org/package=medfit" class="external-link">CRAN page</a> shows a newer one. The changes below are listed relative to 0.3.2, and every row names the version that made the change, so a reader on a later release can start at the rows after their own version. This page lists what a user of 0.3.2 or 0.21.3 needs to know before upgrading: numbers that change, calls that now stop with an error, and what is new. The full record is <a href="../news/index.html">NEWS</a>.</p>
 <div>
 <blockquote>
 <p><strong>At a glance</strong></p>
@@ -245,6 +245,8 @@
 <strong>New in 0.24.0</strong> (the rows marked <em>0.24.0</em>): the bootstrap seeds each task, warns about unusable intervals and refuses a missing cluster id, and the sem engine’s two-level route refuses <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> and <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>/<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> of several fits. The 0.25.0 row of the last table lifts the <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>/<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> and <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> refusals behind same-data checks.</li>
 <li>
 <strong>Numbers change in two special cases</strong> in 0.26.0: the p-value of <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> for a level-2 variance of 0 against a declared <code>lower(0)</code>, and the df and standard error of a fit with a constraint such as <code>a^2 == 0</code>. See the 0.26.0 rows of the tables below.</li>
+<li>
+<strong>Wrong estimates corrected</strong> in 0.27.0: <code>engine = "regmedint"</code> with a transformed response, an offset, no intercept, another link or a missing main effect; and the NDE, TE and PM with a treatment-by-mediator product when a mediator model has an offset or a treatment-by-covariate product. See the 0.27.0 rows of the tables below, and refit or recompute.</li>
 </ul>
 </blockquote>
 </div>
@@ -392,6 +394,28 @@
 <td>the df and the standard error of a <code><a href="../reference/fit_sem.html">fit_sem()</a></code> fit with a constraint such as <code>a^2 == 0</code> when the estimate was already 0</td>
 <td>the constraint was not counted: the df was one too low and the standard error of <code>a</code> was positive</td>
 <td>the same as with <code>a == 0</code>, or an error (next table)</td>
+</tr>
+<tr class="odd">
+<td>0.27.0</td>
+<td>
+<code><a href="../reference/nde.html">nde()</a></code>, <code><a href="../reference/te.html">te()</a></code>, <code><a href="../reference/pm.html">pm()</a></code> and INTref of <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>/<code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits and the <code>glm</code> engine with a treatment-by-mediator product, when a mediator model has an <code><a href="https://rdrr.io/r/stats/offset.html" class="external-link">offset()</a></code>
+</td>
+<td>the offset was left out of the average mediator value without treatment, so the NDE was off by the product coefficient times the mean offset</td>
+<td>the mean offset is counted, in the estimates and the standard errors; the paths, <code>cde()</code> and <code><a href="../reference/nie.html">nie()</a></code> were right</td>
+</tr>
+<tr class="even">
+<td>0.27.0</td>
+<td>the same effects when the one mediator’s model has a treatment-by-covariate product, such as <code>M ~ X * C</code> with <code>Y ~ X * M + C</code>
+</td>
+<td>the average mediator value without treatment used the product at the observed treatment</td>
+<td>the product is taken at no treatment, so the NDE and INTref are averages over the data; center the covariate for the TE and PM, whose NIE part holds where the covariate is 0</td>
+</tr>
+<tr class="odd">
+<td>0.27.0</td>
+<td>
+<code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code>, <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> and <code><a href="../reference/joint_effects.html">joint_effects()</a></code> of several mediators with a treatment-by-mediator product and a <em>named</em> <code>mediator_models</code> list</td>
+<td>paths missing, standard errors <code>NA</code>, or an error; the effect estimates were right</td>
+<td>the same as for an unnamed list</td>
 </tr>
 </tbody>
 </table>
@@ -566,6 +590,51 @@
 <td>
 <code>has a gradient near zero, or parallel to another constraint's, at the solution</code> (class <code>medfit_error_no_convergence</code>)</td>
 <td>the parameters it removes cannot be counted; write it as linear constraints, <code>a == 0</code> instead of <code>a^2 == 0</code>
+</td>
+</tr>
+<tr class="odd">
+<td>0.27.0</td>
+<td>
+<code>fit_mediation(engine = "regmedint")</code> with a transformed response, such as <code>log(Y)</code>
+</td>
+<td><code>needs a data column as the response of</code></td>
+<td>the variable itself was fitted, since 0.4.0: compute the transformed variable as a new column first; use a transformed mediator in both formulas</td>
+</tr>
+<tr class="even">
+<td>0.27.0</td>
+<td>the same engine with an <code><a href="https://rdrr.io/r/stats/offset.html" class="external-link">offset()</a></code> or without an intercept</td>
+<td>
+<code>cannot fit the offset in</code>, <code>always fits an intercept</code>
+</td>
+<td>both were ignored; use <code>engine = "glm"</code>
+</td>
+</tr>
+<tr class="odd">
+<td>0.27.0</td>
+<td>the same engine with the treatment-by-mediator product but not both main effects</td>
+<td><code>always fits the main effects of the treatment and the mediator</code></td>
+<td>the missing one was added; write <code>X * M</code>
+</td>
+</tr>
+<tr class="even">
+<td>0.27.0</td>
+<td>the same engine with a link other than the identity for <code><a href="https://rdrr.io/r/stats/family.html" class="external-link">gaussian()</a></code> or the logit for <code><a href="https://rdrr.io/r/stats/family.html" class="external-link">binomial()</a></code>, such as probit</td>
+<td><code>it fits this family with the</code></td>
+<td>the default link was fitted; follow the message, which names <code>engine = "glm"</code> only where its effects are right</td>
+</tr>
+<tr class="odd">
+<td>0.27.0</td>
+<td>a treatment-by-mediator product and a mediator model whose offset depends on the treatment or a mediator, such as <code>offset(0.5 * X)</code>
+</td>
+<td><code>has an offset that depends on</code></td>
+<td>that part of the path was left out of <code><a href="../reference/nie.html">nie()</a></code>; put the term in the formula as a predictor</td>
+</tr>
+<tr class="even">
+<td>0.27.0</td>
+<td>a treatment-by-mediator product and one mediator whose model has the treatment inside a function, such as <code>I(X * C)</code>
+</td>
+<td><code>cannot tell the value at no treatment of the function-wrapped term(s)</code></td>
+<td>write the product as <code>X:C</code>
 </td>
 </tr>
 </tbody>
@@ -760,6 +829,10 @@
 <td>
 <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> of two sem engine two-level fits (experimental) gives a valid test that one outcome’s level-2 variance is 0: compare a fit with <code>Y ~~ lower(0)*Y</code> in the <code>level: 2</code> block with one that has <code>Y ~~ 0*Y</code>. The p-value uses the 50:50 mixture of chi-square(0) and chi-square(1), so for a positive statistic it is half its 0.25.0 value and it is 1 when the estimate is at 0, <code>p_valid</code> is <code>TRUE</code> and <code>medfit_warning_twolevel_boundary</code> is not raised; the pair must meet the conditions on the page (for example, the outcome predicts nothing at level 2), and every other test of a zero variance keeps the warning (<a href="model-twolevel.html#the-sem-engine-route">page</a>, <code>?SEMFit-methods</code>). A model that fixes a level-2 variance at 0 no longer stops because of rounding. <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> warns that its p-value is not valid when a bound or an inequality on an untested parameter is active at a refit but not at the fit; the statistic and the p-value are unchanged (#748). A constraint such as <code>a^2 == 0</code> is now counted: when the estimate was already 0 the df was one too low and the standard error was positive (#777). The fit now matches <code>a == 0</code> or stops with <code>medfit_error_no_convergence</code>. A constraint with a zero gradient no longer stops with an internal error; a row violated by more than the constraint tolerance stops with <code>medfit_error_no_convergence</code> and is named (#752). The “optimization incomplete” error has that class too, so <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> reports such a refit as unresolved instead of stopping. <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> accepts a nested pair whose models write a covariance or the predictors in another order, and sets <code>p_valid</code> to <code>FALSE</code> for an active bound on parameters tied by a repeated label, as for <code>a == s</code>
 </td>
+</tr>
+<tr class="odd">
+<td>0.27.0</td>
+<td>A warning of class <code>medfit_moderated_path</code> when one mediator’s <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>/<code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> models have a product of the treatment or the mediator with a covariate, such as <code>M ~ X * C</code>: the paths hold where the covariate is 0. Center the covariate to get them at its mean, without the warning. Objects extracted from <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits have an <code>equations</code> property that records the weights, offset, rows and terms of each regression; it is <code>NULL</code>, meaning not recorded, for other fits and for objects saved by 0.26.0 or earlier (see <code><a href="../reference/extract_mediation.html">?extract_mediation</a></code>).</td>
 </tr>
 </tbody>
 </table></section><section class="level2"><h2 id="dependencies">Dependencies<a class="anchor" aria-label="anchor" href="#dependencies"></a>

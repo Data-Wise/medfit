@@ -13,14 +13,14 @@ variance-covariance matrices) from fitted models. This function provides
 a unified interface for extracting mediation information from various
 model types (lm, glm, lavaan, lmer, and a SEMFit from the sem engine)."><meta property="og:image" content="https://data-wise.github.io/medfit/logo.png"><meta name="robots" content="noindex"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
-    <div class="medfit-dev-banner">You are reading the development documentation (0.26.0.9000). The released version is at <a href="https://data-wise.github.io/medfit/">data-wise.github.io/medfit</a>.</div>
+    <div class="medfit-dev-banner">You are reading the development documentation (0.27.0). The released version is at <a href="https://data-wise.github.io/medfit/">data-wise.github.io/medfit</a>.</div>
 
 
     <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.26.0.9000</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.27.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -270,7 +270,7 @@ a single mediator's outcome model has a treatment-by-mediator term;
 (default 0; for <a href="JointMediationData.html">JointMediationData</a> a scalar or a vector named by the
 interacting mediators).</p></li>
 <li><p><code>vcov_fun</code>: function returning each model's covariance matrix (default
-<code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">stats::vcov()</a></code>; for example <code><a href="https://rdrr.io/pkg/sandwich/man/vcovHC.html" class="external-link">sandwich::vcovHC</a></code>). Not supported for
+<code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">stats::vcov()</a></code>; for example <code><a href="https://zeileis.codeberg.page/sandwich/reference/vcovHC.html" class="external-link">sandwich::vcovHC</a></code>). Not supported for
 <a href="JointMediationData.html">JointMediationData</a>.</p></li>
 <li><p><code>outcome</code>, <code>data</code>: optional; detected from the models when omitted.</p></li>
 </ul></div>
