@@ -292,8 +292,10 @@
 .regmedint_check_formulas <- function(formula_y, formula_m, treatment, mediator) {
   refuse <- function(...) stop("engine = \"regmedint\" ", ..., call. = FALSE)
   formulas <- list(formula_y = formula_y, formula_m = formula_m)
-  # The glm engine multiplies paths on two scales when the mediator model is not linear.
-  glm_when <- "With a linear mediator model, use engine = \"glm\"."
+  # The glm engine multiplies paths on two scales when the mediator model is not linear, and stops for a product with a
+  # nonlinear outcome model.
+  glm_when <- paste("With a linear mediator model (and, with a treatment-by-mediator product, a linear outcome model),",
+                    "use engine = \"glm\".")
   for (nm in names(formulas)) {
     response <- formulas[[nm]][[2]]
     if (!is.name(response)) {

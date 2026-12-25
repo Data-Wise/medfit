@@ -215,8 +215,10 @@ An offset of an \code{lm()}, \code{glm()} or \code{lmer()} fit must not contain 
 treatment or a mediator, as \code{offset(0.5 * X)} does: no coefficient holds that
 part of the path, so the effects would leave it out. Such a fit stops with an
 error of class \code{medfit_error_path_offset}; put the term in the formula as a
-predictor. The variables named in the offset decide, so a column computed
-beforehand from the treatment is not detected.
+predictor. The variables named in the offset decide, so an offset computed
+beforehand from the treatment is not detected. For a treatment or mediator
+term of several variables, such as \code{log(P / pop)}, only an offset with all of
+them stops the fit: \code{offset(log(pop))} is allowed.
 }
 
 \section{Products with a covariate}{

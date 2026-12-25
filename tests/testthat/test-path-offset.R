@@ -98,3 +98,42 @@ test_that("lmer fits are checked too, the cluster mean and within terms included
   refused(ex(m, lme4::lmer(Y ~ X + Mw + Mb + offset(0.2 * Mb) + (1 | g), d)), "Y", "Mb")
   refused(ex(m, lme4::lmer(Y ~ X + Mw + Mb + offset(0.2 * Mw) + (1 | g), d)), "Y", "Mw")
 })
+
+test_that("a covariate inside the mediator term, or named like a coefficient, does not stop the fit", {
+  d <- path_data()
+  d$pop <- exp(rnorm(nrow(d)))
+  d$R <- log(d$P / d$pop)
+  k <- 2
+  rate <- function(y, m = lm(log(P / pop) ~ X, d), med = "log(P/pop)") {
+    suppressWarnings(extract_mediation(m, model_y = y, treatment = "X", mediator = med))
+  }
+  x <- rate(lm(Y ~ X + log(P / pop) + offset(log(pop)), d))
+  column <- rate(lm(Y ~ X + R + offset(log(pop)), d), lm(R ~ X, d), "R")
+  expect_equal(c(nie(x)), c(nie(column)))
+  expect_equal(c(nde(x)), c(nde(column)))
+  refused(rate(lm(Y ~ X + log(P / pop) + offset(0.2 * log(P / pop)), d)), "Y", "log(P/pop)")
+  # a constant is not a covariate: M alone decides
+  scaled <- lm(I(M / k) ~ X, d)
+  expect_no_error(rate(lm(Y ~ X + I(M / k) + offset(o / k), d), scaled, "I(M/k)"))
+  refused(rate(lm(Y ~ X + I(M / k) + offset(0.3 * M), d), scaled, "I(M/k)"), "Y", "I(M/k)")
+  # `armB` is the coefficient of `arm`, and also an unrelated column
+  d$armB <- d$C
+  expect_no_error(extract_mediation(lm(M ~ arm, d), model_y = lm(Y ~ arm + M + offset(armB), d), treatment = "armB",
+                                    mediator = "M"))
+})
+
+test_that("the offset argument of fit_mediation() and variables named by string are checked", {
+  d <- path_data()
+  fit <- function(...) fit_mediation(Y ~ X + M, M ~ X, data = d, treatment = "X", mediator = "M", ...)
+  expect_error(fit(offset = 0.5 * d$X), "`offset` depends on 'X'", class = "medfit_error_path_offset")
+  expect_error(fit(offset = 0.3 * d[["M"]]), "`offset` depends on 'M'", class = "medfit_error_path_offset")
+  expect_error(med(d, "X", "M", "Y", offset = 0.5 * d$X), class = "medfit_error_path_offset")
+  expect_no_error(fit(offset = d$o))
+  y <- lm(Y ~ X + M, d)
+  for (m in list(lm(M ~ X + offset(0.5 * d[["X"]]), d), lm(M ~ X, d, offset = d[, "X"]))) {
+    refused(extract_mediation(m, model_y = y, treatment = "X", mediator = "M"), "M", "X")
+  }
+  d$B <- d$o
+  expect_no_error(extract_mediation(lm(M ~ X + offset(o * (arm == "X")), d), model_y = y, treatment = "X",
+                                    mediator = "M"))
+})

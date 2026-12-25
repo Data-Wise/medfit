@@ -9,9 +9,11 @@ Development version after 0.27.0.
   (#798). That part of the path has no coefficient, so `nie()` or `nde()` was wrong without a warning. **Refit such
   models:** put the term in the formula as a predictor. 0.27.0 stopped only for a mediator model together with a
   treatment-by-mediator product. The error has class `medfit_error_path_offset`. Other offsets still work, and no other
-  result changes. Not detected: an offset computed beforehand as a new column, such as `d$z <- 0.5 * d$X`.
+  result changes. The names in the offset decide, so an offset computed beforehand,
+  such as `d$z <- 0.5 * d$X`, is not detected. For a term of several variables, such as `log(P / pop)`, only an offset
+  with all of them stops the fit.
 * The errors of `fit_mediation(engine = "regmedint")` for an offset or a removed intercept now recommend the `glm` engine
-  only for a linear mediator model.
+  only for a linear mediator model and, with a treatment-by-mediator product, a linear outcome model.
 
 # medfit 0.27.0
 
