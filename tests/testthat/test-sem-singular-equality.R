@@ -59,6 +59,7 @@ test_that("rows with curvature and no gradient are singular, whatever their form
   expect_identical(rows_of("a^4 == 0"), "a^4 == 0")
   expect_identical(rows_of("1e-6*a^2 == 0"), "1e-6*a^2 == 0")
   expect_identical(rows_of("1e6*a^2 == 0"), "1e6*a^2 == 0")
+  expect_identical(rows_of("1e-200*a^2 == 0"), "1e-200*a^2 == 0")
   expect_identical(rows_of("a^2 + b^2 == 0"), "a^2 + b^2 == 0")
   expect_identical(rows_of("a*b + b*cp == 0"), "a*b + b*cp == 0")
   expect_identical(rows_of("(a - b)^2 == 0", theta = c(a = 0.4, b = 0.4)), "(a - b)^2 == 0")
@@ -86,4 +87,21 @@ test_that("rows that are counted correctly are not singular", {
   expect_identical(rows_of("a == b", "a^2 - b^2 == 0", theta = c(a = 0.3, b = 0.3)), character())
   expect_identical(rows_of("a == 0"), character())
   expect_identical(rows_of("a^2 < 0.5"), character())
+})
+
+test_that("an estimate of exactly 0 gives the linear fit or stops, never a crash (#752, #777)", {
+  # x is balanced against m, so the estimate of a is exactly 0
+  d <- data.frame(x = rep(c(-1, 1), 40), m = rep(c(-2, -2, 0, 0, 1, 1, 1, 1), 10))
+  d$y <- withr::with_seed(4, 0.4 * d$m + 0.2 * d$x + rnorm(80))
+  linear <- fit_sem(singular_model("a == 0"), d)
+  fit <- tryCatch(suppressWarnings(fit_sem(singular_model("a^2 == 0"), d)), medfit_error_no_convergence = identity)
+  if (inherits(fit, "error")) {
+    expect_match(conditionMessage(fit), "gradient near zero|is violated by")
+  } else {
+    expect_equal(glance(fit)$df, glance(linear)$df)
+    expect_equal(vcov(fit), vcov(linear), tolerance = 1e-5)
+  }
+  both <- fit_sem(singular_model("a == 0", "a^2 == 0"), d)
+  expect_equal(glance(both)$df, glance(linear)$df)
+  expect_equal(vcov(both), vcov(linear), tolerance = 1e-6)
 })
