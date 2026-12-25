@@ -162,6 +162,10 @@ tl_pair_cases <- function() {
     list(name = "identical", est = c(0.5, 0.5), V = tl_pair_v(0.05, 0.05, 1), want = TRUE),
     list(name = "identical, solver noise 1e-8", est = c(0.5, 0.5 + 9e-9), V = tl_pair_v(0.05, 0.05, 1), want = TRUE),
     list(name = "identical, large scale", est = c(500, 500 + 9e-6), V = tl_pair_v(50, 50, 1), want = TRUE),
+    list(name = "identical, lavaan 0.7.4 solver noise 1.3e-6 (unbalanced QA fit)", est = c(0.5, 0.5 + 1.3e-6),
+         V = tl_pair_v(0.05, 0.05, 1), want = TRUE),
+    list(name = "identical, lavaan 0.7.4 solver noise 6e-7", est = c(0.5, 0.5 + 6e-7), V = tl_pair_v(0.05, 0.05, 1),
+         want = TRUE),
     list(name = "correlation -1, unequal", est = c(0.5, -0.5), V = tl_pair_v(0.05, 0.05, -1), want = FALSE),
     list(name = "proportional, correlation +1, unequal", est = c(0.5, 1.0), V = tl_pair_v(0.05, 0.10, 1), want = FALSE),
     list(name = "r just inside 1 - 1e-8, nonzero difference", est = c(0.5, 0.51),
@@ -204,7 +208,7 @@ test_that("planted defect: a difference tolerance of 1e-2 is caught", {
 })
 
 test_that("the tolerances are documented defaults and can be read through options", {
-  expect_equal(.twolevel_option("equal_diff"), 1e-6)
+  expect_equal(.twolevel_option("equal_diff"), 1e-5)
   expect_equal(.twolevel_option("equal_var"), 1e-10)
   withr::local_options(medfit.twolevel_equal_diff = 1e-2)
   expect_equal(.twolevel_option("equal_diff"), 1e-2)
@@ -243,7 +247,8 @@ test_that("with a algebraically equated the contrast is returned; with a and b b
   skip_if_not_installed("lavaan")
   td_a <- tl_extract(tl_fixture("nl_a"))
   expect_no_warning(e <- nie(td_a, level = "contrast"))
-  expect_equal(val(e), td_a@a_within * (td_a@b_within - td_a@b_between), tolerance = 1e-6)
+  # lavaan 0.7.4 leaves a_within and a_between 5e-7 apart (0.7.3: 9e-9), a relative 2e-6 on the product, so 1e-5
+  expect_equal(val(e), td_a@a_within * (td_a@b_within - td_a@b_between), tolerance = 1e-5)
   td_ab <- tl_extract(tl_fixture("nl_ab"))
   expect_warning(e2 <- nie(td_ab, level = "contrast"), class = "medfit_warning_twolevel_constrained")
   expect_true(is.na(val(e2)))
@@ -274,4 +279,63 @@ test_that("paths tied by a nonzero offset (a2 == a + 0.01, b2 == b + 0.01) are n
     expect_false(is.na(val(e)))
     expect_type(twolevel_statistic(td, "nie_contrast"), "closure")
   }
+})
+
+# --- lavaan 0.7.4: `a^2 - a2^2 == 0` is met to about 1e-6 in the estimates (0.7.3: 9e-9), so the two rows of the
+# --- covariance matrix agree to about 1e-6 of their size, not 1e-8 (the #635 diagnosis). Only a pair that the numeric
+# --- criterion found equated is merged; a tolerance on the rows alone cannot tell an equality from a singular matrix.
+
+# A valid singular covariance: T B T' where row 4 of T repeats row 2 of T, scaled by 1 + eps (eps = 0 is an exact copy).
+tl_dup_cov <- function(eps) {
+  B <- matrix(c(4, 1, 1,  1, 3, 1,  1, 1, 2), 3) * 1e-3
+  Tm <- rbind(diag(3), c(0, 1 + eps, 0))
+  Tm %*% B %*% t(Tm)
+}
+
+test_that("the positive-definite check merges a row only when the caller names it as equated", {
+  expect_true(.twolevel_is_pd(tl_dup_cov(0)))                          # an exact repeat (shared index or label)
+  expect_true(.twolevel_is_pd(tl_dup_cov(2e-6), drop = 4L))            # 0.7.4-sized disagreement, named
+  expect_false(.twolevel_is_pd(tl_dup_cov(2e-6)))                      # planted: not named, stays singular
+  expect_false(.twolevel_is_pd(tl_dup_cov(1e-2)))
+  neg <- tl_dup_cov(0)
+  neg[1, 1] <- -1e-3
+  expect_false(.twolevel_is_pd(neg))                                   # planted: a real negative variance
+})
+
+test_that("near-duplicate rows that are not an equality are never merged (indefinite, mixed scale, zero patterns)", {
+  expect_false(.twolevel_is_pd(matrix(c(1, 1.00005, 1.00005, 1), 2)))  # indefinite, rows 5e-5 apart
+  sing <- matrix(0, 3, 3)
+  sing[1, 1] <- 1
+  sing[2:3, 2:3] <- 1e-5 * matrix(c(1, 2, 2, 4), 2)                    # singular block on a small scale
+  expect_false(.twolevel_is_pd(sing))
+  expect_false(.twolevel_is_pd(diag(c(1, 1e-5, -2e-6, 1e-5))))         # a small negative variance
+  expect_true(.twolevel_is_pd(diag(c(1, 1e-5, 2e-6, 1e-5))))
+  zp <- matrix(c(1, 0, 1e4,  0, 1, 1e4,  1e4, 1e4, 1.5e8), 3)  # rows 1, 2 differ by 1; det -5e7
+  expect_false(.twolevel_is_pd(zp))
+  big <- matrix(c(1e6, 99, 99,  99, 0.01, 0.015,  99, 0.015, 0.01), 3, byrow = TRUE)   # both rows 0.99 correlated
+  expect_false(.twolevel_is_pd(big))                                   # with a third parameter; eigenvalue -0.005
+})
+
+test_that("an algebraic equality met to 1e-6 keeps the between level identified and is detected as equated", {
+  skip_if_not_installed("lavaan")
+  fit <- tl_fixture("nl_a")
+  td <- tl_extract(fit)
+  key <- .twolevel_key_rows(lavaan::parTable(fit), "X", "M", "Y")
+  V <- td@vcov
+  i <- match(c("a_within", "a_between"), rownames(V))
+  Tm <- diag(nrow(V))
+  Tm[i[2], ] <- 0
+  Tm[i[2], i[1]] <- 1 + 1.5e-6                                          # row a_between = (1 + eps) row a_within
+  V <- Tm %*% V %*% t(Tm)
+  dimnames(V) <- dimnames(td@vcov)
+  key$est[key$path == "a_between"] <- key$est[key$path == "a_within"] + 6e-7
+  icc <- c(X = 0.4, M = 0.4, Y = 0.4)
+  id <- .twolevel_identification(NULL, "X", "M", "Y", TRUE, V, icc = icc, key = key)
+  expect_true(id$identified, info = paste(id$reasons, collapse = "; "))
+  expect_identical(.twolevel_numeric_equal(key, V), "a")
+  # planted: the same covariance with a difference of 1e-3 is not an equality, so the singular block is reported
+  key$est[key$path == "a_between"] <- key$est[key$path == "a_within"] + 1e-3
+  id2 <- .twolevel_identification(NULL, "X", "M", "Y", TRUE, V, icc = icc, key = key)
+  expect_false(id2$identified)
+  expect_identical(td@cross_level_equal, "a")
 })

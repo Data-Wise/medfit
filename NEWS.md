@@ -455,6 +455,19 @@ site in line with the code. See "Behavior change" for the results that differ fr
     endogenous intercepts and residual variances are unaffected. `"MLM"`, `"MLMV"` and `"MLMVS"` now report these
     standard errors for a partial subset; use `fixed_x = FALSE` for the marginal values.
 
+* **Two-level adapter: an algebraic equality of `a` or `b` across levels is detected again under lavaan 0.7.4.** For users of
+  `extract_mediation()` on a two-level `lavaan` fit with a constraint such as `a^2 - a2^2 == 0` (lavaan keeps two
+  parameters): lavaan 0.7.4 meets the constraint only to about `6e-7` in the estimates (0.7.3: `9e-9`), so the two rows of
+  its covariance matrix agree to about `2e-6` of their size and medfit's positive-definiteness check, which dropped
+  repeated rows at `1e-8`, called the joint block singular. The fit was returned as a within-only object
+  (`medfit_between_unidentified`), `cross_level_equal` came back empty and `nie(level = "contrast")` raised
+  instead of returning the contrast (or `NA` when both `a` and `b` are equated). The positive-definiteness check now also drops the
+  row of a path that the numeric equality criterion found equated (and still drops exact repeats, now judged against
+  the rows' own scale); near-duplicate rows are never merged on their own. The default
+  `medfit.twolevel_equal_diff` is `1e-5` (was `1e-6`): lavaan 0.7.4 left `a` and `a2` up to `1.2e-6` apart on the QA fits.
+  A pair whose estimates differ by less than that tolerance (relative above 1) and whose difference has no variance counts as an
+  equality, so an offset constraint that small is treated as one; the unequal pairs in the tests differ by 1e-3 or more.
+
 ## New features
 
 * **`summary()` and `print()` of a `SEMFit` show the settings that differ from lavaan's defaults.** `summary()` gains a
