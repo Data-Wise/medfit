@@ -200,7 +200,9 @@ test_that("the semopy gate is monthly-only: registered, kept out of the PR gates
   ids <- utils::read.csv(file.path(root, "tests", "sim", "gates.csv"), stringsAsFactors = FALSE)$gate
   expect_true("semopy" %in% monthly)
   expect_true(all(monthly %in% ids))
-  expect_false(any(grepl("--monthly", readLines(gates_yaml), fixed = TRUE)))
+  # the planted-defect step reads committed results, so it may name the monthly gates
+  runs <- grep("--mutants", readLines(gates_yaml), invert = TRUE, value = TRUE)
+  expect_false(any(grepl("--monthly", runs, fixed = TRUE)))
   expect_true(any(grepl("run-gates.R --sim --only \"$only\" --monthly", readLines(qc_yaml), fixed = TRUE)))
   spec <- data.frame(gate = c("parity", "semopy"))
   expect_identical(so_drop_monthly(spec, monthly, enabled = FALSE)$gate, "parity")
