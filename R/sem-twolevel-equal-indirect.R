@@ -18,7 +18,8 @@
 #' @param n_starts,control Optimizer settings for the constrained refit; `NULL` keeps the fit's own.
 #' @param n_boot Number of parametric bootstrap replications of the statistic (default 0, none). Each replication
 #'   draws clustered data of the same cluster sizes from the constrained fit, refits both models and keeps the
-#'   statistic; replications that do not resolve (an inadmissible, non-positive-definite or non-converged refit) are
+#'   statistic; replications that do not resolve (a refit that is inadmissible, does not converge, or has an
+#'   information matrix that is not positive definite) are
 #'   dropped, so the bootstrap p-value is conditional on admissible refits, and the number dropped is reported
 #'   (`boot$n_dropped`). The bootstrap p-value is `(1 + #{LR* >= LR}) / (n_valid + 1)`; use it at a small number of
 #'   clusters, where the between-level asymptotics are poor. When no replication resolves (`boot$n_valid` is 0) the
@@ -44,9 +45,9 @@
 #' search of up to three single-start solves, not a proof of a global optimum: a twin refit that fails is skipped, and
 #' the search runs at every `n_starts`, so a worse twin is not kept with `n_starts = 1`, where no second start is
 #' compared. It changes the statistic only when a twin ends lower. A twin that ends at an inadmissible solution (a
-#' level-2 variance on its boundary) or with a covariance matrix that is not positive definite, below the kept
-#' discrepancy, makes the result unresolved, as it does with more starts. When the better optimum has a level-2
-#' variance on its boundary the result is therefore unresolved or, with `n_starts = 1` in very small samples (about 12
+#' negative level-2 variance, for example) or with an information matrix that is not positive definite,
+#' below the kept discrepancy, makes the result unresolved, as it does with more starts. When the better optimum has a
+#' negative level-2 variance the result is therefore unresolved or, with `n_starts = 1` in very small samples (about 12
 #' clusters), a non-global optimum, as before the certificate.
 #' The row allows eight sign patterns; flipping pairs together reaches the four of the kept fit's orbit. The other
 #' orbit does hold local optima: a per-elimination oracle found local optima in both orbits in 30 of 35 small cells
@@ -62,9 +63,10 @@
 #' oracle and a gate here.
 #'
 #' The constrained fit is never trusted blindly: if it ends at an inadmissible solution (a negative variance at either
-#' level, a covariance matrix that is not positive definite, class `medfit_warning_twolevel_inadmissible`), does not
-#' converge, or has a lower discrepancy than the free fit, the result is **unresolved** (`statistic` and `p.value`
-#' `NA`, `unresolved = TRUE`, the reason in `note`) with a warning, never a likelihood-ratio number. If the fit
+#' level, for example; a level-2 variance fixed at 0 is allowed), or its information matrix is not positive definite, so
+#' it has no valid standard errors (both class `medfit_warning_twolevel_inadmissible`), or it does not converge, or it
+#' has a lower discrepancy than the free fit, the result is **unresolved** (`statistic` and `p.value` `NA`,
+#' `unresolved = TRUE`, the reason in `note`) with a warning, never a likelihood-ratio number. If the fit
 #' already carries a nonlinear constraint, or the four paths are not the level-1 and level-2 regressions, the call is
 #' refused with class `medfit_error_twolevel_unsupported`; a single-level fit is `medfit_error_twolevel_required`.
 #'
@@ -322,7 +324,7 @@ print.twolevel_equal_indirect <- function(x, ...) {
 # model. It is a local search of up to three single-start solves, not a proof of a global optimum. A twin refit that
 # errors or does not converge is skipped; a twin that does not beat the kept discrepancy by more than the spread
 # tolerance leaves the kept fit unchanged, so the statistic is unchanged wherever the kept fit was already the best.
-# A twin that ends inadmissible (a boundary variance) or with a covariance that is not positive definite, at a
+# A twin that ends inadmissible (a negative variance) or with a covariance that is not positive definite, at a
 # discrepancy below the best accepted fit, makes the refit unresolved, as such a start does with more starts: its
 # condition is returned in place of a fit. The returned object carries the record of what was done (attribute `twin`).
 # The warnings of an adopted twin are signalled through the same twin filter as the kept fit's; those of a rejected

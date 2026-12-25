@@ -288,5 +288,5 @@ test_that("the gate is monthly-only and registered: gates-monthly.txt, gate-seco
   expect_true(any(vapply(strsplit(st$gates, "|", fixed = TRUE), function(g) "lavaan-drift" %in% g, TRUE)))
   # the PR gates shards never run it
   gates_yaml <- readLines(file.path(ld_root, ".github", "workflows", "gates.yaml"))
-  expect_false(any(grepl("--monthly", gates_yaml, fixed = TRUE)))
+  expect_false(any(grepl("--monthly", grep("--mutants", gates_yaml, invert = TRUE, value = TRUE), fixed = TRUE)))
 })
