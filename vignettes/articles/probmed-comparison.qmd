@@ -66,18 +66,20 @@ the `nie(fit)` of medfit (0.325); read effects from medfit and P_med from probme
 ## Which medfit objects probmed accepts
 
 - **One mediator:** a `MediationData` or an `InteractionMediationData` from `fit_mediation()` is accepted as it is. The
-  interaction needs a Gaussian mediator and outcome.
+  interaction needs a continuous mediator, Gaussian models for both, and `se_type = "model"`.
 - **Parallel mediators:** a `ParallelMediationData` is accepted when all mediators and the outcome are Gaussian. P_med is
   for the mediators jointly.
+- **Model terms:** probmed stops when a term carries part of the effect outside the main paths, such as `I(M^2)` or a
+  treatment-by-covariate product. See its article linked below.
 - **Extracts from `lm()` or `glm()` fits:** pass the data, `extract_mediation(..., data = )`. probmed refits the models on
   the stored data to check the extract. Without the outcome column it stops for an interaction and warns for parallel
   mediators.
 - **A fit from `fit_sem()`** is not read directly. Extract it first. probmed cannot refit such an extract, so it
   computes P_med and warns that weights were not checked. An extract with a treatment-by-mediator product is not
   accepted: fit that model with `fit_mediation()`.
-- **Weighted fits** are not a valid input. probmed computes an unweighted P_med, and it stops when an unweighted refit of the
-  stored data does not reproduce an `lm()` or `glm()` fit, as with `weights`, an offset or a `subset`. For a weighted `fit_sem()`
-  extract you only get the warning above. See [Weighted fits](model-weights.html) for the effects medfit reports.
+- **Weighted fits** are not a valid input, because probmed has no weighted P_med. It stops when an unweighted refit of the
+  stored data does not reproduce an `lm()` or `glm()` fit, which is the usual result of `weights`, an offset or a `subset`.
+  Do not rely on the stop: weights that do not change the refit, and a weighted `fit_sem()` extract, give at most a warning. See [Weighted fits](model-weights.html) for the effects medfit reports.
 
 ## Feature table
 
@@ -86,7 +88,7 @@ Status describes probmed 0.7.3 acting on the medfit object in the first column.
 | Feature | medfit | probmed | Status |
 |---|---|---|---|
 | P_med from `MediationData` | `fit_mediation()`, `extract_mediation()` | `pmed()` | Supported |
-| P_med from a weighted `MediationData` | `fit_mediation(weights = )` | `pmed()` stops | Unsupported |
+| P_med from a weighted Gaussian `MediationData` | `fit_mediation(weights = )` | `pmed()` stops | Unsupported |
 | P_med from `ParallelMediationData` | `extract_mediation(structure = "parallel", data = )` | `pmed()` | Supported |
 | P_med from `SerialMediationData` | `extract_mediation()` with `mediator_models` | no method | Unsupported |
 | P_med from `InteractionMediationData` | `fit_mediation()`, `extract_mediation(data = )` | `pmed()` | Supported |

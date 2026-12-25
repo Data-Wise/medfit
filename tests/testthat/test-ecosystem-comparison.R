@@ -70,7 +70,7 @@ pm_probes <- function() {
   pm <- function(x) suppressWarnings(probmed::pmed(x, n_boot = 50, seed = 1))
   list(
     "P_med from `MediationData`" = function() ec_works(pm(o$simple)),
-    "P_med from a weighted `MediationData`" = function() ec_works(pm(o$weighted)),
+    "P_med from a weighted Gaussian `MediationData`" = function() ec_works(pm(o$weighted)),
     "P_med from `ParallelMediationData`" = function() ec_works(pm(o$parallel)),
     "P_med from `SerialMediationData`" = function() ec_works(pm(o$serial)),
     "P_med from `InteractionMediationData`" = function() ec_works(pm(o$interaction)),
@@ -135,7 +135,7 @@ test_that("the probmed article's numbers match a live fit", {
   expect_equal(round(as.numeric(medfit::nde(o$simple)), 3), 0.041)
   p <- probmed::pmed(o$simple, n_boot = 500, seed = 1)
   expect_equal(round(p@estimate, 3), 0.569)
-  expect_equal(round(as.numeric(c(p@ci_lower, p@ci_upper)), 2), c(0.54, 0.61))
+  expect_lt(max(abs(c(p@ci_lower, p@ci_upper) - c(0.536, 0.608))), 0.001)
   expect_equal(round(p@ie_estimate, 3), 0.329)
   for (frag in c("0.325", "0.041", "0.569", "0.536 to 0.608", "0.329")) {
     expect_true(grepl(frag, txt, fixed = TRUE), info = frag)
@@ -184,5 +184,11 @@ test_that("the probmed article's input rules match live calls", {
   expect_warning(pm(medfit::extract_mediation(o$sem, treatment = "treatment", mediator = "mediator1")), "not checked")
   model <- "mediator1 ~ treatment\noutcome ~ mediator1 + treatment + treatment:mediator1"
   prod <- suppressWarnings(medfit::fit_sem(model, md))
-  expect_error(pm(medfit::extract_mediation(prod, treatment = "treatment", mediator = "mediator1")))
+  prod <- medfit::extract_mediation(prod, treatment = "treatment", mediator = "mediator1")
+  expect_error(pm(prod), "could not read the model coefficients of the interaction extract")
+  # weights stop at the unweighted refit, and an interaction with sandwich standard errors stops
+  expect_error(pm(o$weighted), "unweighted refit of the stored data does not reproduce it")
+  robust <- medfit::fit_mediation(outcome ~ treatment * mediator1, mediator1 ~ treatment, data = md,
+                                  treatment = "treatment", mediator = "mediator1", se_type = "sandwich")
+  expect_error(pm(robust), "covariance")
 })
