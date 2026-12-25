@@ -50,11 +50,12 @@
   if (is.null(rows) || nrow(rows) < 2L) {
     return(0)
   }
-  gamma <- x@estimates[paste0("m_", colnames(rows))]
+  gamma <- x@estimates[paste0("m_", colnames(rows), recycle0 = TRUE)]
   if (anyNA(gamma)) {
     return(0)
   }
-  z <- as.numeric(rows %*% (x@interaction * unname(gamma)))
+  offset <- attr(x@data, "medfit_offset_rows") %||% 0
+  z <- as.numeric(rows %*% (x@interaction * unname(gamma))) + x@interaction * offset
   w <- attr(x@data, "medfit_weights")
   if (is.null(w)) {
     w <- rep(1, length(z))
@@ -409,7 +410,7 @@
 
   # Reference deviation (E[M | X = 0] minus m_star) and its covariate gradient.
   beta0 <- if ("b0" %in% rownames(vc)) unname(x@estimates[["b0"]]) else 0
-  m_ref <- beta0
+  m_ref <- beta0 + (attr(x@data, "medfit_mean_offset") %||% 0)
   cov_grad <- numeric(0)
   # Covariate means as in the extractor: design columns rebuilt from @data, so
   # factor dummies and transformed terms are included.
@@ -542,8 +543,9 @@
   d <- matrix(0, k, k)
   for (i in seq_len(k)) for (j in seq_len(i - 1L)) d[i, j] <- g0(paste0(pre[i], meds[j]))
   big_b1 <- vapply(pre, function(p) g0(paste0(p, trt)), numeric(1), USE.NAMES = FALSE)
+  offset_bar <- attr(x@data, "medfit_mean_offset") %||% numeric(k)
   mu0 <- vapply(seq_len(k), function(i) {
-    g0(paste0(pre[i], "(Intercept)")) +
+    g0(paste0(pre[i], "(Intercept)")) + offset_bar[i] +
       sum(vapply(covs, function(cv) g0(paste0(pre[i], cv)), numeric(1)) * c_bar)
   }, numeric(1))
   for (i in seq_len(k)[-1L]) {

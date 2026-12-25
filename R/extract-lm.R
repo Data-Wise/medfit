@@ -651,7 +651,7 @@ S7::method(extract_mediation, glm_class) <- function(
 #' the components are CDE = \eqn{\theta_1 + \theta_3 m^*}{t1 + t3*m*},
 #' INTref = \eqn{\theta_3 (E[M\mid X=0] - m^*)}{t3*(E[M|X=0] - m*)},
 #' INTmed = \eqn{\theta_3 \beta_1}{t3*b1}, PIE = \eqn{\theta_2 \beta_1}{t2*b1},
-#' where \eqn{E[M\mid X=0]}{E[M|X=0]} evaluates covariates at their sample means.
+#' where \eqn{E[M\mid X=0]}{E[M|X=0]} evaluates covariates (and an offset) at their sample means.
 #' The combined `vcov` is block-diagonal across the two separately-fitted
 #' equations and named with the aliases `a`, `b`, `c_prime`, `theta3`, `b0`.
 #'
@@ -743,7 +743,9 @@ S7::method(extract_mediation, glm_class) <- function(
   w_m <- tryCatch(stats::model.weights(stats::model.frame(model_m)),
                   error = function(e) NULL)
   c_bar <- .interaction_covariate_means(data, m_covs, mm = mm_m, w = w_m)
-  m_ref <- beta0
+  # An offset of the mediator model is part of the prediction (#794).
+  offset_bar <- .mean_offset(model_m, w = w_m)
+  m_ref <- beta0 + offset_bar
   for (cv in m_covs) {
     m_ref <- m_ref + unname(coef_m[[cv]]) * c_bar[[cv]]
   }
@@ -752,10 +754,12 @@ S7::method(extract_mediation, glm_class) <- function(
   # frame and may hold rows the mediator model did not use.
   if (!is.null(data)) {
     attr(data, "medfit_covariate_means") <- c_bar
+    if (!is.null(model_m[["offset"]])) attr(data, "medfit_mean_offset") <- offset_bar
     # The covariate design rows and weights, for the opt-in covariate-mean variance (`.cov_mean_variance()`).
     if (!is.null(mm_m) && all(m_covs %in% colnames(mm_m))) {
       attr(data, "medfit_covariate_rows") <- mm_m[, m_covs, drop = FALSE]
       attr(data, "medfit_weights") <- w_m
+      attr(data, "medfit_offset_rows") <- model_m[["offset"]]
     }
   }
 
@@ -874,6 +878,23 @@ S7::method(extract_mediation, glm_class) <- function(
   }
   stop("Cannot compute the covariate means for E[M | X = 0] (four-way ",
        "decomposition) for: ", paste(covs, collapse = ", "), ".", call. = FALSE)
+}
+
+
+#' Mean offset of a fitted mediator model
+#'
+#' The part of `E[M | X = 0]` that no coefficient holds (#794). `lm()` and
+#' `glm()` store the sum of `offset()` terms and the `offset` argument over the
+#' fitted rows.
+#'
+#' @param model A fitted `lm` or `glm`.
+#' @param w Optional case weights over the fitted rows.
+#' @return Numeric scalar; 0 without an offset.
+#' @noRd
+.mean_offset <- function(model, w = NULL) {
+  offset <- model[["offset"]]
+  if (is.null(offset)) return(0)
+  if (is.null(w)) mean(offset) else sum(offset * w) / sum(w)
 }
 
 

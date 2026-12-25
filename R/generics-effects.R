@@ -303,7 +303,8 @@ paths <- S7::new_generic("paths", "x")
 #' with \eqn{NDE = CDE + INTref}{NDE = CDE + INTref},
 #' \eqn{NIE = INTmed + PIE}{NIE = INTmed + PIE}, and
 #' \eqn{TE = NDE + NIE}{TE = NDE + NIE}. \eqn{E[M \mid X = 0, \bar c]}{E[M | X = 0, cbar]}
-#' is the mediator model's prediction at no treatment and the covariate means.
+#' is the mediator model's prediction at no treatment and the covariate means;
+#' an `offset()` in the mediator model enters at its mean.
 #'
 #' @references
 #' VanderWeele, T. J. (2014). A unification of mediation and interaction: A

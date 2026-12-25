@@ -453,7 +453,9 @@
   for (i in seq_len(k)) {
     for (j in seq_len(i - 1L)) d[i, j] <- get0(cm[[i]], mediators[j])
   }
-  prop <- .propagate_mediator_means(b0, b1, gamma, d)
+  # An offset adds its mean to the mediator mean, like an intercept (#794).
+  offset_bar <- vapply(med_models, .mean_offset, numeric(1), USE.NAMES = FALSE)
+  prop <- .propagate_mediator_means(b0 + offset_bar, b1, gamma, d)
   a_total <- stats::setNames(prop$b1, mediators)
   m_at_zero <- stats::setNames(prop$b0 + drop(prop$gamma %*% c_bar), mediators)
 
@@ -503,7 +505,10 @@
   # caller-supplied data is not a model frame (no terms attribute, so factor
   # dummies and poly() columns cannot be rebuilt) and may hold rows the
   # models did not use.
-  if (!is.null(data)) attr(data, "medfit_covariate_means") <- c_bar
+  if (!is.null(data)) {
+    attr(data, "medfit_covariate_means") <- c_bar
+    if (any(offset_bar != 0)) attr(data, "medfit_mean_offset") <- offset_bar
+  }
   is_glm <- vapply(all_models, inherits, logical(1), what = "glm")
   converged <- all(vapply(all_models, function(m) {
     if (inherits(m, "glm")) isTRUE(m$converged) else TRUE
