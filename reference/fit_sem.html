@@ -21,7 +21,7 @@ parameters (:=) with delta-method standard errors."><meta property="og:image" co
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.25.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.26.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -312,10 +312,11 @@ of <code>data</code>, for a two-level model written with <code>level:</code> blo
 levels, fewer than two clusters and a missing or incomplete cluster column); misordered <code>level:</code> blocks are
 <code>medfit_error_twolevel_syntax</code>; a within variable constant in every cluster, or a cluster-level variable in a
 <code>level: 1</code> row, is <code>medfit_error_twolevel_varset</code>. A model that passes the two-level checks is fitted by maximum
-likelihood (experimental); an inadmissible solution (a negative variance or a non-positive-definite implied
-covariance at either level) stops with <code>medfit_error_twolevel_inadmissible</code>, which keeps the fit and its outcome
-ledger. <code><a href="extract_mediation.html">extract_mediation()</a></code> on a native two-level fit returns a <code>TwoLevelMediationData</code> for one mediator and a
-<code>TwoLevelParallelMediationData</code> for two or more (<code>@source</code> is <code>"native"</code>), with the warnings of the lavaan
+likelihood (experimental); an inadmissible solution (a negative variance or an implied covariance that is not
+a covariance matrix, at either level; a level-2 variance fixed at 0 is allowed) stops with
+<code>medfit_error_twolevel_inadmissible</code>, which keeps the fit and its outcome ledger. <code><a href="extract_mediation.html">extract_mediation()</a></code> on a
+native two-level fit returns a <code>TwoLevelMediationData</code> for one mediator and a <code>TwoLevelParallelMediationData</code>
+for two or more (<code>@source</code> is <code>"native"</code>), with the warnings of the lavaan
 two-level adapter. <code>glance()</code> adds <code>n_clusters</code>,
 <code>cluster_size_min</code> and <code>cluster_size_max</code> (counted after listwise deletion); its <code>chisq</code> and <code>p_value</code> are <code>NA</code>
 with a note, because the engine fits no saturated two-level model. See the "Two-level models" section of

@@ -2,7 +2,7 @@
 
 > **Note**
 >
-> This site documents medfit 0.25.0. Releases up to 0.3.2 lack
+> This site documents medfit 0.26.0. Releases up to 0.3.2 lack
 > `mediation_demo` and the sem engine, joint and cluster functions, so
 > check `packageVersion("medfit")`. CRAN published 0.21.3 on 2026-11-28;
 > the releases after it (0.22.0 and later) are GitHub releases unless

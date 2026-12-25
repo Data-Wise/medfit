@@ -147,11 +147,15 @@ Inequality constraints in the model matter only when they put the null
 on the boundary of the parameter space. If a bound or an inequality that
 involves the tested parameter is active at its refit (`a > 0` with the
 null `a = 0`), the function warns that the statistic is a mixture of
-chi-squares, not chi-square(1), and that the p-value is not valid. A
-bound the null sits inside (`a < 0.2`), an inactive inequality and one
-on another parameter are not mentioned. A null the constraints rule out
-(`a > 0.3` with the null `a = 0`) is an unresolved row whose note says
-so.
+chi-squares, not chi-square(1), and that the p-value is not valid. It
+warns in the same way about a bound or an inequality on another
+parameter that is active at a refit but not at the fit itself
+(`cp < 0.1` that binds only once `b = 0`), as
+[`anova()`](https://rdrr.io/r/stats/anova.html) does. A bound the null
+sits inside (`a < 0.2`), an inactive inequality and one on another
+parameter that is active in both are not mentioned. A null the
+constraints rule out (`a > 0.3` with the null `a = 0`) is an unresolved
+row whose note says so.
 
 Only a product of labeled paths is tested; a sum of products (several
 parallel indirect effects together) is not. If two of the paths are tied

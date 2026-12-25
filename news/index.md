@@ -1,5 +1,104 @@
 # Changelog
 
+## medfit 0.26.0
+
+### Release summary
+
+- A minor release (GitHub only; CRAN stays on hold at 0.21.3).
+  [`anova()`](https://rdrr.io/r/stats/anova.html) of two sem engine
+  two-level fits (experimental) gives a valid p-value for the test that
+  one outcome’s level-2 variance is 0
+  ([\#774](https://github.com/data-wise/medfit/issues/774)).
+  [`mbco_sem()`](https://data-wise.github.io/medfit/reference/mbco_sem.md)
+  warns when a bound on an untested parameter is active only at a refit
+  ([\#748](https://github.com/data-wise/medfit/issues/748)). A
+  constraint such as `a^2 == 0` no longer returns a wrong df and
+  standard error
+  ([\#777](https://github.com/data-wise/medfit/issues/777)), and a
+  constraint with a zero gradient no longer stops the fit with an
+  internal error
+  ([\#752](https://github.com/data-wise/medfit/issues/752)).
+
+### New features
+
+- [`anova()`](https://rdrr.io/r/stats/anova.html) of two sem engine
+  two-level fits (experimental) gives a valid p-value for the test that
+  an outcome’s level-2 variance is 0. Compare a fit with
+  `Y ~~ lower(0)*Y` in the `level: 2` block with one that has
+  `Y ~~ 0*Y`. The p-value uses the 50:50 mixture of chi-square(0) and
+  chi-square(1): half the chi-square(1) tail for a positive statistic,
+  and 1 when the estimate is at its bound and the two fits agree (within
+  1e-6 in the statistic). The printed table names the reference.
+  Behavior change: for these pairs the p-value of a positive statistic
+  is half its former value, `p_valid` is `TRUE` instead of `FALSE`, and
+  `medfit_warning_twolevel_boundary` is not raised. `p_valid = TRUE`
+  means the reference is right in large samples; with few clusters the
+  test is conservative. A full fit without the declared bound, and every
+  other test of a zero variance, keeps the ordinary p-value and the
+  warning. The conditions are in
+  [`?"SEMFit-methods"`](https://data-wise.github.io/medfit/reference/SEMFit-methods.md).
+
+### Bug fixes
+
+- [`anova()`](https://rdrr.io/r/stats/anova.html) of two sem engine fits
+  no longer refuses a nested pair because the models write a covariance
+  in the other order (`X ~~ C` and `C ~~ X`) or list the predictors in
+  another order (`X + C` and `C + X`). Single-level and two-level fits.
+  No statistic or p-value changes.
+- [`anova()`](https://rdrr.io/r/stats/anova.html) of two single-level
+  sem engine fits now sets `p_valid = FALSE` and warns when the
+  restricted fit ties two parameters by a repeated label and a bound or
+  inequality on them is active, as it does for the same tie written as
+  `a == s`. It no longer does so only because the restricted fit reuses
+  the label of a dropped parameter.
+- [`fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.md)
+  with a nonlinear constraint that has a zero gradient at the point
+  judged (a flat branch of
+  [`min()`](https://rdrr.io/r/base/Extremes.html) or
+  [`max()`](https://rdrr.io/r/base/Extremes.html)) no longer stops with
+  `missing value where TRUE/FALSE needed` or
+  `infinite or missing values in 'x'`
+  ([\#752](https://github.com/data-wise/medfit/issues/752)). A row that
+  holds, or is violated by no more than the constraint tolerance, now
+  counts as satisfied. A violated row stops with
+  `medfit_error_no_convergence`, which names the constraint and its raw
+  violation. Thanks to [@M-Colley](https://github.com/M-Colley)
+  ([\#763](https://github.com/data-wise/medfit/issues/763)).
+- [`fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.md)
+  no longer returns a wrong df and standard error for a constraint such
+  as `a^2 == 0` when the estimate is already 0
+  ([\#777](https://github.com/data-wise/medfit/issues/777)). The
+  gradient of a square is 0 there, so the constraint was not counted:
+  the df was one too low and the standard error of `a` was positive. The
+  fit now matches the one with `a == 0`, or stops with
+  `medfit_error_no_convergence` and suggests the linear form.
+- [`mbco_sem()`](https://data-wise.github.io/medfit/reference/mbco_sem.md)
+  now warns that its p-value is not valid when a bound or an inequality
+  on an untested parameter is active at a refit but not at the fit
+  (`cp < 0.1` that binds only once `b = 0`), as
+  [`anova()`](https://rdrr.io/r/stats/anova.html) has done since 0.25.0
+  ([\#748](https://github.com/data-wise/medfit/issues/748)). The
+  constraint can inflate the statistic. Behavior change: such calls were
+  silent. No statistic or p-value changes.
+- A two-level model that fixes a level-2 variance at 0 (`Y ~~ 0*Y`), or
+  whose estimate sits at a declared bound of 0, no longer stops because
+  of rounding. The check now reads the level-2 residual matrix, where a
+  fixed 0 is exact. Before, the sign of a rounding error near 1e-17
+  decided, and about half of such fits stopped with
+  `medfit_error_twolevel_inadmissible`. Fits that already returned are
+  unchanged, except that a model which fixes a level-2 residual
+  correlation at exactly 1 or -1 can now stop. Negative variances, and a
+  zero variance with a nonzero covariance, still stop.
+- The “optimization incomplete” error of
+  [`fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.md)
+  now has class `medfit_error_no_convergence`, so a refit of
+  [`mbco_sem()`](https://data-wise.github.io/medfit/reference/mbco_sem.md)
+  that ends there gives an unresolved result (statistic `NA`, with a
+  warning) instead of stopping.
+- The error for a negative level-2 variance says how to declare a bound,
+  and the “no start converged” error names a level-2 variance fixed at 0
+  when it can leave slopes undefined.
+
 ## medfit 0.25.0
 
 ### Release summary

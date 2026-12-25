@@ -189,10 +189,10 @@ fit_sem(
   cluster, or a cluster-level variable in a `level: 1` row, is
   `medfit_error_twolevel_varset`. A model that passes the two-level
   checks is fitted by maximum likelihood (experimental); an inadmissible
-  solution (a negative variance or a non-positive-definite implied
-  covariance at either level) stops with
-  `medfit_error_twolevel_inadmissible`, which keeps the fit and its
-  outcome ledger.
+  solution (a negative variance or an implied covariance that is not a
+  covariance matrix, at either level; a level-2 variance fixed at 0 is
+  allowed) stops with `medfit_error_twolevel_inadmissible`, which keeps
+  the fit and its outcome ledger.
   [`extract_mediation()`](https://data-wise.github.io/medfit/reference/extract_mediation.md)
   on a native two-level fit returns a `TwoLevelMediationData` for one
   mediator and a `TwoLevelParallelMediationData` for two or more
