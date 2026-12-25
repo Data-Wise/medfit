@@ -15,6 +15,10 @@ Development version after 0.25.0.
 
 ## Bug fixes
 
+* `fit_sem()` with a nonlinear constraint that has a zero gradient at the point judged (a flat branch of `min()` or
+  `max()`) no longer stops with `missing value where TRUE/FALSE needed` or `infinite or missing values in 'x'` (#752).
+  A row that holds, or is violated by no more than the constraint tolerance, now counts as satisfied. A violated row stops
+  with `medfit_error_no_convergence`, which names the constraint and its raw violation. Thanks to @M-Colley (#763).
 * `fit_sem()` no longer returns a wrong df and standard error for a constraint such as `a^2 == 0` when the estimate is
   already 0 (#777). The gradient of a square is 0 there, so the constraint was not counted: the df was one too low and
   the standard error of `a` was positive. The fit now matches the one with `a == 0`, or stops with
