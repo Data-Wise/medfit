@@ -222,8 +222,49 @@ test_that("data_rows is NULL when @data is not the fitted data", {
   expect_null(eq_extract(m, lm(log(Z) ~ X + M, d), data = bad)@equations$y$data_rows)
   # One changed value is enough
   expect_null(changed(C = replace(C, 8L, C[8L] * 1.001))$y$data_rows)
+  # Rounding of a computed variable is allowed, a change of 1e-6 is not; a plain column must be equal
+  expect_null(changed(C = C * (1 + 1e-6))$y$data_rows)
+  expect_null(changed(X = X * (1 + 1e-12))$y$data_rows)
   # The rest of the record is unaffected
   expect_true(known_plain(changed(C = rev(C))$y))
+})
+
+test_that("data_rows is NULL when a column of @data has another type", {
+  d <- eq_data()
+  d$g <- rep(1:3, length.out = nrow(d))
+  d$l <- d$C > 1
+  m <- lm(M ~ X, d)
+  rows <- function(fit, ...) eq_extract(m, fit, data = transform(d, ...))@equations$y$data_rows
+  all_rows <- seq_len(nrow(d))
+  y <- lm(Y ~ X + M + g, d)
+  expect_null(rows(y, g = factor(g)))
+  expect_identical(rows(y, g = as.numeric(g)), all_rows)
+  d$g <- factor(d$g)
+  y <- lm(Y ~ X + M + g, d)
+  expect_null(rows(y, g = as.numeric(g)))
+  expect_identical(rows(y, g = as.character(g)), all_rows)
+  expect_null(rows(lm(Y ~ X + M + l, d), l = as.numeric(l)))
+  # The level order of a factor response decides which outcome is modeled
+  d$B <- factor(d$B)
+  y <- glm(B ~ X + M, binomial, d)
+  expect_identical(rows(y), all_rows)
+  expect_null(rows(y, B = factor(B, levels = c("1", "0"))))
+})
+
+test_that("the check leaves the caller's random numbers and output alone", {
+  d <- eq_data()
+  noisy <- function(x) {
+    message("called")
+    x
+  }
+  withr::with_seed(9, {
+    fit <- suppressMessages(lm(M ~ X + jitter(C) + noisy(C), d))
+    before <- .Random.seed
+    expect_silent(x <- eq_extract(fit, lm(Y ~ X + M, d), data = d))
+    expect_identical(.Random.seed, before)
+  })
+  # A random term cannot be reproduced
+  expect_null(x@equations$m$data_rows)
 })
 
 test_that("without `data`, only an equation whose variables are in the model frame has data_rows", {
@@ -315,8 +356,23 @@ test_that("the formula environment is dropped only when it cannot matter", {
   d$log <- d$C
   expect_false(is_global(own_log(d)@equations$y))
 
-  const <- function(d, k) eq_extract(lm(M ~ X, d), lm(Y ~ X + M + I(C^k), d), data = d)
+  # Equal global copies do not count, because they can change later; a name in a string is not trusted
+  withr::defer(rm(list = intersect(c("eq_k", "sqrt"), ls(globalenv())), envir = globalenv()))
+  assign("eq_k", 2, envir = globalenv())
+  const <- function(d, eq_k) eq_extract(lm(M ~ X, d), lm(Y ~ X + M + I(C^eq_k), d), data = d)
   expect_false(is_global(const(d, 2)@equations$y))
+  by_string <- function(d, eq_k) eq_extract(lm(M ~ X, d), lm(Y ~ X + M + I(C^get("eq_k")), d), data = d)
+  expect_false(is_global(by_string(d, 2)@equations$y))
+  # A local copy of the attached function, while the workspace has another one of that name
+  assign("sqrt", function(x) x^2, envir = globalenv())
+  masked <- function(d) {
+    sqrt <- base::sqrt
+    eq_extract(lm(M ~ X, d), lm(Y ~ X + M + sqrt(C), d), data = d)
+  }
+  expect_false(is_global(masked(d)@equations$y))
+  # A function of the workspace
+  from_workspace <- function(d) eq_extract(lm(M ~ X, d), lm(Y ~ X + M + sqrt(C), d), data = d)
+  expect_false(is_global(from_workspace(d)@equations$y))
 })
 
 test_that("terms are dropped when they would rebuild another model", {
@@ -371,6 +427,24 @@ test_that("engines without separate regressions record nothing", {
   expect_null(extract_mediation(lavaan::sem(model, d), treatment = "X", mediator = "M")@equations)
 })
 
+test_that("the joint class without `data` stores the outcome frame, so every equation has data_rows", {
+  d <- transform(eq_data(), X = as.numeric(X > 0))
+  j <- extract_mediation(lm(M ~ X, d), model_y = lm(Y ~ X * M + M2, d), mediator_models = list(lm(M2 ~ X, d)),
+                         treatment = "X", mediator = c("M", "M2"))
+  for (e in j@equations) expect_identical(e$data_rows, seq_len(nrow(d)))
+})
+
+test_that("an object saved before the property existed still works", {
+  old_names <- setdiff(names(MediationData@properties), "equations")
+  old_class <- S7::new_class("MediationData", package = "medfit", properties = MediationData@properties[old_names])
+  d <- eq_data()
+  props <- S7::props(eq_extract(lm(M ~ X, d), lm(Y ~ X + M, d), data = d))
+  old <- do.call(old_class, props[old_names])
+  expect_false(S7::prop_exists(old, "equations"))
+  expect_equal(as.numeric(nie(old)), props$a_path * props$b_path)
+  expect_output(print(old), "MediationData")
+})
+
 test_that("the property defaults to NULL and its validator refuses a broken record", {
   for (cls in list(MediationData, InteractionMediationData, SerialMediationData, ParallelMediationData,
                    JointMediationData)) {
@@ -397,6 +471,15 @@ test_that("the property defaults to NULL and its validator refuses a broken reco
     e
   }, "one value per fitted row")
   bad(function(e) {
+    e$y$data_rows <- 1:3
+    e
+  }, "data_rows must have one value per fitted row")
+  bad(function(e) {
+    e$y$has_offset <- TRUE
+    e$y$offset <- 1:3
+    e
+  }, "offset must have one value per fitted row")
+  bad(function(e) {
     e$y$weighted <- FALSE
     e
   }, "weighted")
@@ -404,6 +487,24 @@ test_that("the property defaults to NULL and its validator refuses a broken reco
     e$y$has_offset <- "no"
     e
   }, "has_offset")
+
+  # Every class runs the validator
+  dx <- transform(d, X = as.numeric(X > 0))
+  m <- lm(M ~ X, dx)
+  m2 <- list(lm(M2 ~ X, dx))
+  two <- function(y, ...) {
+    extract_mediation(m, model_y = y, mediator_models = m2, treatment = "X", mediator = c("M", "M2"), data = dx, ...)
+  }
+  others <- list(eq_extract(m, lm(Y ~ X * M, dx), data = dx),
+                 extract_mediation(m, model_y = lm(Y ~ X + M + M2, dx), mediator_models = list(lm(M2 ~ X + M, dx)),
+                                   treatment = "X", mediator = c("M", "M2"), data = dx),
+                 two(lm(Y ~ X + M + M2, dx), structure = "parallel"),
+                 two(lm(Y ~ X * M + M2, dx)))
+  classes <- list(InteractionMediationData, SerialMediationData, ParallelMediationData, JointMediationData)
+  for (i in seq_along(others)) {
+    expect_true(S7::S7_inherits(others[[i]], classes[[i]]))
+    expect_error(S7::set_props(others[[i]], equations = list()), "equations must be NULL or a non-empty list")
+  }
 
   # Copies that drop the data or the record stay valid
   expect_no_error(S7::set_props(x, data = NULL))

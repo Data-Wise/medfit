@@ -223,15 +223,18 @@ weights if so. Trial counts of a two-column binomial response are weights
 total offset if so
 \item \code{row_names}: the row names of the fitted rows
 \item \code{data_rows}: the position of each fitted row in \verb{@data}, or \code{NULL} when
-\verb{@data} does not reproduce the fit's model frame, or lacks one of its
-variables. \code{NA} marks a fitted row without a match in \verb{@data}. Supply
-\code{data} to get the positions for every equation
+\verb{@data} does not reproduce the fit's model frame or lacks one of its
+variables (supply \code{data} to avoid this), or when the fit did not keep its
+model frame (\code{model = FALSE}). \code{NA} marks a fitted row without a match in
+\verb{@data}
 \item \code{terms}, \code{xlevels} and \code{contrasts}, to rebuild the design from \verb{@data};
 \code{NULL} when they would give another design (a \code{gam} smooth)
 }
 
-\code{NULL} and \code{NA} mean that something is unknown, never that it is absent. An
-equation is known to have no weights and no offset only when
+\code{equations = NULL}, \code{weighted = NA} and \code{has_offset = NA} mean unknown, never
+absent. \code{weights} and \code{offset} are \code{NULL} both when there are none and when
+they could not be read, so read the flags: an equation is known to have no
+weights and no offset only when
 \code{isFALSE(eq$weighted) && isFALSE(eq$has_offset)}. \code{equations} is \code{NULL} for
 lavaan and sem engine fits, which estimate all equations jointly. An object
 saved by medfit 0.26.0 or earlier has no such property: check with

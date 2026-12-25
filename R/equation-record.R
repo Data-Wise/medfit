@@ -34,15 +34,16 @@
 # One record. Everything is read from the fit's own slots: with `model = FALSE`,
 # stats::model.frame() would re-run the call on data that may have changed.
 .equation_record <- function(model, supplied, data, rows) {
-  frame <- model$model
-  n <- if (is.null(frame)) length(model$residuals) else nrow(frame)
-  row_names <- if (is.null(frame)) names(model$residuals) else rownames(frame)
+  frame <- model[["model"]]
+  n <- if (is.null(frame)) length(model[["residuals"]]) else nrow(frame)
+  row_names <- if (is.null(frame)) names(model[["residuals"]]) else rownames(frame)
   if (length(row_names) != n) row_names <- rep(NA_character_, n)
 
   is_glm <- inherits(model, "glm")
   # A glm's `weights` are its working weights.
-  w <- .per_row_values(if (is_glm) model$prior.weights else model$weights, n, none = 1, null_is_none = !is_glm)
-  off <- .per_row_values(model$offset, n, none = 0, null_is_none = TRUE)
+  prior <- if (is_glm) model[["prior.weights"]] else model[["weights"]]
+  w <- .per_row_values(prior, n, none = 1, null_is_none = !is_glm)
+  off <- .per_row_values(model[["offset"]], n, none = 0, null_is_none = TRUE)
 
   design <- .record_design(model, data)
   list(
@@ -76,11 +77,11 @@
 # tibble renumbers its rows when some are dropped. Each candidate must reproduce
 # the fit's model frame.
 .fitted_data_rows <- function(model, row_names, supplied, data, rows) {
-  frame <- model$model
-  if (is.null(frame) || is.null(data) || is.null(model$terms)) return(NULL)
-  if (!all(all.vars(attr(model$terms, "variables")) %in% names(data))) return(NULL)
+  frame <- model[["model"]]
+  if (is.null(frame) || is.null(data) || is.null(model[["terms"]])) return(NULL)
+  if (!all(all.vars(attr(model[["terms"]], "variables")) %in% names(data))) return(NULL)
 
-  omitted <- as.integer(model$na.action)
+  omitted <- as.integer(model[["na.action"]])
   n_supplied <- nrow(supplied)
   matches <- function(at) {
     pos <- if (identical(at, rows)) seq_along(rows) else match(at, rows, incomparables = NA)
@@ -100,25 +101,41 @@
   if (!any(hit)) return(FALSE)
   if (!all(hit)) frame <- frame[hit, , drop = FALSE]
   if (!identical(pos, seq_len(nrow(data)))) data <- data[pos[hit], , drop = FALSE]
+  # Evaluating the formula again must not be noticed: jitter() draws random numbers
+  seed <- get0(".Random.seed", envir = globalenv(), inherits = FALSE)
+  on.exit({
+    if (!is.null(seed)) {
+      assign(".Random.seed", seed, envir = globalenv()) # nolint: object_name_linter.
+    } else if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) {
+      rm(".Random.seed", envir = globalenv())
+    }
+  })
   tryCatch({
-    rebuilt <- suppressWarnings(stats::model.frame(
-      model$terms, data, na.action = stats::na.pass, xlev = model$xlevels
-    ))
-    all(vapply(names(rebuilt), function(v) {
+    rebuilt <- suppressMessages(suppressWarnings(stats::model.frame(
+      model[["terms"]], data, na.action = stats::na.pass, xlev = model[["xlevels"]]
+    )))
+    same <- vapply(names(rebuilt), function(v) {
       .same_values(rebuilt[[v]], frame[[v]], exact = v %in% names(data))
-    }, logical(1)))
+    }, logical(1))
+    # The level order of a factor response says which outcome is the success
+    y <- attr(model[["terms"]], "response")
+    if (y > 0L && (is.factor(rebuilt[[y]]) || is.factor(frame[[y]]))) {
+      same <- c(same, identical(levels(droplevels(rebuilt[[y]])), levels(droplevels(frame[[y]]))))
+    }
+    all(same)
   }, error = function(e) FALSE)
 }
 
 
-# Equal values, classes and other attributes aside. A computed variable, such as
+# Equal values of the same kind, other attributes aside. A computed variable, such as
 # poly(C, 2), is recomputed with rounding, so it may differ by 1e-8 of the largest
 # value in its column.
 .same_values <- function(a, b, exact) {
   if (identical(a, b)) return(TRUE)
-  if (is.factor(a) || is.factor(b) || is.character(a) || is.character(b)) {
-    return(identical(as.character(a), as.character(b)))
-  }
+  # A factor in place of a number, or a logical in place of 0/1, gives another design
+  labels_a <- is.factor(a) || is.character(a)
+  if (labels_a != (is.factor(b) || is.character(b)) || is.logical(a) != is.logical(b)) return(FALSE)
+  if (labels_a) return(identical(as.character(a), as.character(b)))
   if (!identical(NCOL(a), NCOL(b)) || !identical(NROW(a), NROW(b))) return(FALSE)
   a <- matrix(as.numeric(as.matrix(a)), nrow = NROW(a))
   b <- matrix(as.numeric(as.matrix(b)), nrow = NROW(b))
@@ -131,16 +148,16 @@
 # Terms, factor levels and contrasts, or NULLs when the design they give is not the
 # fitted one: the terms of a gam() smooth would rebuild a linear term.
 .record_design <- function(model, data) {
-  tt <- model$terms
+  tt <- model[["terms"]]
   plain <- identical(class(model), "lm") || identical(class(model), c("glm", "lm"))
   ok <- !is.null(tt) && (plain || tryCatch(
-    identical(colnames(stats::model.matrix(tt, model$model, contrasts.arg = model$contrasts)),
+    identical(colnames(stats::model.matrix(tt, model[["model"]], contrasts.arg = model[["contrasts"]])),
               names(stats::coef(model))),
     error = function(e) FALSE
   ))
   if (!ok) return(list(terms = NULL, xlevels = NULL, contrasts = NULL))
   if (.environment_is_idle(tt, data)) environment(tt) <- globalenv()
-  list(terms = tt, xlevels = model$xlevels, contrasts = model$contrasts)
+  list(terms = tt, xlevels = model[["xlevels"]], contrasts = model[["contrasts"]])
 }
 
 
@@ -150,13 +167,16 @@
 .environment_is_idle <- function(tt, data) {
   vars <- attr(tt, "variables")
   if (is.null(environment(tt)) || !all(all.vars(vars) %in% names(data))) return(FALSE)
-  attached <- parent.env(globalenv())
-  tryCatch(
-    all(vapply(.called_functions(vars), function(f) {
-      identical(get0(f, envir = environment(tt), mode = "function"), get0(f, envir = attached, mode = "function"))
-    }, logical(1))),
-    error = function(e) FALSE
-  )
+  find <- function(f, env) get0(f, envir = env, mode = "function")
+  tryCatch({
+    called <- .called_functions(vars)
+    # A name given as a string is invisible here
+    !any(c("get", "get0", "mget", "eval", "evalq") %in% called) &&
+      all(vapply(called, function(f) {
+        own <- find(f, environment(tt))
+        identical(own, find(f, parent.env(globalenv()))) && identical(own, find(f, globalenv()))
+      }, logical(1)))
+  }, error = function(e) FALSE)
 }
 
 

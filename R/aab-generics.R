@@ -209,14 +209,17 @@
 #'   total offset if so
 #' - `row_names`: the row names of the fitted rows
 #' - `data_rows`: the position of each fitted row in `@data`, or `NULL` when
-#'   `@data` does not reproduce the fit's model frame, or lacks one of its
-#'   variables. `NA` marks a fitted row without a match in `@data`. Supply
-#'   `data` to get the positions for every equation
+#'   `@data` does not reproduce the fit's model frame or lacks one of its
+#'   variables (supply `data` to avoid this), or when the fit did not keep its
+#'   model frame (`model = FALSE`). `NA` marks a fitted row without a match in
+#'   `@data`
 #' - `terms`, `xlevels` and `contrasts`, to rebuild the design from `@data`;
 #'   `NULL` when they would give another design (a `gam` smooth)
 #'
-#' `NULL` and `NA` mean that something is unknown, never that it is absent. An
-#' equation is known to have no weights and no offset only when
+#' `equations = NULL`, `weighted = NA` and `has_offset = NA` mean unknown, never
+#' absent. `weights` and `offset` are `NULL` both when there are none and when
+#' they could not be read, so read the flags: an equation is known to have no
+#' weights and no offset only when
 #' `isFALSE(eq$weighted) && isFALSE(eq$has_offset)`. `equations` is `NULL` for
 #' lavaan and sem engine fits, which estimate all equations jointly. An object
 #' saved by medfit 0.26.0 or earlier has no such property: check with

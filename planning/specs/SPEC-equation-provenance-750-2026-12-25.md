@@ -77,11 +77,13 @@ Two candidates, in order:
 
 A candidate is accepted only if the model frame rebuilt from `terms` and those rows of `@data` equals `model$model` in
 every variable: response, predictors and `offset()` terms. Plain columns must be equal; computed ones (`log(C)`,
-`poly(C, 2)`) must agree to 1e-8 of their largest value. The `(weights)` and `(offset)` columns are skipped. Every
+`poly(C, 2)`) must agree to 1e-8 of their largest value. A factor in place of a number, a logical in place of 0/1, or a
+factor response with its levels in another order is a mismatch. The check leaves the caller's random numbers alone. The `(weights)` and `(offset)` columns are skipped. Every
 variable in the terms must be a column of `@data`; nothing is taken from the workspace.
 
 `data_rows` is `NULL` when no candidate passes, when `model$model` is absent, or when a variable is not in `@data`. With
-`data = NULL`, `@data` is the first mediator's model frame, so the outcome equation has no `data_rows`.
+`data = NULL`, `@data` is the first mediator's model frame, so the outcome equation has no `data_rows`. The joint class stores the outcome model's frame instead, so its
+equations have them.
 
 `identical(data_rows, seq_len(nrow(@data)))` therefore means that the equation was fitted to the stored rows, in order.
 `NA` marks a fitted row without a match: one dropped because another equation lacked it, or a repeat made by `subset`.
@@ -93,7 +95,8 @@ A `terms` object carries the environment of its formula, and keeping a function'
 it with every extract. The environment is replaced by the global one when both hold:
 
 - every variable in the terms is a column of `@data`;
-- every function they call resolves, from the formula environment, to the same object as from the attached packages.
+- every function they call resolves, from the formula environment, to the same object as from the attached packages and
+  from the workspace, and none looks a name up from a string (`get()`, `eval()`).
 
 Otherwise it is kept: a local `log()`, a constant `k`, or a function from the workspace could change later. `pkg::f`
 calls are not looked up. With `data = NULL`, `@data` already carries the environment, as today.
@@ -156,7 +159,8 @@ pins `equations` for all five classes (a new `JointMediationData` entry). No exi
 
 Tier 2 once, on the final revision (class definitions change). No simulation gate: no estimator, optimizer or gate file
 changes. A user's bootstrap callback may extract in every replicate, so the added time is measured once, at n = 200,
-1e4 and 1e5; it must not exceed the time of the two model fits.
+1e4 and 1e5; it must not exceed the time of the two model fits. Measured 2026-12-25: 0.2, 0.4 and 3 ms against fits of
+0.5, 3.4 and 61 ms. Exception: rows found by name (`subset`, reordered data) cost about 25 ms more at n = 1e5.
 
 ## 6. Documentation
 
@@ -178,6 +182,9 @@ Four independent reviewers and Codex attacked the draft; three more agents tried
 | D1 named only the default | The repository's own pattern defaults to `list()` | Declaration fixed |
 | D4 on binomial counts | Wrong when every row has one trial | Corrected |
 | Test 5 refit "from the record alone" | The record has no response | From the record and `@data`, Gaussian only |
+
+A second review, of the code, added the type and level-order rules in D5, the untouched random-number state, and the
+workspace and `get()` rules in D6.
 
 Refuted and not adopted: a separate flag for an all-zero offset, a per-class weights table, class-specific validator
 names, and a stored model frame.
