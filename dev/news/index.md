@@ -4,6 +4,44 @@
 
 Development version after 0.26.0.
 
+### New features
+
+- Objects extracted from [`lm()`](https://rdrr.io/r/stats/lm.html) or
+  [`glm()`](https://rdrr.io/r/stats/glm.html) fits record how each
+  regression was fitted, in the new `equations` property: prior weights,
+  offset, fitted rows, their positions in `@data`, family, and the
+  terms, factor levels and contrasts that rebuild the design. A package
+  that computes an estimand from the stored coefficients can now tell a
+  weighted or offset fit from a plain one. The property is `NULL`,
+  meaning not recorded, for lavaan and sem engine fits. No estimate or
+  standard error changes. See “How each equation was fitted” in
+  [`?extract_mediation`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
+  ([\#750](https://github.com/data-wise/medfit/issues/750)).
+
+### Bug fixes
+
+- [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
+  with a treatment-by-mediator product and several mediators gives the
+  same result for a named `mediator_models` list, such as
+  `list(M2 = fit)`, as for an unnamed one. The name used to end up in
+  the coefficient names:
+  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) and
+  [`confint()`](https://rdrr.io/r/stats/confint.html) lost the paths
+  into the later mediators,
+  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) and
+  [`summary()`](https://rdrr.io/r/base/summary.html) had no standard
+  error for any effect, and `confint(parm = "effects")` and
+  [`joint_effects()`](https://data-wise.github.io/medfit/dev/reference/joint_effects.md)
+  stopped with an error. The effect estimates were right.
+
+### Ecosystem notes
+
+- The `equations` property is additive and last in `MediationData`,
+  `InteractionMediationData`, `SerialMediationData`,
+  `ParallelMediationData` and `JointMediationData`. Code that copies one
+  of these objects and replaces its estimates or data, such as pooling
+  over imputations, should set `equations` to `NULL`.
+
 ## medfit 0.26.0
 
 ### Release summary

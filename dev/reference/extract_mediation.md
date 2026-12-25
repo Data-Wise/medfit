@@ -277,6 +277,48 @@ treatment, mediator or outcome, and any extraction with
 `standardized = TRUE`, gets none of the three and works with the plugin
 estimators only. Serial, parallel and four-way objects are not affected.
 
+## How each equation was fitted
+
+An object extracted from [`lm()`](https://rdrr.io/r/stats/lm.html) or
+[`glm()`](https://rdrr.io/r/stats/glm.html) fits, or built by
+[`fit_mediation()`](https://data-wise.github.io/medfit/dev/reference/fit_mediation.md)
+with `engine = "glm"` or a `"regmedint"` fit, records each regression in
+its `equations` property. The names are the coefficient prefixes of
+`@estimates`: `m` and `y`, or `m1`, ..., `mk` and `y` with several
+mediators. Each record holds:
+
+- `model_class` and `family`
+
+- `weighted` and `weights`: is any prior weight different from 1, and
+  the weights if so. Trial counts of a two-column binomial response are
+  weights
+
+- `has_offset` and `offset`: is any offset value different from 0, and
+  the total offset if so
+
+- `row_names`: the row names of the fitted rows
+
+- `data_rows`: the position of each fitted row in `@data`, or `NULL`
+  when `@data` does not reproduce the fit's model frame or lacks one of
+  its variables (supply `data` to avoid this), or when the fit did not
+  keep its model frame (`model = FALSE`). `NA` marks a fitted row
+  without a match in `@data`
+
+- `terms`, `xlevels` and `contrasts`, to rebuild the design from
+  `@data`; `NULL` when they would give another design (a `gam` smooth)
+
+`equations = NULL`, `weighted = NA` and `has_offset = NA` mean unknown,
+never absent. `weights` and `offset` are `NULL` both when there are none
+and when they could not be read, so read the flags: an equation is known
+to have no weights and no offset only when
+`isFALSE(eq$weighted) && isFALSE(eq$has_offset)`. `equations` is `NULL`
+for lavaan and sem engine fits, which estimate all equations jointly. An
+object saved by medfit 0.26.0 or earlier has no such property: check
+with `S7::prop_exists(x, "equations")`.
+
+The record describes the fit at extraction. If you copy an object and
+replace its estimates or data, set `equations` to `NULL`.
+
 ## See also
 
 [MediationData](https://data-wise.github.io/medfit/dev/reference/MediationData.md),

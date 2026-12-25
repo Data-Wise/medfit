@@ -17,7 +17,8 @@ VanderWeele 2014).
 InteractionMediationData(a_path, b_path, c_prime, interaction, cde,
   int_ref, int_med, pie, nde, nie, total_effect, m_star, estimates, vcov,
   sigma_m, sigma_y, treatment, mediator, outcome, mediator_predictors,
-  outcome_predictors, data, n_obs, converged, source_package)
+  outcome_predictors, data, n_obs, converged, source_package,
+  equations)
 ```
 
 ## Arguments
@@ -94,6 +95,13 @@ InteractionMediationData(a_path, b_path, c_prime, interaction, cde,
 - source_package:
 
   Character name of the originating package.
+
+- equations:
+
+  Named list or NULL: how each regression was fitted (weights, offset,
+  rows, terms). `NULL` means not recorded, never "unweighted". See *How
+  each equation was fitted* in
+  [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md).
 
 ## Value
 

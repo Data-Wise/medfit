@@ -13,7 +13,8 @@ with many mediators (product-of-k).
 SerialMediationData(a_path, d_path, b_path, c_prime, estimates, vcov,
   sigma_mediators, sigma_y, treatment, mediators, outcome,
   mediator_predictors, outcome_predictors, data, n_obs, converged,
-  source_package)
+  source_package,
+  equations)
 ```
 
 ## Arguments
@@ -97,6 +98,13 @@ SerialMediationData(a_path, d_path, b_path, c_prime, estimates, vcov,
 - source_package:
 
   Character scalar: package/engine used for fitting
+
+- equations:
+
+  Named list or NULL: how each regression was fitted (weights, offset,
+  rows, terms). `NULL` means not recorded, never "unweighted". See *How
+  each equation was fitted* in
+  [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md).
 
 ## Value
 

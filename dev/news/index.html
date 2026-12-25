@@ -155,6 +155,19 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.26.0.9000" id="medfit-02609000">medfit 0.26.0.9000<a class="anchor" aria-label="anchor" href="#medfit-02609000"></a></h2>
 <p>Development version after 0.26.0.</p>
+<div class="section level3">
+<h3 id="new-features-0-26-0-9000">New features<a class="anchor" aria-label="anchor" href="#new-features-0-26-0-9000"></a></h3>
+<ul><li>Objects extracted from <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> or <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits record how each regression was fitted, in the new <code>equations</code> property: prior weights, offset, fitted rows, their positions in <code>@data</code>, family, and the terms, factor levels and contrasts that rebuild the design. A package that computes an estimand from the stored coefficients can now tell a weighted or offset fit from a plain one. The property is <code>NULL</code>, meaning not recorded, for lavaan and sem engine fits. No estimate or standard error changes. See “How each equation was fitted” in <code><a href="../reference/extract_mediation.html">?extract_mediation</a></code> (<a href="https://github.com/data-wise/medfit/issues/750" class="external-link">#750</a>).</li>
+</ul></div>
+<div class="section level3">
+<h3 id="bug-fixes-0-26-0-9000">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-26-0-9000"></a></h3>
+<ul><li>
+<code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> with a treatment-by-mediator product and several mediators gives the same result for a named <code>mediator_models</code> list, such as <code>list(M2 = fit)</code>, as for an unnamed one. The name used to end up in the coefficient names: <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> and <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> lost the paths into the later mediators, <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> had no standard error for any effect, and <code>confint(parm = "effects")</code> and <code><a href="../reference/joint_effects.html">joint_effects()</a></code> stopped with an error. The effect estimates were right.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="ecosystem-notes-0-26-0-9000">Ecosystem notes<a class="anchor" aria-label="anchor" href="#ecosystem-notes-0-26-0-9000"></a></h3>
+<ul><li>The <code>equations</code> property is additive and last in <code>MediationData</code>, <code>InteractionMediationData</code>, <code>SerialMediationData</code>, <code>ParallelMediationData</code> and <code>JointMediationData</code>. Code that copies one of these objects and replaces its estimates or data, such as pooling over imputations, should set <code>equations</code> to <code>NULL</code>.</li>
+</ul></div>
 </div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.26.0" id="medfit-0260">medfit 0.26.0<a class="anchor" aria-label="anchor" href="#medfit-0260"></a></h2>

@@ -369,6 +369,38 @@ affected.</p>
 
     </div>
     <div class="section level2">
+    <h2 id="how-each-equation-was-fitted">How each equation was fitted<a class="anchor" aria-label="anchor" href="#how-each-equation-was-fitted"></a></h2>
+
+
+<p>An object extracted from <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> or <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits, or built by <code><a href="fit_mediation.html">fit_mediation()</a></code>
+with <code>engine = "glm"</code> or a <code>"regmedint"</code> fit, records each regression in its
+<code>equations</code> property. The names are the coefficient prefixes of
+<code>@estimates</code>: <code>m</code> and <code>y</code>, or <code>m1</code>, ..., <code>mk</code> and <code>y</code> with several mediators.
+Each record holds:</p><ul><li><p><code>model_class</code> and <code>family</code></p></li>
+<li><p><code>weighted</code> and <code>weights</code>: is any prior weight different from 1, and the
+weights if so. Trial counts of a two-column binomial response are weights</p></li>
+<li><p><code>has_offset</code> and <code>offset</code>: is any offset value different from 0, and the
+total offset if so</p></li>
+<li><p><code>row_names</code>: the row names of the fitted rows</p></li>
+<li><p><code>data_rows</code>: the position of each fitted row in <code>@data</code>, or <code>NULL</code> when
+<code>@data</code> does not reproduce the fit's model frame or lacks one of its
+variables (supply <code>data</code> to avoid this), or when the fit did not keep its
+model frame (<code>model = FALSE</code>). <code>NA</code> marks a fitted row without a match in
+<code>@data</code></p></li>
+<li><p><code>terms</code>, <code>xlevels</code> and <code>contrasts</code>, to rebuild the design from <code>@data</code>;
+<code>NULL</code> when they would give another design (a <code>gam</code> smooth)</p></li>
+</ul><p><code>equations = NULL</code>, <code>weighted = NA</code> and <code>has_offset = NA</code> mean unknown, never
+absent. <code>weights</code> and <code>offset</code> are <code>NULL</code> both when there are none and when
+they could not be read, so read the flags: an equation is known to have no
+weights and no offset only when
+<code>isFALSE(eq$weighted) &amp;&amp; isFALSE(eq$has_offset)</code>. <code>equations</code> is <code>NULL</code> for
+lavaan and sem engine fits, which estimate all equations jointly. An object
+saved by medfit 0.26.0 or earlier has no such property: check with
+<code>S7::prop_exists(x, "equations")</code>.</p>
+<p>The record describes the fit at extraction. If you copy an object and replace
+its estimates or data, set <code>equations</code> to <code>NULL</code>.</p>
+    </div>
+    <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><a href="MediationData.html">MediationData</a>, <code><a href="fit_mediation.html">fit_mediation()</a></code>, <code><a href="bootstrap_mediation.html">bootstrap_mediation()</a></code></p></div>
     </div>
