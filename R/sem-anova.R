@@ -181,22 +181,32 @@ S7::method(anova, SEMFit) <- function(object, ...) {
   rbind(tab, extra)
 }
 
+# One key per parameter-table row, for matching the rows of two fits. A covariance is one parameter in either order
+# (`X ~~ C`, `C ~~ X`), so its two names are sorted, by radix so that the key does not depend on the locale.
+.sem_row_key <- function(lhs, op, rhs) {
+  rank <- sort(unique(c(lhs, rhs)), method = "radix")
+  swap <- op == "~~" & match(lhs, rank) > match(rhs, rank)
+  paste(ifelse(swap, rhs, lhs), op, ifelse(swap, lhs, rhs))
+}
+
 # Parameter-table inclusion. `restricted` must free no parameter that `full` leaves out; returns the tested
 # parameters: those `full` frees and `restricted` does not, and those in the equality constraints `restricted`
 # adds, named as in the parameter vectors.
 .sem_anova_nested <- function(full, restricted, label) {
   full_tab <- .sem_anova_table(full)
   restricted_tab <- .sem_anova_table(restricted)
-  row_key <- function(tab) paste(tab$lhs, tab$op, tab$rhs)
+  row_key <- function(tab) .sem_row_key(tab$lhs, tab$op, tab$rhs)
   key <- function(tab) row_key(tab)[tab$free]
-  extra <- setdiff(key(restricted_tab), key(full_tab))
+  # the messages name a row as its model writes it
+  text <- function(tab) paste(tab$lhs, tab$op, tab$rhs)
+  extra <- text(restricted_tab)[restricted_tab$free & !row_key(restricted_tab) %in% key(full_tab)]
   if (length(extra)) {
     stop(sprintf(paste0("'%s' is not nested in '%s': it frees parameters the other model does not (%s). ",
                         "Fit the restricted model by constraining or fixing parameters of the larger one."),
                  label[2L], label[1L], paste(extra, collapse = ", ")), call. = FALSE)
   }
   # A missing RAM row is fixed at zero. An explicit nonzero fixed row on only one side changes the model.
-  missing_fixed <- function(a, b) row_key(a)[which(!a$free & a$est != 0 & !row_key(a) %in% row_key(b))]
+  missing_fixed <- function(a, b) text(a)[which(!a$free & a$est != 0 & !row_key(a) %in% row_key(b))]
   changed <- c(missing_fixed(restricted_tab, full_tab), missing_fixed(full_tab, restricted_tab))
   if (length(changed)) {
     stop(sprintf("'%s' is not nested in '%s': nonzero fixed parameters differ (%s).",
@@ -211,9 +221,12 @@ S7::method(anova, SEMFit) <- function(object, ...) {
   dropped <- setdiff(key(full_tab), key(restricted_tab))
   tab <- full_tab
   dropped_labels <- ifelse(nzchar(tab$label) & !is.na(tab$label), tab$label, paste(tab$lhs, tab$op, tab$rhs))[
-    paste(tab$lhs, tab$op, tab$rhs) %in% dropped & tab$free
+    row_key(tab) %in% dropped & tab$free
   ]
-  tested <- unique(c(dropped_labels, .sem_anova_added(full, restricted), .sem_anova_restricted_only(full, restricted)))
+  # a dropped parameter's label can name another row of the restricted fit, which is not tested by that
+  dropped_labels <- setdiff(dropped_labels, restricted@internals$ram$par_names)
+  tested <- unique(c(dropped_labels, .sem_anova_added(full, restricted), .sem_anova_merged(full, restricted),
+                     .sem_anova_restricted_only(full, restricted)))
   structure(tested, at_bound = .sem_anova_fixed_at_bound(full, restricted))
 }
 
@@ -226,14 +239,14 @@ S7::method(anova, SEMFit) <- function(object, ...) {
   ptab <- function(m) {
     tab <- m@table
     name <- ifelse(nzchar(tab$label) & !is.na(tab$label), tab$label, paste0(tab$lhs, tab$op, tab$rhs))
-    data.frame(key = paste(tab$lhs, tab$op, tab$rhs), name = name, free = tab$free, est = tab$est,
-               stringsAsFactors = FALSE)
+    data.frame(key = .sem_row_key(tab$lhs, tab$op, tab$rhs), text = paste(tab$lhs, tab$op, tab$rhs), name = name,
+               free = tab$free, est = tab$est, stringsAsFactors = FALSE)
   }
   pf <- ptab(full)
   pr <- ptab(restricted)
   both <- merge(pf[!pf$free, c("key", "est")], pr[!pr$free, c("key", "est")], by = "key")
   moved <- both$key[abs(both$est.x - both$est.y) > 1e-8]
-  out <- if (length(moved)) paste0("the fixed value of ", moved) else character()
+  out <- if (length(moved)) paste0("the fixed value of ", pf$text[match(moved, pf$key)]) else character()
   out <- c(out, .sem_anova_bounds_kept(full, restricted), .sem_anova_ties_kept(full, restricted))
   cf <- full@internals$constraints
   cf <- if (is.null(cf)) cf else cf[cf$op %in% c("==", "<", ">"), , drop = FALSE]
@@ -318,8 +331,9 @@ S7::method(anova, SEMFit) <- function(object, ...) {
   describe <- function(m) {
     tab <- m@table
     name <- ifelse(nzchar(tab$label) & !is.na(tab$label), tab$label, paste0(tab$lhs, tab$op, tab$rhs))
-    data.frame(key = paste(tab$lhs, tab$op, tab$rhs), name = name, label = ifelse(is.na(tab$label), "", tab$label),
-               free = tab$free, est = tab$est, stringsAsFactors = FALSE)
+    data.frame(key = .sem_row_key(tab$lhs, tab$op, tab$rhs), name = name,
+               label = ifelse(is.na(tab$label), "", tab$label), free = tab$free, est = tab$est,
+               stringsAsFactors = FALSE)
   }
   pf <- describe(full)
   pr <- describe(restricted)
@@ -399,18 +413,18 @@ S7::method(anova, SEMFit) <- function(object, ...) {
       # a path the restricted model omits is fixed at 0 (#746): the bound must hold there. An intercept that a
       # covariance-only fit leaves implicit is free, so no bound on it is kept.
       if (!isTRUE(restricted@internals$ram$has_mean) && grepl(" ~1 ", pf$key[i], fixed = TRUE)) {
-        out <- c(out, paste0("the bound on ", pf$key[i]))
+        out <- c(out, paste0("the bound on ", pf$text[i]))
         next
       }
       if (pf$free[i] && !.sem_anova_inside(0, lo(pf$lower[i]), up(pf$upper[i]), TRUE)) {
-        out <- c(out, paste0("the bound on ", pf$key[i]))
+        out <- c(out, paste0("the bound on ", pf$text[i]))
       }
       next
     }
     inside <- .sem_anova_inside(pr$est[j], lo(pf$lower[i]), up(pf$upper[i]), !pr$free[j])
     tight <- !pr$free[j] || (lo(pr$lower[j]) >= lo(pf$lower[i]) && up(pr$upper[j]) <= up(pf$upper[i]))
     if (!inside || !tight) {
-      out <- c(out, paste0("the bound on ", pf$key[i]))
+      out <- c(out, paste0("the bound on ", pf$text[i]))
     }
   }
   out
@@ -436,6 +450,30 @@ S7::method(anova, SEMFit) <- function(object, ...) {
   restricted@internals$ram$par_names[colSums(abs(own$A[added, , drop = FALSE])) > 0]
 }
 
+# The parameters of the restricted fit that a repeated label puts on rows the full fit estimates separately (`M ~ s*X`
+# with `X ~~ s*C`): the same restriction as `a == s`, which `.sem_anova_added()` finds. A tie the full fit's equalities
+# imply is not a new restriction. An intercept that a covariance-only full fit leaves implicit is free there, so a tie
+# with it is always new. Single-level fits (the two-level comparison has its own rule).
+.sem_anova_merged <- function(full, restricted) {
+  fr <- .sem_anova_rows(full)
+  rr <- .sem_anova_rows(restricted)
+  know <- .sem_twolevel_eq_rows(full)
+  p_f <- length(full@internals$ram$par_names)
+  implicit_means <- !isTRUE(full@internals$ram$has_mean)
+  added <- vapply(seq_along(restricted@internals$ram$par_names), function(j) {
+    keys <- rr$key[which(rr$index == j)]
+    i <- fr$index[match(keys, fr$key)]
+    i <- unique(i[!is.na(i)])
+    implicit <- implicit_means * sum(grepl(" ~1 ", keys, fixed = TRUE))
+    (implicit > 0 && length(i) + implicit > 1) || any(vapply(i[-1L], function(k) {
+      a <- numeric(p_f)
+      a[c(i[1L], k)] <- c(1, -1)
+      !.sem_twolevel_zero_implied(a, 0, know)
+    }, TRUE))
+  }, TRUE)
+  restricted@internals$ram$par_names[added]
+}
+
 # The parameter rows of a single-level fit in the shape `.sem_anova_ineq_signature()` reads: a key per row, the free
 # parameter index (`par_map`), the estimate and the partable bounds. `aligned` is FALSE when the partable does not line
 # up with the table, and the bounds are then unreadable.
@@ -445,7 +483,7 @@ S7::method(anova, SEMFit) <- function(object, ...) {
   same_rows <- identical(paste(pt$lhs, pt$op, pt$rhs), paste(tab$lhs, tab$op, tab$rhs))
   aligned <- length(m@internals$par_map) == nrow(tab) && same_rows
   data.frame(
-    key = paste(tab$lhs, tab$op, tab$rhs), free = tab$free,
+    key = .sem_row_key(tab$lhs, tab$op, tab$rhs), text = paste(tab$lhs, tab$op, tab$rhs), free = tab$free,
     index = if (aligned) ifelse(tab$free, m@internals$par_map, NA_integer_) else rep(NA_integer_, nrow(tab)),
     est = tab$est, lower = if (aligned) pt$lower else rep(NA_real_, nrow(tab)),
     upper = if (aligned) pt$upper else rep(NA_real_, nrow(tab)), aligned = aligned, stringsAsFactors = FALSE

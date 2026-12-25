@@ -235,7 +235,7 @@
   lab <- as.character(tab$label)
   lab[is.na(lab)] <- ""
   data.frame(
-    key = paste0(tab$level, "|", tab$lhs, " ", tab$op, " ", tab$rhs), level = tab$level, lhs = tab$lhs, op = tab$op,
+    key = paste0(tab$level, "|", .sem_row_key(tab$lhs, tab$op, tab$rhs)), level = tab$level, lhs = tab$lhs, op = tab$op,
     rhs = tab$rhs, free = tab$free, index = ifelse(tab$free, m@internals$par_map, NA_integer_), est = tab$est,
     label = lab, lower = pt$lower, upper = pt$upper,
     aligned = identical(paste(pt$lhs, pt$op, pt$rhs), paste(tab$lhs, tab$op, tab$rhs)),

@@ -15,6 +15,12 @@ Development version after 0.25.0.
 
 ## Bug fixes
 
+* `anova()` of two sem engine fits no longer refuses a nested pair because the models write a covariance in the other
+  order (`X ~~ C` and `C ~~ X`) or list the predictors in another order (`X + C` and `C + X`). Single-level and two-level
+  fits. No statistic or p-value changes.
+* `anova()` of two single-level sem engine fits now sets `p_valid = FALSE` and warns when the restricted fit ties two
+  parameters by a repeated label and a bound or inequality on them is active, as it does for the same tie written as
+  `a == s`. It no longer does so only because the restricted fit reuses the label of a dropped parameter.
 * `fit_sem()` with a nonlinear constraint that has a zero gradient at the point judged (a flat branch of `min()` or
   `max()`) no longer stops with `missing value where TRUE/FALSE needed` or `infinite or missing values in 'x'` (#752).
   A row that holds, or is violated by no more than the constraint tolerance, now counts as satisfied. A violated row stops
