@@ -10,8 +10,9 @@ ro_data <- function() {
   m <- 0.5 * x + 0.3 * c1 + rnorm(n)
   data.frame(X = x, C = c1, M = m, Y = 0.4 * m + 0.2 * x + rnorm(n))
 }
-ro_fit <- function(..., first = "M ~ a*X + C") {
-  suppressMessages(fit_sem(paste(c(first, "Y ~ b*M + cp*X", ...), collapse = "\n"), ro_data(), fixed_x = FALSE))
+ro_fit <- function(..., first = "M ~ a*X + C", data = ro_data(), means = NULL) {
+  suppressMessages(fit_sem(paste(c(first, "Y ~ b*M + cp*X", ...), collapse = "\n"), data, fixed_x = FALSE,
+                           meanstructure = means))
 }
 expect_same_test <- function(restricted, reference, full) {
   # the same argument name in both calls: the table names its rows after the arguments
@@ -91,6 +92,19 @@ test_that("a tie written as a shared label is judged like the same tie written a
   tied <- ro_fit("X ~~ s*C", "a == s", "s < cp")
   small <- ro_fit("X ~~ s*C", "s < cp", "b == 0.3", first = "M ~ s*X + C")
   expect_same_test(small, ro_fit("X ~~ s*C", "a == s", "s < cp", "b == 0.3"), tied)
+})
+
+test_that("a label shared with an intercept the full fit leaves implicit is a new tie", {
+  # an intercept near 0.6 keeps `a < cp` active in both fits
+  d <- transform(ro_data(), M = M + 0.6)
+  full <- ro_fit("a < cp", data = d, means = FALSE)
+  expect_false(full@internals$ram$has_mean)
+  by_equality <- ro_fit("a < cp", "M ~ i*1", "i == a", data = d)
+  by_label <- ro_fit("a < cp", "M ~ a*1", data = d)
+  expect_identical(full@diagnostics$active_constraints, "a < cp")
+  expect_equal(glance(by_label)$df, glance(by_equality)$df)
+  expect_identical(attr(suppressWarnings(anova(by_equality, full)), "p_valid")[[2L]], FALSE)
+  expect_same_test(by_label, by_equality, full)
 })
 
 test_that("reusing the label of a dropped covariance does not change the verdict", {

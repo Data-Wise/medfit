@@ -452,16 +452,20 @@ S7::method(anova, SEMFit) <- function(object, ...) {
 
 # The parameters of the restricted fit that a repeated label puts on rows the full fit estimates separately (`M ~ s*X`
 # with `X ~~ s*C`): the same restriction as `a == s`, which `.sem_anova_added()` finds. A tie the full fit's equalities
-# imply is not a new restriction. Single-level fits (the two-level comparison has its own rule).
+# imply is not a new restriction. An intercept that a covariance-only full fit leaves implicit is free there, so a tie
+# with it is always new. Single-level fits (the two-level comparison has its own rule).
 .sem_anova_merged <- function(full, restricted) {
   fr <- .sem_anova_rows(full)
   rr <- .sem_anova_rows(restricted)
   know <- .sem_twolevel_eq_rows(full)
   p_f <- length(full@internals$ram$par_names)
+  implicit_means <- !isTRUE(full@internals$ram$has_mean)
   added <- vapply(seq_along(restricted@internals$ram$par_names), function(j) {
-    i <- fr$index[match(rr$key[which(rr$index == j)], fr$key)]
+    keys <- rr$key[which(rr$index == j)]
+    i <- fr$index[match(keys, fr$key)]
     i <- unique(i[!is.na(i)])
-    any(vapply(i[-1L], function(k) {
+    implicit <- implicit_means * sum(grepl(" ~1 ", keys, fixed = TRUE))
+    (implicit > 0 && length(i) + implicit > 1) || any(vapply(i[-1L], function(k) {
       a <- numeric(p_f)
       a[c(i[1L], k)] <- c(1, -1)
       !.sem_twolevel_zero_implied(a, 0, know)
