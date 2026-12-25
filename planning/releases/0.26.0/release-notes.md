@@ -1,0 +1,44 @@
+# medfit 0.26.0
+
+A GitHub release. CRAN stays on hold at 0.21.3 and PR #635 stays shelved. The two-level API stays experimental.
+Numbers change in two special cases only: the p-value of one two-level `anova()` test, and the df and standard error of a fit with
+a constraint such as `a^2 == 0`.
+
+## What changes for users
+
+- **Testing a zero level-2 variance** (#774, experimental). `anova()` of a two-level fit with `Y ~~ lower(0)*Y` at level 2 against one
+  with `Y ~~ 0*Y` gives a valid p-value from the 50:50 mixture of chi-square(0) and chi-square(1). For a positive statistic it is half the
+  0.25.0 value, `p_valid` is `TRUE` and no boundary warning is raised. Every other test of a zero variance keeps the ordinary
+  p-value and the warning. The conditions are in `?"SEMFit-methods"`.
+- **A zero level-2 variance no longer stops on rounding** (#774). In 0.25.0 about half of the fits with `Y ~~ 0*Y` at level 2 stopped with
+  `medfit_error_twolevel_inadmissible`. A model that fixes a level-2 residual correlation at exactly 1 or -1 can now stop.
+- **`mbco_sem()` warns** (#748, behavior change) when a bound or an inequality on an untested parameter is active at a refit but not at the
+  fit, as `anova()` does. The statistic and the p-value are unchanged.
+- **Constraints with a zero gradient** (#777, #752). `a^2 == 0` with an estimate already at 0 is counted, so the df and the standard
+  error match `a == 0`. A flat branch of `min()` or `max()` no longer stops with an internal error; a violated row stops with
+  `medfit_error_no_convergence`, which names the constraint. #752 finishes the contributed PR #763 (thanks to @M-Colley).
+- **`anova()` matches a covariance in either order** (#783). A nested pair is no longer refused because one model writes `X ~~ C` and the
+  other `C ~~ X`, or lists the predictors in another order. `p_valid` is now `FALSE` for an active bound on parameters tied by a
+  repeated label, as for `a == s`, and is no longer `FALSE` only because a label of a dropped parameter is reused.
+- **Documentation.** The probmed comparison is updated for probmed 0.7.3 (#754, #782).
+
+## Known limitations
+
+- The zero-variance test is conservative with few clusters. It covers one outcome variance, for an outcome that predicts nothing and
+  has no free residual covariance at level 2.
+- `compare_lr()` still refuses two-level fits, and `anova()` of two-level fits refuses a nonlinear constraint.
+
+## Maintainer-side changes (no user effect)
+
+Each test and check runs once per revision, and a release receipt is GREEN only when the ordinary suite passed on the same commit (#778).
+The report checker applies the tier rule to docs-only runs (#779). The site-flavor test reads the version from `DESCRIPTION` (#773).
+
+## Evidence
+
+- Zero-variance test: Hopper size study of 80,000 data sets (`planning/studies/zero-variance-size/README.md`, #775).
+- Full suite on the last code PR (#783): 32,864 passed, 1 failed (the limit on the number of hosted test files, fixed by renaming the new file;
+  the affected files then passed). `check-dev.py --site` passed.
+
+## Release record
+
+Not released yet. The release check, the hosted checks and the tag are recorded here when they are done.

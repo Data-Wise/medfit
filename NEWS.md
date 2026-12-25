@@ -1,6 +1,11 @@
-# medfit 0.25.0.9000
+# medfit 0.26.0
 
-Development version after 0.25.0.
+## Release summary
+
+* A minor release (GitHub only; CRAN stays on hold at 0.21.3). `anova()` of two sem engine two-level fits (experimental)
+  gives a valid p-value for the test that one outcome's level-2 variance is 0 (#774). `mbco_sem()` warns when a bound on
+  an untested parameter is active only at a refit (#748). A constraint such as `a^2 == 0` gets the right df and standard
+  error (#777), and a constraint with a zero gradient no longer stops the fit with an internal error (#752).
 
 ## New features
 

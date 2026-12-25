@@ -1,3 +1,8 @@
+# 2026-12-24 EST (night) · 0.26.0 release candidate on dev (not tagged)
+Version 0.26.0, NEWS, README, the articles and `planning/releases/0.26.0/release-notes.md` are ready. #783 (`76f1f323`: covariance order in
+`anova()`) is merged. No function changes in this PR. Next, each on the maintainer's word: `scripts/check-release-local.sh` once on the release commit (12
+simulation gates), the hosted tests with Suggests hidden, the PR to `main`, the tag. CRAN stays on hold.
+
 # 2026-12-24 EST (late) · 0.26.0 fixes complete on dev (dev 0.25.0.9000)
 Merged: #780 (`07ec3214`, #777: `a^2 == 0` is counted), #781 (`5577ddd8`, #752: zero-gradient rows; finishes contributor PR #763, closed
 with credit) and #782 (`9e4ac55d`, #754: probmed comparison for 0.7.3). This PR: `anova()` matches a covariance written in either
