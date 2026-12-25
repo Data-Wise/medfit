@@ -410,7 +410,7 @@
 
   # Reference deviation (E[M | X = 0] minus m_star) and its covariate gradient.
   beta0 <- if ("b0" %in% rownames(vc)) unname(x@estimates[["b0"]]) else 0
-  m_ref <- beta0 + (attr(x@data, "medfit_mean_offset") %||% 0)
+  m_ref <- beta0 + .stored_mean_offset(x, "m")
   cov_grad <- numeric(0)
   # Covariate means as in the extractor: design columns rebuilt from @data, so
   # factor dummies and transformed terms are included.
@@ -518,6 +518,28 @@
 }
 
 
+#' Mean Mediator Offsets of an Extracted Object
+#'
+#' The value the point estimate used, from `@data`, else (when `@data` was
+#' removed) from the equation records.
+#'
+#' @param x An InteractionMediationData or JointMediationData object.
+#' @param keys Names of the mediator records in `@equations`.
+#' @return Numeric vector, one value per key; 0 without an offset.
+#' @keywords internal
+#' @noRd
+.stored_mean_offset <- function(x, keys) {
+  stored <- attr(x@data, "medfit_mean_offset")
+  if (!is.null(stored)) return(stored)
+  vapply(keys, function(key) {
+    rec <- if (is.null(x@data)) x@equations[[key]]
+    if (is.null(rec$offset)) return(0)
+    w <- if (is.null(rec$weights)) rep(1, length(rec$offset)) else rec$weights
+    sum(rec$offset * w) / sum(w)
+  }, numeric(1), USE.NAMES = FALSE)
+}
+
+
 #' Building Blocks of the Joint Effects at a Given Estimate Vector
 #'
 #' Shared by the gradients and [joint_effects()]: reads the prefixed source
@@ -543,7 +565,7 @@
   d <- matrix(0, k, k)
   for (i in seq_len(k)) for (j in seq_len(i - 1L)) d[i, j] <- g0(paste0(pre[i], meds[j]))
   big_b1 <- vapply(pre, function(p) g0(paste0(p, trt)), numeric(1), USE.NAMES = FALSE)
-  offset_bar <- attr(x@data, "medfit_mean_offset") %||% numeric(k)
+  offset_bar <- .stored_mean_offset(x, paste0("m", seq_len(k)))
   mu0 <- vapply(seq_len(k), function(i) {
     g0(paste0(pre[i], "(Intercept)")) + offset_bar[i] +
       sum(vapply(covs, function(cv) g0(paste0(pre[i], cv)), numeric(1)) * c_bar)

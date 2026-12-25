@@ -507,7 +507,8 @@
   # models did not use.
   if (!is.null(data)) {
     attr(data, "medfit_covariate_means") <- c_bar
-    if (any(offset_bar != 0)) attr(data, "medfit_mean_offset") <- offset_bar
+    # NULL clears the value of an earlier extraction whose @data is reused.
+    attr(data, "medfit_mean_offset") <- if (any(offset_bar != 0)) offset_bar
   }
   is_glm <- vapply(all_models, inherits, logical(1), what = "glm")
   converged <- all(vapply(all_models, function(m) {

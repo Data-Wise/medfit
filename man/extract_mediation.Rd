@@ -182,7 +182,8 @@ the total effect) treat that mean as a fixed constant, so their standard
 errors and intervals are conditional on the observed covariates. They omit
 the sampling variance of the estimated mean, \code{theta3 * gamma} times the
 variance of the covariate mean, so they can understate the uncertainty of a
-population-average effect. CDE, \code{int_med}, PIE and the NIE do not depend on
+population-average effect. An offset in the mediator model enters at its
+mean; it must not depend on the treatment or a mediator. CDE, \code{int_med}, PIE and the NIE do not depend on
 the mean. For population-average standard errors set
 \code{options(medfit.covariate_mean_variance = TRUE)}: \code{tidy()} and \code{confint()} then add the
 variance of the estimated covariate mean,

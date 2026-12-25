@@ -120,3 +120,55 @@ test_that("an outcome offset changes nothing here, and no offset stores nothing"
   expect_nde(x, m, y, d)
   expect_null(attr(x@data, "medfit_mean_offset"))
 })
+
+test_that("an offset that holds the treatment or a mediator is refused", {
+  d <- offset_data()
+  d$arm <- factor(ifelse(d$X == 1, "B", "A"))
+  y <- lm(Y ~ X * M + C, d)
+  one <- function(m, y) extract_mediation(m, model_y = y, treatment = "X", mediator = "M")
+  msg <- "model for 'M' has an offset that depends on 'X'"
+  expect_error(one(lm(M ~ X + C + offset(0.5 * X), d), y), msg)
+  expect_error(one(lm(M ~ X + C + offset(X * C), d), y), msg)
+  expect_error(one(lm(M ~ X + C, d, offset = 0.5 * X), y), msg)
+  expect_error(one(glm(M ~ X + C + offset(o) + offset(0.5 * X), data = d), y), msg)
+  # The product does not matter: the path is incomplete without it, too.
+  expect_error(one(lm(M ~ X + C + offset(0.5 * X), d), lm(Y ~ X + M + C, d)), msg)
+  expect_error(one(lm(M ~ X + C, d), lm(Y ~ X + M + C + offset(0.3 * M), d)), "model for 'Y' .* depends on 'M'")
+  expect_error(fit_mediation(Y ~ X + M, M ~ X + offset(0.5 * X), data = d, treatment = "X", mediator = "M"), msg)
+  expect_error(extract_mediation(lm(M ~ arm + offset(0.5 * (arm == "B")), d), model_y = lm(Y ~ arm + M, d),
+                                 treatment = "armB", mediator = "M"), "depends on 'armB'")
+  two <- function(m1, m2, y) {
+    extract_mediation(m1, model_y = y, treatment = "X", mediator = c("M", "M2"), mediator_models = list(m2))
+  }
+  for (y in list(lm(Y ~ X * M + M2 + C, d), lm(Y ~ X + M + M2 + C, d))) {
+    expect_error(two(lm(M ~ X + C, d), lm(M2 ~ X + C + offset(0.5 * M), d), y), "model for 'M2' .* depends on 'M'")
+  }
+})
+
+test_that("reused or removed @data does not change the offset", {
+  d <- offset_data()
+  y <- lm(Y ~ X * M + C, d)
+  y2 <- lm(Y ~ X * M + X * M2 + C, d)
+  one <- function(m, ...) extract_mediation(m, model_y = y, treatment = "X", mediator = "M", ...)
+  two <- function(m, ...) {
+    extract_mediation(m, model_y = y2, treatment = "X", mediator = c("M", "M2"),
+                      mediator_models = list(lm(M2 ~ X + C, d)), ...)
+  }
+  se <- function(x) with(tidy(x), std_error[term == "nde"])
+  with_offset <- lm(M ~ X + C + offset(o), d)
+  plain <- lm(M ~ X + C, d)
+  expect_equal(se(one(plain, data = one(with_offset)@data)), se(one(plain)))
+  expect_equal(joint_effects(two(plain, data = two(with_offset)@data)), joint_effects(two(plain)))
+
+  # Without covariates, the effects do not need @data.
+  x <- extract_mediation(lm(M ~ X + offset(o), d), model_y = lm(Y ~ X * M + X * M2, d), treatment = "X",
+                         mediator = c("M", "M2"), mediator_models = list(lm(M2 ~ X, d)))
+  bare <- x
+  bare@data <- NULL
+  expect_equal(joint_effects(bare), joint_effects(x))
+  xw <- extract_mediation(lm(M ~ X + offset(o), d, weights = w), model_y = lm(Y ~ X * M, d, weights = w),
+                          treatment = "X", mediator = "M")
+  bare <- xw
+  bare@data <- NULL
+  expect_equal(se(bare), se(xw))
+})

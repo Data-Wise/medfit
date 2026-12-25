@@ -231,6 +231,8 @@ S7::method(extract_mediation, glm_class) <- function(
   structure <- match.arg(structure)
   decomposition <- match.arg(decomposition)
 
+  .stop_on_path_offset(c(list(model_m), mediator_models, list(model_y)), c(treatment, mediator))
+
   # --- Multi-mediator: dispatch on mediator arity AND structure ---
   # The lm/glm S7 methods dispatch on object class only, so the simple-vs-
   # serial-vs-parallel decision is made here. When structure = "auto" (default)
@@ -754,7 +756,8 @@ S7::method(extract_mediation, glm_class) <- function(
   # frame and may hold rows the mediator model did not use.
   if (!is.null(data)) {
     attr(data, "medfit_covariate_means") <- c_bar
-    if (!is.null(model_m[["offset"]])) attr(data, "medfit_mean_offset") <- offset_bar
+    # NULL clears the value of an earlier extraction whose @data is reused.
+    attr(data, "medfit_mean_offset") <- if (!is.null(model_m[["offset"]])) offset_bar
     # The covariate design rows and weights, for the opt-in covariate-mean variance (`.cov_mean_variance()`).
     if (!is.null(mm_m) && all(m_covs %in% colnames(mm_m))) {
       attr(data, "medfit_covariate_rows") <- mm_m[, m_covs, drop = FALSE]
@@ -878,6 +881,36 @@ S7::method(extract_mediation, glm_class) <- function(
   }
   stop("Cannot compute the covariate means for E[M | X = 0] (four-way ",
        "decomposition) for: ", paste(covs, collapse = ", "), ".", call. = FALSE)
+}
+
+
+#' Refuse an offset that holds the treatment or a mediator (#794)
+#'
+#' Such an offset is part of a path, but no coefficient holds it, so every
+#' effect that uses the path would leave it out.
+#'
+#' @param models List of fitted `lm`/`glm` models (`NULL` or another class is
+#'   left to the later checks).
+#' @param variables Treatment and mediator names.
+#' @return `NULL`, invisibly.
+#' @noRd
+.stop_on_path_offset <- function(models, variables) {
+  for (model in models) {
+    if (!inherits(model, "lm")) next
+    tt <- stats::terms(model)
+    terms <- as.list(attr(tt, "variables"))[-1L][attr(tt, "offset")]
+    used <- unique(unlist(lapply(c(terms, model$call$offset), all.vars)))
+    # A factor treatment `arm` enters as the coefficient `armB`.
+    levels <- model$xlevels[intersect(used, names(model$xlevels))]
+    used <- c(used, unlist(Map(paste0, names(levels), levels)))
+    bad <- intersect(variables, used)
+    if (length(bad) > 0L) {
+      stop("The model for '", .get_response_var(model), "' has an offset that depends on ",
+           paste0("'", bad, "'", collapse = " and "), ". The effects would leave that part of the path out. ",
+           "Put it in the formula as a predictor instead.", call. = FALSE)
+    }
+  }
+  invisible(NULL)
 }
 
 
