@@ -10,6 +10,14 @@ Development version after 0.26.0.
   offset fit from a plain one. The property is `NULL`, meaning not recorded, for lavaan and sem engine fits. No estimate
   or standard error changes. See "How each equation was fitted" in `?extract_mediation` (#750).
 
+## Bug fixes
+
+* `extract_mediation()` with a treatment-by-mediator product and several mediators gives the same result for a named
+  `mediator_models` list, such as `list(M2 = fit)`, as for an unnamed one. The name used to end up in the coefficient
+  names: `tidy()` and `confint()` lost the paths into the later mediators, `tidy()` and `summary()` had no standard error
+  for any effect, and `confint(parm = "effects")` and `joint_effects()` stopped with an error. The effect estimates were
+  right.
+
 ## Ecosystem notes
 
 * The `equations` property is additive and last in `MediationData`, `InteractionMediationData`, `SerialMediationData`,

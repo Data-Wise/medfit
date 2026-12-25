@@ -429,7 +429,8 @@
                                         mediators, structure, interactions,
                                         m_star, outcome = NULL, data = NULL) {
   k <- length(mediators)
-  all_models <- c(med_models, list(model_y))
+  # list(M2 = fit) must not put its name into the coefficient names below
+  all_models <- unname(c(med_models, list(model_y)))
   coefs <- lapply(all_models, stats::coef)
   if (anyNA(unlist(coefs))) {
     .stop_joint("a model has aliased (NA) coefficients; remove the collinear terms.")
