@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.26.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.27.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -293,6 +293,7 @@
 <ul>
 <li>No <code>weights</code> and no <code>se_type = "sandwich"</code>.</li>
 <li>The treatment must be numeric 0/1 and both formulas must carry the same covariates.</li>
+<li>The responses must be columns of the data, not <code>log(Y)</code>. Formulas cannot have an <code><a href="https://rdrr.io/r/stats/offset.html" class="external-link">offset()</a></code> or drop the intercept, and <code>formula_y</code> needs the main effects of the treatment and the mediator. The links are the identity for <code><a href="https://rdrr.io/r/stats/family.html" class="external-link">gaussian()</a></code> and the logit for <code><a href="https://rdrr.io/r/stats/family.html" class="external-link">binomial()</a></code>. The engine stops for other formulas and links, unless <code>engine_args</code> sets that part of the model, such as <code>yreg = "poisson"</code>.</li>
 <li>Engine-specific settings go through <code>engine_args</code>; the reference level of the mediator for the controlled direct effect is <code>m_star</code>.</li>
 </ul>
 <div class="next-action">

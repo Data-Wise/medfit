@@ -21,7 +21,7 @@ with many mediators (product-of-k)."><meta property="og:image" content="https://
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.26.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.27.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -173,7 +173,8 @@ with many mediators (product-of-k).</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">SerialMediationData</span><span class="op">(</span><span class="va">a_path</span>, <span class="va">d_path</span>, <span class="va">b_path</span>, <span class="va">c_prime</span>, <span class="va">estimates</span>, <span class="va">vcov</span>,</span>
 <span>  <span class="va">sigma_mediators</span>, <span class="va">sigma_y</span>, <span class="va">treatment</span>, <span class="va">mediators</span>, <span class="va">outcome</span>,</span>
 <span>  <span class="va">mediator_predictors</span>, <span class="va">outcome_predictors</span>, <span class="va">data</span>, <span class="va">n_obs</span>, <span class="va">converged</span>,</span>
-<span>  <span class="va">source_package</span><span class="op">)</span></span></code></pre></div>
+<span>  <span class="va">source_package</span>,</span>
+<span>  <span class="va">equations</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -254,6 +255,13 @@ second element contains predictors for M2 (typically c("X", "M1")), etc.</p></dd
 
 <dt id="arg-source-package">source_package<a class="anchor" aria-label="anchor" href="#arg-source-package"></a></dt>
 <dd><p>Character scalar: package/engine used for fitting</p></dd>
+
+
+<dt id="arg-equations">equations<a class="anchor" aria-label="anchor" href="#arg-equations"></a></dt>
+<dd><p>Named list or NULL: how each regression was fitted
+(weights, offset, rows, terms). <code>NULL</code> means not recorded, never
+"unweighted". See <em>How each equation was fitted</em> in
+<code><a href="extract_mediation.html">extract_mediation()</a></code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

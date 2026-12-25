@@ -13,7 +13,8 @@ effects; causal interpretation is the user's responsibility.
 ``` r
 JointMediationData(structure, mediators, treatment, outcome, interactions,
   a_total, b_paths, theta3, c_prime, cde, nde, nie, total_effect, m_star,
-  estimates, vcov, data, n_obs, converged, source_package)
+  estimates, vcov, data, n_obs, converged, source_package,
+  equations)
 ```
 
 ## Arguments
@@ -87,6 +88,13 @@ JointMediationData(structure, mediators, treatment, outcome, interactions,
 - source_package:
 
   Character name of the originating package.
+
+- equations:
+
+  Named list or NULL: how each regression was fitted (weights, offset,
+  rows, terms). `NULL` means not recorded, never "unweighted". See *How
+  each equation was fitted* in
+  [`extract_mediation()`](https://data-wise.github.io/medfit/reference/extract_mediation.md).
 
 ## Value
 

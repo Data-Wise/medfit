@@ -64,6 +64,11 @@ errors](#messages-that-are-not-errors) \| [Still stuck?](#still-stuck)
 | `supports se_type = "model" only` | `se_type = "sandwich"` was given | use the `glm` engine for sandwich standard errors |
 | `must be a numeric 0/1 variable for engine = "regmedint"` | the treatment is not coded 0/1 | recode it as 0/1, or pass `engine_args = list(a0 = , a1 = )` |
 | `regmedint fits the mediator model with the same covariates as the outcome model` | the two formulas have different covariates | give both formulas the same covariates |
+| `needs a data column as the response of` | a response is transformed, such as `log(Y)` | compute the column first; use a transformed mediator in both formulas |
+| `cannot fit the offset in` | a formula has an [`offset()`](https://rdrr.io/r/stats/offset.html) | use the `glm` engine when the mediator model is linear and the offset does not contain the treatment or the mediator; with a treatment-by-mediator product, the outcome model must be linear too |
+| `always fits an intercept` | a formula removes the intercept | use the `glm` engine |
+| `always fits the main effects of the treatment and the mediator` | `formula_y` has `X:M` without `X` or `M` | write `X * M` |
+| `it fits this family with the` | the family has another link, such as probit | for `family_y` without `X:M`, use the `glm` engine; for `family_m`, use the identity link |
 
 ## Extracting from fitted models
 
@@ -75,6 +80,8 @@ errors](#messages-that-are-not-errors) \| [Still stuck?](#still-stuck)
 | `applies only when the outcome model has a treatment-by-mediator` | `m_star` was given but the outcome model has no `treatment * mediator` term | drop `m_star`, or add the product term |
 | `requires an interaction term` | `decomposition = "four_way"` without a `treatment:mediator` term | add the product term, or use `decomposition = "two_way"` |
 | `Four-way decomposition currently supports continuous (Gaussian)` | the four-way decomposition with a binary or count variable | fit the interaction on continuous variables; see [Treatment-by-mediator interaction](https://data-wise.github.io/medfit/articles/model-interaction.md) |
+| `The paths are those where the covariate is 0` (a warning, class `medfit_moderated_path`) | a model has a product of the treatment or the mediator with a covariate, such as `X * C` | center the covariate to get the paths at its mean, and write `I(X * C)` as `X * C`; or drop the product |
+| `cannot tell the value at no treatment of the function-wrapped term(s)` | the mediator model has a term such as `I(X * C)` and the outcome model has `X:M` | write the product as `X:C` |
 | `quick() requires a MediationData` | [`quick()`](https://data-wise.github.io/medfit/reference/quick.md) got something other than a medfit result | use [`med()`](https://data-wise.github.io/medfit/reference/med.md) or [`fit_mediation()`](https://data-wise.github.io/medfit/reference/fit_mediation.md) first |
 | `parm must be 'paths' or 'effects'` | [`confint()`](https://rdrr.io/r/stats/confint.html) got another `parm` | use `"paths"` or `"effects"` |
 

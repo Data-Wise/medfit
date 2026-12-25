@@ -19,7 +19,7 @@ model types (lm, glm, lavaan, lmer, and a SEMFit from the sem engine)."><meta pr
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.26.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.27.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -338,7 +338,8 @@ the total effect) treat that mean as a fixed constant, so their standard
 errors and intervals are conditional on the observed covariates. They omit
 the sampling variance of the estimated mean, <code>theta3 * gamma</code> times the
 variance of the covariate mean, so they can understate the uncertainty of a
-population-average effect. CDE, <code>int_med</code>, PIE and the NIE do not depend on
+population-average effect. An offset in the mediator model enters at its
+mean; it must not depend on the treatment or a mediator. CDE, <code>int_med</code>, PIE and the NIE do not depend on
 the mean. For population-average standard errors set
 <code>options(medfit.covariate_mean_variance = TRUE)</code>: <code>tidy()</code> and <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> then add the
 variance of the estimated covariate mean,
@@ -366,6 +367,55 @@ estimators only. Serial, parallel and four-way objects are not
 affected.</p>
 </div>
 
+    </div>
+    <div class="section level2">
+    <h2 id="products-with-a-covariate">Products with a covariate<a class="anchor" aria-label="anchor" href="#products-with-a-covariate"></a></h2>
+
+
+<p>For one mediator, <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>/<code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits may have a product of the treatment or
+the mediator with a covariate, such as <code>M ~ X * C</code>. The paths use the main
+coefficients, so they are those where the covariate is 0 (a factor with the
+default contrasts: at its reference level), not averages over the data. A
+warning of class <code>medfit_moderated_path</code> says so. Center the covariate to get
+the paths at its mean; <code>X * C</code> with a centered <code>C</code> gives no warning. For a
+factor, choose the level with <code><a href="https://rdrr.io/r/stats/relevel.html" class="external-link">stats::relevel()</a></code>, or use centered 0/1
+indicators. With products in both models, the indirect effect at the mean
+still differs from the average one.</p>
+<p>With a treatment-by-mediator product as well, the NDE uses the average
+mediator value without treatment, so the NDE and the NIE refer to different
+covariate values until the covariate is centered.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="how-each-equation-was-fitted">How each equation was fitted<a class="anchor" aria-label="anchor" href="#how-each-equation-was-fitted"></a></h2>
+
+
+<p>An object extracted from <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> or <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits, or built by <code><a href="fit_mediation.html">fit_mediation()</a></code>
+with <code>engine = "glm"</code> or a <code>"regmedint"</code> fit, records each regression in its
+<code>equations</code> property. The names are the coefficient prefixes of
+<code>@estimates</code>: <code>m</code> and <code>y</code>, or <code>m1</code>, ..., <code>mk</code> and <code>y</code> with several mediators.
+Each record holds:</p><ul><li><p><code>model_class</code> and <code>family</code></p></li>
+<li><p><code>weighted</code> and <code>weights</code>: is any prior weight different from 1, and the
+weights if so. Trial counts of a two-column binomial response are weights</p></li>
+<li><p><code>has_offset</code> and <code>offset</code>: is any offset value different from 0, and the
+total offset if so</p></li>
+<li><p><code>row_names</code>: the row names of the fitted rows</p></li>
+<li><p><code>data_rows</code>: the position of each fitted row in <code>@data</code>, or <code>NULL</code> when
+<code>@data</code> does not reproduce the fit's model frame or lacks one of its
+variables (supply <code>data</code> to avoid this), or when the fit did not keep its
+model frame (<code>model = FALSE</code>). <code>NA</code> marks a fitted row without a match in
+<code>@data</code></p></li>
+<li><p><code>terms</code>, <code>xlevels</code> and <code>contrasts</code>, to rebuild the design from <code>@data</code>;
+<code>NULL</code> when they would give another design (a <code>gam</code> smooth)</p></li>
+</ul><p><code>equations = NULL</code>, <code>weighted = NA</code> and <code>has_offset = NA</code> mean unknown, never
+absent. <code>weights</code> and <code>offset</code> are <code>NULL</code> both when there are none and when
+they could not be read, so read the flags: an equation is known to have no
+weights and no offset only when
+<code>isFALSE(eq$weighted) &amp;&amp; isFALSE(eq$has_offset)</code>. <code>equations</code> is <code>NULL</code> for
+lavaan and sem engine fits, which estimate all equations jointly. An object
+saved by medfit 0.26.0 or earlier has no such property: check with
+<code>S7::prop_exists(x, "equations")</code>.</p>
+<p>The record describes the fit at extraction. If you copy an object and replace
+its estimates or data, set <code>equations</code> to <code>NULL</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

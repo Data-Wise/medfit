@@ -17,7 +17,7 @@ mediator and outcome models simultaneously."><meta property="og:image" content="
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.26.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.27.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -381,6 +381,10 @@ natural (in)direct effects, with or without a treatment-mediator interaction</p>
 <li><p>Returns <a href="MediationData.html">MediationData</a> or <a href="InteractionMediationData.html">InteractionMediationData</a> depending on whether
 <code>formula_y</code> contains a treatment-by-mediator interaction term; use
 <code>engine_args</code> to override the derived regmedint arguments</p></li>
+<li><p>Stops for a model that regmedint would replace with another one: a
+transformed response such as <code>log(Y)</code>, an <code><a href="https://rdrr.io/r/stats/offset.html" class="external-link">offset()</a></code>, a removed intercept,
+a <code>formula_y</code> without the treatment or the mediator as a main effect, or a
+link other than identity for <code><a href="https://rdrr.io/r/stats/family.html" class="external-link">gaussian()</a></code> and logit for <code><a href="https://rdrr.io/r/stats/family.html" class="external-link">binomial()</a></code></p></li>
 </ul></div>
 
 <div class="section">

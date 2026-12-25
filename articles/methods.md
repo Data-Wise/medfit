@@ -157,16 +157,18 @@ into four components (VanderWeele 2014), with reference mediator level
 m^\* \right) \\ \text{INT}\_{\text{med}} &= \theta_3 \beta_1 \\
 \text{PIE} &= \theta_2 \beta_1 \end{aligned} \\
 
-with \\E\[M \mid X = 0, \bar c\] = \beta_0 + \gamma^\top \bar c\\,
-\\\text{NDE} = \text{CDE} + \text{INT}\_{\text{ref}}\\, \\\text{NIE} =
-\text{INT}\_{\text{med}} + \text{PIE}\\, and \\\text{TE} = \text{NDE} +
-\text{NIE}\\. NDE, NIE and TE do not depend on \\m^\*\\; only the split
-of the NDE between CDE and INT_(ref) does. The assumptions are those of
-simple mediation; the CDE alone needs only no unmeasured
-treatment–outcome and mediator–outcome confounding. With \\\theta_3 =
-0\\ the decomposition reduces to simple mediation. The
-`InteractionMediationData` validator checks each identity when the
-object is built. A native
+with \\E\[M \mid X = 0, \bar c\] = \beta_0 + \gamma^\top \bar c\\ (plus
+the mean of an offset in the mediator model; a treatment-by-covariate
+product enters at its value without treatment, and the paths are then
+those where that covariate is 0), \\\text{NDE} = \text{CDE} +
+\text{INT}\_{\text{ref}}\\, \\\text{NIE} = \text{INT}\_{\text{med}} +
+\text{PIE}\\, and \\\text{TE} = \text{NDE} + \text{NIE}\\. NDE, NIE and
+TE do not depend on \\m^\*\\; only the split of the NDE between CDE and
+INT_(ref) does. The assumptions are those of simple mediation; the CDE
+alone needs only no unmeasured treatment–outcome and mediator–outcome
+confounding. With \\\theta_3 = 0\\ the decomposition reduces to simple
+mediation. The `InteractionMediationData` validator checks each identity
+when the object is built. A native
 [`fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.md)
 fit with the product `x:m` in the outcome equation gives the same object
 ([the sem engine product
@@ -195,7 +197,8 @@ where \\d\_{ij}\\ is the coefficient of \\M_j\\ in the model for \\M_i\\
 (\\d\_{ij} = 0\\ for parallel mediators, so the raw and propagated
 coefficients coincide). \\\beta^\*\_{1i}\\ is the total effect of the
 treatment on \\M_i\\, printed as `a*`, and \\\mu^\*\_{0i}\\ is \\E\[M_i
-\mid X = 0, \bar c\]\\. Then
+\mid X = 0, \bar c\]\\. The mean of an offset in the model for \\M_i\\
+is added to \\\beta\_{0i}\\. Then
 
 \\ \begin{aligned} \text{NIE} &= \sum_i (\theta\_{2i} + \theta\_{3i})\\
 \beta^\*\_{1i} \\ \text{NDE} &= \theta_1 + \sum\_{i \in I}
@@ -680,7 +683,9 @@ of the estimated mean (the derivative of INT_(ref) with respect to
 uncertainty of a population-average effect.
 `options(medfit.covariate_mean_variance = TRUE)` adds the omitted
 variance, \\(\theta_3\gamma)^2 \operatorname{Var}(c)/n\\, to INT_(ref),
-the NDE and the TE.
+the NDE and the TE. With an offset \\o\\ in the mediator model, the
+variance is that of \\\theta_3(\gamma c + o)\\. The option covers the
+four-way effects of one mediator, not the joint effects.
 
 **Intervals.** [`confint()`](https://rdrr.io/r/stats/confint.html) and
 `tidy(conf_int = TRUE)` report normal intervals, \\\hat g \pm

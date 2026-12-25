@@ -33,7 +33,7 @@ the four no-unmeasured-confounding assumptions of VanderWeele 2014)."><meta prop
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.26.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.27.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -191,7 +191,8 @@ the four no-unmeasured-confounding assumptions of VanderWeele 2014).</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">InteractionMediationData</span><span class="op">(</span><span class="va">a_path</span>, <span class="va">b_path</span>, <span class="va">c_prime</span>, <span class="va">interaction</span>, <span class="va">cde</span>,</span>
 <span>  <span class="va">int_ref</span>, <span class="va">int_med</span>, <span class="va">pie</span>, <span class="va">nde</span>, <span class="va">nie</span>, <span class="va">total_effect</span>, <span class="va">m_star</span>, <span class="va">estimates</span>, <span class="va">vcov</span>,</span>
 <span>  <span class="va">sigma_m</span>, <span class="va">sigma_y</span>, <span class="va">treatment</span>, <span class="va">mediator</span>, <span class="va">outcome</span>, <span class="va">mediator_predictors</span>,</span>
-<span>  <span class="va">outcome_predictors</span>, <span class="va">data</span>, <span class="va">n_obs</span>, <span class="va">converged</span>, <span class="va">source_package</span><span class="op">)</span></span></code></pre></div>
+<span>  <span class="va">outcome_predictors</span>, <span class="va">data</span>, <span class="va">n_obs</span>, <span class="va">converged</span>, <span class="va">source_package</span>,</span>
+<span>  <span class="va">equations</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -270,6 +271,13 @@ names for the mediator and outcome models.</p></dd>
 
 <dt id="arg-source-package">source_package<a class="anchor" aria-label="anchor" href="#arg-source-package"></a></dt>
 <dd><p>Character name of the originating package.</p></dd>
+
+
+<dt id="arg-equations">equations<a class="anchor" aria-label="anchor" href="#arg-equations"></a></dt>
+<dd><p>Named list or NULL: how each regression was fitted
+(weights, offset, rows, terms). <code>NULL</code> means not recorded, never
+"unweighted". See <em>How each equation was fitted</em> in
+<code><a href="extract_mediation.html">extract_mediation()</a></code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

@@ -48,7 +48,9 @@ For a 0/1 treatment, outcome model \\Y = \theta_0 + \theta_1 X +
 \bar c\] - m^\*)\$\$ \$\$INTmed = \theta_3 \beta_1\$\$ \$\$PIE =
 \theta_2 \beta_1\$\$ with \\NDE = CDE + INTref\\, \\NIE = INTmed +
 PIE\\, and \\TE = NDE + NIE\\. \\E\[M \mid X = 0, \bar c\]\\ is the
-mediator model's prediction at no treatment and the covariate means.
+mediator model's prediction at no treatment and the covariate means; an
+[`offset()`](https://rdrr.io/r/stats/offset.html) in the mediator model
+enters at its mean.
 
 ## References
 

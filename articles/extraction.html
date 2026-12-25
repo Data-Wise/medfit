@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.26.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.27.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -756,7 +756,7 @@ Attaching package: 'generics'</code></pre>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">boot_nie</span><span class="op">@</span><span class="va">ci_lower</span>, <span class="va">boot_nie</span><span class="op">@</span><span class="va">ci_upper</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 0.4400159 0.9092223</code></pre>
+<pre><code>[1] 0.4483248 0.8930866</code></pre>
 </div>
 </div>
 <p>The fit must meet these requirements; each violation errors with its cause:</p>
@@ -1255,7 +1255,7 @@ pie      0.19952257 0.4805126</code></pre>
 <li>
 <strong>New model types</strong>: methods for brms, glmer and similar fits can be added (<code>lmer</code> is supported).</li>
 <li>
-<strong>Moderated mediation</strong>: the treatment-by-mediator decomposition is supported (above); other moderators are not.</li>
+<strong>Moderated mediation</strong>: the treatment-by-mediator decomposition is supported (above); other moderators are not. With a product such as <code>X:C</code>, the paths are those where <code>C</code> is 0, and a warning says so.</li>
 <li>
 <strong>Multiple treatments</strong>: comparative mediation analysis is not supported.</li>
 <li>

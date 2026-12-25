@@ -23,7 +23,7 @@ and there is no Wald test of it here."><meta property="og:image" content="https:
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.26.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.27.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -209,7 +209,8 @@ and there is no Wald test of it here.</p>
 <dt id="arg-n-boot">n_boot<a class="anchor" aria-label="anchor" href="#arg-n-boot"></a></dt>
 <dd><p>Number of parametric bootstrap replications of the statistic (default 0, none). Each replication
 draws clustered data of the same cluster sizes from the constrained fit, refits both models and keeps the
-statistic; replications that do not resolve (an inadmissible, non-positive-definite or non-converged refit) are
+statistic; replications that do not resolve (a refit that is inadmissible, does not converge, or has an
+information matrix that is not positive definite) are
 dropped, so the bootstrap p-value is conditional on admissible refits, and the number dropped is reported
 (<code>boot$n_dropped</code>). The bootstrap p-value is <code>(1 + #{LR* &gt;= LR}) / (n_valid + 1)</code>; use it at a small number of
 clusters, where the between-level asymptotics are poor. When no replication resolves (<code>boot$n_valid</code> is 0) the
@@ -253,9 +254,9 @@ with no zero is fitted once from the kept estimates with that flip, and the lowe
 search of up to three single-start solves, not a proof of a global optimum: a twin refit that fails is skipped, and
 the search runs at every <code>n_starts</code>, so a worse twin is not kept with <code>n_starts = 1</code>, where no second start is
 compared. It changes the statistic only when a twin ends lower. A twin that ends at an inadmissible solution (a
-level-2 variance on its boundary) or with a covariance matrix that is not positive definite, below the kept
-discrepancy, makes the result unresolved, as it does with more starts. When the better optimum has a level-2
-variance on its boundary the result is therefore unresolved or, with <code>n_starts = 1</code> in very small samples (about 12
+negative level-2 variance, for example) or with an information matrix that is not positive definite,
+below the kept discrepancy, makes the result unresolved, as it does with more starts. When the better optimum has a
+negative level-2 variance the result is therefore unresolved or, with <code>n_starts = 1</code> in very small samples (about 12
 clusters), a non-global optimum, as before the certificate.
 The row allows eight sign patterns; flipping pairs together reaches the four of the kept fit's orbit. The other
 orbit does hold local optima: a per-elimination oracle found local optima in both orbits in 30 of 35 small cells
@@ -269,9 +270,10 @@ bootstrap replicate costs about 2.5 times the engine fits.</p>
 <code>a*d</code> or <code>d*b</code> chain of the same shape is admitted too; only the <code>a*b</code> indirect effect of a single mediator has an
 oracle and a gate here.</p>
 <p>The constrained fit is never trusted blindly: if it ends at an inadmissible solution (a negative variance at either
-level, a covariance matrix that is not positive definite, class <code>medfit_warning_twolevel_inadmissible</code>), does not
-converge, or has a lower discrepancy than the free fit, the result is <strong>unresolved</strong> (<code>statistic</code> and <code>p.value</code>
-<code>NA</code>, <code>unresolved = TRUE</code>, the reason in <code>note</code>) with a warning, never a likelihood-ratio number. If the fit
+level, for example; a level-2 variance fixed at 0 is allowed), or its information matrix is not positive definite, so
+it has no valid standard errors (both class <code>medfit_warning_twolevel_inadmissible</code>), or it does not converge, or it
+has a lower discrepancy than the free fit, the result is <strong>unresolved</strong> (<code>statistic</code> and <code>p.value</code> <code>NA</code>,
+<code>unresolved = TRUE</code>, the reason in <code>note</code>) with a warning, never a likelihood-ratio number. If the fit
 already carries a nonlinear constraint, or the four paths are not the level-1 and level-2 regressions, the call is
 refused with class <code>medfit_error_twolevel_unsupported</code>; a single-level fit is <code>medfit_error_twolevel_required</code>.</p>
     </div>

@@ -698,7 +698,7 @@ boot_nie <- bootstrap_mediation(
 c(boot_nie@ci_lower, boot_nie@ci_upper)
 ```
 
-    [1] 0.4400159 0.9092223
+    [1] 0.4483248 0.8930866
 
 The fit must meet these requirements; each violation errors with its
 cause:
@@ -1323,7 +1323,8 @@ The extraction system is designed to accommodate further extensions:
 - **New model types**: methods for brms, glmer and similar fits can be
   added (`lmer` is supported).
 - **Moderated mediation**: the treatment-by-mediator decomposition is
-  supported (above); other moderators are not.
+  supported (above); other moderators are not. With a product such as
+  `X:C`, the paths are those where `C` is 0, and a warning says so.
 - **Multiple treatments**: comparative mediation analysis is not
   supported.
 - **Latent variables**: supported through the native route,
