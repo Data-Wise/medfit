@@ -345,6 +345,74 @@ test_that("formula shapes regmedint cannot express are refused", {
   )
 })
 
+# --- Models that regmedint would silently replace (#793) ------------------------
+
+# Positive M and Y, so that their logs exist.
+silent_fit <- function(formula_y = Y ~ X + M + C, formula_m = M ~ X + C, engine = "regmedint", ...) {
+  d <- regmedint_data()
+  d[c("M", "Y")] <- exp(d[c("M", "Y")] / 3)
+  fit_mediation(formula_y, formula_m, data = d, treatment = "X", mediator = "M", engine = engine, ...)
+}
+
+test_that("a transformed response is refused in either formula", {
+  expect_error(silent_fit(log(Y) ~ X + M + C), "response of formula_y, not `log\\(Y\\)`.*new column")
+  expect_error(silent_fit(I(Y / 10) ~ X + M + C), "response of formula_y")
+  expect_error(silent_fit(formula_m = log(M) ~ X + C), "response of formula_m, not `log\\(M\\)`.*both formulas")
+  # The glm engine would multiply an effect on log(M) by an effect of M.
+  msg <- tryCatch(silent_fit(formula_m = log(M) ~ X + C), error = conditionMessage)
+  expect_false(grepl("engine = \"glm\"", msg, fixed = TRUE))
+})
+
+test_that("an offset or a removed intercept is refused in either formula", {
+  expect_error(silent_fit(Y ~ X + M + C + offset(C)), "offset.*formula_y.*engine = \"glm\"")
+  expect_error(silent_fit(formula_m = M ~ X + C + offset(C)), "offset.*formula_m.*engine = \"glm\"")
+  # The glm engine leaves this offset out of E[M | X = 0], so NDE would be wrong.
+  expect_error(silent_fit(Y ~ X * M + C, M ~ X + C + offset(C)), "offset in formula_m. Remove it")
+  expect_error(silent_fit(Y ~ X * M + C + offset(C)), "offset in formula_y. Use engine = \"glm\"")
+  expect_error(silent_fit(Y ~ 0 + X + M + C), "intercept.*formula_y.*engine = \"glm\"")
+  expect_error(silent_fit(formula_m = M ~ X + C - 1), "intercept.*formula_m.*engine = \"glm\"")
+})
+
+test_that("an outcome formula without a main effect is refused", {
+  expect_error(silent_fit(Y ~ X + X:M + C), "formula_y must have `M` as a main effect")
+  expect_error(silent_fit(Y ~ M + X:M + C), "formula_y must have `X` as a main effect")
+  expect_error(silent_fit(Y ~ X:M + C), "formula_y must have `X` and `M` as main effects")
+  # A backticked name is not a missing main effect; the engine refuses it as before.
+  d <- regmedint_data()
+  names(d)[names(d) == "M"] <- "my M"
+  expect_error(fit_mediation(Y ~ X + `my M`, `my M` ~ X, data = d, treatment = "X", mediator = "my M",
+                             engine = "regmedint"), "columns of `data`")
+  expect_error(silent_fit(Y ~ X + X:M + C, engine_args = list(interaction = FALSE)), "`M` as a main effect")
+})
+
+test_that("a link that regmedint does not fit is refused", {
+  expect_error(silent_fit(family_y = gaussian("log")), "family_y.*link = \"log\".*identity link.*engine = \"glm\"")
+  # The glm engine would multiply an effect on log(E[M]) by an effect of M.
+  expect_error(silent_fit(family_m = gaussian("log")), "family_m.*link = \"log\".*use the identity link\\.$")
+  d <- regmedint_data()
+  yb <- function(family) {
+    fit_mediation(Yb ~ X + M + C, M ~ X + C, data = d, treatment = "X", mediator = "M", family_y = family,
+                  engine = "regmedint")
+  }
+  expect_error(yb(binomial("probit")), "link = \"probit\".*logit link")
+  expect_equal(yb(binomial())@b_path, unname(coef(glm(Yb ~ X + M + C, binomial, d))[["M"]]))
+})
+
+test_that("models that regmedint does fit are not refused", {
+  for (fy in list(Y ~ X + M + C, Y ~ C + M + X, Y ~ X * M + C, Y ~ X + M + M:X + C)) {
+    expect_equal(silent_fit(fy)@estimates[["y_M"]], silent_fit(fy, engine = "glm")@estimates[["y_M"]],
+                 info = deparse(fy))
+  }
+  # `yreg` replaces the family, so its link is not checked.
+  d <- regmedint_data()
+  d$N <- rpois(nrow(d), exp(0.2 + 0.3 * d$M))
+  for (family in list(gaussian(), binomial("probit"))) {
+    fit <- fit_mediation(N ~ X + M + C, M ~ X + C, data = d, treatment = "X", mediator = "M", family_y = family,
+                         engine = "regmedint", engine_args = list(yreg = "poisson"))
+    expect_equal(fit@b_path, unname(coef(glm(N ~ X + M + C, poisson, d))[["M"]]), tolerance = 1e-6)
+  }
+})
+
 test_that("print works for both regmedint-sourced classes", {
   d <- regmedint_data()
   simple <- fit_mediation(Y ~ X + M, M ~ X,

@@ -194,6 +194,10 @@ natural (in)direct effects, with or without a treatment-mediator interaction
 \item Returns \link{MediationData} or \link{InteractionMediationData} depending on whether
 \code{formula_y} contains a treatment-by-mediator interaction term; use
 \code{engine_args} to override the derived regmedint arguments
+\item Stops for a model that regmedint would replace with another one: a
+transformed response such as \code{log(Y)}, an \code{offset()}, a removed intercept,
+a \code{formula_y} without the treatment or the mediator as a main effect, or a
+link other than identity for \code{gaussian()} and logit for \code{binomial()}
 }
 }
 
