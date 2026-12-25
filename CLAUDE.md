@@ -82,6 +82,7 @@ R/
 ├── fit-lmer.R              # lmer engine: cluster means, rewritten formulas, REML fits
 ├── extract-lm.R            # lm/glm extraction (simple, four-way, serial, parallel)
 ├── extract-joint.R         # JointMediationData worker, stacked-OLS vcov
+├── equation-record.R       # `equations` records: weights, offset, rows (checked by a rebuild), terms; validator
 ├── extract-lavaan.R        # lavaan extraction
 ├── extract-lmer.R          # ClusterMediationData from lme4 fits (term detection by value, KR)
 ├── classes-twolevel.R, extract-lavaan-twolevel.R, twolevel-statistic.R   # TwoLevelMediationData (1-1-1), TwoLevelParallelMediationData (parallel mediators) and the lavaan two-level adapter (keyed by free-parameter index, joint vcov sub-block)
@@ -192,6 +193,7 @@ MyClass <- S7::new_class(
 - Paths: `a_path`, `b_path`, `c_prime`
 - Inference: `estimates`, `vcov`
 - Metadata: `treatment`, `mediator`, `outcome`, `n`
+- Provenance: `equations` (also on the interaction, serial, parallel and joint classes): one record per `lm`/`glm` regression, named by coefficient prefix (`m`, `y`; `m1`..`mk`, `y`), with weights, offset, rows and terms; `NULL` = not recorded (lavaan, sem engine), never "unweighted" (`R/equation-record.R`, #750)
 
 **InteractionMediationData** (Simple with X × M: four-way decomposition)
 - Paths plus `interaction` (θ₃); components `cde`, `int_ref`, `int_med`, `pie`; `m_star`
@@ -768,8 +770,8 @@ with the same inputs and stage contract.
 **Package:** `planning/medfit-roadmap.md`
 **FIML (2026-11-11):** bounded inference (#379) and the covariate, parallel and serial fitting slices (#383 to #392) are merged into dev; statistical admission, studies, release and CRAN stay unauthorized. Contract: `planning/DECISION-FI-B0-existing-model-inference-2026-10-31.md`; the roadmap's current board owns the queue.
 
-**Release plan:** [GitHub 0.25.0](planning/releases/0.25.0/release-notes.md) is the published release (tag `v0.25.0` at `ef934981`,
-2026-12-24; the previous release is [0.24.2](planning/releases/0.24.2/release-notes.md)); dev is the 0.26.0 release candidate, not tagged ([notes](planning/releases/0.26.0/release-notes.md)). CRAN and PR #635 stay on hold. See `planning/TODOS.md` for open work.
+**Release plan:** [GitHub 0.26.0](planning/releases/0.26.0/release-notes.md) is the published release (tag `v0.26.0` at `0e7c400c`,
+2026-12-24; the previous release is [0.25.0](planning/releases/0.25.0/release-notes.md)); dev holds the [0.27.0 candidate](planning/releases/0.27.0/release-notes.md), not tagged. CRAN and PR #635 stay on hold. See `planning/TODOS.md` for open work.
 
 **Harness pilot:** Parked at 7/10 in `planning/PROPOSAL-harness-evidence-2026-12-13.md`. Resume only on maintainer request. Keep manual checks in both runtimes.
 **Historical plan record (2026-11-24 snapshot; none of it is an active plan pointer):** `planning/PLAN-lavaan-parity-0.21.0-2026-11-24.md` (lavaan parity for 0.21.0: P1a MLR (#542) and P2(c) product conditions (#540) are done and shipped in 0.21.0 (tag `v0.21.0`); 0.22.0 then closed P2(b) by retaining the `NA` global test for product models with an endogenous factor (population argument in the plan; a replacement test is optional future research) and deferred the P3 two-level refusal lifts, so the plan holds no open implementation task; supersedes the 2026-11-17 plan's release grouping). Previous plan: `planning/PLAN-multilevel-remainder-2026-11-18.md` (multilevel remainder: U1, U3, U2, S4; no release until T6/U4). S4a (native two-level core, `planning/PLAN-S4a-native-twolevel-core-2026-11-18.md`) is done (#489, #491-#493, #495); IG2 cluster-robust SEs is done (#499, `planning/specs/SCOPE-IG2-cluster-robust-se-2026-11-19.md`); IG3 two-level tests are done (T-A #501, T-B #502, `planning/specs/SCOPE-IG3-twolevel-tests-2026-11-19.md`). The release gate (few-clusters T8, #520) is met and the 0.20.0 release is in prep (R1 done on `feature/release-0.20.0`, no tag yet; T7 dropped, M2); S4b is next cycle (the plan's "Release gate" section). Parallel: `planning/PLAN-lavaan-parity-2026-11-17.md` (lavaan parity, T0-T6; nothing implemented yet).
@@ -793,7 +795,7 @@ with the same inputs and stage contract.
 **Last Updated**: 2026-12-15
 **Maintained by**: medfit development team
 
-**Current status:** GitHub 0.25.0 is published and dev is the 0.26.0 release candidate (not tagged). 0.26.0 ships a valid `anova()` test of one zero level-2 outcome variance (#774), the `mbco_sem()` warning of #748, and fixes for `a^2 == 0` (#777), zero-gradient constraints (#752) and covariance order in `anova()` (#783). 0.25.0 ships `AIC()`/`BIC()` (#744) and `anova()` (#745) of native two-level fits behind same-data and nesting checks (#708), the single-level
+**Current status:** GitHub 0.26.0 is published and dev holds the 0.27.0 candidate, which corrects wrong estimates (#793, #794, #797) and adds `equations` (#750). 0.26.0 ships a valid `anova()` test of one zero level-2 outcome variance (#774), the `mbco_sem()` warning of #748, and fixes for `a^2 == 0` (#777), zero-gradient constraints (#752) and covariance order in `anova()` (#783). 0.25.0 ships `AIC()`/`BIC()` (#744) and `anova()` (#745) of native two-level fits behind same-data and nesting checks (#708), the single-level
 `anova()` boundary flag that changes `p_valid` (#746, #753), equality constraints compared by parameter (#747, #768), the #667 sign-feasibility margin and the #743 infinite-bound fix. 0.24.0 made a drawing
 bootstrap statistic reproducible for any `ncores`, adds bootstrap diagnostics, refused `anova()`/`AIC()`/`BIC()` of native
 two-level fits (0.25.0 lifts the refusal behind same-data checks), fixes six two-level and cluster-bootstrap defects and corrects the documentation site. Numerical-conventions

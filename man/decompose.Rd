@@ -39,7 +39,8 @@ and reference mediator level \eqn{m^*}{m*}:
 with \eqn{NDE = CDE + INTref}{NDE = CDE + INTref},
 \eqn{NIE = INTmed + PIE}{NIE = INTmed + PIE}, and
 \eqn{TE = NDE + NIE}{TE = NDE + NIE}. \eqn{E[M \mid X = 0, \bar c]}{E[M | X = 0, cbar]}
-is the mediator model's prediction at no treatment and the covariate means.
+is the mediator model's prediction at no treatment and the covariate means;
+an \code{offset()} in the mediator model enters at its mean.
 }
 \examples{
 \donttest{

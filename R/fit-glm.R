@@ -160,6 +160,10 @@
 #' - Returns [MediationData] or [InteractionMediationData] depending on whether
 #'   `formula_y` contains a treatment-by-mediator interaction term; use
 #'   `engine_args` to override the derived regmedint arguments
+#' - Stops for a model that regmedint would replace with another one: a
+#'   transformed response such as `log(Y)`, an `offset()`, a removed intercept,
+#'   a `formula_y` without the treatment or the mediator as a main effect, or a
+#'   link other than identity for `gaussian()` and logit for `binomial()`
 #'
 #' ## Reference Mediator Level
 #'

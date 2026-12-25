@@ -429,7 +429,8 @@
                                         mediators, structure, interactions,
                                         m_star, outcome = NULL, data = NULL) {
   k <- length(mediators)
-  all_models <- c(med_models, list(model_y))
+  # list(M2 = fit) must not put its name into the coefficient names below
+  all_models <- unname(c(med_models, list(model_y)))
   coefs <- lapply(all_models, stats::coef)
   if (anyNA(unlist(coefs))) {
     .stop_joint("a model has aliased (NA) coefficients; remove the collinear terms.")
@@ -452,7 +453,9 @@
   for (i in seq_len(k)) {
     for (j in seq_len(i - 1L)) d[i, j] <- get0(cm[[i]], mediators[j])
   }
-  prop <- .propagate_mediator_means(b0, b1, gamma, d)
+  # An offset adds its mean to the mediator mean, like an intercept (#794).
+  offset_bar <- vapply(med_models, .mean_offset, numeric(1), USE.NAMES = FALSE)
+  prop <- .propagate_mediator_means(b0 + offset_bar, b1, gamma, d)
   a_total <- stats::setNames(prop$b1, mediators)
   m_at_zero <- stats::setNames(prop$b0 + drop(prop$gamma %*% c_bar), mediators)
 
@@ -497,11 +500,16 @@
   if (is.null(data)) {
     data <- tryCatch(stats::model.frame(model_y), error = function(e) NULL)
   }
+  equations <- .equation_records(all_models, data, list(data = data, rows = seq_len(NROW(data))))
   # Keep the exact means with @data so the delta-method gradients reuse them:
   # caller-supplied data is not a model frame (no terms attribute, so factor
   # dummies and poly() columns cannot be rebuilt) and may hold rows the
   # models did not use.
-  if (!is.null(data)) attr(data, "medfit_covariate_means") <- c_bar
+  if (!is.null(data)) {
+    attr(data, "medfit_covariate_means") <- c_bar
+    # NULL clears the value of an earlier extraction whose @data is reused.
+    attr(data, "medfit_mean_offset") <- if (any(offset_bar != 0)) offset_bar
+  }
   is_glm <- vapply(all_models, inherits, logical(1), what = "glm")
   converged <- all(vapply(all_models, function(m) {
     if (inherits(m, "glm")) isTRUE(m$converged) else TRUE
@@ -516,6 +524,7 @@
     estimates = estimates, vcov = vcov,
     data = data, n_obs = as.integer(stats::nobs(model_y)),
     converged = converged,
-    source_package = if (any(is_glm)) "stats::glm" else "stats::lm"
+    source_package = if (any(is_glm)) "stats::glm" else "stats::lm",
+    equations = equations
   )
 }

@@ -7,7 +7,8 @@
 SerialMediationData(a_path, d_path, b_path, c_prime, estimates, vcov,
   sigma_mediators, sigma_y, treatment, mediators, outcome,
   mediator_predictors, outcome_predictors, data, n_obs, converged,
-  source_package)
+  source_package,
+  equations)
 }
 \arguments{
 \item{a_path}{Numeric scalar: effect of treatment on first mediator (X -> M1)}
@@ -53,6 +54,11 @@ second element contains predictors for M2 (typically c("X", "M1")), etc.}
 \item{converged}{Logical scalar: whether all models converged}
 
 \item{source_package}{Character scalar: package/engine used for fitting}
+
+\item{equations}{Named list or NULL: how each regression was fitted
+(weights, offset, rows, terms). \code{NULL} means not recorded, never
+"unweighted". See \emph{How each equation was fitted} in
+\code{\link[=extract_mediation]{extract_mediation()}}.}
 }
 \value{
 A SerialMediationData S7 object

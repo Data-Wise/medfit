@@ -115,8 +115,14 @@ quick(result_boot)
 ## More, when you need it
 
 <details>
-<summary><strong>What's new in 0.26.0</strong></summary>
+<summary><strong>What's new in 0.27.0</strong></summary>
 
+* **New in 0.27.0, corrected estimates:** refit or recompute if you used `engine = "regmedint"` with a transformed
+  response, an offset, no intercept, another link or a missing main effect, or a treatment-by-mediator product together
+  with a mediator model that has an offset or a treatment-by-covariate product. medfit now also warns when the paths hold
+  only where a covariate is 0, as in `M ~ X * C`; center the covariate to get them at its mean. Objects extracted from
+  `lm()` and `glm()` fits record how each regression was fitted. See the
+  [upgrade guide](https://data-wise.github.io/medfit/articles/guide-changes.html).
 * **New in 0.26.0:** `anova()` of two native two-level fits (experimental) gives a valid p-value for the test that an
   outcome's level-2 variance is 0: compare a fit that declares `Y ~~ lower(0)*Y` at level 2 with one that has `Y ~~ 0*Y`.
   For a positive statistic that p-value is half its 0.25.0 value; the

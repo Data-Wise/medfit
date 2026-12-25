@@ -1,3 +1,72 @@
+# medfit 0.27.0
+
+## Release summary
+
+* A minor release (GitHub only; CRAN stays on hold at 0.21.3) that corrects wrong estimates. **Refit or recompute** if you
+  used:
+    - `fit_mediation(engine = "regmedint")` with a transformed response, an `offset()`, no intercept, a link other than
+      the default or a missing main effect: medfit fitted another model (#793);
+    - `lm()`/`glm()` fits or the `glm` engine with a treatment-by-mediator product, when a mediator model also has an
+      offset (#794) or, with one mediator, a treatment-by-covariate product (#797): the NDE, the TE, PM and the INTref
+      component were wrong.
+* A new warning says when the paths hold only where a covariate is 0, as in `M ~ X * C` (#797).
+* Extracts from `lm()` and `glm()` fits record how each regression was fitted (#750).
+
+## New features
+
+* Objects extracted from `lm()` or `glm()` fits record how each regression was fitted, in the new `equations` property:
+  prior weights, offset, fitted rows, their positions in `@data`, family, and the terms, factor levels and contrasts
+  that rebuild the design. A package that computes an estimand from the stored coefficients can now tell a weighted or
+  offset fit from a plain one. The property is `NULL`, meaning not recorded, for single-level lavaan and sem engine
+  fits. No estimate or standard error changes. See "How each equation was fitted" in `?extract_mediation` (#750).
+
+## Bug fixes
+
+* `fit_mediation(engine = "regmedint")` now stops for models that it silently replaced with another one (#793):
+    - a transformed response, such as `log(Y)` or `log(M)` (the variable itself was fitted);
+    - an `offset()` or a removed intercept (both were ignored);
+    - a `formula_y` with the treatment-by-mediator product but not both main effects (the missing one was added);
+    - a link other than the identity for `gaussian()` or the logit for `binomial()`, such as probit.
+
+  **The estimates for these models were wrong, since 0.4.0: refit them.** Use `engine = "glm"` for an offset, for no
+  intercept, or for another link of the outcome model, but only when the mediator model is linear and no offset contains
+  the treatment or the mediator; with a treatment-by-mediator product the outcome model must be linear too. For a binary
+  mediator the effects of the `glm` engine are not right either. Compute a transformed response as a new column
+  first, and use a transformed mediator in both formulas. Models set through `engine_args`, such as `yreg =
+  "poisson"`, and all other fits are unchanged. A few calls that were right also stop, such as `I(Y)` or `B == 1` for
+  a 0/1 `B`: use the column itself.
+* `nde()`, `te()`, `pm()` and the INTref component are now right when a mediator model has an offset and the outcome model
+  a treatment-by-mediator product (#794). `extract_mediation()` on `lm()`/`glm()` fits and `fit_mediation()` with the
+  `glm` engine left the offset out of the average mediator value without treatment, so the NDE was off by the product
+  coefficient times the mean offset. Several mediators, `joint_effects()` and the standard errors are corrected too.
+  **Recompute these effects; the paths, `cde()` and `nie()` were right.** Fits without an offset are unchanged.
+* `extract_mediation()` on `lm()`/`glm()` fits and the `glm` engine now warn when a model with one mediator has a product
+  of the treatment or the mediator with a covariate, such as `M ~ X * C` or `Y ~ X + M * C` (#797). The paths are those
+  where the covariate is 0 (a factor with the default contrasts: at its reference level), not averages over the data.
+  Center the covariate to get the paths at its mean; `X * C` with a centered `C` gives no warning. The warning has class
+  `medfit_moderated_path`, and the bootstraps give it once. With several mediators medfit already stopped.
+* The NDE and the INTref component are now averages over the data when the mediator model has a treatment-by-covariate
+  product and the outcome model a treatment-by-mediator product (#797). The average mediator value without treatment used
+  the first product at the observed treatment. Recompute these effects. The TE adds the NIE, which holds where the
+  covariate is 0, so center the covariate for the TE. If the outcome model also has a treatment-by-covariate product, the
+  NDE holds where the covariate is 0 as well: center it for the average. A function-wrapped term with
+  the treatment and another variable, such as `I(X * C)`, now stops there: write `X:C`.
+* With a treatment-by-mediator product, the same functions now stop when the offset of a mediator model depends on the
+  treatment or a mediator, such as `offset(0.5 * X)` (#794). That part of the path was left out, so `nie()` was wrong.
+  Put the term in the formula as a predictor instead. Not detected: a column computed beforehand, such as
+  `d$z <- 0.5 * d$X`, and such an offset in a model without the product, whose `nie()` is still wrong.
+* `extract_mediation()` with a treatment-by-mediator product and several mediators gives the same result for a named
+  `mediator_models` list, such as `list(M2 = fit)`, as for an unnamed one. The name used to end up in the coefficient
+  names: `tidy()` and `confint()` lost the paths into the later mediators, `tidy()` and `summary()` had no standard error
+  for any effect, and `confint(parm = "effects")` and `joint_effects()` stopped with an error. The effect estimates were
+  right.
+
+## Ecosystem notes
+
+* The `equations` property is additive and last in `MediationData`, `InteractionMediationData`, `SerialMediationData`,
+  `ParallelMediationData` and `JointMediationData`. Code that copies one of these objects and replaces its estimates or
+  data, such as pooling over imputations, should set `equations` to `NULL`.
+
 # medfit 0.26.0
 
 ## Release summary

@@ -4,6 +4,23 @@ Active tasks, implementation plan, and progress tracking.
 
 ---
 
+## GitHub 0.27.0 · December 25, 2026
+
+Candidate on `dev`, not tagged. Notes: [planning/releases/0.27.0/release-notes.md](releases/0.27.0/release-notes.md). See the
+[current board](medfit-roadmap.md#current-board).
+
+- [x] **#750** (#790): `equations` records how each `lm`/`glm` regression was fitted
+  ([spec](specs/SPEC-equation-provenance-750-2026-12-25.md)).
+- [x] **Joint class** (#791): names on `mediator_models` no longer change the result.
+- [x] **Wrong estimates:** #793 (#795), #794 (#796) and #797 (#799).
+- [x] **missingmed** (its own repository): pooled objects clear `equations`.
+- [ ] **Release 0.27.0:** `four-way-kat` only (the maintainer skipped the other 11 gates and the repeat of the full suite), hosted tests with Suggests hidden, PR to `main`, tag, GitHub release, back-merge.
+- [ ] **#798:** an offset with the treatment or the mediator, in the outcome model or without the product; coordinate with probmed.
+- [ ] **`I(M^2)`:** a transform of the mediator alone gives a wrong NIE without a warning (no issue yet).
+- [ ] **probmed** (its own repository; ask first): read `equations`, after this release.
+
+---
+
 ## Development site follow-ups · December 23, 2026
 
 T1 to T6 of the [dev-site plan](PLAN-dev-site-2026-12-21.md) are done; <https://data-wise.github.io/medfit/dev/> deploys on `dev` pushes.
@@ -17,15 +34,14 @@ T1 to T6 of the [dev-site plan](PLAN-dev-site-2026-12-21.md) are done; <https://
 
 ---
 
-## GitHub 0.26.0 candidate · December 24, 2026
+## GitHub 0.26.0 · December 24, 2026
 
-Version and notes are on `dev`, not tagged. Notes: [planning/releases/0.26.0/release-notes.md](releases/0.26.0/release-notes.md).
+[Released](https://github.com/Data-Wise/medfit/releases/tag/v0.26.0) from main at `0e7c400c` (#785), receipt green. Notes: [planning/releases/0.26.0/release-notes.md](releases/0.26.0/release-notes.md). See the
+[current board](medfit-roadmap.md#current-board). CRAN remains on hold.
 
-- [x] Version, NEWS, README, articles and release notes.
-- [ ] Release check, once, on the release commit: `scripts/check-release-local.sh` (12 simulation gates, `twolevel-mbco-size` and
-  `twolevel-equal-size` among them).
-- [ ] Hosted tests with the Suggests packages hidden, before the PR to `main`.
-- [ ] PR to `main`, tag, GitHub release, back-merge. Close #748, #752, #754 and #777.
+- [x] **Release 0.26.0:** candidate (#784), receipt with 12 gates, hosted tests with Suggests hidden, PR to `main`, tag, GitHub release, back-merge.
+- [x] #748, #752, #754 and #777 closed.
+- [x] **Gate runner** (#786): `run-gates.R` could not start `twolevel-zero-variance-size`; a test now checks every registered gate.
 
 ---
 
@@ -42,10 +58,10 @@ Version and notes are on `dev`, not tagged. Notes: [planning/releases/0.26.0/rel
   size study passed (`planning/studies/zero-variance-size/README.md`).
 - [x] **0.26.0 fixes merged into dev:** #776 (#748), #780 (#777, `a^2 == 0`), #781 (#752, finishes #763), and the row order of
   covariances in `anova()` (from the 2026-12-23 pre-release review).
-- [ ] The hosted planted-defect step of `.github/workflows/gates.yaml` leaves out the local-only gates; pass `--local-only` there (the
-  committed results are enough, no simulation runs).
-- [ ] Help page `?twolevel_equal_indirect`: say "inadmissible" instead of "not positive definite" (a level-2 variance of exactly 0 is
-  allowed since #774). Do it with the next change to `R/sem-*.R`.
+- [x] The hosted planted-defect step of `.github/workflows/gates.yaml` covers the local-only and monthly gates (`--local-only --monthly`, committed results, no
+  simulation).
+- [x] Help page `?twolevel_equal_indirect` and the two-level article: a negative level-2 variance is inadmissible, a variance fixed at 0 is
+  allowed, and an information matrix that is not positive definite is a separate reason for an unresolved result.
 - [ ] Deferred from 0.25.0: the `scripts/check_selection.py` `final` display line, the `abs()` tie label, the small-J size study of #708.
 
 ---

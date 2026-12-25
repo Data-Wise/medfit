@@ -14,6 +14,10 @@ fm <- stats::as.formula(paste("mediator1 ~ treatment +", cv))
 fit_glm <- function(...) {
   fit_mediation(fy, fm, data = mediation_demo, treatment = "treatment", mediator = "mediator1", ...)
 }
+fit_regmedint <- function(formula_y, ...) {
+  fit_mediation(formula_y, mediator1 ~ treatment, data = mediation_demo, treatment = "treatment",
+                mediator = "mediator1", engine = "regmedint", ...)
+}
 lm1 <- function() lm(mediator1 ~ treatment + covariate1 + covariate2, mediation_demo)
 lm_y1 <- function() lm(outcome ~ treatment + mediator1 + covariate1 + covariate2, mediation_demo)
 lm_y2 <- function() {
@@ -74,6 +78,15 @@ cases <- list(
     ),
     pkg = "regmedint"
   ),
+  case("needs a data column as the response of", fit_regmedint(log(outcome) ~ treatment + mediator1),
+       pkg = "regmedint"),
+  case("cannot fit the offset in", fit_regmedint(outcome ~ treatment + mediator1 + offset(covariate1)),
+       pkg = "regmedint"),
+  case("always fits an intercept", fit_regmedint(outcome ~ 0 + treatment + mediator1), pkg = "regmedint"),
+  case("always fits the main effects of the treatment and the mediator",
+       fit_regmedint(outcome ~ treatment + treatment:mediator1), pkg = "regmedint"),
+  case("it fits this family with the",
+       fit_regmedint(outcome ~ treatment + mediator1, family_y = gaussian("log")), pkg = "regmedint"),
   case(
     "contains the random-effect term",
     fit_mediation(outcome ~ treatment + mediator1 + (1 | covariate1), fm,
@@ -110,6 +123,12 @@ cases <- list(
       model_y = lm_y1(), treatment = "treatment",
       mediator = "mediator1", m_star = 1
     )
+  ),
+  case(
+    "cannot tell the value at no treatment of the function-wrapped term(s)",
+    extract_mediation(lm(mediator1 ~ treatment + I(treatment * covariate1), mediation_demo),
+                      model_y = lm(outcome ~ treatment * mediator1, mediation_demo), treatment = "treatment",
+                      mediator = "mediator1")
   ),
   case(
     "requires an interaction term",

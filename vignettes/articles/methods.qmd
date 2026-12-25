@@ -165,7 +165,9 @@ $$
 \end{aligned}
 $$
 
-with $E[M \mid X = 0, \bar c] = \beta_0 + \gamma^\top \bar c$,
+with $E[M \mid X = 0, \bar c] = \beta_0 + \gamma^\top \bar c$ (plus the mean of
+an offset in the mediator model; a treatment-by-covariate product enters at its
+value without treatment, and the paths are then those where that covariate is 0),
 $\text{NDE} = \text{CDE} + \text{INT}_{\text{ref}}$,
 $\text{NIE} = \text{INT}_{\text{med}} + \text{PIE}$, and
 $\text{TE} = \text{NDE} + \text{NIE}$. NDE, NIE and TE do not depend on $m^*$;
@@ -202,7 +204,8 @@ $$
 where $d_{ij}$ is the coefficient of $M_j$ in the model for $M_i$
 ($d_{ij} = 0$ for parallel mediators, so the raw and propagated coefficients
 coincide). $\beta^*_{1i}$ is the total effect of the treatment on $M_i$, printed
-as `a*`, and $\mu^*_{0i}$ is $E[M_i \mid X = 0, \bar c]$. Then
+as `a*`, and $\mu^*_{0i}$ is $E[M_i \mid X = 0, \bar c]$. The mean of an offset in
+the model for $M_i$ is added to $\beta_{0i}$. Then
 
 $$
 \begin{aligned}
@@ -583,6 +586,9 @@ the estimated mean (the derivative of INT<sub>ref</sub> with respect to $\bar c$
 $\theta_3\gamma$), so they can understate the uncertainty of a population-average
 effect. `options(medfit.covariate_mean_variance = TRUE)` adds the omitted variance,
 $(\theta_3\gamma)^2 \operatorname{Var}(c)/n$, to INT<sub>ref</sub>, the NDE and the TE.
+With an offset $o$ in the mediator model, the variance is that of
+$\theta_3(\gamma c + o)$. The option covers the four-way effects of one mediator, not
+the joint effects.
 
 **Intervals.** `confint()` and `tidy(conf_int = TRUE)` report normal
 intervals, $\hat g \pm z_{1-\alpha/2}\, \widehat{\text{SE}}$. The sampling

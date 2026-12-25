@@ -1875,9 +1875,13 @@ Integration is successful when:
 
 ## Current board
 
+### Package work · December 25, 2026
+
+**0.27.0 release candidate on `dev`, not tagged.** Extracts from `lm()` and `glm()` fits record how each regression was fitted, in `equations` ([#750](https://github.com/Data-Wise/medfit/issues/750), [#790](https://github.com/Data-Wise/medfit/pull/790), [spec](specs/SPEC-equation-provenance-750-2026-12-25.md)), and a named `mediator_models` list no longer breaks the joint class ([#791](https://github.com/Data-Wise/medfit/pull/791)). Three fixes for wrong estimates: the regmedint engine stops for models it silently replaced ([#793](https://github.com/Data-Wise/medfit/issues/793), [#795](https://github.com/Data-Wise/medfit/pull/795)), a mediator offset counts in the NDE ([#794](https://github.com/Data-Wise/medfit/issues/794), [#796](https://github.com/Data-Wise/medfit/pull/796)), and paths that hold only at a covariate value of 0 warn, with the NDE corrected ([#797](https://github.com/Data-Wise/medfit/issues/797), [#799](https://github.com/Data-Wise/medfit/pull/799)). Notes: `planning/releases/0.27.0/release-notes.md`. Next: the release check, then the PR to `main`, each on the maintainer's word. Open: [#798](https://github.com/Data-Wise/medfit/issues/798), and probmed reading `equations`. CRAN and #635 stay on hold.
+
 ### Package work · December 24, 2026
 
-**0.26.0 release candidate** on `dev`, not tagged. Notes: `planning/releases/0.26.0/release-notes.md`. Next: the release check, the PR to `main` and the tag, each on the maintainer's word. CRAN and #635 stay on hold.
+**Release 0.26.0 published** ([GitHub release](https://github.com/Data-Wise/medfit/releases/tag/v0.26.0), tag `v0.26.0` at `0e7c400c`, release PR [#785](https://github.com/Data-Wise/medfit/pull/785)). Contents: the "Merged into `dev` for 0.26.0" paragraph below. The local receipt with all 12 simulation gates is green; the first run was red because the runner could not start the new gate ([#786](https://github.com/Data-Wise/medfit/pull/786)). Notes: `planning/releases/0.26.0/release-notes.md`. After the release: the hosted planted-defect step covers the local-only gates, and `?twolevel_equal_indirect` is corrected. CRAN and #635 stay on hold.
 
 **Release 0.25.0 published** ([GitHub release](https://github.com/Data-Wise/medfit/releases/tag/v0.25.0), tag `v0.25.0` at `ef934981`, release PR [#770](https://github.com/Data-Wise/medfit/pull/770)). It ships the December 21 candidate below plus equality constraints compared by parameter in single-level `anova()` ([#747](https://github.com/Data-Wise/medfit/issues/747), [#768](https://github.com/Data-Wise/medfit/pull/768)). The local receipt with all 11 simulation gates is green. Its two open decisions are settled (next paragraph). CRAN stays on hold.
 

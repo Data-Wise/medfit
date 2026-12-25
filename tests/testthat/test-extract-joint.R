@@ -701,3 +701,27 @@ test_that(".joint_covariate_means() falls back when no means are stored", {
   expect_error(.joint_covariate_means(fac, names(stored)),
                "cannot rebuild covariate means for: Gb, Gc")
 })
+
+test_that("names on mediator_models do not change a joint extraction", {
+  withr::local_seed(790)
+  n <- 80L
+  d <- data.frame(X = rbinom(n, 1, 0.5), C = rnorm(n))
+  d$M1 <- d$X + rnorm(n)
+  d$M2 <- d$X + 0.3 * d$M1 + rnorm(n)
+  d$Y <- d$X * d$M1 + d$M2 + rnorm(n)
+  forms <- list(parallel = M2 ~ X + C, serial = M2 ~ X + M1 + C)
+  for (structure in names(forms)) {
+    extract <- function(models) {
+      extract_mediation(lm(M1 ~ X + C, d), model_y = lm(Y ~ X * M1 + M2 + C, d), mediator_models = models,
+                        treatment = "X", mediator = c("M1", "M2"), structure = structure, data = d)
+    }
+    fit2 <- lm(forms[[structure]], d)
+    plain <- extract(list(fit2))
+    named <- extract(list(M2 = fit2))
+    expect_true(S7::S7_inherits(named, JointMediationData))
+    expect_identical(named@estimates, plain@estimates)
+    expect_identical(named@vcov, plain@vcov)
+    expect_equal(tidy(named), tidy(plain))
+    expect_false(anyNA(tidy(named)$std_error))
+  }
+})

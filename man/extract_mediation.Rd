@@ -182,7 +182,8 @@ the total effect) treat that mean as a fixed constant, so their standard
 errors and intervals are conditional on the observed covariates. They omit
 the sampling variance of the estimated mean, \code{theta3 * gamma} times the
 variance of the covariate mean, so they can understate the uncertainty of a
-population-average effect. CDE, \code{int_med}, PIE and the NIE do not depend on
+population-average effect. An offset in the mediator model enters at its
+mean; it must not depend on the treatment or a mediator. CDE, \code{int_med}, PIE and the NIE do not depend on
 the mean. For population-average standard errors set
 \code{options(medfit.covariate_mean_variance = TRUE)}: \code{tidy()} and \code{confint()} then add the
 variance of the estimated covariate mean,
@@ -208,6 +209,59 @@ estimators only. Serial, parallel and four-way objects are not
 affected.
 }
 }
+\section{Products with a covariate}{
+
+For one mediator, \code{lm()}/\code{glm()} fits may have a product of the treatment or
+the mediator with a covariate, such as \code{M ~ X * C}. The paths use the main
+coefficients, so they are those where the covariate is 0 (a factor with the
+default contrasts: at its reference level), not averages over the data. A
+warning of class \code{medfit_moderated_path} says so. Center the covariate to get
+the paths at its mean; \code{X * C} with a centered \code{C} gives no warning. For a
+factor, choose the level with \code{\link[stats:relevel]{stats::relevel()}}, or use centered 0/1
+indicators. With products in both models, the indirect effect at the mean
+still differs from the average one.
+
+With a treatment-by-mediator product as well, the NDE uses the average
+mediator value without treatment, so the NDE and the NIE refer to different
+covariate values until the covariate is centered.
+}
+
+\section{How each equation was fitted}{
+
+An object extracted from \code{lm()} or \code{glm()} fits, or built by \code{\link[=fit_mediation]{fit_mediation()}}
+with \code{engine = "glm"} or a \code{"regmedint"} fit, records each regression in its
+\code{equations} property. The names are the coefficient prefixes of
+\verb{@estimates}: \code{m} and \code{y}, or \code{m1}, ..., \code{mk} and \code{y} with several mediators.
+Each record holds:
+\itemize{
+\item \code{model_class} and \code{family}
+\item \code{weighted} and \code{weights}: is any prior weight different from 1, and the
+weights if so. Trial counts of a two-column binomial response are weights
+\item \code{has_offset} and \code{offset}: is any offset value different from 0, and the
+total offset if so
+\item \code{row_names}: the row names of the fitted rows
+\item \code{data_rows}: the position of each fitted row in \verb{@data}, or \code{NULL} when
+\verb{@data} does not reproduce the fit's model frame or lacks one of its
+variables (supply \code{data} to avoid this), or when the fit did not keep its
+model frame (\code{model = FALSE}). \code{NA} marks a fitted row without a match in
+\verb{@data}
+\item \code{terms}, \code{xlevels} and \code{contrasts}, to rebuild the design from \verb{@data};
+\code{NULL} when they would give another design (a \code{gam} smooth)
+}
+
+\code{equations = NULL}, \code{weighted = NA} and \code{has_offset = NA} mean unknown, never
+absent. \code{weights} and \code{offset} are \code{NULL} both when there are none and when
+they could not be read, so read the flags: an equation is known to have no
+weights and no offset only when
+\code{isFALSE(eq$weighted) && isFALSE(eq$has_offset)}. \code{equations} is \code{NULL} for
+lavaan and sem engine fits, which estimate all equations jointly. An object
+saved by medfit 0.26.0 or earlier has no such property: check with
+\code{S7::prop_exists(x, "equations")}.
+
+The record describes the fit at extraction. If you copy an object and replace
+its estimates or data, set \code{equations} to \code{NULL}.
+}
+
 \examples{
 \donttest{
 # Extract the mediation structure from fitted lm models, using the
