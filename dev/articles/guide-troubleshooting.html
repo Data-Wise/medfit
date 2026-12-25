@@ -451,19 +451,26 @@
 <td>center the covariate to get the paths at its mean, and write <code>I(X * C)</code> as <code>X * C</code>; or drop the product</td>
 </tr>
 <tr class="even">
+<td>
+<code>has an offset that depends on</code> (class <code>medfit_error_path_offset</code>)</td>
+<td>the offset of an <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>, <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> or <code>lmer()</code> fit, or the <code>offset</code> argument of <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code>, contains the treatment or a mediator, such as <code>offset(0.5 * X)</code>
+</td>
+<td>put the term in the formula as a predictor</td>
+</tr>
+<tr class="odd">
 <td><code>cannot tell the value at no treatment of the function-wrapped term(s)</code></td>
 <td>the mediator model has a term such as <code>I(X * C)</code> and the outcome model has <code>X:M</code>
 </td>
 <td>write the product as <code>X:C</code>
 </td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>quick() requires a MediationData</code></td>
 <td>
 <code><a href="../reference/quick.html">quick()</a></code> got something other than a medfit result</td>
 <td>use <code><a href="../reference/med.html">med()</a></code> or <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> first</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>parm must be 'paths' or 'effects'</code></td>
 <td>
 <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> got another <code>parm</code>

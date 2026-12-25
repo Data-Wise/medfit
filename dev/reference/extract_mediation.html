@@ -370,6 +370,19 @@ affected.</p>
 
     </div>
     <div class="section level2">
+    <h2 id="offsets">Offsets<a class="anchor" aria-label="anchor" href="#offsets"></a></h2>
+
+
+<p>An offset of an <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>, <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> or <code>lmer()</code> fit must not contain the
+treatment or a mediator, as <code>offset(0.5 * X)</code> does: no coefficient holds that
+part of the path, so the effects would leave it out. Such a fit stops with an
+error of class <code>medfit_error_path_offset</code>; put the term in the formula as a
+predictor. The variables named in the offset decide, so an offset computed
+beforehand from the treatment is not detected. For a treatment or mediator
+term of several variables, such as <code>log(P / pop)</code>, only an offset with all of
+them stops the fit: <code>offset(log(pop))</code> is allowed.</p>
+    </div>
+    <div class="section level2">
     <h2 id="products-with-a-covariate">Products with a covariate<a class="anchor" aria-label="anchor" href="#products-with-a-covariate"></a></h2>
 
 
