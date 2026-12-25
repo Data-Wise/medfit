@@ -209,6 +209,16 @@ estimators only. Serial, parallel and four-way objects are not
 affected.
 }
 }
+\section{Offsets}{
+
+An offset of an \code{lm()}, \code{glm()} or \code{lmer()} fit must not contain the
+treatment or a mediator, as \code{offset(0.5 * X)} does: no coefficient holds that
+part of the path, so the effects would leave it out. Such a fit stops with an
+error of class \code{medfit_error_path_offset}; put the term in the formula as a
+predictor. The variables named in the offset decide, so a column computed
+beforehand from the treatment is not detected.
+}
+
 \section{Products with a covariate}{
 
 For one mediator, \code{lm()}/\code{glm()} fits may have a product of the treatment or

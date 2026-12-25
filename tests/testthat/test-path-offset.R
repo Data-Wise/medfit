@@ -1,0 +1,100 @@
+# An offset that contains the treatment or a mediator is part of a path that no coefficient holds,
+# so every lm, glm and lmer extraction refuses it (#798). Other offsets stay allowed.
+
+path_data <- function(n = 200) {
+  withr::local_seed(798)
+  d <- data.frame(X = rep(0:1, length.out = n), C = rnorm(n), o = runif(n))
+  d$arm <- factor(ifelse(d$X == 1, "B", "A"))
+  d$M <- 0.8 * d$X + 0.3 * d$C + rnorm(n)
+  d$M2 <- 0.5 * d$X + 0.4 * d$M + rnorm(n)
+  d$Y <- 0.3 * d$X + 0.7 * d$M + 0.2 * d$M2 + rnorm(n)
+  d$P <- exp(d$M / 4)
+  d
+}
+
+refused <- function(expr, response, variable) {
+  cnd <- expect_error(expr, class = "medfit_error_path_offset")
+  expect_match(conditionMessage(cnd), sprintf("model for '%s' has an offset that depends on '%s'", response, variable),
+               fixed = TRUE)
+}
+
+test_that("one mediator: an offset with the treatment or the mediator is refused in either model", {
+  d <- path_data()
+  ex <- function(m, y, ...) extract_mediation(m, model_y = y, treatment = "X", mediator = "M", ...)
+  m <- lm(M ~ X, d)
+  y <- lm(Y ~ X + M, d)
+  refused(ex(lm(M ~ X + offset(0.5 * X), d), y), "M", "X")
+  refused(ex(lm(M ~ X, d, offset = 0.5 * X), y), "M", "X")
+  refused(ex(lm(M ~ X, d, offset = d$X / 2), y), "M", "X")
+  refused(ex(m, lm(Y ~ X + M + offset(0.3 * M), d)), "Y", "M")
+  refused(ex(m, lm(Y ~ X + M + offset(0.2 * X), d)), "Y", "X")
+  refused(ex(m, glm(Y ~ X + M + offset(o) + offset(X * C), data = d)), "Y", "X")
+  refused(ex(m, lm(Y ~ X + M + offset(X * M), d)), "Y", "X' and 'M")
+  # the product routes: four-way, and the two-way reading of the same fit
+  refused(ex(m, lm(Y ~ X * M + offset(0.3 * M), d)), "Y", "M")
+  refused(ex(m, lm(Y ~ X * M + offset(0.3 * M), d), decomposition = "two_way"), "Y", "M")
+  refused(fit_mediation(Y ~ X + M + offset(0.3 * M), M ~ X, data = d, treatment = "X", mediator = "M"), "Y", "M")
+})
+
+test_that("a factor treatment and a transformed mediator are found behind their coefficients", {
+  d <- path_data()
+  y <- lm(Y ~ arm + M, d)
+  refused(extract_mediation(lm(M ~ arm + offset(0.5 * (arm == "B")), d), model_y = y, treatment = "armB",
+                            mediator = "M"), "M", "armB")
+  refused(extract_mediation(lm(log(P) ~ X, d), model_y = lm(Y ~ X + log(P) + offset(P), d), treatment = "X",
+                            mediator = "log(P)"), "Y", "log(P)")
+})
+
+test_that("several mediators: every model is checked", {
+  d <- path_data()
+  two <- function(m1, m2, y, structure) {
+    extract_mediation(m1, model_y = y, treatment = "X", mediator = c("M", "M2"), mediator_models = list(m2),
+                      structure = structure)
+  }
+  y <- lm(Y ~ X + M + M2, d)
+  m1 <- lm(M ~ X, d)
+  serial <- lm(M2 ~ X + M, d)
+  parallel <- lm(M2 ~ X, d)
+  refused(two(lm(M ~ X + offset(X), d), serial, y, "serial"), "M", "X")
+  refused(two(m1, lm(M2 ~ X + M + offset(0.1 * M), d), y, "serial"), "M2", "M")
+  refused(two(m1, lm(M2 ~ X + offset(0.1 * M), d), y, "parallel"), "M2", "M")
+  refused(two(m1, parallel, lm(Y ~ X + M + M2 + offset(M2), d), "parallel"), "Y", "M2")
+  refused(two(m1, parallel, lm(Y ~ X * M + M2 + offset(M2), d), "parallel"), "Y", "M2")
+})
+
+test_that("other offsets are allowed and leave the effects right", {
+  d <- path_data()
+  d$z <- 0.5 * d$X + rnorm(nrow(d)) # correlated with the treatment, but not made of it
+  m <- lm(M ~ X + C + offset(z), d)
+  y <- lm(Y ~ X + M + C + offset(o), d)
+  x <- extract_mediation(m, model_y = y, treatment = "X", mediator = "M")
+  at <- function(fit, ...) predict(fit, transform(d, ...))
+  m0 <- at(m, X = 0)
+  m1 <- at(m, X = 1)
+  expect_equal(as.numeric(nie(x)), mean(at(y, X = 1, M = m1) - at(y, X = 1, M = m0)))
+  expect_equal(as.numeric(nde(x)), mean(at(y, X = 1, M = m0) - at(y, X = 0, M = m0)))
+  v <- d$o
+  expect_no_error(extract_mediation(lm(M ~ X, d, offset = v), model_y = lm(Y ~ X + M, d), treatment = "X",
+                                    mediator = "M"))
+})
+
+test_that("lmer fits are checked too, the cluster mean and within terms included", {
+  skip_if_not_installed("lme4")
+  withr::local_seed(799)
+  g <- rep(1:60, each = 10)
+  d <- data.frame(g = factor(g), X = rep(0:1, 30)[g], o = rnorm(600))
+  d$M <- 0.8 * d$X + rnorm(60)[g] + rnorm(600)
+  d$Y <- 0.3 * d$X + 0.5 * d$M + rnorm(60)[g] + rnorm(600)
+  d$Mb <- ave(d$M, d$g)
+  d$Mw <- d$M - d$Mb
+  ex <- function(m, y) suppressWarnings(extract_mediation(m, model_y = y, treatment = "X", mediator = "M"))
+  m <- lme4::lmer(M ~ X + (1 | g), d)
+  y <- lme4::lmer(Y ~ X + Mw + Mb + (1 | g), d)
+  expect_no_error(ex(m, y))
+  expect_no_error(ex(lme4::lmer(M ~ X + offset(o) + (1 | g), d), y))
+  refused(ex(lme4::lmer(M ~ X + offset(0.5 * X) + (1 | g), d), y), "M", "X")
+  refused(ex(lme4::lmer(M ~ X + (1 | g), d, offset = 0.5 * X), y), "M", "X")
+  refused(ex(m, lme4::lmer(Y ~ X + Mw + Mb + offset(0.2 * M) + (1 | g), d)), "Y", "M")
+  refused(ex(m, lme4::lmer(Y ~ X + Mw + Mb + offset(0.2 * Mb) + (1 | g), d)), "Y", "Mb")
+  refused(ex(m, lme4::lmer(Y ~ X + Mw + Mb + offset(0.2 * Mw) + (1 | g), d)), "Y", "Mw")
+})

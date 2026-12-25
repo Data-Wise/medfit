@@ -26,6 +26,8 @@
   ctx <- .lmer_guard(object, model_y, treatment, mediator, cluster, se_type,
                      vcov_fun)
   terms <- .lmer_terms(object, model_y, ctx)
+  .stop_on_path_offset(list(object, model_y),
+                       unique(c(treatment, mediator, terms$within_term, terms$raw_term, terms$mean_term)))
   out <- .lmer_assemble(object, model_y, ctx, terms)
   .warn_few_clusters(out@n_clusters, out@se_type)
   out
