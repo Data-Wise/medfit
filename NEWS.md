@@ -1,6 +1,11 @@
-# medfit 0.25.0.9000
+# medfit 0.26.0
 
-Development version after 0.25.0.
+## Release summary
+
+* A minor release (GitHub only; CRAN stays on hold at 0.21.3). `anova()` of two sem engine two-level fits (experimental)
+  gives a valid p-value for the test that one outcome's level-2 variance is 0 (#774). `mbco_sem()` warns when a bound on
+  an untested parameter is active only at a refit (#748). A constraint such as `a^2 == 0` no longer returns a wrong df and
+  standard error (#777), and a constraint with a zero gradient no longer stops the fit with an internal error (#752).
 
 ## New features
 
@@ -38,6 +43,8 @@ Development version after 0.25.0.
   `medfit_error_twolevel_inadmissible`. Fits that already returned are unchanged, except that a model which fixes a level-2 residual
   correlation at exactly 1 or -1 can now stop. Negative variances, and a zero variance
   with a nonzero covariance, still stop.
+* The "optimization incomplete" error of `fit_sem()` now has class `medfit_error_no_convergence`, so a refit of `mbco_sem()` that
+  ends there gives an unresolved result (statistic `NA`, with a warning) instead of stopping.
 * The error for a negative level-2 variance says how to declare a bound, and the "no start converged" error names a level-2
   variance fixed at 0 when it can leave slopes undefined.
 

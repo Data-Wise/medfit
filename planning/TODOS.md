@@ -17,6 +17,18 @@ T1 to T6 of the [dev-site plan](PLAN-dev-site-2026-12-21.md) are done; <https://
 
 ---
 
+## GitHub 0.26.0 candidate · December 24, 2026
+
+Version and notes are on `dev`, not tagged. Notes: [planning/releases/0.26.0/release-notes.md](releases/0.26.0/release-notes.md).
+
+- [x] Version, NEWS, README, articles and release notes.
+- [ ] Release check, once, on the release commit: `scripts/check-release-local.sh` (12 simulation gates, `twolevel-mbco-size` and
+  `twolevel-equal-size` among them).
+- [ ] Hosted tests with the Suggests packages hidden, before the PR to `main`.
+- [ ] PR to `main`, tag, GitHub release, back-merge. Close #748, #752, #754 and #777.
+
+---
+
 ## GitHub 0.25.0 · December 24, 2026
 
 [Released](https://github.com/Data-Wise/medfit/releases/tag/v0.25.0) from main at `ef934981` (#770), receipt green. Notes: [planning/releases/0.25.0/release-notes.md](releases/0.25.0/release-notes.md). See the
@@ -28,10 +40,10 @@ T1 to T6 of the [dev-site plan](PLAN-dev-site-2026-12-21.md) are done; <https://
 - [x] **Release 0.25.0** (spec T12 to T14): review, tier 2, receipt with 11 gates, tag, GitHub release, both-sites check, back-merge.
 - [x] **Level-2 variance fixed at 0** (#774, for 0.26.0): exact admissibility check and a 50:50 mixture p-value in `anova()`; the Hopper
   size study passed (`planning/studies/zero-variance-size/README.md`).
-- [ ] Before 0.26.0: rerun the local gates `twolevel-mbco-size` and `twolevel-equal-size` (spec section 6, item 5; part of the
-  release receipt).
 - [x] **0.26.0 fixes merged into dev:** #776 (#748), #780 (#777, `a^2 == 0`), #781 (#752, finishes #763), and the row order of
   covariances in `anova()` (from the 2026-12-23 pre-release review).
+- [ ] Help page `?twolevel_equal_indirect`: say "inadmissible" instead of "not positive definite" (a level-2 variance of exactly 0 is
+  allowed since #774). Do it with the next change to `R/sem-*.R`.
 - [ ] Deferred from 0.25.0: the `scripts/check_selection.py` `final` display line, the `abs()` tie label, the small-J size study of #708.
 
 ---
