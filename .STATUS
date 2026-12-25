@@ -1,3 +1,10 @@
+# 2026-12-25 EST (late night) · #798 fixed on dev (dev 0.27.0.9000)
+#804 (`80e34a2c`): `extract_mediation()` on `lm()`, `glm()` and `lmer()` fits, and `fit_mediation()`, stop for an offset that contains the treatment or
+a mediator, with class `medfit_error_path_offset`; the NIE or NDE was wrong before. Full suite 33,407 passed, 0 failed; `check-dev.py --site` PASS. The
+regmedint offset message is corrected too. Before the next medfit release: six probmed tests expect probmed's own message first, so probmed
+needs a matching change (its session agreed with the stop; nothing was changed there). The issue closes when `main` gets the fix. Open:
+`I(M^2)`, `codecov/patch` as informational, probmed reading `equations`. CRAN stays on hold at 0.21.3 and PR #635 stays shelved.
+
 # 2026-12-25 EST (night) · medfit 0.27.0 published (dev 0.27.0.9000)
 GitHub release v0.27.0 at `527f73a6` (release PR #801, merge commit). Contents: #789, #790, #791, #795, #796, #799; candidate #800, text corrections
 #802. Reduced release check by decision: `four-way-kat` and the tests with Suggests hidden passed; no GREEN receipt. `codecov/patch` was red and
