@@ -25,6 +25,17 @@ Development version after 0.25.0.
 
 ### Bug fixes
 
+- [`anova()`](https://rdrr.io/r/stats/anova.html) of two sem engine fits
+  no longer refuses a nested pair because the models write a covariance
+  in the other order (`X ~~ C` and `C ~~ X`) or list the predictors in
+  another order (`X + C` and `C + X`). Single-level and two-level fits.
+  No statistic or p-value changes.
+- [`anova()`](https://rdrr.io/r/stats/anova.html) of two single-level
+  sem engine fits now sets `p_valid = FALSE` and warns when the
+  restricted fit ties two parameters by a repeated label and a bound or
+  inequality on them is active, as it does for the same tie written as
+  `a == s`. It no longer does so only because the restricted fit reuses
+  the label of a dropped parameter.
 - [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)
   with a nonlinear constraint that has a zero gradient at the point
   judged (a flat branch of
