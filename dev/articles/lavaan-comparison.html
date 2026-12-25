@@ -34,14 +34,14 @@
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
-    <div class="medfit-dev-banner">You are reading the development documentation (0.25.0.9000). The released version is at <a href="https://data-wise.github.io/medfit/">data-wise.github.io/medfit</a>.</div>
+    <div class="medfit-dev-banner">You are reading the development documentation (0.26.0). The released version is at <a href="https://data-wise.github.io/medfit/">data-wise.github.io/medfit</a>.</div>
 
 
     <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.25.0.9000</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.26.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -432,7 +432,7 @@ lavaan                 0.04715465</code></pre>
 <td>Nested model comparison</td>
 <td><code><a href="https://rdrr.io/pkg/lavaan/man/lavTestLRT.html" class="external-link">lavTestLRT()</a></code></td>
 <td>
-<code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> equals <code><a href="https://rdrr.io/pkg/lavaan/man/lavTestLRT.html" class="external-link">lavTestLRT()</a></code> for ML fits; for MLR, MLM, MLMV and MLMVS fits it is still the plain ML difference test, where lavaan scales the difference (a scaled difference test is not implemented), and the call raises the classed warning <code>medfit_warning_robust_difference</code>; two native two-level fits are compared level by level (<code>Chisq</code> is <code>NA</code>, <code>Chisq diff</code> is -2 times the log-likelihood difference; a restricted fit that sets a level-2 variance to 0, or has a bound or inequality active only in that fit, warns, <code>medfit_warning_twolevel_boundary</code>), and a nonlinear constraint or a mixed pair is refused (<code>medfit_error_twolevel_unsupported</code>)</td>
+<code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> equals <code><a href="https://rdrr.io/pkg/lavaan/man/lavTestLRT.html" class="external-link">lavTestLRT()</a></code> for ML fits; for MLR, MLM, MLMV and MLMVS fits it is still the plain ML difference test, where lavaan scales the difference (a scaled difference test is not implemented), and the call raises the classed warning <code>medfit_warning_robust_difference</code>; two native two-level fits are compared level by level (<code>Chisq</code> is <code>NA</code>, <code>Chisq diff</code> is -2 times the log-likelihood difference; a restricted fit that sets a level-2 variance to 0, or has a bound or inequality active only in that fit, warns, <code>medfit_warning_twolevel_boundary</code>, except the test of one outcome variance, <code>Y ~~ 0*Y</code> against <code>Y ~~ lower(0)*Y</code>, which has a valid 50:50 mixture p-value under the conditions in <code>?SEMFit-methods</code>), and a nonlinear constraint or a mixed pair is refused (<code>medfit_error_twolevel_unsupported</code>)</td>
 <td>Partial</td>
 </tr>
 <tr class="even">
@@ -470,9 +470,9 @@ lavaan                 0.04715465</code></pre>
 <span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code>                                  [,1]
-max_diff_estimate         2.220446e-16
-max_diff_se               2.254825e-11
-max_diff_estimate_fixed_x 2.220446e-16</code></pre>
+max_diff_estimate         4.996004e-16
+max_diff_se               2.155350e-11
+max_diff_estimate_fixed_x 1.665335e-16</code></pre>
 </div>
 </div>
 <p>They differ in what follows. lavaan reports a chi-square for this model; medfit reports <code>NA</code>, because the product contains a regression target (<code>mediator1</code>) and the model treats it as exogenous, which makes the global test invalid (see <a href="model-sem.html#product-terms">the sem engine model page</a>). lavaan stores the product under the spelling you wrote (<code>treatment:mediator1</code>); medfit stores <code>mediator1:treatment</code>, whichever order you write. A model medfit rejects (a residual covariance between outcomes, a shared or fixed coefficient, a constraint on a coefficient, a bound) is still fitted by lavaan.</p>

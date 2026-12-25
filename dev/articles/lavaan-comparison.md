@@ -129,7 +129,7 @@ changing the behavior makes that test fail.
 | Standardized estimates, modification indices, fitted values, residuals | yes | no | Unsupported |
 | Fixed exogenous covariates | `fixed.x = TRUE` is the default | `fixed_x = TRUE` or names, and `TRUE` is the default since 0.15.0; product columns are fixed with the rest; a statement on a selected variable is an error | Supported |
 | Product terms (`x:m`) and four-way effects | `x:m` is an observed exogenous column, kept as written; no mediation effects | `x:m` stored as `m:x`; coefficients and sandwich standard errors equal lavaan’s; [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md) gives the four-way parts; chi-square, df and p-value are `NA` and [`anova()`](https://rdrr.io/r/stats/anova.html), [`mbco_sem()`](https://data-wise.github.io/medfit/dev/reference/mbco_sem.md) refuse when a factor is a regression target; a supported class only | Partial |
-| Nested model comparison | [`lavTestLRT()`](https://rdrr.io/pkg/lavaan/man/lavTestLRT.html) | [`anova()`](https://rdrr.io/r/stats/anova.html) equals [`lavTestLRT()`](https://rdrr.io/pkg/lavaan/man/lavTestLRT.html) for ML fits; for MLR, MLM, MLMV and MLMVS fits it is still the plain ML difference test, where lavaan scales the difference (a scaled difference test is not implemented), and the call raises the classed warning `medfit_warning_robust_difference`; two native two-level fits are compared level by level (`Chisq` is `NA`, `Chisq diff` is -2 times the log-likelihood difference; a restricted fit that sets a level-2 variance to 0, or has a bound or inequality active only in that fit, warns, `medfit_warning_twolevel_boundary`), and a nonlinear constraint or a mixed pair is refused (`medfit_error_twolevel_unsupported`) | Partial |
+| Nested model comparison | [`lavTestLRT()`](https://rdrr.io/pkg/lavaan/man/lavTestLRT.html) | [`anova()`](https://rdrr.io/r/stats/anova.html) equals [`lavTestLRT()`](https://rdrr.io/pkg/lavaan/man/lavTestLRT.html) for ML fits; for MLR, MLM, MLMV and MLMVS fits it is still the plain ML difference test, where lavaan scales the difference (a scaled difference test is not implemented), and the call raises the classed warning `medfit_warning_robust_difference`; two native two-level fits are compared level by level (`Chisq` is `NA`, `Chisq diff` is -2 times the log-likelihood difference; a restricted fit that sets a level-2 variance to 0, or has a bound or inequality active only in that fit, warns, `medfit_warning_twolevel_boundary`, except the test of one outcome variance, `Y ~~ 0*Y` against `Y ~~ lower(0)*Y`, which has a valid 50:50 mixture p-value under the conditions in `?SEMFit-methods`), and a nonlinear constraint or a mixed pair is refused (`medfit_error_twolevel_unsupported`) | Partial |
 | Mediation effects and the MBCO test | no | [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md), [`mbco_sem()`](https://data-wise.github.io/medfit/dev/reference/mbco_sem.md) | Supported |
 | Two-level models (`level:` blocks, `cluster =`) | yes, many designs | experimental, since 0.20.0: observed-variable 1-1-1 mediation through `fit_sem(cluster = )`; estimates match lavaan fitted with `fixed.x = FALSE`, `information = "observed"` and `h1.information = "structured"`; weights, latent variables, products, FIML and most constraints are refused; [`AIC()`](https://rdrr.io/r/stats/AIC.html)/[`BIC()`](https://rdrr.io/r/stats/AIC.html) of several fits work for fits of the same rows, observed variables and clusters ([page](https://data-wise.github.io/medfit/dev/articles/model-twolevel.html#the-sem-engine-route)) | Partial |
 
@@ -160,9 +160,9 @@ rbind(
 ```
 
                                       [,1]
-    max_diff_estimate         2.220446e-16
-    max_diff_se               2.254825e-11
-    max_diff_estimate_fixed_x 2.220446e-16
+    max_diff_estimate         4.996004e-16
+    max_diff_se               2.155350e-11
+    max_diff_estimate_fixed_x 1.665335e-16
 
 They differ in what follows. lavaan reports a chi-square for this model;
 medfit reports `NA`, because the product contains a regression target

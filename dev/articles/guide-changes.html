@@ -34,14 +34,14 @@
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
-    <div class="medfit-dev-banner">You are reading the development documentation (0.25.0.9000). The released version is at <a href="https://data-wise.github.io/medfit/">data-wise.github.io/medfit</a>.</div>
+    <div class="medfit-dev-banner">You are reading the development documentation (0.26.0). The released version is at <a href="https://data-wise.github.io/medfit/">data-wise.github.io/medfit</a>.</div>
 
 
     <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.25.0.9000</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.26.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -210,7 +210,7 @@
 
 
 
-    <p>This site documents medfit 0.25.0.9000. CRAN published 0.21.3 on 2026-11-28, and the releases after it (0.22.0 and later) are GitHub releases unless the <a href="https://cran.r-project.org/package=medfit" class="external-link">CRAN page</a> shows a newer one. The changes below are listed relative to 0.3.2, and every row names the version that made the change, so a reader on a later release can start at the rows after their own version. This page lists what a user of 0.3.2 or 0.21.3 needs to know before upgrading: numbers that change, calls that now stop with an error, and what is new. The full record is <a href="../news/index.html">NEWS</a>.</p>
+    <p>This site documents medfit 0.26.0. CRAN published 0.21.3 on 2026-11-28, and the releases after it (0.22.0 and later) are GitHub releases unless the <a href="https://cran.r-project.org/package=medfit" class="external-link">CRAN page</a> shows a newer one. The changes below are listed relative to 0.3.2, and every row names the version that made the change, so a reader on a later release can start at the rows after their own version. This page lists what a user of 0.3.2 or 0.21.3 needs to know before upgrading: numbers that change, calls that now stop with an error, and what is new. The full record is <a href="../news/index.html">NEWS</a>.</p>
 <div>
 <blockquote>
 <p><strong>At a glance</strong></p>
@@ -243,6 +243,8 @@
 <strong>No result changes</strong> in 0.22.0, 0.22.1, 0.22.2 and 0.23.1: 0.22.0 adds worked examples, and the others fix a test, the homepage and the maintainer workflow.</li>
 <li>
 <strong>New in 0.24.0</strong> (the rows marked <em>0.24.0</em>): the bootstrap seeds each task, warns about unusable intervals and refuses a missing cluster id, and the sem engine’s two-level route refuses <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> and <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>/<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> of several fits. The 0.25.0 row of the last table lifts the <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>/<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> and <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> refusals behind same-data checks.</li>
+<li>
+<strong>Numbers change in two special cases</strong> in 0.26.0: the p-value of <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> for a level-2 variance of 0 against a declared <code>lower(0)</code>, and the df and standard error of a fit with a constraint such as <code>a^2 == 0</code>. See the 0.26.0 rows of the tables below.</li>
 </ul>
 </blockquote>
 </div>
@@ -376,6 +378,20 @@
 <td>the random number state of your session after <code><a href="../reference/bootstrap_mediation.html">bootstrap_mediation()</a></code> with <code>method = "parametric"</code> or <code>"nonparametric"</code> (rows or clusters), drawing statistic or not</td>
 <td>advanced by the parameter or resample draws, the one point-estimate call and, in a sequential run, whatever the statistic drew</td>
 <td>the call also draws one seed per task in the parent, each task restores your state when it ends, and the statistic’s own draws no longer reach it, so the state after the call differs from 0.23.x and a second call without <code>seed =</code> gives different results than before; <code>method = "plugin"</code> draws nothing and is unchanged</td>
+</tr>
+<tr class="odd">
+<td>0.26.0</td>
+<td>the p-value of <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> for one outcome’s level-2 variance fixed at 0 (<code>Y ~~ 0*Y</code>) against a declared <code>Y ~~ lower(0)*Y</code>, two sem engine two-level fits (experimental)</td>
+<td>the ordinary chi-square p-value, <code>p_valid = FALSE</code> and <code>medfit_warning_twolevel_boundary</code>
+</td>
+<td>half of it for a positive statistic and 1 when the estimate is at 0, with <code>p_valid = TRUE</code> and no warning, when the pair meets the conditions in <code>?SEMFit-methods</code>
+</td>
+</tr>
+<tr class="even">
+<td>0.26.0</td>
+<td>the df and the standard error of a <code><a href="../reference/fit_sem.html">fit_sem()</a></code> fit with a constraint such as <code>a^2 == 0</code> when the estimate was already 0</td>
+<td>the constraint was not counted: the df was one too low and the standard error of <code>a</code> was positive</td>
+<td>the same as with <code>a == 0</code>, or an error (next table)</td>
 </tr>
 </tbody>
 </table>
@@ -542,6 +558,15 @@
 <td>
 <code>is not available for a native two-level fit yet</code> (class <code>medfit_error_twolevel_unsupported</code>), or, for a <code>fixed_x</code> mismatch, <code>has a conditional likelihood and cannot be compared with a model of another class</code> when a <code>SEMFit</code> argument has a <code>fixed_x</code> set (the default), and otherwise the message that begins <code>the fits have different</code> (the <code>fixed_x</code> sets)</td>
 <td>the call used to rank a joint likelihood against a conditional one, or a two-level likelihood against another; compare fits with the same <code>fixed_x</code> set, and test a two-level fit with <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code>. The <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> itself is unchanged apart from an advisory <code>medfit_basis</code> attribute</td>
+</tr>
+<tr class="even">
+<td>0.26.0</td>
+<td>
+<code><a href="../reference/fit_sem.html">fit_sem()</a></code> with an equality constraint whose gradient is 0 at the solution, such as <code>a^2 == 0</code>, when the solution cannot be confirmed</td>
+<td>
+<code>has a gradient near zero, or parallel to another constraint's, at the solution</code> (class <code>medfit_error_no_convergence</code>)</td>
+<td>the parameters it removes cannot be counted; write it as linear constraints, <code>a == 0</code> instead of <code>a^2 == 0</code>
+</td>
 </tr>
 </tbody>
 </table>
@@ -729,6 +754,12 @@
 <td>0.25.0</td>
 <td>
 <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code> and <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> of two or more sem engine two-level fits (<code>fit_sem(cluster = )</code>, experimental) return a table when the fits have the same observed variables per level, the same rows in the same order and the same cluster assignment; otherwise they stop with class <code>medfit_error_twolevel_incomparable</code> (a child of <code>medfit_error_twolevel_unsupported</code>; its <code>check</code> field names the failed check). <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> of two-level fits is the likelihood-ratio table with the same checks plus nesting level by level (<code>check = "nesting"</code>) and a different number of degrees of freedom (<code>check = "df"</code>): <code>Chisq</code> is <code>NA</code>, <code>Chisq diff</code> is -2 times the log-likelihood difference, a restricted fit that sets a level-2 variance to 0 warns (<code>medfit_warning_twolevel_boundary</code>, <code>p_valid</code> is <code>FALSE</code>) and a nonlinear constraint is refused (use <code><a href="../reference/twolevel_equal_indirect.html">twolevel_equal_indirect()</a></code>). A two-level fit mixed with a single-level fit is still refused, and the refusal message no longer says “yet” (<a href="model-twolevel.html#the-sem-engine-route">page</a>, <code>?SEMFit-methods</code>). Behavior change for single-level fits: <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> of two sem engine fits now warns and sets <code>p_valid</code> to <code>FALSE</code> when a bound or inequality is active only at the restricted fit (it returned <code>TRUE</code> without a warning before), and a pair whose inequality means something different in the restricted fit is refused as not nested; the statistic and the p-value are unchanged. The sign-feasibility test for a product fixed to a nonzero value (<code>a * b == 0.2</code>) no longer drops feasible boxes when the bounds of one factor are huge and those of another tiny (#667), so a branch can move from <code>proved_empty</code> to a solver outcome; no exported function, argument or message changed</td>
+</tr>
+<tr class="even">
+<td>0.26.0</td>
+<td>
+<code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> of two sem engine two-level fits (experimental) gives a valid test that one outcome’s level-2 variance is 0: compare a fit with <code>Y ~~ lower(0)*Y</code> in the <code>level: 2</code> block with one that has <code>Y ~~ 0*Y</code>. The p-value uses the 50:50 mixture of chi-square(0) and chi-square(1), so for a positive statistic it is half its 0.25.0 value and it is 1 when the estimate is at 0, <code>p_valid</code> is <code>TRUE</code> and <code>medfit_warning_twolevel_boundary</code> is not raised; the pair must meet the conditions on the page (for example, the outcome predicts nothing at level 2), and every other test of a zero variance keeps the warning (<a href="model-twolevel.html#the-sem-engine-route">page</a>, <code>?SEMFit-methods</code>). A model that fixes a level-2 variance at 0 no longer stops because of rounding. <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> warns that its p-value is not valid when a bound or an inequality on an untested parameter is active at a refit but not at the fit; the statistic and the p-value are unchanged (#748). A constraint such as <code>a^2 == 0</code> is now counted: when the estimate was already 0 the df was one too low and the standard error was positive (#777). The fit now matches <code>a == 0</code> or stops with <code>medfit_error_no_convergence</code>. A constraint with a zero gradient no longer stops with an internal error; a row violated by more than the constraint tolerance stops with <code>medfit_error_no_convergence</code> and is named (#752). The “optimization incomplete” error has that class too, so <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> reports such a refit as unresolved instead of stopping. <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> accepts a nested pair whose models write a covariance or the predictors in another order, and sets <code>p_valid</code> to <code>FALSE</code> for an active bound on parameters tied by a repeated label, as for <code>a == s</code>
+</td>
 </tr>
 </tbody>
 </table></section><section class="level2"><h2 id="dependencies">Dependencies<a class="anchor" aria-label="anchor" href="#dependencies"></a>

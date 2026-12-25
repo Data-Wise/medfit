@@ -825,7 +825,9 @@ since the weighted discrepancy is not a likelihood.
 If a bound or an inequality on the tested path is active at its refit
 (`a > 0` with the null at \\a = 0\\), the null lies on the boundary of
 the parameter space, the statistic is a mixture of chi-squares, and the
-function warns that the p-value is not valid.
+function warns that the p-value is not valid. It warns too when a bound
+or an inequality on an untested parameter is active at a refit but not
+at the fit.
 
 A refit that the optimizer cannot bring to an accepted solution does not
 stop the function: its row in `$tests` has `converged = FALSE`, `NA`

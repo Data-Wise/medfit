@@ -34,14 +34,14 @@
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
-    <div class="medfit-dev-banner">You are reading the development documentation (0.25.0.9000). The released version is at <a href="https://data-wise.github.io/medfit/">data-wise.github.io/medfit</a>.</div>
+    <div class="medfit-dev-banner">You are reading the development documentation (0.26.0). The released version is at <a href="https://data-wise.github.io/medfit/">data-wise.github.io/medfit</a>.</div>
 
 
     <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.25.0.9000</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.26.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -432,7 +432,7 @@ T = \min(D_a, D_b),
 \]</span></p>
 <p>and <span class="math inline">\(T\)</span> is referred to <span class="math inline">\(\chi^2_1\)</span>. A product of <span class="math inline">\(k\)</span> paths (a serial indirect effect <span class="math inline">\(a\,d\,b = 0\)</span>, <code>mbco_sem(fit, paths = c("a", "d", "b"))</code>) is the same test with <span class="math inline">\(k\)</span> refits, one per path, <span class="math inline">\(T = \min_j D_j\)</span>: the product is zero exactly when one factor is, so the null is a union of <span class="math inline">\(k\)</span> hypotheses, each tested by a <span class="math inline">\(\chi^2_1\)</span> likelihood-ratio statistic, and the minimum is conservative (at most the nominal size when one factor is zero, smaller when several are).</p>
 <p>The nonlinear constraint <span class="math inline">\(ab = 0\)</span> is not solved: a nonlinear solver can stop at the branch with the larger statistic (OpenMx’s does on RMediation’s <code>memory_exp</code>, reporting 221.05 where the minimum is 0.083). A fit with sampling weights or one that did not converge is refused, since the weighted discrepancy is not a likelihood.</p>
-<p>If a bound or an inequality on the tested path is active at its refit (<code>a &gt; 0</code> with the null at <span class="math inline">\(a = 0\)</span>), the null lies on the boundary of the parameter space, the statistic is a mixture of chi-squares, and the function warns that the p-value is not valid.</p>
+<p>If a bound or an inequality on the tested path is active at its refit (<code>a &gt; 0</code> with the null at <span class="math inline">\(a = 0\)</span>), the null lies on the boundary of the parameter space, the statistic is a mixture of chi-squares, and the function warns that the p-value is not valid. It warns too when a bound or an inequality on an untested parameter is active at a refit but not at the fit.</p>
 <p>A refit that the optimizer cannot bring to an accepted solution does not stop the function: its row in <code>$tests</code> has <code>converged = FALSE</code>, <code>NA</code> discrepancies and the failure text in <code>note</code>, a warning repeats the text, and the statistic and p-value are <code>NA</code>. They are never the minimum over the refits that worked, which would hide the failure. A zero-product branch that cannot be fitted stops <code><a href="../reference/fit_sem.html">fit_sem()</a></code> itself, because the best of the other branches need not be the constrained optimum. A model or data error in a refit still stops.</p>
 <div class="cell">
 <pre class="r cell-code"><code><span><span class="fu"><a href="../reference/mbco_sem.html">mbco_sem</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"a"</span>, <span class="st">"b"</span><span class="op">)</span></span></code></pre>
