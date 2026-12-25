@@ -1875,6 +1875,10 @@ Integration is successful when:
 
 ## Current board
 
+### Package work · December 25, 2026
+
+**Merged into `dev` after 0.26.0.** Extracts from `lm()` and `glm()` fits record how each regression was fitted, in `equations` ([#750](https://github.com/Data-Wise/medfit/issues/750), [#790](https://github.com/Data-Wise/medfit/pull/790), [spec](specs/SPEC-equation-provenance-750-2026-12-25.md)), and a named `mediator_models` list no longer breaks the joint class ([#791](https://github.com/Data-Wise/medfit/pull/791)). Open next: probmed and missingmed adopt `equations` in their own repositories, on the maintainer's word. CRAN and #635 stay on hold.
+
 ### Package work · December 24, 2026
 
 **Release 0.26.0 published** ([GitHub release](https://github.com/Data-Wise/medfit/releases/tag/v0.26.0), tag `v0.26.0` at `0e7c400c`, release PR [#785](https://github.com/Data-Wise/medfit/pull/785)). Contents: the "Merged into `dev` for 0.26.0" paragraph below. The local receipt with all 12 simulation gates is green; the first run was red because the runner could not start the new gate ([#786](https://github.com/Data-Wise/medfit/pull/786)). Notes: `planning/releases/0.26.0/release-notes.md`. After the release: the hosted planted-defect step covers the local-only gates, and `?twolevel_equal_indirect` is corrected. CRAN and #635 stay on hold.

@@ -4,6 +4,20 @@ Active tasks, implementation plan, and progress tracking.
 
 ---
 
+## After 0.26.0 · December 25, 2026
+
+Merged into `dev`, unreleased. See the [current board](medfit-roadmap.md#current-board).
+
+- [x] **#750** (#790): `equations` records how each `lm`/`glm` regression was fitted
+  ([spec](specs/SPEC-equation-provenance-750-2026-12-25.md)).
+- [x] **Joint class** (#791): names on `mediator_models` no longer change the result.
+- [ ] **probmed** (its own repository; ask first): read `equations` to refuse weighted or offset fits. Its refit check still covers edited
+  slots and robust covariances.
+- [ ] **missingmed** (its own repository; ask first): set `equations` to `NULL` on pooled objects, which copy the first imputation.
+- [ ] Dependents' own test suites against 0.26.0 or `dev` (not run for the release).
+
+---
+
 ## Development site follow-ups · December 23, 2026
 
 T1 to T6 of the [dev-site plan](PLAN-dev-site-2026-12-21.md) are done; <https://data-wise.github.io/medfit/dev/> deploys on `dev` pushes.
