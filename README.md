@@ -119,8 +119,9 @@ quick(result_boot)
 
 * **New in 0.26.0:** `anova()` of two native two-level fits (experimental) gives a valid p-value for the test that an
   outcome's level-2 variance is 0: compare a fit that declares `Y ~~ lower(0)*Y` at level 2 with one that has `Y ~~ 0*Y`.
-  That p-value is half its 0.25.0 value. `mbco_sem()` now warns when a bound on an untested parameter is active only at a
-  refit. Fixed: the df and standard error under a constraint such as `a^2 == 0`, and stops caused by rounding when a
+  For a positive statistic that p-value is half its 0.25.0 value; the
+  [model page](https://data-wise.github.io/medfit/articles/model-twolevel.html#the-sem-engine-route) lists the conditions. `mbco_sem()` now warns when a bound on an untested parameter is active only at a
+  refit. Fixed: a wrong df and standard error under a constraint such as `a^2 == 0`, and stops caused by rounding when a
   level-2 variance is 0. See the [upgrade guide](https://data-wise.github.io/medfit/articles/guide-changes.html).
 * **New in 0.25.0:** `AIC()`, `BIC()` and `anova()` of several native two-level fits (experimental) return a table when the
   fits share their observed variables, rows and cluster assignment. `anova()` also checks nesting level by level, and it

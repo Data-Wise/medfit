@@ -42,6 +42,8 @@ Version and notes are on `dev`, not tagged. Notes: [planning/releases/0.26.0/rel
   size study passed (`planning/studies/zero-variance-size/README.md`).
 - [x] **0.26.0 fixes merged into dev:** #776 (#748), #780 (#777, `a^2 == 0`), #781 (#752, finishes #763), and the row order of
   covariances in `anova()` (from the 2026-12-23 pre-release review).
+- [ ] Help page `?twolevel_equal_indirect`: say "inadmissible" instead of "not positive definite" (a level-2 variance of exactly 0 is
+  allowed since #774). Do it with the next change to `R/sem-*.R`.
 - [ ] Deferred from 0.25.0: the `scripts/check_selection.py` `final` display line, the `abs()` tie label, the small-J size study of #708.
 
 ---

@@ -2,7 +2,7 @@
 
 A GitHub release. CRAN stays on hold at 0.21.3 and PR #635 stays shelved. The two-level API stays experimental.
 Numbers change in two special cases only: the p-value of one two-level `anova()` test, and the df and standard error of a fit with
-a constraint such as `a^2 == 0`.
+a constraint such as `a^2 == 0`. Some calls that ran before can now stop, and some that stopped now return; both are listed below.
 
 ## What changes for users
 
@@ -14,9 +14,12 @@ a constraint such as `a^2 == 0`.
   `medfit_error_twolevel_inadmissible`. A model that fixes a level-2 residual correlation at exactly 1 or -1 can now stop.
 - **`mbco_sem()` warns** (#748, behavior change) when a bound or an inequality on an untested parameter is active at a refit but not at the
   fit, as `anova()` does. The statistic and the p-value are unchanged.
-- **Constraints with a zero gradient** (#777, #752). `a^2 == 0` with an estimate already at 0 is counted, so the df and the standard
-  error match `a == 0`. A flat branch of `min()` or `max()` no longer stops with an internal error; a violated row stops with
+- **Constraints with a zero gradient** (#777, #752). `a^2 == 0` with an estimate already at 0 is counted: the df and the standard
+  error match `a == 0`, or the fit stops with `medfit_error_no_convergence` and suggests the linear form. A flat branch of `min()` or
+  `max()` no longer stops with an internal error; a row violated by more than the constraint tolerance stops with
   `medfit_error_no_convergence`, which names the constraint. #752 finishes the contributed PR #763 (thanks to @M-Colley).
+- **The "optimization incomplete" error has a class** (#780), `medfit_error_no_convergence`. A refit of `mbco_sem()` that ends there
+  now gives an unresolved result (statistic `NA`, with a warning) instead of stopping.
 - **`anova()` matches a covariance in either order** (#783). A nested pair is no longer refused because one model writes `X ~~ C` and the
   other `C ~~ X`, or lists the predictors in another order. `p_valid` is now `FALSE` for an active bound on parameters tied by a
   repeated label, as for `a == s`, and is no longer `FALSE` only because a label of a dropped parameter is reused.
@@ -30,7 +33,7 @@ a constraint such as `a^2 == 0`.
 
 ## Maintainer-side changes (no user effect)
 
-Each test and check runs once per revision, and a release receipt is GREEN only when the ordinary suite passed on the same commit (#778).
+The verification policy no longer repeats a test or check on an unchanged revision, and a release receipt is GREEN only when the ordinary suite passed on the same commit (#778).
 The report checker applies the tier rule to docs-only runs (#779). The site-flavor test reads the version from `DESCRIPTION` (#773).
 
 ## Evidence
