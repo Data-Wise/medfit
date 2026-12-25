@@ -78,3 +78,22 @@ test_that("two-level fits match a covariance in either order at each level", {
   expect_same_test(fit("C ~~ X", "C ~~ X", "a == 0"), fit("X ~~ C", "X ~~ C", "a == 0"), full)
   expect_same_test(fit("X ~~ C", "C ~~ 0*X"), fit("X ~~ C", "X ~~ 0*C"), full)
 })
+
+test_that("a tie written as a shared label is judged like the same tie written as an equality", {
+  # `s < cp` is active in both fits, and the null moves `s`: the p-value is not valid, however the tie is written
+  full <- ro_fit("X ~~ s*C", "s < cp")
+  by_equality <- ro_fit("X ~~ s*C", "s < cp", "a == s")
+  by_label <- ro_fit("X ~~ s*C", "s < cp", first = "M ~ s*X + C")
+  expect_warning(anova(by_label, full), "boundary of the parameter space")
+  expect_same_test(by_label, by_equality, full)
+  expect_identical(unname(attr(suppressWarnings(anova(by_label, full)), "p_valid"))[2L], FALSE)
+  # a tie the full fit already implies is not a new restriction
+  tied <- ro_fit("X ~~ s*C", "a == s", "s < cp")
+  small <- ro_fit("X ~~ s*C", "s < cp", "b == 0.3", first = "M ~ s*X + C")
+  expect_same_test(small, ro_fit("X ~~ s*C", "a == s", "s < cp", "b == 0.3"), tied)
+})
+
+test_that("reusing the label of a dropped covariance does not change the verdict", {
+  full <- ro_fit("X ~~ s*C", "a < 0")
+  expect_same_test(ro_fit("C ~~ 0*X", "s < 0", first = "M ~ s*X + C"), ro_fit("X ~~ 0*C", "a < 0"), full)
+})
