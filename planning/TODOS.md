@@ -10,28 +10,43 @@ T1 to T6 of the [dev-site plan](PLAN-dev-site-2026-12-21.md) are done; <https://
 
 - [ ] **T7 (optional, maintainer only):** create the `pages-deploy` environment, the deploy key and the `gh-pages` ruleset;
   then switch the workflow to `ssh-key`, with one green dev deploy before the ruleset locks the branch.
-- [ ] **Next release:** confirm that the "Check that both sites are published" step passes on its first root deploy and that
+- [x] **Next release** (done with 0.25.0): confirm that the "Check that both sites are published" step passes on its first root deploy and that
   `/dev/` is still live (plan section 6, step 5).
 - [x] **Main checkout (maintainer's machine)** (done 2026-12-23): fast-forward the local `dev`, behind `origin/dev` since #764
   (`git pull --ff-only` in the main `medfit` folder).
 
 ---
 
-## 0.25.0 release candidate · December 21, 2026
+## GitHub 0.26.0 candidate · December 24, 2026
 
-Version 0.25.0 is on `dev`, not tagged. Notes: [planning/releases/0.25.0/release-notes.md](releases/0.25.0/release-notes.md). See the
+Version and notes are on `dev`, not tagged. Notes: [planning/releases/0.26.0/release-notes.md](releases/0.26.0/release-notes.md).
+
+- [x] Version, NEWS, README, articles and release notes.
+- [ ] Release check, once, on the release commit: `scripts/check-release-local.sh` (12 simulation gates, `twolevel-mbco-size` and
+  `twolevel-equal-size` among them).
+- [ ] Hosted tests with the Suggests packages hidden, before the PR to `main`.
+- [ ] PR to `main`, tag, GitHub release, back-merge. Close #748, #752, #754 and #777.
+
+---
+
+## GitHub 0.25.0 · December 24, 2026
+
+[Released](https://github.com/Data-Wise/medfit/releases/tag/v0.25.0) from main at `ef934981` (#770), receipt green. Notes: [planning/releases/0.25.0/release-notes.md](releases/0.25.0/release-notes.md). See the
 [current board](medfit-roadmap.md#current-board). CRAN remains on hold.
 
 - [x] **#708 two-level comparisons merged** (#744 `AIC()`/`BIC()`, #745 `anova()`); **T3 merged** (#746, #753, `af20e11b`: single-level
   `anova()` flags a bound or inequality active only at the restricted fit); **#667 closed** (#741); T5, T7 and T9 merged.
 - [x] **#747 before the tag** (spec section 11, T10): single-level `anova()` compares equalities by parameter, not by label.
-- [ ] **Release 0.25.0:** tier 2 on the final tip (T13), independent review of the release diff, the release PR to `main`, the local
-  full-run receipt (`scripts/check-release-local.sh`), tag and GitHub release, the back-merge. Only on your word.
-- [ ] From the 2026-12-23 pre-release review (after 0.25.0, known limitations in the release notes): the level-2 admissibility
-  check when a variance is fixed at 0 (`.sem_admissibility_ml2()`, singular Sigma_B, a statistical decision), and row keys
-  that read `X ~~ C` and `C ~~ X` as two rows (`anova()` refuses a nested pair).
-- [ ] Deferred from 0.25.0: the `scripts/check_selection.py` `final` display line, the `abs()` tie label, #748 (decide: keep `mbco_sem()`
-  silent on a constraint active only at the null on an untested parameter, or adopt the `anova()` rule), the small-J size study of #708.
+- [x] **Release 0.25.0** (spec T12 to T14): review, tier 2, receipt with 11 gates, tag, GitHub release, both-sites check, back-merge.
+- [x] **Level-2 variance fixed at 0** (#774, for 0.26.0): exact admissibility check and a 50:50 mixture p-value in `anova()`; the Hopper
+  size study passed (`planning/studies/zero-variance-size/README.md`).
+- [x] **0.26.0 fixes merged into dev:** #776 (#748), #780 (#777, `a^2 == 0`), #781 (#752, finishes #763), and the row order of
+  covariances in `anova()` (from the 2026-12-23 pre-release review).
+- [ ] The hosted planted-defect step of `.github/workflows/gates.yaml` leaves out the local-only gates; pass `--local-only` there (the
+  committed results are enough, no simulation runs).
+- [ ] Help page `?twolevel_equal_indirect`: say "inadmissible" instead of "not positive definite" (a level-2 variance of exactly 0 is
+  allowed since #774). Do it with the next change to `R/sem-*.R`.
+- [ ] Deferred from 0.25.0: the `scripts/check_selection.py` `final` display line, the `abs()` tie label, the small-J size study of #708.
 
 ---
 

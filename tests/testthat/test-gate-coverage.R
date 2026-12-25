@@ -372,3 +372,38 @@ test_that("gate-shards.R select works for every shard index, the last included, 
   local_only <- trimws(sub("#.*", "", readLines(file.path(root, "tests", "sim", "gates-local-only.txt"))))
   expect_setequal(ran, setdiff(gc_gates$gate, c("reliability", local_only[nzchar(local_only)])))
 })
+
+# run-gates.R looks a gate up in three places: its script, the columns its results must have, and its verdict rule. A
+# gate registered in gates.csv but missing from one of them stops the release check before the simulation starts.
+gc_runner <- function(exprs) {
+  assigned <- function(e, name) is.call(e) && identical(e[[1L]], as.name("<-")) && identical(e[[2L]], as.name(name))
+  pick <- function(es, name) Filter(function(e) assigned(e, name), as.list(es))[[1L]][[3L]]
+  body <- as.list(pick(exprs, "verdict_gate")[[3L]])
+  rules <- Filter(function(e) is.call(e) && identical(e[[1L]], as.name("switch")), body)[[1L]]
+  named <- function(x) setdiff(names(as.list(x)), "")
+  # the product gates are judged by a list of rules in product-gate-common.R, not by the switch
+  common <- parse(file.path(sim, "product-gate-common.R"), keep.source = FALSE)
+  list(scripts = eval(pick(exprs, "scripts")), columns = named(pick(body, "needs")),
+       rules = c(named(rules), named(pick(common, "product_gate_rules"))))
+}
+gc_unwired <- function(gates, runner) {
+  has_script <- vapply(gates, function(g) {
+    g %in% names(runner$scripts) && file.exists(file.path(root, runner$scripts[[g]]))
+  }, TRUE)
+  gates[!(has_script & gates %in% runner$columns & gates %in% runner$rules)]
+}
+
+test_that("run-gates.R can run and judge every gate of gates.csv", {
+  runner <- gc_runner(parse(file.path(sim, "run-gates.R"), keep.source = FALSE))
+  expect_identical(gc_unwired(gc_gates$gate, runner), character())
+  # planted defects: a gate with no script, a script that does not exist, no column list, no verdict rule
+  g <- "twolevel-zero-variance-size"
+  no_script <- runner
+  no_script$scripts <- runner$scripts[names(runner$scripts) != g]
+  expect_identical(gc_unwired(gc_gates$gate, no_script), g)
+  bad_path <- runner
+  bad_path$scripts[g] <- "tests/sim/no-such-script.R"
+  expect_identical(gc_unwired(gc_gates$gate, bad_path), g)
+  expect_identical(gc_unwired(gc_gates$gate, utils::modifyList(runner, list(columns = setdiff(runner$columns, g)))), g)
+  expect_identical(gc_unwired(gc_gates$gate, utils::modifyList(runner, list(rules = setdiff(runner$rules, g)))), g)
+})

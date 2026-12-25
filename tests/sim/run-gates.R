@@ -168,6 +168,7 @@ verdict_gate <- function(gate, d, s) {
     "mlr-partial" = c("cell", "check", "value", "limit", "pass", "attempted", "completed", "rejected", "ref_rejected"),
     "twolevel-mbco-size" = c("pattern", "J", "level", "reps", "fails", "reject", "ledger", "other", "oracle_gap"),
     "twolevel-equal-size" = c("pattern", "J", "reps", "fails", "reject", "ledger", "other", "oracle_gap"),
+    "twolevel-zero-variance-size" = c("J", "n_j", "reps", "fails", "reject", "oracle_gap", "complete"),
     restoration = c("check", "kind", "value", "limit", "pass", "detail"),
     "native-defaults" = c("cell", "combo", "quantity", "native", "oracle", "diff", "tol", "status", "reason"),
     semopy = c("param", "status", "est_gap", "se_rel", "sl_est_gap", "sl_se_rel", "reason"),
@@ -690,6 +691,25 @@ verdict_gate <- function(gate, d, s) {
             sprintf("%d of %d tests not resolved (limit 2%%)", sum(d$fails), sum(d$reps)))
       )
     },
+    # size of the anova() test that an outcome's level-2 variance is 0; the 2 cells are frozen here and the limit is
+    # recomputed. A data set without a valid test stays in the denominator of the rejection rate.
+    "twolevel-zero-variance-size" = {
+      limit <- 0.05 + 3 * sqrt(0.05 * 0.95 / d$reps)
+      rbind(
+        rows_chk(d, s),
+        chk("complete cells",
+            identical(sort(as.numeric(d$J)), c(30, 80)) && all(d$n_j == 10 & d$reps == 1000 & d$complete %in% TRUE),
+            "30 and 80 clusters of 10, 1000 data sets each"),
+        chk("possible values",
+            all(d$reject >= 0 & d$reject <= 1 & d$fails >= 0 & d$fails <= d$reps & d$oracle_gap >= 0),
+            "rejection rates in [0, 1], failure counts in [0, reps]"),
+        chk("size", all(is.finite(d$reject) & d$reject <= limit),
+            sprintf("max reject - limit %s (limit 0.05 + 3 MC SE)", fmt(max(d$reject - limit)))),
+        max_chk("oracle gap", d$oracle_gap, 1e-12),
+        chk("failed tests", all(d$fails / d$reps <= 0.01),
+            sprintf("%d of %d data sets without a valid test (limit 1%% per cell)", sum(d$fails), sum(d$reps)))
+      )
+    },
     # IG3 T-A: size of the two-level MBCO test (smaller branch LR against chi-square(1)) per pattern, J and level; the
     # 12 cells are frozen here and the size limit is recomputed from the counts, so a results file cannot drop a cell,
     # widen the limit or hide an abort (a ledger or unclassified error)
@@ -882,6 +902,7 @@ mutate <- function(gate, kind, d) {
     if (gate == "lavaan-drift") d$value[1L] <- 1 # the version item's limit is 0; the pass column still says TRUE
     if (gate == "twolevel-mbco-size") d$reject[1L] <- 0.2 # the pass column still says TRUE
     if (gate == "twolevel-equal-size") d$reject[1L] <- 0.2
+    if (gate == "twolevel-zero-variance-size") d$reject[1L] <- 0.2
     if (gate == "restoration") {
       # the recorded numbers say fail while the pass column still says TRUE
       d$value[grepl("^separation", d$check)] <- 100
@@ -925,6 +946,7 @@ mutate <- function(gate, kind, d) {
     }
     if (gate == "twolevel-mbco-size") d$ledger[1] <- 1 # an aborted test
     if (gate == "twolevel-equal-size") d$ledger[1] <- 1
+    if (gate == "twolevel-zero-variance-size") d$fails[1] <- 50 # 5% without a valid test
   }
   if (kind == "all_flagged" && gate == "nonlinear-profile") d$note[d$fixture %in% "var-1e6-1e-6"] <- "flagged"
   if (kind == "floor_disproved_silent" && gate == "nonlinear-profile") {
@@ -980,7 +1002,7 @@ mutate <- function(gate, kind, d) {
       names(product_gate_rules), "s7-lifecycle", "nonlinear-profile", "nonlinear-parity", "fixed-x",
       "mean-constrained", "factor", "bootstrap-coverage", "oracle-sweep", "compare-lr", "restoration",
       "native-defaults", "semopy", "fiml", "fiml-ext", "twolevel-parity", "twolevel-sandwich", "twolevel-mbco-size",
-      "twolevel-equal-size", "mlr", "mlfamily", "mlr-partial", "lavaan-drift"
+      "twolevel-equal-size", "twolevel-zero-variance-size", "mlr", "mlfamily", "mlr-partial", "lavaan-drift"
     )
     # nolint end
     d <- if (new_gate) d[-nrow(d), , drop = FALSE] else d[-(1:7), , drop = FALSE]
@@ -1194,6 +1216,7 @@ scripts <- c(
   "mlr-partial" = "tests/sim/sem-mlr-partial-gate.R",
   "twolevel-mbco-size" = "tests/sim/sem-twolevel-mbco-size.R",
   "twolevel-equal-size" = "tests/sim/sem-twolevel-equal-size.R",
+  "twolevel-zero-variance-size" = "tests/sim/sem-twolevel-zero-variance-size.R",
   restoration = "tests/sim/sem-restoration-gate.R",
   "native-defaults" = "tests/sim/native-defaults-oracle.R",
   semopy = "tests/sim/semopy-oracle-gate.R",

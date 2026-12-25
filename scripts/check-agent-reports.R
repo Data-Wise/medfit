@@ -87,10 +87,25 @@ qa_stale <- function(source, head) {
   FALSE
 }
 
-# Tier rule (gates final, implementation runs). Recompute the path and content triggers of the tier-2 rule from
+# Tier rule (gates final, both run kinds). Recompute the path and content triggers of the tier-2 rule from
 # the diff of the checked commit against its merge base with origin/dev (this script has no other base notion).
 # The mock-signature and bundle triggers need judgment and are not recomputed. Fail closed: any git problem, or a
 # path git had to quote, is a trigger.
+# A release bump edits DESCRIPTION's Version (and Date) line only. Fail closed: anything else, a mode change included,
+# keeps the trigger.
+version_only <- function(base, source) {
+  tryCatch({
+    raw <- git("diff", "--no-ext-diff", "--no-renames", "--raw", "--abbrev=40", base, source, "--", "DESCRIPTION")
+    if (length(raw) != 1L || !grepl("^:100644 100644 [0-9a-f]+ [0-9a-f]+ M\tDESCRIPTION$", raw)) return(FALSE)
+    text <- lapply(c(base, source), function(rev) git("cat-file", "blob", paste0(rev, ":DESCRIPTION")))
+    version <- "^Version: [0-9]+([.-][0-9]+)+$"
+    date <- "^Date: [0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    if (any(vapply(text, function(x) sum(grepl("^Version:", x)) != 1L || sum(grepl(version, x)) != 1L, NA))) return(FALSE)
+    same <- lapply(text, function(x) sub(date, "\001Date", sub(version, "\001Version", x)))
+    identical(same[[1]], same[[2]])
+  }, error = function(e) FALSE)
+}
+
 tier_triggers <- function(source) {
   tryCatch({
     base <- git("merge-base", "origin/dev", source)[1]
@@ -102,6 +117,7 @@ tier_triggers <- function(source) {
       trimws(git("cat-file", "blob", paste0(rev, ":", path)))
     }))
     changed <- git("-c", "core.quotepath=off", "diff", "--no-renames", "--name-only", paste0(base, "..", source))
+    if ("DESCRIPTION" %in% changed && version_only(base, source)) changed[changed == "DESCRIPTION"] <- "version bump"
     patterns <- c("^R/sem-.*[.][Rr]$", "^R/classes.*[.][Rr]$", "^tests/sim/", "^(DESCRIPTION|NAMESPACE)$",
                   "^tests/testthat[.]R$", "^tests/testthat/local-only-tests[.]txt$",
                   "^tests/testthat/helper.*[.][Rr]$", "^tests/testthat/setup.*[.][Rr]$",
@@ -143,7 +159,7 @@ check <- function(stage) {
   if (!identical(git("cat-file", "-t", source), "commit")) fail("invalid commit")
   git("merge-base", "--is-ancestor", source, tip)
   if (stage %in% c("docs", "gates") && source != tip) fail("exact HEAD required")
-  if (stage == "gates" && kind == "implementation") {
+  if (stage == "gates") {
     tier <- grep("^\\s*Tier\\s*:", x, ignore.case = TRUE, value = TRUE)
     if (length(tier) != 1L || !grepl("^Tier: [12]$", tier)) fail("invalid tier")
     triggers <- grep("^\\s*Tier triggers\\s*:", x, ignore.case = TRUE, value = TRUE)

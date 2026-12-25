@@ -52,7 +52,10 @@
 #' the outcome ledger of every branch as `$ledger` (see [fit_sem()]). A sum of products
 #' (`a1*b1 + a2*b2 == 0`) has no exact reduction, so it is best-effort: the fit is
 #' the best of the starts tried, a disagreement warning means a better optimum may
-#' exist, and `n_starts` raises the number of starts. Constrained standard errors use the active tangent space:
+#' exist, and `n_starts` raises the number of starts. Write a restriction to zero as a linear constraint (`a == 0`, not
+#' `a^2 == 0`): a square has a zero gradient where it holds, so the parameters it removes cannot be counted there. Such
+#' a solution is rejected, and the fit stops with `medfit_error_no_convergence` when no start gives another one.
+#' Constrained standard errors use the active tangent space:
 #' observed information includes nonlinear constraint
 #' curvature, while expected information retains its Fisher definition. Active inequalities and bounds, including
 #' solver variance floors, give a local tangent approximation rather than the full boundary sampling distribution.
@@ -219,8 +222,10 @@
 #' `level: 2` rows is a cluster-level variable and must be constant within each cluster. The same label at both
 #' levels is an equality constraint across levels. Paths have fixed slopes (no random slopes), and the between part of
 #' each within variable is a latent cluster mean. Level-2 variances are fitted without a floor: an inadmissible
-#' solution (a negative variance or a non-positive-definite implied covariance at either level) is the error
-#' `medfit_error_twolevel_inadmissible`, which carries the fit (`fit`) and its outcome ledger (`ledger`). Unset
+#' solution (a negative variance or an implied covariance that is not a covariance matrix, at either level) is the error
+#' `medfit_error_twolevel_inadmissible`, which carries the fit (`fit`) and its outcome ledger (`ledger`). Write
+#' `Y ~~ lower(0)*Y` in the level-2 block to keep a variance at 0 or above. A level-2 variance may be fixed at 0
+#' (`Y ~~ 0*Y`) when the variable has no residual covariance there. Unset
 #' `fixed_x` means `FALSE` and unset `meanstructure` means `TRUE` on this route.
 #'
 #' | Limit | Message (starts with, or contains) |
@@ -262,7 +267,9 @@
 #' `check` field names the failed check). `anova()` also checks that the restricted fit is nested in the full one level
 #' by level (`check = "nesting"`) and that the degrees of freedom differ (`check = "df"`), reports `Chisq` as `NA` (no
 #' saturated two-level model is fitted) and tests nothing with a nonlinear constraint: use `twolevel_equal_indirect()`
-#' for the equality of the within and between indirect effects. A restricted fit that forces a level-2 variance to 0
+#' for the equality of the within and between indirect effects. A test of one outcome's level-2 variance, `Y ~~ 0*Y`
+#' against `Y ~~ lower(0)*Y`, uses a 50:50 mixture of chi-squares (conditions in [SEMFit-methods]). Any other
+#' restricted fit that forces a level-2 variance to 0
 #' puts the null on the boundary of the parameter space: `medfit_warning_twolevel_boundary` and `p_valid = FALSE`; so
 #' does an active bound or inequality that only the restricted fit has (the same class); a level-2
 #' variance below 1% of its implied between plus within variance raises `medfit_warning_twolevel_near_boundary` and

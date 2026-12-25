@@ -1,6 +1,6 @@
 # medfit 0.25.0
 
-A GitHub release (date at tag). CRAN stays on hold at 0.21.3 and PR #635 stays shelved. The two-level API stays experimental.
+A GitHub release (2026-12-24). CRAN stays on hold at 0.21.3 and PR #635 stays shelved. The two-level API stays experimental.
 No estimate, standard error or interval of a fit that ran correctly before changes (#667 aside: see Bug fixes). `anova()` of single-level fits can now
 report `p_valid = FALSE`, or stop as not nested, where 0.24.2 reported a valid test (see below).
 
@@ -48,11 +48,14 @@ A plain-ML mean-shift metamorphic check (ADR numerical conventions C2, #739), a 
 
 ## Release record
 
-Release candidate on dev (version 0.25.0, not tagged). Filled at tag: the tag and its commit, the release PR and the back-merge
-PR, the local full-run receipt (`scripts/check-release-local.sh`) for the release commit, the hosted checks, the four main
-workflows, the tagged-install smoke and the root-site verifier.
+Tag `v0.25.0` at `ef934981` (release PR #770, merge commit). Local receipt GREEN at the release commit `1d83d4f4`
+(`planning/local-full-runs/RECEIPT-2026-12-24-1d83d4f4b8.md`: suite, local-only files, all 11 simulation gates, 1,141 s). Hosted: 24 PR checks
+passing (the first run failed `noSuggests` on five unguarded tests, fixed in #771), the four main workflows green. After the tag:
+tagged install (version 0.25.0, nie 0.325, nde 0.041, the swapped-label pair of #747 refused), the site verifier on the root (0.25.0) and
+`/dev/`, and the first run of the step that checks both sites after a root deploy. Decisions:
+`planning/specs/GRILL-release-0-25-0-2026-12-24.md`.
 
-Evidence so far. Safety-net tier 2 on dev b60320ac: 31,752 passed, 3 failed (`test-semopy-oracle.R:231-234`, a semopy call through
+Earlier evidence. Safety-net tier 2 on dev b60320ac: 31,752 passed, 3 failed (`test-semopy-oracle.R:231-234`, a semopy call through
 uv that timed out on a loaded machine; the file passes alone in 4 s), 7 skipped. Post-T3 safety net: the tier 2 run of the T3 PR
 (#753) at `a02e8b03`, not a separate run on dev: 32,501 passed, 1 failed, 7 skipped, 1,702 s; the one failure
 (`test-sem-mean-fit.R:225`, which reads the new `at_bound` attribute) was fixed at the PR head `eed54d41` and narrow re-runs

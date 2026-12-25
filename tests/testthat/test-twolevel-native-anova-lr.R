@@ -447,7 +447,7 @@ test_that("T5a and T5c planted defect: level-free keys accept both pairs the lev
   expect_equal(res[["Chisq diff"]][2L], 91.373510, tolerance = 1e-5)
 })
 
-test_that("a covariance written in the opposite order in the two fits is refused, not matched (a safe false refusal)", {
+test_that("a covariance written in the opposite order in the two fits is the same parameter", {
   cov_model <- function(cov, extra = "") {
     paste0("level: 1\n  M ~ a_w*X\n  Y ~ c_w*X\n  ", cov, "\nlevel: 2\n  M ~ a_b*X\n  Y ~ c_b*X\n  ", cov, "\n",
            extra)
@@ -455,11 +455,13 @@ test_that("a covariance written in the opposite order in the two fits is refused
   f <- tlr_fit(cov_model("M ~~ Y"))
   # the same order: nested, a number
   r_same <- tlr_fit(cov_model("M ~~ Y", "c_w == 0\n"))
-  expect_true(is.finite(anova(f, r_same)[["Chisq diff"]][2L]))
-  # the opposite order is another key (`Y ~~ M`) that the full fit lacks: refused with the nesting check, never a number
+  same <- anova(f, r_same)
+  expect_true(is.finite(same[["Chisq diff"]][2L]))
+  # the opposite order (`Y ~~ M`) gives the same test (it was refused until 0.26.0)
   r_flip <- tlr_fit(cov_model("Y ~~ M", "c_w == 0\n"))
-  err <- tlr_expect_incomparable(anova(f, r_flip), "nesting", "is not nested in")
-  expect_match(conditionMessage(err), "Y ~~ M fixed at 0", fixed = TRUE)
+  flip <- anova(f, r_flip)
+  expect_equal(flip[["Chisq diff"]][2L], same[["Chisq diff"]][2L], tolerance = 1e-6)
+  expect_identical(flip[["Df"]], same[["Df"]])
 })
 
 test_that("rule 4 and rule 6: a constraint or an inequality of the full fit that the restricted fit lacks is refused", {
@@ -597,8 +599,9 @@ test_that("fix D: one pair raises one boundary warning that names every cause", 
   expect_identical(unname(attr(out$res, "p_valid")), c(NA, FALSE))
   w <- tryCatch(anova(full, r), warning = function(w) w)
   expect_s3_class(w, "medfit_warning_twolevel_boundary")
-  # Opus: an explicit level-2 variance bound in the full fit and `Y ~~ 0*Y` in the restricted fit are one cause
-  f2 <- tlr_fit(paste0(tl_lavaan_model, "  Y ~~ vy*Y\n  vy > 0\n"))
+  # Opus: an explicit level-2 variance bound in the full fit and `Y ~~ 0*Y` in the restricted fit are one cause (the
+  # upper bound keeps the pair out of the 50:50 mixture, test-twolevel-zero-variance.R)
+  f2 <- tlr_fit(paste0(tl_lavaan_model, "  Y ~~ vy*Y\n  vy > 0\n  vy < 50\n"))
   r2 <- tlr_fit(paste0(tl_lavaan_model, "  Y ~~ 0*Y\n"))
   out2 <- tlr_collect(anova(f2, r2))
   expect_length(out2$warned, 1L)

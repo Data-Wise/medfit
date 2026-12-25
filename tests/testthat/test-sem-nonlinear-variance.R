@@ -134,5 +134,6 @@ test_that("dominance: a feasible reference that is not accepted stops the fit in
   h1 <- fit_sem(nv_model, d)
   st <- nv_stub_wrong_branch(gate_accepts_ref = FALSE)
   testthat::local_mocked_bindings(.sem_solve_one = st$solve, .sem_gate = st$gate, .sem_polish_accept = st$polish)
-  expect_error(suppressWarnings(nv_constrained(d, h1, n_starts = 3)), "optimization incomplete")
+  expect_error(suppressWarnings(nv_constrained(d, h1, n_starts = 3)), "optimization incomplete",
+               class = "medfit_error_no_convergence")
 })

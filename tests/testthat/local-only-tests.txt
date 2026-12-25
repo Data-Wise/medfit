@@ -47,6 +47,8 @@ test-twolevel-parallel-statistic.R            # 4 s
 test-compare-lr-openmx-fixed-set.R            # 4 s
 test-twolevel-native-anova-lr.R               # 6 s
 test-twolevel-native-anova-lr-qa.R            # 4 s; oracle QA cells of S2b
+test-sem-mbco-restricted-only.R               # 5 s; mbco_sem() warns on a row active only at a refit (#748)
+test-twolevel-zero-variance.R                 # 5 s; a level-2 variance fixed at 0, the mixture p-value of its test
 test-twolevel-native-gradient.R               # 3 s
 test-sem-d4-covariance.R                      # 3 s
 # 2026-12-08: the ML-family estimator files (plan M1 to M3) match the smoke regex's `sem-ml` prefix and would add about

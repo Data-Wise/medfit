@@ -72,7 +72,7 @@ everything in `pre-docs` plus the verification tier the gates role selects from 
 `CLAUDE.md` requires it), and the drafted PR body.
 
 **One gates run per revision.** Run the reviews of the branch diff (the Opus and Codex reviews and the adversarial
-review that Phase 5 step 3 requires) alongside QA, before the PR exists. Merge `origin/dev` into the branch before the
+review that Phase 5 step 3 requires) alongside QA, before the PR exists (a contributor's PR: before its tier runs). Merge `origin/dev` into the branch before the
 docs stage (a later merge commit stales `docs.md`). Start `final` gates only when QA and every review and re-review
 have returned with no open finding. Keep at most one gates run in flight per PR; never start or re-arm one while a
 review is pending. Put every finding from a review and its re-review into one fix commit, then rerun the stages it

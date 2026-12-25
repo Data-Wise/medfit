@@ -108,14 +108,15 @@ A PR to `dev` has no hosted checks. Pick the tier by change shape (the rule and 
 
 | Tier | When | Commands | Time |
 | --- | --- | --- | --- |
-| 1 | every PR | `python3.12 scripts/check-dev.py`, then `CI=true NOT_CRAN=true Rscript -e 'devtools::test()'` (the hosted-mode suite: every file except the local-only tier), then `git checkout -- tests/testthat/_snaps` right away (the hosted-mode run deletes the snapshots of tests it skips; a later `NOT_CRAN=true` run would re-create them and pass uncompared), then the touched area's files with `NOT_CRAN=true` | about 5 to 8 min |
-| 2 | risk files, `R/sem-*.R`, conditions, gates, registries, shared files, batches | tier 1, then `scripts/check-local.sh --full-tests` | 25 to 33 min |
-| release | the release commit | `scripts/check-release-local.sh` (the suite without the local-only files, `check-local.sh --full-tests --exclude-local-only`, at the same time as the local-only testthat files of `check-local-full.sh`, then the gates alone; each file runs once) and a green full-run receipt | about 16 min (41 min when the suite and the tier run one after the other) |
+| 1 | every PR without a tier 2 trigger | `python3.12 scripts/check-dev.py`, then `CI=true NOT_CRAN=true Rscript -e 'devtools::test()'` (the hosted-mode suite: every file except the local-only tier), then `git checkout -- tests/testthat/_snaps` right away (the hosted-mode run deletes the snapshots of tests it skips; a later `NOT_CRAN=true` run would re-create them and pass uncompared), then the touched area's files with `NOT_CRAN=true` | about 5 to 8 min |
+| 2 | risk files, `R/sem-*.R`, conditions, gates, registries, shared files, batches | `python3.12 scripts/check-dev.py`, then `scripts/check-local.sh --full-tests`, which replaces tier 1's two test runs; add the hosted-mode suite when `helper-local-only.R`, `local-only-tests.txt` or a workflow changes | 25 to 33 min |
+| release | the last `dev` commit before the PR to `main`, once | `scripts/check-release-local.sh` (the suite without the local-only files, `check-local.sh --full-tests --exclude-local-only`, at the same time as the local-only testthat files of `check-local-full.sh`, then the gates alone; each file runs once) and a green full-run receipt | about 16 min (41 min when the suite and the tier run one after the other) |
 
 The `medfit-gates` role picks the tier in `final` mode for a PR to `dev` from
 `git diff --no-renames --name-only origin/dev...HEAD` and records a `Tier:` line and a `Tier triggers:` line in
 `gates.md`; the drafted PR body names the tier. Tier 2 applies when the diff touches a path in either revision of
-`tests/sim/risk-files.txt`, `R/sem-*.R`, `R/classes*.R`, `tests/sim/`, `DESCRIPTION`, `NAMESPACE`, `tests/testthat.R`,
+`tests/sim/risk-files.txt`, `R/sem-*.R`, `R/classes*.R`, `tests/sim/`, `DESCRIPTION` (not for a change of its `Version` and
+`Date` lines only), `NAMESPACE`, `tests/testthat.R`,
 `local-only-tests.txt`, `tests/testthat/helper*.R`, `tests/testthat/setup*.R` or `planning/specs/CRITERIA-*.csv`; or when
 this command prints a file name (keep the `\(`: unescaped, git exits 128 with empty output, and any non-zero exit means
 tier 2):
@@ -130,8 +131,8 @@ changed `function(` argument lists with the names near `local_mocked_bindings`, 
 unsure, tier 2. `NEWS.md` and `CLAUDE.md` are not exempt. A release PR (`dev` to `main`) is not tier-selected: its
 `origin/dev...HEAD` diff is empty, so it takes the release path, unchanged. Any empty diff is tier 2, including a
 run after merge (it reuses the recorded tier). A merge whose tree equals the reviewed head's tree reuses that final
-gates PASS instead of a rerun, and a release-candidate PR's tier 2 is the pre-release safety net when its merge tree
-matches (one tier 2 per release candidate; the release receipt is still required).
+gates PASS instead of a rerun. A release-candidate PR takes the tier its diff selects; the release check is the one
+full run of a release.
 `scripts/check-agent-reports.R` rechecks the path and content triggers against the recorded `Tier:` line.
 
 Before pushing a feature to `dev`, use Python 3.12 with R, lintr, the package
@@ -140,11 +141,15 @@ outside `~/projects/dev-tools/rforge`. Use a clean candidate for final evidence.
 
 ```bash
 python3.12 scripts/check-dev.py
-scripts/check-local.sh --full-tests
 ```
 
-Add `--site` to the Python command if the change can affect the site, including
-R examples, articles, README, NEWS, reference pages, templates or assets.
+Then run the test commands of the tier. Add `--site` if the change can affect
+the site build: `R/` code, articles, README, `_pkgdown.yml`, templates, assets
+or site scripts. A change to help text (roxygen comments and `man/`) or `NEWS.md` only does not need
+it, since the push to `dev` builds the site and the runner always runs
+`pkgdown::check_pkgdown()` (about 30 s), which catches an export missing from
+`_pkgdown.yml`. After the merge, confirm that the dev deploy succeeded: a failed
+one leaves the old site up.
 
 `check-dev.py` runs `R CMD check --as-cran` with `_R_CHECK_CRAN_INCOMING_=false`,
 `_R_CHECK_CRAN_INCOMING_REMOTE_=false` and `R_DEFAULT_INTERNET_TIMEOUT=120`
@@ -154,8 +159,8 @@ whose errors and warnings all name a network failure (an unreachable index, a
 URL that cannot be opened, a timeout) is retried once; the first run's log and envelope are kept as
 `check-network.log` and `check-network.json`.
 The runner checks harness contracts and risk fixtures, installs medfit in a
-temporary library, then runs Rforge docs audit, lint and one package check
-with `--as-cran`. It builds the site in a disposable copy when requested.
+temporary library, then runs Rforge docs audit, the site index check, lint and one
+package check with `--as-cran`. It builds the site in a disposable copy when requested.
 Review notes and documentation warnings. Record the printed evidence path
 and the separate full source test counts. Skip the standalone quick check
 when running this sequence. The quick modes below are for iteration.
@@ -172,12 +177,12 @@ hosted trial. Keep scheduled monitoring and the full release checks on `main`.
 
 | Command | Purpose |
 | --- | --- |
-| `scripts/check-local.sh --full-tests` | Source-mode testthat suite with `NOT_CRAN=true`. Record the counts for the final candidate. |
+| `scripts/check-local.sh --full-tests` | Source-mode testthat suite with `NOT_CRAN=true`. Fails when `tests/testthat/_snaps` has changed or uncommitted files afterwards, because testthat passes a new snapshot outside CI. Record the counts for the final candidate. |
 | `scripts/check-local.sh --full-tests --exclude-local-only` | The `NOT_CRAN=true` suite without the guarded local-only files (a file must be in `tests/testthat/local-only-tests.txt` and start with `skip_unless_local()`; the log shows `exclude_local_only=yes` and `test_quick_excluded files=N`). Pair it with `scripts/check-local-full.sh`, which runs those files, so no file runs twice. |
-| `scripts/check-release-local.sh [--workers N]` | Release verification in one command: the suite without the local-only files runs at the same time as the local-only testthat files, then the gates run alone, and only if the suite passed. Needs a clean tree (tracked changes and untracked files other than receipts both refuse the run). Ctrl-C, TERM and HUP stop both jobs and everything they started. Refuses `--dry-run`, `--tests-only` and `--gates-only`; fails if a tracked file changes or HEAD moves during the run. Prints the two exit codes and the log directory when a part failed. |
+| `scripts/check-release-local.sh [--workers N]` | Release verification in one command: the suite without the local-only files runs at the same time as the local-only testthat files, then the gates run alone, and only if the suite passed. Needs a clean tree (tracked changes and untracked files other than receipts both refuse the run). Ctrl-C, TERM and HUP stop both jobs and everything they started. Refuses `--dry-run`, `--tests-only` and `--gates-only`; fails if a tracked file changes, a new snapshot appears or HEAD moves during the run. The receipt records the suite's totals and the tree ID. Prints the two exit codes and the log directory when a part failed. |
 | `scripts/check-local.sh --tests-only` | Source-mode quick suite with `NOT_CRAN=false` and force-Suggests disabled. |
 | `scripts/check-local.sh` | The quick suite, then a package build and check with vignettes and the repeated test pass disabled. |
-| `scripts/check-local-full.sh` | The local-only tier: the testthat files in `tests/testthat/local-only-tests.txt` and the gates in `tests/sim/gates-local-only.txt` (each over about 300 s on a hosted runner, so hosted CI and CRAN skip them). Writes `planning/local-full-runs/RECEIPT-<date>-<sha>.md` and exits 1 on any failure. `--dry-run` lists the items; `--tests-only`, `--gates-only`, `--workers N`. `--gates-wait-file F [--gates-wait-pid PID]` starts the gates only after F holds exit status 0 (the wrapper uses it so the suite finishes first). A `--tests-only` or `--gates-only` run writes a PARTIAL receipt, never a GREEN one; a run whose tree is dirty, or whose tracked files or HEAD change during the run, is not GREEN. **A release needs a green receipt for the release commit.** |
+| `scripts/check-local-full.sh` | The local-only tier: the testthat files in `tests/testthat/local-only-tests.txt` and the gates in `tests/sim/gates-local-only.txt` (each over about 300 s on a hosted runner, so hosted CI and CRAN skip them). Writes `planning/local-full-runs/RECEIPT-<date>-<sha>.md` and exits 1 on any failure. `--dry-run` lists the items; `--tests-only`, `--gates-only`, `--workers N`. `--gates-wait-file F [--gates-wait-pid PID]` starts the gates only after F holds exit status 0 (the wrapper uses it so the suite finishes first), and `--suite-log F` names the suite's output, from which the receipt takes its totals. A run without the suite, or a `--tests-only` or `--gates-only` run, writes a PARTIAL receipt, never a GREEN one; a run whose tree is dirty, or whose tracked files or HEAD change during the run, is not GREEN. **A release needs a green receipt for the release commit.** |
 | `scripts/assess.sh` (or `source("scripts/assess.R"); assess()` from R) | Builds the tarball from this checkout and assesses it the way CRAN does: `R CMD check --as-cran --run-donttest` with `NOT_CRAN` unset and the CRAN-incoming variables, a second check with `_R_CHECK_DEPENDS_ONLY_` and `_R_CHECK_SUGGESTS_ONLY_`, a static `locale-use` scan that lists tests changing the locale (NOTE: each needs a guard for platforms that accept a locale but do not honor it, as with the 0.21.3 macOS ERROR), a `locale-emul` phase (installs the tarball and runs its tests with `NOT_CRAN` unset, `LC_COLLATE=C`, a UTF-8 `LC_CTYPE`, and `Sys.setlocale()` masked to accept a locale without changing it, via `scripts/emulate-locale.R`; ERROR names each failing test; it reproduces the 0.21.3 failure and takes minutes), `urlchecker` and `spelling`. Prints one verdict per phase (OK, NOTE, WARNING, ERROR, FAIL, SKIP) with test counts, lists NOTE text, and exits 1 on any WARNING, ERROR or FAIL. `--offline`, `--skip-suggests-only`, `--skip-emulation`, `--keep-going`. Writes only to a temp run directory, never the checkout. `sh scripts/test-assess.sh` checks it against planted defects (a failing test, an unguarded Suggests use in an example, a test that changes the locale, an unguarded locale assumption caught by `locale-emul` and its guarded twin, a missing DESCRIPTION). It does not rerun the suite under other `LC_ALL` values: testthat pins collation to C inside tests, so that finds nothing; `locale-emul` masks `Sys.setlocale()` instead. It emulates only "accepted but not honored" and cannot replace win-builder, macbuilder or CRAN's own builders. |
 
 ### Post-merge checks for roadmap and status edits
@@ -392,10 +397,10 @@ by `Verdict: PASS`. Only `gates.md` carries a standalone `Mode: final` line.
 Implementer and QA sources must be HEAD or an ancestor. QA also goes stale
 when checked inputs change. Docs and gates must match HEAD exactly.
 
-For an implementation run, `gates.md` also carries exactly one `Tier: 1` or `Tier: 2` line and one `Tier triggers:`
+For both run kinds, `gates.md` also carries exactly one `Tier: 1` or `Tier: 2` line and one `Tier triggers:`
 line. The checker refuses `Tier: 1` for an empty diff, or when a path or content trigger of the tier rule matches the diff from the merge base
 with `origin/dev` to the checked commit; a git error or a path git must quote counts as a trigger. It does not recompute
-the mock-signature or bundle triggers. A docs-only run needs neither line.
+the mock-signature or bundle triggers.
 
 If a report is stale, rerun that stage and every later applicable stage.
 Commit any changes before recording each stage’s source, then check again.

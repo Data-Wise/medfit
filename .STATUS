@@ -1,3 +1,34 @@
+# 2026-12-24 EST (night) · 0.26.0 release candidate on dev (not tagged)
+Version 0.26.0, NEWS, README, the articles and `planning/releases/0.26.0/release-notes.md` are ready. #783 (`76f1f323`: covariance order in
+`anova()`) is merged. No function changes in this PR. Next, each on the maintainer's word: `scripts/check-release-local.sh` once on the release commit (12
+simulation gates), the hosted tests with Suggests hidden, the PR to `main`, the tag. CRAN stays on hold.
+
+# 2026-12-24 EST (late) · 0.26.0 fixes complete on dev (dev 0.25.0.9000)
+Merged: #780 (`07ec3214`, #777: `a^2 == 0` is counted), #781 (`5577ddd8`, #752: zero-gradient rows; finishes contributor PR #763, closed
+with credit) and #782 (`9e4ac55d`, #754: probmed comparison for 0.7.3). This PR: `anova()` matches a covariance written in either
+order and judges `p_valid` the same for a tie written as a shared label. No known bug is left for 0.26.0. Next: the release (version and notes, one `check-release-local.sh` run with the gates,
+PR to `main`, tag), each step on the maintainer's word. #748, #752, #754 and #777 close when `main` gets the fixes. CRAN stays on hold.
+
+# 2026-12-24 EST (evening) · #748 and the test de-duplication merged (dev 0.25.0.9000)
+#776 (`0596d803`, #748): `mbco_sem()` warns when a bound or inequality on an untested parameter is active only at a null refit; no
+number changes. #778 (`400849b8`): each test and check runs once (`planning/specs/SPEC-check-dedup-2026-12-24.md`), and a release
+receipt is GREEN only with the ordinary suite. Dev site deployed at `400849b8`. The report checker now applies the tier rule to
+docs-only runs. Open: PR #763 (two small changes requested, waiting on the contributor) and #777 (`a^2 == 0` gives df 0).
+#748 stays open on GitHub until `main` gets the fix. Next: 0.26.0 scope. CRAN stays on hold.
+
+# 2026-12-24 EST · zero level-2 variance test merged (dev 0.25.0.9000)
+#774 (`23872256`): a level-2 variance fixed at 0 no longer stops on rounding, and `anova()` gives a valid p-value for one outcome variance
+against a declared `lower(0)`. Hopper size study passed (80,000 data sets). Next: 0.26.0 scope; #748 and PR #763 stay open.
+
+# 2026-12-24 EST · medfit 0.25.0 published (dev 0.25.0.9000)
+GitHub release v0.25.0 at `ef934981` (release PR #770, merge commit). Contents: the T8 candidate, plus #768 (#747: single-level `anova()`
+compares equality constraints by parameter; a covariance-only fit is not nested in a bounded-intercept fit), #769 (NEWS known
+limitations, decisions) and #771 (test guards for the noSuggests check). Receipt GREEN at `1d83d4f4` (suite, local-only files, 11
+simulation gates, 1,141 s); 24 hosted PR checks and the four main workflows green; tagged install and both live sites verified, and the
+first root deploy with the both-sites check passed. Independent review of the diff and a recheck of the last fix: no blocker.
+Open: #748 and the level-2 admissibility rule (0.25.1 decisions), PR #763 (outside contributor, review posted), dev-site T7
+(optional). CRAN stays on hold at 0.21.3 and PR #635 stays shelved.
+
 # 2026-12-23 EST · medfit 0.25.0 release candidate on dev (not tagged); the development site is live
 Dev-site T3 to T6 are done. Merged into dev: #764 T3 (`a9fe43d0`: Release / Dev switch, banner styles, a fix for dev links that broke after
 rendering) and #765 T4 and T5 (`83d6b848`: `pkgdown.yaml` publishes `/dev/` on dev pushes, anchored `/dev/` exclude, a check of both
