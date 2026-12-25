@@ -29,10 +29,10 @@ Development version after 0.26.0.
   `glm` engine left the offset out of the average mediator value without treatment, so the NDE was off by the product
   coefficient times the mean offset. Several mediators, `joint_effects()` and the standard errors are corrected too.
   **Recompute these effects; the paths, `cde()` and `nie()` were right.** Fits without an offset are unchanged.
-* `extract_mediation()` on `lm()`/`glm()` fits and the `glm` engine now stop when the offset of a mediator model depends
-  on the treatment or a mediator, such as `offset(0.5 * X)`, with or without a product (#794). That part of the path was
-  left out of the effects, so `nie()` and the other effects that use it were wrong. Put the term in the formula as a
-  predictor instead. A column computed beforehand, such as `d$z <- 0.5 * d$X`, cannot be detected.
+* With a treatment-by-mediator product, the same functions now stop when the offset of a mediator model depends on the
+  treatment or a mediator, such as `offset(0.5 * X)` (#794). That part of the path was left out, so `nie()` was wrong.
+  Put the term in the formula as a predictor instead. Not detected: a column computed beforehand, such as
+  `d$z <- 0.5 * d$X`, and such an offset in a model without the product, whose `nie()` is still wrong.
 * `extract_mediation()` with a treatment-by-mediator product and several mediators gives the same result for a named
   `mediator_models` list, such as `list(M2 = fit)`, as for an unnamed one. The name used to end up in the coefficient
   names: `tidy()` and `confint()` lost the paths into the later mediators, `tidy()` and `summary()` had no standard error

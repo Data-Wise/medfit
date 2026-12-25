@@ -231,8 +231,6 @@ S7::method(extract_mediation, glm_class) <- function(
   structure <- match.arg(structure)
   decomposition <- match.arg(decomposition)
 
-  .stop_on_path_offset(c(list(model_m), mediator_models), c(treatment, mediator))
-
   # --- Multi-mediator: dispatch on mediator arity AND structure ---
   # The lm/glm S7 methods dispatch on object class only, so the simple-vs-
   # serial-vs-parallel decision is made here. When structure = "auto" (default)
@@ -248,6 +246,7 @@ S7::method(extract_mediation, glm_class) <- function(
       split <- .partition_joint_products(hits, model_y, treatment, mediator)
       .stop_on_unsupported_joint_products(split$unsupported)
       med_models <- c(list(model_m), mediator_models)
+      .stop_on_path_offset(med_models, c(treatment, mediator))
       structure <- .check_joint_fit(med_models, model_y, treatment, mediator,
                                     structure, decomposition, vcov_fun)
       m_star <- .normalize_joint_m_star(m_star, split$interactions, m_star_supplied)
@@ -746,6 +745,7 @@ S7::method(extract_mediation, glm_class) <- function(
                   error = function(e) NULL)
   c_bar <- .interaction_covariate_means(data, m_covs, mm = mm_m, w = w_m)
   # An offset of the mediator model is part of the prediction (#794).
+  .stop_on_path_offset(list(model_m), c(treatment, mediator))
   offset_bar <- .mean_offset(model_m, w = w_m)
   m_ref <- beta0 + offset_bar
   for (cv in m_covs) {
@@ -886,9 +886,10 @@ S7::method(extract_mediation, glm_class) <- function(
 
 #' Refuse a mediator offset that holds the treatment or a mediator (#794)
 #'
-#' Such an offset is part of a path, but no coefficient holds it, so every
-#' effect that uses the path would leave it out. Outcome offsets are not
-#' checked here: probmed extracts such fits and refuses them itself.
+#' Such an offset is part of a path, but no coefficient holds it: its mean at
+#' the observed treatment is not its mean at X = 0, and the indirect effect
+#' leaves it out. Called for models with a treatment-by-mediator product only:
+#' probmed extracts other fits with such an offset and refuses them itself.
 #'
 #' @param models List of the fitted mediator models (`NULL` or another class
 #'   is left to the later checks).

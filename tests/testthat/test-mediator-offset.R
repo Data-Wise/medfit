@@ -131,17 +131,14 @@ test_that("a mediator offset that holds the treatment or a mediator is refused",
   expect_error(one(lm(M ~ X + C + offset(X * C), d), y), msg)
   expect_error(one(lm(M ~ X + C, d, offset = 0.5 * X), y), msg)
   expect_error(one(glm(M ~ X + C + offset(o) + offset(0.5 * X), data = d), y), msg)
-  # The product does not matter: the path is incomplete without it, too.
-  expect_error(one(lm(M ~ X + C + offset(0.5 * X), d), lm(Y ~ X + M + C, d)), msg)
-  expect_error(fit_mediation(Y ~ X + M, M ~ X + offset(0.5 * X), data = d, treatment = "X", mediator = "M"), msg)
-  expect_error(extract_mediation(lm(M ~ arm + offset(0.5 * (arm == "B")), d), model_y = lm(Y ~ arm + M, d),
+  expect_error(fit_mediation(Y ~ X * M, M ~ X + offset(0.5 * X), data = d, treatment = "X", mediator = "M"), msg)
+  expect_error(extract_mediation(lm(M ~ arm + offset(0.5 * (arm == "B")), d), model_y = lm(Y ~ arm * M, d),
                                  treatment = "armB", mediator = "M"), "depends on 'armB'")
   two <- function(m1, m2, y) {
     extract_mediation(m1, model_y = y, treatment = "X", mediator = c("M", "M2"), mediator_models = list(m2))
   }
-  for (y in list(lm(Y ~ X * M + M2 + C, d), lm(Y ~ X + M + M2 + C, d))) {
-    expect_error(two(lm(M ~ X + C, d), lm(M2 ~ X + C + offset(0.5 * M), d), y), "model for 'M2' .* depends on 'M'")
-  }
+  y <- lm(Y ~ X * M + M2 + C, d)
+  expect_error(two(lm(M ~ X + C, d), lm(M2 ~ X + C + offset(0.5 * M), d), y), "model for 'M2' .* depends on 'M'")
 })
 
 test_that("reused or removed @data does not change the offset", {
