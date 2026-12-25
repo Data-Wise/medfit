@@ -14,7 +14,7 @@ Candidate on `dev`, not tagged. Notes: [planning/releases/0.27.0/release-notes.m
 - [x] **Joint class** (#791): names on `mediator_models` no longer change the result.
 - [x] **Wrong estimates:** #793 (#795), #794 (#796) and #797 (#799).
 - [x] **missingmed** (its own repository): pooled objects clear `equations`.
-- [ ] **Release 0.27.0:** receipt with 12 gates, hosted tests with Suggests hidden, PR to `main`, tag, GitHub release, back-merge.
+- [ ] **Release 0.27.0:** `four-way-kat` only (the maintainer skipped the other 11 gates and the repeat of the full suite), hosted tests with Suggests hidden, PR to `main`, tag, GitHub release, back-merge.
 - [ ] **#798:** an offset with the treatment or the mediator, in the outcome model or without the product; coordinate with probmed.
 - [ ] **`I(M^2)`:** a transform of the mediator alone gives a wrong NIE without a warning (no issue yet).
 - [ ] **probmed** (its own repository; ask first): read `equations`, after this release.

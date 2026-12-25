@@ -3,7 +3,7 @@ Version 0.27.0, NEWS, README, the articles and `planning/releases/0.27.0/release
 (`20014ac4`, #793: the regmedint engine stops for models it silently replaced), #796 (`d2450404`, #794: a mediator offset counts in the
 NDE) and #799 (`25768611`, #797: paths at a covariate value of 0 warn; the NDE is right with `X:C`). #798 stays open. In their own
 repositories: missingmed clears `equations` on pooled objects, and probmed stops on a missing residual SD. No function changes in
-this PR. Next, each on the maintainer's word: the release check (its scope is the maintainer's decision: only 1 of the 12 gates runs changed code), the
+this PR. Next, each on the maintainer's word: `four-way-kat` (see the release notes for the reduced check), the
 hosted tests with Suggests hidden, the PR to `main`, the tag. CRAN stays on hold.
 
 # 2026-12-25 EST · #750 and the joint naming fix merged (dev 0.26.0.9000)

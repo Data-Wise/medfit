@@ -47,4 +47,10 @@ The hosted planted-defect step covers the local-only gates, and `?twolevel_equal
 
 ## Release record
 
-Not tagged. To do: local receipt on the release commit, hosted tests with Suggests hidden, PR to `main`, tag, GitHub release, back-merge.
+Not tagged. **Reduced release check, decided by the maintainer on 2026-12-25; there is no GREEN receipt for this release.**
+
+- The full suite is not repeated: it passed on `25768611`, and the candidate changes no package code, tests or help pages.
+- Of the 12 local-only simulation gates only `four-way-kat` runs. The other 11 test the sem engine, which has had no code change since they
+  passed for 0.26.0 (`planning/local-full-runs/RECEIPT-2026-12-24-12d71e36af.md`).
+
+To do: `four-way-kat`, hosted tests with Suggests hidden, PR to `main`, tag, GitHub release, back-merge.
