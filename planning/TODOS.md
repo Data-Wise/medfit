@@ -41,10 +41,10 @@ T1 to T6 of the [dev-site plan](PLAN-dev-site-2026-12-21.md) are done; <https://
   size study passed (`planning/studies/zero-variance-size/README.md`).
 - [x] **0.26.0 fixes merged into dev:** #776 (#748), #780 (#777, `a^2 == 0`), #781 (#752, finishes #763), and the row order of
   covariances in `anova()` (from the 2026-12-23 pre-release review).
-- [x] The hosted planted-defect step of `.github/workflows/gates.yaml` covers the local-only gates (`--local-only`, committed results, no
+- [x] The hosted planted-defect step of `.github/workflows/gates.yaml` covers the local-only and monthly gates (`--local-only --monthly`, committed results, no
   simulation).
 - [x] Help page `?twolevel_equal_indirect` and the two-level article: a negative level-2 variance is inadmissible, a variance fixed at 0 is
-  allowed, and a covariance matrix of the estimates that is not positive definite is a separate reason for an unresolved result.
+  allowed, and an information matrix that is not positive definite is a separate reason for an unresolved result.
 - [ ] Deferred from 0.25.0: the `scripts/check_selection.py` `final` display line, the `abs()` tie label, the small-J size study of #708.
 
 ---

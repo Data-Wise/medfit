@@ -145,8 +145,8 @@ jobs:
       # Once per workflow run, in a light shard (not the one holding twolevel-equal-size)
       - name: Driver self-test (mutants)
         if: matrix.shard == 2
-        # --local-only: the planted defects go into the committed results, so no simulation runs
-        run: Rscript tests/sim/run-gates.R --mutants --local-only
+        # every gate, the local-only and monthly ones too: the defects go into the committed results, no simulation runs
+        run: Rscript tests/sim/run-gates.R --mutants --local-only --monthly
 
       - name: Run the gates of this shard (--sim)
         run: |

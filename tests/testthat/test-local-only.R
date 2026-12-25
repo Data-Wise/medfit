@@ -104,11 +104,11 @@ test_that("qc-monthly keeps the local-only gates; the hosted PR gates workflow d
   expect_true(any(grepl("run-gates.R --sim --only \"$only\" --monthly --local-only", qc, fixed = TRUE)))
 })
 
-test_that("the hosted planted-defect step covers the local-only gates", {
+test_that("the hosted planted-defect step covers the local-only and monthly gates", {
   root <- sim_root()
   gates_file <- file.path(root, ".github", "workflows", "gates.yaml")
   skip_if_not(file.exists(gates_file), "workflow files are not shipped with the installed tests")
   steps <- grep("run: .*run-gates.R --mutants", readLines(gates_file), value = TRUE)
   expect_length(steps, 1L)
-  expect_match(steps, "--mutants --local-only", fixed = TRUE)
+  expect_match(steps, "--mutants --local-only --monthly", fixed = TRUE)
 })
