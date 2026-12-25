@@ -26,6 +26,19 @@ Development version after 0.25.0.
 ### Bug fixes
 
 - [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)
+  with a nonlinear constraint that has a zero gradient at the point
+  judged (a flat branch of
+  [`min()`](https://rdrr.io/r/base/Extremes.html) or
+  [`max()`](https://rdrr.io/r/base/Extremes.html)) no longer stops with
+  `missing value where TRUE/FALSE needed` or
+  `infinite or missing values in 'x'`
+  ([\#752](https://github.com/data-wise/medfit/issues/752)). A row that
+  holds, or is violated by no more than the constraint tolerance, now
+  counts as satisfied. A violated row stops with
+  `medfit_error_no_convergence`, which names the constraint and its raw
+  violation. Thanks to [@M-Colley](https://github.com/M-Colley)
+  ([\#763](https://github.com/data-wise/medfit/issues/763)).
+- [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)
   no longer returns a wrong df and standard error for a constraint such
   as `a^2 == 0` when the estimate is already 0
   ([\#777](https://github.com/data-wise/medfit/issues/777)). The
