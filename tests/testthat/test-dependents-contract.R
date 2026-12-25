@@ -38,7 +38,7 @@
 # Classes no dependent reads yet (#394 slice S2): the property names the spec fixes, so a rename is caught
 # before a dependent adopts the class. No sibling reads them; there is no evidence list to cite.
 .dependent_new_classes <- list(
-  # #750: per-equation fit provenance, for probmed to adopt (Data-Wise/probmed#209)
+  # How each regression was fitted (issue 750); probmed is expected to read it
   MediationData = "equations",
   InteractionMediationData = "equations",
   SerialMediationData = "equations",

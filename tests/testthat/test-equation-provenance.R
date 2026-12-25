@@ -31,7 +31,7 @@ eq_frame <- function(eq, data) {
 eq_design <- function(eq, data) stats::model.matrix(eq$terms, eq_frame(eq, data), contrasts.arg = eq$contrasts)
 
 expect_design <- function(eq, data, fit) {
-  expect_equal(eq_design(eq, data), stats::model.matrix(fit), ignore_attr = TRUE, tolerance = 1e-10)
+  testthat::expect_equal(eq_design(eq, data), stats::model.matrix(fit), ignore_attr = TRUE, tolerance = 1e-10)
 }
 
 test_that("every class records one entry per regression, named by its coefficient prefix", {
