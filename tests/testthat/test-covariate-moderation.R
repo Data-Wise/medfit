@@ -132,6 +132,11 @@ test_that("the treatment is found by the design, not by its name", {
   b <- coef(lm(M ~ FS * C, d))
   y <- coef(lm(Y ~ FS * M + C, d))
   expect_equal(both(x)[["nde"]], y[["FS1"]] + y[["FS1:M"]] * (b[["(Intercept)"]] + b[["C"]] * mean(d$C)))
+  # The reference arm need not be the first level.
+  d$last <- stats::C(factor(1 - d$X), stats::contr.SAS)
+  x <- expect_moderated(extract_mediation(lm(M ~ last * C, d), model_y = lm(Y ~ last * M + C, d), treatment = "last0",
+                                          mediator = "M"))
+  expect_equal(both(x)[["nde"]], want)
   expect_no_warning(mod_fit(M ~ X * `c:1`, Y ~ X + M, d))
   d$H <- factor(ifelse(d$G == "a", "q", "a:X"), levels = c("q", "a:X"))
   x <- expect_no_warning(mod_fit(M ~ X + H, Y ~ X * M + C, d))

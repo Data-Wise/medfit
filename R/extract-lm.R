@@ -635,17 +635,16 @@ S7::method(extract_mediation, glm_class) <- function(
   x <- frame[[k]]
   if (is.numeric(x)) {
     x[] <- 0
-  } else if (is.logical(x)) {
-    x[] <- FALSE
   } else {
-    levels <- model$xlevels[[names(frame)[k]]]
-    treated <- levels[paste0(des$path, levels) == treatment]
-    # Other contrasts have no level at which the treatment column is 0.
-    if (length(treated) == 0L) {
+    # The arm whose contrast columns are all 0; sum contrasts have none, and there the treatment column is set to 0.
+    main <- des$assign == des$assign[match(treatment, colnames(mm))]
+    reference <- which(rowSums(abs(mm[, main, drop = FALSE])) == 0)
+    if (length(reference) == 0L) {
       mm[, columns] <- 0
       return(mm)
     }
-    x <- factor(ifelse(x == treated, levels[1L], as.character(x)), levels = levels)
+    if (!is.logical(x)) x <- factor(x, levels = model$xlevels[[names(frame)[k]]])
+    x[mm[, treatment] != 0] <- x[reference[1L]]
   }
   frame[[k]] <- x
   untreated <- stats::model.matrix(tt, frame, contrasts.arg = model$contrasts)
