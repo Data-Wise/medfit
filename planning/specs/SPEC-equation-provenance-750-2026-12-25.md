@@ -1,6 +1,6 @@
 # SPEC: record how each regression was fitted (#750)
 
-**Date:** 2026-12-25 | **Status:** reviewed adversarially and revised 2026-12-25 (section 7).
+**Date:** 2026-12-25 | **Status:** implemented 2026-12-25 (#790), after two adversarial reviews (section 7).
 **Base:** `origin/dev` at `69ac67db` (0.26.0.9000). **Issue:** [#750](https://github.com/Data-Wise/medfit/issues/750).
 **Not authorized by this spec:** a release, a change in a dependent package, simulation gates.
 
