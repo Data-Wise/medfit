@@ -38,6 +38,12 @@
 # Classes no dependent reads yet (#394 slice S2): the property names the spec fixes, so a rename is caught
 # before a dependent adopts the class. No sibling reads them; there is no evidence list to cite.
 .dependent_new_classes <- list(
+  # #750: per-equation fit provenance, for probmed to adopt (Data-Wise/probmed#209)
+  MediationData = "equations",
+  InteractionMediationData = "equations",
+  SerialMediationData = "equations",
+  ParallelMediationData = "equations",
+  JointMediationData = "equations",
   TwoLevelMediationData = c(
     "a_within", "b_within", "c_prime_within", "a_between", "b_between", "c_prime_between",
     "estimates", "vcov", "parameter_table", "treatment", "mediator", "outcome", "cluster",

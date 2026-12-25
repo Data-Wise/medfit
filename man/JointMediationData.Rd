@@ -6,7 +6,8 @@
 \usage{
 JointMediationData(structure, mediators, treatment, outcome, interactions,
   a_total, b_paths, theta3, c_prime, cde, nde, nie, total_effect, m_star,
-  estimates, vcov, data, n_obs, converged, source_package)
+  estimates, vcov, data, n_obs, converged, source_package,
+  equations)
 }
 \arguments{
 \item{structure}{Single string, \code{"serial"} or \code{"parallel"}.}
@@ -47,6 +48,11 @@ for the CDE.}
 \item{converged}{Logical convergence flag.}
 
 \item{source_package}{Character name of the originating package.}
+
+\item{equations}{Named list or NULL: how each regression was fitted
+(weights, offset, rows, terms). \code{NULL} means not recorded, never
+"unweighted". See \emph{How each equation was fitted} in
+\code{\link[=extract_mediation]{extract_mediation()}}.}
 }
 \value{
 A \code{JointMediationData} S7 object.

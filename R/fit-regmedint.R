@@ -476,7 +476,9 @@
     mediator_predictors = names(coef_m)[names(coef_m) != "(Intercept)"],
     outcome_predictors = names(coef_y)[names(coef_y) != "(Intercept)"],
     data = spec$data, n_obs = as.integer(nrow(spec$data)),
-    converged = converged, source_package = "regmedint"
+    converged = converged, source_package = "regmedint",
+    equations = .equation_records(list(model_m, model_y), spec$data,
+                                  list(data = spec$data, rows = seq_len(nrow(spec$data))))
   )
 }
 

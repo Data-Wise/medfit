@@ -7,7 +7,8 @@
 InteractionMediationData(a_path, b_path, c_prime, interaction, cde,
   int_ref, int_med, pie, nde, nie, total_effect, m_star, estimates, vcov,
   sigma_m, sigma_y, treatment, mediator, outcome, mediator_predictors,
-  outcome_predictors, data, n_obs, converged, source_package)
+  outcome_predictors, data, n_obs, converged, source_package,
+  equations)
 }
 \arguments{
 \item{a_path}{Numeric scalar: treatment -> mediator effect (\eqn{\beta_1}{b1}).}
@@ -49,6 +50,11 @@ names for the mediator and outcome models.}
 \item{converged}{Logical convergence flag.}
 
 \item{source_package}{Character name of the originating package.}
+
+\item{equations}{Named list or NULL: how each regression was fitted
+(weights, offset, rows, terms). \code{NULL} means not recorded, never
+"unweighted". See \emph{How each equation was fitted} in
+\code{\link[=extract_mediation]{extract_mediation()}}.}
 }
 \value{
 An \code{InteractionMediationData} S7 object.

@@ -196,6 +196,35 @@
 #' estimators only. Serial, parallel and four-way objects are not
 #' affected.
 #'
+#' @section How each equation was fitted:
+#' An object extracted from `lm()` or `glm()` fits, or built by [fit_mediation()]
+#' with `engine = "glm"` or a `"regmedint"` fit, records each regression in its
+#' `equations` property. The names are the coefficient prefixes of
+#' `@estimates`: `m` and `y`, or `m1`, ..., `mk` and `y` with several mediators.
+#' Each record holds:
+#' - `model_class` and `family`
+#' - `weighted` and `weights`: is any prior weight different from 1, and the
+#'   weights if so. Trial counts of a two-column binomial response are weights
+#' - `has_offset` and `offset`: is any offset value different from 0, and the
+#'   total offset if so
+#' - `row_names`: the row names of the fitted rows
+#' - `data_rows`: the position of each fitted row in `@data`, or `NULL` when
+#'   `@data` does not reproduce the fit's model frame, or lacks one of its
+#'   variables. `NA` marks a fitted row without a match in `@data`. Supply
+#'   `data` to get the positions for every equation
+#' - `terms`, `xlevels` and `contrasts`, to rebuild the design from `@data`;
+#'   `NULL` when they would give another design (a `gam` smooth)
+#'
+#' `NULL` and `NA` mean that something is unknown, never that it is absent. An
+#' equation is known to have no weights and no offset only when
+#' `isFALSE(eq$weighted) && isFALSE(eq$has_offset)`. `equations` is `NULL` for
+#' lavaan and sem engine fits, which estimate all equations jointly. An object
+#' saved by medfit 0.26.0 or earlier has no such property: check with
+#' `S7::prop_exists(x, "equations")`.
+#'
+#' The record describes the fit at extraction. If you copy an object and replace
+#' its estimates or data, set `equations` to `NULL`.
+#'
 #' @examples
 #' \donttest{
 #' # Extract the mediation structure from fitted lm models, using the

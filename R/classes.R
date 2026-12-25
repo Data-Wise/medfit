@@ -70,12 +70,17 @@
 #' @param n_obs Integer scalar: number of observations
 #' @param converged Logical scalar: whether models converged
 #' @param source_package Character scalar: package/engine used for fitting
+#' @param equations Named list or NULL: how each regression was fitted
+#'   (weights, offset, rows, terms). `NULL` means not recorded, never
+#'   "unweighted". See *How each equation was fitted* in
+#'   [extract_mediation()].
 #'
 #' @return A MediationData S7 object
 #' @usage
 #' MediationData(a_path, b_path, c_prime, estimates, vcov, sigma_m, sigma_y,
 #'   family_m, family_y, treatment, mediator, outcome, mediator_predictors,
-#'   outcome_predictors, data, n_obs, converged, source_package)
+#'   outcome_predictors, data, n_obs, converged, source_package,
+#'   equations)
 #'
 #' @details
 #' This class provides a unified container for mediation model information
@@ -146,10 +151,17 @@ MediationData <- S7::new_class(
     data = S7::class_data.frame | NULL,
     n_obs = S7::class_integer,
     converged = S7::class_logical,
-    source_package = S7::class_character
+    source_package = S7::class_character,
+
+    # How each regression was fitted (R/equation-record.R). NULL comes first: `S7::class_list | NULL` would default to
+    # list(), and NULL means "not recorded".
+    equations = NULL | S7::class_list
   ),
 
   validator = function(self) {
+    problem <- .validate_equations(self@equations)
+    if (!is.null(problem)) return(problem)
+
     # Validate paths are scalar
     if (length(self@a_path) != 1) {
       return("a_path must be a scalar numeric value")
@@ -265,13 +277,18 @@ S7::S4_register(MediationData)
 #' @param n_obs Integer scalar: number of observations
 #' @param converged Logical scalar: whether all models converged
 #' @param source_package Character scalar: package/engine used for fitting
+#' @param equations Named list or NULL: how each regression was fitted
+#'   (weights, offset, rows, terms). `NULL` means not recorded, never
+#'   "unweighted". See *How each equation was fitted* in
+#'   [extract_mediation()].
 #'
 #' @return A SerialMediationData S7 object
 #' @usage
 #' SerialMediationData(a_path, d_path, b_path, c_prime, estimates, vcov,
 #'   sigma_mediators, sigma_y, treatment, mediators, outcome,
 #'   mediator_predictors, outcome_predictors, data, n_obs, converged,
-#'   source_package)
+#'   source_package,
+#'   equations)
 #'
 #' @details
 #' ## Serial Mediation Structure
@@ -392,10 +409,16 @@ SerialMediationData <- S7::new_class(
     data = S7::class_data.frame | NULL,
     n_obs = S7::class_integer,
     converged = S7::class_logical,
-    source_package = S7::class_character
+    source_package = S7::class_character,
+
+    # How each regression was fitted; NULL = not recorded
+    equations = NULL | S7::class_list
   ),
 
   validator = function(self) {
+    problem <- .validate_equations(self@equations)
+    if (!is.null(problem)) return(problem)
+
     # Get number of mediators
     n_mediators <- length(self@mediators)
 
@@ -1100,13 +1123,18 @@ S7::method(show, SerialMediationData) <- function(object) {
 #' @param n_obs Integer number of observations.
 #' @param converged Logical convergence flag.
 #' @param source_package Character name of the originating package.
+#' @param equations Named list or NULL: how each regression was fitted
+#'   (weights, offset, rows, terms). `NULL` means not recorded, never
+#'   "unweighted". See *How each equation was fitted* in
+#'   [extract_mediation()].
 #'
 #' @return A `ParallelMediationData` S7 object.
 #' @usage
 #' ParallelMediationData(a_paths, b_paths, c_prime, estimates, vcov,
 #'   sigma_mediators, sigma_y, treatment, mediators, outcome,
 #'   mediator_predictors, outcome_predictors, data, n_obs, converged,
-#'   source_package)
+#'   source_package,
+#'   equations)
 #'
 #' @examples
 #' pmd <- ParallelMediationData(
@@ -1159,10 +1187,16 @@ ParallelMediationData <- S7::new_class(
     data = S7::class_data.frame | NULL,
     n_obs = S7::class_integer,
     converged = S7::class_logical,
-    source_package = S7::class_character
+    source_package = S7::class_character,
+
+    # How each regression was fitted; NULL = not recorded
+    equations = NULL | S7::class_list
   ),
 
   validator = function(self) {
+    problem <- .validate_equations(self@equations)
+    if (!is.null(problem)) return(problem)
+
     n_mediators <- length(self@mediators)
 
     # Parallel mediation requires at least 2 mediators (1 is simple mediation)
@@ -1327,13 +1361,18 @@ S7::method(print, ParallelMediationData) <- function(x, ...) {
 #' @param n_obs Integer number of observations.
 #' @param converged Logical convergence flag.
 #' @param source_package Character name of the originating package.
+#' @param equations Named list or NULL: how each regression was fitted
+#'   (weights, offset, rows, terms). `NULL` means not recorded, never
+#'   "unweighted". See *How each equation was fitted* in
+#'   [extract_mediation()].
 #'
 #' @return An `InteractionMediationData` S7 object.
 #' @usage
 #' InteractionMediationData(a_path, b_path, c_prime, interaction, cde,
 #'   int_ref, int_med, pie, nde, nie, total_effect, m_star, estimates, vcov,
 #'   sigma_m, sigma_y, treatment, mediator, outcome, mediator_predictors,
-#'   outcome_predictors, data, n_obs, converged, source_package)
+#'   outcome_predictors, data, n_obs, converged, source_package,
+#'   equations)
 #'
 #' @references
 #' VanderWeele, T. J. (2014). A unification of mediation and interaction: A
@@ -1400,10 +1439,16 @@ InteractionMediationData <- S7::new_class(
     data = S7::class_data.frame | NULL,
     n_obs = S7::class_integer,
     converged = S7::class_logical,
-    source_package = S7::class_character
+    source_package = S7::class_character,
+
+    # How each regression was fitted; NULL = not recorded
+    equations = NULL | S7::class_list
   ),
 
   validator = function(self) {
+    problem <- .validate_equations(self@equations)
+    if (!is.null(problem)) return(problem)
+
     tol <- 1e-8 * max(1, abs(self@total_effect))
 
     # --- Structural checks (shape; implemented) ---
@@ -1592,12 +1637,17 @@ S7::method(print, InteractionMediationData) <- function(x, ...) {
 #' @param n_obs Integer number of observations.
 #' @param converged Logical convergence flag.
 #' @param source_package Character name of the originating package.
+#' @param equations Named list or NULL: how each regression was fitted
+#'   (weights, offset, rows, terms). `NULL` means not recorded, never
+#'   "unweighted". See *How each equation was fitted* in
+#'   [extract_mediation()].
 #'
 #' @return A `JointMediationData` S7 object.
 #' @usage
 #' JointMediationData(structure, mediators, treatment, outcome, interactions,
 #'   a_total, b_paths, theta3, c_prime, cde, nde, nie, total_effect, m_star,
-#'   estimates, vcov, data, n_obs, converged, source_package)
+#'   estimates, vcov, data, n_obs, converged, source_package,
+#'   equations)
 #'
 #' @references
 #' VanderWeele, T. J., & Vansteelandt, S. (2014). Mediation analysis with
@@ -1654,10 +1704,16 @@ JointMediationData <- S7::new_class(
     data = S7::class_data.frame | NULL,
     n_obs = S7::class_integer,
     converged = S7::class_logical,
-    source_package = S7::class_character
+    source_package = S7::class_character,
+
+    # How each regression was fitted; NULL = not recorded
+    equations = NULL | S7::class_list
   ),
 
   validator = function(self) {
+    problem <- .validate_equations(self@equations)
+    if (!is.null(problem)) return(problem)
+
     tol <- 1e-8 * max(1, abs(self@total_effect))
 
     # --- Structural checks ---

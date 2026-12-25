@@ -573,3 +573,21 @@ test_that("print method works for extracted MediationData", {
   expect_output(print(med_data), "MediationData")
   expect_output(print(med_data), "a \\(X -> M\\)")
 })
+
+test_that("extraction records weights, offset and rows for each equation (#750)", {
+  # The full checks are in test-equation-provenance.R; this one runs in the hosted smoke subset.
+  d <- generate_mediation_data()
+  d$B <- as.integer(d$Y > stats::median(d$Y))
+  d$o <- d$X / 2
+  x <- extract_mediation(lm(M ~ X, data = d), model_y = glm(B ~ X + M, binomial, d, offset = o),
+                         treatment = "X", mediator = "M", data = d)
+  expect_named(x@equations, c("m", "y"))
+  expect_false(x@equations$m$has_offset)
+  expect_equal(x@equations$y$offset, d$o)
+  # The working weights of a binomial fit are not prior weights
+  expect_false(x@equations$y$weighted)
+  expect_identical(x@equations$y$data_rows, seq_len(nrow(d)))
+  shuffled <- extract_mediation(lm(M ~ X, data = d), model_y = lm(Y ~ X + M, data = d),
+                                treatment = "X", mediator = "M", data = transform(d, Y = rev(Y)))
+  expect_null(shuffled@equations$y$data_rows)
+})

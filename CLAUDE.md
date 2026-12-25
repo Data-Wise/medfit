@@ -82,6 +82,7 @@ R/
 ├── fit-lmer.R              # lmer engine: cluster means, rewritten formulas, REML fits
 ├── extract-lm.R            # lm/glm extraction (simple, four-way, serial, parallel)
 ├── extract-joint.R         # JointMediationData worker, stacked-OLS vcov
+├── equation-record.R       # `equations` records: weights, offset, rows (checked by a rebuild), terms; validator
 ├── extract-lavaan.R        # lavaan extraction
 ├── extract-lmer.R          # ClusterMediationData from lme4 fits (term detection by value, KR)
 ├── classes-twolevel.R, extract-lavaan-twolevel.R, twolevel-statistic.R   # TwoLevelMediationData (1-1-1), TwoLevelParallelMediationData (parallel mediators) and the lavaan two-level adapter (keyed by free-parameter index, joint vcov sub-block)
@@ -192,6 +193,7 @@ MyClass <- S7::new_class(
 - Paths: `a_path`, `b_path`, `c_prime`
 - Inference: `estimates`, `vcov`
 - Metadata: `treatment`, `mediator`, `outcome`, `n`
+- Provenance: `equations` (also on the interaction, serial, parallel and joint classes): one record per `lm`/`glm` regression, named by coefficient prefix (`m`, `y`; `m1`..`mk`, `y`), with weights, offset, rows and terms; `NULL` = not recorded (lavaan, sem engine), never "unweighted" (`R/equation-record.R`, #750)
 
 **InteractionMediationData** (Simple with X × M: four-way decomposition)
 - Paths plus `interaction` (θ₃); components `cde`, `int_ref`, `int_med`, `pie`; `m_star`

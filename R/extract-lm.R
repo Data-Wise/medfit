@@ -460,6 +460,7 @@ S7::method(extract_mediation, glm_class) <- function(
   # Rows the models used, not rows supplied: `data` may hold incomplete rows
   # that glm() dropped.
   used <- .used_rows(list(model_m, model_y), data)
+  equations <- .equation_records(list(model_m, model_y), data, used)
   data <- used$data
   n_obs <- used$n_obs
 
@@ -507,7 +508,8 @@ S7::method(extract_mediation, glm_class) <- function(
     data = data,
     n_obs = as.integer(n_obs),
     converged = converged,
-    source_package = source_package
+    source_package = source_package,
+    equations = equations
   )
 }
 
@@ -806,6 +808,7 @@ S7::method(extract_mediation, glm_class) <- function(
   sigma_m <- .extract_sigma(model_m)
   sigma_y <- .extract_sigma(model_y)
   used <- .used_rows(list(model_m, model_y), data)
+  equations <- .equation_records(list(model_m, model_y), data, used)
   data <- used$data
   n_obs <- used$n_obs
   mediator_predictors <- names(coef_m)[names(coef_m) != "(Intercept)"]
@@ -825,7 +828,8 @@ S7::method(extract_mediation, glm_class) <- function(
     mediator_predictors = mediator_predictors,
     outcome_predictors = outcome_predictors,
     data = data, n_obs = as.integer(n_obs),
-    converged = converged, source_package = source_package
+    converged = converged, source_package = source_package,
+    equations = equations
   )
 }
 
@@ -1111,6 +1115,7 @@ S7::method(extract_mediation, glm_class) <- function(
   # --- Data, sample size, convergence ---
   all_models <- c(med_models, list(model_y))
   used <- .used_rows(all_models, data)
+  equations <- .equation_records(all_models, data, used)
   data <- used$data
   n_obs <- used$n_obs
 
@@ -1142,7 +1147,8 @@ S7::method(extract_mediation, glm_class) <- function(
     data = data,
     n_obs = as.integer(n_obs),
     converged = converged,
-    source_package = source_package
+    source_package = source_package,
+    equations = equations
   )
 }
 
@@ -1360,6 +1366,7 @@ S7::method(extract_mediation, glm_class) <- function(
   # --- Data, sample size, convergence ---
   all_models <- c(med_models, list(model_y))
   used <- .used_rows(all_models, data)
+  equations <- .equation_records(all_models, data, used)
   data <- used$data
   n_obs <- used$n_obs
 
@@ -1390,7 +1397,8 @@ S7::method(extract_mediation, glm_class) <- function(
     data = data,
     n_obs = as.integer(n_obs),
     converged = converged,
-    source_package = source_package
+    source_package = source_package,
+    equations = equations
   )
 }
 
@@ -1410,7 +1418,8 @@ S7::method(extract_mediation, glm_class) <- function(
 #'
 #' @param models List of fitted lm/glm models.
 #' @param data Data frame supplied by the caller, or `NULL`.
-#' @return List with `data` (data frame or `NULL`) and `n_obs`.
+#' @return List with `data` (data frame or `NULL`), `n_obs`, and `rows`, the
+#'   positions in the supplied data of the rows of `data`.
 #' @keywords internal
 #' @noRd
 .used_rows <- function(models, data) {
@@ -1431,13 +1440,17 @@ S7::method(extract_mediation, glm_class) <- function(
 
   if (is.null(data)) {
     data <- tryCatch(stats::model.frame(models[[1L]]), error = function(e) NULL)
-    return(list(data = data, n_obs = if (is.null(data)) kept[[1L]] else nrow(data)))
+    return(list(data = data, n_obs = if (is.null(data)) kept[[1L]] else nrow(data), rows = seq_len(NROW(data))))
   }
 
   aligned <- all(kept + lengths(omitted) == nrow(data))
   drop <- sort(unique(unlist(omitted)))
-  if (aligned && length(drop)) data <- data[-drop, , drop = FALSE]
-  list(data = data, n_obs = nrow(data))
+  rows <- seq_len(nrow(data))
+  if (aligned && length(drop)) {
+    rows <- rows[-drop]
+    data <- data[-drop, , drop = FALSE]
+  }
+  list(data = data, n_obs = nrow(data), rows = rows)
 }
 
 
