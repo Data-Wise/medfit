@@ -166,7 +166,8 @@ $$
 $$
 
 with $E[M \mid X = 0, \bar c] = \beta_0 + \gamma^\top \bar c$ (plus the mean of
-an offset in the mediator model),
+an offset in the mediator model; a treatment-by-covariate product enters at its
+value without treatment, and the paths are then those where that covariate is 0),
 $\text{NDE} = \text{CDE} + \text{INT}_{\text{ref}}$,
 $\text{NIE} = \text{INT}_{\text{med}} + \text{PIE}$, and
 $\text{TE} = \text{NDE} + \text{NIE}$. NDE, NIE and TE do not depend on $m^*$;

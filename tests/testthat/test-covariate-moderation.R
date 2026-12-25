@@ -107,6 +107,49 @@ test_that("a factor treatment is recognized", {
                                       mediator = "M"))
 })
 
+test_that("the treatment is found by the design, not by its name", {
+  d <- mod_data()
+  d$arm <- factor(ifelse(d$X == 1, "B", "A"))
+  d[["my arm"]] <- d$arm
+  d$on <- d$X == 1
+  d$chr <- as.character(d$arm)
+  d$FS <- stats::C(factor(d$X), stats::contr.sum)
+  d[["c:1"]] <- d$Cc
+  want <- by_hand(M ~ X * C, Y ~ X * M + C, d)[["nde"]]
+  # Without the main effect of C, lm() codes a column for each arm; the fit is the same.
+  for (case in list(list(M ~ arm + arm:C, Y ~ arm * M + C, "armB"), list(M ~ on + on:C, Y ~ on * M + C, "onTRUE"),
+                    list(M ~ on * C, Y ~ on * M + C, "onTRUE"), list(M ~ chr * C, Y ~ chr * M + C, "chrB"),
+                    list(M ~ `my arm` * C, Y ~ `my arm` * M + C, "`my arm`B"))) {
+    x <- expect_moderated(extract_mediation(lm(case[[1]], d), model_y = lm(case[[2]], d), treatment = case[[3]],
+                                            mediator = "M"))
+    expect_equal(both(x)[["nde"]], want)
+  }
+  sum_fit <- function(fm, fy) extract_mediation(lm(fm, d), model_y = lm(fy, d), treatment = "FS1", mediator = "M")
+  expect_moderated(sum_fit(M ~ FS * C, Y ~ FS + M + C))
+  expect_no_warning(sum_fit(M ~ FS + C, Y ~ FS * M + C))
+  expect_no_warning(mod_fit(M ~ X * `c:1`, Y ~ X + M, d))
+  d$H <- factor(ifelse(d$G == "a", "q", "a:X"), levels = c("q", "a:X"))
+  x <- expect_no_warning(mod_fit(M ~ X + H, Y ~ X * M + C, d))
+  expect_equal(both(x)[["nde"]], by_hand(M ~ X + H, Y ~ X * M + C, d)[["nde"]])
+})
+
+test_that("a third arm keeps its values", {
+  d <- mod_data()
+  d$arm <- factor(ifelse(d$X == 1, "B", ifelse(d$G == "a", "A", "D")))
+  m <- lm(M ~ arm * C, d)
+  y <- lm(Y ~ arm * M + C, d)
+  x <- expect_moderated(extract_mediation(m, model_y = y, treatment = "armB", mediator = "M"))
+  untreated <- transform(d, arm = replace(arm, arm == "B", "A"))
+  expect_equal(both(x)[["nde"]], coef(y)[["armB"]] + coef(y)[["armB:M"]] * mean(predict(m, untreated)))
+})
+
+test_that("a centered covariate still warns without its main effect and in a three-way product", {
+  d <- mod_data()
+  expect_moderated(mod_fit(M ~ X + X:Cc, Y ~ X + M, d))
+  d$Dc <- d$M^2 - mean(d$M^2)
+  expect_moderated(mod_fit(M ~ X + Cc + Dc + X:Cc:Dc, Y ~ X + M, d), "`X:Cc:Dc`")
+})
+
 test_that("bootstraps keep their replicates and warn once", {
   d <- mod_data(80)
   d$id <- rep(1:40, 2)
@@ -135,7 +178,7 @@ test_that("fit_mediation() warns too", {
 test_that("the troubleshooting guide quotes the warning", {
   guide <- test_path("..", "..", "vignettes", "articles", "guide-troubleshooting.qmd")
   skip_if_not(file.exists(guide), "articles are not in the built package")
-  quoted <- "The effects are those where the covariate is 0"
+  quoted <- "The paths are those where the covariate is 0"
   expect_true(grepl(paste0("`", quoted, "` (a warning"), paste(readLines(guide), collapse = "\n"), fixed = TRUE))
   expect_moderated(mod_fit(M ~ X * C, Y ~ X + M + C, mod_data()), quoted)
 })

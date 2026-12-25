@@ -545,30 +545,38 @@ S7::method(extract_mediation, glm_class) <- function(
 }
 
 
-#' Names under which a treatment or mediator enters a model's formula
+#' Variables of each term, and those behind the treatment and mediator
 #'
-#' A factor or logical treatment `arm` has the coefficient `armB`, but its
-#' terms hold `arm`.
+#' Read from the design, not from pasted names: a factor treatment `arm` has the
+#' coefficient `armB`, and a name or level can itself hold a colon.
 #'
 #' @param model Fitted lm/glm model.
 #' @param coefs Coefficient names (treatment, mediator).
-#' @return Character vector: `coefs` and the variables behind them.
+#' @return `NULL` when no term holds two variables or the design cannot be
+#'   rebuilt; else a list: `labels`, `vars` (per term, as in the formula),
+#'   `path` (the variables behind `coefs`), `mm` (the design) and `assign`.
 #' @noRd
-.path_variables <- function(model, coefs) {
-  levels <- c(model$xlevels, lapply(Filter(function(k) k == "logical", attr(stats::terms(model), "dataClasses")),
-                                    function(k) "TRUE"))
-  behind <- vapply(names(levels), function(v) any(paste0(v, levels[[v]]) %in% coefs), logical(1))
-  unique(c(coefs, names(levels)[behind]))
+.design_terms <- function(model, coefs) {
+  tt <- stats::terms(model)
+  labels <- attr(tt, "term.labels")
+  if (!any(vapply(labels, function(l) length(unique(all.vars(str2lang(l)))) > 1L, logical(1)))) return(NULL)
+  mm <- tryCatch(stats::model.matrix(model), error = function(e) NULL)
+  if (is.null(mm)) return(NULL)
+  used <- attr(tt, "factors") != 0
+  vars <- lapply(seq_along(labels), function(j) rownames(used)[used[, j]])
+  behind <- attr(mm, "assign")[match(coefs, colnames(mm))]
+  behind <- unlist(vars[behind[!is.na(behind) & behind > 0L]])
+  list(labels = labels, vars = vars, path = unique(behind), mm = mm, assign = attr(mm, "assign"))
 }
 
 
-#' Warn that the effects hold where a covariate is 0 (one mediator, #797)
+#' Warn that the paths hold where a covariate is 0 (one mediator, #797)
 #'
 #' With a product such as `X:C` or `M:C`, the main coefficients are the paths at
-#' `C = 0`. That is also the average when every design column of `C` has mean 0,
-#' so a centered covariate gives no warning. The condition class
-#' `medfit_moderated_path` lets the bootstraps tell this advisory from a failed
-#' refit.
+#' `C = 0`. These are also the average when every design column of `C` has mean
+#' 0, so a centered covariate with a main effect gives no warning. The condition
+#' class `medfit_moderated_path` lets the bootstraps tell this advisory from a
+#' failed refit.
 #'
 #' @param models List of the mediator and the outcome model.
 #' @param treatment,mediator Coefficient names.
@@ -576,31 +584,73 @@ S7::method(extract_mediation, glm_class) <- function(
 #' @noRd
 .warn_moderated_paths <- function(models, treatment, mediator) {
   hits <- unlist(lapply(models, function(model) {
-    path <- .path_variables(model, c(treatment, mediator))
-    tt <- stats::terms(model)
-    labs <- attr(tt, "term.labels")
-    parts <- strsplit(labs, ":", fixed = TRUE)
-    product <- vapply(parts, function(p) length(p) > 1L && any(p %in% path) && !all(p %in% path), logical(1))
-    if (any(product)) {
-      mm <- stats::model.matrix(model)
-      w <- stats::model.weights(stats::model.frame(model)) %||% rep(1, nrow(mm))
-      product[product] <- !vapply(parts[product], function(p) {
-        length(p) == 2L && .is_centered(mm[, attr(mm, "assign") %in% match(setdiff(p, path), labs), drop = FALSE], w)
-      }, logical(1))
-    }
-    wrapped <- sub("^.*?: ", "", .find_wrapped_products(list(model), path), perl = TRUE)
-    found <- labs[product | labs %in% wrapped]
+    des <- .design_terms(model, c(treatment, mediator))
+    if (is.null(des)) return(NULL)
+    w <- stats::model.weights(stats::model.frame(model)) %||% rep(1, nrow(des$mm))
+    moderated <- vapply(des$vars, function(v) {
+      other <- setdiff(v, des$path)
+      if (length(v) < 2L || length(other) %in% c(0L, length(v))) return(FALSE)
+      columns <- des$mm[, des$assign %in% match(other, des$labels), drop = FALSE]
+      length(v) > 2L || !.is_centered(columns, w)
+    }, logical(1))
+    raw <- unlist(lapply(des$path, function(v) all.vars(str2lang(v))))
+    wrapped <- sub("^.*?: ", "", .find_wrapped_products(list(model), raw), perl = TRUE)
+    found <- des$labels[moderated | des$labels %in% wrapped]
     if (length(found) > 0L) {
       paste0(paste0("`", found, "`", collapse = ", "), " in the model for '", .get_response_var(model), "'")
     }
   }))
   if (length(hits) > 0L) {
     warning(warningCondition(paste0(
-      "The effects are those where the covariate is 0 (a factor: at its reference level), not averages over the ",
-      "data, because of ", paste(hits, collapse = ", "), ". Center the covariate to get the effects at its mean."
+      "The paths are those where the covariate is 0 (a factor with the default contrasts: at its reference level), ",
+      "not averages over the data, because of ", paste(hits, collapse = ", "), ". Center the covariate to get the ",
+      "paths at its mean."
     ), class = "medfit_moderated_path"))
   }
   invisible(NULL)
+}
+
+
+#' Mediator design with treatment-by-covariate columns at no treatment (#797)
+#'
+#' Only the columns of terms that combine the treatment with another variable
+#' change; the other rows and columns, including those of a third arm, keep
+#' their values.
+#'
+#' @param model Mediator model.
+#' @param treatment Treatment coefficient name.
+#' @param mm Its design matrix, or `NULL`.
+#' @return `mm`, changed where needed.
+#' @noRd
+.untreated_products <- function(model, treatment, mm) {
+  des <- .design_terms(model, treatment)
+  if (is.null(mm) || is.null(des) || length(des$path) != 1L) return(mm)
+  products <- which(vapply(des$vars, function(v) length(v) > 1L && des$path %in% v, logical(1)))
+  columns <- which(des$assign %in% products)
+  if (length(columns) == 0L) return(mm)
+
+  tt <- stats::terms(model)
+  frame <- stats::model.frame(model)
+  k <- match(des$path, rownames(attr(tt, "factors")))
+  x <- frame[[k]]
+  if (is.numeric(x)) {
+    x[] <- 0
+  } else if (is.logical(x)) {
+    x[] <- FALSE
+  } else {
+    levels <- model$xlevels[[names(frame)[k]]]
+    treated <- levels[paste0(des$path, levels) == treatment]
+    # Other contrasts have no level at which the treatment column is 0.
+    if (length(treated) == 0L) {
+      mm[, columns] <- 0
+      return(mm)
+    }
+    x <- factor(ifelse(x == treated, levels[1L], as.character(x)), levels = levels)
+  }
+  frame[[k]] <- x
+  untreated <- stats::model.matrix(tt, frame, contrasts.arg = model$contrasts)
+  mm[, columns] <- untreated[, columns]
+  mm
 }
 
 
@@ -810,18 +860,15 @@ S7::method(extract_mediation, glm_class) <- function(
   m_covs <- setdiff(names(coef_m), c("(Intercept)", treatment))
   # With case weights (frequency, survey or IPW), the means are weighted.
   mm_m <- tryCatch(stats::model.matrix(model_m), error = function(e) NULL)
-  # A treatment-by-covariate column is 0 without treatment (#797).
-  wrapped_m <- .find_wrapped_products(list(model_m), .path_variables(model_m, treatment))
+  des_m <- .design_terms(model_m, treatment)
+  raw <- unlist(lapply(des_m$path, function(v) all.vars(str2lang(v))))
+  wrapped_m <- .find_wrapped_products(list(model_m), c(treatment, raw))
   if (length(wrapped_m) > 0L) {
     stop("medfit cannot tell the value at no treatment of the function-wrapped term(s) ",
          paste(wrapped_m, collapse = ", "), ", which the NDE needs. Write a product with ':' or '*', such as ",
          treatment, ":C.", call. = FALSE)
   }
-  if (!is.null(mm_m)) {
-    with_trt <- vapply(strsplit(colnames(mm_m), ":", fixed = TRUE),
-                       function(parts) length(parts) > 1L && treatment %in% parts, logical(1))
-    mm_m[, with_trt] <- 0
-  }
+  mm_m <- .untreated_products(model_m, treatment, mm_m)
   w_m <- tryCatch(stats::model.weights(stats::model.frame(model_m)),
                   error = function(e) NULL)
   c_bar <- .interaction_covariate_means(data, m_covs, mm = mm_m, w = w_m)
