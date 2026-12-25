@@ -1,3 +1,11 @@
+# 2026-12-25 EST (evening) · 0.27.0 release candidate on dev (not tagged)
+Version 0.27.0, NEWS, README, the articles and `planning/releases/0.27.0/release-notes.md` are ready. Merged since the entry below: #795
+(`20014ac4`, #793: the regmedint engine stops for models it silently replaced), #796 (`d2450404`, #794: a mediator offset counts in the
+NDE) and #799 (`25768611`, #797: paths at a covariate value of 0 warn; the NDE is right with `X:C`). #798 stays open. In their own
+repositories: missingmed clears `equations` on pooled objects, and probmed stops on a missing residual SD. No function changes in
+this PR. Next, each on the maintainer's word: `four-way-kat` (see the release notes for the reduced check), the
+hosted tests with Suggests hidden, the PR to `main`, the tag. CRAN stays on hold.
+
 # 2026-12-25 EST · #750 and the joint naming fix merged (dev 0.26.0.9000)
 #790 (`872e6a0c`): extracts from `lm()`/`glm()` fits carry `equations`, one record per regression (weights, offset, fitted rows, terms);
 `NULL` = not recorded (lavaan, sem engine). No number changes. Full suite 33,162 passed, 0 failed. #791 (`737e3dce`): a named
