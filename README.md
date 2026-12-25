@@ -115,7 +115,7 @@ quick(result_boot)
 ## More, when you need it
 
 <details>
-<summary><strong>What's new in 0.27.0</strong></summary>
+<summary><strong>What's new in 0.27.0.9000</strong></summary>
 
 * **New in 0.27.0, corrected estimates:** refit or recompute if you used `engine = "regmedint"` with a transformed
   response, an offset, no intercept, another link or a missing main effect, or a treatment-by-mediator product together
