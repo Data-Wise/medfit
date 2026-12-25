@@ -127,6 +127,11 @@ test_that("the treatment is found by the design, not by its name", {
   sum_fit <- function(fm, fy) extract_mediation(lm(fm, d), model_y = lm(fy, d), treatment = "FS1", mediator = "M")
   expect_moderated(sum_fit(M ~ FS * C, Y ~ FS + M + C))
   expect_no_warning(sum_fit(M ~ FS + C, Y ~ FS * M + C))
+  # With sum contrasts, the treatment column is 0 at the unweighted mean of the arms.
+  x <- expect_moderated(sum_fit(M ~ FS * C, Y ~ FS * M + C))
+  b <- coef(lm(M ~ FS * C, d))
+  y <- coef(lm(Y ~ FS * M + C, d))
+  expect_equal(both(x)[["nde"]], y[["FS1"]] + y[["FS1:M"]] * (b[["(Intercept)"]] + b[["C"]] * mean(d$C)))
   expect_no_warning(mod_fit(M ~ X * `c:1`, Y ~ X + M, d))
   d$H <- factor(ifelse(d$G == "a", "q", "a:X"), levels = c("q", "a:X"))
   x <- expect_no_warning(mod_fit(M ~ X + H, Y ~ X * M + C, d))
