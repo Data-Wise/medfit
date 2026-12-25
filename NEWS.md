@@ -17,8 +17,8 @@
 * Objects extracted from `lm()` or `glm()` fits record how each regression was fitted, in the new `equations` property:
   prior weights, offset, fitted rows, their positions in `@data`, family, and the terms, factor levels and contrasts
   that rebuild the design. A package that computes an estimand from the stored coefficients can now tell a weighted or
-  offset fit from a plain one. The property is `NULL`, meaning not recorded, for lavaan and sem engine fits. No estimate
-  or standard error changes. See "How each equation was fitted" in `?extract_mediation` (#750).
+  offset fit from a plain one. The property is `NULL`, meaning not recorded, for single-level lavaan and sem engine
+  fits. No estimate or standard error changes. See "How each equation was fitted" in `?extract_mediation` (#750).
 
 ## Bug fixes
 
@@ -29,8 +29,9 @@
     - a link other than the identity for `gaussian()` or the logit for `binomial()`, such as probit.
 
   **The estimates for these models were wrong, since 0.4.0: refit them.** Use `engine = "glm"` for an offset, for no
-  intercept, or for another link of the outcome model without a treatment-by-mediator product. Do not use it for another
-  link of the mediator model: its effects are not right there either. Compute a transformed response as a new column
+  intercept, or for another link of the outcome model, but only when the mediator model is linear and no offset contains
+  the treatment or the mediator; with a treatment-by-mediator product the outcome model must be linear too. For a binary
+  mediator the effects of the `glm` engine are not right either. Compute a transformed response as a new column
   first, and use a transformed mediator in both formulas. Models set through `engine_args`, such as `yreg =
   "poisson"`, and all other fits are unchanged. A few calls that were right also stop, such as `I(Y)` or `B == 1` for
   a 0/1 `B`: use the column itself.
@@ -47,8 +48,9 @@
 * The NDE and the INTref component are now averages over the data when the mediator model has a treatment-by-covariate
   product and the outcome model a treatment-by-mediator product (#797). The average mediator value without treatment used
   the first product at the observed treatment. Recompute these effects. The TE adds the NIE, which holds where the
-  covariate is 0, so center the covariate for the TE. A function-wrapped term with the treatment, such as `I(X * C)`,
-  now stops there: write `X:C`.
+  covariate is 0, so center the covariate for the TE. If the outcome model also has a treatment-by-covariate product, the
+  NDE holds where the covariate is 0 as well: center it for the average. A function-wrapped term with
+  the treatment and another variable, such as `I(X * C)`, now stops there: write `X:C`.
 * With a treatment-by-mediator product, the same functions now stop when the offset of a mediator model depends on the
   treatment or a mediator, such as `offset(0.5 * X)` (#794). That part of the path was left out, so `nie()` was wrong.
   Put the term in the formula as a predictor instead. Not detected: a column computed beforehand, such as
