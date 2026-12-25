@@ -463,8 +463,8 @@ summary(boot_result)
       Upper: 0.25
 
     Bootstrap Distribution Summary:
-         Min.   1st Qu.    Median      Mean   3rd Qu.      Max.
-    -0.006358  0.122505  0.150119  0.150464  0.178915  0.283898 
+       Min. 1st Qu.  Median    Mean 3rd Qu.    Max.
+    0.02995 0.12365 0.15098 0.15093 0.17722 0.29252 
 
 ## Main Functions
 
