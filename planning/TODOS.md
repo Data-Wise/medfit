@@ -10,8 +10,9 @@ Merged into `dev`, unreleased. See the [current board](medfit-roadmap.md#current
 
 - [x] **#798** (#804): an offset that contains the treatment or a mediator stops in every `lm`/`glm`/`lmer` model; the regmedint offset
   message recommends the `glm` engine only where its effects are right.
-- [ ] **probmed tests, before the next medfit release** (its own repository; ask first): three tests in `test-refit-check.R`, two in
-  `test-xm-interaction.R` and one in `test-sensitivity-probability.R` must accept `medfit_error_path_offset`.
+- [x] **probmed tests** (its own repository, `dev`): six offset tests no longer depend on medfit's stop ([probmed#254](https://github.com/Data-Wise/probmed/pull/254)), and the
+  no-intercept test, which failed since medfit 0.24.2, checks the estimate instead ([probmed#255](https://github.com/Data-Wise/probmed/pull/255)).
+- [ ] **Before the next medfit release:** confirm that a released probmed has both (requested for 0.7.5, not confirmed).
 - [ ] **probmed** (its own repository; ask first): read `equations`, now released.
 - [ ] **`I(M^2)`:** a transform of the mediator alone gives a wrong NIE without a warning (no issue yet).
 - [ ] **`codecov/patch`:** make it informational; it is red on every release PR because GitHub runs the smoke subset only.
