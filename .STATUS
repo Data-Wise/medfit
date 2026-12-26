@@ -1,7 +1,9 @@
 # 2026-12-26 EST · 0.28.0 release candidate on dev (not tagged)
 Version 0.28.0, NEWS, README, the articles and `planning/releases/0.28.0/release-notes.md` are ready. Contents: #804 (#798), #809 (#807), #811
-(`SensitivityPlotData`), #813 and #814 (`codecov/patch` report-only; the 90% project target was never posted on recent release PRs). Next, on the
-maintainer's word: the PR to `main`, tag and GitHub release, after notice to the probmed session. CRAN stays on hold at 0.21.3 and PR #635 stays
+(`SensitivityPlotData`), #813 and #814 (`codecov/patch` report-only; the 90% project target was never posted on recent release PRs). A final round after a Codex
+review: `M:I(M - 1)` warns, an offset such as `rates[X + 1, "rate"]` stops, a one-point plot interval needs closed ends; the website, README and
+help pages lost their stale statements, and the home page gained a refit notice, an interval and the related packages. Next, on the
+maintainer's word: the merge of #816 into `main`, tag and GitHub release, after notice to the probmed session. CRAN stays on hold at 0.21.3 and PR #635 stays
 shelved.
 
 # 2026-12-25 EST (end of day) · SensitivityPlotData merged on dev (dev 0.27.0.9000)

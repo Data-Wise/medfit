@@ -158,3 +158,26 @@ test_that("an offset that picks a row or element by the treatment or a mediator 
   expect_no_error(extract_mediation(lm(M ~ x01 + offset(rates[g, "rate"]), d), model_y = y, treatment = "x01",
                                     mediator = "M"))
 })
+
+test_that("the index of a path variable is not part of its name", {
+  d <- path_data()
+  idx <- rev(seq_len(nrow(d)))
+  fits <- function(offset) {
+    list(
+      list(lm(M ~ d[idx, ]$X + offset(o), transform(d, o = offset)), lm(Y ~ d[idx, ]$X + M, d), "d[idx, ]$X"),
+      list(lm(M ~ X[idx] + offset(o), transform(d, o = offset)), lm(Y ~ X[idx] + M, d), "X[idx]")
+    )
+  }
+  for (f in fits(d$o)) {
+    expect_no_error(extract_mediation(f[[1L]], model_y = f[[2L]], treatment = f[[3L]], mediator = "M"))
+  }
+  y1 <- lm(Y ~ d[idx, ]$X + M, d)
+  y2 <- lm(Y ~ X[idx] + M, d)
+  y3 <- lm(Y ~ d[idx, "X"] + M, d)
+  refused(extract_mediation(lm(M ~ d[idx, ]$X + offset(X), d), model_y = y1, treatment = "d[idx, ]$X", mediator = "M"),
+          "M", "d[idx, ]$X")
+  refused(extract_mediation(lm(M ~ X[idx] + offset(X), d), model_y = y2, treatment = "X[idx]", mediator = "M"),
+          "M", "X[idx]")
+  refused(extract_mediation(lm(M ~ d[idx, "X"] + offset(X), d), model_y = y3, treatment = "d[idx, \"X\"]",
+                            mediator = "M"), "M", "d[idx, \"X\"]")
+})

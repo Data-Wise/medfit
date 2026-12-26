@@ -1256,7 +1256,7 @@ S7::method(extract_mediation, glm_class) <- function(
   if (length(term) != 1L || is.na(term) || term == 0L) return(NULL)
   label <- attr(stats::terms(model), "term.labels")[term]
   expr <- str2lang(label)
-  vars <- .named_variables(expr)
+  vars <- .named_variables(expr, index = FALSE)
   if (length(vars) < 2L) return(vars)
   # The column `M` of `cbind(M, C)`
   column <- substring(coef, nchar(label) + 1L)
@@ -1292,16 +1292,25 @@ S7::method(extract_mediation, glm_class) <- function(
   c(.index_variables(args[[1L]]), unlist(lapply(index, .named_variables)))
 }
 
-#' Variables an expression names: `X` in `X`, `d$X`, `d[["X"]]`, `d[, "X"]` and `d[X + 1, "rate"]`
+#' Variables an expression names: `X` in `X`, `d$X`, `d[["X"]]`, `d[, "X"]` and `X[i]`
+#'
+#' With `index = TRUE` also those that pick its rows or elements, `i` in `X[i]`: an offset depends on them, but they
+#' are not part of the name of a path variable.
 #' @noRd
-.named_variables <- function(expr) {
+.named_variables <- function(expr, index = TRUE) {
   if (!is.call(expr)) return(all.vars(expr))
   op <- if (is.name(expr[[1L]])) as.character(expr[[1L]]) else ""
   args <- Filter(function(a) !identical(a, quote(expr = )), as.list(expr)[-1L])
-  if (op == "$") return(unique(c(as.character(args[[2L]]), .index_variables(args[[1L]]))))
-  strings <- if (op %in% c("[[", "[")) unlist(Filter(is.character, args))
-  if (length(strings) > 0L) return(unique(c(strings, .index_variables(expr))))
-  unique(unlist(lapply(args, .named_variables)))
+  if (!op %in% c("$", "[[", "[")) return(unique(unlist(lapply(args, .named_variables, index = index))))
+  strings <- unlist(Filter(is.character, args[-1L]))
+  named <- if (op == "$") {
+    as.character(args[[2L]])
+  } else if (length(strings) > 0L) {
+    strings
+  } else {
+    .named_variables(args[[1L]], index = index)
+  }
+  unique(c(named, if (index) .index_variables(expr)))
 }
 
 
