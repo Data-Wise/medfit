@@ -1,5 +1,9 @@
 # Changelog
 
+## medfit 0.28.0.9000
+
+Development version after 0.28.0.
+
 ## medfit 0.28.0
 
 ### Release summary
