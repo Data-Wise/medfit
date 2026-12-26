@@ -137,3 +137,24 @@ test_that("the offset argument of fit_mediation() and variables named by string 
   expect_no_error(extract_mediation(lm(M ~ X + offset(o * (arm == "X")), d), model_y = y, treatment = "X",
                                     mediator = "M"))
 })
+
+test_that("an offset that picks a row or element by the treatment or a mediator stops", {
+  d <- path_data()
+  d$x01 <- as.numeric(d$X > stats::median(d$X))
+  y <- lm(Y ~ x01 + M, d)
+  rates <- cbind(rate = c(0, 0.5), other = 0)
+  table <- as.data.frame(rates)
+  fits <- list(
+    lm(M ~ x01 + offset(rates[x01 + 1, "rate"]), d), lm(M ~ x01 + offset(table[x01 + 1, ]$rate), d),
+    lm(M ~ x01 + offset(table[["rate"]][x01 + 1]), d), lm(M ~ x01, d, offset = rates[x01 + 1, "rate"])
+  )
+  for (m in fits) refused(extract_mediation(m, model_y = y, treatment = "x01", mediator = "M"), "M", "x01")
+  expect_error(
+    fit_mediation(Y ~ x01 + M, M ~ x01, data = d, treatment = "x01", mediator = "M", offset = rates[d$x01 + 1, "rate"]),
+    class = "medfit_error_path_offset"
+  )
+  # a row picked by a covariate is not on the path
+  d$g <- rep(1:2, length.out = nrow(d))
+  expect_no_error(extract_mediation(lm(M ~ x01 + offset(rates[g, "rate"]), d), model_y = y, treatment = "x01",
+                                    mediator = "M"))
+})

@@ -20,20 +20,21 @@
 ## Bug fixes
 
 * `extract_mediation()` on `lm()`, `glm()` and `lmer()` fits and the `glm` engine now stop when an offset contains the
-  treatment or a mediator, such as `offset(0.5 * X)` in the mediator model or `offset(0.3 * M)` in the outcome model
-  (#798). That part of the path has no coefficient, so `nie()` or `nde()` was wrong without a warning. **Refit such
-  models:** put the term in the formula as a predictor. 0.27.0 stopped only for a mediator model together with a
-  treatment-by-mediator product. The error has class `medfit_error_path_offset`. Other offsets still work, and no other
-  result changes. The names in the offset decide, so an offset computed beforehand,
-  such as `d$z <- 0.5 * d$X`, is not detected. In a mediator such as `log(P / pop)`, `pop` counts as a covariate, so
-  `offset(log(pop))` still works.
+  treatment or a mediator, such as `offset(0.5 * X)` in the mediator model, `offset(0.3 * M)` in the outcome model, or an
+  offset that picks a row or element by one of them, such as `offset(rates[X + 1, "rate"])` (#798). That part of the path
+  has no coefficient, so `nie()` or `nde()` was wrong without a warning. **Refit such models:** put the term in the
+  formula as a predictor. 0.27.0 stopped only for a mediator model together with a treatment-by-mediator product. The
+  error has class `medfit_error_path_offset`. Other offsets still work, and no other result changes. The names in the
+  offset decide, so an offset computed beforehand, such as `d$z <- 0.5 * d$X`, is not detected. In a mediator such as
+  `log(P / pop)`, `pop` counts as a covariate, so `offset(log(pop))` still works.
 * `extract_mediation()` on `lm()`, `glm()` and `lmer()` fits and the `glm` engine now warn when a model also has a
-  transform of the treatment or a mediator, such as `Y ~ X + M + I(M^2)`, `log(M)` or a spline next to `M` (#807). The
-  effects read the main coefficient only, so `nie()`, or `nde()` for the treatment in the outcome model, can be far from
-  the average effect: 4.67 instead of 0.78 in one example. The path coefficients are unchanged. The warning has class
-  `medfit_nonlinear_path`, and the bootstraps give it once. Two cases, where the NDE was wrong too, now stop with class
-  `medfit_error_nonlinear_path`: a product other than `X:M`, such as `X:I(M^2)`, and, with a treatment-by-mediator product, such a
-  transform in a mediator model. Not detected: a transform computed beforehand as a new column.
+  transform of the treatment or a mediator, such as `Y ~ X + M + I(M^2)`, `log(M)` or a spline next to `M`, or a product
+  of the variable with itself, such as `M:I(M - 1)` (#807). The effects read the main coefficient only, so `nie()`, or
+  `nde()` for the treatment in the outcome model, can be far from the average effect: 4.67 instead of 0.78 in one
+  example. The path coefficients are unchanged. The warning has class `medfit_nonlinear_path`, and the bootstraps give
+  it once. Two cases, where the NDE was wrong too, now stop with class `medfit_error_nonlinear_path`: a product other
+  than `X:M`, such as `X:I(M^2)`, and, with a treatment-by-mediator product, such a transform in a mediator model. Not
+  detected: a transform computed beforehand as a new column.
 * The covariate warning (`medfit_moderated_path`) no longer appears for a mediator that is itself a transform with a
   covariate, such as `log(P / pop)`.
 * The errors of `fit_mediation(engine = "regmedint")` for an offset or a removed intercept now recommend the `glm` engine

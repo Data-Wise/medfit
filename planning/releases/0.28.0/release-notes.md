@@ -11,8 +11,8 @@ these.
 
 | Model | What was wrong | Since 0.28.0 |
 |---|---|---|
-| an offset that contains the treatment or a mediator, such as `offset(0.5 * X)` in the mediator model or `offset(0.3 * M)` in the outcome model (#798) | that part of the path has no coefficient, so the NIE or NDE left it out | stops: put the term in the formula as a predictor |
-| a transform of the treatment or a mediator next to the variable itself, such as `Y ~ X + M + I(M^2)`, `log(M)` or a spline (#807) | the effects read the main coefficient only and can be far from the average effect | warns, with the same numbers as before: use a model without the term for the effects |
+| an offset that contains the treatment or a mediator, such as `offset(0.5 * X)` or `offset(rates[X + 1, "rate"])` in the mediator model or `offset(0.3 * M)` in the outcome model (#798) | that part of the path has no coefficient, so the NIE or NDE left it out | stops: put the term in the formula as a predictor |
+| a transform of the treatment or a mediator next to the variable itself, such as `Y ~ X + M + I(M^2)`, `M:I(M - 1)`, `log(M)` or a spline (#807) | the effects read the main coefficient only and can be far from the average effect | warns, with the same numbers as before: use a model without the term for the effects |
 | a product of the treatment and a transformed mediator, or the reverse, such as `X:I(M^2)`; or a treatment-by-mediator product with a transform of the treatment or another mediator in a mediator model (#807) | the NDE was wrong too | stops: leave the term out or, for `lm()` and `glm()` fits, write the product as `X:M` (`lmer()` fits support no such product). With `decomposition = "two_way"` the second case only warns |
 
 A model that still runs gives the same estimates, standard errors and intervals as in 0.27.0.
