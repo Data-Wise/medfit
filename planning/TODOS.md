@@ -6,7 +6,7 @@ Active tasks, implementation plan, and progress tracking.
 
 ## GitHub 0.28.0 · December 26, 2026
 
-Candidate on `dev`, not tagged. Notes: [planning/releases/0.28.0/release-notes.md](releases/0.28.0/release-notes.md). See the
+[Released](https://github.com/Data-Wise/medfit/releases/tag/v0.28.0) from main at `697327ae` (#816). Notes: [planning/releases/0.28.0/release-notes.md](releases/0.28.0/release-notes.md). See the
 [current board](medfit-roadmap.md#current-board).
 
 - [x] **#798** (#804): an offset that contains the treatment or a mediator stops in every `lm`/`glm`/`lmer` model; the regmedint offset
@@ -19,7 +19,7 @@ Candidate on `dev`, not tagged. Notes: [planning/releases/0.28.0/release-notes.m
 - [x] **`SensitivityPlotData`** (#811): the data of a sensitivity plot, with `plot()` and `autoplot()`; experimental until a released probmed uses it
   ([spec](specs/SPEC-sensitivity-plot-class-2026-12-25.md)).
 - [x] **`codecov/patch`:** report-only (`informational: true`); it was red on most release PRs because GitHub runs the smoke subset only (#814).
-- [ ] **Release 0.28.0:** full suite once, `four-way-kat` only, tests with Suggests hidden, notice to the probmed session, PR to `main`, tag, GitHub release, back-merge.
+- [x] **Release 0.28.0:** candidate (#815), last fixes and website text (#817), full suite once, `four-way-kat` only, tests with Suggests hidden, notice to the probmed session, PR to `main`, tag, GitHub release, back-merge.
 
 ---
 
