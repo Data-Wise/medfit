@@ -328,7 +328,10 @@
 <li>
 <code><a href="../reference/quick.html">quick()</a></code>, <code><a href="../reference/pm.html">pm()</a></code> and <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> on an extracted FIML object.</li>
 <li>Three or more covariates, three or more mediators, constraints, ties, bounds, latent variables, factors and products.</li>
-</ul></section><section class="level2"><h2 id="evidence">Evidence<a class="anchor" aria-label="anchor" href="#evidence"></a>
+</ul></section><section class="level2"><h2 id="multiple-imputation-instead">Multiple imputation instead<a class="anchor" aria-label="anchor" href="#multiple-imputation-instead"></a>
+</h2>
+<p>The <a href="https://data-wise.github.io/missingmed/" class="external-link">missingmed</a> package fits a one-mediator model with medfit on each multiply imputed dataset and pools the fits with Rubin’s rules. Consider it when you have more than two covariates, a binary or count mediator or outcome, or need the MBCO test. It also assumes that values are missing at random, and it needs an imputation model. <a href="https://data-wise.github.io/missingmed/articles/medfit-integration.html#imputation-or-fiml" class="external-link">Imputation or FIML?</a> compares the two.</p>
+</section><section class="level2"><h2 id="evidence">Evidence<a class="anchor" aria-label="anchor" href="#evidence"></a>
 </h2>
 <p>The fits are compared with lavaan raw-data FIML (and OpenMx on one cell per form) on complete, missing-completely-at-random, missing-at-random and sparse patterns, with an independent likelihood check and planted-defect tests (the <code>fiml</code> and <code>fiml-ext</code> simulation gates). Nothing here is a coverage claim for intervals under missing data.</p>
 <div class="next-action">
