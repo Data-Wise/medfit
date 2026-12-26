@@ -49,9 +49,7 @@ quick(result)
 
 </div>
 
-In this example, 61.8% of the total effect passes through the mediator. [Troubleshooting](#when-something-fails)
-
-For a 95% bootstrap interval of the indirect effect, add `boot = TRUE, n_boot = 1000, seed = 42` to `med()`: here, 0.208 to 0.458. [Which interval should I use?](articles/guide-intervals.html)
+In this example, 61.8% of the total effect passes through the mediator. For a 95% bootstrap interval of the indirect effect, add `boot = TRUE, n_boot = 1000, seed = 42` to `med()`: here, 0.208 to 0.458. [Which interval should I use?](articles/guide-intervals.html) If it fails: [Troubleshooting](#when-something-fails)
 
 ## Install
 
@@ -90,7 +88,7 @@ More cases: the [Models table](articles/models.html). Which engine? [The engine 
 
 ## Go further
 
-[Get Started](articles/getting-started.html) | [Cookbook](articles/cookbook.html) | [Reference Card](articles/refcard.html) | [Methods and Formulas](articles/methods.html) | [Which interval should I use?](articles/guide-intervals.html)
+[Get Started](articles/getting-started.html) | [Cookbook](articles/cookbook.html) | [Reference Card](articles/refcard.html) | [Methods and Formulas](articles/methods.html) | [Which interval should I use?](articles/guide-intervals.html) If it fails: [Troubleshooting](#when-something-fails)
 
 ## More, when you need it
 
