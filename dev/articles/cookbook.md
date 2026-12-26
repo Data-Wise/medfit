@@ -1,21 +1,22 @@
 # medfit Cookbook
 
 Twenty-six task-sized recipes. Each says when to use it, runs on
-`mediation_demo` (except the cluster, two-level and latent-mediator
-recipes, which simulate their data), and links to the article that
-explains it. For a one-page lookup see the [Reference
+`mediation_demo` (except the cluster, two-level, latent-mediator and
+missing-data recipes, which simulate their data), and links to the
+article that explains it. For a one-page lookup see the [Reference
 Card](https://data-wise.github.io/medfit/dev/articles/refcard.md).
 
-These recipes need medfit 0.8.0 or later (recipes 18 and 19 need 0.9.0,
-recipe 20 and the native route in recipe 7 need 0.10.0, recipe 21 needs
-0.11.0, recipe 22 needs 0.16.0, recipe 23 needs 0.17.0, recipe 24 needs
-0.19.0, recipe 25 needs 0.21.0 (its `"MLF"`, `"MLM"`, `"MLMV"` and
-`"MLMVS"` variants need 0.23.0), and recipe 26 needs 0.20.0). CRAN has
-0.21.3, which lacks the 0.22 to 0.24 changes (the ML-family estimators
-of recipe 25 among them), and CRAN’s older 0.3.2 also lacks
-`mediation_demo` and the native, joint and cluster functions; install
-from GitHub or r-universe (see the [home
-page](https://data-wise.github.io/medfit/#install)).
+These recipes need medfit 0.8.0 or later (recipe 11 needs 0.18.0 for
+`engine = "sem"`; on an older release write `engine = "native"`; recipes
+18 and 19 need 0.15.0 for the defaults they show, recipe 20 and the
+native route in recipe 7 need 0.10.0, recipe 21 needs 0.11.0, recipe 22
+needs 0.16.0, recipe 23 needs 0.17.0, recipe 24 needs 0.19.0, recipe 25
+needs 0.21.0 (its `"MLF"`, `"MLM"`, `"MLMV"` and `"MLMVS"` variants need
+0.23.0), and recipe 26 needs 0.20.0). CRAN has 0.21.3, which lacks the
+changes of 0.22.0 and later (the ML-family estimators of recipe 25 among
+them), and CRAN’s older 0.3.2 also lacks `mediation_demo` and the
+native, joint and cluster functions; install from GitHub or r-universe
+(see the [home page](https://data-wise.github.io/medfit/#install)).
 
 > **At a glance**
 >
@@ -989,8 +990,8 @@ options(op)
 On `mediation_demo` the added term is about 0.08% of the INT_(ref)
 standard error, so the table matches the one above to the digits shown;
 it matters when the interaction and the effect of the covariate on the
-mediator are both large (chapter 7 has a simulated case: 0.0995 becomes
-0.1516 against a bootstrap SD of 0.1568).
+mediator are both large (in one simulated case 0.0995 becomes 0.1516
+against a bootstrap SD of 0.1568).
 
 The other route is the nonparametric bootstrap, which refits the model
 on each resample:
@@ -1529,14 +1530,14 @@ and are not exported.
 
 | Object | Recipe |
 |----|----|
-| `MediationData` | 1, 2, 3, 4 |
+| `MediationData` | 1, 2, 3, 4, 10, 11 |
 | `SerialMediationData` | 5 |
 | `ParallelMediationData` | 6 |
 | `InteractionMediationData` | 7, 20 |
 | `JointMediationData` | 8 |
 | `ClusterMediationData` | 9 |
 | `SEMFit` | 11 to 21, 25 (`estimator = "MLR"`), 26 (a native two-level fit) |
-| `BootstrapResult` | 9 and 20 (returned by [`bootstrap_mediation()`](https://data-wise.github.io/medfit/dev/reference/bootstrap_mediation.md)) |
+| `BootstrapResult` | 8, 9, 20, 23, 24 and 26 (returned by [`bootstrap_mediation()`](https://data-wise.github.io/medfit/dev/reference/bootstrap_mediation.md)) |
 | `SensitivityPlotData` | none: it holds plot data that another package computed; see [its help page](https://data-wise.github.io/medfit/dev/reference/SensitivityPlotData.md) for an example |
 | `FIMLMediationData`, `FIMLParallelMediationData`, `FIMLSerialMediationData` | 22 (the simple model; the parallel and serial forms are in [Bounded FIML](https://data-wise.github.io/medfit/dev/articles/model-fiml.md)) |
 | `TwoLevelMediationData` | 23 and 26 (an [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md) on a two-level `lavaan` fit or a native `fit_sem(cluster = )` fit, and [`twolevel_statistic()`](https://data-wise.github.io/medfit/dev/reference/twolevel_statistic.md) for its bootstrap; see [Two-level mediation](https://data-wise.github.io/medfit/dev/articles/model-twolevel.md)) |

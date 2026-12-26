@@ -13,7 +13,7 @@ collection.
 | **Structure** | X to M_j to Y, one path per mediator |
 | **Class returned** | `ParallelMediationData` |
 | **Indirect effect** | the sum \\\sum_j a_j b_j\\ |
-| **Routes** | `extract_mediation(..., structure = "parallel")` on `lm`/`glm`, or a lavaan fit |
+| **Routes** | `extract_mediation(..., structure = "parallel")` on `lm`/`glm`, or on a lavaan or [`fit_sem()`](https://data-wise.github.io/medfit/dev/articles/model-sem-multi.md) fit |
 
 ## Fit it
 

@@ -56,8 +56,8 @@ SensitivityPlotData(
 - intervals:
 
   Data frame: `label`, `lower`, `upper`, and optionally `series`,
-  `lower_closed` and `upper_closed` (default `TRUE`). For type
-  `"interval"`.
+  `lower_closed` and `upper_closed` (default `TRUE`; both are needed
+  where `lower` equals `upper`). For type `"interval"`.
 
 - surface:
 

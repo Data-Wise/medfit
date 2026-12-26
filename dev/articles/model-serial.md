@@ -12,7 +12,7 @@ collection.
 | **Structure** | X to M1 to M2 to Y (a chain), plus every skip path |
 | **Class returned** | `SerialMediationData` |
 | **Indirect effect** | the chain \\a \\ d_1 \\ b\\; `nie(type = "total")` adds the paths that skip a mediator |
-| **Routes** | `extract_mediation(..., mediator = c(...), mediator_models = list(...))` on `lm`/`glm`, or a lavaan fit |
+| **Routes** | `extract_mediation(..., mediator = c(...), mediator_models = list(...))` on `lm`/`glm`, or on a lavaan or [`fit_sem()`](https://data-wise.github.io/medfit/dev/articles/model-sem-multi.md) fit |
 
 ## Fit it
 

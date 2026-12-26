@@ -368,7 +368,7 @@ N bootstrap samples: 197
 </h2>
 <ul>
 <li>
-<strong>The treatment must be constant within a cluster.</strong> If it varies, <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> stops with “Treatment <code>X</code> varies within clusters; 1-1-1 designs are not supported yet”.</li>
+<strong>The treatment must be constant within a cluster.</strong> If it varies, <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> stops with “Treatment <code>X</code> varies within clusters; 1-1-1 designs are not supported yet”. That holds for this engine only: for such a design see <a href="model-twolevel.html">Two-level mediation (1-1-1)</a>.</li>
 <li>
 <strong>Gaussian linear mixed models only; no <code>glmer</code>.</strong> The default is a random intercept. A random slope on the within-cluster mediator term is accepted (<code>engine_args = list(random_y = ~ M)</code>); a slope on the treatment, the cluster mean or the raw mediator is not (for the treatment: “A random slope on the treatment (<code>X</code>) is not supported: it is constant within clusters”).</li>
 <li>

@@ -466,7 +466,7 @@ summary(boot_result)
 
     Bootstrap Distribution Summary:
        Min. 1st Qu.  Median    Mean 3rd Qu.    Max.
-    0.01796 0.12294 0.15104 0.15009 0.17778 0.27736 
+    0.00834 0.12103 0.14868 0.15056 0.17859 0.30722 
 
 ## Main Functions
 
@@ -670,11 +670,14 @@ medfit serves as the foundation for specialized mediation packages:
   - Uses medfit for extraction
   - Adds Distribution of Product (DOP), MBCO tests
 - **mediationverse**: Meta-package for the ecosystem
-  - Loads medfit and RMediation together
+  - Loads medfit; the other packages are loaded when you ask for them
   - Provides unified documentation
 - **probmed**: Probabilistic mediation effect size (P_med)
   - Uses medfit for fitting, extraction and bootstrap
-- **medrobust**: Sensitivity analysis
+- **missingmed**: Missing data, by multiple imputation or
+  inverse-probability weighting
+  - Uses medfit for fitting
+- **medrobust**: Sensitivity analysis for misclassification
   - Independent of medfit
 
 ## Design Principles

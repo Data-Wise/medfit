@@ -194,8 +194,8 @@ a^2\\\widehat{\mathrm{se}}(\hat b)^2} \\
 \\(1, b, a)\\ over \\(c', a, b)\\. Intervals are \\\text{estimate} \pm
 z\_{0.975}\\\widehat{\mathrm{se}}\\. The product \\ab\\ is skewed in
 small samples, so the delta interval is symmetric where the sampling
-distribution is not; section 6 measures how much that matters here, and
-the [interval
+distribution is not; sections 7 and 8 measure how much that matters
+here, and the [interval
 guide](https://data-wise.github.io/medfit/dev/articles/guide-intervals.md)
 says when to prefer a bootstrap.
 
@@ -333,7 +333,7 @@ chk("native ab se vs medfit NIE se (ML vs OLS scaling, 2%)", sem_se[["ab"]], se[
 
 The point estimates agree to optimizer tolerance; the standard errors
 agree to about the \\\sqrt{(n-p)/n}\\ difference between maximum
-likelihood and least squares (the second check uses a 2% tolerance
+likelihood and least squares (the third check uses a 2% tolerance
 because that factor is about 0.5% to 1% here).
 
 ### lavaan
@@ -356,11 +356,14 @@ if (requireNamespace("lavaan", quietly = TRUE)) {
        label   est    se ci.lower ci.upper
     21    ab 0.036 0.005    0.027    0.045
 
-Both engines are maximum likelihood with the same expected-information
-standard errors, so they should agree closely; any gap larger than the
-tolerance is a defect in one of them. (lavaan is fitted with its default
-mean structure, which only adds the intercepts and leaves the structural
-parameters and their covariance unchanged.)
+Both engines are maximum likelihood. medfit uses the observed
+information by default and lavaan the expected information; in a
+saturated model like this one the two are equal, so the standard errors
+should agree closely, and any gap larger than the tolerance is a defect
+in one of them. (Both fits have a mean structure, medfit’s default since
+0.15.0 and `meanstructure = TRUE` in the lavaan call; it only adds the
+intercepts and leaves the structural parameters and their covariance
+unchanged.)
 
 ## 7. Check 4: bootstrap against the delta interval
 
@@ -568,8 +571,9 @@ confounder of the engagement-GPA relation, none of the hours-GPA
 relation, and none of the hours-engagement relation given the
 covariates. Here the model is correct by construction. In a real study
 each of those is an argument about the design, and a sensitivity
-analysis (for example the sibling package medrobust) is the honest
-companion to the numbers above.
+analysis for an omitted confounder is the honest companion to the
+numbers above. (The sibling package medrobust answers another question:
+misclassification of the exposure or the mediator.)
 
 ## 10. The check table
 

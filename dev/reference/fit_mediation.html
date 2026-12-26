@@ -271,7 +271,8 @@ that shrinks like 1/n.</p></dd>
 <dt id="arg-engine-args">engine_args<a class="anchor" aria-label="anchor" href="#arg-engine-args"></a></dt>
 <dd><p>Named list of engine-specific overrides (default:
 <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list()</a></code>, no overrides). Ignored by <code>engine = "glm"</code>. For
-<code>engine = "sem"</code>, recognized names are <code>information</code>, <code>n_starts</code>, <code>meanstructure</code>, <code>fixed_x</code>, <code>missing</code> and
+<code>engine = "sem"</code>, recognized names are <code>information</code>, <code>n_starts</code>, <code>meanstructure</code>, <code>fixed_x</code>, <code>missing</code>,
+<code>estimator</code> and
 <code>control</code> (passed to <code><a href="fit_sem.html">fit_sem()</a></code>, whose defaults for <code>fixed_x</code> and <code>meanstructure</code> changed in 0.15.0) and
 <code>outcome</code>, <code>structure</code>,
 <code>decomposition</code>, <code>interaction</code>, <code>a_label</code>, <code>b_label</code> and <code>cp_label</code>
@@ -329,8 +330,10 @@ passed to both the mediator and outcome models.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A <a href="MediationData.html">MediationData</a> object containing the fitted mediation structure,
-or an <a href="InteractionMediationData.html">InteractionMediationData</a> object when <code>formula_y</code> contains a
-treatment-by-mediator interaction term.</p>
+or an <a href="InteractionMediationData.html">InteractionMediationData</a> object when <code>formula_y</code> (or the outcome equation of <code>model</code>) contains a
+treatment-by-mediator interaction term. <code>engine = "lmer"</code> returns a <a href="ClusterMediationData.html">ClusterMediationData</a>. <code>engine = "sem"</code>
+returns a <a href="TwoLevelMediationData.html">TwoLevelMediationData</a> with <code>cluster</code>, and a <code>FIMLMediationData</code> object with
+<code>engine_args = list(missing = "fiml", fixed_x = FALSE)</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

@@ -29,9 +29,12 @@ packageVersion("medfit")  # 0.23.0 or later runs the estimator examples
 
 Each page says when a feature needs a particular version: the `"MLF"`,
 `"MLM"`, `"MLMV"` and `"MLMVS"` estimators need 0.23.0, the two-level
-route of the sem engine 0.20.0, the bootstrap seeding and warnings and
-the two-level comparison refusals 0.24.0. If you must stay on an older
-release, read [Upgrading: what changed since CRAN 0.3.2 and
+route of the sem engine 0.20.0, the bootstrap seeding and warnings
+0.24.0, and [`AIC()`](https://rdrr.io/r/stats/AIC.html),
+[`BIC()`](https://rdrr.io/r/stats/AIC.html) and
+[`anova()`](https://rdrr.io/r/stats/anova.html) of two-level fits
+0.25.0. If you must stay on an older release, read [Upgrading: what
+changed since CRAN 0.3.2 and
 0.21.3](https://data-wise.github.io/medfit/dev/articles/guide-changes.md)
 first.
 

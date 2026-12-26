@@ -36,8 +36,9 @@
   on [`lm()`](https://rdrr.io/r/stats/lm.html),
   [`glm()`](https://rdrr.io/r/stats/glm.html) and `lmer()` fits and the
   `glm` engine now stop when an offset contains the treatment or a
-  mediator, such as `offset(0.5 * X)` in the mediator model or
-  `offset(0.3 * M)` in the outcome model
+  mediator, such as `offset(0.5 * X)` in the mediator model,
+  `offset(0.3 * M)` in the outcome model, or an offset that picks a row
+  or element by one of them, such as `offset(rates[X + 1, "rate"])`
   ([\#798](https://github.com/data-wise/medfit/issues/798)). That part
   of the path has no coefficient, so
   [`nie()`](https://data-wise.github.io/medfit/dev/reference/nie.md) or
@@ -55,7 +56,8 @@
   [`glm()`](https://rdrr.io/r/stats/glm.html) and `lmer()` fits and the
   `glm` engine now warn when a model also has a transform of the
   treatment or a mediator, such as `Y ~ X + M + I(M^2)`, `log(M)` or a
-  spline next to `M`
+  spline next to `M`, or a product of the variable with itself, such as
+  `M:I(M - 1)`
   ([\#807](https://github.com/data-wise/medfit/issues/807)). The effects
   read the main coefficient only, so
   [`nie()`](https://data-wise.github.io/medfit/dev/reference/nie.md), or

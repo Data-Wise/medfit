@@ -110,7 +110,7 @@ The returned objects share one interface
 [`confint()`](https://rdrr.io/r/stats/confint.html),
 [`bootstrap_mediation()`](https://data-wise.github.io/medfit/dev/reference/bootstrap_mediation.md),
 ...) for use by other medfit functions and dependent packages (probmed,
-RMediation, medrobust).
+RMediation, missingmed).
 
 The class returned depends on the structure. A single mediator gives a
 [MediationData](https://data-wise.github.io/medfit/dev/reference/MediationData.md)

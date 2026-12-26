@@ -126,8 +126,13 @@ scale. A function that also reports outcome-scale effects is planned.
 
 ## Limits
 
-- The four-way and joint decompositions need Gaussian identity-link
-  models and stop with an informative error otherwise.
+- The four-way and joint decompositions of
+  [`lm()`](https://rdrr.io/r/stats/lm.html)/[`glm()`](https://rdrr.io/r/stats/glm.html)
+  fits and of the `glm` engine need Gaussian identity-link models and
+  stop with an informative error otherwise. For a binary outcome with a
+  continuous mediator, the [regmedint
+  engine](https://data-wise.github.io/medfit/dev/articles/model-regmedint.md)
+  gives the four parts on the log odds scale.
 - Intervals for the product still come from the delta method or a
   bootstrap; see [Bootstrap
   Inference](https://data-wise.github.io/medfit/dev/articles/bootstrap.md).

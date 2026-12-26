@@ -70,8 +70,9 @@ on the outcome scale.
 [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
 chooses the class from the models;
 [`fit_mediation()`](https://data-wise.github.io/medfit/dev/reference/fit_mediation.md)
-fits single-mediator models and returns the first two, or, with
-`engine = "lmer"` and a `cluster`, the cluster class.
+fits single-mediator models and returns the first two, or, with a
+`cluster`, the cluster class (`engine = "lmer"`) or the two-level class
+(`engine = "sem"`).
 
 ## Simple mediation
 

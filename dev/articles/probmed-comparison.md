@@ -6,14 +6,14 @@ for one mediator, with or without a treatment-by-mediator interaction,
 or for parallel mediators. medfit supplies the fit and extracts its
 mediation paths and covariance. probmed computes P_med and its
 intervals. This page runs both on one fit and lists which medfit objects
-probmed 0.7.3 accepts.
+probmed 0.7.6 accepts.
 
 > **At a glance**
 >
 > **Use this when:** you are deciding whether you need P_med from
 > probmed on top of a medfit fit.  
 > **You get:** one fit analyzed two ways and a compatibility table
-> tested against tagged probmed 0.7.3.  
+> tested against tagged probmed 0.7.6.  
 > **Reading time:** 3 min
 
 |  |  |
@@ -22,11 +22,11 @@ probmed 0.7.3 accepts.
 | **Use probmed when** | you want P_med and its interval for one mediator or for parallel mediators |
 | **Both** | share one object: probmed calls [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md) and reads the properties of the medfit object, so a medfit fit is the input to either |
 
-The comparison uses the [probmed 0.7.3 GitHub
-release](https://github.com/Data-Wise/probmed/releases/tag/v0.7.3).
+The comparison uses the [probmed 0.7.6 GitHub
+release](https://github.com/Data-Wise/probmed/releases/tag/v0.7.6).
 probmed is not a dependency of medfit, so the example runs when version
 0.7.3 or later is installed. Other builds show the code and the results
-recorded with 0.7.3.
+recorded with 0.7.6.
 
 ``` r
 library(medfit)
@@ -104,19 +104,20 @@ from probmed.
   that model with
   [`fit_mediation()`](https://data-wise.github.io/medfit/dev/reference/fit_mediation.md).
 - **Weighted fits** are not a valid input, because probmed has no
-  weighted P_med. It stops when an unweighted refit of the stored data
-  does not reproduce an [`lm()`](https://rdrr.io/r/stats/lm.html) or
-  [`glm()`](https://rdrr.io/r/stats/glm.html) fit, which is the usual
-  result of `weights`, an offset or a `subset`. Do not rely on the stop:
-  weights that do not change the refit, and a weighted
+  weighted P_med. medfit 0.27.0 and later record the weights and the
+  offset of an [`lm()`](https://rdrr.io/r/stats/lm.html) or
+  [`glm()`](https://rdrr.io/r/stats/glm.html) fit, and probmed 0.7.6
+  stops when it finds one (weights that are all 1 are accepted). It also
+  stops when an unweighted refit of the stored data does not reproduce
+  the fit, the usual result of a `subset`. A weighted
   [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)
-  extract, give at most a warning. See [Weighted
+  extract has no such record and gives only a warning. See [Weighted
   fits](https://data-wise.github.io/medfit/dev/articles/model-weights.md)
   for the effects medfit reports.
 
 ## Feature table
 
-Status describes probmed 0.7.3 acting on the medfit object in the first
+Status describes probmed 0.7.6 acting on the medfit object in the first
 column.
 
 | Feature | medfit | probmed | Status |
@@ -148,7 +149,7 @@ have no probmed workflow and were not exercised here.
 - **Contract:** medfit’s cross-package tests pin the properties of
   `MediationData` and `ParallelMediationData` in
   `test-dependents-contract.R`. The compatibility table above describes
-  the methods in probmed 0.7.3.
+  the methods in probmed 0.7.6.
 - **More detail:** probmed’s article [Using probmed with
   medfit](https://data-wise.github.io/probmed/articles/medfit-integration.html)
   describes the refit check and its limits.

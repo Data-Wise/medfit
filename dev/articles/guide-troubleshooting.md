@@ -74,7 +74,7 @@ errors](#messages-that-are-not-errors) \| [Still stuck?](#still-stuck)
 
 | You see | Cause | Fix |
 |----|----|----|
-| `Can't find method for` | a raw `lm` or `glm` was passed to [`nie()`](https://data-wise.github.io/medfit/dev/reference/nie.md), [`tidy()`](https://generics.r-lib.org/reference/tidy.html) and so on | call [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md) first and use its result |
+| `Can't find method for` | a raw `lm` or `glm` was passed to [`nie()`](https://data-wise.github.io/medfit/dev/reference/nie.md), [`pm()`](https://data-wise.github.io/medfit/dev/reference/pm.md) and so on ([`tidy()`](https://generics.r-lib.org/reference/tidy.html) says `no applicable method` instead) | call [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md) first and use its result |
 | `requires 'mediator_models'` | two or more mediators and no `mediator_models` | pass a list of the models for mediators 2 to k, in order |
 | `must be the model for mediator 2` | `mediator_models` is in the wrong order | put each model in the order of the `mediator` vector |
 | `applies only when the outcome model has a treatment-by-mediator` | `m_star` was given but the outcome model has no `treatment * mediator` term | drop `m_star`, or add the product term |
@@ -85,7 +85,7 @@ errors](#messages-that-are-not-errors) \| [Still stuck?](#still-stuck)
 | `The effects use only the main coefficient` (a warning, class `medfit_nonlinear_path`) | a model also has a transform of the treatment or a mediator, such as `I(M^2)` next to `M` | use a model without the term for the effects; the path coefficients are unchanged |
 | `medfit cannot use` (class `medfit_error_nonlinear_path`) | a product with a transform, such as `X:I(M^2)`, or a transform of the treatment or another mediator in the mediator model together with an `X:M` product | use a model without the transform or, for [`lm()`](https://rdrr.io/r/stats/lm.html) and [`glm()`](https://rdrr.io/r/stats/glm.html) fits, write the product as `X:M` |
 | `cannot tell the value at no treatment of the function-wrapped term(s)` | the mediator model has a term such as `I(X * C)` and the outcome model has `X:M` | write the product as `X:C` |
-| `quick() requires a MediationData` | [`quick()`](https://data-wise.github.io/medfit/dev/reference/quick.md) got something other than a medfit result | use [`med()`](https://data-wise.github.io/medfit/dev/reference/med.md) or [`fit_mediation()`](https://data-wise.github.io/medfit/dev/reference/fit_mediation.md) first |
+| `quick() requires a MediationData` | [`quick()`](https://data-wise.github.io/medfit/dev/reference/quick.md) got something other than a simple, serial or cluster result: a raw model, or a parallel, interaction, joint or two-level object | for a raw model use [`med()`](https://data-wise.github.io/medfit/dev/reference/med.md), [`fit_mediation()`](https://data-wise.github.io/medfit/dev/reference/fit_mediation.md) or [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md) first; for the other objects use [`nie()`](https://data-wise.github.io/medfit/dev/reference/nie.md) and [`tidy()`](https://generics.r-lib.org/reference/tidy.html) |
 | `parm must be 'paths' or 'effects'` | [`confint()`](https://rdrr.io/r/stats/confint.html) got another `parm` | use `"paths"` or `"effects"` |
 
 ## Bootstrap and intervals
@@ -103,7 +103,7 @@ errors](#messages-that-are-not-errors) \| [Still stuck?](#still-stuck)
 
 | You see | Cause | Fix |
 |----|----|----|
-| `varies within clusters; 1-1-1 designs are not supported yet` | the treatment differs among members of a cluster | the engine needs the treatment assigned to whole clusters |
+| `varies within clusters; 1-1-1 designs are not supported yet` | the treatment differs among members of a cluster | the `lmer` engine needs the treatment assigned to whole clusters; when the treatment varies within clusters (1-1-1), use [Two-level mediation](#two-level-mediation) |
 | `has no cluster-mean term for` | an `lmer` pair was passed without the mediator’s cluster mean | add the cluster mean and the within-cluster term to the outcome model; see [Cluster-randomized trials](https://data-wise.github.io/medfit/dev/articles/model-cluster.md) |
 | `clusters: inference on the cluster-level paths is unreliable` (a warning, fewer than 10 clusters) | too few clusters for any model-based interval | use `bootstrap_mediation(cluster = )` for the products |
 | `fewer than 25` (a warning) | 10 to 24 clusters with model-based standard errors | add `se_type = "kr"`, and bootstrap clusters for the products |

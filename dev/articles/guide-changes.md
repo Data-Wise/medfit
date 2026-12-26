@@ -20,7 +20,9 @@ calls that now stop with an error, and what is new. The full record is
 
 > **The short version**
 >
-> - **Two results were wrong in 0.3.2 and are fixed:** serial
+> - **Several results were wrong in 0.3.2 and are fixed** (see [Numbers
+>   that change](#numbers-that-change)). The first two reported were
+>   serial
 >   [`te()`](https://data-wise.github.io/medfit/dev/reference/te.md)/[`pm()`](https://data-wise.github.io/medfit/dev/reference/pm.md),
 >   and `confint(parm = "paths")` on lavaan-extracted objects. See issue
 >   [\#83](https://github.com/Data-Wise/medfit/issues/83).
@@ -109,7 +111,7 @@ from 0.4.0 or earlier, rerun them.
 ## Names that changed
 
 Code that reads a result by column name, or passes an argument by name,
-breaks silently when the name changes. These two renames are the ones to
+breaks silently when the name changes. These renames are the ones to
 search your scripts for.
 
 | Version | What | Before | Now |
@@ -136,8 +138,8 @@ Each of these was accepted before and gave a wrong or ignored result.
 | 0.13.0 | [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md) of a model with a zero-product constraint (`a*b == 0`) where one branch cannot be fitted while another succeeds | `zero-product branches did not converge` | 0.12.0 returned the best surviving branch with a warning, and that fit could be used as if it were certified; fit the model without the product constraint, or raise `n_starts` |
 | 0.14.1 | [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md) of a model whose own equalities contradict literally, such as `a == 0` with `a == 1e-9` | `literal zero/nonzero contradiction` (class `medfit_sem_infeasible`) | it used to stop only after the optimizer failed; the check is now exact, with no tolerance, and runs before the optimizer; remove or correct one equality (see [Troubleshooting](https://data-wise.github.io/medfit/dev/articles/guide-troubleshooting.html#errors-that-carry-evidence)) |
 | 0.24.0 | `bootstrap_mediation(cluster = )` where the cluster column holds a missing id (`NA`, `NaN` or an explicit `NA` factor level) | `has missing values; drop those rows first` (class `medfit_error_bootstrap_cluster`) | a resample that drew the missing id had no rows for it, without a warning, so the replicates mixed sample sizes; drop the rows with a missing cluster id first |
-| 0.24.0 | [`anova()`](https://rdrr.io/r/stats/anova.html), or [`AIC()`](https://rdrr.io/r/stats/AIC.html) and [`BIC()`](https://rdrr.io/r/stats/AIC.html) of several fits, with a native two-level fit (`fit_sem(cluster = )`, experimental) among them, a single-level fit beside it included | `is not available for a native two-level fit yet` (class `medfit_error_twolevel_unsupported`) | these calls used to return a table without checking the cluster assignment, the retained rows or the observed variables, so a different cluster partition, swapped level-specific restrictions or a dropped cross-level label tie got a likelihood-ratio table. For a test on one fit use [`mbco_sem()`](https://data-wise.github.io/medfit/dev/reference/mbco_sem.md) or [`twolevel_equal_indirect()`](https://data-wise.github.io/medfit/dev/reference/twolevel_equal_indirect.md); [`AIC()`](https://rdrr.io/r/stats/AIC.html), [`BIC()`](https://rdrr.io/r/stats/AIC.html) and [`logLik()`](https://rdrr.io/r/stats/logLik.html) of a single fit are unchanged. A function from another package that builds a table from [`logLik()`](https://rdrr.io/r/stats/logLik.html) and [`nobs()`](https://rdrr.io/r/stats/nobs.html) of each fit runs none of medfit’s checks ([page](https://data-wise.github.io/medfit/dev/articles/model-twolevel.html#the-sem-engine-route), `?SEMFit-methods`) |
-| 0.24.0 | `AIC(fit, logLik(other_fit))` or [`BIC()`](https://rdrr.io/r/stats/AIC.html) of the same form, when the [`logLik()`](https://rdrr.io/r/stats/logLik.html) comes from a native two-level fit or from a fit whose `fixed_x` set differs from the fits’ | `is not available for a native two-level fit yet` (class `medfit_error_twolevel_unsupported`), or, for a `fixed_x` mismatch, `has a conditional likelihood and cannot be compared with a model of another class` when a `SEMFit` argument has a `fixed_x` set (the default), and otherwise the message that begins `the fits have different` (the `fixed_x` sets) | the call used to rank a joint likelihood against a conditional one, or a two-level likelihood against another; compare fits with the same `fixed_x` set, and test a two-level fit with [`mbco_sem()`](https://data-wise.github.io/medfit/dev/reference/mbco_sem.md). The [`logLik()`](https://rdrr.io/r/stats/logLik.html) itself is unchanged apart from an advisory `medfit_basis` attribute |
+| 0.24.0 | [`anova()`](https://rdrr.io/r/stats/anova.html), or [`AIC()`](https://rdrr.io/r/stats/AIC.html) and [`BIC()`](https://rdrr.io/r/stats/AIC.html) of several fits, with a native two-level fit (`fit_sem(cluster = )`, experimental) and a single-level fit or another model class. In 0.24.x two two-level fits stopped too; since 0.25.0 they are compared when they pass the same-data checks | `is not available for a native two-level fit` (class `medfit_error_twolevel_unsupported`) | these calls used to return a table without checking the cluster assignment, the retained rows or the observed variables, so a different cluster partition, swapped level-specific restrictions or a dropped cross-level label tie got a likelihood-ratio table. For a test on one fit use [`mbco_sem()`](https://data-wise.github.io/medfit/dev/reference/mbco_sem.md) or [`twolevel_equal_indirect()`](https://data-wise.github.io/medfit/dev/reference/twolevel_equal_indirect.md); [`AIC()`](https://rdrr.io/r/stats/AIC.html), [`BIC()`](https://rdrr.io/r/stats/AIC.html) and [`logLik()`](https://rdrr.io/r/stats/logLik.html) of a single fit are unchanged. A function from another package that builds a table from [`logLik()`](https://rdrr.io/r/stats/logLik.html) and [`nobs()`](https://rdrr.io/r/stats/nobs.html) of each fit runs none of medfit’s checks ([page](https://data-wise.github.io/medfit/dev/articles/model-twolevel.html#the-sem-engine-route), `?SEMFit-methods`) |
+| 0.24.0 | `AIC(fit, logLik(other_fit))` or [`BIC()`](https://rdrr.io/r/stats/AIC.html) of the same form, when the [`logLik()`](https://rdrr.io/r/stats/logLik.html) comes from a native two-level fit or from a fit whose `fixed_x` set differs from the fits’ | `is not available for a native two-level fit` (class `medfit_error_twolevel_unsupported`), or, for a `fixed_x` mismatch, `has a conditional likelihood and cannot be compared with a model of another class` when a `SEMFit` argument has a `fixed_x` set (the default), and otherwise the message that begins `the fits have different` (the `fixed_x` sets) | the call used to rank a joint likelihood against a conditional one, or a two-level likelihood against another; compare fits with the same `fixed_x` set, and test a two-level fit with [`mbco_sem()`](https://data-wise.github.io/medfit/dev/reference/mbco_sem.md). The [`logLik()`](https://rdrr.io/r/stats/logLik.html) itself is unchanged apart from an advisory `medfit_basis` attribute |
 | 0.26.0 | [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md) with an equality constraint whose gradient is 0 at the solution, such as `a^2 == 0`, when the solution cannot be confirmed | `has a gradient near zero, or parallel to another constraint's, at the solution` (class `medfit_error_no_convergence`) | the parameters it removes cannot be counted; write it as linear constraints, `a == 0` instead of `a^2 == 0` |
 | 0.27.0 | `fit_mediation(engine = "regmedint")` with a transformed response, such as `log(Y)` | `needs a data column as the response of` | the variable itself was fitted, since 0.4.0: compute the transformed variable as a new column first; use a transformed mediator in both formulas |
 | 0.27.0 | the same engine with an [`offset()`](https://rdrr.io/r/stats/offset.html) or without an intercept | `cannot fit the offset in`, `always fits an intercept` | both were ignored; use `engine = "glm"` when the mediator model is linear and the offset does not contain the treatment or the mediator (with a treatment-by-mediator product, the outcome model must be linear too) |
@@ -205,7 +207,13 @@ path (0.5.0).
 
 0.7.0 adds `lifecycle` and `nloptr (>= 1.0.4)` to `Imports`, and
 `OpenMx` to `Suggests` (the tests use it as an independent check). 0.8.0
-adds `withr` to `Suggests` (tests only).
+adds `withr` to `Suggests` (tests only). 0.13.0 adds `rlang` to
+`Imports`. 0.17.0 raises the suggested `lavaan` version to 0.7-3 or
+later. 0.28.0 adds `graphics` and `grDevices` (both part of R) to
+`Imports`, for the
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) of a
+sensitivity plot, and `ggplot2 (>= 3.4.0)` to `Suggests`, for its
+`autoplot()`.
 
 **Next:** A call now stops with an error:
 [Troubleshooting](https://data-wise.github.io/medfit/dev/articles/guide-troubleshooting.md)

@@ -293,7 +293,7 @@
 <td><code>InteractionMediationData</code></td>
 <td>X to M to Y with an X by M product (four-way decomposition)</td>
 <td>
-<code>lm</code>, <code>glm</code>, native with the <code>:</code> term</td>
+<code>lm</code>, <code>glm</code>, <code>lavaan</code>, <code>fit_mediation(engine = "regmedint")</code>, the sem engine with the <code>:</code> term</td>
 </tr>
 <tr class="odd">
 <td><code>SerialMediationData</code></td>
@@ -321,7 +321,7 @@
 </tr>
 <tr class="odd">
 <td><code>TwoLevelMediationData</code></td>
-<td>X, M and Y on level-1 units (1-1-1), within and between effects</td>
+<td>X, M and Y on level-1 units (1-1-1), within and between effects (experimental)</td>
 <td>two-level <code>lavaan</code> fit, or <code>fit_sem(cluster = )</code> fit</td>
 </tr>
 <tr class="even">
@@ -398,7 +398,7 @@
 <tr class="odd">
 <td>Classes</td>
 <td>
-<code>R/classes.R</code>, <code>R/classes-twolevel.R</code>
+<code>R/classes.R</code>, <code>R/classes-twolevel.R</code>, <code>R/classes-sensitivity-plot.R</code>
 </td>
 </tr>
 <tr class="even">

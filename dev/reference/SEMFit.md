@@ -28,7 +28,8 @@ SEMFit(theta, vcov, table, defined, f, n_obs, n_dropped, df, information,
 - table:
 
   Data frame: one row per parameter-table row with `lhs`, `op`, `rhs`,
-  `label`, `free`, `est` and `se`
+  `label`, `free`, `est`, `se` and `fixed_x` (whether the row is held at
+  its sample value); a two-level fit also has `level`
 
 - defined:
 

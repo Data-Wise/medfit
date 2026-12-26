@@ -24,9 +24,12 @@ decompose(x, ...)
 - x:
 
   An
-  [InteractionMediationData](https://data-wise.github.io/medfit/dev/reference/InteractionMediationData.md)
+  [InteractionMediationData](https://data-wise.github.io/medfit/dev/reference/InteractionMediationData.md),
+  [JointMediationData](https://data-wise.github.io/medfit/dev/reference/JointMediationData.md),
+  [ClusterMediationData](https://data-wise.github.io/medfit/dev/reference/ClusterMediationData.md),
+  [TwoLevelMediationData](https://data-wise.github.io/medfit/dev/reference/TwoLevelMediationData.md)
   or
-  [JointMediationData](https://data-wise.github.io/medfit/dev/reference/JointMediationData.md)
+  [TwoLevelParallelMediationData](https://data-wise.github.io/medfit/dev/reference/TwoLevelParallelMediationData.md)
   object.
 
 - ...:
@@ -37,7 +40,11 @@ decompose(x, ...)
 
 A named numeric vector: `c(cde, int_ref, int_med, pie, nde, nie, total)`
 for `InteractionMediationData`, `c(cde, nde, nie, total)` for
-`JointMediationData`.
+`JointMediationData`, `c(own, spillover, nie)` for
+`ClusterMediationData`, and `c(within, between, contrast)`, the indirect
+effects by level, for `TwoLevelMediationData`. For
+`TwoLevelParallelMediationData`, a matrix with those three columns and
+one row per mediator plus a `total` row.
 
 ## Details
 

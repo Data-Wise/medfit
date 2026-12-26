@@ -238,7 +238,7 @@
 </tr>
 </tbody>
 </table>
-<p>The statements below were checked against RMediation 1.11.2 (a GitHub release) with medfit 0.21.3. RMediation is not a dependency of medfit, so the chunks run only where RMediation 1.11.1 or later is installed; a site built without it shows the code and the numbers quoted in the text. CRAN has 1.6.1, whose <code>mbco()</code> accepts only OpenMx models.</p>
+<p>The statements below were checked against RMediation 1.11.3 (on CRAN) with medfit 0.28.0. RMediation is a suggested package of medfit, so the chunks run only where RMediation 1.11.1 or later is installed (<code>install.packages("RMediation")</code>); a site built without it shows the code and the numbers quoted in the text.</p>
 <div class="cell">
 <pre class="r cell-code"><code><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://data-wise.github.io/medfit/">medfit</a></span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stderr">
@@ -275,7 +275,7 @@ Attaching package: 'generics'</code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code>                 [,1]      [,2]
 dop         0.1715377 0.4876354
-monte_carlo 0.1717966 0.4867553
+monte_carlo 0.1713826 0.4878520
 delta       0.1677920 0.4828494</code></pre>
 </div>
 </div>
@@ -299,7 +299,7 @@ delta       0.1677920 0.4828494</code></pre>
 <p>Both give 2.79e-05: the <code>a = 0</code> branch (chi-square 17.6 on 1 df) is the weaker one. RMediation’s <code>mbco()</code> tests the one restriction that separates the two fits you give it, so the product null takes two calls.</p>
 </section><section class="level2"><h2 id="feature-table">Feature table<a class="anchor" aria-label="anchor" href="#feature-table"></a>
 </h2>
-<p>Status describes RMediation 1.11.1 acting on the medfit object in the first column.</p>
+<p>Status describes RMediation 1.11.3 acting on the medfit object in the first column.</p>
 <table class="table caption-top">
 <colgroup>
 <col style="width: 25%">

@@ -81,29 +81,31 @@ distribution. See
 [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)
 and the Methods and Formulas article for details. Labels used in a
 constraint or a definition must be defined in the model. A constraint
-with no free parameter is an error. Exogenous variables are given free
-variances and covariances, as lavaan does with `fixed.x = FALSE`. An
-exogenous variable named in any `~~` statement is left out of that
-pairing: its variance and the covariances the model writes are kept, and
-its covariances with the other exogenous variables are 0 unless written
-(lavaan does the same). `fixed_x = TRUE` (or a vector of names) in
-[`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)
-fixes the moments of the selected ones at the sample values instead, as
-`fixed.x = TRUE` does. Unlike lavaan, which keeps an explicit `x ~~ x`
-or `x ~ 1` free under `fixed.x = TRUE` and lets the degrees of freedom
-move, medfit stops with an error when the model has a statement on a
-selected variable's moments. Any intercept statement (`y ~ 1`, or `1` as
-a term: `y ~ 1 + x`) turns the mean structure on and frees every
-observed intercept the model does not write, as lavaan does; `y ~ 0*1`
-then restricts the mean of `y` to 0 (one degree of freedom), and
-`meanstructure = TRUE` in
-[`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)
-turns it on without any statement, and a product term (`x:m`, see
-Product terms) always turns it on. A latent variable's mean is fixed at
-0; a free latent `~1` is an error. A repeated `1` for one variable is an
-error. A variable cannot appear on both sides of `~` or `=~` (`y ~ y`),
-and a path, a (co)variance or an intercept takes one row: a repeated
-`y ~ x` is an error, not a second row that competes for the label.
+with no free parameter is an error. Exogenous latent variables are given
+free variances and covariances. The moments of exogenous observed
+variables are by default (since 0.15.0) fixed at the sample values, as
+lavaan does with `fixed.x = TRUE`; `fixed_x = FALSE` in
+[`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md),
+the default of a two-level model, estimates them, and a vector of names
+fixes only the selected ones. An exogenous variable named in any `~~`
+statement is left out of that pairing: its variance and the covariances
+the model writes are kept, and its covariances with the other exogenous
+variables are 0 unless written (lavaan does the same). Unlike lavaan,
+which keeps an explicit `x ~~ x` or `x ~ 1` free under `fixed.x = TRUE`
+and lets the degrees of freedom move, medfit stops with an error when
+the model has a statement on a selected variable's moments. The mean
+structure is on by default (`meanstructure = TRUE` in
+[`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md),
+since 0.15.0) and frees every observed intercept the model does not
+write, except the means of the variables that `fixed_x` fixes; `y ~ 0*1`
+then restricts the mean of `y` to 0 (one degree of freedom). With
+`meanstructure = NULL` only an intercept statement (`y ~ 1`, or `1` as a
+term: `y ~ 1 + x`) or a product term (`x:m`, see Product terms) turns it
+on. A latent variable's mean is fixed at 0; a free latent `~1` is an
+error. A repeated `1` for one variable is an error. A variable cannot
+appear on both sides of `~` or `=~` (`y ~ y`), and a path, a
+(co)variance or an intercept takes one row: a repeated `y ~ x` is an
+error, not a second row that competes for the label.
 
 ## Factor covariates
 

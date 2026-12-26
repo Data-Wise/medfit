@@ -83,13 +83,13 @@ are also required. These checks are local numerical evidence, not global
 optimization or sampling-coverage proofs.
 
 [`logLik()`](https://rdrr.io/r/stats/logLik.html) returns the raw total
-likelihood. Its `df` attribute is the free parameter count (nine, or
-eight with the direct path fixed at zero); AIC and BIC use that count
-and retained N. The complete-data discrepancy and model-test df are
-unavailable. No missing-data saturated reference fit, chi-square or fit
-indices are synthesized. At the NIE origin, a zero first derivative does
-not supply regular normal inference; NIE inferential fields are
-unavailable.
+likelihood. Its `df` attribute is the free parameter count (for three
+variables nine, or eight with the direct path fixed at zero; more with
+covariates or two mediators); AIC and BIC use that count and retained N.
+The complete-data discrepancy and model-test df are unavailable. No
+missing-data saturated reference fit, chi-square or fit indices are
+synthesized. At the NIE origin, a zero first derivative does not supply
+regular normal inference; NIE inferential fields are unavailable.
 
 ### Saturated serial mediators
 
@@ -199,9 +199,9 @@ summary, tidy or changed-level
 survivor interval or survivor SD. An all-success distribution SD is
 descriptive, not a robust SE. Versioned `@inference` metadata records
 every requested ID, its rows or draw ID, reasons, source/RNG provenance
-and collected, retained and unresolved counts. These methods are
-development additions after 0.16.0. Statistical admission and
-interval-coverage calibration remain deferred.
+and collected, retained and unresolved counts. These methods were added
+in 0.17.0 and are withheld. Statistical admission and interval-coverage
+calibration remain deferred.
 
 ## Model form
 
@@ -230,8 +230,8 @@ the optimizer can step back from it.
 
 ## Mean structure
 
-An intercept statement adds the vector \\m\\ of intercepts to the RAM
-form, and the implied means are
+The mean structure (on by default since 0.15.0) adds the vector \\m\\ of
+intercepts to the RAM form, and the implied means are
 
 \\ \mu(\theta) = F (I - A)^{-1} m , \\
 

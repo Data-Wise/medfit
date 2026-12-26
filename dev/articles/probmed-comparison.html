@@ -210,11 +210,11 @@
 
 
 
-    <p>probmed builds on medfit: it reads a medfit mediation object and reports the probability of a mediated shift (P_med), a standardized effect size, for one mediator, with or without a treatment-by-mediator interaction, or for parallel mediators. medfit supplies the fit and extracts its mediation paths and covariance. probmed computes P_med and its intervals. This page runs both on one fit and lists which medfit objects probmed 0.7.3 accepts.</p>
+    <p>probmed builds on medfit: it reads a medfit mediation object and reports the probability of a mediated shift (P_med), a standardized effect size, for one mediator, with or without a treatment-by-mediator interaction, or for parallel mediators. medfit supplies the fit and extracts its mediation paths and covariance. probmed computes P_med and its intervals. This page runs both on one fit and lists which medfit objects probmed 0.7.6 accepts.</p>
 <div>
 <blockquote>
 <p><strong>At a glance</strong></p>
-<p><strong>Use this when:</strong> you are deciding whether you need P_med from probmed on top of a medfit fit.<br><strong>You get:</strong> one fit analyzed two ways and a compatibility table tested against tagged probmed 0.7.3.<br><strong>Reading time:</strong> 3 min</p>
+<p><strong>Use this when:</strong> you are deciding whether you need P_med from probmed on top of a medfit fit.<br><strong>You get:</strong> one fit analyzed two ways and a compatibility table tested against tagged probmed 0.7.6.<br><strong>Reading time:</strong> 3 min</p>
 </blockquote>
 </div>
 <table class="table caption-top">
@@ -237,7 +237,7 @@
 </tr>
 </tbody>
 </table>
-<p>The comparison uses the <a href="https://github.com/Data-Wise/probmed/releases/tag/v0.7.3" class="external-link">probmed 0.7.3 GitHub release</a>. probmed is not a dependency of medfit, so the example runs when version 0.7.3 or later is installed. Other builds show the code and the results recorded with 0.7.3.</p>
+<p>The comparison uses the <a href="https://github.com/Data-Wise/probmed/releases/tag/v0.7.6" class="external-link">probmed 0.7.6 GitHub release</a>. probmed is not a dependency of medfit, so the example runs when version 0.7.3 or later is installed. Other builds show the code and the results recorded with 0.7.6.</p>
 <div class="cell">
 <pre class="r cell-code"><code><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://data-wise.github.io/medfit/">medfit</a></span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stderr">
@@ -287,10 +287,10 @@ Attaching package: 'generics'</code></pre>
 <li>
 <strong>A fit from <code><a href="../reference/fit_sem.html">fit_sem()</a></code></strong> is not read directly. Extract it first. probmed cannot refit such an extract, so it computes P_med and warns that weights were not checked. An extract with a treatment-by-mediator product is not accepted: fit that model with <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code>.</li>
 <li>
-<strong>Weighted fits</strong> are not a valid input, because probmed has no weighted P_med. It stops when an unweighted refit of the stored data does not reproduce an <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> or <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fit, which is the usual result of <code>weights</code>, an offset or a <code>subset</code>. Do not rely on the stop: weights that do not change the refit, and a weighted <code><a href="../reference/fit_sem.html">fit_sem()</a></code> extract, give at most a warning. See <a href="model-weights.html">Weighted fits</a> for the effects medfit reports.</li>
+<strong>Weighted fits</strong> are not a valid input, because probmed has no weighted P_med. medfit 0.27.0 and later record the weights and the offset of an <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> or <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fit, and probmed 0.7.6 stops when it finds one (weights that are all 1 are accepted). It also stops when an unweighted refit of the stored data does not reproduce the fit, the usual result of a <code>subset</code>. A weighted <code><a href="../reference/fit_sem.html">fit_sem()</a></code> extract has no such record and gives only a warning. See <a href="model-weights.html">Weighted fits</a> for the effects medfit reports.</li>
 </ul></section><section class="level2"><h2 id="feature-table">Feature table<a class="anchor" aria-label="anchor" href="#feature-table"></a>
 </h2>
-<p>Status describes probmed 0.7.3 acting on the medfit object in the first column.</p>
+<p>Status describes probmed 0.7.6 acting on the medfit object in the first column.</p>
 <table class="table caption-top">
 <colgroup>
 <col style="width: 25%">
@@ -371,7 +371,7 @@ Attaching package: 'generics'</code></pre>
 <li>
 <strong>medfit</strong> supplies fitting and outcome-scale effects in the example above. probmed uses medfit to extract mediation paths and covariance.</li>
 <li>
-<strong>Contract:</strong> medfit’s cross-package tests pin the properties of <code>MediationData</code> and <code>ParallelMediationData</code> in <code>test-dependents-contract.R</code>. The compatibility table above describes the methods in probmed 0.7.3.</li>
+<strong>Contract:</strong> medfit’s cross-package tests pin the properties of <code>MediationData</code> and <code>ParallelMediationData</code> in <code>test-dependents-contract.R</code>. The compatibility table above describes the methods in probmed 0.7.6.</li>
 <li>
 <strong>More detail:</strong> probmed’s article <a href="https://data-wise.github.io/probmed/articles/medfit-integration.html" class="external-link">Using probmed with medfit</a> describes the refit check and its limits.</li>
 </ul>

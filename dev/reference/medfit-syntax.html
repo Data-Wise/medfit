@@ -211,20 +211,20 @@ curvature, while expected information retains its Fisher definition. Active ineq
 solver variance floors, give a local tangent approximation rather than the full boundary sampling distribution.
 See <code><a href="fit_sem.html">fit_sem()</a></code> and the Methods and Formulas article for details. Labels used in a constraint
 or a definition must be defined in the model. A constraint with no free
-parameter is an error. Exogenous variables are given free
-variances and covariances, as lavaan does with <code>fixed.x = FALSE</code>. An exogenous variable named in any <code>~~</code>
-statement is left out of that pairing: its variance and the covariances the model writes are kept, and its
-covariances with the other exogenous variables are 0 unless written (lavaan does the same). <code>fixed_x = TRUE</code>
-(or a vector of names) in <code><a href="fit_sem.html">fit_sem()</a></code> fixes the moments of the selected ones at the
-sample values instead, as <code>fixed.x = TRUE</code> does. Unlike lavaan, which keeps an
+parameter is an error. Exogenous latent variables are given
+free variances and covariances. The moments of exogenous observed variables are by default (since 0.15.0) fixed at
+the sample values, as lavaan does with <code>fixed.x = TRUE</code>; <code>fixed_x = FALSE</code> in <code><a href="fit_sem.html">fit_sem()</a></code>, the default of a
+two-level model, estimates them, and a vector of names fixes only the selected ones. An exogenous variable named in
+any <code>~~</code> statement is left out of that pairing: its variance and the covariances the model writes are kept, and its
+covariances with the other exogenous variables are 0 unless written (lavaan does the same). Unlike lavaan,
+which keeps an
 explicit <code>x ~~ x</code> or <code>x ~ 1</code> free under <code>fixed.x = TRUE</code> and lets the degrees of
 freedom move, medfit stops with an error when the model has a statement on a
-selected variable's moments. Any
-intercept statement (<code>y ~ 1</code>, or <code>1</code> as a term: <code>y ~ 1 + x</code>) turns the mean structure
-on and frees every observed intercept the model does not write, as lavaan does;
-<code>y ~ 0*1</code> then restricts the mean of <code>y</code> to 0 (one degree of freedom), and
-<code>meanstructure = TRUE</code> in <code><a href="fit_sem.html">fit_sem()</a></code> turns it on without any statement, and a product term
-(<code>x:m</code>, see Product terms) always turns it on. A
+selected variable's moments. The mean structure is
+on by default (<code>meanstructure = TRUE</code> in <code><a href="fit_sem.html">fit_sem()</a></code>, since 0.15.0) and frees every observed intercept the model
+does not write, except the means of the variables that <code>fixed_x</code> fixes; <code>y ~ 0*1</code> then restricts the mean of <code>y</code>
+to 0 (one degree of freedom). With <code>meanstructure = NULL</code> only an intercept statement (<code>y ~ 1</code>, or <code>1</code> as a term:
+<code>y ~ 1 + x</code>) or a product term (<code>x:m</code>, see Product terms) turns it on. A
 latent variable's mean is fixed at 0; a free latent <code>~1</code> is an error. A repeated <code>1</code> for one
 variable is an error.
 A variable cannot appear on both sides of <code>~</code> or <code>=~</code> (<code>y ~ y</code>), and a path,

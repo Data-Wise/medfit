@@ -35,7 +35,7 @@ short task recipes see the
 |----|----|----|----|----|
 | Simple | `MediationData` | `glm`, `regmedint`, [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md) (`lm`/`glm`, lavaan), the sem engine | model, sandwich | [simple](https://data-wise.github.io/medfit/dev/articles/model-simple.md) |
 | Binary or count variables | `MediationData` | `glm` families | model, sandwich | [glm families](https://data-wise.github.io/medfit/dev/articles/model-glm-families.md) |
-| Treatment-by-mediator | `InteractionMediationData` | `glm`, `regmedint`, lavaan, the sem engine ([`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md) with `x:m`) | model; closed form (`regmedint`) | [interaction](https://data-wise.github.io/medfit/dev/articles/model-interaction.md) |
+| Treatment-by-mediator | `InteractionMediationData` | `glm`, `regmedint`, lavaan, the sem engine ([`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md) with `x:m`) | model, sandwich; closed form (`regmedint`) | [interaction](https://data-wise.github.io/medfit/dev/articles/model-interaction.md) |
 | Weighted | `MediationData` | `glm`; native `weights` | sandwich (HC3; native HC0-type) | [weights](https://data-wise.github.io/medfit/dev/articles/model-weights.md) |
 | Serial | `SerialMediationData` | `lm`/`glm` with `mediator_models`, lavaan, the sem engine via [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md) | model | [serial](https://data-wise.github.io/medfit/dev/articles/model-serial.md) |
 | Parallel | `ParallelMediationData` | `lm`/`glm`, lavaan, the sem engine via [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md) | model | [parallel](https://data-wise.github.io/medfit/dev/articles/model-parallel.md) |
@@ -104,11 +104,18 @@ through `glm` gives a path product on the log-odds scale, while
 ## What medfit does not run
 
 - Treatment varying within clusters (1-1-1) in the `lmer` cluster design
-  (a two-level `lavaan` fit is extracted; see [Two-level
+  (use a two-level `lavaan` fit or `fit_sem(cluster = )`; see [Two-level
   mediation](https://data-wise.github.io/medfit/dev/articles/model-twolevel.md)),
   and non-Gaussian outcomes or mediators in either cluster design.
-  Random slopes, three-level and multigroup fits are not run.
-- Four-way or joint decompositions with non-Gaussian models.
+  Random slopes in a two-level (1-1-1) fit, three-level and multigroup
+  fits are not run; the `lmer` engine takes random slopes on level-1
+  terms (the within-cluster mediator term, a level-1 covariate), not on
+  the treatment.
+- Joint decompositions with non-Gaussian models, and four-way
+  decompositions with a non-Gaussian mediator. For a non-Gaussian
+  outcome the four-way parts come from the `regmedint` engine only: on
+  the log odds scale for a binary outcome, and for other outcome types
+  through `engine_args`, such as `yreg = "poisson"`.
 - Latent means (a free latent mean or intercept) on the sem engine, and
   products with a latent variable. Observed intercepts and means
   (`y ~ 1`, `meanstructure =`) and the observed product `x:m` with its

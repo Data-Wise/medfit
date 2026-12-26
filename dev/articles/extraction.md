@@ -307,7 +307,7 @@ The extraction captures:
 - **Covariance matrix**: For computing standard errors of functions of
   parameters
 
-- **Residual variances**: `sigma_m^2` and `sigma_y^2` for Gaussian
+- **Residual standard deviations**: `sigma_m` and `sigma_y` for Gaussian
   models
 
 - **Data and metadata**: Sample size, variable names, convergence status
@@ -1328,8 +1328,9 @@ The extraction system is designed to accommodate further extensions:
   `X:C`, the paths are those where `C` is 0, and a warning says so.
 - **Multiple treatments**: comparative mediation analysis is not
   supported.
-- **Latent variables**: supported through the native route,
-  [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md).
+- **Latent variables**: supported through the sem engine,
+  [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md),
+  and through `lavaan` fits.
 
 All classes share the same interface, so new model types plug into the
 same effects, intervals and bootstrap.
@@ -1532,7 +1533,8 @@ Model extraction is **complete**:
 
 - ✅ S7 class definitions (MediationData, InteractionMediationData,
   SerialMediationData, ParallelMediationData, JointMediationData,
-  ClusterMediationData)
+  ClusterMediationData; and, experimental, TwoLevelMediationData and
+  TwoLevelParallelMediationData)
 - ✅ lm/glm extraction with checkmate validation
 - ✅ lavaan extraction with checkmate validation
 - ✅ Effect extractors (nie, nde, te, pm, paths)

@@ -1,7 +1,7 @@
 # The sem engine guide
 
 The sem engine fits models from lavaan-style syntax by maximum
-likelihood, with a covariance structure and, when you write intercepts,
+likelihood, with a covariance structure and, by default since 0.15.0,
 observed means. This guide covers the whole workflow in one place:
 syntax, fitting, inference, constraints, model comparison, diagnostics
 and the route to the mediation objects. For a first look, read [the
@@ -730,7 +730,8 @@ direct path of zero instead has known zero covariance; other valid
 effect inference remains available.
 
 Implemented but currently withheld (the call is refused pending
-admission; covariate and parallel fits have no source-fit route):
+admission; covariate, parallel and serial fits have no source-fit
+route):
 `bootstrap_mediation(source_fit = fiml_fit, effect = "nie", method = "nonparametric")`
 uses the original accepted source fit for a retained-row FIML percentile
 interval. Explicit `method = "parametric"` instead gives a joint

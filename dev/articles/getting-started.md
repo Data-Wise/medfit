@@ -299,7 +299,7 @@ For quick lookups: the [Reference
 Card](https://data-wise.github.io/medfit/dev/articles/refcard.md) has
 every function on one page, and the
 [Cookbook](https://data-wise.github.io/medfit/dev/articles/cookbook.md)
-has twenty-five short recipes. To understand the classes, read the
+has twenty-six short recipes. To understand the classes, read the
 [Introduction](https://data-wise.github.io/medfit/dev/articles/introduction.md);
 for the math behind every effect and standard error, [Methods and
 Formulas](https://data-wise.github.io/medfit/dev/articles/methods.md);

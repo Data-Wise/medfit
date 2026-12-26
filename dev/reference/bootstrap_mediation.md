@@ -57,10 +57,11 @@ bootstrap_mediation(
   [ParallelMediationData](https://data-wise.github.io/medfit/dev/reference/ParallelMediationData.md),
   [InteractionMediationData](https://data-wise.github.io/medfit/dev/reference/InteractionMediationData.md),
   [JointMediationData](https://data-wise.github.io/medfit/dev/reference/JointMediationData.md),
+  [ClusterMediationData](https://data-wise.github.io/medfit/dev/reference/ClusterMediationData.md),
   [TwoLevelMediationData](https://data-wise.github.io/medfit/dev/reference/TwoLevelMediationData.md)
   or
   [TwoLevelParallelMediationData](https://data-wise.github.io/medfit/dev/reference/TwoLevelParallelMediationData.md)
-  (see
+  (for the last two see
   [`twolevel_statistic()`](https://data-wise.github.io/medfit/dev/reference/twolevel_statistic.md)).
   `statistic_fn` receives its named `@estimates` vector, which includes
   path aliases (e.g. `a`, `d1`, `b`, `c_prime` for a serial chain; `a1`,
@@ -173,8 +174,10 @@ route does not support callbacks, plugin estimates, clusters or
 additional arguments. Fits with one or two covariates (including two
 parallel mediators with covariates) are refused with
 `medfit_error_fiml_covariate_source_fit`, and fits with two parallel
-mediators and no covariates with `medfit_error_fiml_parallel_source_fit`
-(both checks follow the withheld-inference guard above). Bounded FIML
+mediators and no covariates with
+`medfit_error_fiml_parallel_source_fit`; serial fits, with or without
+covariates, are refused with `medfit_error_fiml_serial_source_fit`
+(these checks follow the withheld-inference guard above). Bounded FIML
 objects supplied as `mediation_data` or `data` remain refused.
 Object-aware guards run before package-controlled RNG, workers or
 refits; opaque user callbacks and external-first dispatch are outside
@@ -212,8 +215,8 @@ independently empty MCAR records suffice. Arbitrary value-dependent
 empty-row deletion and MNAR are not covered. Numerical verification does
 not establish interval coverage; statistical admission remains deferred.
 See the Methods and Formulas article, Bounded FIML, for the mathematical
-definition. These source intervals are development code added after
-0.16.0 and are withheld.
+definition. These source intervals were added in 0.17.0 and are
+withheld.
 
 ### Bootstrap Methods
 

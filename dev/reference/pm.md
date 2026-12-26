@@ -18,8 +18,11 @@ pm(x, ...)
   [SerialMediationData](https://data-wise.github.io/medfit/dev/reference/SerialMediationData.md),
   [ParallelMediationData](https://data-wise.github.io/medfit/dev/reference/ParallelMediationData.md),
   [InteractionMediationData](https://data-wise.github.io/medfit/dev/reference/InteractionMediationData.md),
+  [JointMediationData](https://data-wise.github.io/medfit/dev/reference/JointMediationData.md),
+  [ClusterMediationData](https://data-wise.github.io/medfit/dev/reference/ClusterMediationData.md),
+  [TwoLevelMediationData](https://data-wise.github.io/medfit/dev/reference/TwoLevelMediationData.md),
   or
-  [JointMediationData](https://data-wise.github.io/medfit/dev/reference/JointMediationData.md)
+  [TwoLevelParallelMediationData](https://data-wise.github.io/medfit/dev/reference/TwoLevelParallelMediationData.md)
   object.
 
 - ...:

@@ -446,7 +446,7 @@ lavaan                 0.04715465</code></pre>
 <tr class="odd">
 <td>Two-level models (<code>level:</code> blocks, <code>cluster =</code>)</td>
 <td>yes, many designs</td>
-<td>experimental, since 0.20.0: observed-variable 1-1-1 mediation through <code>fit_sem(cluster = )</code>; estimates match lavaan fitted with <code>fixed.x = FALSE</code>, <code>information = "observed"</code> and <code>h1.information = "structured"</code>; weights, latent variables, products, FIML and most constraints are refused; <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>/<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> of several fits work for fits of the same rows, observed variables and clusters (<a href="model-twolevel.html#the-sem-engine-route">page</a>)</td>
+<td>experimental, since 0.20.0: observed-variable 1-1-1 mediation through <code>fit_sem(cluster = )</code>; estimates match lavaan fitted with <code>fixed.x = FALSE</code>, <code>information = "observed"</code> and <code>h1.information = "structured"</code>; weights, latent variables, products, FIML and nonlinear constraints (except the equality of the within and between indirect effects) are refused; <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>/<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> of several fits work for fits of the same rows, observed variables and clusters (<a href="model-twolevel.html#the-sem-engine-route">page</a>)</td>
 <td>Partial</td>
 </tr>
 </tbody>

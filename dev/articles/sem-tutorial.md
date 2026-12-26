@@ -307,7 +307,8 @@ guide](https://data-wise.github.io/medfit/dev/articles/sem-guide.md)
   25](https://data-wise.github.io/medfit/dev/articles/cookbook.md): a
   latent mediator, a nonlinear constraint, comparing models, defined
   parameters, bounds, checks, fixed covariates, intercepts, the four-way
-  decomposition and a categorical covariate.
+  decomposition, a categorical covariate and robust standard errors
+  (`"MLR"`).
 - [lavaan and the sem
   engine](https://data-wise.github.io/medfit/dev/articles/lavaan-comparison.md):
   what the sem engine does and does not do compared with lavaan.

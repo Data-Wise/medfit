@@ -478,7 +478,7 @@ c_prime        0.0003196938  0.000000e+00 -0.0016678561  0.0120510683</code></pr
 </li>
 <li><p><strong>Full parameter vector</strong>: All coefficients from both models</p></li>
 <li><p><strong>Covariance matrix</strong>: For computing standard errors of functions of parameters</p></li>
-<li><p><strong>Residual variances</strong>: <code>sigma_m^2</code> and <code>sigma_y^2</code> for Gaussian models</p></li>
+<li><p><strong>Residual standard deviations</strong>: <code>sigma_m</code> and <code>sigma_y</code> for Gaussian models</p></li>
 <li><p><strong>Data and metadata</strong>: Sample size, variable names, convergence status</p></li>
 </ul></section><section class="level3"><h3 id="glm-with-non-normal-outcomes">GLM with Non-Normal Outcomes<a class="anchor" aria-label="anchor" href="#glm-with-non-normal-outcomes"></a>
 </h3>
@@ -1261,7 +1261,7 @@ pie      0.19952257 0.4805126</code></pre>
 <li>
 <strong>Multiple treatments</strong>: comparative mediation analysis is not supported.</li>
 <li>
-<strong>Latent variables</strong>: supported through the native route, <code><a href="../reference/fit_sem.html">fit_sem()</a></code>.</li>
+<strong>Latent variables</strong>: supported through the sem engine, <code><a href="../reference/fit_sem.html">fit_sem()</a></code>, and through <code>lavaan</code> fits.</li>
 </ul>
 <p>All classes share the same interface, so new model types plug into the same effects, intervals and bootstrap.</p>
 </section><section class="level2"><h2 id="working-with-extracted-results">Working with Extracted Results<a class="anchor" aria-label="anchor" href="#working-with-extracted-results"></a>
@@ -1432,7 +1432,7 @@ c_prime 0.02523057 0.3863659</code></pre>
 </h2>
 <p>Model extraction is <strong>complete</strong>:</p>
 <ul>
-<li>✅ S7 class definitions (MediationData, InteractionMediationData, SerialMediationData, ParallelMediationData, JointMediationData, ClusterMediationData)</li>
+<li>✅ S7 class definitions (MediationData, InteractionMediationData, SerialMediationData, ParallelMediationData, JointMediationData, ClusterMediationData; and, experimental, TwoLevelMediationData and TwoLevelParallelMediationData)</li>
 <li>✅ lm/glm extraction with checkmate validation</li>
 <li>✅ lavaan extraction with checkmate validation</li>
 <li>✅ Effect extractors (nie, nde, te, pm, paths)</li>
