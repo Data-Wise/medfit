@@ -12,9 +12,11 @@ Merged into `dev`, unreleased. See the [current board](medfit-roadmap.md#current
   message recommends the `glm` engine only where its effects are right.
 - [x] **probmed tests** (its own repository, `dev`): six offset tests no longer depend on medfit's stop ([probmed#254](https://github.com/Data-Wise/probmed/pull/254)), and the
   no-intercept test, which failed since medfit 0.24.2, checks the estimate instead ([probmed#255](https://github.com/Data-Wise/probmed/pull/255)).
-- [ ] **Before the next medfit release:** confirm that a released probmed has both (requested for 0.7.5, not confirmed).
+- [x] **Released probmed:** [0.7.5](https://github.com/Data-Wise/probmed/releases/tag/v0.7.5) has both (checked 2026-12-25).
 - [ ] **probmed** (its own repository; ask first): read `equations`, now released.
-- [x] **#807:** a transform of the treatment or a mediator, such as `I(M^2)`, warns; it stops where the NDE is wrong too.
+- [x] **#807** (#809): a transform of the treatment or a mediator, such as `I(M^2)`, warns; it stops where the NDE is wrong too.
+- [ ] **Plot-data class for sensitivity results:** the maintainer approves the [spec](specs/SPEC-sensitivity-plot-class-2026-12-25.md) (name, experimental
+  label, release) before any code.
 - [ ] **`codecov/patch`:** make it informational; it is red on every release PR because GitHub runs the smoke subset only.
 
 ---
