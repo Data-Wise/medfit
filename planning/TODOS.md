@@ -15,8 +15,8 @@ Merged into `dev`, unreleased. See the [current board](medfit-roadmap.md#current
 - [x] **Released probmed:** [0.7.5](https://github.com/Data-Wise/probmed/releases/tag/v0.7.5) has both (checked 2026-12-25).
 - [ ] **probmed** (its own repository; ask first): read `equations`, now released.
 - [x] **#807** (#809): a transform of the treatment or a mediator, such as `I(M^2)`, warns; it stops where the NDE is wrong too.
-- [ ] **Plot-data class for sensitivity results:** the maintainer approves the [spec](specs/SPEC-sensitivity-plot-class-2026-12-25.md) (name, experimental
-  label, release) before any code.
+- [x] **`SensitivityPlotData`** (#811): the data of a sensitivity plot, with `plot()` and `autoplot()`; experimental until a released probmed uses it
+  ([spec](specs/SPEC-sensitivity-plot-class-2026-12-25.md)).
 - [ ] **`codecov/patch`:** make it informational; it is red on every release PR because GitHub runs the smoke subset only.
 
 ---

@@ -1,3 +1,9 @@
+# 2026-12-25 EST (end of day) · SensitivityPlotData merged on dev (dev 0.27.0.9000)
+#811 (`cf71b1a2`): an experimental class for the data of a sensitivity plot, with `plot()` and `autoplot()` (ggplot2 optional). Computes no
+result. Full suite 33,677 passed, 0 failed (before the last changes to the plot files; their 222 checks pass); `check-dev.py --site` PASS. Reviews
+and the changes to the spec: `planning/specs/SPEC-sensitivity-plot-class-2026-12-25.md`, sections 8 to 11. probmed moves its plots to it in the
+first release after medfit has it; its list of plot improvements is with the probmed session.
+
 # 2026-12-25 EST (later) · #807 fixed on dev; plot-class spec (dev 0.27.0.9000)
 #809 (`f011b0b5`): a transform of the treatment or a mediator, such as `I(M^2)`, warns (`medfit_nonlinear_path`); it stops
 (`medfit_error_nonlinear_path`) where the NDE was wrong too. Full suite 33,484 passed, 0 failed; `check-dev.py --site` PASS. #807 closes when
