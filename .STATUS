@@ -1,3 +1,9 @@
+# 2026-12-25 EST (later) · #807 fixed on dev; plot-class spec (dev 0.27.0.9000)
+#809 (`f011b0b5`): a transform of the treatment or a mediator, such as `I(M^2)`, warns (`medfit_nonlinear_path`); it stops
+(`medfit_error_nonlinear_path`) where the NDE was wrong too. Full suite 33,484 passed, 0 failed; `check-dev.py --site` PASS. #807 closes when
+`main` gets the fix. probmed 0.7.5 is released with the test changes for #798. Spec for a plot-data class, reviewed twice, not approved for
+code: `planning/specs/SPEC-sensitivity-plot-class-2026-12-25.md`. Open: `codecov/patch` as informational, probmed reading `equations`.
+
 # 2026-12-25 EST (late night) · #798 fixed on dev (dev 0.27.0.9000)
 #804 (`80e34a2c`): `extract_mediation()` on `lm()`, `glm()` and `lmer()` fits, and `fit_mediation()`, stop for an offset that contains the treatment or
 a mediator, with class `medfit_error_path_offset`; the NIE or NDE was wrong before. Full suite 33,407 passed, 0 failed; `check-dev.py --site` PASS. The
