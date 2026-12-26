@@ -14,7 +14,7 @@ execute:
 ---
 
 ::: {.callout-note}
-This site documents medfit 0.27.0. Releases up to 0.3.2 lack
+This site documents medfit 0.28.0. Releases up to 0.3.2 lack
 `mediation_demo` and the sem engine, joint and cluster functions, so check
 `packageVersion("medfit")`. CRAN published 0.21.3 on 2026-11-28; the releases
 after it (0.22.0 and later) are GitHub releases unless the
@@ -209,7 +209,7 @@ Pick the row that matches your data.
 | A term or symbol you do not know | [Glossary and symbols](guide-glossary.html) |
 
 For quick lookups: the [Reference Card](refcard.html) has every function on one
-page, and the [Cookbook](cookbook.html) has twenty-five short recipes. To understand
+page, and the [Cookbook](cookbook.html) has twenty-six short recipes. To understand
 the classes, read the [Introduction](introduction.html); for the math behind
 every effect and standard error, [Methods and Formulas](methods.html); for
 extraction from fitted models, [Model Extraction](extraction.html).

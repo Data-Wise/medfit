@@ -1,16 +1,16 @@
 Package: medfit
 Type: Package
 Title: Infrastructure for Mediation Model Fitting and Extraction
-Version: 0.27.0
-Date: 2026-12-25
+Version: 0.28.0
+Date: 2026-12-26
 Authors@R: person("Davood", "Tofighi",
     email = "dtofighi@gmail.com",
     role = c("aut", "cre", "cph"),
     comment = c(ORCID = "0000-0001-8523-7776"))
 Description: Provides S7-based infrastructure for fitting mediation models,
     extracting path coefficients, and performing bootstrap inference. Designed
-    as a foundation package for the mediation analysis ecosystem, supporting
-    'probmed', 'RMediation', and 'medrobust' packages. Implements unified interfaces
+    as a foundation package for the mediation analysis ecosystem, supporting the
+    'probmed', 'RMediation', and 'missingmed' packages. Implements unified interfaces
     for model fitting across different engines (generalized linear models, linear
     mixed models for cluster-randomized designs, and a
     maximum-likelihood structural equation engine; Bayesian methods are planned),
@@ -32,12 +32,15 @@ Imports:
     methods,
     checkmate,
     generics,
+    graphics,
+    grDevices,
     lifecycle,
     MASS,
     nloptr (>= 1.0.4),
     rlang
 Suggests:
     boot,
+    ggplot2 (>= 3.4.0),
     knitr,
     lavaan (>= 0.7-3),
     lme4,

@@ -76,8 +76,8 @@ is no longer a natural indirect effect on the outcome scale.
 | the same with several parallel mediators (experimental) | `TwoLevelParallelMediationData` | $\sum_j a_{jw} b_{jw}$ within and $\sum_j a_{jb} b_{jb}$ between |
 
 `extract_mediation()` chooses the class from the models; `fit_mediation()`
-fits single-mediator models and returns the first two, or, with
-`engine = "lmer"` and a `cluster`, the cluster class.
+fits single-mediator models and returns the first two, or, with a `cluster`,
+the cluster class (`engine = "lmer"`) or the two-level class (`engine = "sem"`).
 
 ## Simple mediation
 

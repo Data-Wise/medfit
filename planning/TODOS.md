@@ -4,9 +4,28 @@ Active tasks, implementation plan, and progress tracking.
 
 ---
 
+## GitHub 0.28.0 · December 26, 2026
+
+Candidate on `dev`, not tagged. Notes: [planning/releases/0.28.0/release-notes.md](releases/0.28.0/release-notes.md). See the
+[current board](medfit-roadmap.md#current-board).
+
+- [x] **#798** (#804): an offset that contains the treatment or a mediator stops in every `lm`/`glm`/`lmer` model; the regmedint offset
+  message recommends the `glm` engine only where its effects are right.
+- [x] **probmed tests** (its own repository, `dev`): six offset tests no longer depend on medfit's stop ([probmed#254](https://github.com/Data-Wise/probmed/pull/254)), and the
+  no-intercept test, which failed since medfit 0.24.2, checks the estimate instead ([probmed#255](https://github.com/Data-Wise/probmed/pull/255)).
+- [x] **Released probmed:** [0.7.5](https://github.com/Data-Wise/probmed/releases/tag/v0.7.5) has both (checked 2026-12-25).
+- [ ] **probmed** (its own repository; ask first): read `equations`, now released.
+- [x] **#807** (#809): a transform of the treatment or a mediator, such as `I(M^2)`, warns; it stops where the NDE is wrong too.
+- [x] **`SensitivityPlotData`** (#811): the data of a sensitivity plot, with `plot()` and `autoplot()`; experimental until a released probmed uses it
+  ([spec](specs/SPEC-sensitivity-plot-class-2026-12-25.md)).
+- [x] **`codecov/patch`:** report-only (`informational: true`); it was red on most release PRs because GitHub runs the smoke subset only (#814).
+- [ ] **Release 0.28.0:** full suite once, `four-way-kat` only, tests with Suggests hidden, notice to the probmed session, PR to `main`, tag, GitHub release, back-merge.
+
+---
+
 ## GitHub 0.27.0 · December 25, 2026
 
-Candidate on `dev`, not tagged. Notes: [planning/releases/0.27.0/release-notes.md](releases/0.27.0/release-notes.md). See the
+[Released](https://github.com/Data-Wise/medfit/releases/tag/v0.27.0) from main at `527f73a6` (#801). Notes: [planning/releases/0.27.0/release-notes.md](releases/0.27.0/release-notes.md). See the
 [current board](medfit-roadmap.md#current-board).
 
 - [x] **#750** (#790): `equations` records how each `lm`/`glm` regression was fitted
@@ -14,10 +33,7 @@ Candidate on `dev`, not tagged. Notes: [planning/releases/0.27.0/release-notes.m
 - [x] **Joint class** (#791): names on `mediator_models` no longer change the result.
 - [x] **Wrong estimates:** #793 (#795), #794 (#796) and #797 (#799).
 - [x] **missingmed** (its own repository): pooled objects clear `equations`.
-- [ ] **Release 0.27.0:** `four-way-kat` only (the maintainer skipped the other 11 gates and the repeat of the full suite), hosted tests with Suggests hidden, PR to `main`, tag, GitHub release, back-merge.
-- [ ] **#798:** an offset with the treatment or the mediator, in the outcome model or without the product; coordinate with probmed.
-- [ ] **`I(M^2)`:** a transform of the mediator alone gives a wrong NIE without a warning (no issue yet).
-- [ ] **probmed** (its own repository; ask first): read `equations`, after this release.
+- [x] **Release 0.27.0:** candidate (#800), text corrections (#802), reduced check (`four-way-kat`, tests with Suggests hidden), PR to `main`, tag, GitHub release, back-merge.
 
 ---
 

@@ -49,7 +49,7 @@ quick(result)
 
 </div>
 
-In this example, 61.8% of the total effect passes through the mediator. [Troubleshooting](#when-something-fails)
+In this example, 61.8% of the total effect passes through the mediator. For a 95% bootstrap interval of the indirect effect, add `boot = TRUE, n_boot = 1000, seed = 42` to `med()`: here, 0.208 to 0.458. [Which interval should I use?](articles/guide-intervals.html) If it fails: [Troubleshooting](#when-something-fails)
 
 ## Install
 
@@ -77,6 +77,8 @@ You can also install from GitHub with `pak::pak("data-wise/medfit")`. If you use
 
 </div>
 
+**Upgrading from 0.27.0 or earlier?** Some models with an offset, a transform such as `I(M^2)`, a treatment-by-covariate product or the `regmedint` engine gave wrong effects. [See which models to refit](articles/guide-changes.html#numbers-that-change).
+
 More cases: the [Models table](articles/models.html). Which engine? [The engine guide](articles/guide-engines.html).
 
 ## When something fails
@@ -95,4 +97,12 @@ More cases: the [Models table](articles/models.html). Which engine? [The engine 
 - [Explore the mediation classes](articles/introduction.html)
 - [Check the limits of bounded FIML](articles/sem-guide.html#bounded-fiml). Coverage has not been calibrated.
 - [Read the release notes](news/index.html)
-- [See worked examples and related packages](https://github.com/Data-Wise/medfit#more-when-you-need-it)
+- [See worked examples](https://github.com/Data-Wise/medfit#more-when-you-need-it)
+
+Related packages:
+
+- [RMediation](https://data-wise.github.io/rmediation/): intervals from the distribution of the product, and MBCO tests
+- [probmed](https://data-wise.github.io/probmed/): the probabilistic effect size P_med
+- [missingmed](https://data-wise.github.io/missingmed/): missing data, by multiple imputation or inverse-probability weighting
+- [medrobust](https://data-wise.github.io/medrobust/): bounds when the treatment or mediator is misclassified
+- [medsim](https://data-wise.github.io/medsim/): simulation studies

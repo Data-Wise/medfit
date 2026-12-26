@@ -80,15 +80,18 @@ you may have 0.3.2. See
 
 | You see | Cause | Fix |
 |---|---|---|
-| `Can't find method for` | a raw `lm` or `glm` was passed to `nie()`, `tidy()` and so on | call `extract_mediation()` first and use its result |
+| `Can't find method for` | a raw `lm` or `glm` was passed to `nie()`, `pm()` and so on (`tidy()` says `no applicable method` instead) | call `extract_mediation()` first and use its result |
 | `requires 'mediator_models'` | two or more mediators and no `mediator_models` | pass a list of the models for mediators 2 to k, in order |
 | `must be the model for mediator 2` | `mediator_models` is in the wrong order | put each model in the order of the `mediator` vector |
 | `applies only when the outcome model has a treatment-by-mediator` | `m_star` was given but the outcome model has no `treatment * mediator` term | drop `m_star`, or add the product term |
 | `requires an interaction term` | `decomposition = "four_way"` without a `treatment:mediator` term | add the product term, or use `decomposition = "two_way"` |
 | `Four-way decomposition currently supports continuous (Gaussian)` | the four-way decomposition with a binary or count variable | fit the interaction on continuous variables; see [Treatment-by-mediator interaction](model-interaction.html) |
 | `The paths are those where the covariate is 0` (a warning, class `medfit_moderated_path`) | a model has a product of the treatment or the mediator with a covariate, such as `X * C` | center the covariate to get the paths at its mean, and write `I(X * C)` as `X * C`; or drop the product |
+| `has an offset that depends on` (class `medfit_error_path_offset`) | the offset of an `lm()`, `glm()` or `lmer()` fit, or the `offset` argument of `fit_mediation()`, contains the treatment or a mediator, such as `offset(0.5 * X)` | put the term in the formula as a predictor |
+| `The effects use only the main coefficient` (a warning, class `medfit_nonlinear_path`) | a model also has a transform of the treatment or a mediator, such as `I(M^2)` next to `M` | use a model without the term for the effects; the path coefficients are unchanged |
+| `medfit cannot use` (class `medfit_error_nonlinear_path`) | a product with a transform, such as `X:I(M^2)`, or a transform of the treatment or another mediator in the mediator model together with an `X:M` product | use a model without the transform or, for `lm()` and `glm()` fits, write the product as `X:M` |
 | `cannot tell the value at no treatment of the function-wrapped term(s)` | the mediator model has a term such as `I(X * C)` and the outcome model has `X:M` | write the product as `X:C` |
-| `quick() requires a MediationData` | `quick()` got something other than a medfit result | use `med()` or `fit_mediation()` first |
+| `quick() requires a MediationData` | `quick()` got something other than a simple, serial or cluster result: a raw model, or a parallel, interaction, joint or two-level object | for a raw model use `med()`, `fit_mediation()` or `extract_mediation()` first; for the other objects use `nie()` and `tidy()` |
 | `parm must be 'paths' or 'effects'` | `confint()` got another `parm` | use `"paths"` or `"effects"` |
 
 ## Bootstrap and intervals
@@ -106,7 +109,7 @@ you may have 0.3.2. See
 
 | You see | Cause | Fix |
 |---|---|---|
-| `varies within clusters; 1-1-1 designs are not supported yet` | the treatment differs among members of a cluster | the engine needs the treatment assigned to whole clusters |
+| `varies within clusters; 1-1-1 designs are not supported yet` | the treatment differs among members of a cluster | the `lmer` engine needs the treatment assigned to whole clusters; when the treatment varies within clusters (1-1-1), use [Two-level mediation](#two-level-mediation) |
 | `has no cluster-mean term for` | an `lmer` pair was passed without the mediator's cluster mean | add the cluster mean and the within-cluster term to the outcome model; see [Cluster-randomized trials](model-cluster.html) |
 | `clusters: inference on the cluster-level paths is unreliable` (a warning, fewer than 10 clusters) | too few clusters for any model-based interval | use `bootstrap_mediation(cluster = )` for the products |
 | `fewer than 25` (a warning) | 10 to 24 clusters with model-based standard errors | add `se_type = "kr"`, and bootstrap clusters for the products |

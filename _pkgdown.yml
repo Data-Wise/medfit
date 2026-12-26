@@ -280,6 +280,7 @@ reference:
       - TwoLevelParallelMediationData
       - BootstrapResult
       - SEMFit
+      - SensitivityPlotData
 
   - title: "Model Fitting"
     desc: "Functions for fitting and extracting mediation models"

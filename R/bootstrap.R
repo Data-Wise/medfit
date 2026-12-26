@@ -22,8 +22,8 @@
 #'   - `"plugin"`: Point estimate only, no CI (fastest)
 #' @param mediation_data A mediation data object (required for parametric/plugin):
 #'   [MediationData], [SerialMediationData], [ParallelMediationData],
-#'   [InteractionMediationData], [JointMediationData], [TwoLevelMediationData]
-#'   or [TwoLevelParallelMediationData] (see [twolevel_statistic()]). `statistic_fn`
+#'   [InteractionMediationData], [JointMediationData], [ClusterMediationData], [TwoLevelMediationData]
+#'   or [TwoLevelParallelMediationData] (for the last two see [twolevel_statistic()]). `statistic_fn`
 #'   receives its named `@estimates` vector, which includes path aliases (e.g.
 #'   `a`, `d1`, `b`, `c_prime` for a serial chain; `a1`, `b1`, `a2`, `b2` for
 #'   parallel mediators). For a [JointMediationData] the aliases alone cannot
@@ -81,7 +81,8 @@
 #' does not support callbacks, plugin estimates, clusters or additional arguments.
 #' Fits with one or two covariates (including two parallel mediators with
 #' covariates) are refused with `medfit_error_fiml_covariate_source_fit`, and fits
-#' with two parallel mediators and no covariates with `medfit_error_fiml_parallel_source_fit` (both checks follow the
+#' with two parallel mediators and no covariates with `medfit_error_fiml_parallel_source_fit`; serial fits, with or
+#' without covariates, are refused with `medfit_error_fiml_serial_source_fit` (these checks follow the
 #' withheld-inference guard above).
 #' Bounded FIML objects supplied as `mediation_data` or `data` remain refused.
 #' Object-aware guards run before package-controlled RNG, workers or refits; opaque
@@ -114,7 +115,7 @@
 #' value-dependent empty-row deletion and MNAR are not covered. Numerical verification
 #' does not establish interval coverage; statistical admission remains deferred.
 #' See the Methods and Formulas article, Bounded FIML, for the mathematical definition.
-#' These source intervals are development code added after 0.16.0 and are withheld.
+#' These source intervals were added in 0.17.0 and are withheld.
 #'
 #' ## Bootstrap Methods
 #'
@@ -499,7 +500,8 @@ bootstrap_mediation <- function(statistic_fn,
         .with_task_seed(task_seeds[i], statistic_fn(boot_data)),
         error = function(e) NA_real_
       ),
-      medfit_moderated_path = function(w) invokeRestart("muffleWarning")
+      medfit_moderated_path = function(w) invokeRestart("muffleWarning"),
+      medfit_nonlinear_path = function(w) invokeRestart("muffleWarning")
     )
   }
 
@@ -740,7 +742,7 @@ bootstrap_mediation <- function(statistic_fn,
         # The few-cluster advisory (extract-lmer.R) is not a failed refit: a cluster bootstrap exists
         # because of it, and counting it would discard every replicate below 25 clusters. Nor is the
         # covariate advisory of `.warn_moderated_paths()`.
-        if (!inherits(w, c("medfit_few_clusters", "medfit_moderated_path"))) flagged <<- TRUE
+        if (!inherits(w, c("medfit_few_clusters", "medfit_moderated_path", "medfit_nonlinear_path"))) flagged <<- TRUE
         invokeRestart("muffleWarning")
       },
       message = function(m) {

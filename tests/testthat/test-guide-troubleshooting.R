@@ -125,6 +125,18 @@ cases <- list(
     )
   ),
   case(
+    "medfit cannot use",
+    extract_mediation(lm(mediator1 ~ treatment, mediation_demo),
+                      model_y = lm(outcome ~ treatment + mediator1 + treatment:I(mediator1^2), mediation_demo),
+                      treatment = "treatment", mediator = "mediator1")
+  ),
+  case(
+    "has an offset that depends on",
+    extract_mediation(lm(mediator1 ~ treatment, mediation_demo),
+                      model_y = lm(outcome ~ treatment + mediator1 + offset(0.3 * mediator1), mediation_demo),
+                      treatment = "treatment", mediator = "mediator1")
+  ),
+  case(
     "cannot tell the value at no treatment of the function-wrapped term(s)",
     extract_mediation(lm(mediator1 ~ treatment + I(treatment * covariate1), mediation_demo),
                       model_y = lm(outcome ~ treatment * mediator1, mediation_demo), treatment = "treatment",

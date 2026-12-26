@@ -87,7 +87,8 @@ that shrinks like 1/n.}
 
 \item{engine_args}{Named list of engine-specific overrides (default:
 \code{list()}, no overrides). Ignored by \code{engine = "glm"}. For
-\code{engine = "sem"}, recognized names are \code{information}, \code{n_starts}, \code{meanstructure}, \code{fixed_x}, \code{missing} and
+\code{engine = "sem"}, recognized names are \code{information}, \code{n_starts}, \code{meanstructure}, \code{fixed_x}, \code{missing},
+\code{estimator} and
 \code{control} (passed to \code{\link[=fit_sem]{fit_sem()}}, whose defaults for \code{fixed_x} and \code{meanstructure} changed in 0.15.0) and
 \code{outcome}, \code{structure},
 \code{decomposition}, \code{interaction}, \code{a_label}, \code{b_label} and \code{cp_label}
@@ -135,8 +136,10 @@ passed to both the mediator and outcome models.}
 }
 \value{
 A \link{MediationData} object containing the fitted mediation structure,
-or an \link{InteractionMediationData} object when \code{formula_y} contains a
-treatment-by-mediator interaction term.
+or an \link{InteractionMediationData} object when \code{formula_y} (or the outcome equation of \code{model}) contains a
+treatment-by-mediator interaction term. \code{engine = "lmer"} returns a \link{ClusterMediationData}. \code{engine = "sem"}
+returns a \link{TwoLevelMediationData} with \code{cluster}, and a \code{FIMLMediationData} object with
+\code{engine_args = list(missing = "fiml", fixed_x = FALSE)}.
 }
 \description{
 Fit mediation models using a specified modeling engine. This function

@@ -1,3 +1,36 @@
+# 2026-12-26 EST · 0.28.0 release candidate on dev (not tagged)
+Version 0.28.0, NEWS, README, the articles and `planning/releases/0.28.0/release-notes.md` are ready. Contents: #804 (#798), #809 (#807), #811
+(`SensitivityPlotData`), #813 and #814 (`codecov/patch` report-only; the 90% project target was never posted on recent release PRs). A final round after a Codex
+review: `M:I(M - 1)` warns, an offset such as `rates[X + 1, "rate"]` stops, a one-point plot interval needs closed ends; the website, README and
+help pages lost their stale statements, and the home page gained a refit notice, an interval and the related packages. Next, on the
+maintainer's word: the merge of #816 into `main`, tag and GitHub release, after notice to the probmed session. CRAN stays on hold at 0.21.3 and PR #635 stays
+shelved.
+
+# 2026-12-25 EST (end of day) · SensitivityPlotData merged on dev (dev 0.27.0.9000)
+#811 (`cf71b1a2`): an experimental class for the data of a sensitivity plot, with `plot()` and `autoplot()` (ggplot2 optional). Computes no
+result. Full suite 33,677 passed, 0 failed (before the last changes to the plot files; their 222 checks pass); `check-dev.py --site` PASS. Reviews
+and the changes to the spec: `planning/specs/SPEC-sensitivity-plot-class-2026-12-25.md`, sections 8 to 11. probmed moves its plots to it in the
+first release after medfit has it; its list of plot improvements is with the probmed session.
+
+# 2026-12-25 EST (later) · #807 fixed on dev; plot-class spec (dev 0.27.0.9000)
+#809 (`f011b0b5`): a transform of the treatment or a mediator, such as `I(M^2)`, warns (`medfit_nonlinear_path`); it stops
+(`medfit_error_nonlinear_path`) where the NDE was wrong too. Full suite 33,484 passed, 0 failed; `check-dev.py --site` PASS. #807 closes when
+`main` gets the fix. probmed 0.7.5 is released with the test changes for #798. Spec for a plot-data class, reviewed twice, not approved for
+code: `planning/specs/SPEC-sensitivity-plot-class-2026-12-25.md`. Open: `codecov/patch` as informational, probmed reading `equations`.
+
+# 2026-12-25 EST (late night) · #798 fixed on dev (dev 0.27.0.9000)
+#804 (`80e34a2c`): `extract_mediation()` on `lm()`, `glm()` and `lmer()` fits, and `fit_mediation()`, stop for an offset that contains the treatment or
+a mediator, with class `medfit_error_path_offset`; the NIE or NDE was wrong before. Full suite 33,407 passed, 0 failed; `check-dev.py --site` PASS. The
+regmedint offset message is corrected too. The matching probmed test changes are merged into probmed `dev` (probmed#254, and probmed#255 for the
+no-intercept test that failed since 0.24.2); they are requested for probmed 0.7.5, not confirmed. #798 closes when `main` gets the fix. Open:
+`I(M^2)`, `codecov/patch` as informational, probmed reading `equations`. CRAN stays on hold at 0.21.3 and PR #635 stays shelved.
+
+# 2026-12-25 EST (night) · medfit 0.27.0 published (dev 0.27.0.9000)
+GitHub release v0.27.0 at `527f73a6` (release PR #801, merge commit). Contents: #789, #790, #791, #795, #796, #799; candidate #800, text corrections
+#802. Reduced release check by decision: `four-way-kat` and the tests with Suggests hidden passed; no GREEN receipt. `codecov/patch` was red and
+accepted. #793, #794 and #797 are closed; #798 stays open. Next, on the maintainer's word: #798 with the regmedint offset message, `codecov/patch`
+as informational, and probmed reading `equations`. CRAN stays on hold at 0.21.3 and PR #635 stays shelved.
+
 # 2026-12-25 EST (evening) · 0.27.0 release candidate on dev (not tagged)
 Version 0.27.0, NEWS, README, the articles and `planning/releases/0.27.0/release-notes.md` are ready. Merged since the entry below: #795
 (`20014ac4`, #793: the regmedint engine stops for models it silently replaced), #796 (`d2450404`, #794: a mediator offset counts in the

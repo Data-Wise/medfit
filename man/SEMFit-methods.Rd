@@ -73,7 +73,8 @@ medfit reads the attribute from the argument itself. For a two-level fit, test
 with \code{\link[=mbco_sem]{mbco_sem()}} or \code{\link[=twolevel_equal_indirect]{twolevel_equal_indirect()}}, which refit on the fit's
 own data and clusters.
 \item \strong{Bounded FIML.} Raw total Gaussian \code{logLik()} includes constants; its \code{df}
-attribute counts the free parameters (8 or 9; 13 or 14 with one covariate; 19 or 20 with two). AIC/BIC use
+attribute counts the free parameters (8 or 9 for three variables; 13 or 14 with one
+covariate; 19 or 20 with two; for two mediators see \code{\link[=fit_sem]{fit_sem()}}). AIC/BIC use
 retained N.
 \code{f} and model-test \code{df} are unavailable: no saturated missing-data reference
 fit is performed. SEMFit \code{glance()} retains likelihood/IC fields with unavailable

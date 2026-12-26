@@ -9,6 +9,7 @@ export(JointMediationData)
 export(MediationData)
 export(ParallelMediationData)
 export(SEMFit)
+export(SensitivityPlotData)
 export(SerialMediationData)
 export(TwoLevelMediationData)
 export(TwoLevelParallelMediationData)
@@ -38,6 +39,7 @@ importFrom(generics,
   tidy
 )
 importFrom(lifecycle,deprecated)
+importFrom(rlang,.data)
 importFrom(stats,
   AIC,
   BIC,

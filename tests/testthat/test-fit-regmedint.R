@@ -366,8 +366,8 @@ test_that("a transformed response is refused in either formula", {
 test_that("an offset or a removed intercept is refused in either formula", {
   expect_error(silent_fit(Y ~ X + M + C + offset(C)), "offset.*formula_y.*engine = \"glm\"")
   expect_error(silent_fit(formula_m = M ~ X + C + offset(C)), "offset.*formula_m.*engine = \"glm\"")
-  expect_error(silent_fit(Y ~ X * M + C, M ~ X + C + offset(C)), "offset in formula_m. Use engine = \"glm\"")
-  expect_error(silent_fit(Y ~ X * M + C + offset(C)), "offset in formula_y. Use engine = \"glm\"")
+  expect_error(silent_fit(Y ~ X * M + C, M ~ X + C + offset(C)), "offset in formula_m. With a linear mediator model")
+  expect_error(silent_fit(Y ~ X * M + C + offset(C)), "offset in formula_y. With a linear mediator model")
   expect_error(silent_fit(Y ~ 0 + X + M + C), "intercept.*formula_y.*engine = \"glm\"")
   expect_error(silent_fit(formula_m = M ~ X + C - 1), "intercept.*formula_m.*engine = \"glm\"")
 })

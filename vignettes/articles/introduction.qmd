@@ -42,7 +42,8 @@ interaction), `SerialMediationData`, `ParallelMediationData`,
 `TwoLevelMediationData` and `TwoLevelParallelMediationData` (a two-level fit with
 within and between parts; experimental, see [two-level mediation](model-twolevel.html)),
 and `BootstrapResult`. A tenth exported class, `SEMFit`, holds a model fitted from
-syntax by the sem engine (`fit_sem()`). Bounded FIML extraction returns further
+syntax by the sem engine (`fit_sem()`). An eleventh, `SensitivityPlotData`, holds the data of a
+sensitivity plot (experimental). Bounded FIML extraction returns further
 classes (see [bounded FIML](model-fiml.html)). The three most common
 classes are introduced here; see [Model Extraction](extraction.html) for the
 others.
@@ -354,13 +355,16 @@ medfit serves as the foundation for specialized mediation packages:
   - Adds Distribution of Product (DOP), MBCO tests
 
 - **mediationverse**: Meta-package for the ecosystem
-  - Loads medfit and RMediation together
+  - Loads medfit; the other packages are loaded when you ask for them
   - Provides unified documentation
 
 - **probmed**: Probabilistic mediation effect size (P_med)
   - Uses medfit for fitting, extraction and bootstrap
 
-- **medrobust**: Sensitivity analysis
+- **missingmed**: Missing data, by multiple imputation or inverse-probability weighting
+  - Uses medfit for fitting
+
+- **medrobust**: Sensitivity analysis for misclassification
   - Independent of medfit
 
 ## Design Principles
