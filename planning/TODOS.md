@@ -17,7 +17,7 @@ Merged into `dev`, unreleased. See the [current board](medfit-roadmap.md#current
 - [x] **#807** (#809): a transform of the treatment or a mediator, such as `I(M^2)`, warns; it stops where the NDE is wrong too.
 - [x] **`SensitivityPlotData`** (#811): the data of a sensitivity plot, with `plot()` and `autoplot()`; experimental until a released probmed uses it
   ([spec](specs/SPEC-sensitivity-plot-class-2026-12-25.md)).
-- [ ] **`codecov/patch`:** make it informational; it is red on every release PR because GitHub runs the smoke subset only.
+- [x] **`codecov/patch`:** report-only (`informational: true`); it was red on every release PR because GitHub runs the smoke subset only.
 
 ---
 
