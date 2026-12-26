@@ -69,10 +69,11 @@ built <- function(p) {
   geoms <- vapply(p$layers, function(l) class(l$geom)[1L], "")
   list(geoms = geoms, data = g$data)
 }
-layer_of <- function(b, geom) do.call(rbind, lapply(b$data[b$geoms == geom], function(d) {
-  d[intersect(names(d), c("x", "y", "xend", "yend", "xmin", "xmax", "ymin", "ymax", "xintercept", "yintercept",
-                          "colour", "fill", "shape", "linetype", "alpha", "label"))]
-}))
+layer_of <- function(b, geom) {
+  keep <- c("x", "y", "xend", "yend", "xmin", "xmax", "ymin", "ymax", "xintercept", "yintercept", "colour", "fill",
+            "shape", "linetype", "alpha", "label")
+  do.call(rbind, lapply(b$data[b$geoms == geom], function(d) d[intersect(names(d), keep)]))
+}
 
 test_that("the constructor fills optional columns and empty tables", {
   x <- SensitivityPlotData("curve", curves = data.frame(series = factor("a"), x = 1:2, y = 3:4))
@@ -102,6 +103,7 @@ test_that("the validator names the table and the problem", {
   expect_error(spd_interval(references = data.frame(axis = "y", value = 1, role = "null")), "@references.*axis")
   expect_error(spd_curve(intervals = data.frame(label = "a", lower = 0, upper = 1)), "@intervals")
   expect_error(spd_surface(bands = data.frame(series = "a", x = 1, lower = 0, upper = 1)), "@bands")
+  expect_error(spd_curve(curves = transform(cv, series = "")), "@curves.*empty")
   expect_error(spd_curve(title = c("a", "b")), "@title")
   expect_error(spd_curve(xlim = 1), "@xlim")
   expect_error(spd_curve(ylim = c(1, 0)), "@ylim")
@@ -177,6 +179,8 @@ test_that("plot() draws the curve tables", {
   has_line <- !is.na(key$lty)
   expect_identical(key_lines[[5L]], key$col[has_line])
   expect_equal(key_lines[[2L]], labels[[1L]]$y[has_line])               # each line stands beside its label
+  key_marks <- utils::tail(calls_to(d, "plotXY"), 1L)[[1L]]
+  expect_equal(key_marks[[3L]], key$pch[!is.na(key$pch)])
 })
 
 test_that("autoplot() draws the curve tables", {
@@ -340,7 +344,7 @@ test_that("arguments of plot() replace the stored text and limits", {
   d <- drawn(spd_curve(), main = "Mine", xlim = c(-3, 3))
   expect_true("Mine" %in% drawn_text(d))
   expect_false("Trace" %in% drawn_text(d))
-  expect_equal(calls_to(d, "plot_window")[[1L]][[1L]], c(-3, 3))
+  expect_equal(calls_to(d, "plot_window")[[1L]][[1L]], c(-3.24, 3.24))        # 4% on each side
   expect_no_warning(z <- drawn(spd_surface(), zlim = c(0, 5)))
   expect_false(identical(calls_to(z, "image")[[1L]][[3L]], calls_to(drawn(spd_surface()), "image")[[1L]][[3L]]))
   grDevices::pdf(NULL)
@@ -348,6 +352,93 @@ test_that("arguments of plot() replace the stored text and limits", {
   expect_error(plot(spd_curve(), type = "l"), "type")
   expect_error(plot(spd_curve(), log = "x"), "log")
   expect_error(plot(spd_curve(), xlim = 1), "xlim")
+  expect_identical(.spd_plot_args(spd_curve(), list(main = NULL))$x@title, "")
+})
+
+test_that("a band is drawn in the order of x, piece by piece", {
+  x <- c(0, 2, 1, 3)
+  b <- SensitivityPlotData("curve", bands = data.frame(series = "s", x = x, lower = x^2, upper = x^2 + 1))
+  f <- .spd_prepare(b)$fills[[1L]]
+  expect_equal(f$x, 0:3)
+  expect_equal(f$lower, c(0, 1, 4, 9))
+})
+
+test_that("the neutral color sits at the midpoint whatever zlim is", {
+  neutral <- function(pal, zlim) {
+    m <- grDevices::col2rgb(pal)
+    seq(zlim[1L], zlim[2L], length.out = 64)[which.min(apply(m, 2, function(v) diff(range(v))))]
+  }
+  for (zl in list(c(0, 1), c(-1, 0.3), numeric())) {
+    p <- .spd_prepare(spd_surface(midpoint = 0.2, zlim = zl))
+    expect_lt(abs(neutral(p$palette, p$zlim) - 0.2), diff(p$zlim) / 32)
+  }
+  # a midpoint below the whole scale leaves one side only
+  one_side <- grDevices::col2rgb(.spd_palette(c(1, 2), 0))
+  expect_true(all(one_side["red", ] >= one_side["blue", ]))
+})
+
+test_that("the key lists what is drawn, and every series", {
+  x <- spd_curve(points = data.frame(x = c(0, 5), y = c(0.6, 5), role = "reference", label = c("in", "out")),
+                 xlim = c(-1, 1), ylim = c(0, 1))
+  expect_true("in" %in% .spd_prepare(x)$key$label)
+  expect_false("out" %in% .spd_prepare(x)$key$label)
+  y <- spd_curve(references = data.frame(axis = "y", value = c(0.5, 0.6), role = "estimate", series = c("NDE", "NIE")))
+  k <- .spd_prepare(y)$key
+  expect_true(all(c("NDE", "NIE") %in% k$label))
+  expect_identical(k$col[match(c("NDE", "NIE"), k$label)], .spd_prepare(y)$lines$col)
+  many <- SensitivityPlotData("curve", curves = data.frame(series = rep(letters[1:12], each = 2), x = 0:1, y = 1:24))
+  expect_identical(anyDuplicated(.spd_prepare(many)$key$col), 0L)
+})
+
+test_that("guide values keep apart, and one that does not fit is left out", {
+  g <- seq(-1, 1, length.out = 21)
+  z <- outer(g, g, function(a, b) 0.55 + 0.4 * pmax(a + b - 1.4, 0) / 0.6)
+  x <- SensitivityPlotData("surface", surface = list(x = g, y = g, z = z),
+                           references = data.frame(axis = "z", value = seq(0.6, 0.9, 0.05), role = "guide"))
+  t <- .spd_prepare(x)$texts
+  expect_lt(nrow(t), 7L)
+  expect_gt(min(stats::dist(cbind(t$x / diff(.spd_prepare(x)$xlim), t$y / diff(.spd_prepare(x)$ylim)))), 0.0999)
+})
+
+# The panel, the key and the head of a plot on a small or crowded device.
+geometry <- function(x, width, height, mfrow = c(1, 1)) {
+  grDevices::pdf(NULL, width = width, height = height)
+  on.exit(grDevices::dev.off())
+  graphics::par(mfrow = mfrow)
+  graphics::plot.new()
+  graphics::par(new = TRUE)
+  p <- .spd_prepare(x)
+  lay <- .spd_layout(p, x)
+  line <- graphics::par("csi")
+  fin <- graphics::par("fin")
+  list(panel = c(fin[1L] - sum(lay$mar[c(2, 4)]) * line, fin[2L] - sum(lay$mar[c(1, 3)]) * line) / fin,
+       key = lay$key$width + lay$symbols, right = lay$mar[4L] * line,
+       tall = sum(.spd_key_heights(lay$key$text, lay$key$cex)), room = fin[2L] - 3.6 * line)
+}
+
+test_that("the panel keeps its share of a small or crowded figure", {
+  rows <- data.frame(label = c(strrep("long label ", 8), "Natural direct effect"), series = "the bounds", lower = 0,
+                     upper = 1)
+  long <- spd_interval(intervals = rows, notes = c("One.", "Two."))
+  for (x in list(long, spd_curve(), spd_surface(zlab = "a rather long description of the effect"))) {
+    for (s in list(c(7, 7), c(4, 4), c(7, 5))) {
+      g <- geometry(x, s[1L], s[2L])
+      expect_gt(g$panel[1L], 0.35)
+      expect_gt(g$panel[2L], 0.2)
+      expect_lte(g$key, g$right)
+      expect_lte(g$tall, g$room)
+    }
+    expect_gt(geometry(x, 7, 7, c(1, 2))$panel[1L], 0.3)
+    expect_no_error(drawn(x))
+  }
+  many <- SensitivityPlotData(
+    "curve", curves = data.frame(series = rep(paste("series number", 1:14), each = 2), x = 0:1, y = 1:28)
+  )
+  for (x in list(spd_curve(), many)) {
+    small <- geometry(x, 7, 4, c(1, 2))
+    expect_lte(small$tall, small$room)
+  }
+  expect_error(drawn(spd_curve(notes = rep("A note.", 60))), "taller device")
 })
 
 test_that("plot() returns the object invisibly and restores par()", {

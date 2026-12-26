@@ -1,7 +1,18 @@
 # Drawing a SensitivityPlotData. .spd_prepare() works out everything that is drawn (limits, cells, contours, looks,
 # key); plot() and autoplot() only render its result, so the two cannot disagree.
 
-.spd_series_colors <- c("#0072B2", "#E69F00", "#009E73", "#CC79A7", "#56B4E9", "#7F3C8D", "#8C564B")
+.spd_series_colors <- function(n) {
+  if (n > 7L) return(grDevices::hcl.colors(n, "Dark 3"))
+  c("#0072B2", "#E69F00", "#009E73", "#CC79A7", "#56B4E9", "#7F3C8D", "#8C564B")[seq_len(n)]
+}
+
+# 64 colors over `zlim`. With a midpoint, the neutral color sits at the midpoint wherever `zlim` puts it.
+.spd_palette <- function(zlim, midpoint) {
+  if (is.null(midpoint)) return(grDevices::hcl.colors(64, "Blues 3", rev = TRUE))
+  half <- max(abs(zlim - midpoint))
+  at <- (seq(zlim[1L], zlim[2L], length.out = 64) - midpoint) / (2 * half) + 0.5
+  grDevices::hcl.colors(255, "Blue-Red 3")[1 + round(254 * at)]
+}
 
 # Two limits around the finite values of `v`, padded by `pad` of the width, never of zero width.
 .spd_range <- function(v, pad = 0.05) {
@@ -57,6 +68,7 @@
   for (s in unique(x@bands$series)) {
     d <- x@bands[x@bands$series == s, ]
     for (i in .spd_runs(!is.na(d$lower))) {
+      i <- i[order(d$x[i])]                                            # as geom_ribbon() does
       if (length(i) == 1L) {
         segs <- c(segs, list(data.frame(x0 = d$x[i], y0 = d$lower[i], x1 = d$x[i], y1 = d$upper[i],
                                         col = colors[[s]], lwd = 3)))
@@ -97,25 +109,39 @@
   out
 }
 
-# The printed values of guide references: at the end of a line, in the middle of the longest piece of a contour.
+# Where each guide prints its value: at the end of a line; on a contour, in the middle of the longest piece, or as far
+# as possible from the values already placed. A value that would still overlap is left out.
 .spd_guide_texts <- function(refs, looks, contours, xlim, ylim) {
-  out <- list()
-  for (i in which(refs$role == "guide")) {
-    at <- switch(refs$axis[i], x = c(refs$value[i], ylim[2L] - 0.04 * diff(ylim)),
-                 y = c(xlim[2L] - 0.04 * diff(xlim), refs$value[i]), z = {
-                   mine <- Filter(function(p) p$ref == i, contours)
-                   if (length(mine)) {
-                     p <- mine[[which.max(vapply(mine, function(p) length(p$x), 1L))]]
-                     m <- (length(p$x) + 1L) %/% 2L
-                     c(p$x[m], p$y[m])
-                   }
-                 })
-    if (length(at)) {
-      out <- c(out, list(data.frame(x = at[1L], y = at[2L], label = format(refs$value[i], digits = 4),
-                                    col = looks$col[i])))
-    }
+  out <- data.frame(x = numeric(), y = numeric(), label = character(), col = character())
+  gap <- function(x, y) {                                              # distance to the nearest value, in panel units
+    if (!nrow(out)) return(rep(Inf, length(x)))
+    vapply(seq_along(x), function(k) {
+      min(sqrt(((x[k] - out$x) / diff(xlim))^2 + ((y[k] - out$y) / diff(ylim))^2))
+    }, 0)
   }
-  .spd_bind(out, data.frame(x = numeric(), y = numeric(), label = character(), col = character()))
+  for (i in which(refs$role == "guide")) {
+    at <- switch(
+      refs$axis[i],
+      x = data.frame(x = refs$value[i], y = ylim[2L] - 0.04 * diff(ylim)),
+      y = data.frame(x = xlim[2L] - 0.04 * diff(xlim), y = refs$value[i]),
+      z = {
+        mine <- Filter(function(p) p$ref == i, contours)
+        mine <- mine[order(-vapply(mine, function(p) length(p$x), 1L))]
+        first <- mine[[1L]]
+        m <- (length(first$x) + 1L) %/% 2L
+        all <- do.call(rbind, lapply(mine, function(p) as.data.frame(p[c("x", "y")])))
+        rbind(data.frame(x = first$x[m], y = first$y[m]), all)
+      }
+    )
+    at <- at[at$x >= xlim[1L] & at$x <= xlim[2L] & at$y >= ylim[1L] & at$y <= ylim[2L], ]
+    if (!nrow(at)) next
+    d <- gap(at$x, at$y)
+    k <- which.max(d)
+    if (d[k] < 0.1) next
+    out <- rbind(out, data.frame(x = at$x[k], y = at$y[k], label = format(refs$value[i], digits = 4),
+                                 col = looks$col[i]))
+  }
+  out
 }
 
 # The key: one entry per series, then one per distinct label of the references and points that are drawn.
@@ -136,6 +162,8 @@
       rows <- c(rows, list(one(s, look$col, look$lty, look$lwd)))
     } else if (s %in% x@bands$series) {
       rows <- c(rows, list(one(s, colors[[s]], 1, 6)))
+    } else if (s %in% c(refs$series, points$series)) {
+      rows <- c(rows, list(one(s, colors[[s]], pch = 15)))
     }
   }
   seen <- list()
@@ -162,7 +190,7 @@
   all_series <- unique(c(x@curves$series[x@curves$role == "data"], x@curves$series, x@bands$series, x@intervals$series,
                          x@references$series, x@points$series))
   all_series <- all_series[!is.na(all_series)]
-  colors <- stats::setNames(rep_len(.spd_series_colors, length(all_series)), all_series)
+  colors <- stats::setNames(.spd_series_colors(length(all_series)), all_series)
   rows <- unique(x@intervals$label)
   s <- x@surface
   refs <- x@references
@@ -173,13 +201,16 @@
   a <- .spd_curve_layers(x, colors)
   b <- .spd_interval_layers(x@intervals, rows, colors)
   edges <- if (!is.null(s)) list(x = .spd_edges(s$x), y = .spd_edges(s$y))
-  xlim <- x@xlim
-  if (!length(xlim)) {
+  given <- function(v) v + c(-0.04, 0.04) * diff(v)
+  if (length(x@xlim)) {
+    xlim <- given(x@xlim)
+  } else {
     xlim <- .spd_range(c(x@curves$x, x@bands$x, x@intervals$lower, x@intervals$upper, edges$x, pts$x,
                          refs$value[refs$axis == "x"]))
   }
-  ylim <- x@ylim
-  if (!length(ylim)) {
+  if (length(x@ylim)) {
+    ylim <- given(x@ylim)
+  } else {
     ylim <- if (length(rows)) {
       c(0.4, length(rows) + 0.6)
     } else {
@@ -195,6 +226,7 @@
   inside <- (refs$axis == "x" & refs$value >= xlim[1L] & refs$value <= xlim[2L]) |
     (refs$axis == "y" & refs$value >= ylim[1L] & refs$value <= ylim[2L])
   shown <- inside | seq_len(nrow(refs)) %in% vapply(contours, `[[`, 1L, "ref")
+  seen <- pts$x >= xlim[1L] & pts$x <= xlim[2L] & pts$y >= ylim[1L] & pts$y <= ylim[2L]
   lines <- cbind(refs[c("axis", "value")], looks[c("col", "lty", "lwd")])[inside, ]
   marks <- c(a$marks, b$marks, if (nrow(pts)) {
     list(data.frame(x = pts$x, y = pts$y, col = pt_looks$col, pch = pt_looks$pch, cex = 1.3, kind = "point"))
@@ -205,16 +237,12 @@
                          kind = character())
   list(
     type = x@type, xlim = xlim, ylim = ylim, zlim = zlim, edges = edges, z = s$z, rows = rows,
-    palette = if (is.null(s$midpoint)) {
-      grDevices::hcl.colors(64, "Blues 3", rev = TRUE)
-    } else {
-      grDevices::hcl.colors(64, "Blue-Red 3")
-    },
+    palette = if (!is.null(s)) .spd_palette(zlim, s$midpoint),
     fills = a$fills, lines = lines, paths = c(contours, a$paths),
     segments = .spd_bind(c(a$segments, b$segments), no_segments),
     marks = .spd_bind(marks, no_marks),
     texts = .spd_guide_texts(refs[shown, ], looks[shown, ], .spd_renumber(contours, shown), xlim, ylim),
-    key = .spd_key(x, colors, refs[shown, ], looks[shown, ], pts, pt_looks)
+    key = .spd_key(x, colors, refs[shown, ], looks[shown, ], pts[seen, ], pt_looks[seen, ])
   )
 }
 
@@ -234,7 +262,8 @@
   if (length(own)) stop("`", own[1L], "` cannot be set in `plot()` for a SensitivityPlotData object.", call. = FALSE)
   props <- list()
   for (n in intersect(c("main", "xlab", "ylab", "xlim", "ylim", "zlim"), names(args))) {
-    props[[if (n == "main") "title" else n]] <- args[[n]]
+    empty <- if (n %in% c("xlim", "ylim", "zlim")) numeric() else ""    # NULL clears, as in base plots
+    props[[if (n == "main") "title" else n]] <- if (is.null(args[[n]])) empty else args[[n]]
   }
   if (length(props)) x <- do.call(S7::set_props, c(list(x), props))
   list(x = x, frame = args[setdiff(names(args), c("main", "xlab", "ylab", "xlim", "ylim", "zlim"))])
@@ -244,21 +273,91 @@
   unlist(lapply(text[nzchar(text)], strwrap, width = width), use.names = FALSE)
 }
 
-# Base key, drawn in the right margin.
-.spd_draw_key <- function(key, zlab) {
+# Wrap `text` to `width` inches at size `cex`; make it smaller, down to half, when a single word is still too wide.
+.spd_fit <- function(text, width, cex) {
+  if (!length(text)) return(list(text = character(), cex = cex, width = 0))
+  wide <- function(s, cex) max(graphics::strwidth(s, units = "inches", cex = cex))
+  chars <- max(4, floor(width / graphics::strwidth("n", units = "inches", cex = cex)) + 1)
+  text <- vapply(text, function(s) paste(strwrap(s, chars), collapse = "\n"), "", USE.NAMES = FALSE)
+  cex <- cex * max(0.5, min(1, width / max(wide(text, cex), 1e-6)))
+  list(text = text, cex = cex, width = wide(text, cex))
+}
+
+# Sizes of the margins, in lines. The panel keeps at least 40% of the width and a quarter of the height of the figure.
+.spd_layout <- function(p, obj) {
+  line <- graphics::par("csi")
+  fin <- graphics::par("fin")
+  rows <- .spd_fit(p$rows, 0.25 * fin[1L], 1)
+  left <- if (length(p$rows)) max(2, rows$width / line + 1.2) + (if (nzchar(obj@ylab)) 1.2 else 0) else 4.2
+  symbols <- min(2.8 * line, 0.12 * fin[1L])
+  zlab <- if (p$type == "surface" && nzchar(obj@zlab)) obj@zlab
+  chars <- floor((fin[1L] - 0.4) / graphics::strwidth("n", units = "inches", cex = 0.75))
+  foot <- .spd_wrap(c(obj@notes, obj@footer), max(20, chars))
+  room <- 0.75 * fin[2L] / line - 3.6 - 4.2
+  step <- if (length(foot)) min(0.9, room / length(foot)) else 0.9
+  if (step < 0.45) {
+    stop("The notes need more height than the figure has. Use a taller device or fewer notes.", call. = FALSE)
+  }
+  bottom <- 4.2 + step * length(foot)
+  # the key: as large as the width and the height beside the panel allow
+  width <- max(0.6 * fin[1L] - left * line - symbols - 0.4 * line, 0.1 * fin[1L])
+  for (cex in seq(0.8, 0.4, by = -0.05)) {
+    key <- .spd_fit(c(zlab, p$key$label), width, cex)
+    if (sum(.spd_key_heights(key$text, key$cex)) <= fin[2L] - (3.6 + bottom - 1) * line) break
+  }
+  right <- if (length(key$text)) (key$width + symbols) / line + 0.9 else 1.2
+  list(mar = c(bottom, left, 3.6, right), rows = rows, key = key, zlab = !is.null(zlab), foot = foot,
+       step = step, symbols = symbols)
+}
+
+# Text above the panel: centered on it, moved or shrunk just enough to stay inside the figure.
+.spd_head <- function(text, line, cex, font) {
+  if (!nzchar(text)) return(invisible())
+  fin <- graphics::par("fin")[1L]
+  mai <- graphics::par("mai")
+  width <- function(cex) graphics::strwidth(text, units = "inches", cex = cex, font = font)
+  cex <- cex * min(1, 0.96 * fin / width(cex))
+  half <- width(cex) / 2
+  center <- min(max(mai[2L] + graphics::par("pin")[1L] / 2, half + 0.02 * fin), 0.98 * fin - half)
+  at <- graphics::grconvertX(center / fin, "nfc", "user")
+  graphics::mtext(text, side = 3, line = line, at = at, cex = cex * graphics::par("cex"), font = font)
+}
+
+# Height of each key entry in inches: its lines of text and a small gap.
+.spd_key_heights <- function(text, cex) {
+  (lengths(strsplit(text, "\n", fixed = TRUE)) + 0.45) * graphics::par("csi") * cex
+}
+
+# Base key, drawn in the right margin. legend() gives every entry the height of the tallest one, so it is not used.
+.spd_draw_key <- function(key, lay) {
+  text <- lay$key$text
+  if (!length(text)) return(invisible())
+  cex <- lay$key$cex
+  pin <- graphics::par("pin")
   usr <- graphics::par("usr")
-  x0 <- usr[2L] + 0.02 * diff(usr[1:2])
-  y0 <- usr[4L]
-  lab <- vapply(key$label, function(l) paste(strwrap(l, 26), collapse = "\n"), "")
+  at_x <- function(inches) usr[2L] + (0.3 * graphics::par("csi") + inches) * diff(usr[1:2]) / pin[1L]
+  tall <- .spd_key_heights(text, cex)
+  y <- usr[4L] - (cumsum(tall) - tall / 2) * diff(usr[3:4]) / pin[2L]
   graphics::par(xpd = NA)
-  if (length(zlab)) {
-    graphics::text(x0, y0, paste(zlab, collapse = "\n"), adj = c(0, 1), cex = 0.8)
-    y0 <- y0 - graphics::strheight(paste(c(zlab, "M"), collapse = "\n"), cex = 0.8)
+  if (lay$zlab) {
+    graphics::text(at_x(0), y[1L], text[1L], adj = c(0, 0.5), cex = cex)
+    text <- text[-1L]
+    y <- y[-1L]
   }
-  if (nrow(key)) {
-    graphics::legend(x0, y0, legend = lab, col = key$col, lty = key$lty, lwd = key$lwd, pch = key$pch, pt.bg = "white",
-                     bty = "n", cex = 0.8, xjust = 0, yjust = 1, y.intersp = 1.3)
+  if (!nrow(key)) return(invisible())
+  has_line <- !is.na(key$lty)
+  has_mark <- !is.na(key$pch)
+  k <- key[has_line, ]
+  if (nrow(k)) {
+    graphics::segments(at_x(0), y[has_line], at_x(0.8 * lay$symbols), y[has_line], col = k$col, lty = k$lty,
+                       lwd = k$lwd, lend = 1)
   }
+  k <- key[has_mark, ]
+  if (nrow(k)) {
+    graphics::points(rep(at_x(0.4 * lay$symbols), nrow(k)), y[has_mark], pch = k$pch, col = k$col,
+                     bg = "white", cex = 1)
+  }
+  graphics::text(rep(at_x(lay$symbols), length(y)), y, text, adj = c(0, 0.5), cex = cex)
 }
 
 #' @noRd
@@ -267,25 +366,21 @@ S7::method(plot, SensitivityPlotData) <- function(x, y, ...) {
   a <- .spd_plot_args(x, list(...))
   obj <- a$x
   p <- .spd_prepare(obj)
-  zlab <- if (p$type == "surface") .spd_wrap(obj@zlab, 26)
 
   graphics::plot.new()
   old <- graphics::par(c("mar", "xpd", "new"))
   on.exit(graphics::par(old), add = TRUE)
-  line <- graphics::par("csi")
-  inches <- function(s, cex) if (length(s)) max(graphics::strwidth(s, units = "inches", cex = cex)) else 0
-  fin <- graphics::par("fin")
-  left <- if (length(p$rows)) max(2, inches(p$rows, 1) / line + 1.2) + (if (nzchar(obj@ylab)) 1.2 else 0) else 4.2
-  key_text <- c(zlab, unlist(lapply(p$key$label, strwrap, width = 26)))
-  right <- if (length(key_text)) inches(key_text, 0.8) / line + 3.2 else 1.2
-  right <- min(right, 0.45 * fin[1L] / line)
-  chars <- floor((fin[1L] - 0.4) / (0.75 * graphics::strwidth("n", units = "inches")))
-  foot <- .spd_wrap(c(obj@notes, obj@footer), max(20, chars))
-  graphics::par(mar = c(4.2 + 0.9 * length(foot), left, 3.6, right), new = TRUE, xpd = FALSE)
-  frame <- list(x = NA, type = "n", xlim = p$xlim, ylim = p$ylim, xlab = obj@xlab, ylab = obj@ylab, main = obj@title,
+  lay <- .spd_layout(p, obj)
+  graphics::par(mar = lay$mar, new = TRUE, xpd = FALSE)
+  frame <- list(x = NA, type = "n", xlim = p$xlim, ylim = p$ylim, xlab = obj@xlab, ylab = obj@ylab,
                 xaxs = "i", yaxs = "i")
-  if (length(p$rows)) frame$yaxt <- "n"
-  if (length(p$rows) && nzchar(obj@ylab)) frame$ylab <- ""
+  if (length(p$rows)) frame[c("yaxt", "ylab")] <- list("n", "")
+  # an axis title longer than the figure is made smaller
+  mai <- graphics::par("mai")
+  room <- c(2 * min(mai[2L], mai[4L]) + graphics::par("pin")[1L],
+            2 * min(mai[1L], 0.4 * mai[3L]) + graphics::par("pin")[2L])
+  long <- graphics::strwidth(c(obj@xlab, obj@ylab), units = "inches")
+  frame$cex.lab <- max(0.5, min(1, room / pmax(long, 1e-6)))
   frame[names(a$frame)] <- a$frame
   do.call(graphics::plot.default, frame)
 
@@ -297,6 +392,7 @@ S7::method(plot, SensitivityPlotData) <- function(x, y, ...) {
     graphics::polygon(c(f$x, rev(f$x)), c(f$lower, rev(f$upper)), border = NA,
                       col = grDevices::adjustcolor(f$col, 0.25))
   }
+  graphics::box()
   for (i in seq_len(nrow(p$lines))) {
     l <- p$lines[i, ]
     if (l$axis == "x") {
@@ -312,18 +408,27 @@ S7::method(plot, SensitivityPlotData) <- function(x, y, ...) {
   }
   m <- p$marks
   if (nrow(m)) graphics::points(m$x, m$y, pch = m$pch, col = m$col, bg = "white", cex = m$cex)
-  if (nrow(p$texts)) graphics::text(p$texts$x, p$texts$y, p$texts$label, col = p$texts$col, cex = 0.7)
-  graphics::box()
+  g <- p$texts
+  if (nrow(g)) {
+    w <- graphics::strwidth(g$label, cex = 0.7) * 0.6
+    h <- graphics::strheight(g$label, cex = 0.7) * 0.8
+    graphics::rect(g$x - w, g$y - h, g$x + w, g$y + h, col = grDevices::adjustcolor("white", 0.7), border = NA)
+    graphics::text(g$x, g$y, g$label, col = g$col, cex = 0.7)
+  }
 
   if (length(p$rows)) {
-    graphics::axis(2, at = seq_along(p$rows), labels = p$rows, las = 1)
-    if (nzchar(obj@ylab)) graphics::mtext(obj@ylab, side = 2, line = left - 1.2)
+    graphics::axis(2, at = seq_along(p$rows), labels = lay$rows$text, las = 1, cex.axis = lay$rows$cex)
+    if (nzchar(obj@ylab)) graphics::mtext(obj@ylab, side = 2, line = lay$mar[2L] - 1.2, cex = graphics::par("cex"))
   }
-  if (nzchar(obj@subtitle)) graphics::mtext(obj@subtitle, side = 3, line = 0.4, cex = 0.8 * graphics::par("cex"))
-  for (i in seq_along(foot)) {
-    graphics::mtext(foot[i], side = 1, line = 3.2 + 0.9 * i, cex = 0.75 * graphics::par("cex"), adj = 0)
+  cex_main <- if (is.null(a$frame$cex.main)) graphics::par("cex.main") else a$frame$cex.main
+  .spd_head(obj@title, 1.6, cex_main, graphics::par("font.main"))
+  .spd_head(obj@subtitle, 0.4, 0.8, 1)
+  foot_cex <- 0.75 * min(1, lay$step / 0.75) * graphics::par("cex")
+  foot_at <- graphics::grconvertX(0.2 / graphics::par("fin")[1L], "nfc", "user")
+  for (i in seq_along(lay$foot)) {
+    graphics::mtext(lay$foot[i], side = 1, line = 3.2 + lay$step * i, cex = foot_cex, at = foot_at, adj = 0)
   }
-  .spd_draw_key(p$key, zlab)
+  .spd_draw_key(p$key, lay)
   invisible(x)
 }
 
@@ -333,7 +438,6 @@ autoplot <- S7::new_external_generic("ggplot2", "autoplot", "object")
 # One layer per piece: a piece has one look, and the data of every layer stays in the units of the object.
 .spd_gg_layers <- function(p) {
   out <- list()
-  add <- function(layer) out[[length(out) + 1L]] <<- layer
   aes <- ggplot2::aes
   if (!is.null(p$edges) && !all(is.na(p$z))) {
     nx <- nrow(p$z)
@@ -341,37 +445,39 @@ autoplot <- S7::new_external_generic("ggplot2", "autoplot", "object")
     cells <- data.frame(xmin = rep(p$edges$x[-(nx + 1L)], ny), xmax = rep(p$edges$x[-1L], ny),
                         ymin = rep(p$edges$y[-(ny + 1L)], each = nx), ymax = rep(p$edges$y[-1L], each = nx),
                         z = as.vector(p$z))
-    add(ggplot2::geom_rect(aes(xmin = .data$xmin, xmax = .data$xmax, ymin = .data$ymin, ymax = .data$ymax,
-                               fill = .data$z),
-                           data = cells[!is.na(cells$z), ]))
+    out <- c(out, ggplot2::geom_rect(aes(xmin = .data$xmin, xmax = .data$xmax, ymin = .data$ymin, ymax = .data$ymax,
+                                         fill = .data$z),
+                                     data = cells[!is.na(cells$z), ]))
   }
   for (f in p$fills) {
-    add(ggplot2::geom_ribbon(aes(x = .data$x, ymin = .data$lower, ymax = .data$upper),
-                             data = as.data.frame(f[c("x", "lower", "upper")]), fill = f$col, alpha = 0.25))
+    out <- c(out, ggplot2::geom_ribbon(aes(x = .data$x, ymin = .data$lower, ymax = .data$upper),
+                                       data = as.data.frame(f[c("x", "lower", "upper")]), fill = f$col, alpha = 0.25))
   }
   for (i in seq_len(nrow(p$lines))) {
     l <- p$lines[i, ]
-    add(if (l$axis == "x") {
+    out <- c(out, if (l$axis == "x") {
       ggplot2::geom_vline(xintercept = l$value, colour = l$col, linetype = l$lty, linewidth = l$lwd / 2.6)
     } else {
       ggplot2::geom_hline(yintercept = l$value, colour = l$col, linetype = l$lty, linewidth = l$lwd / 2.6)
     })
   }
   for (q in p$paths) {
-    add(ggplot2::geom_path(aes(x = .data$x, y = .data$y), data = as.data.frame(q[c("x", "y")]), colour = q$col,
-                           linetype = q$lty, linewidth = q$lwd / 2.6))
+    out <- c(out, ggplot2::geom_path(aes(x = .data$x, y = .data$y), data = as.data.frame(q[c("x", "y")]),
+                                     colour = q$col, linetype = q$lty, linewidth = q$lwd / 2.6))
   }
   if (nrow(p$segments)) {
-    add(ggplot2::geom_segment(aes(x = .data$x0, y = .data$y0, xend = .data$x1, yend = .data$y1), data = p$segments,
-                              colour = p$segments$col, linewidth = p$segments$lwd / 2.6))
+    out <- c(out, ggplot2::geom_segment(aes(x = .data$x0, y = .data$y0, xend = .data$x1, yend = .data$y1),
+                                        data = p$segments, colour = p$segments$col, linewidth = p$segments$lwd / 2.6))
   }
   if (nrow(p$marks)) {
-    add(ggplot2::geom_point(aes(x = .data$x, y = .data$y), data = p$marks, colour = p$marks$col, shape = p$marks$pch,
-                            size = 2 * p$marks$cex, fill = "white"))
+    out <- c(out, ggplot2::geom_point(aes(x = .data$x, y = .data$y), data = p$marks, colour = p$marks$col,
+                                      shape = p$marks$pch, size = 2 * p$marks$cex, fill = "white"))
   }
   if (nrow(p$texts)) {
-    add(ggplot2::geom_text(aes(x = .data$x, y = .data$y, label = .data$label), data = p$texts,
-                           colour = p$texts$col, size = 2.8))
+    out <- c(out, ggplot2::geom_point(aes(x = .data$x, y = .data$y), data = p$texts, colour = "white", shape = 15,
+                                      size = 5.5, alpha = 0.7))
+    out <- c(out, ggplot2::geom_text(aes(x = .data$x, y = .data$y, label = .data$label), data = p$texts,
+                                     colour = p$texts$col, size = 2.8))
   }
   out
 }
@@ -401,7 +507,7 @@ autoplot <- S7::new_external_generic("ggplot2", "autoplot", "object")
 S7::method(autoplot, SensitivityPlotData) <- function(object, ...) {
   p <- .spd_prepare(object)
   blank <- function(s) if (nzchar(s)) s
-  foot <- .spd_wrap(c(object@notes, object@footer), 95L)
+  foot <- .spd_wrap(c(object@notes, object@footer), 60L)
   g <- ggplot2::ggplot() + .spd_gg_layers(p) + .spd_gg_key(p) +
     ggplot2::coord_cartesian(xlim = p$xlim, ylim = p$ylim, expand = FALSE) +
     ggplot2::labs(title = blank(object@title), subtitle = blank(object@subtitle), x = blank(object@xlab),

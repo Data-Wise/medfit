@@ -1,7 +1,7 @@
 # SPEC: a plot-data class for sensitivity results
 
-**Date:** 2026-12-25 | **Status:** proposed, after two rounds of adversarial review (section 8); no code
-until the maintainer approves it.
+**Date:** 2026-12-25 | **Status:** approved by the maintainer and implemented 2026-12-25, after two rounds
+of adversarial review (section 8) and one of the code (section 9).
 **Read at:** probmed `ea2a3f1`, RMediation `f8e1c85` (1.11.3), medrobust `3497716` (0.4.4).
 **Decided:** it lives in medfit; plot data only; `plot()` and `autoplot()` from the start, ggplot2 in Suggests; probmed
 0.8.0 does not wait. **Not authorized:** a release, or a change in another package.
@@ -75,7 +75,7 @@ missing because `sensitivity_plot()` reads `naive_estimates$NIE` while the store
   path does not also give the `"z"` reference at that level: on a coarse grid the two lines differ. Cells reach halfway to
   their neighbors in both methods, so an uneven grid has no gaps. If every `z` is `NA`, both methods draw the frame and the notes.
 - **Empty limits.** `xlim` and `ylim` cover the tables, the points, the references on that axis and the full cells of a surface,
-  plus 5% on each side, and never have zero width. `zlim` is the range of `z` and ignores references; with a `midpoint` it is
+  plus 5% on each side, and never have zero width. Given limits get 4%, as in base R, so a marker on a limit stays whole. `zlim` is the range of `z` and ignores references; with a `midpoint` it is
   symmetric around it. If all `z` are equal it gets a small fixed width. A package that needs another floor sets `zlim`, as
   probmed must. One helper computes the limits for both methods.
 - **Validator:** required columns and types; `lower <= upper`; interval and band ends finite, or both `NA`; finite references; `x` and `y` of a surface strictly
@@ -83,7 +83,7 @@ missing because `sensitivity_plot()` reads `naive_estimates$NIE` while the store
   bands need type `"curve"`. An empty table has zero rows, and its columns are filled in by the constructor. Errors name the property.
 - **Methods:** `print()` gives the type, counts and notes. `plot()` uses base graphics, restores `par()` and returns the
   object invisibly. `autoplot()` returns a ggplot object that the user can change. Both show the footer and the notes, one
-  line per note, wrapped to the plot width. In `plot()`, `main`, `xlab`, `ylab`, `xlim`, `ylim` and `zlim` given in `...` replace the stored
+  line per note, wrapped to the figure in `plot()` and at 60 characters in `autoplot()`, which does not know its size. In `plot()`, `main`, `xlab`, `ylab`, `xlim`, `ylim` and `zlim` given in `...` replace the stored
   values before anything is drawn; the rest goes to the frame call.
 - **Registration:** `autoplot()` through `S7::new_external_generic("ggplot2", "autoplot", "object")`. A throwaway package
   confirmed it works with ggplot2 loaded before or after. New Imports: `graphics`, `grDevices` (both ship with R).
@@ -122,7 +122,7 @@ each model's design or residuals in an extract, which probmed also asked for and
 4. Without ggplot2, the package loads, `plot()` works and the `autoplot()` tests skip.
 5. Affected tests during review, then tier 2 once (a new class); no simulation gates, because no estimate changes.
 
-## 7. Decisions for the maintainer
+## 7. Decisions, approved 2026-12-25
 
 1. **Name:** `SensitivityPlotData` (recommended; it follows `MediationData`).
 2. **Experimental:** yes (recommended), until probmed has shipped a release that uses it.
@@ -140,3 +140,10 @@ Two rounds with two reviewers each, 2026-12-25; every finding was accepted.
 2. One reviewer built the revised text word for word and looked at the plots; the other attacked the rules. This added the
    key, the `reference` role and the role definitions, `NA` in bands, the full-cell limits, the `zlim` rules and the ban on
    drawing one threshold twice. `neutral` was merged into `null`. No finding needed another property.
+
+## 9. Review of the code
+
+Two reviewers, 2026-12-25: one redrew real probmed and RMediation plots and medrobust-style ones, the other tried odd input. All
+findings were fixed. They changed four rules: given limits get a 4% margin; an empty string is not a `series`; the neutral color
+stays at `midpoint` for any `zlim`; and guide values that would overlap are left out. `plot()` also keeps at least about 40% of the width for the
+panel, wraps and shrinks the key, labels and titles to fit, and stops with a clear message when the notes need more height.

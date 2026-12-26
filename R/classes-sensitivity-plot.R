@@ -64,6 +64,9 @@
     }
     if (is.double(d[[n]]) && any(is.infinite(d[[n]]))) return(say("column `", n, "` has infinite values"))
   }
+  if ("series" %in% names(cols) && any(d$series == "", na.rm = TRUE)) {
+    return(say("column `series` must not hold an empty string"))
+  }
   if (name %in% c("curves", "references", "points")) {
     ok <- if (name == "curves") names(.spd_roles) else setdiff(names(.spd_roles), "data")
     if (!all(d$role %in% ok)) return(say("column `role` must be one of: ", toString(ok)))
@@ -140,7 +143,8 @@
 #' @param type Character scalar: `"curve"`, `"interval"` or `"surface"`.
 #' @param curves Data frame: `series`, `x`, `y`, and optionally `role` (default `"data"`). Rows are joined in order
 #'   within a series and role. An `NA` breaks the line. For types `"curve"` and `"surface"`.
-#' @param bands Data frame: `series`, `x`, `lower`, `upper`. For type `"curve"`.
+#' @param bands Data frame: `series`, `x`, `lower`, `upper`. For type `"curve"`. A row with both ends `NA` splits the
+#'   band; each piece is drawn in the order of `x`.
 #' @param intervals Data frame: `label`, `lower`, `upper`, and optionally `series`, `lower_closed` and `upper_closed`
 #'   (default `TRUE`). For type `"interval"`.
 #' @param surface `NULL`, or a list with `x` and `y` (increasing, at least two values each), `z` (a matrix with one
@@ -153,7 +157,8 @@
 #' @param title,subtitle,xlab,ylab,zlab,footer Character scalars, empty by default.
 #' @param notes Character vector: one line each, under the plot.
 #' @param xlim,ylim,zlim Two increasing numbers, or empty. Empty `xlim` and `ylim` cover everything drawn, references
-#'   included, plus 5% on each side. An empty `zlim` is the range of `z`, symmetric around `midpoint` when there is one.
+#'   included, plus 5% on each side; given ones get the usual 4% of base R plots, so a marker on a limit stays whole. An
+#'   empty `zlim` is the range of `z`, symmetric around `midpoint` when there is one.
 #'
 #' @return A SensitivityPlotData S7 object
 #'
@@ -182,6 +187,9 @@
 #' Both show a key: one entry per `series`, and one per distinct `label` of the references and points that are drawn. A
 #' missing `label` gives no entry, and neither does a guide. A second series under the same interval `label` is drawn
 #' thinner. `plot()` shows `zlab` in the key and has no color scale; add guides to a surface that needs numbers.
+#'
+#' Guide values that would overlap are left out. `plot()` wraps the notes to the figure; `autoplot()` wraps them at 60
+#' characters, because the size of the figure is not known yet.
 #'
 #' On a coarse grid, a contour drawn from `z` is only approximate. When you supply an exact path in `curves`, do not
 #' add the `"z"` reference at the same level as well.

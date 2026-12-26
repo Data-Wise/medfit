@@ -30,7 +30,8 @@ SensitivityPlotData(
 \item{curves}{Data frame: \code{series}, \code{x}, \code{y}, and optionally \code{role} (default \code{"data"}). Rows are joined in order
 within a series and role. An \code{NA} breaks the line. For types \code{"curve"} and \code{"surface"}.}
 
-\item{bands}{Data frame: \code{series}, \code{x}, \code{lower}, \code{upper}. For type \code{"curve"}.}
+\item{bands}{Data frame: \code{series}, \code{x}, \code{lower}, \code{upper}. For type \code{"curve"}. A row with both ends \code{NA} splits the
+band; each piece is drawn in the order of \code{x}.}
 
 \item{intervals}{Data frame: \code{label}, \code{lower}, \code{upper}, and optionally \code{series}, \code{lower_closed} and \code{upper_closed}
 (default \code{TRUE}). For type \code{"interval"}.}
@@ -50,7 +51,8 @@ position of the row: 1 for the first distinct \code{label}, at the bottom.}
 \item{notes}{Character vector: one line each, under the plot.}
 
 \item{xlim, ylim, zlim}{Two increasing numbers, or empty. Empty \code{xlim} and \code{ylim} cover everything drawn, references
-included, plus 5\% on each side. An empty \code{zlim} is the range of \code{z}, symmetric around \code{midpoint} when there is one.}
+included, plus 5\% on each side; given ones get the usual 4\% of base R plots, so a marker on a limit stays whole. An
+empty \code{zlim} is the range of \code{z}, symmetric around \code{midpoint} when there is one.}
 }
 \value{
 A SensitivityPlotData S7 object
@@ -91,6 +93,9 @@ ggplot object that you can change; it needs the ggplot2 package.
 Both show a key: one entry per \code{series}, and one per distinct \code{label} of the references and points that are drawn. A
 missing \code{label} gives no entry, and neither does a guide. A second series under the same interval \code{label} is drawn
 thinner. \code{plot()} shows \code{zlab} in the key and has no color scale; add guides to a surface that needs numbers.
+
+Guide values that would overlap are left out. \code{plot()} wraps the notes to the figure; \code{autoplot()} wraps them at 60
+characters, because the size of the figure is not known yet.
 
 On a coarse grid, a contour drawn from \code{z} is only approximate. When you supply an exact path in \code{curves}, do not
 add the \code{"z"} reference at the same level as well.
