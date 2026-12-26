@@ -115,8 +115,13 @@ quick(result_boot)
 ## More, when you need it
 
 <details>
-<summary><strong>What's new in 0.27.0.9000</strong></summary>
+<summary><strong>What's new in 0.28.0</strong></summary>
 
+* **New in 0.28.0, wrong effects now stop or warn:** refit if an `lm()`, `glm()` or `lmer()` model has an offset that
+  contains the treatment or a mediator, such as `offset(0.5 * X)` (it stops), or also has a transform of one of them, such
+  as `I(M^2)` (it warns, or stops where the NDE was wrong too). A model that still runs gives the same estimates.
+  `SensitivityPlotData` (experimental) holds the data of a sensitivity plot, for `plot()` and `autoplot()`. See the
+  [upgrade guide](https://data-wise.github.io/medfit/articles/guide-changes.html).
 * **New in 0.27.0, corrected estimates:** refit or recompute if you used `engine = "regmedint"` with a transformed
   response, an offset, no intercept, another link or a missing main effect, or a treatment-by-mediator product together
   with a mediator model that has an offset or a treatment-by-covariate product. medfit now also warns when the paths hold
@@ -324,7 +329,7 @@ mbco_sem(fit_sem(syntax, ldat), "a", "b")  # minimum of two likelihood-ratio tes
 | `FIMLMediationData`, `FIMLParallelMediationData`, `FIMLSerialMediationData` | Bounded FIML fits (`fit_sem(missing = "fiml")`): X to M to Y, two parallel mediators, two serial mediators (see above) |
 | `SEMFit` | A sem engine fit; `extract_mediation()` turns it into the classes above |
 | `BootstrapResult` | Point estimates, intervals and the bootstrap distribution |
-| `SensitivityPlotData` | The data of a sensitivity plot, for `plot()` and `autoplot()`; computes no result (development version, experimental) |
+| `SensitivityPlotData` | The data of a sensitivity plot, for `plot()` and `autoplot()`; computes no result (0.28.0 or later, experimental) |
 
 | You want to | Call |
 |---|---|
