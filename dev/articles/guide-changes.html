@@ -34,14 +34,14 @@
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
-    <div class="medfit-dev-banner">You are reading the development documentation (0.27.0.9000). The released version is at <a href="https://data-wise.github.io/medfit/">data-wise.github.io/medfit</a>.</div>
+    <div class="medfit-dev-banner">You are reading the development documentation (0.28.0). The released version is at <a href="https://data-wise.github.io/medfit/">data-wise.github.io/medfit</a>.</div>
 
 
     <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.27.0.9000</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.28.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -210,7 +210,7 @@
 
 
 
-    <p>This site documents medfit 0.27.0.9000. CRAN published 0.21.3 on 2026-11-28, and the releases after it (0.22.0 and later) are GitHub releases unless the <a href="https://cran.r-project.org/package=medfit" class="external-link">CRAN page</a> shows a newer one. The changes below are listed relative to 0.3.2, and every row names the version that made the change, so a reader on a later release can start at the rows after their own version. This page lists what a user of 0.3.2 or 0.21.3 needs to know before upgrading: numbers that change, calls that now stop with an error, and what is new. The full record is <a href="../news/index.html">NEWS</a>.</p>
+    <p>This site documents medfit 0.28.0. CRAN published 0.21.3 on 2026-11-28, and the releases after it (0.22.0 and later) are GitHub releases unless the <a href="https://cran.r-project.org/package=medfit" class="external-link">CRAN page</a> shows a newer one. The changes below are listed relative to 0.3.2, and every row names the version that made the change, so a reader on a later release can start at the rows after their own version. This page lists what a user of 0.3.2 or 0.21.3 needs to know before upgrading: numbers that change, calls that now stop with an error, and what is new. The full record is <a href="../news/index.html">NEWS</a>.</p>
 <div>
 <blockquote>
 <p><strong>At a glance</strong></p>
@@ -247,6 +247,8 @@
 <strong>Numbers change in two special cases</strong> in 0.26.0: the p-value of <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> for a level-2 variance of 0 against a declared <code>lower(0)</code>, and the df and standard error of a fit with a constraint such as <code>a^2 == 0</code>. See the 0.26.0 rows of the tables below.</li>
 <li>
 <strong>Wrong estimates corrected</strong> in 0.27.0: <code>engine = "regmedint"</code> with a transformed response, an offset, no intercept, another link or a missing main effect; and the NDE, TE and PM with a treatment-by-mediator product when a mediator model has an offset or a treatment-by-covariate product. See the 0.27.0 rows of the tables below, and refit or recompute.</li>
+<li>
+<strong>Effects that were wrong now stop or warn</strong> in 0.28.0: an offset that contains the treatment or a mediator, and a transform of one of them such as <code>I(M^2)</code>. See the 0.28.0 rows of the tables below, and refit.</li>
 </ul>
 </blockquote>
 </div>
@@ -636,6 +638,23 @@
 <td>write the product as <code>X:C</code>
 </td>
 </tr>
+<tr class="odd">
+<td>0.28.0</td>
+<td>
+<code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> on <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>, <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> or <code>lmer()</code> fits, or the <code>glm</code> engine, when any model has an offset that contains the treatment or a mediator, such as <code>offset(0.5 * X)</code> or <code>offset(0.3 * M)</code>
+</td>
+<td>
+<code>has an offset that depends on</code> (class <code>medfit_error_path_offset</code>)</td>
+<td>that part of the path was left out of <code><a href="../reference/nie.html">nie()</a></code> or <code><a href="../reference/nde.html">nde()</a></code>; put the term in the formula as a predictor. An offset computed beforehand as a new column is not detected</td>
+</tr>
+<tr class="even">
+<td>0.28.0</td>
+<td>the same fits with a product of the treatment and a transformed mediator, or the reverse, such as <code>X:I(M^2)</code>; or, with a treatment-by-mediator product, a transform of the treatment or another mediator in a mediator model</td>
+<td>
+<code>medfit cannot use</code> (class <code>medfit_error_nonlinear_path</code>); with several mediators in a chain or in parallel, an older message that begins <code>Multi-mediator</code>
+</td>
+<td>the NDE was wrong too; leave the term out or, for <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits, write the product as <code>X:M</code> (<code>lmer()</code> fits support no such product)</td>
+</tr>
 </tbody>
 </table>
 <p>Two more stop in situations 0.3.2 could not reach: two <code>lmer</code> fits that kept different individuals within the same clusters (0.6.0), and a lavaan label that reuses one of medfit’s alias names for a different path (0.5.0).</p>
@@ -832,6 +851,10 @@
 <tr class="odd">
 <td>0.27.0</td>
 <td>A warning of class <code>medfit_moderated_path</code> when one mediator’s <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>/<code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> models have a product of the treatment or the mediator with a covariate, such as <code>M ~ X * C</code>: the paths hold where the covariate is 0. Center the covariate to get them at its mean, without the warning. Objects extracted from <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits have an <code>equations</code> property that records the weights, offset, rows and terms of each regression; it is <code>NULL</code>, meaning not recorded, for single-level lavaan and sem engine fits. Cluster and two-level objects, and objects saved by 0.26.0 or earlier, have no such property: check with <code>S7::prop_exists(x, "equations")</code> (see <code><a href="../reference/extract_mediation.html">?extract_mediation</a></code>).</td>
+</tr>
+<tr class="even">
+<td>0.28.0</td>
+<td>A warning of class <code>medfit_nonlinear_path</code> when an <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>, <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> or <code>lmer()</code> model also has a transform of the treatment or a mediator, such as <code>Y ~ X + M + I(M^2)</code>: the effects use the main coefficient only and can be far from the average effect. The numbers are the same as before; use a model without the term for the effects. New and experimental: <code><a href="../reference/SensitivityPlotData.html">SensitivityPlotData()</a></code> holds the data of a sensitivity plot that another package computed, and <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> or <code>autoplot()</code> draws it (<a href="../reference/SensitivityPlotData.html">help page</a>).</td>
 </tr>
 </tbody>
 </table></section><section class="level2"><h2 id="dependencies">Dependencies<a class="anchor" aria-label="anchor" href="#dependencies"></a>

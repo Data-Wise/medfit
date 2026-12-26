@@ -1,8 +1,24 @@
 # Changelog
 
-## medfit 0.27.0.9000
+## medfit 0.28.0
 
-Development version after 0.27.0.
+### Release summary
+
+- A minor release (GitHub only; CRAN stays on hold at 0.21.3) that stops
+  or warns where effects of [`lm()`](https://rdrr.io/r/stats/lm.html),
+  [`glm()`](https://rdrr.io/r/stats/glm.html) and `lmer()` fits, or of
+  the `glm` engine, were wrong without a message. **Refit** if a model:
+  - has an offset that contains the treatment or a mediator, such as
+    `offset(0.5 * X)`: it now stops
+    ([\#798](https://github.com/data-wise/medfit/issues/798));
+  - also has a transform of the treatment or a mediator, such as
+    `I(M^2)`: it now warns, or stops where the NDE was wrong too
+    ([\#807](https://github.com/data-wise/medfit/issues/807)).
+- A model that still runs gives the same estimates, standard errors and
+  intervals as in 0.27.0.
+- New and experimental: `SensitivityPlotData`, the data of a sensitivity
+  plot, with [`plot()`](https://rdrr.io/r/graphics/plot.default.html)
+  and `autoplot()`.
 
 ### New features
 

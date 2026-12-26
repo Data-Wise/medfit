@@ -34,14 +34,14 @@
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
-    <div class="medfit-dev-banner">You are reading the development documentation (0.27.0.9000). The released version is at <a href="https://data-wise.github.io/medfit/">data-wise.github.io/medfit</a>.</div>
+    <div class="medfit-dev-banner">You are reading the development documentation (0.28.0). The released version is at <a href="https://data-wise.github.io/medfit/">data-wise.github.io/medfit</a>.</div>
 
 
     <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.27.0.9000</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.28.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -467,8 +467,9 @@
 <tr class="even">
 <td>
 <code>medfit cannot use</code> (class <code>medfit_error_nonlinear_path</code>)</td>
-<td>a product with a transform, such as <code>X:I(M^2)</code>, or a transform of the treatment in the mediator model together with an <code>X:M</code> product</td>
-<td>write the product as <code>X:M</code>, or use a model without the transform</td>
+<td>a product with a transform, such as <code>X:I(M^2)</code>, or a transform of the treatment or another mediator in the mediator model together with an <code>X:M</code> product</td>
+<td>use a model without the transform or, for <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits, write the product as <code>X:M</code>
+</td>
 </tr>
 <tr class="odd">
 <td><code>cannot tell the value at no treatment of the function-wrapped term(s)</code></td>

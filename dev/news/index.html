@@ -7,14 +7,14 @@
   };
 </script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Inter-0.5.0/font.css" rel="stylesheet"><link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet"><link href="../deps/Montserrat-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><script src="../extra.js"></script><meta property="og:title" content="Changelog"><meta property="og:image" content="https://data-wise.github.io/medfit/logo.png"><meta name="robots" content="noindex"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
-    <div class="medfit-dev-banner">You are reading the development documentation (0.27.0.9000). The released version is at <a href="https://data-wise.github.io/medfit/">data-wise.github.io/medfit</a>.</div>
+    <div class="medfit-dev-banner">You are reading the development documentation (0.28.0). The released version is at <a href="https://data-wise.github.io/medfit/">data-wise.github.io/medfit</a>.</div>
 
 
     <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.27.0.9000</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.28.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -153,15 +153,23 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="0.27.0.9000" id="medfit-02709000">medfit 0.27.0.9000<a class="anchor" aria-label="anchor" href="#medfit-02709000"></a></h2>
-<p>Development version after 0.27.0.</p>
+<h2 class="pkg-version" data-toc-text="0.28.0" id="medfit-0280">medfit 0.28.0<a class="anchor" aria-label="anchor" href="#medfit-0280"></a></h2>
 <div class="section level3">
-<h3 id="new-features-0-27-0-9000">New features<a class="anchor" aria-label="anchor" href="#new-features-0-27-0-9000"></a></h3>
+<h3 id="release-summary-0-28-0">Release summary<a class="anchor" aria-label="anchor" href="#release-summary-0-28-0"></a></h3>
+<ul><li>A minor release (GitHub only; CRAN stays on hold at 0.21.3) that stops or warns where effects of <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>, <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> and <code>lmer()</code> fits, or of the <code>glm</code> engine, were wrong without a message. <strong>Refit</strong> if a model:
+<ul><li>has an offset that contains the treatment or a mediator, such as <code>offset(0.5 * X)</code>: it now stops (<a href="https://github.com/data-wise/medfit/issues/798" class="external-link">#798</a>);</li>
+<li>also has a transform of the treatment or a mediator, such as <code>I(M^2)</code>: it now warns, or stops where the NDE was wrong too (<a href="https://github.com/data-wise/medfit/issues/807" class="external-link">#807</a>).</li>
+</ul></li>
+<li>A model that still runs gives the same estimates, standard errors and intervals as in 0.27.0.</li>
+<li>New and experimental: <code>SensitivityPlotData</code>, the data of a sensitivity plot, with <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> and <code>autoplot()</code>.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="new-features-0-28-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-28-0"></a></h3>
 <ul><li>
 <code>SensitivityPlotData</code> holds the data of one panel of a sensitivity plot: curves and bands, intervals with open or closed ends, or a surface, with reference values, points and notes. Draw it with <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> or, with the ggplot2 package, <code>autoplot()</code>. It computes no result, so other packages can use it for their own analyses. Experimental: it may change without a deprecation period.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="bug-fixes-0-27-0-9000">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-27-0-9000"></a></h3>
+<h3 id="bug-fixes-0-28-0">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-28-0"></a></h3>
 <ul><li>
 <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> on <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>, <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> and <code>lmer()</code> fits and the <code>glm</code> engine now stop when an offset contains the treatment or a mediator, such as <code>offset(0.5 * X)</code> in the mediator model or <code>offset(0.3 * M)</code> in the outcome model (<a href="https://github.com/data-wise/medfit/issues/798" class="external-link">#798</a>). That part of the path has no coefficient, so <code><a href="../reference/nie.html">nie()</a></code> or <code><a href="../reference/nde.html">nde()</a></code> was wrong without a warning. <strong>Refit such models:</strong> put the term in the formula as a predictor. 0.27.0 stopped only for a mediator model together with a treatment-by-mediator product. The error has class <code>medfit_error_path_offset</code>. Other offsets still work, and no other result changes. The names in the offset decide, so an offset computed beforehand, such as <code>d$z &lt;- 0.5 * d$X</code>, is not detected. In a mediator such as <code>log(P / pop)</code>, <code>pop</code> counts as a covariate, so <code>offset(log(pop))</code> still works.</li>
 <li>

@@ -161,7 +161,7 @@ several mediators), the lm/glm method takes:
 
 - `vcov_fun`: function returning each model's covariance matrix (default
   [`stats::vcov()`](https://rdrr.io/r/stats/vcov.html); for example
-  [`sandwich::vcovHC`](https://rdrr.io/pkg/sandwich/man/vcovHC.html)).
+  [`sandwich::vcovHC`](https://zeileis.codeberg.page/sandwich/reference/vcovHC.html)).
   Not supported for
   [JointMediationData](https://data-wise.github.io/medfit/dev/reference/JointMediationData.md).
 
