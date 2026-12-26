@@ -88,7 +88,7 @@ More cases: the [Models table](articles/models.html). Which engine? [The engine 
 
 ## Go further
 
-[Get Started](articles/getting-started.html) | [Cookbook](articles/cookbook.html) | [Reference Card](articles/refcard.html) | [Methods and Formulas](articles/methods.html) | [Which interval should I use?](articles/guide-intervals.html) If it fails: [Troubleshooting](#when-something-fails)
+[Get Started](articles/getting-started.html) | [Cookbook](articles/cookbook.html) | [Reference Card](articles/refcard.html) | [Methods and Formulas](articles/methods.html) | [Which interval should I use?](articles/guide-intervals.html)
 
 ## More, when you need it
 
