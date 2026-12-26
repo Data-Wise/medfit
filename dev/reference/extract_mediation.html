@@ -378,9 +378,10 @@ treatment or a mediator, as <code>offset(0.5 * X)</code> does: no coefficient ho
 part of the path, so the effects would leave it out. Such a fit stops with an
 error of class <code>medfit_error_path_offset</code>; put the term in the formula as a
 predictor. The variables named in the offset decide, so an offset computed
-beforehand from the treatment is not detected. For a treatment or mediator
-term of several variables, such as <code>log(P / pop)</code>, only an offset with all of
-them stops the fit: <code>offset(log(pop))</code> is allowed.</p>
+beforehand from the treatment is not detected. In a mediator such as
+<code>log(P / pop)</code> or <code>I(P - base)</code>, the variable that divides or is subtracted
+counts as a covariate, so <code>offset(log(pop))</code> is allowed and <code>offset(P)</code> is not.
+For other terms of several variables, only an offset with all of them stops.</p>
     </div>
     <div class="section level2">
     <h2 id="products-with-a-covariate">Products with a covariate<a class="anchor" aria-label="anchor" href="#products-with-a-covariate"></a></h2>
@@ -398,6 +399,24 @@ still differs from the average one.</p>
 <p>With a treatment-by-mediator product as well, the NDE uses the average
 mediator value without treatment, so the NDE and the NIE refer to different
 covariate values until the covariate is centered.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="transforms-of-the-treatment-or-a-mediator">Transforms of the treatment or a mediator<a class="anchor" aria-label="anchor" href="#transforms-of-the-treatment-or-a-mediator"></a></h2>
+
+
+<p>The effects read the main coefficient of the treatment and of each mediator.
+When an <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>, <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> or <code>lmer()</code> fit also has a transform of one of them,
+such as <code>I(M^2)</code> or a spline next to <code>M</code>, the transform changes with it, and
+the effects along that path are not the average effects and can be far from
+them, also after centering. A warning of class <code>medfit_nonlinear_path</code> names
+the term. The path coefficients are those of the fit. A term that is linear in
+the mediator and multiplied by a covariate, such as <code>I(M * C)</code>, gives the
+covariate warning above instead.</p>
+<p>Two cases stop with class <code>medfit_error_nonlinear_path</code>, because the NDE would
+be wrong as well: a product other than <code>X:M</code>, such as <code>X:I(M^2)</code>, and, with a
+treatment-by-mediator product, a transform of the treatment or a mediator in
+a mediator model. A transform computed beforehand as a new column is not
+detected.</p>
     </div>
     <div class="section level2">
     <h2 id="how-each-equation-was-fitted">How each equation was fitted<a class="anchor" aria-label="anchor" href="#how-each-equation-was-fitted"></a></h2>

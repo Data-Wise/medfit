@@ -458,6 +458,19 @@
 <td>put the term in the formula as a predictor</td>
 </tr>
 <tr class="odd">
+<td>
+<code>The effects use only the main coefficient</code> (a warning, class <code>medfit_nonlinear_path</code>)</td>
+<td>a model also has a transform of the treatment or a mediator, such as <code>I(M^2)</code> next to <code>M</code>
+</td>
+<td>use a model without the term for the effects; the path coefficients are unchanged</td>
+</tr>
+<tr class="even">
+<td>
+<code>medfit cannot use</code> (class <code>medfit_error_nonlinear_path</code>)</td>
+<td>a product with a transform, such as <code>X:I(M^2)</code>, or a transform of the treatment in the mediator model together with an <code>X:M</code> product</td>
+<td>write the product as <code>X:M</code>, or use a model without the transform</td>
+</tr>
+<tr class="odd">
 <td><code>cannot tell the value at no treatment of the function-wrapped term(s)</code></td>
 <td>the mediator model has a term such as <code>I(X * C)</code> and the outcome model has <code>X:M</code>
 </td>
