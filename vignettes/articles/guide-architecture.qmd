@@ -63,6 +63,7 @@ never refits. Sem engine fits return a `SEMFit` first, which `extract_mediation(
 | `FIMLMediationData`, `FIMLParallelMediationData`, `FIMLSerialMediationData` | bounded full-information ML for missing data | sem engine with `missing = "fiml"` |
 | `SEMFit` | a native structural equation fit (the input to extraction) | `fit_sem()` |
 | `BootstrapResult` | an interval and its draws | `bootstrap_mediation()` |
+| `SensitivityPlotData` | the data of a sensitivity plot (experimental) | built by the package that did the analysis |
 
 Each structure has its own class so that its effects, covariance and checks stay separate; the
 [Models](models.html) pages describe one structure each.

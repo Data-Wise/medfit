@@ -69,6 +69,7 @@
   S7::S4_register(TwoLevelParallelMediationData)
   S7::S4_register(BootstrapResult)
   S7::S4_register(SEMFit)
+  S7::S4_register(SensitivityPlotData)
 
   # Register S7 methods for dispatch
   # This is required for methods on generics from other packages. Development S7 (> 0.2.2) replaces
@@ -94,6 +95,7 @@
   S7::method(show, TwoLevelMediationData) <- .show_via_print
   S7::method(show, TwoLevelParallelMediationData) <- .show_via_print
   S7::method(show, SEMFit) <- .show_via_print
+  S7::method(show, SensitivityPlotData) <- .show_via_print
 
   # Explicitly register the S3 print method for `mediation_effect`.
   #

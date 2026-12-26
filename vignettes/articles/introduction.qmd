@@ -42,7 +42,8 @@ interaction), `SerialMediationData`, `ParallelMediationData`,
 `TwoLevelMediationData` and `TwoLevelParallelMediationData` (a two-level fit with
 within and between parts; experimental, see [two-level mediation](model-twolevel.html)),
 and `BootstrapResult`. A tenth exported class, `SEMFit`, holds a model fitted from
-syntax by the sem engine (`fit_sem()`). Bounded FIML extraction returns further
+syntax by the sem engine (`fit_sem()`). An eleventh, `SensitivityPlotData`, holds the data of a
+sensitivity plot (experimental). Bounded FIML extraction returns further
 classes (see [bounded FIML](model-fiml.html)). The three most common
 classes are introduced here; see [Model Extraction](extraction.html) for the
 others.

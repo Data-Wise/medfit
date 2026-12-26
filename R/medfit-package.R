@@ -45,6 +45,7 @@
 #'     (experimental)
 #'   \item \code{\link{SEMFit}}: A sem engine fit
 #'   \item \code{\link{BootstrapResult}}: Bootstrap results
+#'   \item \code{\link{SensitivityPlotData}}: The data of a sensitivity plot (experimental)
 #' }
 #'
 #' @keywords internal
