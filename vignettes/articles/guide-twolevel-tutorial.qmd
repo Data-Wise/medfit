@@ -128,7 +128,7 @@ nie(td, level = "contrast")
 
 The delta-method interval from Step 3 is the default. When you want a distribution-based interval, use the
 cluster bootstrap: pass the `lavaan` fit to `twolevel_statistic()` and give `bootstrap_mediation()` the data
-and `cluster =`. Whole clusters are resampled and the model is refitted in every replicate. The example uses 30
+and `cluster =`. Whole clusters are resampled and the model is refitted in every replicate. The example uses 50
 replicates only to keep the page fast; use several hundred in a real analysis.
 
 ```{r}

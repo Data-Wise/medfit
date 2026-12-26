@@ -71,7 +71,7 @@
 #'
 #' The returned objects share one interface ([nie()], [nde()], [te()],
 #' [confint()], [bootstrap_mediation()], ...) for use by other medfit functions
-#' and dependent packages (probmed, RMediation, medrobust).
+#' and dependent packages (probmed, RMediation, missingmed).
 #'
 #' The class returned depends on the structure. A single mediator gives a
 #' [MediationData] object, or an [InteractionMediationData] object when the

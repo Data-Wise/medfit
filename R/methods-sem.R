@@ -71,7 +71,8 @@
 #'   with [mbco_sem()] or [twolevel_equal_indirect()], which refit on the fit's
 #'   own data and clusters.
 #' * **Bounded FIML.** Raw total Gaussian `logLik()` includes constants; its `df`
-#'   attribute counts the free parameters (8 or 9; 13 or 14 with one covariate; 19 or 20 with two). AIC/BIC use
+#'   attribute counts the free parameters (8 or 9 for three variables; 13 or 14 with one
+#'   covariate; 19 or 20 with two; for two mediators see [fit_sem()]). AIC/BIC use
 #'   retained N.
 #'   `f` and model-test `df` are unavailable: no saturated missing-data reference
 #'   fit is performed. SEMFit `glance()` retains likelihood/IC fields with unavailable

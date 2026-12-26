@@ -78,7 +78,7 @@ Note: OpenMx extraction is planned for a future release.
 
 The returned objects share one interface (\code{\link[=nie]{nie()}}, \code{\link[=nde]{nde()}}, \code{\link[=te]{te()}},
 \code{\link[=confint]{confint()}}, \code{\link[=bootstrap_mediation]{bootstrap_mediation()}}, ...) for use by other medfit functions
-and dependent packages (probmed, RMediation, medrobust).
+and dependent packages (probmed, RMediation, missingmed).
 
 The class returned depends on the structure. A single mediator gives a
 \link{MediationData} object, or an \link{InteractionMediationData} object when the

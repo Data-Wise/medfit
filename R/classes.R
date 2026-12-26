@@ -2281,7 +2281,8 @@ print_summary_cluster_mediation_data <- function(x, ...) {
 #' @param vcov Numeric matrix: covariance of `theta` (projected onto the active
 #'   constraints and bounds; `NA` when the model is not identified)
 #' @param table Data frame: one row per parameter-table row with `lhs`, `op`,
-#'   `rhs`, `label`, `free`, `est` and `se`
+#'   `rhs`, `label`, `free`, `est`, `se` and `fixed_x` (whether the row is held at its sample value);
+#'   a two-level fit also has `level`
 #' @param defined Data frame of `:=` parameters: `name`, `expr`, `est`, `se`
 #' @param f Numeric scalar: minimized maximum-likelihood discrepancy; `NA` for bounded FIML
 #' @param n_obs,n_dropped Integer scalars: rows used and rows dropped for

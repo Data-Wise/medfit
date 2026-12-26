@@ -38,8 +38,8 @@ Omit this argument when supplying \code{source_fit}.
 
 \item{mediation_data}{A mediation data object (required for parametric/plugin):
 \link{MediationData}, \link{SerialMediationData}, \link{ParallelMediationData},
-\link{InteractionMediationData}, \link{JointMediationData}, \link{TwoLevelMediationData}
-or \link{TwoLevelParallelMediationData} (see \code{\link[=twolevel_statistic]{twolevel_statistic()}}). \code{statistic_fn}
+\link{InteractionMediationData}, \link{JointMediationData}, \link{ClusterMediationData}, \link{TwoLevelMediationData}
+or \link{TwoLevelParallelMediationData} (for the last two see \code{\link[=twolevel_statistic]{twolevel_statistic()}}). \code{statistic_fn}
 receives its named \verb{@estimates} vector, which includes path aliases (e.g.
 \code{a}, \code{d1}, \code{b}, \code{c_prime} for a serial chain; \code{a1}, \code{b1}, \code{a2}, \code{b2} for
 parallel mediators). For a \link{JointMediationData} the aliases alone cannot
@@ -114,7 +114,8 @@ are supported, with the direct path free or fixed exactly at zero. This route
 does not support callbacks, plugin estimates, clusters or additional arguments.
 Fits with one or two covariates (including two parallel mediators with
 covariates) are refused with \code{medfit_error_fiml_covariate_source_fit}, and fits
-with two parallel mediators and no covariates with \code{medfit_error_fiml_parallel_source_fit} (both checks follow the
+with two parallel mediators and no covariates with \code{medfit_error_fiml_parallel_source_fit}; serial fits, with or
+without covariates, are refused with \code{medfit_error_fiml_serial_source_fit} (these checks follow the
 withheld-inference guard above).
 Bounded FIML objects supplied as \code{mediation_data} or \code{data} remain refused.
 Object-aware guards run before package-controlled RNG, workers or refits; opaque
@@ -147,7 +148,7 @@ of model parameters; independently empty MCAR records suffice. Arbitrary
 value-dependent empty-row deletion and MNAR are not covered. Numerical verification
 does not establish interval coverage; statistical admission remains deferred.
 See the Methods and Formulas article, Bounded FIML, for the mathematical definition.
-These source intervals are development code added after 0.16.0 and are withheld.
+These source intervals were added in 0.17.0 and are withheld.
 }
 
 \subsection{Bootstrap Methods}{

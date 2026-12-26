@@ -263,7 +263,9 @@
 #'
 #' @section Defaults changed in 0.15.0:
 #' `fixed_x` is the exogenous observed variables (lavaan's `fixed.x = TRUE`) and `meanstructure = TRUE`, so a default
-#' fit matches a default `lavaan::sem()` fit. Against 0.14.x the parameter count, `logLik()`, `AIC()`, `BIC()` and the
+#' fit matches a `lavaan::sem()` fit with `meanstructure = TRUE` (a default `lavaan::sem()` fit has the same paths and
+#' log likelihood, but fits no means, so its AIC and BIC are smaller). Against 0.14.x the parameter count,
+#' `logLik()`, `AIC()`, `BIC()` and the
 #' names in `coef()`, `vcov()` and `tidy()` change; the structural estimates and their standard errors did not change
 #' on the cases measured. Which random start a multi-start fit tries can change too (the retry seed follows the
 #' parameter names). To keep the 0.14.x results, pass `fixed_x = FALSE, meanstructure = NULL`.
