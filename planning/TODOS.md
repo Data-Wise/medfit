@@ -14,7 +14,7 @@ Merged into `dev`, unreleased. See the [current board](medfit-roadmap.md#current
   no-intercept test, which failed since medfit 0.24.2, checks the estimate instead ([probmed#255](https://github.com/Data-Wise/probmed/pull/255)).
 - [ ] **Before the next medfit release:** confirm that a released probmed has both (requested for 0.7.5, not confirmed).
 - [ ] **probmed** (its own repository; ask first): read `equations`, now released.
-- [ ] **`I(M^2)`:** a transform of the mediator alone gives a wrong NIE without a warning (no issue yet).
+- [x] **#807:** a transform of the treatment or a mediator, such as `I(M^2)`, warns; it stops where the NDE is wrong too.
 - [ ] **`codecov/patch`:** make it informational; it is red on every release PR because GitHub runs the smoke subset only.
 
 ---
