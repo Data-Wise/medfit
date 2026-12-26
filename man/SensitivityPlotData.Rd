@@ -105,8 +105,9 @@ ggplot object that you can change; it needs the ggplot2 package.
 
 Both show a key and, for a surface, a color scale with \code{zlab}. The key has one entry per \code{series}, and one per
 distinct \code{label} of the references and points that are drawn. A missing \code{label} gives no entry, and neither does a
-guide. A second series under the same interval \code{label} is drawn thinner. Add guides to a surface that may be
-printed in gray: the two ends of the color scale then look alike.
+guide. A second series under the same interval \code{label} is a thin whisker behind the bar. A \code{null} reference always
+has a tick on its axis. Add guides to a surface that may be printed in gray: the two ends of the color scale then
+look alike.
 
 A guide contour whose value would overlap another one is left out. \code{plot()} wraps the notes to the figure;
 \code{autoplot()} wraps them at 60 characters, because the size of the figure is not known yet.

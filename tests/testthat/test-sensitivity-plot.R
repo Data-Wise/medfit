@@ -166,7 +166,8 @@ test_that("plot() draws the curve tables", {
   expect_equal(paths[[1L]][[1L]]$y, c(0.40, 0.50, 0.60, 0.65, 0.66))
   expect_equal(paths[[2L]][[1L]]$y, c(0.70, 0.66, 0.60, 0.52, 0.45))
   ab <- calls_to(d, "abline")
-  expect_setequal(vapply(ab, function(a) a[[3L]], 0), c(0.55, 0.5))    # h, not v
+  expect_length(ab, 3L)                                                # the grid, then the two references
+  expect_setequal(vapply(ab[-1L], function(a) a[[3L]], 0), c(0.55, 0.5))   # h, not v
   txt <- drawn_text(d)
   expect_true(all(c("Trace", "Held: A5", "correlation", "P", "No sampling uncertainty.", "First note.",
                     "Second note.") %in% txt))
@@ -231,8 +232,14 @@ test_that("a second series under one label is thinner, and a point uses the row 
     points = data.frame(x = c(1.3, 1.6), y = 1:2, role = "estimate", label = "naive")
   )
   p <- .spd_prepare(x)
-  expect_equal(p$segments$y0, c(1, 1, 1, 2, 2, 2))
-  expect_true(all(p$segments$lwd[c(2, 3, 5, 6)] < p$segments$lwd[c(1, 4)][1]))
+  flat <- p$segments[p$segments$y0 == p$segments$y1, ]
+  expect_equal(flat$y0, c(1, 1, 2, 2, 1, 2))
+  expect_equal(flat$x0, c(1.0, 1.4, 1.1, 1.7, 1.1, 1.2))               # whiskers first, so the bars lie over them
+  expect_true(max(flat$lwd[1:4]) < min(flat$lwd[5:6]))
+  # a whisker ends in a tick, not in a marker
+  up <- p$segments[p$segments$x0 == p$segments$x1, ]
+  expect_setequal(up$x0, c(1.0, 1.2, 1.4, 1.6, 1.1, 1.3, 1.7, 1.9))
+  expect_equal(p$marks$x[p$marks$kind == "end"], c(1.1, 1.5, 1.2, 1.8))
   expect_equal(p$rows, c("NIE", "NDE"))
   expect_equal(p$ylim, c(0.4, 2.6))
   expect_equal(p$key$label, c("bounds", "CI", "null", "naive"))
@@ -320,7 +327,7 @@ test_that("a surface has a color scale in both methods", {
   p <- .spd_prepare(x)
   expect_identical(bar[[5L]], p$palette)
   expect_true(all(diff(bar[[2L]]) > 0))                                # the lowest color is at the bottom
-  expect_true(all(c("effect", "0.2", "0.4", "0.6", "0.8") %in% trimws(drawn_text(d))))
+  expect_true(all(c("effect", "0.2", "0.5", "0.8") %in% trimws(drawn_text(d))))
   # each printed value stands at its own height on the scale
   ticks <- utils::tail(calls_to(d, "text"), 1L)[[1L]]
   ends <- range(bar[[2L]], bar[[4L]])
@@ -390,6 +397,41 @@ test_that("arguments of plot() replace the stored text and limits", {
   expect_identical(.spd_plot_args(spd_curve(), list(main = NULL))$x@title, "")
 })
 
+test_that("an open end of a whisker keeps an open circle", {
+  x <- SensitivityPlotData("interval", intervals = data.frame(
+    label = "a", series = c("bar", "whisker"), lower = c(0.2, 0), upper = c(0.8, 1), lower_closed = c(TRUE, FALSE)
+  ))
+  p <- .spd_prepare(x)
+  expect_equal(p$segments$x0[p$segments$x0 == p$segments$x1], 1)
+  expect_equal(p$marks$pch[p$marks$x == 0], 21)
+})
+
+test_that("the no-effect value always has a tick, in both methods", {
+  x <- SensitivityPlotData("curve", curves = data.frame(series = "a", x = 0:1, y = c(0.83, 2.1)),
+                           references = data.frame(axis = c("y", "x"), value = c(1.03, 0.37), role = "null"))
+  p <- .spd_prepare(x)
+  expect_true(1.03 %in% p$ticks$y)
+  expect_true(0.37 %in% p$ticks$x)
+  expect_equal(.spd_ticks(c(0, 1), 0.5), c(0, 0.2, 0.5, 0.8, 1))        # 0.4 and 0.6 give way
+  axes <- function(...) Filter(Negate(is.null), lapply(calls_to(drawn(x, ...), "axis"), `[[`, 2L))
+  at <- axes()
+  expect_equal(at, list(p$ticks$x, p$ticks$y))
+  s <- .spd_prepare(spd_surface(midpoint = 0.47, references = NULL))
+  expect_true(0.47 %in% s$ticks$z)
+  # the user can still turn an axis off
+  expect_length(axes(xaxt = "n"), 1L)
+  expect_length(axes(axes = FALSE), 0L)
+  skip_if_not_installed("ggplot2")
+  g <- ggplot2::autoplot(x)
+  expect_equal(g$scales$get_scales("y")$breaks, p$ticks$y)
+  expect_equal(g$scales$get_scales("x")$breaks, p$ticks$x)
+})
+
+test_that("no effect is the strongest contour, and the boundary is thinner", {
+  expect_gt(.spd_roles$null$lwd, .spd_roles$threshold$lwd)
+  expect_gt(.spd_roles$null$lwd, 1.5 * .spd_roles$boundary$lwd)
+})
+
 test_that("a band is drawn in the order of x, piece by piece", {
   x <- c(0, 2, 1, 3)
   b <- SensitivityPlotData("curve", bands = data.frame(series = "s", x = x, lower = x^2, upper = x^2 + 1))
@@ -401,7 +443,7 @@ test_that("a band is drawn in the order of x, piece by piece", {
 test_that("the neutral color sits at the midpoint whatever zlim is", {
   neutral <- function(pal, zlim) {
     m <- grDevices::col2rgb(pal)
-    seq(zlim[1L], zlim[2L], length.out = 64)[which.min(apply(m, 2, function(v) diff(range(v))))]
+    seq(zlim[1L], zlim[2L], length.out = length(pal))[which.min(apply(m, 2, function(v) diff(range(v))))]
   }
   for (zl in list(c(0, 1), c(-1, 0.3), numeric())) {
     p <- .spd_prepare(spd_surface(midpoint = 0.2, zlim = zl))

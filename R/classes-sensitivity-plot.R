@@ -5,11 +5,11 @@
 .spd_roles <- list(
   data      = list(col = NA_character_, lty = 1, lwd = 2, pch = 19),
   threshold = list(col = "firebrick", lty = 2, lwd = 2, pch = 17),
-  null      = list(col = "gray40", lty = 3, lwd = 1.5, pch = 4),
+  null      = list(col = "black", lty = 3, lwd = 2.5, pch = 4),
   estimate  = list(col = "black", lty = 4, lwd = 1.2, pch = 18),
   reference = list(col = "black", lty = 1, lwd = 1, pch = 23),
   crossing  = list(col = "firebrick", lty = 1, lwd = 1, pch = 19),
-  boundary  = list(col = "black", lty = 6, lwd = 2, pch = 15),
+  boundary  = list(col = "gray25", lty = 6, lwd = 1.2, pch = 15),
   guide     = list(col = "gray35", lty = 1, lwd = 0.6, pch = 20)
 )
 
@@ -197,8 +197,9 @@
 #'
 #' Both show a key and, for a surface, a color scale with `zlab`. The key has one entry per `series`, and one per
 #' distinct `label` of the references and points that are drawn. A missing `label` gives no entry, and neither does a
-#' guide. A second series under the same interval `label` is drawn thinner. Add guides to a surface that may be
-#' printed in gray: the two ends of the color scale then look alike.
+#' guide. A second series under the same interval `label` is a thin whisker behind the bar. A `null` reference always
+#' has a tick on its axis. Add guides to a surface that may be printed in gray: the two ends of the color scale then
+#' look alike.
 #'
 #' A guide contour whose value would overlap another one is left out. `plot()` wraps the notes to the figure;
 #' `autoplot()` wraps them at 60 characters, because the size of the figure is not known yet.

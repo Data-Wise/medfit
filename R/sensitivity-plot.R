@@ -6,11 +6,11 @@
   c("#0072B2", "#E69F00", "#009E73", "#CC79A7", "#56B4E9", "#7F3C8D", "#8C564B")[seq_len(n)]
 }
 
-# 64 colors over `zlim`. With a midpoint, the neutral color sits at the midpoint wherever `zlim` puts it.
+# 256 colors over `zlim`. With a midpoint, the neutral color sits at the midpoint wherever `zlim` puts it.
 .spd_palette <- function(zlim, midpoint) {
-  if (is.null(midpoint)) return(grDevices::hcl.colors(64, "Blues 3", rev = TRUE))
+  if (is.null(midpoint)) return(grDevices::hcl.colors(256, "Blues 3", rev = TRUE))
   half <- max(abs(zlim - midpoint))
-  at <- (seq(zlim[1L], zlim[2L], length.out = 64) - midpoint) / (2 * half) + 0.5
+  at <- (seq(zlim[1L], zlim[2L], length.out = 256) - midpoint) / (2 * half) + 0.5
   grDevices::hcl.colors(255, "Blue-Red 3")[1 + round(254 * at)]
 }
 
@@ -25,6 +25,17 @@
   w <- diff(r)
   if (w <= 1e-8 * max(abs(r))) return(r + c(-0.05, 0.05) * if (any(r != 0)) max(abs(r)) else 1)
   r + c(-pad, pad) * w
+}
+
+# Axis ticks inside `lim`, always with the values in `keep` (no effect, the midpoint); a tick too close to one gives
+# way.
+.spd_ticks <- function(lim, keep = numeric()) {
+  inside <- function(v) v[v >= lim[1L] & v <= lim[2L]]
+  keep <- unique(inside(keep))
+  even <- pretty(lim, 5)
+  at <- inside(even)
+  for (k in keep) at <- at[abs(at - k) > 0.6 * diff(even)[1L]]
+  sort(c(at, keep))
 }
 
 # Cell edges of a grid axis: halfway to the neighbors, and the same distance beyond the two ends.
@@ -83,20 +94,33 @@
   list(paths = paths, fills = fills, marks = marks, segments = segs)
 }
 
+# The first series of a label is a thick bar with a marker at each end. The others are thin whiskers behind it: a tick
+# marks a closed end, a small open circle an open one.
 .spd_interval_layers <- function(iv, rows, colors) {
-  segs <- list()
+  bars <- list()
+  whiskers <- list()
   marks <- list()
   for (i in which(!is.na(iv$lower))) {
     y <- match(iv$label[i], rows)
     first <- match(iv$series[i], unique(iv$series[iv$label == iv$label[i]])) == 1L
     col <- if (is.na(iv$series[i])) "black" else colors[[iv$series[i]]]
-    segs <- c(segs, list(data.frame(x0 = iv$lower[i], y0 = y, x1 = iv$upper[i], y1 = y, col = col,
-                                    lwd = if (first) 4 else 2)))
-    marks <- c(marks, list(data.frame(x = c(iv$lower[i], iv$upper[i]), y = y, col = col,
-                                      pch = ifelse(c(iv$lower_closed[i], iv$upper_closed[i]), 19, 21),
-                                      cex = if (first) 1.4 else 1, kind = "end")))
+    end <- c(iv$lower[i], iv$upper[i])
+    closed <- c(iv$lower_closed[i], iv$upper_closed[i])
+    if (first) {
+      bars <- c(bars, list(data.frame(x0 = end[1L], y0 = y, x1 = end[2L], y1 = y, col = col, lwd = 4)))
+      marks <- c(marks, list(data.frame(x = end, y = y, col = col, pch = ifelse(closed, 19, 21), cex = 1.4,
+                                        kind = "end")))
+    } else {
+      ticks <- end[closed]
+      whiskers <- c(whiskers, list(data.frame(x0 = c(end[1L], ticks), y0 = c(y, rep(y - 0.06, length(ticks))),
+                                              x1 = c(end[2L], ticks), y1 = c(y, rep(y + 0.06, length(ticks))),
+                                              col = col, lwd = 1.8)))
+      if (!all(closed)) {
+        marks <- c(marks, list(data.frame(x = end[!closed], y = y, col = col, pch = 21, cex = 0.9, kind = "end")))
+      }
+    }
   }
-  list(segments = segs, marks = marks)
+  list(segments = c(whiskers, bars), marks = marks)
 }
 
 # Contours of the "z" references that the surface reaches.
@@ -158,7 +182,7 @@
     if (s %in% x@intervals$series) {
       mine <- x@intervals[x@intervals$series %in% s, ]
       first <- match(s, unique(x@intervals$series[x@intervals$label == mine$label[1L]])) == 1L
-      rows <- c(rows, list(one(s, colors[[s]], 1, if (first) 4 else 2, 19)))
+      rows <- c(rows, list(one(s, colors[[s]], 1, if (first) 4 else 1.8, if (first) 19 else NA)))
     } else if (s %in% cv$series) {
       role <- c(intersect("data", cv$role[cv$series == s]), cv$role[cv$series == s])[1L]
       look <- .spd_look(role, s, colors, series_wins = FALSE)
@@ -247,6 +271,11 @@
   list(
     type = x@type, xlim = xlim, ylim = ylim, zlim = zlim, edges = edges, z = s$z, rows = rows,
     palette = if (!is.null(s)) .spd_palette(zlim, s$midpoint),
+    ticks = list(
+      x = .spd_ticks(xlim, refs$value[refs$axis == "x" & refs$role == "null"]),
+      y = if (!length(rows)) .spd_ticks(ylim, refs$value[refs$axis == "y" & refs$role == "null"]),
+      z = if (!is.null(s)) .spd_ticks(zlim, c(s$midpoint, refs$value[refs$axis == "z" & refs$role == "null"]))
+    ),
     fills = a$fills, lines = lines, paths = c(contours, a$paths),
     segments = .spd_bind(c(a$segments, b$segments), no_segments),
     marks = .spd_bind(marks, no_marks),
@@ -289,7 +318,8 @@
   line <- graphics::par("csi")
   fin <- graphics::par("fin")
   rows <- .spd_fit(p$rows, 0.25 * fin[1L], 1)
-  left <- if (length(p$rows)) max(2, rows$width / line + 1.2) + (if (nzchar(obj@ylab)) 1.2 else 0) else 4.2
+  beside_y <- if (length(p$rows)) rows$width else max(graphics::strwidth(format(p$ticks$y), units = "inches"))
+  left <- max(2, beside_y / line + 1.2) + (if (nzchar(obj@ylab)) 1.4 else 0)
   symbols <- min(2.8 * line, 0.12 * fin[1L])
   chars <- floor((fin[1L] - 0.4) / graphics::strwidth("n", units = "inches", cex = 0.75))
   foot <- .spd_wrap(c(obj@notes, obj@footer), max(20, chars))
@@ -312,10 +342,8 @@
   }
   bar <- NULL
   if (has_bar) {
-    ticks <- pretty(p$zlim, 4)
-    ticks <- ticks[ticks >= p$zlim[1L] & ticks <= p$zlim[2L]]
-    bar <- list(height = max(min(room - fixed - 0.5 * line * cex, 1.4), 3 * line * cex), ticks = ticks,
-                labels = format(ticks), cex = cex)
+    bar <- list(height = max(min(room - fixed - 0.5 * line * cex, 1.4), 3 * line * cex), ticks = p$ticks$z,
+                labels = format(p$ticks$z), cex = cex)
     bar$width <- 0.9 * line * cex + 0.5 * line * cex + max(graphics::strwidth(bar$labels, units = "inches", cex = cex))
   }
   beside <- max(if (length(key$text)) key$width + symbols, zlab$width, bar$width, 0)
@@ -407,9 +435,8 @@ S7::method(plot, SensitivityPlotData) <- function(x, y, ...) {
   on.exit(graphics::par(old), add = TRUE)
   lay <- .spd_layout(p, obj)
   graphics::par(mar = lay$mar, new = TRUE, xpd = FALSE)
-  frame <- list(x = NA, type = "n", xlim = p$xlim, ylim = p$ylim, xlab = obj@xlab, ylab = obj@ylab,
+  frame <- list(x = NA, type = "n", xlim = p$xlim, ylim = p$ylim, xlab = obj@xlab, ylab = "",
                 xaxs = "i", yaxs = "i")
-  if (length(p$rows)) frame[c("yaxt", "ylab")] <- list("n", "")
   # an axis title longer than the figure is made smaller
   mai <- graphics::par("mai")
   room <- c(2 * min(mai[2L], mai[4L]) + graphics::par("pin")[1L],
@@ -417,7 +444,13 @@ S7::method(plot, SensitivityPlotData) <- function(x, y, ...) {
   long <- graphics::strwidth(c(obj@xlab, obj@ylab), units = "inches")
   frame$cex.lab <- max(0.5, min(1, room / pmax(long, 1e-6)))
   frame[names(a$frame)] <- a$frame
+  axis_on <- function(name) !isFALSE(frame$axes) && !identical(frame[[name]], "n")
+  show_axis <- c(x = axis_on("xaxt"), y = axis_on("yaxt"))
+  frame[c("xaxt", "yaxt")] <- "n"
   do.call(graphics::plot.default, frame)
+  if (is.null(p$z)) {
+    graphics::abline(v = p$ticks$x, h = if (length(p$rows)) seq_along(p$rows) else p$ticks$y, col = "gray92", lwd = 0.8)
+  }
 
   if (!is.null(p$edges) && !all(is.na(p$z))) {
     graphics::image(p$edges$x, p$edges$y, matrix(.spd_clamp(p$z, p$zlim), nrow(p$z)), zlim = p$zlim,
@@ -459,9 +492,15 @@ S7::method(plot, SensitivityPlotData) <- function(x, y, ...) {
     graphics::text(g$x, g$y, g$label, col = g$col, cex = 0.7)
   }
 
-  if (length(p$rows)) {
+  cex_axis <- if (is.null(a$frame$cex.axis)) graphics::par("cex.axis") else a$frame$cex.axis
+  if (show_axis[["x"]]) graphics::axis(1, at = p$ticks$x, labels = format(p$ticks$x), cex.axis = cex_axis)
+  if (show_axis[["y"]] && length(p$rows)) {
     graphics::axis(2, at = seq_along(p$rows), labels = lay$rows$text, las = 1, cex.axis = lay$rows$cex)
-    if (nzchar(obj@ylab)) graphics::mtext(obj@ylab, side = 2, line = lay$mar[2L] - 1.2, cex = graphics::par("cex"))
+  } else if (show_axis[["y"]]) {
+    graphics::axis(2, at = p$ticks$y, labels = format(p$ticks$y), las = 1, cex.axis = cex_axis)
+  }
+  if (nzchar(obj@ylab)) {
+    graphics::mtext(obj@ylab, side = 2, line = lay$mar[2L] - 1.2, cex = frame$cex.lab * graphics::par("cex"))
   }
   cex_main <- if (is.null(a$frame$cex.main)) graphics::par("cex.main") else a$frame$cex.main
   .spd_head(obj@title, 1.6, cex_main, graphics::par("font.main"))
@@ -579,8 +618,13 @@ S7::method(autoplot, SensitivityPlotData) <- function(object, ...) {
                    legend.key.width = ggplot2::unit(2, "lines"))
   if (!is.null(p$edges)) {
     g <- g + ggplot2::scale_fill_gradientn(name = blank(object@zlab), colours = p$palette, limits = p$zlim,
+                                           breaks = p$ticks$z,
                                            oob = function(x, range) .spd_clamp(x, range))
   }
-  if (length(p$rows)) g <- g + ggplot2::scale_y_continuous(breaks = seq_along(p$rows), labels = p$rows)
-  g
+  g <- g + ggplot2::scale_x_continuous(breaks = p$ticks$x, labels = format(p$ticks$x))
+  g + if (length(p$rows)) {
+    ggplot2::scale_y_continuous(breaks = seq_along(p$rows), labels = p$rows)
+  } else {
+    ggplot2::scale_y_continuous(breaks = p$ticks$y, labels = format(p$ticks$y))
+  }
 }

@@ -63,7 +63,7 @@ missing because `sensitivity_plot()` reads `naive_estimates$NIE` while the store
   the references and points that are drawn. `label` is the key text; `NA` means no entry, and a guide never has one. A band is shown as a
   filled area. For a surface, both methods also show the color scale, with `zlab` as its title.
 - **Intervals** are drawn along the x axis, one row per distinct `label`, in order of first appearance, the first at the
-  bottom. A second `series` under the same label is drawn thinner: this holds medrobust's CI for each end. Ranges that can end close
+  bottom. A second `series` under the same label is a thin whisker behind the bar: this holds medrobust's CI for each end. Ranges that can end close
   together need separate labels, because markers on one row hide each other. A point on an interval plot uses the
   row position as `y`, not the row number of the table.
 - **Missing values.** Both ends of an interval may be `NA` together: the label stays and no segment is drawn (medrobust's
@@ -157,3 +157,12 @@ whose value does not fit is not drawn. Not changed: the tick labels that R leave
 
 **Names.** Both said yes, in the documentation only. The help page names the trace, band, range, bounds and contour plot. There is no
 argument for them, because the data decide the drawing, and the title of a picture stays with the package that draws it.
+
+## 11. Review of the usefulness
+
+The same two reviewers judged whether a reader gets the answer in ten seconds. Trace does; bounds did not. Changed in the class, on
+the maintainer's word: whiskers without dots behind the bar of a bounds plot; `null` is the strongest reference line and `boundary` a thin one; the no-effect value and
+the midpoint always have a tick; base plots have horizontal numbers and light grid lines; the color scale has 256 steps.
+
+Both reviewers advised keeping `plot()` and `autoplot()`: no weakness came from the engine. Left to the package that supplies the data: the
+printed tipping point, plain labels, the starting point of a surface, benchmark points, and a narrower `zlim` when one corner stretches the scale.
