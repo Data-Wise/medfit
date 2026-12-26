@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.27.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.28.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -318,7 +318,7 @@
 <td><code>InteractionMediationData</code></td>
 <td>
 <code>glm</code>, <code>regmedint</code>, lavaan, the sem engine (<code><a href="../reference/fit_sem.html">fit_sem()</a></code> with <code>x:m</code>)</td>
-<td>model; closed form (<code>regmedint</code>)</td>
+<td>model, sandwich; closed form (<code>regmedint</code>)</td>
 <td><a href="model-interaction.html">interaction</a></td>
 </tr>
 <tr class="even">
@@ -495,8 +495,8 @@
 </section><section class="level2"><h2 id="what-medfit-does-not-run">What medfit does not run<a class="anchor" aria-label="anchor" href="#what-medfit-does-not-run"></a>
 </h2>
 <ul>
-<li>Treatment varying within clusters (1-1-1) in the <code>lmer</code> cluster design (a two-level <code>lavaan</code> fit is extracted; see <a href="model-twolevel.html">Two-level mediation</a>), and non-Gaussian outcomes or mediators in either cluster design. Random slopes, three-level and multigroup fits are not run.</li>
-<li>Four-way or joint decompositions with non-Gaussian models.</li>
+<li>Treatment varying within clusters (1-1-1) in the <code>lmer</code> cluster design (use a two-level <code>lavaan</code> fit or <code>fit_sem(cluster = )</code>; see <a href="model-twolevel.html">Two-level mediation</a>), and non-Gaussian outcomes or mediators in either cluster design. Random slopes in a two-level (1-1-1) fit, three-level and multigroup fits are not run; the <code>lmer</code> engine takes random slopes on level-1 terms (the within-cluster mediator term, a level-1 covariate), not on the treatment.</li>
+<li>Joint decompositions with non-Gaussian models, and four-way decompositions with a non-Gaussian mediator. For a non-Gaussian outcome the four-way parts come from the <code>regmedint</code> engine only: on the log odds scale for a binary outcome, and for other outcome types through <code>engine_args</code>, such as <code>yreg = "poisson"</code>.</li>
 <li>Latent means (a free latent mean or intercept) on the sem engine, and products with a latent variable. Observed intercepts and means (<code>y ~ 1</code>, <code>meanstructure =</code>) and the observed product <code>x:m</code> with its four-way decomposition are supported.</li>
 <li>Bayesian fits through <code>brms</code> (planned).</li>
 </ul>

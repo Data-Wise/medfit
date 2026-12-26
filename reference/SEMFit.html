@@ -19,7 +19,7 @@ errors, and the diagnostics of the optimizer."><meta property="og:image" content
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.27.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.28.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -186,7 +186,8 @@ constraints and bounds; <code>NA</code> when the model is not identified)</p></d
 
 <dt id="arg-table">table<a class="anchor" aria-label="anchor" href="#arg-table"></a></dt>
 <dd><p>Data frame: one row per parameter-table row with <code>lhs</code>, <code>op</code>,
-<code>rhs</code>, <code>label</code>, <code>free</code>, <code>est</code> and <code>se</code></p></dd>
+<code>rhs</code>, <code>label</code>, <code>free</code>, <code>est</code>, <code>se</code> and <code>fixed_x</code> (whether the row is held at its sample value);
+a two-level fit also has <code>level</code></p></dd>
 
 
 <dt id="arg-defined">defined<a class="anchor" aria-label="anchor" href="#arg-defined"></a></dt>

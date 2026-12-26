@@ -195,7 +195,7 @@ distribution-based interval, use the cluster bootstrap: pass the
 and give
 [`bootstrap_mediation()`](https://data-wise.github.io/medfit/reference/bootstrap_mediation.md)
 the data and `cluster =`. Whole clusters are resampled and the model is
-refitted in every replicate. The example uses 30 replicates only to keep
+refitted in every replicate. The example uses 50 replicates only to keep
 the page fast; use several hundred in a real analysis.
 
 ``` r

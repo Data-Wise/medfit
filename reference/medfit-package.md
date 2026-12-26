@@ -2,7 +2,8 @@
 
 Provides S7-based infrastructure for fitting mediation models,
 extracting path coefficients, and performing bootstrap inference.
-Designed as a foundation package for probmed, RMediation, and medrobust.
+Designed as a foundation package for probmed, RMediation, and
+missingmed.
 
 ## Details
 
@@ -82,6 +83,9 @@ Key classes:
 
 - [`BootstrapResult`](https://data-wise.github.io/medfit/reference/BootstrapResult.md):
   Bootstrap results
+
+- [`SensitivityPlotData`](https://data-wise.github.io/medfit/reference/SensitivityPlotData.md):
+  The data of a sensitivity plot (experimental)
 
 ## See also
 

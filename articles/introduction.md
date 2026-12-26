@@ -69,7 +69,9 @@ mediation](https://data-wise.github.io/medfit/articles/model-twolevel.md)),
 and `BootstrapResult`. A tenth exported class, `SEMFit`, holds a model
 fitted from syntax by the sem engine
 ([`fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.md)).
-Bounded FIML extraction returns further classes (see [bounded
+An eleventh, `SensitivityPlotData`, holds the data of a sensitivity plot
+(experimental). Bounded FIML extraction returns further classes (see
+[bounded
 FIML](https://data-wise.github.io/medfit/articles/model-fiml.md)). The
 three most common classes are introduced here; see [Model
 Extraction](https://data-wise.github.io/medfit/articles/extraction.md)
@@ -464,7 +466,7 @@ summary(boot_result)
 
     Bootstrap Distribution Summary:
        Min. 1st Qu.  Median    Mean 3rd Qu.    Max.
-     0.0195  0.1209  0.1482  0.1484  0.1757  0.3104 
+    0.01917 0.12462 0.15124 0.15095 0.17858 0.27711 
 
 ## Main Functions
 
@@ -668,11 +670,14 @@ medfit serves as the foundation for specialized mediation packages:
   - Uses medfit for extraction
   - Adds Distribution of Product (DOP), MBCO tests
 - **mediationverse**: Meta-package for the ecosystem
-  - Loads medfit and RMediation together
+  - Loads medfit; the other packages are loaded when you ask for them
   - Provides unified documentation
 - **probmed**: Probabilistic mediation effect size (P_med)
   - Uses medfit for fitting, extraction and bootstrap
-- **medrobust**: Sensitivity analysis
+- **missingmed**: Missing data, by multiple imputation or
+  inverse-probability weighting
+  - Uses medfit for fitting
+- **medrobust**: Sensitivity analysis for misclassification
   - Independent of medfit
 
 ## Design Principles

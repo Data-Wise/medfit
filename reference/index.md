@@ -61,6 +61,8 @@ Core S7 class definitions for mediation data structures
   : BootstrapResult S7 Class
 - [`SEMFit()`](https://data-wise.github.io/medfit/reference/SEMFit.md) :
   SEMFit S7 Class
+- [`SensitivityPlotData()`](https://data-wise.github.io/medfit/reference/SensitivityPlotData.md)
+  **\[experimental\]** : Data of a Sensitivity Plot
 
 ## Model Fitting
 

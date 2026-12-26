@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.27.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.28.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -212,12 +212,7 @@
 <a href="models.html">Models</a> › Several mediators › Parallel mediation
 </p>
 <p>Two or more mediators that the treatment drives independently, with no path between them. Part of the <a href="models.html">Models</a> collection.</p>
-<table class="table caption-top">
-<colgroup>
-<col style="width: 50%">
-<col style="width: 50%">
-</colgroup>
-<tbody>
+<table class="table caption-top"><tbody>
 <tr class="odd">
 <td><strong>Structure</strong></td>
 <td>X to M_j to Y, one path per mediator</td>
@@ -234,10 +229,9 @@
 <tr class="even">
 <td><strong>Routes</strong></td>
 <td>
-<code>extract_mediation(..., structure = "parallel")</code> on <code>lm</code>/<code>glm</code>, or a lavaan fit</td>
+<code>extract_mediation(..., structure = "parallel")</code> on <code>lm</code>/<code>glm</code>, or on a lavaan or <a href="model-sem-multi.html"><code>fit_sem()</code></a> fit</td>
 </tr>
-</tbody>
-</table>
+</tbody></table>
 <section class="level2"><h2 id="fit-it">Fit it<a class="anchor" aria-label="anchor" href="#fit-it"></a>
 </h2>
 <div class="cell">

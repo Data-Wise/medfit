@@ -17,7 +17,7 @@ plugin methods."><meta property="og:image" content="https://data-wise.github.io/
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.27.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.28.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -203,8 +203,8 @@ Omit this argument when supplying <code>source_fit</code>.</p></li>
 <dt id="arg-mediation-data">mediation_data<a class="anchor" aria-label="anchor" href="#arg-mediation-data"></a></dt>
 <dd><p>A mediation data object (required for parametric/plugin):
 <a href="MediationData.html">MediationData</a>, <a href="SerialMediationData.html">SerialMediationData</a>, <a href="ParallelMediationData.html">ParallelMediationData</a>,
-<a href="InteractionMediationData.html">InteractionMediationData</a>, <a href="JointMediationData.html">JointMediationData</a>, <a href="TwoLevelMediationData.html">TwoLevelMediationData</a>
-or <a href="TwoLevelParallelMediationData.html">TwoLevelParallelMediationData</a> (see <code><a href="twolevel_statistic.html">twolevel_statistic()</a></code>). <code>statistic_fn</code>
+<a href="InteractionMediationData.html">InteractionMediationData</a>, <a href="JointMediationData.html">JointMediationData</a>, <a href="ClusterMediationData.html">ClusterMediationData</a>, <a href="TwoLevelMediationData.html">TwoLevelMediationData</a>
+or <a href="TwoLevelParallelMediationData.html">TwoLevelParallelMediationData</a> (for the last two see <code><a href="twolevel_statistic.html">twolevel_statistic()</a></code>). <code>statistic_fn</code>
 receives its named <code>@estimates</code> vector, which includes path aliases (e.g.
 <code>a</code>, <code>d1</code>, <code>b</code>, <code>c_prime</code> for a serial chain; <code>a1</code>, <code>b1</code>, <code>a2</code>, <code>b2</code> for
 parallel mediators). For a <a href="JointMediationData.html">JointMediationData</a> the aliases alone cannot
@@ -294,7 +294,8 @@ are supported, with the direct path free or fixed exactly at zero. This route
 does not support callbacks, plugin estimates, clusters or additional arguments.
 Fits with one or two covariates (including two parallel mediators with
 covariates) are refused with <code>medfit_error_fiml_covariate_source_fit</code>, and fits
-with two parallel mediators and no covariates with <code>medfit_error_fiml_parallel_source_fit</code> (both checks follow the
+with two parallel mediators and no covariates with <code>medfit_error_fiml_parallel_source_fit</code>; serial fits, with or
+without covariates, are refused with <code>medfit_error_fiml_serial_source_fit</code> (these checks follow the
 withheld-inference guard above).
 Bounded FIML objects supplied as <code>mediation_data</code> or <code>data</code> remain refused.
 Object-aware guards run before package-controlled RNG, workers or refits; opaque
@@ -324,7 +325,7 @@ of model parameters; independently empty MCAR records suffice. Arbitrary
 value-dependent empty-row deletion and MNAR are not covered. Numerical verification
 does not establish interval coverage; statistical admission remains deferred.
 See the Methods and Formulas article, Bounded FIML, for the mathematical definition.
-These source intervals are development code added after 0.16.0 and are withheld.</p>
+These source intervals were added in 0.17.0 and are withheld.</p>
 </div>
 
 <div class="section">

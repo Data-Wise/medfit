@@ -1,5 +1,83 @@
 # Changelog
 
+## medfit 0.28.0
+
+### Release summary
+
+- A minor release (GitHub only; CRAN stays on hold at 0.21.3) that stops
+  or warns where effects of [`lm()`](https://rdrr.io/r/stats/lm.html),
+  [`glm()`](https://rdrr.io/r/stats/glm.html) and `lmer()` fits, or of
+  the `glm` engine, were wrong without a message. **Refit** if a model:
+  - has an offset that contains the treatment or a mediator, such as
+    `offset(0.5 * X)`: it now stops
+    ([\#798](https://github.com/data-wise/medfit/issues/798));
+  - also has a transform of the treatment or a mediator, such as
+    `I(M^2)`: it now warns, or stops where the NDE was wrong too
+    ([\#807](https://github.com/data-wise/medfit/issues/807)).
+- A model that still runs gives the same estimates, standard errors and
+  intervals as in 0.27.0.
+- New and experimental: `SensitivityPlotData`, the data of a sensitivity
+  plot, with [`plot()`](https://rdrr.io/r/graphics/plot.default.html)
+  and `autoplot()`.
+
+### New features
+
+- `SensitivityPlotData` holds the data of one panel of a sensitivity
+  plot: curves and bands, intervals with open or closed ends, or a
+  surface, with reference values, points and notes. Draw it with
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) or, with the
+  ggplot2 package, `autoplot()`. It computes no result, so other
+  packages can use it for their own analyses. Experimental: it may
+  change without a deprecation period.
+
+### Bug fixes
+
+- [`extract_mediation()`](https://data-wise.github.io/medfit/reference/extract_mediation.md)
+  on [`lm()`](https://rdrr.io/r/stats/lm.html),
+  [`glm()`](https://rdrr.io/r/stats/glm.html) and `lmer()` fits and the
+  `glm` engine now stop when an offset contains the treatment or a
+  mediator, such as `offset(0.5 * X)` in the mediator model,
+  `offset(0.3 * M)` in the outcome model, or an offset that picks a row
+  or element by one of them, such as `offset(rates[X + 1, "rate"])`
+  ([\#798](https://github.com/data-wise/medfit/issues/798)). That part
+  of the path has no coefficient, so
+  [`nie()`](https://data-wise.github.io/medfit/reference/nie.md) or
+  [`nde()`](https://data-wise.github.io/medfit/reference/nde.md) was
+  wrong without a warning. **Refit such models:** put the term in the
+  formula as a predictor. 0.27.0 stopped only for a mediator model
+  together with a treatment-by-mediator product. The error has class
+  `medfit_error_path_offset`. Other offsets still work, and no other
+  result changes. The names in the offset decide, so an offset computed
+  beforehand, such as `d$z <- 0.5 * d$X`, is not detected. In a mediator
+  such as `log(P / pop)`, `pop` counts as a covariate, so
+  `offset(log(pop))` still works.
+- [`extract_mediation()`](https://data-wise.github.io/medfit/reference/extract_mediation.md)
+  on [`lm()`](https://rdrr.io/r/stats/lm.html),
+  [`glm()`](https://rdrr.io/r/stats/glm.html) and `lmer()` fits and the
+  `glm` engine now warn when a model also has a transform of the
+  treatment or a mediator, such as `Y ~ X + M + I(M^2)`, `log(M)` or a
+  spline next to `M`, or a product of the variable with itself, such as
+  `M:I(M - 1)`
+  ([\#807](https://github.com/data-wise/medfit/issues/807)). The effects
+  read the main coefficient only, so
+  [`nie()`](https://data-wise.github.io/medfit/reference/nie.md), or
+  [`nde()`](https://data-wise.github.io/medfit/reference/nde.md) for the
+  treatment in the outcome model, can be far from the average effect:
+  4.67 instead of 0.78 in one example. The path coefficients are
+  unchanged. The warning has class `medfit_nonlinear_path`, and the
+  bootstraps give it once. Two cases, where the NDE was wrong too, now
+  stop with class `medfit_error_nonlinear_path`: a product other than
+  `X:M`, such as `X:I(M^2)`, and, with a treatment-by-mediator product,
+  such a transform in a mediator model. Not detected: a transform
+  computed beforehand as a new column.
+- The covariate warning (`medfit_moderated_path`) no longer appears for
+  a mediator that is itself a transform with a covariate, such as
+  `log(P / pop)`.
+- The errors of `fit_mediation(engine = "regmedint")` for an offset or a
+  removed intercept now recommend the `glm` engine only for a linear
+  mediator model and, with a treatment-by-mediator product, a linear
+  outcome model.
+
 ## medfit 0.27.0
 
 ### Release summary

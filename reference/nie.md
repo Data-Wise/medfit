@@ -20,6 +20,9 @@ nie(x, ...)
   [ParallelMediationData](https://data-wise.github.io/medfit/reference/ParallelMediationData.md),
   [InteractionMediationData](https://data-wise.github.io/medfit/reference/InteractionMediationData.md),
   [JointMediationData](https://data-wise.github.io/medfit/reference/JointMediationData.md),
+  [ClusterMediationData](https://data-wise.github.io/medfit/reference/ClusterMediationData.md),
+  [TwoLevelMediationData](https://data-wise.github.io/medfit/reference/TwoLevelMediationData.md),
+  [TwoLevelParallelMediationData](https://data-wise.github.io/medfit/reference/TwoLevelParallelMediationData.md),
   or
   [BootstrapResult](https://data-wise.github.io/medfit/reference/BootstrapResult.md)
   object. For a `BootstrapResult`, `nie()` returns the bootstrapped

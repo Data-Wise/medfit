@@ -131,14 +131,17 @@ arguments in `...`, except that
 
 - **Bounded FIML.** Raw total Gaussian
   [`logLik()`](https://rdrr.io/r/stats/logLik.html) includes constants;
-  its `df` attribute counts the free parameters (8 or 9; 13 or 14 with
-  one covariate; 19 or 20 with two). AIC/BIC use retained N. `f` and
-  model-test `df` are unavailable: no saturated missing-data reference
-  fit is performed. SEMFit `glance()` retains likelihood/IC fields with
-  unavailable model tests and a reason. Extracted-object `glance()` is
-  instead deferred. Normal parameter intervals, extraction and
-  unstandardized path/effect summaries are supported; bootstrap,
-  profiles, MBCO and fit tests refuse. See
+  its `df` attribute counts the free parameters (8 or 9 for three
+  variables; 13 or 14 with one covariate; 19 or 20 with two; for two
+  mediators see
+  [`fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.md)).
+  AIC/BIC use retained N. `f` and model-test `df` are unavailable: no
+  saturated missing-data reference fit is performed. SEMFit `glance()`
+  retains likelihood/IC fields with unavailable model tests and a
+  reason. Extracted-object `glance()` is instead deferred. Normal
+  parameter intervals, extraction and unstandardized path/effect
+  summaries are supported; bootstrap, profiles, MBCO and fit tests
+  refuse. See
   [`fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.md)
   for settings, provenance and dispatch boundaries.
 

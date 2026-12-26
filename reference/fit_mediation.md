@@ -130,8 +130,8 @@ fit_mediation(
   Named list of engine-specific overrides (default:
   [`list()`](https://rdrr.io/r/base/list.html), no overrides). Ignored
   by `engine = "glm"`. For `engine = "sem"`, recognized names are
-  `information`, `n_starts`, `meanstructure`, `fixed_x`, `missing` and
-  `control` (passed to
+  `information`, `n_starts`, `meanstructure`, `fixed_x`, `missing`,
+  `estimator` and `control` (passed to
   [`fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.md),
   whose defaults for `fixed_x` and `meanstructure` changed in 0.15.0)
   and `outcome`, `structure`, `decomposition`, `interaction`, `a_label`,
@@ -200,8 +200,13 @@ A
 [MediationData](https://data-wise.github.io/medfit/reference/MediationData.md)
 object containing the fitted mediation structure, or an
 [InteractionMediationData](https://data-wise.github.io/medfit/reference/InteractionMediationData.md)
-object when `formula_y` contains a treatment-by-mediator interaction
-term.
+object when `formula_y` (or the outcome equation of `model`) contains a
+treatment-by-mediator interaction term. `engine = "lmer"` returns a
+[ClusterMediationData](https://data-wise.github.io/medfit/reference/ClusterMediationData.md).
+`engine = "sem"` returns a
+[TwoLevelMediationData](https://data-wise.github.io/medfit/reference/TwoLevelMediationData.md)
+with `cluster`, and a `FIMLMediationData` object with
+`engine_args = list(missing = "fiml", fixed_x = FALSE)`.
 
 ## Details
 

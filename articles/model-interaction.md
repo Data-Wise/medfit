@@ -170,9 +170,10 @@ from the formulas, families, and data.
 
 **Scope.** The regmedint engine needs a numeric 0/1 treatment and a
 linear (Gaussian) mediator model; the outcome may be Gaussian or
-binomial. Outside that range regmedint’s closed-form effects stop being
-the products of regression coefficients that `MediationData` and
-`InteractionMediationData` are defined in terms of, so the adapter
+binomial, or another type set with `engine_args`, such as
+`yreg = "poisson"`. Outside that range regmedint’s closed-form effects
+stop being the products of regression coefficients that `MediationData`
+and `InteractionMediationData` are defined in terms of, so the adapter
 raises an explicit error instead of returning an object whose numbers
 would disagree with
 [`nie()`](https://data-wise.github.io/medfit/reference/nie.md).

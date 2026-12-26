@@ -2,7 +2,7 @@
 
 > **Note**
 >
-> This site documents medfit 0.27.0. Releases up to 0.3.2 lack
+> This site documents medfit 0.28.0. Releases up to 0.3.2 lack
 > `mediation_demo` and the sem engine, joint and cluster functions, so
 > check `packageVersion("medfit")`. CRAN published 0.21.3 on 2026-11-28;
 > the releases after it (0.22.0 and later) are GitHub releases unless
@@ -296,7 +296,7 @@ For quick lookups: the [Reference
 Card](https://data-wise.github.io/medfit/articles/refcard.md) has every
 function on one page, and the
 [Cookbook](https://data-wise.github.io/medfit/articles/cookbook.md) has
-twenty-five short recipes. To understand the classes, read the
+twenty-six short recipes. To understand the classes, read the
 [Introduction](https://data-wise.github.io/medfit/articles/introduction.md);
 for the math behind every effect and standard error, [Methods and
 Formulas](https://data-wise.github.io/medfit/articles/methods.md); for

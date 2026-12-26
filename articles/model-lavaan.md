@@ -10,8 +10,8 @@ collection.
 
 |  |  |
 |----|----|
-| **Structure** | simple, serial or parallel mediation, written as lavaan syntax |
-| **Class returned** | `MediationData`, `SerialMediationData` or `ParallelMediationData` |
+| **Structure** | simple, serial or parallel mediation, a treatment-by-mediator product, or a two-level (1-1-1) model, written as lavaan syntax |
+| **Class returned** | `MediationData`, `SerialMediationData`, `ParallelMediationData`, `InteractionMediationData`, `TwoLevelMediationData` or `TwoLevelParallelMediationData` |
 | **Route** | `extract_mediation(<lavaan fit>, treatment = , mediator = , outcome = )` |
 | **Needs** | `lavaan` |
 

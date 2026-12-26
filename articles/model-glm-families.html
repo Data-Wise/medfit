@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.27.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.28.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -326,7 +326,7 @@
 </section><section class="level2"><h2 id="limits">Limits<a class="anchor" aria-label="anchor" href="#limits"></a>
 </h2>
 <ul>
-<li>The four-way and joint decompositions need Gaussian identity-link models and stop with an informative error otherwise.</li>
+<li>The four-way and joint decompositions of <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>/<code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits and of the <code>glm</code> engine need Gaussian identity-link models and stop with an informative error otherwise. For a binary outcome with a continuous mediator, the <a href="model-regmedint.html">regmedint engine</a> gives the four parts on the log odds scale.</li>
 <li>Intervals for the product still come from the delta method or a bootstrap; see <a href="bootstrap.html">Bootstrap Inference</a>.</li>
 <li>Fitted <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> pairs can be extracted instead of fitted here: <code>extract_mediation(fit_m, model_y = fit_y, ...)</code>.</li>
 </ul>

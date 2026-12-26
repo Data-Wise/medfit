@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.27.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.28.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -208,8 +208,8 @@
 
 
 
-    <p>Twenty-six task-sized recipes. Each says when to use it, runs on <code>mediation_demo</code> (except the cluster, two-level and latent-mediator recipes, which simulate their data), and links to the article that explains it. For a one-page lookup see the <a href="refcard.html">Reference Card</a>.</p>
-<p>These recipes need medfit 0.8.0 or later (recipes 18 and 19 need 0.9.0, recipe 20 and the native route in recipe 7 need 0.10.0, recipe 21 needs 0.11.0, recipe 22 needs 0.16.0, recipe 23 needs 0.17.0, recipe 24 needs 0.19.0, recipe 25 needs 0.21.0 (its <code>"MLF"</code>, <code>"MLM"</code>, <code>"MLMV"</code> and <code>"MLMVS"</code> variants need 0.23.0), and recipe 26 needs 0.20.0). CRAN has 0.21.3, which lacks the 0.22 to 0.24 changes (the ML-family estimators of recipe 25 among them), and CRAN’s older 0.3.2 also lacks <code>mediation_demo</code> and the native, joint and cluster functions; install from GitHub or r-universe (see the <a href="https://data-wise.github.io/medfit/#install">home page</a>).</p>
+    <p>Twenty-six task-sized recipes. Each says when to use it, runs on <code>mediation_demo</code> (except the cluster, two-level, latent-mediator and missing-data recipes, which simulate their data), and links to the article that explains it. For a one-page lookup see the <a href="refcard.html">Reference Card</a>.</p>
+<p>These recipes need medfit 0.8.0 or later (recipe 11 needs 0.18.0 for <code>engine = "sem"</code>; on an older release write <code>engine = "native"</code>; recipes 18 and 19 need 0.15.0 for the defaults they show, recipe 20 and the native route in recipe 7 need 0.10.0, recipe 21 needs 0.11.0, recipe 22 needs 0.16.0, recipe 23 needs 0.17.0, recipe 24 needs 0.19.0, recipe 25 needs 0.21.0 (its <code>"MLF"</code>, <code>"MLM"</code>, <code>"MLMV"</code> and <code>"MLMVS"</code> variants need 0.23.0), and recipe 26 needs 0.20.0). CRAN has 0.21.3, which lacks the changes of 0.22.0 and later (the ML-family estimators of recipe 25 among them), and CRAN’s older 0.3.2 also lacks <code>mediation_demo</code> and the native, joint and cluster functions; install from GitHub or r-universe (see the <a href="https://data-wise.github.io/medfit/#install">home page</a>).</p>
 <div>
 <blockquote>
 <p><strong>At a glance</strong></p>
@@ -1026,7 +1026,7 @@ zero  6 2416.313</code></pre>
 </div>
 <pre class="r cell-code"><code><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span><span class="va">op</span><span class="op">)</span></span></code></pre>
 </div>
-<p>On <code>mediation_demo</code> the added term is about 0.08% of the INT<sub>ref</sub> standard error, so the table matches the one above to the digits shown; it matters when the interaction and the effect of the covariate on the mediator are both large (chapter 7 has a simulated case: 0.0995 becomes 0.1516 against a bootstrap SD of 0.1568).</p>
+<p>On <code>mediation_demo</code> the added term is about 0.08% of the INT<sub>ref</sub> standard error, so the table matches the one above to the digits shown; it matters when the interaction and the effect of the covariate on the mediator are both large (in one simulated case 0.0995 becomes 0.1516 against a bootstrap SD of 0.1568).</p>
 <p>The other route is the nonparametric bootstrap, which refits the model on each resample:</p>
 <div class="cell">
 <pre class="r cell-code"><code><span><span class="va">int_ref_stat</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">dat</span><span class="op">)</span> <span class="op">{</span></span>
@@ -1384,7 +1384,7 @@ Within vs between indirect effect: free fit 0.1708 vs 0.7903; clusters = 100</co
 <tbody>
 <tr class="odd">
 <td><code>MediationData</code></td>
-<td>1, 2, 3, 4</td>
+<td>1, 2, 3, 4, 10, 11</td>
 </tr>
 <tr class="even">
 <td><code>SerialMediationData</code></td>
@@ -1412,23 +1412,27 @@ Within vs between indirect effect: free fit 0.1708 vs 0.7903; clusters = 100</co
 </tr>
 <tr class="even">
 <td><code>BootstrapResult</code></td>
-<td>9 and 20 (returned by <code><a href="../reference/bootstrap_mediation.html">bootstrap_mediation()</a></code>)</td>
+<td>8, 9, 20, 23, 24 and 26 (returned by <code><a href="../reference/bootstrap_mediation.html">bootstrap_mediation()</a></code>)</td>
 </tr>
 <tr class="odd">
+<td><code>SensitivityPlotData</code></td>
+<td>none: it holds plot data that another package computed; see <a href="../reference/SensitivityPlotData.html">its help page</a> for an example</td>
+</tr>
+<tr class="even">
 <td>
 <code>FIMLMediationData</code>, <code>FIMLParallelMediationData</code>, <code>FIMLSerialMediationData</code>
 </td>
 <td>22 (the simple model; the parallel and serial forms are in <a href="model-fiml.html">Bounded FIML</a>)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>TwoLevelMediationData</code></td>
 <td>23 and 26 (an <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> on a two-level <code>lavaan</code> fit or a native <code>fit_sem(cluster = )</code> fit, and <code><a href="../reference/twolevel_statistic.html">twolevel_statistic()</a></code> for its bootstrap; see <a href="model-twolevel.html">Two-level mediation</a>)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>TwoLevelParallelMediationData</code></td>
 <td>24 (an <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> on a two-level <code>lavaan</code> fit with two or more mediators, and <code><a href="../reference/twolevel_statistic.html">twolevel_statistic()</a></code> for its bootstrap; see <a href="model-twolevel.html#several-parallel-mediators">Several parallel mediators</a>)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>
 <code><a href="../reference/twolevel_equal_indirect.html">twolevel_equal_indirect()</a></code>, <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> at one level</td>
 <td>23 (prose), 26 (the test that the within and between indirect effects of a <code>fit_sem(cluster = )</code> fit are equal; see <a href="model-twolevel.html">Two-level mediation</a>)</td>

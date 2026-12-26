@@ -585,7 +585,7 @@ ntd
 ```
 
     <TwoLevelMediationData>
-      X -> M -> Y  (clusters: id; native 0.27.0 fit; between level: latent cluster means)
+      X -> M -> Y  (clusters: id; native 0.28.0 fit; between level: latent cluster means)
       n = 500 in 100 clusters (sizes 5 to 5)   |   ICC: X 0.503, M 0.323, Y 0.400
       a_within = +0.4432   b_within = +0.5518   c_prime_within = +0.2685
       a_between = +0.5595   b_between = +0.9553   c_prime_between = +0.2289
@@ -1440,7 +1440,7 @@ class (see
 | `medfit_warning_twolevel_icc_h1_unavailable` | warning | no h1 ICC (a lavaan fit with `h1 = FALSE`, or native summaries too thin or collinear): the model-implied ICC is used for the within-only rule |
 | `medfit_warning_twolevel_icc_h1_unconverged` | warning | native route: the EM for the h1 ICC did not converge; its last iterate is used |
 | `medfit_warning_twolevel_constrained` | warning | the contrast is `NA` because both a and b are equated across levels (with several mediators, those of that mediator, or of every mediator for the total) |
-| `medfit_warning_twolevel_inadmissible` | warning | lavaan’s `post.check` is `FALSE` (for example a negative variance) |
+| `medfit_warning_twolevel_inadmissible` | warning | lavaan’s `post.check` is `FALSE` (for example a negative variance), or a refit of [`mbco_sem()`](https://data-wise.github.io/medfit/reference/mbco_sem.md) has an inadmissible solution (the statistic is then `NA`) |
 | `medfit_warning_twolevel_few_clusters` | warning | fewer than 50 clusters |
 | `medfit_error_twolevel_inadmissible` | error | sem engine route only: a negative level-2 variance or an implied covariance that is not a covariance matrix, at either level (a level-2 variance fixed at 0 is allowed). Level-2 variances are fitted without a floor unless you declare `lower(0)`; the condition carries the fit (`fit`) and the ledger (`ledger`). Its message is shown in [The sem engine route](#the-sem-engine-route) |
 | `medfit_warning_twolevel_labels_ignored` | warning | `a_label`, `b_label` or `cp_label` was set: the paths are read by variable names and level, not by label |

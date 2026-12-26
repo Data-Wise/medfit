@@ -116,6 +116,17 @@ object name the variant and the covariates.
 - Three or more covariates, three or more mediators, constraints, ties,
   bounds, latent variables, factors and products.
 
+## Multiple imputation instead
+
+The [missingmed](https://data-wise.github.io/missingmed/) package fits a
+one-mediator model with medfit on each multiply imputed dataset and
+pools the fits with Rubin’s rules. Consider it when you have more than
+two covariates, a binary or count mediator or outcome, or need the MBCO
+test. It also assumes that values are missing at random, and it needs an
+imputation model. [Imputation or
+FIML?](https://data-wise.github.io/missingmed/articles/medfit-integration.html#imputation-or-fiml)
+compares the two.
+
 ## Evidence
 
 The fits are compared with lavaan raw-data FIML (and OpenMx on one cell

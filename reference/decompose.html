@@ -29,7 +29,7 @@ the joint natural direct and indirect effects (VanderWeele and Vansteelandt
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.27.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.28.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -190,7 +190,8 @@ the joint natural direct and indirect effects (VanderWeele and Vansteelandt
 
 
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
-<dd><p>An <a href="InteractionMediationData.html">InteractionMediationData</a> or <a href="JointMediationData.html">JointMediationData</a> object.</p></dd>
+<dd><p>An <a href="InteractionMediationData.html">InteractionMediationData</a>, <a href="JointMediationData.html">JointMediationData</a>, <a href="ClusterMediationData.html">ClusterMediationData</a>,
+<a href="TwoLevelMediationData.html">TwoLevelMediationData</a> or <a href="TwoLevelParallelMediationData.html">TwoLevelParallelMediationData</a> object.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -200,7 +201,10 @@ the joint natural direct and indirect effects (VanderWeele and Vansteelandt
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A named numeric vector: <code>c(cde, int_ref, int_med, pie, nde, nie, total)</code> for <code>InteractionMediationData</code>, <code>c(cde, nde, nie, total)</code> for
-<code>JointMediationData</code>.</p>
+<code>JointMediationData</code>, <code>c(own, spillover, nie)</code> for <code>ClusterMediationData</code>, and
+<code>c(within, between, contrast)</code>, the indirect effects by level, for <code>TwoLevelMediationData</code>.
+For <code>TwoLevelParallelMediationData</code>, a matrix with those three columns and one row per
+mediator plus a <code>total</code> row.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

@@ -1,7 +1,7 @@
 # medfit Reference Card
 
 Quick lookup for users who already know medfit. This card describes
-medfit 0.27.0. For installation instructions, see the [home
+medfit 0.28.0. For installation instructions, see the [home
 page](https://data-wise.github.io/medfit/#install). Explanations are in
 the
 [articles](https://data-wise.github.io/medfit/articles/getting-started.md);
@@ -163,6 +163,13 @@ Every call returns a `BootstrapResult`: use
 [`coef()`](https://rdrr.io/r/stats/coef.html),
 [`confint()`](https://rdrr.io/r/stats/confint.html),
 [`tidy()`](https://generics.r-lib.org/reference/tidy.html).
+
+## Sensitivity plots (experimental)
+
+| Call | Result |
+|----|----|
+| `SensitivityPlotData("curve", curves = , bands = , references = , points = )` | The data of a curve plot; types `"interval"` and `"surface"` take `intervals =` and `surface =` |
+| `plot(x)`, `autoplot(x)` | Draw it with base graphics or ggplot2 |
 
 ## Cluster designs (2-1-1)
 

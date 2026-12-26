@@ -11,7 +11,7 @@ collection.
 |  |  |
 |----|----|
 | **Structure** | any single-mediator model, fitted with weights |
-| **Class returned** | `MediationData` |
+| **Class returned** | `MediationData`, or `InteractionMediationData` with a treatment-by-mediator product |
 | **Set with** | `weights =` and `se_type = "sandwich"` in [`fit_mediation()`](https://data-wise.github.io/medfit/reference/fit_mediation.md) |
 | **Needs** | the suggested `sandwich` package for `se_type = "sandwich"` |
 

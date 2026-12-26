@@ -40,7 +40,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.27.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.28.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -291,7 +291,7 @@
 <td><code>InteractionMediationData</code></td>
 <td>X to M to Y with an X by M product (four-way decomposition)</td>
 <td>
-<code>lm</code>, <code>glm</code>, native with the <code>:</code> term</td>
+<code>lm</code>, <code>glm</code>, <code>lavaan</code>, <code>fit_mediation(engine = "regmedint")</code>, the sem engine with the <code>:</code> term</td>
 </tr>
 <tr class="odd">
 <td><code>SerialMediationData</code></td>
@@ -319,7 +319,7 @@
 </tr>
 <tr class="odd">
 <td><code>TwoLevelMediationData</code></td>
-<td>X, M and Y on level-1 units (1-1-1), within and between effects</td>
+<td>X, M and Y on level-1 units (1-1-1), within and between effects (experimental)</td>
 <td>two-level <code>lavaan</code> fit, or <code>fit_sem(cluster = )</code> fit</td>
 </tr>
 <tr class="even">
@@ -344,6 +344,11 @@
 <td><code>BootstrapResult</code></td>
 <td>an interval and its draws</td>
 <td><code><a href="../reference/bootstrap_mediation.html">bootstrap_mediation()</a></code></td>
+</tr>
+<tr class="even">
+<td><code>SensitivityPlotData</code></td>
+<td>the data of a sensitivity plot (experimental)</td>
+<td>built by the package that did the analysis</td>
 </tr>
 </tbody>
 </table>
@@ -391,7 +396,7 @@
 <tr class="odd">
 <td>Classes</td>
 <td>
-<code>R/classes.R</code>, <code>R/classes-twolevel.R</code>
+<code>R/classes.R</code>, <code>R/classes-twolevel.R</code>, <code>R/classes-sensitivity-plot.R</code>
 </td>
 </tr>
 <tr class="even">

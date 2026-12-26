@@ -464,8 +464,11 @@ refuse; see
 
 `fixed_x` is the exogenous observed variables (lavaan's
 `fixed.x = TRUE`) and `meanstructure = TRUE`, so a default fit matches a
-default [`lavaan::sem()`](https://rdrr.io/pkg/lavaan/man/sem.html) fit.
-Against 0.14.x the parameter count,
+[`lavaan::sem()`](https://rdrr.io/pkg/lavaan/man/sem.html) fit with
+`meanstructure = TRUE` (a default
+[`lavaan::sem()`](https://rdrr.io/pkg/lavaan/man/sem.html) fit has the
+same paths and log likelihood, but fits no means, so its AIC and BIC are
+smaller). Against 0.14.x the parameter count,
 [`logLik()`](https://rdrr.io/r/stats/logLik.html),
 [`AIC()`](https://rdrr.io/r/stats/AIC.html),
 [`BIC()`](https://rdrr.io/r/stats/AIC.html) and the names in

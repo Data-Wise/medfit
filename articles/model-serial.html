@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.27.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.28.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -212,12 +212,7 @@
 <a href="models.html">Models</a> › Several mediators › Serial mediation (a chain)
 </p>
 <p>Treatment, then mediator 1, then mediator 2, then the outcome. Part of the <a href="models.html">Models</a> collection.</p>
-<table class="table caption-top">
-<colgroup>
-<col style="width: 50%">
-<col style="width: 50%">
-</colgroup>
-<tbody>
+<table class="table caption-top"><tbody>
 <tr class="odd">
 <td><strong>Structure</strong></td>
 <td>X to M1 to M2 to Y (a chain), plus every skip path</td>
@@ -233,10 +228,9 @@
 <tr class="even">
 <td><strong>Routes</strong></td>
 <td>
-<code>extract_mediation(..., mediator = c(...), mediator_models = list(...))</code> on <code>lm</code>/<code>glm</code>, or a lavaan fit</td>
+<code>extract_mediation(..., mediator = c(...), mediator_models = list(...))</code> on <code>lm</code>/<code>glm</code>, or on a lavaan or <a href="model-sem-multi.html"><code>fit_sem()</code></a> fit</td>
 </tr>
-</tbody>
-</table>
+</tbody></table>
 <section class="level2"><h2 id="fit-it">Fit it<a class="anchor" aria-label="anchor" href="#fit-it"></a>
 </h2>
 <p>One model per mediator plus the outcome model. Put every earlier mediator in each later model, and every mediator in the outcome model.</p>

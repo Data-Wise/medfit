@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.27.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.28.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -378,7 +378,7 @@ first_gen  -0.13      -0.11 -0.15      0.01      1.00</code></pre>
 <p><span class="math display">\[
 \widehat{\mathrm{se}}(\widehat{ab}) = \sqrt{\hat b^2\,\widehat{\mathrm{se}}(\hat a)^2 + \hat a^2\,\widehat{\mathrm{se}}(\hat b)^2}
 \]</span></p>
-<p>(the first-order, Sobel form). For <span class="math inline">\(\mathrm{TE}=c'+ab\)</span> the gradient is <span class="math inline">\((1, b, a)\)</span> over <span class="math inline">\((c', a, b)\)</span>. Intervals are <span class="math inline">\(\text{estimate} \pm z_{0.975}\,\widehat{\mathrm{se}}\)</span>. The product <span class="math inline">\(ab\)</span> is skewed in small samples, so the delta interval is symmetric where the sampling distribution is not; section 6 measures how much that matters here, and the <a href="guide-intervals.html">interval guide</a> says when to prefer a bootstrap.</p>
+<p>(the first-order, Sobel form). For <span class="math inline">\(\mathrm{TE}=c'+ab\)</span> the gradient is <span class="math inline">\((1, b, a)\)</span> over <span class="math inline">\((c', a, b)\)</span>. Intervals are <span class="math inline">\(\text{estimate} \pm z_{0.975}\,\widehat{\mathrm{se}}\)</span>. The product <span class="math inline">\(ab\)</span> is skewed in small samples, so the delta interval is symmetric where the sampling distribution is not; sections 7 and 8 measure how much that matters here, and the <a href="guide-intervals.html">interval guide</a> says when to prefer a bootstrap.</p>
 </section><section class="level3"><h3 id="what-the-numerical-checks-compare">What the numerical checks compare<a class="anchor" aria-label="anchor" href="#what-the-numerical-checks-compare"></a>
 </h3>
 <p><code>chk()</code> records one row per check: the value, its reference, a tolerance and whether the value is within it. A check that cannot fail is not a check, so each row compares against something computed independently of <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code>.</p>
@@ -478,7 +478,7 @@ first_gen  -0.13      -0.11 -0.15      0.01      1.00</code></pre>
 <span><span class="fu">chk</span><span class="op">(</span><span class="st">"native ab se vs medfit NIE se (ML vs OLS scaling, 2%)"</span>, <span class="va">sem_se</span><span class="op">[[</span><span class="st">"ab"</span><span class="op">]</span><span class="op">]</span>, <span class="va">se</span><span class="op">[[</span><span class="st">"nie"</span><span class="op">]</span><span class="op">]</span>,</span>
 <span>    <span class="fl">0.02</span> <span class="op">*</span> <span class="va">se</span><span class="op">[[</span><span class="st">"nie"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span></code></pre>
 </div>
-<p>The point estimates agree to optimizer tolerance; the standard errors agree to about the <span class="math inline">\(\sqrt{(n-p)/n}\)</span> difference between maximum likelihood and least squares (the second check uses a 2% tolerance because that factor is about 0.5% to 1% here).</p>
+<p>The point estimates agree to optimizer tolerance; the standard errors agree to about the <span class="math inline">\(\sqrt{(n-p)/n}\)</span> difference between maximum likelihood and least squares (the third check uses a 2% tolerance because that factor is about 0.5% to 1% here).</p>
 <section class="level3"><h3 id="lavaan">lavaan<a class="anchor" aria-label="anchor" href="#lavaan"></a>
 </h3>
 <div class="cell">
@@ -499,7 +499,7 @@ first_gen  -0.13      -0.11 -0.15      0.01      1.00</code></pre>
 21    ab 0.036 0.005    0.027    0.045</code></pre>
 </div>
 </div>
-<p>Both engines are maximum likelihood with the same expected-information standard errors, so they should agree closely; any gap larger than the tolerance is a defect in one of them. (lavaan is fitted with its default mean structure, which only adds the intercepts and leaves the structural parameters and their covariance unchanged.)</p>
+<p>Both engines are maximum likelihood. medfit uses the observed information by default and lavaan the expected information; in a saturated model like this one the two are equal, so the standard errors should agree closely, and any gap larger than the tolerance is a defect in one of them. (Both fits have a mean structure, medfit’s default since 0.15.0 and <code>meanstructure = TRUE</code> in the lavaan call; it only adds the intercepts and leaves the structural parameters and their covariance unchanged.)</p>
 </section></section><section class="level2"><h2 id="check-4-bootstrap-against-the-delta-interval">7. Check 4: bootstrap against the delta interval<a class="anchor" aria-label="anchor" href="#check-4-bootstrap-against-the-delta-interval"></a>
 </h2>
 <p>The product <span class="math inline">\(ab\)</span> is not normal, so the delta interval is an approximation. A nonparametric bootstrap refits both models on resampled students and makes no normality claim about <span class="math inline">\(ab\)</span>.</p>
@@ -655,7 +655,7 @@ bootstrap 0.02616054 0.04593167</code></pre>
 </div>
 </section><section class="level3"><h3 id="what-the-data-cannot-check">What the data cannot check<a class="anchor" aria-label="anchor" href="#what-the-data-cannot-check"></a>
 </h3>
-<p>Sequential ignorability cannot be tested from these data: no unmeasured confounder of the engagement-GPA relation, none of the hours-GPA relation, and none of the hours-engagement relation given the covariates. Here the model is correct by construction. In a real study each of those is an argument about the design, and a sensitivity analysis (for example the sibling package medrobust) is the honest companion to the numbers above.</p>
+<p>Sequential ignorability cannot be tested from these data: no unmeasured confounder of the engagement-GPA relation, none of the hours-GPA relation, and none of the hours-engagement relation given the covariates. Here the model is correct by construction. In a real study each of those is an argument about the design, and a sensitivity analysis for an omitted confounder is the honest companion to the numbers above. (The sibling package medrobust answers another question: misclassification of the exposure or the mediator.)</p>
 </section></section><section class="level2"><h2 id="the-check-table">10. The check table<a class="anchor" aria-label="anchor" href="#the-check-table"></a>
 </h2>
 <div class="cell">
@@ -740,7 +740,7 @@ bootstrap 0.02616054 0.04593167</code></pre>
 <span>  <span class="op">}</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code>  medfit        R   lavaan
-"0.27.0"  "4.6.2"  "0.7.4" </code></pre>
+"0.28.0"  "4.6.2"  "0.7.4" </code></pre>
 </div>
 </div>
 <p>Seeds: data <code>20261017</code>; bootstrap <code>123</code>; Monte Carlo <code>1</code> (n = 500) and <code>2</code> (n = 100). The simulation functions use <code><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">stats::rnorm()</a></code> and <code><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">stats::rbinom()</a></code> only, so the numbers are stable across platforms up to the last printed digits.</p>

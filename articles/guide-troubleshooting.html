@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.27.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.28.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -407,7 +407,7 @@
 <tbody>
 <tr class="odd">
 <td><code>Can't find method for</code></td>
-<td>a raw <code>lm</code> or <code>glm</code> was passed to <code><a href="../reference/nie.html">nie()</a></code>, <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> and so on</td>
+<td>a raw <code>lm</code> or <code>glm</code> was passed to <code><a href="../reference/nie.html">nie()</a></code>, <code><a href="../reference/pm.html">pm()</a></code> and so on (<code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> says <code>no applicable method</code> instead)</td>
 <td>call <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> first and use its result</td>
 </tr>
 <tr class="even">
@@ -449,19 +449,41 @@
 <td>center the covariate to get the paths at its mean, and write <code>I(X * C)</code> as <code>X * C</code>; or drop the product</td>
 </tr>
 <tr class="even">
+<td>
+<code>has an offset that depends on</code> (class <code>medfit_error_path_offset</code>)</td>
+<td>the offset of an <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>, <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> or <code>lmer()</code> fit, or the <code>offset</code> argument of <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code>, contains the treatment or a mediator, such as <code>offset(0.5 * X)</code>
+</td>
+<td>put the term in the formula as a predictor</td>
+</tr>
+<tr class="odd">
+<td>
+<code>The effects use only the main coefficient</code> (a warning, class <code>medfit_nonlinear_path</code>)</td>
+<td>a model also has a transform of the treatment or a mediator, such as <code>I(M^2)</code> next to <code>M</code>
+</td>
+<td>use a model without the term for the effects; the path coefficients are unchanged</td>
+</tr>
+<tr class="even">
+<td>
+<code>medfit cannot use</code> (class <code>medfit_error_nonlinear_path</code>)</td>
+<td>a product with a transform, such as <code>X:I(M^2)</code>, or a transform of the treatment or another mediator in the mediator model together with an <code>X:M</code> product</td>
+<td>use a model without the transform or, for <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits, write the product as <code>X:M</code>
+</td>
+</tr>
+<tr class="odd">
 <td><code>cannot tell the value at no treatment of the function-wrapped term(s)</code></td>
 <td>the mediator model has a term such as <code>I(X * C)</code> and the outcome model has <code>X:M</code>
 </td>
 <td>write the product as <code>X:C</code>
 </td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>quick() requires a MediationData</code></td>
 <td>
-<code><a href="../reference/quick.html">quick()</a></code> got something other than a medfit result</td>
-<td>use <code><a href="../reference/med.html">med()</a></code> or <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> first</td>
+<code><a href="../reference/quick.html">quick()</a></code> got something other than a simple, serial or cluster result: a raw model, or a parallel, interaction, joint or two-level object</td>
+<td>for a raw model use <code><a href="../reference/med.html">med()</a></code>, <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> or <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> first; for the other objects use <code><a href="../reference/nie.html">nie()</a></code> and <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code>
+</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>parm must be 'paths' or 'effects'</code></td>
 <td>
 <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> got another <code>parm</code>
@@ -535,7 +557,8 @@
 <tr class="odd">
 <td><code>varies within clusters; 1-1-1 designs are not supported yet</code></td>
 <td>the treatment differs among members of a cluster</td>
-<td>the engine needs the treatment assigned to whole clusters</td>
+<td>the <code>lmer</code> engine needs the treatment assigned to whole clusters; when the treatment varies within clusters (1-1-1), use <a href="#two-level-mediation">Two-level mediation</a>
+</td>
 </tr>
 <tr class="even">
 <td><code>has no cluster-mean term for</code></td>

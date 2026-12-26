@@ -24,11 +24,11 @@ call on each build.
 | **Use RMediation when** | you want an interval from the distribution of a product (not a normal approximation), or `mbco()` on a restricted and a full `SEMFit` |
 | **Both** | read the same `MediationData` and `SerialMediationData`; the `mbco()` p-value agrees with [`mbco_sem()`](https://data-wise.github.io/medfit/reference/mbco_sem.md) on a product null |
 
-The statements below were checked against RMediation 1.11.2 (a GitHub
-release) with medfit 0.21.3. RMediation is not a dependency of medfit,
-so the chunks run only where RMediation 1.11.1 or later is installed; a
-site built without it shows the code and the numbers quoted in the text.
-CRAN has 1.6.1, whose `mbco()` accepts only OpenMx models.
+The statements below were checked against RMediation 1.11.3 (on CRAN)
+with medfit 0.28.0. RMediation is a suggested package of medfit, so the
+chunks run only where RMediation 1.11.1 or later is installed
+(`install.packages("RMediation")`); a site built without it shows the
+code and the numbers quoted in the text.
 
 ``` r
 library(medfit)
@@ -70,7 +70,7 @@ rbind(dop = dop$CI, monte_carlo = mc$CI, delta = unname(delta))
 
                      [,1]      [,2]
     dop         0.1715377 0.4876354
-    monte_carlo 0.1722550 0.4869994
+    monte_carlo 0.1723991 0.4882325
     delta       0.1677920 0.4828494
 
 The indirect effect is 0.325. The exact-distribution interval is 0.172
@@ -107,7 +107,7 @@ separates the two fits you give it, so the product null takes two calls.
 
 ## Feature table
 
-Status describes RMediation 1.11.1 acting on the medfit object in the
+Status describes RMediation 1.11.3 acting on the medfit object in the
 first column.
 
 | Feature | medfit | RMediation | Status |

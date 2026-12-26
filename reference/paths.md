@@ -17,8 +17,11 @@ paths(x, ...)
   [SerialMediationData](https://data-wise.github.io/medfit/reference/SerialMediationData.md),
   [ParallelMediationData](https://data-wise.github.io/medfit/reference/ParallelMediationData.md),
   [InteractionMediationData](https://data-wise.github.io/medfit/reference/InteractionMediationData.md),
+  [JointMediationData](https://data-wise.github.io/medfit/reference/JointMediationData.md),
+  [ClusterMediationData](https://data-wise.github.io/medfit/reference/ClusterMediationData.md),
+  [TwoLevelMediationData](https://data-wise.github.io/medfit/reference/TwoLevelMediationData.md),
   or
-  [JointMediationData](https://data-wise.github.io/medfit/reference/JointMediationData.md)
+  [TwoLevelParallelMediationData](https://data-wise.github.io/medfit/reference/TwoLevelParallelMediationData.md)
   object.
 
 - ...:

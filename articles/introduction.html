@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.27.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.28.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -236,7 +236,7 @@
 <p>The package eliminates code duplication across mediation packages by providing shared infrastructure while allowing each package to focus on its unique methodological contributions.</p>
 </section><section class="level2"><h2 id="core-s7-classes">Core S7 Classes<a class="anchor" aria-label="anchor" href="#core-s7-classes"></a>
 </h2>
-<p>medfit defines S7 classes for each mediation structure: <code>MediationData</code> (simple), <code>InteractionMediationData</code> (simple with a treatment-by-mediator interaction), <code>SerialMediationData</code>, <code>ParallelMediationData</code>, <code>JointMediationData</code> (several mediators with treatment-by-mediator products), <code>ClusterMediationData</code> (treatment assigned to whole clusters, from <code>lmer</code> fits), <code>TwoLevelMediationData</code> and <code>TwoLevelParallelMediationData</code> (a two-level fit with within and between parts; experimental, see <a href="model-twolevel.html">two-level mediation</a>), and <code>BootstrapResult</code>. A tenth exported class, <code>SEMFit</code>, holds a model fitted from syntax by the sem engine (<code><a href="../reference/fit_sem.html">fit_sem()</a></code>). Bounded FIML extraction returns further classes (see <a href="model-fiml.html">bounded FIML</a>). The three most common classes are introduced here; see <a href="extraction.html">Model Extraction</a> for the others.</p>
+<p>medfit defines S7 classes for each mediation structure: <code>MediationData</code> (simple), <code>InteractionMediationData</code> (simple with a treatment-by-mediator interaction), <code>SerialMediationData</code>, <code>ParallelMediationData</code>, <code>JointMediationData</code> (several mediators with treatment-by-mediator products), <code>ClusterMediationData</code> (treatment assigned to whole clusters, from <code>lmer</code> fits), <code>TwoLevelMediationData</code> and <code>TwoLevelParallelMediationData</code> (a two-level fit with within and between parts; experimental, see <a href="model-twolevel.html">two-level mediation</a>), and <code>BootstrapResult</code>. A tenth exported class, <code>SEMFit</code>, holds a model fitted from syntax by the sem engine (<code><a href="../reference/fit_sem.html">fit_sem()</a></code>). An eleventh, <code>SensitivityPlotData</code>, holds the data of a sensitivity plot (experimental). Bounded FIML extraction returns further classes (see <a href="model-fiml.html">bounded FIML</a>). The three most common classes are introduced here; see <a href="extraction.html">Model Extraction</a> for the others.</p>
 <section class="level3"><h3 id="mediationdata">MediationData<a class="anchor" aria-label="anchor" href="#mediationdata"></a>
 </h3>
 <p>Stores simple mediation models (X -&gt; M -&gt; Y):</p>
@@ -577,7 +577,7 @@ N bootstrap samples: 1000
 
 Bootstrap Distribution Summary:
    Min. 1st Qu.  Median    Mean 3rd Qu.    Max.
- 0.0195  0.1209  0.1482  0.1484  0.1757  0.3104 </code></pre>
+0.01917 0.12462 0.15124 0.15095 0.17858 0.27711 </code></pre>
 </div>
 </div>
 </section></section><section class="level2"><h2 id="main-functions">Main Functions<a class="anchor" aria-label="anchor" href="#main-functions"></a>
@@ -756,7 +756,7 @@ Bootstrap Distribution Summary:
 <li>
 <strong>mediationverse</strong>: Meta-package for the ecosystem
 <ul>
-<li>Loads medfit and RMediation together</li>
+<li>Loads medfit; the other packages are loaded when you ask for them</li>
 <li>Provides unified documentation</li>
 </ul>
 </li>
@@ -767,7 +767,13 @@ Bootstrap Distribution Summary:
 </ul>
 </li>
 <li>
-<strong>medrobust</strong>: Sensitivity analysis
+<strong>missingmed</strong>: Missing data, by multiple imputation or inverse-probability weighting
+<ul>
+<li>Uses medfit for fitting</li>
+</ul>
+</li>
+<li>
+<strong>medrobust</strong>: Sensitivity analysis for misclassification
 <ul>
 <li>Independent of medfit</li>
 </ul>

@@ -164,7 +164,9 @@ c(from_lmer_pair = unname(nie(x2)), from_engine = unname(nie(x)))
 - **The treatment must be constant within a cluster.** If it varies,
   [`fit_mediation()`](https://data-wise.github.io/medfit/reference/fit_mediation.md)
   stops with “Treatment `X` varies within clusters; 1-1-1 designs are
-  not supported yet”.
+  not supported yet”. That holds for this engine only: for such a design
+  see [Two-level mediation
+  (1-1-1)](https://data-wise.github.io/medfit/articles/model-twolevel.md).
 - **Gaussian linear mixed models only; no `glmer`.** The default is a
   random intercept. A random slope on the within-cluster mediator term
   is accepted (`engine_args = list(random_y = ~ M)`); a slope on the
