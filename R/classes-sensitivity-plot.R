@@ -78,7 +78,8 @@
     if (any(d$lower > d$upper, na.rm = TRUE)) return(say("needs `lower <= upper` in every row"))
   }
   if (name == "intervals" && any(d$lower == d$upper & !(d$lower_closed & d$upper_closed), na.rm = TRUE)) {
-    return(say("has a row where `lower` equals `upper` with an open end; an interval of one point needs both ends closed"))
+    return(say("has a row where `lower` equals `upper` with an open end; ",
+               "an interval of one point needs both ends closed"))
   }
   need <- list(bands = c("series", "x"), curves = "series", intervals = c("label", "lower_closed", "upper_closed"),
                points = c("x", "y"), references = "value")[[name]]
