@@ -14,6 +14,9 @@
   grDevices::hcl.colors(255, "Blue-Red 3")[1 + round(254 * at)]
 }
 
+# A cell without a value. White is the neutral color.
+.spd_no_value <- "gray80"
+
 # Two limits around the finite values of `v`, padded by `pad` of the width, never of zero width.
 .spd_range <- function(v, pad = 0.05) {
   v <- v[is.finite(v)]
@@ -111,15 +114,15 @@
 
 # Where each guide prints its value: at the end of a line; on a contour, in the middle of the longest piece, or as far
 # as possible from the values already placed. A value that would still overlap is left out.
-.spd_guide_texts <- function(refs, looks, contours, xlim, ylim) {
-  out <- data.frame(x = numeric(), y = numeric(), label = character(), col = character())
+.spd_guide_texts <- function(refs, looks, contours, xlim, ylim, which_refs) {
+  out <- data.frame(x = numeric(), y = numeric(), label = character(), col = character(), ref = integer())
   gap <- function(x, y) {                                              # distance to the nearest value, in panel units
     if (!nrow(out)) return(rep(Inf, length(x)))
     vapply(seq_along(x), function(k) {
       min(sqrt(((x[k] - out$x) / diff(xlim))^2 + ((y[k] - out$y) / diff(ylim))^2))
     }, 0)
   }
-  for (i in which(refs$role == "guide")) {
+  for (i in which_refs) {
     at <- switch(
       refs$axis[i],
       x = data.frame(x = refs$value[i], y = ylim[2L] - 0.04 * diff(ylim)),
@@ -139,15 +142,15 @@
     k <- which.max(d)
     if (d[k] < 0.1) next
     out <- rbind(out, data.frame(x = at$x[k], y = at$y[k], label = format(refs$value[i], digits = 4),
-                                 col = looks$col[i]))
+                                 col = looks$col[i], ref = i))
   }
   out
 }
 
 # The key: one entry per series, then one per distinct label of the references and points that are drawn.
 .spd_key <- function(x, colors, refs, ref_looks, points, point_looks) {
-  one <- function(label, col, lty = NA, lwd = NA, pch = NA) {
-    data.frame(label = label, col = col, lty = lty, lwd = lwd, pch = pch)
+  one <- function(label, col, lty = NA, lwd = NA, pch = NA, band = FALSE) {
+    data.frame(label = label, col = col, lty = lty, lwd = lwd, pch = pch, band = band)
   }
   rows <- list()
   cv <- x@curves
@@ -159,9 +162,9 @@
     } else if (s %in% cv$series) {
       role <- c(intersect("data", cv$role[cv$series == s]), cv$role[cv$series == s])[1L]
       look <- .spd_look(role, s, colors, series_wins = FALSE)
-      rows <- c(rows, list(one(s, look$col, look$lty, look$lwd)))
+      rows <- c(rows, list(one(s, look$col, look$lty, look$lwd, band = s %in% x@bands$series)))
     } else if (s %in% x@bands$series) {
-      rows <- c(rows, list(one(s, colors[[s]], 1, 6)))
+      rows <- c(rows, list(one(s, colors[[s]], band = TRUE)))
     } else if (s %in% c(refs$series, points$series)) {
       rows <- c(rows, list(one(s, colors[[s]], pch = 15)))
     }
@@ -181,7 +184,9 @@
     l <- point_looks[i, ]
     seen[[points$label[i]]] <- add(points$label[i], one(points$label[i], l$col, pch = l$pch))
   }
-  out <- .spd_bind(c(rows, unname(seen)), one(character(), character(), numeric(), numeric(), numeric()))
+  z <- x@surface$z
+  if (anyNA(z) && !all(is.na(z))) seen[["no value"]] <- one("no value", .spd_no_value, pch = 15)
+  out <- .spd_bind(c(rows, unname(seen)), one(character(), character(), numeric(), numeric(), numeric(), logical()))
   rownames(out) <- NULL
   out
 }
@@ -227,7 +232,6 @@
     (refs$axis == "y" & refs$value >= ylim[1L] & refs$value <= ylim[2L])
   shown <- inside | seq_len(nrow(refs)) %in% vapply(contours, `[[`, 1L, "ref")
   seen <- pts$x >= xlim[1L] & pts$x <= xlim[2L] & pts$y >= ylim[1L] & pts$y <= ylim[2L]
-  lines <- cbind(refs[c("axis", "value")], looks[c("col", "lty", "lwd")])[inside, ]
   marks <- c(a$marks, b$marks, if (nrow(pts)) {
     list(data.frame(x = pts$x, y = pts$y, col = pt_looks$col, pch = pt_looks$pch, cex = 1.3, kind = "point"))
   })
@@ -235,23 +239,20 @@
                             lwd = numeric())
   no_marks <- data.frame(x = numeric(), y = numeric(), col = character(), pch = numeric(), cex = numeric(),
                          kind = character())
+  texts <- .spd_guide_texts(refs, looks, contours, xlim, ylim, which(shown & refs$role == "guide"))
+  # a guide says nothing without its value
+  keep <- refs$role != "guide" | seq_len(nrow(refs)) %in% texts$ref
+  contours <- Filter(function(p) keep[p$ref], contours)
+  lines <- cbind(refs[c("axis", "value")], looks[c("col", "lty", "lwd")])[inside & keep, ]
   list(
     type = x@type, xlim = xlim, ylim = ylim, zlim = zlim, edges = edges, z = s$z, rows = rows,
     palette = if (!is.null(s)) .spd_palette(zlim, s$midpoint),
     fills = a$fills, lines = lines, paths = c(contours, a$paths),
     segments = .spd_bind(c(a$segments, b$segments), no_segments),
     marks = .spd_bind(marks, no_marks),
-    texts = .spd_guide_texts(refs[shown, ], looks[shown, ], .spd_renumber(contours, shown), xlim, ylim),
+    texts = texts,
     key = .spd_key(x, colors, refs[shown, ], looks[shown, ], pts[seen, ], pt_looks[seen, ])
   )
-}
-
-# Contours point at rows of the references; keep that true after rows are dropped.
-.spd_renumber <- function(contours, shown) {
-  lapply(contours, function(p) {
-    p$ref <- sum(shown[seq_len(p$ref)])
-    p
-  })
 }
 
 .spd_clamp <- function(z, lim) pmin(pmax(z, lim[1L]), lim[2L])
@@ -290,7 +291,6 @@
   rows <- .spd_fit(p$rows, 0.25 * fin[1L], 1)
   left <- if (length(p$rows)) max(2, rows$width / line + 1.2) + (if (nzchar(obj@ylab)) 1.2 else 0) else 4.2
   symbols <- min(2.8 * line, 0.12 * fin[1L])
-  zlab <- if (p$type == "surface" && nzchar(obj@zlab)) obj@zlab
   chars <- floor((fin[1L] - 0.4) / graphics::strwidth("n", units = "inches", cex = 0.75))
   foot <- .spd_wrap(c(obj@notes, obj@footer), max(20, chars))
   room <- 0.75 * fin[2L] / line - 3.6 - 4.2
@@ -299,15 +299,29 @@
     stop("The notes need more height than the figure has. Use a taller device or fewer notes.", call. = FALSE)
   }
   bottom <- 4.2 + step * length(foot)
-  # the key: as large as the width and the height beside the panel allow
+  # the key and the color scale: as large as the width and the height beside the panel allow
   width <- max(0.6 * fin[1L] - left * line - symbols - 0.4 * line, 0.1 * fin[1L])
+  has_bar <- !is.null(p$z) && !all(is.na(p$z))
+  room <- fin[2L] - (3.6 + bottom - 1) * line
   for (cex in seq(0.8, 0.4, by = -0.05)) {
-    key <- .spd_fit(c(zlab, p$key$label), width, cex)
-    if (sum(.spd_key_heights(key$text, key$cex)) <= fin[2L] - (3.6 + bottom - 1) * line) break
+    key <- .spd_fit(p$key$label, width, cex)
+    zlab <- .spd_fit(if (has_bar && nzchar(obj@zlab)) obj@zlab, width + symbols, cex)
+    # with a gap above the title of the color scale and one below it
+    fixed <- sum(.spd_key_heights(c(key$text, zlab$text), cex)) + (if (has_bar) 0.8 * line * cex else 0)
+    if (fixed + (if (has_bar) 5 * line * cex else 0) <= room) break
   }
-  right <- if (length(key$text)) (key$width + symbols) / line + 0.9 else 1.2
-  list(mar = c(bottom, left, 3.6, right), rows = rows, key = key, zlab = !is.null(zlab), foot = foot,
-       step = step, symbols = symbols)
+  bar <- NULL
+  if (has_bar) {
+    ticks <- pretty(p$zlim, 4)
+    ticks <- ticks[ticks >= p$zlim[1L] & ticks <= p$zlim[2L]]
+    bar <- list(height = max(min(room - fixed - 0.5 * line * cex, 1.4), 3 * line * cex), ticks = ticks,
+                labels = format(ticks), cex = cex)
+    bar$width <- 0.9 * line * cex + 0.5 * line * cex + max(graphics::strwidth(bar$labels, units = "inches", cex = cex))
+  }
+  beside <- max(if (length(key$text)) key$width + symbols, zlab$width, bar$width, 0)
+  right <- if (beside > 0) beside / line + 0.9 else 1.2
+  list(mar = c(bottom, left, 3.6, right), rows = rows, key = key, zlab = zlab, bar = bar, foot = foot, step = step,
+       symbols = symbols, beside = beside, tall = fixed + (if (has_bar) bar$height else 0))
 }
 
 # Text above the panel: centered on it, moved or shrunk just enough to stay inside the figure.
@@ -328,36 +342,57 @@
   (lengths(strsplit(text, "\n", fixed = TRUE)) + 0.45) * graphics::par("csi") * cex
 }
 
-# Base key, drawn in the right margin. legend() gives every entry the height of the tallest one, so it is not used.
-.spd_draw_key <- function(key, lay) {
-  text <- lay$key$text
-  if (!length(text)) return(invisible())
-  cex <- lay$key$cex
+# Base key and color scale, drawn in the right margin. legend() gives every entry the height of the tallest one, so it
+# is not used.
+.spd_draw_key <- function(p, lay) {
+  key <- p$key
+  line <- graphics::par("csi")
   pin <- graphics::par("pin")
   usr <- graphics::par("usr")
-  at_x <- function(inches) usr[2L] + (0.3 * graphics::par("csi") + inches) * diff(usr[1:2]) / pin[1L]
-  tall <- .spd_key_heights(text, cex)
-  y <- usr[4L] - (cumsum(tall) - tall / 2) * diff(usr[3:4]) / pin[2L]
+  at_x <- function(inches) usr[2L] + (0.3 * line + inches) * diff(usr[1:2]) / pin[1L]
+  at_y <- function(inches) usr[4L] - inches * diff(usr[3:4]) / pin[2L]
   graphics::par(xpd = NA)
-  if (lay$zlab) {
-    graphics::text(at_x(0), y[1L], text[1L], adj = c(0, 0.5), cex = cex)
-    text <- text[-1L]
-    y <- y[-1L]
+  cex <- lay$key$cex
+  used <- 0
+  if (nrow(key)) {
+    tall <- .spd_key_heights(lay$key$text, cex)
+    used <- sum(tall)
+    down <- cumsum(tall) - tall / 2
+    y <- at_y(down)
+    k <- key$band
+    if (any(k)) {
+      half <- 0.4 * line * cex
+      graphics::rect(at_x(0), at_y(down[k] + half), at_x(0.8 * lay$symbols), at_y(down[k] - half), border = NA,
+                     col = grDevices::adjustcolor(key$col[k], 0.25))
+    }
+    k <- !is.na(key$lty)
+    if (any(k)) {
+      graphics::segments(at_x(0), y[k], at_x(0.8 * lay$symbols), y[k], col = key$col[k], lty = key$lty[k],
+                         lwd = key$lwd[k], lend = 1)
+    }
+    k <- !is.na(key$pch)
+    if (any(k)) {
+      graphics::points(rep(at_x(0.4 * lay$symbols), sum(k)), y[k], pch = key$pch[k], col = key$col[k], bg = "white")
+    }
+    graphics::text(rep(at_x(lay$symbols), length(y)), y, lay$key$text, adj = c(0, 0.5), cex = cex)
   }
-  if (!nrow(key)) return(invisible())
-  has_line <- !is.na(key$lty)
-  has_mark <- !is.na(key$pch)
-  k <- key[has_line, ]
-  if (nrow(k)) {
-    graphics::segments(at_x(0), y[has_line], at_x(0.8 * lay$symbols), y[has_line], col = k$col, lty = k$lty,
-                       lwd = k$lwd, lend = 1)
+  bar <- lay$bar
+  if (is.null(bar)) return(invisible())
+  gap <- 0.4 * line * bar$cex
+  used <- used + gap
+  if (length(lay$zlab$text)) {
+    tall <- .spd_key_heights(lay$zlab$text, lay$zlab$cex)
+    graphics::text(at_x(0), at_y(used + tall / 2), lay$zlab$text, adj = c(0, 0.5), cex = lay$zlab$cex)
+    used <- used + tall
   }
-  k <- key[has_mark, ]
-  if (nrow(k)) {
-    graphics::points(rep(at_x(0.4 * lay$symbols), nrow(k)), y[has_mark], pch = k$pch, col = k$col,
-                     bg = "white", cex = 1)
-  }
-  graphics::text(rep(at_x(lay$symbols), length(y)), y, text, adj = c(0, 0.5), cex = cex)
+  low <- used + gap + bar$height
+  step <- seq(0, 1, length.out = length(p$palette) + 1L)
+  wide <- 0.9 * line * bar$cex
+  graphics::rect(at_x(0), at_y(low - bar$height * step[-length(step)]), at_x(wide), at_y(low - bar$height * step[-1L]),
+                 col = p$palette, border = NA)
+  y <- at_y(low - bar$height * (bar$ticks - p$zlim[1L]) / diff(p$zlim))
+  graphics::segments(at_x(wide), y, at_x(wide + 0.2 * line * bar$cex), y)
+  graphics::text(rep(at_x(wide + 0.4 * line * bar$cex), length(y)), y, bar$labels, adj = c(0, 0.5), cex = bar$cex)
 }
 
 #' @noRd
@@ -387,6 +422,10 @@ S7::method(plot, SensitivityPlotData) <- function(x, y, ...) {
   if (!is.null(p$edges) && !all(is.na(p$z))) {
     graphics::image(p$edges$x, p$edges$y, matrix(.spd_clamp(p$z, p$zlim), nrow(p$z)), zlim = p$zlim,
                     col = p$palette, add = TRUE)
+    if (anyNA(p$z)) {
+      graphics::image(p$edges$x, p$edges$y, matrix(ifelse(is.na(p$z), 1, NA), nrow(p$z)), col = .spd_no_value,
+                      add = TRUE)
+    }
   }
   for (f in p$fills) {
     graphics::polygon(c(f$x, rev(f$x)), c(f$lower, rev(f$upper)), border = NA,
@@ -401,7 +440,11 @@ S7::method(plot, SensitivityPlotData) <- function(x, y, ...) {
       graphics::abline(h = l$value, col = l$col, lty = l$lty, lwd = l$lwd)
     }
   }
-  for (q in p$paths) graphics::lines(q$x, q$y, col = q$col, lty = q$lty, lwd = q$lwd)
+  for (q in p$paths) {
+    # a white line underneath keeps every color readable on a surface
+    if (!is.null(p$z)) graphics::lines(q$x, q$y, col = grDevices::adjustcolor("white", 0.6), lwd = q$lwd + 2)
+    graphics::lines(q$x, q$y, col = q$col, lty = q$lty, lwd = q$lwd)
+  }
   for (i in seq_len(nrow(p$segments))) {
     g <- p$segments[i, ]
     graphics::segments(g$x0, g$y0, g$x1, g$y1, col = g$col, lwd = g$lwd, lend = 1)
@@ -428,7 +471,7 @@ S7::method(plot, SensitivityPlotData) <- function(x, y, ...) {
   for (i in seq_along(lay$foot)) {
     graphics::mtext(lay$foot[i], side = 1, line = 3.2 + lay$step * i, cex = foot_cex, at = foot_at, adj = 0)
   }
-  .spd_draw_key(p$key, lay)
+  .spd_draw_key(p, lay)
   invisible(x)
 }
 
@@ -448,6 +491,10 @@ autoplot <- S7::new_external_generic("ggplot2", "autoplot", "object")
     out <- c(out, ggplot2::geom_rect(aes(xmin = .data$xmin, xmax = .data$xmax, ymin = .data$ymin, ymax = .data$ymax,
                                          fill = .data$z),
                                      data = cells[!is.na(cells$z), ]))
+    if (anyNA(cells$z)) {
+      out <- c(out, ggplot2::geom_rect(aes(xmin = .data$xmin, xmax = .data$xmax, ymin = .data$ymin, ymax = .data$ymax),
+                                       data = cells[is.na(cells$z), ], fill = .spd_no_value))
+    }
   }
   for (f in p$fills) {
     out <- c(out, ggplot2::geom_ribbon(aes(x = .data$x, ymin = .data$lower, ymax = .data$upper),
@@ -462,6 +509,10 @@ autoplot <- S7::new_external_generic("ggplot2", "autoplot", "object")
     })
   }
   for (q in p$paths) {
+    if (!is.null(p$z)) {
+      out <- c(out, ggplot2::geom_path(aes(x = .data$x, y = .data$y), data = as.data.frame(q[c("x", "y")]),
+                                       colour = "white", alpha = 0.6, linewidth = (q$lwd + 2) / 2.6))
+    }
     out <- c(out, ggplot2::geom_path(aes(x = .data$x, y = .data$y), data = as.data.frame(q[c("x", "y")]),
                                      colour = q$col, linetype = q$lty, linewidth = q$lwd / 2.6))
   }
@@ -482,7 +533,13 @@ autoplot <- S7::new_external_generic("ggplot2", "autoplot", "object")
   out
 }
 
-# The key: two invisible layers carry the entries, and the guide overrides their look.
+# A color at 25% on white, the look of a band, without transparency.
+.spd_tint <- function(col) {
+  m <- 255 - 0.25 * (255 - grDevices::col2rgb(col))
+  grDevices::rgb(m[1L, ], m[2L, ], m[3L, ], maxColorValue = 255)
+}
+
+# The key: three invisible layers carry the entries, and the guide overrides their look.
 .spd_gg_key <- function(p) {
   k <- p$key
   if (!nrow(k)) return(list())
@@ -490,15 +547,18 @@ autoplot <- S7::new_external_generic("ggplot2", "autoplot", "object")
   k$x <- mean(p$xlim)
   k$y <- mean(p$ylim)
   has <- function(v) ifelse(is.na(v), 0, v)
+  look <- list(alpha = 1, linetype = has(k$lty), linewidth = has(k$lwd) / 2.6, shape = k$pch, size = 2.4,
+               fill = ifelse(k$band, .spd_tint(k$col), "white"))
   list(
+    ggplot2::geom_rect(ggplot2::aes(xmin = .data$x, xmax = .data$x, ymin = .data$y, ymax = .data$y, colour = .data$id),
+                       data = k, alpha = 0, linetype = 0, show.legend = TRUE, key_glyph = "rect"),
     ggplot2::geom_segment(ggplot2::aes(x = .data$x, y = .data$y, xend = .data$x, yend = .data$y, colour = .data$id),
                           data = k, alpha = 0, show.legend = TRUE),
     ggplot2::geom_point(ggplot2::aes(x = .data$x, y = .data$y, colour = .data$id), data = k, alpha = 0,
                         show.legend = TRUE),
     ggplot2::scale_colour_manual(
       name = NULL, values = k$col, labels = k$label,
-      guide = ggplot2::guide_legend(override.aes = list(alpha = 1, linetype = has(k$lty), linewidth = has(k$lwd) / 2.6,
-                                                        shape = k$pch, fill = "white", size = 2.4))
+      guide = ggplot2::guide_legend(override.aes = look)
     )
   )
 }
@@ -508,13 +568,15 @@ S7::method(autoplot, SensitivityPlotData) <- function(object, ...) {
   p <- .spd_prepare(object)
   blank <- function(s) if (nzchar(s)) s
   foot <- .spd_wrap(c(object@notes, object@footer), 60L)
+  title <- if (nzchar(object@title)) paste(.spd_wrap(object@title, 60L), collapse = "\n")
   g <- ggplot2::ggplot() + .spd_gg_layers(p) + .spd_gg_key(p) +
     ggplot2::coord_cartesian(xlim = p$xlim, ylim = p$ylim, expand = FALSE) +
-    ggplot2::labs(title = blank(object@title), subtitle = blank(object@subtitle), x = blank(object@xlab),
+    ggplot2::labs(title = title, subtitle = blank(object@subtitle), x = blank(object@xlab),
                   y = blank(object@ylab), caption = if (length(foot)) paste(foot, collapse = "\n")) +
     ggplot2::theme_bw() +
     ggplot2::theme(panel.grid.minor = ggplot2::element_blank(), plot.caption = ggplot2::element_text(hjust = 0),
-                   plot.caption.position = "plot", legend.key.width = ggplot2::unit(2, "lines"))
+                   plot.caption.position = "plot", plot.title.position = "plot",
+                   legend.key.width = ggplot2::unit(2, "lines"))
   if (!is.null(p$edges)) {
     g <- g + ggplot2::scale_fill_gradientn(name = blank(object@zlab), colours = p$palette, limits = p$zlim,
                                            oob = function(x, range) .spd_clamp(x, range))

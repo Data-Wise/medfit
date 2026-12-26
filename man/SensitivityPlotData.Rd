@@ -37,7 +37,7 @@ band; each piece is drawn in the order of \code{x}.}
 (default \code{TRUE}). For type \code{"interval"}.}
 
 \item{surface}{\code{NULL}, or a list with \code{x} and \code{y} (increasing, at least two values each), \code{z} (a matrix with one
-row per \code{x} and one column per \code{y}; \code{NA} leaves a cell blank) and optionally \code{midpoint}, the center of the color
+row per \code{x} and one column per \code{y}; an \code{NA} cell is gray) and optionally \code{midpoint}, the center of the color
 scale.}
 
 \item{references}{Data frame: \code{axis} (\code{"x"}, \code{"y"}, or \code{"z"} for a surface), \code{value}, \code{role}, and optionally
@@ -84,18 +84,32 @@ The color comes from the series when \code{series} is set, and from the role oth
 always takes the color of its role.
 }
 
+\section{Kinds of plot}{
+
+These names are for text and captions. They are not arguments: the data decide the drawing.
+
+\tabular{lll}{
+Trace plot \tab \code{"curve"} \tab a result as one sensitivity parameter changes \cr
+Band plot \tab \code{"curve"}, \code{bands} \tab lower and upper bounds as one parameter changes \cr
+Range plot \tab \code{"interval"} \tab the values a result can take, one row per case \cr
+Bounds plot \tab \code{"interval"}, two \code{series} \tab bounds of each effect, with an interval for each end \cr
+Contour plot \tab \code{"surface"} \tab a result over two parameters
+}
+}
+
 \section{Drawing}{
 
 \code{plot(x, ...)} returns \code{x} invisibly and restores \code{\link[graphics:par]{graphics::par()}}. The arguments \code{main}, \code{xlab}, \code{ylab}, \code{xlim},
 \code{ylim} and \code{zlim} replace the stored values; the rest goes to \code{\link[graphics:plot.default]{graphics::plot.default()}}. \code{autoplot(x)} returns a
 ggplot object that you can change; it needs the ggplot2 package.
 
-Both show a key: one entry per \code{series}, and one per distinct \code{label} of the references and points that are drawn. A
-missing \code{label} gives no entry, and neither does a guide. A second series under the same interval \code{label} is drawn
-thinner. \code{plot()} shows \code{zlab} in the key and has no color scale; add guides to a surface that needs numbers.
+Both show a key and, for a surface, a color scale with \code{zlab}. The key has one entry per \code{series}, and one per
+distinct \code{label} of the references and points that are drawn. A missing \code{label} gives no entry, and neither does a
+guide. A second series under the same interval \code{label} is drawn thinner. Add guides to a surface that may be
+printed in gray: the two ends of the color scale then look alike.
 
-Guide values that would overlap are left out. \code{plot()} wraps the notes to the figure; \code{autoplot()} wraps them at 60
-characters, because the size of the figure is not known yet.
+A guide contour whose value would overlap another one is left out. \code{plot()} wraps the notes to the figure;
+\code{autoplot()} wraps them at 60 characters, because the size of the figure is not known yet.
 
 On a coarse grid, a contour drawn from \code{z} is only approximate. When you supply an exact path in \code{curves}, do not
 add the \code{"z"} reference at the same level as well.

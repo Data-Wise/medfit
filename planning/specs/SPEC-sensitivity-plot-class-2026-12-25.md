@@ -60,9 +60,8 @@ missing because `sensitivity_plot()` reads `naive_estimates$NIE` while the store
   in `references` and `points`) and for every curve whose role is not `data`. Colors and line types are not stored, so a
   threshold looks the same in every package.
 - **Key.** Both methods show a key outside the data region: one entry per distinct `series`, and one per distinct `label` of
-  the references and points. `label` is the key text; `NA` means no entry, and a guide never has one. For a surface,
-  `autoplot()` also shows the color scale with `zlab`; `plot()` shows `zlab` in the key and no scale, so a package that wants numbers
-  on a base plot adds guides.
+  the references and points that are drawn. `label` is the key text; `NA` means no entry, and a guide never has one. A band is shown as a
+  filled area. For a surface, both methods also show the color scale, with `zlab` as its title.
 - **Intervals** are drawn along the x axis, one row per distinct `label`, in order of first appearance, the first at the
   bottom. A second `series` under the same label is drawn thinner: this holds medrobust's CI for each end. Ranges that can end close
   together need separate labels, because markers on one row hide each other. A point on an interval plot uses the
@@ -73,7 +72,8 @@ missing because `sensitivity_plot()` reads `naive_estimates$NIE` while the store
 - **Surface.** A `"z"` reference is drawn as a contour at that value. A path computed elsewhere goes in `curves`: probmed's
   exact level set with role `threshold`, RMediation's admissible boundary with role `boundary`. A package that gives an exact
   path does not also give the `"z"` reference at that level: on a coarse grid the two lines differ. Cells reach halfway to
-  their neighbors in both methods, so an uneven grid has no gaps. If every `z` is `NA`, both methods draw the frame and the notes.
+  their neighbors in both methods, so an uneven grid has no gaps. A cell without
+  a value is gray, with the key entry "no value", because white is the neutral color. If every `z` is `NA`, both methods draw the frame and the notes.
 - **Empty limits.** `xlim` and `ylim` cover the tables, the points, the references on that axis and the full cells of a surface,
   plus 5% on each side, and never have zero width. Given limits get 4%, as in base R, so a marker on a limit stays whole. `zlim` is the range of `z` and ignores references; with a `midpoint` it is
   symmetric around it. If all `z` are equal it gets a small fixed width. A package that needs another floor sets `zlim`, as
@@ -147,3 +147,13 @@ Two reviewers, 2026-12-25: one redrew real probmed and RMediation plots and medr
 findings were fixed. They changed four rules: given limits get a 4% margin; an empty string is not a `series`; the neutral color
 stays at `midpoint` for any `zlim`; and guide values that would overlap are left out. `plot()` also keeps at least about 40% of the width for the
 panel, wraps and shrinks the key, labels and titles to fit, and stops with a clear message when the notes need more height.
+
+## 10. Review of the plots
+
+Two reviewers, 2026-12-25 (Claude, and Gemini through agy), judged 24 pictures without seeing each other's findings. Both asked for a
+color scale in `plot()`, which the first version left out, and for lines that stay readable on a surface. Added: the color scale, gray for
+cells without a value, a white edge under lines on a surface, a solid `reference` line, a black `boundary`, filled bands in the key. A guide
+whose value does not fit is not drawn. Not changed: the tick labels that R leaves out on very small devices, and long titles in `autoplot()` on small figures.
+
+**Names.** Both said yes, in the documentation only. The help page names the trace, band, range, bounds and contour plot. There is no
+argument for them, because the data decide the drawing, and the title of a picture stays with the package that draws it.

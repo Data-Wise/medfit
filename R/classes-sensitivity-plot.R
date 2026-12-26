@@ -7,9 +7,9 @@
   threshold = list(col = "firebrick", lty = 2, lwd = 2, pch = 17),
   null      = list(col = "gray40", lty = 3, lwd = 1.5, pch = 4),
   estimate  = list(col = "black", lty = 4, lwd = 1.2, pch = 18),
-  reference = list(col = "black", lty = 5, lwd = 1.2, pch = 23),
+  reference = list(col = "black", lty = 1, lwd = 1, pch = 23),
   crossing  = list(col = "firebrick", lty = 1, lwd = 1, pch = 19),
-  boundary  = list(col = "darkgreen", lty = 6, lwd = 2, pch = 15),
+  boundary  = list(col = "black", lty = 6, lwd = 2, pch = 15),
   guide     = list(col = "gray35", lty = 1, lwd = 0.6, pch = 20)
 )
 
@@ -148,7 +148,7 @@
 #' @param intervals Data frame: `label`, `lower`, `upper`, and optionally `series`, `lower_closed` and `upper_closed`
 #'   (default `TRUE`). For type `"interval"`.
 #' @param surface `NULL`, or a list with `x` and `y` (increasing, at least two values each), `z` (a matrix with one
-#'   row per `x` and one column per `y`; `NA` leaves a cell blank) and optionally `midpoint`, the center of the color
+#'   row per `x` and one column per `y`; an `NA` cell is gray) and optionally `midpoint`, the center of the color
 #'   scale.
 #' @param references Data frame: `axis` (`"x"`, `"y"`, or `"z"` for a surface), `value`, `role`, and optionally
 #'   `label` and `series`. A `"z"` reference is drawn as a contour.
@@ -179,17 +179,29 @@
 #' The color comes from the series when `series` is set, and from the role otherwise. A curve whose role is not `data`
 #' always takes the color of its role.
 #'
+#' @section Kinds of plot:
+#' These names are for text and captions. They are not arguments: the data decide the drawing.
+#'
+#' \tabular{lll}{
+#'   Trace plot \tab `"curve"` \tab a result as one sensitivity parameter changes \cr
+#'   Band plot \tab `"curve"`, `bands` \tab lower and upper bounds as one parameter changes \cr
+#'   Range plot \tab `"interval"` \tab the values a result can take, one row per case \cr
+#'   Bounds plot \tab `"interval"`, two `series` \tab bounds of each effect, with an interval for each end \cr
+#'   Contour plot \tab `"surface"` \tab a result over two parameters
+#' }
+#'
 #' @section Drawing:
 #' `plot(x, ...)` returns `x` invisibly and restores [graphics::par()]. The arguments `main`, `xlab`, `ylab`, `xlim`,
 #' `ylim` and `zlim` replace the stored values; the rest goes to [graphics::plot.default()]. `autoplot(x)` returns a
 #' ggplot object that you can change; it needs the ggplot2 package.
 #'
-#' Both show a key: one entry per `series`, and one per distinct `label` of the references and points that are drawn. A
-#' missing `label` gives no entry, and neither does a guide. A second series under the same interval `label` is drawn
-#' thinner. `plot()` shows `zlab` in the key and has no color scale; add guides to a surface that needs numbers.
+#' Both show a key and, for a surface, a color scale with `zlab`. The key has one entry per `series`, and one per
+#' distinct `label` of the references and points that are drawn. A missing `label` gives no entry, and neither does a
+#' guide. A second series under the same interval `label` is drawn thinner. Add guides to a surface that may be
+#' printed in gray: the two ends of the color scale then look alike.
 #'
-#' Guide values that would overlap are left out. `plot()` wraps the notes to the figure; `autoplot()` wraps them at 60
-#' characters, because the size of the figure is not known yet.
+#' A guide contour whose value would overlap another one is left out. `plot()` wraps the notes to the figure;
+#' `autoplot()` wraps them at 60 characters, because the size of the figure is not known yet.
 #'
 #' On a coarse grid, a contour drawn from `z` is only approximate. When you supply an exact path in `curves`, do not
 #' add the `"z"` reference at the same level as well.

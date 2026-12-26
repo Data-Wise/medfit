@@ -286,8 +286,10 @@ test_that("both methods draw each cell of an uneven surface where it belongs", {
   expect_true(is.na(im[[3L]][9L]))
   skip_if_not_installed("ggplot2")
   p <- ggplot2::autoplot(spd_surface())
-  r <- layer_of(built(p), "GeomRect")
+  gg <- built(p)
+  r <- gg$data[[1L]]
   expect_equal(nrow(r), 8L)
+  expect_equal(unlist(gg$data[[2L]][c("xmin", "ymax", "fill")], use.names = FALSE), c("0.55", "4.5", .spd_no_value))
   pal <- grDevices::colorRampPalette(.spd_prepare(spd_surface())$palette)(1001)
   want <- pal[1 + round(1000 * (spd_z[1:8] - 0.1) / 0.8)]
   # the drawn position of each fill: x varies fastest in z
@@ -302,13 +304,46 @@ test_that("contours are the same in both methods, and a guide prints its value",
   null <- Filter(function(q) identical(q$role, "null"), p$paths)
   expect_equal(lapply(null, `[[`, "x"), lapply(lines, `[[`, "x"))
   expect_equal(p$texts$label, "0.35")
-  expect_equal(p$key$label, "no effect")
+  expect_equal(p$key$label, c("no effect", "no value"))
   d <- drawn(spd_surface())
   expect_true(all(c("0.35", "effect") %in% drawn_text(d)))
   # a level outside the surface draws nothing and gets no key entry
   none <- .spd_prepare(spd_surface(references = data.frame(axis = "z", value = 5, role = "threshold", label = "t")))
   expect_length(none$paths, 0L)
-  expect_equal(nrow(none$key), 0L)
+  expect_equal(none$key$label, "no value")
+})
+
+test_that("a surface has a color scale in both methods", {
+  x <- spd_surface(references = NULL)
+  d <- drawn(x)
+  bar <- calls_to(d, "rect")[[1L]]
+  p <- .spd_prepare(x)
+  expect_identical(bar[[5L]], p$palette)
+  expect_true(all(diff(bar[[2L]]) > 0))                                # the lowest color is at the bottom
+  expect_true(all(c("effect", "0.2", "0.4", "0.6", "0.8") %in% trimws(drawn_text(d))))
+  # each printed value stands at its own height on the scale
+  ticks <- utils::tail(calls_to(d, "text"), 1L)[[1L]]
+  ends <- range(bar[[2L]], bar[[4L]])
+  at <- p$zlim[1L] + diff(p$zlim) * (ticks[[1L]]$y - ends[1L]) / diff(ends)
+  expect_equal(at, as.numeric(ticks[[2L]]))
+  skip_if_not_installed("ggplot2")
+  sc <- ggplot2::autoplot(x)$scales$get_scales("fill")
+  expect_equal(sc$limits, p$zlim)
+  expect_identical(sc$name, "effect")
+})
+
+test_that("the key shows a band as a filled area", {
+  x <- SensitivityPlotData(
+    "curve", bands = data.frame(series = rep(c("a", "b"), each = 2), x = 0:1, lower = 0, upper = 1),
+    curves = data.frame(series = "a", x = 0:1, y = 0)
+  )
+  k <- .spd_prepare(x)$key
+  expect_identical(k$band, c(TRUE, TRUE))
+  expect_identical(is.na(k$lty), c(FALSE, TRUE))
+  expect_length(calls_to(drawn(x), "rect")[[1L]][[5L]], 2L)
+  skip_if_not_installed("ggplot2")
+  sc <- ggplot2::autoplot(x)$scales$get_scales("colour")
+  expect_identical(sc$guide$params$override.aes$fill, .spd_tint(k$col))
 })
 
 test_that("empty and constant surfaces draw the frame and the notes", {
@@ -397,6 +432,9 @@ test_that("guide values keep apart, and one that does not fit is left out", {
                            references = data.frame(axis = "z", value = seq(0.6, 0.9, 0.05), role = "guide"))
   t <- .spd_prepare(x)$texts
   expect_lt(nrow(t), 7L)
+  # a guide line whose value is left out is not drawn either
+  drawn_levels <- unique(vapply(.spd_prepare(x)$paths, `[[`, 1L, "ref"))
+  expect_setequal(drawn_levels, t$ref)
   expect_gt(min(stats::dist(cbind(t$x / diff(.spd_prepare(x)$xlim), t$y / diff(.spd_prepare(x)$ylim)))), 0.0999)
 })
 
@@ -412,8 +450,7 @@ geometry <- function(x, width, height, mfrow = c(1, 1)) {
   line <- graphics::par("csi")
   fin <- graphics::par("fin")
   list(panel = c(fin[1L] - sum(lay$mar[c(2, 4)]) * line, fin[2L] - sum(lay$mar[c(1, 3)]) * line) / fin,
-       key = lay$key$width + lay$symbols, right = lay$mar[4L] * line,
-       tall = sum(.spd_key_heights(lay$key$text, lay$key$cex)), room = fin[2L] - 3.6 * line)
+       key = lay$beside, right = lay$mar[4L] * line, tall = lay$tall, room = fin[2L] - 3.6 * line)
 }
 
 test_that("the panel keeps its share of a small or crowded figure", {
