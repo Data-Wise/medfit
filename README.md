@@ -114,7 +114,7 @@ quick(result_boot)
 ## More, when you need it
 
 <details>
-<summary><strong>What's new in 0.28.0</strong></summary>
+<summary><strong>What's new in 0.28.0.9000</strong></summary>
 
 * **New in 0.28.0, wrong effects now stop or warn:** refit if an `lm()`, `glm()` or `lmer()` model has an offset that
   contains the treatment or a mediator, such as `offset(0.5 * X)` (it stops), or also has a transform of one of them, such

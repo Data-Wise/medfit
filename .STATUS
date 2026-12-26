@@ -1,3 +1,9 @@
+# 2026-12-26 EST (evening) · medfit 0.28.0 published (dev 0.28.0.9000)
+GitHub release v0.28.0 at `697327ae` (release PR #816, merge commit). Contents: #804 (#798), #809 (#807), #811, #813, #814; candidate #815, last
+fixes and website text #817. Full suite 33,739 passed, 0 failed; of the simulation gates only `four-way-kat` ran, by decision, so there is no GREEN
+receipt. #798 and #807 are closed. Next, on the maintainer's word: probmed reading `equations`, a worked example for offsets and transforms, a page
+for readers coming from the mediation package or PROCESS. CRAN stays on hold at 0.21.3 and PR #635 stays shelved.
+
 # 2026-12-26 EST · 0.28.0 release candidate on dev (not tagged)
 Version 0.28.0, NEWS, README, the articles and `planning/releases/0.28.0/release-notes.md` are ready. Contents: #804 (#798), #809 (#807), #811
 (`SensitivityPlotData`), #813 and #814 (`codecov/patch` report-only; the 90% project target was never posted on recent release PRs). A final round after a Codex
