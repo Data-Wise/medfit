@@ -69,7 +69,9 @@ mediation](https://data-wise.github.io/medfit/dev/articles/model-twolevel.md)),
 and `BootstrapResult`. A tenth exported class, `SEMFit`, holds a model
 fitted from syntax by the sem engine
 ([`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)).
-Bounded FIML extraction returns further classes (see [bounded
+An eleventh, `SensitivityPlotData`, holds the data of a sensitivity plot
+(experimental). Bounded FIML extraction returns further classes (see
+[bounded
 FIML](https://data-wise.github.io/medfit/dev/articles/model-fiml.md)).
 The three most common classes are introduced here; see [Model
 Extraction](https://data-wise.github.io/medfit/dev/articles/extraction.md)
@@ -463,8 +465,8 @@ summary(boot_result)
       Upper: 0.25
 
     Bootstrap Distribution Summary:
-       Min. 1st Qu.  Median    Mean 3rd Qu.    Max.
-    0.01811 0.12138 0.14777 0.14871 0.17472 0.30630 
+         Min.   1st Qu.    Median      Mean   3rd Qu.      Max.
+    -0.003251  0.122172  0.150286  0.149920  0.177196  0.275859 
 
 ## Main Functions
 

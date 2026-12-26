@@ -83,6 +83,7 @@ then converts.
 | `FIMLMediationData`, `FIMLParallelMediationData`, `FIMLSerialMediationData` | bounded full-information ML for missing data | sem engine with `missing = "fiml"` |
 | `SEMFit` | a native structural equation fit (the input to extraction) | [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md) |
 | `BootstrapResult` | an interval and its draws | [`bootstrap_mediation()`](https://data-wise.github.io/medfit/dev/reference/bootstrap_mediation.md) |
+| `SensitivityPlotData` | the data of a sensitivity plot (experimental) | built by the package that did the analysis |
 
 Each structure has its own class so that its effects, covariance and
 checks stay separate; the

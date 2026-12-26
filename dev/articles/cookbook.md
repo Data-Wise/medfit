@@ -1537,6 +1537,7 @@ and are not exported.
 | `ClusterMediationData` | 9 |
 | `SEMFit` | 11 to 21, 25 (`estimator = "MLR"`), 26 (a native two-level fit) |
 | `BootstrapResult` | 9 and 20 (returned by [`bootstrap_mediation()`](https://data-wise.github.io/medfit/dev/reference/bootstrap_mediation.md)) |
+| `SensitivityPlotData` | none: it holds plot data that another package computed; see [its help page](https://data-wise.github.io/medfit/dev/reference/SensitivityPlotData.md) for an example |
 | `FIMLMediationData`, `FIMLParallelMediationData`, `FIMLSerialMediationData` | 22 (the simple model; the parallel and serial forms are in [Bounded FIML](https://data-wise.github.io/medfit/dev/articles/model-fiml.md)) |
 | `TwoLevelMediationData` | 23 and 26 (an [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md) on a two-level `lavaan` fit or a native `fit_sem(cluster = )` fit, and [`twolevel_statistic()`](https://data-wise.github.io/medfit/dev/reference/twolevel_statistic.md) for its bootstrap; see [Two-level mediation](https://data-wise.github.io/medfit/dev/articles/model-twolevel.md)) |
 | `TwoLevelParallelMediationData` | 24 (an [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md) on a two-level `lavaan` fit with two or more mediators, and [`twolevel_statistic()`](https://data-wise.github.io/medfit/dev/reference/twolevel_statistic.md) for its bootstrap; see [Several parallel mediators](https://data-wise.github.io/medfit/dev/articles/model-twolevel.html#several-parallel-mediators)) |

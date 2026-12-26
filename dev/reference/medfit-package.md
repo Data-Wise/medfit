@@ -83,6 +83,9 @@ Key classes:
 - [`BootstrapResult`](https://data-wise.github.io/medfit/dev/reference/BootstrapResult.md):
   Bootstrap results
 
+- [`SensitivityPlotData`](https://data-wise.github.io/medfit/dev/reference/SensitivityPlotData.md):
+  The data of a sensitivity plot (experimental)
+
 ## See also
 
 Useful links:

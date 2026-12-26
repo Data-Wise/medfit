@@ -156,6 +156,11 @@
 <h2 class="pkg-version" data-toc-text="0.27.0.9000" id="medfit-02709000">medfit 0.27.0.9000<a class="anchor" aria-label="anchor" href="#medfit-02709000"></a></h2>
 <p>Development version after 0.27.0.</p>
 <div class="section level3">
+<h3 id="new-features-0-27-0-9000">New features<a class="anchor" aria-label="anchor" href="#new-features-0-27-0-9000"></a></h3>
+<ul><li>
+<code>SensitivityPlotData</code> holds the data of one panel of a sensitivity plot: curves and bands, intervals with open or closed ends, or a surface, with reference values, points and notes. Draw it with <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> or, with the ggplot2 package, <code>autoplot()</code>. It computes no result, so other packages can use it for their own analyses. Experimental: it may change without a deprecation period.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="bug-fixes-0-27-0-9000">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-27-0-9000"></a></h3>
 <ul><li>
 <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> on <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>, <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> and <code>lmer()</code> fits and the <code>glm</code> engine now stop when an offset contains the treatment or a mediator, such as <code>offset(0.5 * X)</code> in the mediator model or <code>offset(0.3 * M)</code> in the outcome model (<a href="https://github.com/data-wise/medfit/issues/798" class="external-link">#798</a>). That part of the path has no coefficient, so <code><a href="../reference/nie.html">nie()</a></code> or <code><a href="../reference/nde.html">nde()</a></code> was wrong without a warning. <strong>Refit such models:</strong> put the term in the formula as a predictor. 0.27.0 stopped only for a mediator model together with a treatment-by-mediator product. The error has class <code>medfit_error_path_offset</code>. Other offsets still work, and no other result changes. The names in the offset decide, so an offset computed beforehand, such as <code>d$z &lt;- 0.5 * d$X</code>, is not detected. In a mediator such as <code>log(P / pop)</code>, <code>pop</code> counts as a covariate, so <code>offset(log(pop))</code> still works.</li>

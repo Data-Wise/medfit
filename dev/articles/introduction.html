@@ -238,7 +238,7 @@
 <p>The package eliminates code duplication across mediation packages by providing shared infrastructure while allowing each package to focus on its unique methodological contributions.</p>
 </section><section class="level2"><h2 id="core-s7-classes">Core S7 Classes<a class="anchor" aria-label="anchor" href="#core-s7-classes"></a>
 </h2>
-<p>medfit defines S7 classes for each mediation structure: <code>MediationData</code> (simple), <code>InteractionMediationData</code> (simple with a treatment-by-mediator interaction), <code>SerialMediationData</code>, <code>ParallelMediationData</code>, <code>JointMediationData</code> (several mediators with treatment-by-mediator products), <code>ClusterMediationData</code> (treatment assigned to whole clusters, from <code>lmer</code> fits), <code>TwoLevelMediationData</code> and <code>TwoLevelParallelMediationData</code> (a two-level fit with within and between parts; experimental, see <a href="model-twolevel.html">two-level mediation</a>), and <code>BootstrapResult</code>. A tenth exported class, <code>SEMFit</code>, holds a model fitted from syntax by the sem engine (<code><a href="../reference/fit_sem.html">fit_sem()</a></code>). Bounded FIML extraction returns further classes (see <a href="model-fiml.html">bounded FIML</a>). The three most common classes are introduced here; see <a href="extraction.html">Model Extraction</a> for the others.</p>
+<p>medfit defines S7 classes for each mediation structure: <code>MediationData</code> (simple), <code>InteractionMediationData</code> (simple with a treatment-by-mediator interaction), <code>SerialMediationData</code>, <code>ParallelMediationData</code>, <code>JointMediationData</code> (several mediators with treatment-by-mediator products), <code>ClusterMediationData</code> (treatment assigned to whole clusters, from <code>lmer</code> fits), <code>TwoLevelMediationData</code> and <code>TwoLevelParallelMediationData</code> (a two-level fit with within and between parts; experimental, see <a href="model-twolevel.html">two-level mediation</a>), and <code>BootstrapResult</code>. A tenth exported class, <code>SEMFit</code>, holds a model fitted from syntax by the sem engine (<code><a href="../reference/fit_sem.html">fit_sem()</a></code>). An eleventh, <code>SensitivityPlotData</code>, holds the data of a sensitivity plot (experimental). Bounded FIML extraction returns further classes (see <a href="model-fiml.html">bounded FIML</a>). The three most common classes are introduced here; see <a href="extraction.html">Model Extraction</a> for the others.</p>
 <section class="level3"><h3 id="mediationdata">MediationData<a class="anchor" aria-label="anchor" href="#mediationdata"></a>
 </h3>
 <p>Stores simple mediation models (X -&gt; M -&gt; Y):</p>
@@ -578,8 +578,8 @@ N bootstrap samples: 1000
   Upper: 0.25
 
 Bootstrap Distribution Summary:
-   Min. 1st Qu.  Median    Mean 3rd Qu.    Max.
-0.01811 0.12138 0.14777 0.14871 0.17472 0.30630 </code></pre>
+     Min.   1st Qu.    Median      Mean   3rd Qu.      Max.
+-0.003251  0.122172  0.150286  0.149920  0.177196  0.275859 </code></pre>
 </div>
 </div>
 </section></section><section class="level2"><h2 id="main-functions">Main Functions<a class="anchor" aria-label="anchor" href="#main-functions"></a>
