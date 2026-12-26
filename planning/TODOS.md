@@ -4,9 +4,10 @@ Active tasks, implementation plan, and progress tracking.
 
 ---
 
-## After 0.27.0 · December 25, 2026
+## GitHub 0.28.0 · December 26, 2026
 
-Merged into `dev`, unreleased. See the [current board](medfit-roadmap.md#current-board).
+Candidate on `dev`, not tagged. Notes: [planning/releases/0.28.0/release-notes.md](releases/0.28.0/release-notes.md). See the
+[current board](medfit-roadmap.md#current-board).
 
 - [x] **#798** (#804): an offset that contains the treatment or a mediator stops in every `lm`/`glm`/`lmer` model; the regmedint offset
   message recommends the `glm` engine only where its effects are right.
@@ -17,7 +18,8 @@ Merged into `dev`, unreleased. See the [current board](medfit-roadmap.md#current
 - [x] **#807** (#809): a transform of the treatment or a mediator, such as `I(M^2)`, warns; it stops where the NDE is wrong too.
 - [x] **`SensitivityPlotData`** (#811): the data of a sensitivity plot, with `plot()` and `autoplot()`; experimental until a released probmed uses it
   ([spec](specs/SPEC-sensitivity-plot-class-2026-12-25.md)).
-- [x] **`codecov/patch`:** report-only (`informational: true`); it was red on every release PR because GitHub runs the smoke subset only.
+- [x] **`codecov/patch`:** report-only (`informational: true`); it was red on most release PRs because GitHub runs the smoke subset only (#814).
+- [ ] **Release 0.28.0:** full suite once, `four-way-kat` only, tests with Suggests hidden, notice to the probmed session, PR to `main`, tag, GitHub release, back-merge.
 
 ---
 

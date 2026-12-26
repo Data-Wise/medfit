@@ -1,0 +1,40 @@
+# medfit 0.28.0
+
+A GitHub release (2026-12-26) that stops or warns where effects were wrong without a message. CRAN stays on hold at 0.21.3 and PR #635 stays
+shelved. The two-level API stays experimental.
+
+## Refit if you used
+
+These apply to `extract_mediation()` on `lm()`, `glm()` and `lmer()` fits and to `fit_mediation(engine = "glm")`. The `lmer` engine already
+refused offsets and transforms of a mediator; it now also warns for a transform of the treatment. The `regmedint` engine already refused all of
+these.
+
+| Model | What was wrong | Since 0.28.0 |
+|---|---|---|
+| an offset that contains the treatment or a mediator, such as `offset(0.5 * X)` in the mediator model or `offset(0.3 * M)` in the outcome model (#798) | that part of the path has no coefficient, so the NIE or NDE left it out | stops: put the term in the formula as a predictor |
+| a transform of the treatment or a mediator next to the variable itself, such as `Y ~ X + M + I(M^2)`, `log(M)` or a spline (#807) | the effects read the main coefficient only and can be far from the average effect | warns, with the same numbers as before: use a model without the term for the effects |
+| a product of the treatment and a transformed mediator, or the reverse, such as `X:I(M^2)`; or a treatment-by-mediator product with a transform of the treatment or another mediator in a mediator model (#807) | the NDE was wrong too | stops: leave the term out or, for `lm()` and `glm()` fits, write the product as `X:M` (`lmer()` fits support no such product). With `decomposition = "two_way"` the second case only warns |
+
+A model that still runs gives the same estimates, standard errors and intervals as in 0.27.0.
+
+## Other changes
+
+- **`SensitivityPlotData`** (#811, experimental): the data of one panel of a sensitivity plot, drawn with `plot()` or, with ggplot2, `autoplot()`.
+  It computes no result; it is for packages that do the analysis.
+- The covariate warning of 0.27.0 (`medfit_moderated_path`) no longer appears for a mediator that is itself a transform with a covariate, such as
+  `log(P / pop)`.
+- The `regmedint` errors for an offset or a removed intercept recommend the `glm` engine only where its effects are right.
+
+## Known limitations
+
+- An offset or a transform computed beforehand as a new column, such as `d$z <- 0.5 * d$X`, is not detected.
+- `engine = "glm"` with a binary mediator gives an NIE that is not the average effect: it multiplies a log-odds coefficient by `b`.
+- With `X:C` in the mediator model and `M:C` in the outcome model, the indirect effect at the covariate's mean differs from the average one.
+
+## Dependents
+
+probmed 0.7.5 has the test changes for #798. probmed plans to draw its sensitivity plots from `SensitivityPlotData` in a later release.
+
+## Maintainer-side changes (no user effect)
+
+`codecov/patch` is report-only (#814). The missing-data page points to missingmed (#813).

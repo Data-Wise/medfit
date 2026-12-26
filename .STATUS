@@ -1,3 +1,9 @@
+# 2026-12-26 EST · 0.28.0 release candidate on dev (not tagged)
+Version 0.28.0, NEWS, README, the articles and `planning/releases/0.28.0/release-notes.md` are ready. Contents: #804 (#798), #809 (#807), #811
+(`SensitivityPlotData`), #813 and #814 (`codecov/patch` report-only; the 90% project target was never posted on recent release PRs). Next, on the
+maintainer's word: the PR to `main`, tag and GitHub release, after notice to the probmed session. CRAN stays on hold at 0.21.3 and PR #635 stays
+shelved.
+
 # 2026-12-25 EST (end of day) · SensitivityPlotData merged on dev (dev 0.27.0.9000)
 #811 (`cf71b1a2`): an experimental class for the data of a sensitivity plot, with `plot()` and `autoplot()` (ggplot2 optional). Computes no
 result. Full suite 33,677 passed, 0 failed (before the last changes to the plot files; their 222 checks pass); `check-dev.py --site` PASS. Reviews
