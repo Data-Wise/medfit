@@ -186,8 +186,9 @@ test_that("the probmed article's input rules match live calls", {
   prod <- suppressWarnings(medfit::fit_sem(model, md))
   prod <- medfit::extract_mediation(prod, treatment = "treatment", mediator = "mediator1")
   expect_error(pm(prod), "could not read the model coefficients of the interaction extract")
-  # weights stop at the unweighted refit, and an interaction with sandwich standard errors stops
-  expect_error(pm(o$weighted), "unweighted refit of the stored data does not reproduce it")
+  # weights stop (from probmed 0.7.6 by medfit's record, before that at the unweighted refit), and an interaction with
+  # sandwich standard errors stops
+  expect_error(pm(o$weighted), "as medfit recorded|unweighted refit of the stored data does not reproduce it")
   robust <- medfit::fit_mediation(outcome ~ treatment * mediator1, mediator1 ~ treatment, data = md,
                                   treatment = "treatment", mediator = "mediator1", se_type = "sandwich")
   expect_error(pm(robust), "covariance")

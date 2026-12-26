@@ -9,8 +9,8 @@ Authors@R: person("Davood", "Tofighi",
     comment = c(ORCID = "0000-0001-8523-7776"))
 Description: Provides S7-based infrastructure for fitting mediation models,
     extracting path coefficients, and performing bootstrap inference. Designed
-    as a foundation package for the mediation analysis ecosystem, supporting
-    'probmed', 'RMediation', and 'medrobust' packages. Implements unified interfaces
+    as a foundation package for the mediation analysis ecosystem, supporting the
+    'probmed', 'RMediation', and 'missingmed' packages. Implements unified interfaces
     for model fitting across different engines (generalized linear models, linear
     mixed models for cluster-randomized designs, and a
     maximum-likelihood structural equation engine; Bayesian methods are planned),

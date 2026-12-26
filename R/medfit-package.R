@@ -3,7 +3,7 @@
 #' @description
 #' Provides S7-based infrastructure for fitting mediation models,
 #' extracting path coefficients, and performing bootstrap inference.
-#' Designed as a foundation package for probmed, RMediation, and medrobust.
+#' Designed as a foundation package for probmed, RMediation, and missingmed.
 #'
 #' @details
 #' Key functions:

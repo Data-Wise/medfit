@@ -1098,6 +1098,8 @@ S7::method(extract_mediation, glm_class) <- function(
         return(if (length(intersect(basis, des$path)) > 0L) FALSE)
       }
       if (sum(Reduce(`|`, lapply(vars, held))) > 1L) return(TRUE)
+      # `M:I(M - 1)` is `M^2 - M`: a product of the variable with itself, however each factor is written
+      if (length(union(other, intersect(vars, des$path))) > 1L) return(FALSE)
       form <- vapply(other, .path_form, "", path = main, raw = unlist(sets))
       # `M - C` alone has a coefficient of its own; in `C:I(M - 1)` the covariate multiplies it.
       if (any(form == "other") || (any(form == "affine") && length(vars) == 1L)) FALSE
@@ -1162,6 +1164,7 @@ S7::method(extract_mediation, glm_class) <- function(
     if (!is.call(e)) return(if (deparse1(e) %in% raw) unknown else constant)
     op <- if (is.name(e[[1L]])) as.character(e[[1L]]) else ""
     if (op %in% c("$", "[[", "[")) { # a column, such as `d$M` or `d[["M"]]`
+      if (any(.index_variables(e) %in% c(path, raw))) return(unknown)
       column <- .named_variables(e)
       if (any(column %in% path)) return(list(degree = 1, pure = TRUE))
       return(if (any(column %in% raw)) unknown else constant)
@@ -1253,7 +1256,7 @@ S7::method(extract_mediation, glm_class) <- function(
   if (length(term) != 1L || is.na(term) || term == 0L) return(NULL)
   label <- attr(stats::terms(model), "term.labels")[term]
   expr <- str2lang(label)
-  vars <- .named_variables(expr)
+  vars <- .named_variables(expr, index = FALSE)
   if (length(vars) < 2L) return(vars)
   # The column `M` of `cbind(M, C)`
   column <- substring(coef, nchar(label) + 1L)
@@ -1280,16 +1283,34 @@ S7::method(extract_mediation, glm_class) <- function(
   if (length(args) == 1L) .second_operands(args[[1L]])
 }
 
-#' Variables an expression names: `X` in `X`, `d$X`, `d[["X"]]` and `d[, "X"]`
+#' Variables that pick the rows or elements of a column: `X` in `d[X + 1, "rate"]` and `d[X + 1, ]$rate`
 #' @noRd
-.named_variables <- function(expr) {
+.index_variables <- function(expr) {
+  if (!is.call(expr) || !is.name(expr[[1L]]) || !as.character(expr[[1L]]) %in% c("$", "[[", "[")) return(NULL)
+  args <- Filter(function(a) !identical(a, quote(expr = )), as.list(expr)[-1L])
+  index <- if (!identical(expr[[1L]], quote(`$`))) Filter(Negate(is.character), args[-1L])
+  c(.index_variables(args[[1L]]), unlist(lapply(index, .named_variables)))
+}
+
+#' Variables an expression names: `X` in `X`, `d$X`, `d[["X"]]`, `d[, "X"]` and `X[i]`
+#'
+#' With `index = TRUE` also those that pick its rows or elements, `i` in `X[i]`: an offset depends on them, but they
+#' are not part of the name of a path variable.
+#' @noRd
+.named_variables <- function(expr, index = TRUE) {
   if (!is.call(expr)) return(all.vars(expr))
   op <- if (is.name(expr[[1L]])) as.character(expr[[1L]]) else ""
   args <- Filter(function(a) !identical(a, quote(expr = )), as.list(expr)[-1L])
-  if (op == "$") return(as.character(args[[2L]]))
-  strings <- if (op %in% c("[[", "[")) unlist(Filter(is.character, args))
-  if (length(strings) > 0L) return(strings)
-  unique(unlist(lapply(args, .named_variables)))
+  if (!op %in% c("$", "[[", "[")) return(unique(unlist(lapply(args, .named_variables, index = index))))
+  strings <- unlist(Filter(is.character, args[-1L]))
+  named <- if (op == "$") {
+    as.character(args[[2L]])
+  } else if (length(strings) > 0L) {
+    strings
+  } else {
+    .named_variables(args[[1L]], index = index)
+  }
+  unique(c(named, if (index) .index_variables(expr)))
 }
 
 

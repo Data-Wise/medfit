@@ -34,7 +34,7 @@ within a series and role. An \code{NA} breaks the line. For types \code{"curve"}
 band; each piece is drawn in the order of \code{x}.}
 
 \item{intervals}{Data frame: \code{label}, \code{lower}, \code{upper}, and optionally \code{series}, \code{lower_closed} and \code{upper_closed}
-(default \code{TRUE}). For type \code{"interval"}.}
+(default \code{TRUE}; both are needed where \code{lower} equals \code{upper}). For type \code{"interval"}.}
 
 \item{surface}{\code{NULL}, or a list with \code{x} and \code{y} (increasing, at least two values each), \code{z} (a matrix with one
 row per \code{x} and one column per \code{y}; an \code{NA} cell is gray) and optionally \code{midpoint}, the center of the color

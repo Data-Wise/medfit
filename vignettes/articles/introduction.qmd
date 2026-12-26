@@ -355,13 +355,16 @@ medfit serves as the foundation for specialized mediation packages:
   - Adds Distribution of Product (DOP), MBCO tests
 
 - **mediationverse**: Meta-package for the ecosystem
-  - Loads medfit and RMediation together
+  - Loads medfit; the other packages are loaded when you ask for them
   - Provides unified documentation
 
 - **probmed**: Probabilistic mediation effect size (P_med)
   - Uses medfit for fitting, extraction and bootstrap
 
-- **medrobust**: Sensitivity analysis
+- **missingmed**: Missing data, by multiple imputation or inverse-probability weighting
+  - Uses medfit for fitting
+
+- **medrobust**: Sensitivity analysis for misclassification
   - Independent of medfit
 
 ## Design Principles

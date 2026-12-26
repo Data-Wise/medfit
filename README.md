@@ -4,7 +4,6 @@
 [![CRAN status](https://www.r-pkg.org/badges/version/medfit)](https://CRAN.R-project.org/package=medfit)
 [![Lifecycle: stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](https://lifecycle.r-lib.org/articles/stages.html#stable)
 [![R-CMD-check](https://github.com/Data-Wise/medfit/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/Data-Wise/medfit/actions/workflows/R-CMD-check.yaml)
-[![Codecov test coverage](https://codecov.io/gh/Data-Wise/medfit/graph/badge.svg)](https://app.codecov.io/gh/Data-Wise/medfit)
 [![pkgdown](https://github.com/Data-Wise/medfit/actions/workflows/pkgdown.yaml/badge.svg)](https://github.com/Data-Wise/medfit/actions/workflows/pkgdown.yaml)
 [![r-universe](https://data-wise.r-universe.dev/badges/medfit)](https://data-wise.r-universe.dev/medfit)
 <!-- badges: end -->
@@ -110,7 +109,7 @@ quick(result_boot)
 
 ## Go further
 
-[Get Started](https://data-wise.github.io/medfit/articles/getting-started.html) | [Cookbook](https://data-wise.github.io/medfit/articles/cookbook.html) (twenty-five recipes) | [Reference Card](https://data-wise.github.io/medfit/articles/refcard.html) | [Methods and Formulas](https://data-wise.github.io/medfit/articles/methods.html) | [Which interval should I use?](https://data-wise.github.io/medfit/articles/guide-intervals.html)
+[Get Started](https://data-wise.github.io/medfit/articles/getting-started.html) | [Cookbook](https://data-wise.github.io/medfit/articles/cookbook.html) (twenty-six recipes) | [Reference Card](https://data-wise.github.io/medfit/articles/refcard.html) | [Methods and Formulas](https://data-wise.github.io/medfit/articles/methods.html) | [Which interval should I use?](https://data-wise.github.io/medfit/articles/guide-intervals.html)
 
 ## More, when you need it
 
@@ -128,70 +127,9 @@ quick(result_boot)
   only where a covariate is 0, as in `M ~ X * C`; center the covariate to get them at its mean. Objects extracted from
   `lm()` and `glm()` fits record how each regression was fitted. See the
   [upgrade guide](https://data-wise.github.io/medfit/articles/guide-changes.html).
-* **New in 0.26.0:** `anova()` of two native two-level fits (experimental) gives a valid p-value for the test that an
-  outcome's level-2 variance is 0: compare a fit that declares `Y ~~ lower(0)*Y` at level 2 with one that has `Y ~~ 0*Y`.
-  For a positive statistic that p-value is half its 0.25.0 value; the
-  [model page](https://data-wise.github.io/medfit/articles/model-twolevel.html#the-sem-engine-route) lists the conditions. `mbco_sem()` now warns when a bound on an untested parameter is active only at a
-  refit. Fixed: a wrong df and standard error under a constraint such as `a^2 == 0`, and stops caused by rounding when a
-  level-2 variance is 0. See the [upgrade guide](https://data-wise.github.io/medfit/articles/guide-changes.html).
-* **New in 0.25.0:** `AIC()`, `BIC()` and `anova()` of several native two-level fits (experimental) return a table when the
-  fits share their observed variables, rows and cluster assignment. `anova()` also checks nesting level by level, and it
-  warns and sets `p_valid` to `FALSE` when the restricted fit puts a level-2 variance at 0. Behavior change: `anova()` of
-  two single-level sem engine fits now warns and sets `p_valid` to `FALSE` when a bound or inequality is active only at
-  the restricted fit; before, it returned `TRUE` silently. See the
-  [upgrade guide](https://data-wise.github.io/medfit/articles/guide-changes.html).
-* **New in 0.24.2, fixes:** `extract_mediation()` of a lm/glm fit without an intercept keeps every predictor in
-  `@mediator_predictors` and `@outcome_predictors`; a cluster bootstrap with one numeric cluster id and a named scalar
-  statistic now work; `boot_estimates` is identical for `parallel = TRUE` and `FALSE`; `glance()` of a saved two-level fit
-  counts observed clusters only. No estimate changes. The website's menus are no longer cut off at 280px.
-* **New in 0.24.1, documentation only:** cookbook recipe 26 (a native two-level fit, a test at one level and the cluster bootstrap),
-  the native two-or-more-mediator two-level route, a methods section for the two-level model in the sem engine, and glossary
-  and Reference Card rows. No function changes.
-* **New in 0.24.0, bootstrap:** each task runs under its own seed, so a statistic that draws random numbers gives the
-  same replicates for any `ncores`; a seeded run of such a statistic differs from 0.23.x. `bootstrap_mediation()` warns when the valid
-  replicates cannot support the interval (a 95% interval needs 40) and reports the share of failed replicates, and a
-  cluster bootstrap refuses a missing cluster id. See [Reading the bootstrap diagnostics](https://data-wise.github.io/medfit/articles/bootstrap.html#reading-the-bootstrap-diagnostics)
-  and the [upgrade guide](https://data-wise.github.io/medfit/articles/guide-changes.html).
-* **New in 0.24.0, two-level (experimental):** `anova()` and `AIC()`/`BIC()` of several fits refuse a native two-level fit,
-  because nothing checks that the fits share their rows and clusters; test one fit with `mbco_sem()` or
-  `twolevel_equal_indirect()`. In 0.25.0, `AIC()`/`BIC()` of several two-level fits return a table when the
-  fits share their rows, observed variables and clusters, and `anova()` returns the likelihood-ratio table (nested level by level, `Chisq` `NA`). `logLik()` of a `SEMFit` carries an advisory basis attribute that medfit's own `AIC()` and
-  `BIC()` read. A `NaN` cluster id, a cluster id in an explicit `NA` factor level and a mediator named `total` are
-  refused. See the
-  [model page](https://data-wise.github.io/medfit/articles/model-twolevel.html#the-sem-engine-route).
-* **New in 0.24.0, warnings:** a variance at a user bound is now named as the user's bound, not the solver floor.
-* **0.23.1** updates the homepage, accessibility and the probmed 0.5.0 comparison.
-* **0.23.0** corrects the MLR scaled test for models with only some exogenous variables fixed.
-  Refit affected models from 0.21.0 through 0.22.2. The correction applies to single models.
-  Model comparisons still use the ordinary ML difference. See the
-  [upgrade guide](https://data-wise.github.io/medfit/articles/guide-changes.html) for the new estimators and fit settings.
 
-* **0.22.2** fixes a test that failed on CRAN's macOS builders; no function changes.
-* **0.22.1** gives model links more touch space on phones and keeps the status badges from shifting as they load.
-* **0.22.0** expands the worked examples for [model extraction](https://data-wise.github.io/medfit/articles/extraction.html) and [treatment-by-mediator interactions](https://data-wise.github.io/medfit/articles/model-interaction.html). Native two-level fits retain the existing variance rules.
-
-
-* **0.21.3 (2026-11-27, GitHub; accepted by CRAN and published 2026-11-28):** no change to what any function returns; cuts the tests that run on CRAN by about half after CRAN's pretest measured the Windows check at 11 minutes against a 10-minute limit.
-
-* **0.21.2 (2026-11-26, GitHub only; CRAN's pretest failed it on Windows check time, so 0.21.3 replaced it):** no change to what any function returns; fixes the notes CRAN's incoming checks raised (Rd usage, check time) and the open S7 issue on 0.3.2, and moves the slowest tests and gates to the local full run.
-
-* **0.21.1 (2026-11-26, GitHub only):** no change to the package code since 0.21.0 (released 2026-11-25); the longest test files are skipped on CRAN, the test warnings are gone, and the cookbook has recipe 25 (MLR). The highlights of 0.21.0 follow.
-
-* **0.21.0 (2026-11-25, GitHub only):** adds the MLR estimator and classed product refusals below since 0.20.0 (released 2026-11-23).
-* **MLR estimator (0.21.0):** `fit_sem(model, data, estimator = "MLR")` keeps the ML estimates, uses sandwich standard errors and adds the Yuan-Bentler scaled chi-square (`chisq_scaled`, `scaling_factor`, `p_value_scaled` in `glance()`), as lavaan's MLR. It is defined for single-level complete-data fits with linear equality constraints; anything else stops with a classed error. See the [NEWS](https://data-wise.github.io/medfit/news/index.html).
-* **Classed product refusals (0.21.0):** every refusal of the `:` product term has a class (`medfit_error_product_*`); messages and numbers are unchanged.
-* **0.20.0 (2026-11-23, GitHub only):** adds the native two-level route below since 0.19.0 (released 2026-11-17). The two-level API is experimental, so it may change without a deprecation period.
-* **Native two-level fit (0.20.0, experimental):** `fit_sem(model, data, cluster = )` fits a two-level (1-1-1) model written in `level:` blocks with the sem engine, and `extract_mediation()` on the fit returns `TwoLevelMediationData`; `fit_mediation(engine = "sem", model = , cluster = )` returns the same object. `se_type = "sandwich"` gives cluster-robust standard errors. See the [model page](https://data-wise.github.io/medfit/articles/model-twolevel.html).
-* **Tests on native two-level fits (0.20.0, experimental):** `mbco_sem()` tests the indirect effect at one level, and `twolevel_equal_indirect()` tests that the within and between indirect effects are equal; a pair-sign twin certificate stops a worse local optimum from standing in the equality refit.
-* **Behavior change (0.20.0, experimental):** the within-only rule for a two-level fit now reads the unrestricted (h1) ICC on both routes, so within-only results are rarer. See the [NEWS](https://data-wise.github.io/medfit/news/index.html).
-* **Two-level parallel mediation (0.19.0, experimental):** `extract_mediation()` on a two-level `lavaan` fit with two or more mediators returns `TwoLevelParallelMediationData`, with per-mediator and total effects at each level, delta-method SEs and `twolevel_statistic()` for the bootstrap; since 0.20.0 a `fit_sem(cluster = )` fit with two or more mediators returns it too. One-mediator results are unchanged. See the [model page](https://data-wise.github.io/medfit/articles/model-twolevel.html#several-parallel-mediators).
-* **The sem engine (0.18.0):** `fit_mediation(engine = "sem")` names medfit's own SEM fitter; `engine = "native"` still works, with identical results. `sem_control()` collects its optimizer settings. See [Which engine should I use?](https://data-wise.github.io/medfit/articles/guide-engines.html).
-* **Renamed pages (0.18.0):** the sem engine articles moved (`native-guide` is now `sem-guide`, and so on); old links redirect.
-* **Bounded FIML expansion (0.17.0):** one or two covariates, two parallel and two serial mediators (numerically verified, not statistically admitted). See the [model page](https://data-wise.github.io/medfit/articles/model-fiml.html).
-* **Two-level mediation (0.17.0, experimental):** `extract_mediation()` on a two-level `lavaan` fit returns `TwoLevelMediationData`; lavaan floor 0.7-3. See the [model page](https://data-wise.github.io/medfit/articles/model-twolevel.html).
-* **Before that:** 0.16.0 (both sign branches of a nonzero-product equality, corrected constrained standard errors) and 0.15.0 (native defaults flip: `fixed_x` and `meanstructure` on when unset).
-
-Every release is listed in [NEWS](https://data-wise.github.io/medfit/news/index.html); upgrading from an older CRAN release (0.3.2 or 0.21.3)? See [What changed since CRAN 0.3.2 and 0.21.3](https://data-wise.github.io/medfit/articles/guide-changes.html), which lists each change by the version that made it.
+Earlier releases: the [upgrade guide](https://data-wise.github.io/medfit/articles/guide-changes.html) lists what changed for you, and
+[NEWS](https://data-wise.github.io/medfit/news/index.html) has the full record.
 
 </details>
 
@@ -262,6 +200,8 @@ decompose(fit)  # own-mediator and spillover parts (large-cluster approximation)
 #> Natural Indirect Effect (NIE): 0.328
 #>        own  spillover        nie
 #> 0.25763321 0.07036432 0.32799753
+#> attr(,"label")
+#> [1] "cluster-average, large-cluster approximation"
 ```
 
 See [Methods and Formulas](https://data-wise.github.io/medfit/articles/methods.html)
@@ -356,7 +296,8 @@ medfit is the foundation for the **mediationverse** ecosystem:
 | **medfit** (this) | Model fitting, extraction, bootstrap | Foundation |
 | [RMediation](https://github.com/data-wise/rmediation) | Confidence intervals (DOP, MBCO) | Application |
 | [probmed](https://github.com/data-wise/probmed) | Probabilistic effect size (P_med) | Application |
-| [medrobust](https://github.com/data-wise/medrobust) | Sensitivity analysis | Application (independent of medfit) |
+| [missingmed](https://github.com/data-wise/missingmed) | Missing data: multiple imputation and inverse-probability weighting | Application |
+| [medrobust](https://github.com/data-wise/medrobust) | Sensitivity analysis for misclassification | Application (independent of medfit) |
 | [medsim](https://github.com/data-wise/medsim) | Simulation infrastructure | Support |
 | [mediationverse](https://github.com/data-wise/mediationverse) | Meta-package | Ecosystem |
 

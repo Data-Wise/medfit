@@ -224,3 +224,20 @@ test_that("lmer: a product with a transformed mediator stops", {
                                  model_y = lme4::lmer(Y ~ X + Mw + Mb + X:I(M^2) + (1 | g), d)),
                class = "medfit_error_nonlinear_path")
 })
+
+test_that("a transform written as an interaction of the variable with itself warns", {
+  d <- curved_data()
+  # M:I(M - 1) is M^2 - M
+  x <- warns(one(M ~ X, Y ~ X + M + M:I(M - 1), d), "`M:I(M - 1)` in the model for 'Y'")
+  square <- lm(Y ~ X + M + I(M^2), d)
+  expect_equal(x@b_path, coef(square)[["M"]] + coef(square)[["I(M^2)"]])
+  for (fy in list(Y ~ X + M + C + M:I(M * C), Y ~ X + M + C + C:M:I(M + 2), Y ~ X + M + I(M - 1):I(M + 1))) {
+    warns(one(M ~ X, fy, d))
+  }
+  warns(one(N ~ T + T:I(T - 1), Q ~ T + N, d, "T", "N"), "in the model for 'N'")
+  # for a 0/1 treatment the term is 0 and has no coefficient; with a covariate the product is linear in M
+  expect_no_warning(one(M ~ X + X:I(X - 1), Y ~ X + M, d))
+  expect_no_warning(one(M ~ X, Y ~ X + M + C + I(C - 1):C, d), class = "medfit_nonlinear_path")
+  expect_no_warning(suppressWarnings(one(M ~ X, Y ~ X + M + C + C:I(M * 2), d), classes = "medfit_moderated_path"),
+                    class = "medfit_nonlinear_path")
+})

@@ -77,6 +77,10 @@
     }
     if (any(d$lower > d$upper, na.rm = TRUE)) return(say("needs `lower <= upper` in every row"))
   }
+  if (name == "intervals" && any(d$lower == d$upper & !(d$lower_closed & d$upper_closed), na.rm = TRUE)) {
+    return(say("has a row where `lower` equals `upper` with an open end; ",
+               "an interval of one point needs both ends closed"))
+  }
   need <- list(bands = c("series", "x"), curves = "series", intervals = c("label", "lower_closed", "upper_closed"),
                points = c("x", "y"), references = "value")[[name]]
   for (n in need) if (anyNA(d[[n]])) return(say("column `", n, "` must be finite, with no missing value"))
@@ -146,7 +150,7 @@
 #' @param bands Data frame: `series`, `x`, `lower`, `upper`. For type `"curve"`. A row with both ends `NA` splits the
 #'   band; each piece is drawn in the order of `x`.
 #' @param intervals Data frame: `label`, `lower`, `upper`, and optionally `series`, `lower_closed` and `upper_closed`
-#'   (default `TRUE`). For type `"interval"`.
+#'   (default `TRUE`; both are needed where `lower` equals `upper`). For type `"interval"`.
 #' @param surface `NULL`, or a list with `x` and `y` (increasing, at least two values each), `z` (a matrix with one
 #'   row per `x` and one column per `y`; an `NA` cell is gray) and optionally `midpoint`, the center of the color
 #'   scale.

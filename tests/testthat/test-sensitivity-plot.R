@@ -545,3 +545,15 @@ test_that("print() reports the type, the counts and the notes", {
   expect_true(any(grepl("First note.", out, fixed = TRUE)))
   expect_output(show(spd_surface()), "3 x 3")
 })
+
+test_that("an interval of one point needs both ends closed", {
+  one_point <- function(lower_closed, upper_closed) {
+    SensitivityPlotData(type = "interval", xlab = "effect", ylab = "",
+                        intervals = data.frame(label = "a", lower = 1, upper = 1, lower_closed = lower_closed,
+                                               upper_closed = upper_closed))
+  }
+  expect_no_error(one_point(TRUE, TRUE))
+  for (ends in list(c(FALSE, TRUE), c(TRUE, FALSE), c(FALSE, FALSE))) {
+    expect_error(one_point(ends[1L], ends[2L]), "`lower` equals `upper`")
+  }
+})

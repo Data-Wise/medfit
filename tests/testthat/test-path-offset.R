@@ -137,3 +137,47 @@ test_that("the offset argument of fit_mediation() and variables named by string 
   expect_no_error(extract_mediation(lm(M ~ X + offset(o * (arm == "X")), d), model_y = y, treatment = "X",
                                     mediator = "M"))
 })
+
+test_that("an offset that picks a row or element by the treatment or a mediator stops", {
+  d <- path_data()
+  d$x01 <- as.numeric(d$X > stats::median(d$X))
+  y <- lm(Y ~ x01 + M, d)
+  rates <- cbind(rate = c(0, 0.5), other = 0)
+  table <- as.data.frame(rates)
+  fits <- list(
+    lm(M ~ x01 + offset(rates[x01 + 1, "rate"]), d), lm(M ~ x01 + offset(table[x01 + 1, ]$rate), d),
+    lm(M ~ x01 + offset(table[["rate"]][x01 + 1]), d), lm(M ~ x01, d, offset = rates[x01 + 1, "rate"])
+  )
+  for (m in fits) refused(extract_mediation(m, model_y = y, treatment = "x01", mediator = "M"), "M", "x01")
+  expect_error(
+    fit_mediation(Y ~ x01 + M, M ~ x01, data = d, treatment = "x01", mediator = "M", offset = rates[d$x01 + 1, "rate"]),
+    class = "medfit_error_path_offset"
+  )
+  # a row picked by a covariate is not on the path
+  d$g <- rep(1:2, length.out = nrow(d))
+  expect_no_error(extract_mediation(lm(M ~ x01 + offset(rates[g, "rate"]), d), model_y = y, treatment = "x01",
+                                    mediator = "M"))
+})
+
+test_that("the index of a path variable is not part of its name", {
+  d <- path_data()
+  idx <- rev(seq_len(nrow(d)))
+  fits <- function(offset) {
+    list(
+      list(lm(M ~ d[idx, ]$X + offset(o), transform(d, o = offset)), lm(Y ~ d[idx, ]$X + M, d), "d[idx, ]$X"),
+      list(lm(M ~ X[idx] + offset(o), transform(d, o = offset)), lm(Y ~ X[idx] + M, d), "X[idx]")
+    )
+  }
+  for (f in fits(d$o)) {
+    expect_no_error(extract_mediation(f[[1L]], model_y = f[[2L]], treatment = f[[3L]], mediator = "M"))
+  }
+  y1 <- lm(Y ~ d[idx, ]$X + M, d)
+  y2 <- lm(Y ~ X[idx] + M, d)
+  y3 <- lm(Y ~ d[idx, "X"] + M, d)
+  refused(extract_mediation(lm(M ~ d[idx, ]$X + offset(X), d), model_y = y1, treatment = "d[idx, ]$X", mediator = "M"),
+          "M", "d[idx, ]$X")
+  refused(extract_mediation(lm(M ~ X[idx] + offset(X), d), model_y = y2, treatment = "X[idx]", mediator = "M"),
+          "M", "X[idx]")
+  refused(extract_mediation(lm(M ~ d[idx, "X"] + offset(X), d), model_y = y3, treatment = "d[idx, \"X\"]",
+                            mediator = "M"), "M", "d[idx, \"X\"]")
+})

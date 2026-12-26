@@ -8,7 +8,8 @@ nie(x, ...)
 }
 \arguments{
 \item{x}{A \link{MediationData}, \link{SerialMediationData}, \link{ParallelMediationData},
-\link{InteractionMediationData}, \link{JointMediationData}, or \link{BootstrapResult}
+\link{InteractionMediationData}, \link{JointMediationData}, \link{ClusterMediationData}, \link{TwoLevelMediationData},
+\link{TwoLevelParallelMediationData}, or \link{BootstrapResult}
 object. For a \code{BootstrapResult}, \code{nie()} returns the bootstrapped point
 estimate (with a warning if the statistic was not an NIE).}
 
