@@ -32,12 +32,15 @@ Imports:
     methods,
     checkmate,
     generics,
+    graphics,
+    grDevices,
     lifecycle,
     MASS,
     nloptr (>= 1.0.4),
     rlang
 Suggests:
     boot,
+    ggplot2 (>= 3.4.0),
     knitr,
     lavaan (>= 0.7-3),
     lme4,

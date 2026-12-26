@@ -2,6 +2,13 @@
 
 Development version after 0.27.0.
 
+## New features
+
+* `SensitivityPlotData` holds the data of one panel of a sensitivity plot: curves and bands, intervals with open or closed
+  ends, or a surface, with reference values, points and notes. Draw it with `plot()` or, with the ggplot2 package,
+  `autoplot()`. It computes no result, so other packages can use it for their own analyses. Experimental: it may change
+  without a deprecation period.
+
 ## Bug fixes
 
 * `extract_mediation()` on `lm()`, `glm()` and `lmer()` fits and the `glm` engine now stop when an offset contains the

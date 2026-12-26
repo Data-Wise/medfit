@@ -995,6 +995,7 @@ Every exported class appears in a recipe, or the table says why not; the three `
 | `ClusterMediationData` | 9 |
 | `SEMFit` | 11 to 21, 25 (`estimator = "MLR"`), 26 (a native two-level fit) |
 | `BootstrapResult` | 9 and 20 (returned by `bootstrap_mediation()`) |
+| `SensitivityPlotData` | none: it holds plot data that another package computed; see [its help page](../reference/SensitivityPlotData.html) for an example |
 | `FIMLMediationData`, `FIMLParallelMediationData`, `FIMLSerialMediationData` | 22 (the simple model; the parallel and serial forms are in [Bounded FIML](model-fiml.html)) |
 | `TwoLevelMediationData` | 23 and 26 (an `extract_mediation()` on a two-level `lavaan` fit or a native `fit_sem(cluster = )` fit, and `twolevel_statistic()` for its bootstrap; see [Two-level mediation](model-twolevel.html)) |
 | `TwoLevelParallelMediationData` | 24 (an `extract_mediation()` on a two-level `lavaan` fit with two or more mediators, and `twolevel_statistic()` for its bootstrap; see [Several parallel mediators](model-twolevel.html#several-parallel-mediators)) |
