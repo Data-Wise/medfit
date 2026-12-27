@@ -218,6 +218,17 @@ decompose(extract_mediation(sem_i, treatment = "treatment", mediator = "mediator
                             outcome = "outcome_int"))
 ```
 
+To compute the NDE from the coefficients, for example for each draw of a simulation, use the weights of
+`mediator_reference_mean()`, which give the mean of the mediator at treatment 0:
+
+```{r}
+#| label: r7-reference-mean
+ref <- mediator_reference_mean(xi)
+est <- xi@estimates
+m0 <- sum(ref$weights * est[names(ref$weights)]) + ref$constant
+c(formula = est[["c_prime"]] + est[["theta3"]] * m0, nde = as.numeric(nde(xi)))
+```
+
 More: [Model Extraction](extraction.html), [the sem engine product term](model-sem.html#product-terms).
 
 ## 8. Many mediators with products
