@@ -1,3 +1,10 @@
+# 2026-12-26 EST (late night) · #822 and #819 fixed on dev (dev 0.28.0.9000)
+#825 (`3af7e4f2`, #822): `extract_mediation()` checks the convergence of each model, so a `glm()` mediator model works with an `lm()` outcome model, and an
+outcome `glm()` or a `MASS::rlm()` that did not converge gives `@converged = FALSE`. #826 (`cca64dcf`, #819): the regmedint engine with
+`yreg = "loglinear"` has regmedint's robust standard errors; they were too large. Estimates did not change in either. Tier 1 passed for both (hosted-mode
+suite 17,120 passed, 0 failed); #826 also built the site. Both ship with the next release. Open, not requested: `extract_mediation()` called directly
+on the two models of a log-linear `regmedint()` fit still has the model-based errors. #820 (a public accessor for the mediator's reference mean) is open.
+
 # 2026-12-26 EST (night) · #821 fixed on dev (dev 0.28.0.9000)
 #823 (`38306c5a`): the cluster bootstrap of a between-level effect, or of the within-minus-between contrast, works for a two-level lavaan fit made
 with `h1 = FALSE`; it lost every replicate and stopped, since 0.20.0. No wrong number was reported. The refits keep the fit's own `h1`, because

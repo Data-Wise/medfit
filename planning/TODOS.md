@@ -7,6 +7,9 @@ Active tasks, implementation plan, and progress tracking.
 ## Development version after 0.28.0
 
 - [x] **#821** (#823): the cluster bootstrap of a between-level effect works for a two-level lavaan fit made with `h1 = FALSE`.
+- [x] **#822** (#825): `extract_mediation()` checks the convergence of each `lm`/`glm` model; mixed fits work, and `MASS::rlm()` is seen too.
+- [x] **#819** (#826): the regmedint engine with `yreg = "loglinear"` has regmedint's robust standard errors.
+- [ ] **#820** (requested for RMediation, not started): a documented accessor for the mediator's reference mean.
 
 ---
 
