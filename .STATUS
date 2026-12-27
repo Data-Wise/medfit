@@ -1,9 +1,17 @@
+# 2026-12-26 EST (late night, 2) · #820 merged on dev (dev 0.28.0.9000)
+#829 (`04cbb627`, #820): new export `mediator_reference_mean(object)`. For a linear `InteractionMediationData` fit it gives the mediator's mean at
+treatment 0 as `list(weights, constant)`, with the weights on named elements of `@estimates`; `NULL` where the NDE formula does not hold. RMediation needs
+it for intervals of the NDE and the total effect. No estimate or standard error changed. Full suite 34,152 passed, 0 failed; `check-dev.py --site` PASS;
+`four-way-kat` PASS. Ships with the next release. In progress in another session: standard errors of INTref, the NDE and the total effect that are wrong
+without a message after `@data` was removed or replaced; that PR also makes the `NULL` check stricter for a very small product coefficient. Open: #828
+(`JointMediationData` has the same problem, and `joint_effects()` returns a wrong NDE there).
+
 # 2026-12-26 EST (late night) · #822 and #819 fixed on dev (dev 0.28.0.9000)
 #825 (`3af7e4f2`, #822): `extract_mediation()` checks the convergence of each model, so a `glm()` mediator model works with an `lm()` outcome model, and an
 outcome `glm()` or a `MASS::rlm()` that did not converge gives `@converged = FALSE`. #826 (`cca64dcf`, #819): the regmedint engine with
 `yreg = "loglinear"` has regmedint's robust standard errors; they were too large. Estimates did not change in either. Tier 1 passed for both (hosted-mode
 suite 17,120 passed, 0 failed); #826 also built the site. Both ship with the next release. Open, not requested: `extract_mediation()` called directly
-on the two models of a log-linear `regmedint()` fit still has the model-based errors. #820 (a public accessor for the mediator's reference mean) is open.
+on the two models of a log-linear `regmedint()` fit still has the model-based errors.
 
 # 2026-12-26 EST (night) · #821 fixed on dev (dev 0.28.0.9000)
 #823 (`38306c5a`): the cluster bootstrap of a between-level effect, or of the within-minus-between contrast, works for a two-level lavaan fit made
