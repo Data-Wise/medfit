@@ -39,10 +39,11 @@ jl_old <- function(x) {
 
 # An object saved by medfit 0.26.0 or earlier: its class has no `equations` property
 jl_no_property <- function(x) {
-  class <- attr(x, "S7_class")
+  key <- intersect(c("_S7_class", "S7_class"), names(attributes(x)))[1L]  # S7 1.0.0 renamed the attribute, and
+  class <- S7::S7_class(x)                                                # 1.0.1 keeps a reference to the class in it
   attr(class, "properties") <- attr(class, "properties")[names(attr(class, "properties")) != "equations"]
   attr(x, "equations") <- NULL
-  attr(x, "S7_class") <- class
+  attr(x, key) <- class
   x
 }
 
@@ -186,7 +187,7 @@ test_that("objects saved before `equations` existed still work", {
   d <- jl_data()
   for (x in list(jl_fit(d, serial = TRUE), jl_fit(d, covs = "", offset = TRUE), jl_fit(d, covs = ""))) {
     old <- jl_no_property(x)
-    expect_error(old@equations, "equations")
+    expect_error(old@equations, "[Pp]roperty")
     expect_no_warning(got <- jl_numbers(old))
     expect_identical(got, jl_numbers(x))
   }
@@ -197,7 +198,7 @@ test_that("objects saved before `equations` existed still work", {
     fit <- function(lhs) lm(as.formula(paste(lhs, covs)), d)
     x <- extract_mediation(fit("M1 ~ X"), model_y = fit("Y ~ X * M1"), treatment = "X", mediator = "M1")
     old <- jl_no_property(x)
-    expect_error(old@equations, "equations")
+    expect_error(old@equations, "[Pp]roperty")
     expect_no_warning(got <- tidy(old))
     expect_identical(got, tidy(x))
   }

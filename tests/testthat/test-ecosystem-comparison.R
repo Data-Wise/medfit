@@ -79,6 +79,17 @@ pm_probes <- function() {
   )
 }
 
+# The article describes this version. An older one, such as CRAN's 1.11.3, has no method for an interaction fit.
+rm_article_version <- "1.13.0"
+
+rm_rows <- function() {
+  rows <- ec_rows(ec_text("rmediation-comparison.qmd"))
+  if (utils::packageVersion("RMediation") < rm_article_version) {
+    rows$status[rows$feature == "Interval from an `InteractionMediationData`"] <- "Unsupported"
+  }
+  rows
+}
+
 rm_probes <- function() {
   o <- ec_objects()
   ex <- function(f) medfit::extract_mediation(f, treatment = "treatment", mediator = "mediator1")
@@ -110,7 +121,7 @@ test_that("probmed table: rows are exactly the probed features and statuses equa
 
 test_that("RMediation table: rows are exactly the probed features and statuses equal live calls", {
   skip_if_not_installed("RMediation", "1.11.1")
-  rows <- ec_rows(ec_text("rmediation-comparison.qmd"))
+  rows <- rm_rows()
   expect_setequal(rows$feature, names(rm_probes()))
   expect_true(all(rows$status %in% c("Supported", "Partial", "Unsupported")))
   expect_identical(ec_mismatch(rows, rm_probes()), ec_none)
@@ -122,7 +133,7 @@ test_that("planted defect: flipping a status in either table is caught", {
   pr <- ec_rows(ec_text("probmed-comparison.qmd"))
   pr$status[pr$feature == "P_med from `SerialMediationData`"] <- "Supported"
   expect_named(ec_mismatch(pr, pm_probes()), "P_med from `SerialMediationData`")
-  rr <- ec_rows(ec_text("rmediation-comparison.qmd"))
+  rr <- rm_rows()
   rr$status[rr$feature == "Interval from a `ParallelMediationData`"] <- "Supported"
   expect_named(ec_mismatch(rr, rm_probes()), "Interval from a `ParallelMediationData`")
 })
@@ -161,6 +172,21 @@ test_that("the RMediation article's intervals and MBCO agreement match live call
   expect_equal(signif(ps, 3), 2.79e-05)
   for (frag in c("0.172 to 0.488", "0.168 to 0.483", "2.79e-05")) {
     expect_true(grepl(frag, txt, fixed = TRUE), info = frag)
+  }
+})
+
+test_that("RMediation's effects of an interaction fit are medfit's", {
+  skip_if_not_installed("RMediation", rm_article_version)
+  txt <- ec_text("rmediation-comparison.qmd")
+  expect_true(grepl(paste("RMediation", rm_article_version), txt, fixed = TRUE))
+  x <- ec_objects()$interaction
+  want <- list(nie = medfit::nie(x), pie = x@pie, nde = medfit::nde(x), total = medfit::te(x))
+  for (effect in names(want)) {
+    expect_true(grepl(paste0("`\"", effect, "\"`"), txt, fixed = TRUE), info = effect)
+    r <- withr::with_seed(1L, RMediation::ci(x, effect = effect))
+    expect_equal(r$Estimate, as.numeric(want[[effect]]), tolerance = 1e-8, info = effect)
+    expect_true(r$CI[[1L]] < r$Estimate && r$Estimate < r$CI[[2L]], info = effect)
+    expect_identical(r$type == "MC", effect %in% c("nde", "total"), info = effect)
   }
 })
 
