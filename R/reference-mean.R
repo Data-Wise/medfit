@@ -28,6 +28,24 @@
 }
 
 
+#' Does a reference mean give the object's own INTref?
+#'
+#' The tolerance is relative to `theta3` times the size of the terms, so that a large direct effect or an outcome in
+#' tiny units does not hide a mismatch. The second part is the rounding of an INTref computed as NDE - CDE.
+#'
+#' @param ref Result of `.reference_mean()`.
+#' @param x An InteractionMediationData object.
+#' @return `TRUE`, `FALSE`, or `NA` when a number is missing.
+#' @keywords internal
+#' @noRd
+.reference_mean_fits <- function(ref, x) {
+  size <- sum(abs(c(ref$constant, ref$weights * x@estimates[names(ref$weights)], x@m_star)))
+  tol <- 1e-8 * abs(x@interaction) * size + 64 * .Machine$double.eps * (abs(x@cde) + abs(x@nde))
+  gap <- x@interaction * (.reference_mean_value(ref, x@estimates) - x@m_star) - x@int_ref
+  abs(gap) <= tol
+}
+
+
 #' Record the reference mean of a fit on its data
 #'
 #' Always called, so that a record from an earlier extraction whose `@data` is reused is replaced or cleared.
@@ -145,7 +163,9 @@ mediator_reference_mean <- function(object) {
   direct <- est[["c_prime"]] + t3 * .reference_mean_value(ref, est)
   indirect <- est[["a"]] * c(est[["b"]], t3)
   terms <- c(est[["c_prime"]], t3 * c(object@m_star, ref$constant, ref$weights * est[names(ref$weights)]))
-  if (!same(direct, object@nde, terms) || !same(direct + sum(indirect), object@total_effect, c(terms, indirect))) {
+  # INTref as well: next to a large c_prime, a small theta3 hides another mean in the NDE.
+  if (!isTRUE(.reference_mean_fits(ref, object)) || !same(direct, object@nde, terms) ||
+        !same(direct + sum(indirect), object@total_effect, c(terms, indirect))) {
     return(NULL)
   }
   ref

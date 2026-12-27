@@ -12,6 +12,12 @@ Development version after 0.28.0.
 
 ## Bug fixes
 
+* Standard errors and intervals of INTref, the NDE and the total effect were wrong, without a message, when `@data` had
+  been removed from a result with a treatment-by-mediator product and covariates (found with #820). In one example the
+  standard error of the NDE was 0.233 instead of 0.167. They are now `NA`, with a warning of class
+  `medfit_warning_reference_mean_missing`. Estimates were right and have not changed. This affects results pooled over
+  imputed data sets by missingmed. The same rule holds when `@data` was replaced by data with other covariate means;
+  `confint()` no longer stops when the replacement lacks the covariates.
 * The cluster bootstrap of a between-level effect or the within-minus-between contrast now works for a two-level lavaan fit
   made with `h1 = FALSE` (#821). `bootstrap_mediation()` with `twolevel_statistic()` lost every replicate and stopped.
   No wrong number was reported.
