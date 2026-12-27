@@ -253,13 +253,15 @@ test_that("without stored means, plain numeric columns are the fallback", {
                tolerance = 1e-12)
 })
 
-test_that("without stored means, unresolvable factor dummies error, not skip", {
+test_that("without stored means, unresolvable factor dummies give NA and a warning, not a wrong number", {
   d <- gen_factor_cov()
   o <- extract_mediation(lm(M ~ X + G, d), model_y = lm(Y ~ X * M + G, d),
                          treatment = "X", mediator = "M", data = d)
   o2 <- drop_stored_means(o)
-  expect_error(medfit:::.effect_se(o2, "nde"),
-               "Cannot compute the covariate means.*Gb, Gc")
+  expect_warning(se <- medfit:::.effect_se(o2, c("nde", "nie")),
+                 class = "medfit_warning_reference_mean_missing")
+  expect_identical(se[["nde"]], NA_real_)
+  expect_identical(se[["nie"]], medfit:::.effect_se(o, "nie")[["nie"]])
 })
 
 # ==============================================================================
