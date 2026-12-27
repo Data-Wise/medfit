@@ -34,14 +34,14 @@
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
-    <div class="medfit-dev-banner">You are reading the development documentation (0.28.0.9000). The released version is at <a href="https://data-wise.github.io/medfit/">data-wise.github.io/medfit</a>.</div>
+    <div class="medfit-dev-banner">You are reading the development documentation (0.29.0). The released version is at <a href="https://data-wise.github.io/medfit/">data-wise.github.io/medfit</a>.</div>
 
 
     <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.28.0.9000</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.29.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -210,7 +210,7 @@
 
 
 
-    <p>This site documents medfit 0.28.0.9000. CRAN published 0.21.3 on 2026-11-28, and the releases after it (0.22.0 and later) are GitHub releases unless the <a href="https://cran.r-project.org/package=medfit" class="external-link">CRAN page</a> shows a newer one. The changes below are listed relative to 0.3.2, and every row names the version that made the change, so a reader on a later release can start at the rows after their own version. This page lists what a user of 0.3.2 or 0.21.3 needs to know before upgrading: numbers that change, calls that now stop with an error, and what is new. The full record is <a href="../news/index.html">NEWS</a>.</p>
+    <p>This site documents medfit 0.29.0. CRAN published 0.21.3 on 2026-11-28, and the releases after it (0.22.0 and later) are GitHub releases unless the <a href="https://cran.r-project.org/package=medfit" class="external-link">CRAN page</a> shows a newer one. The changes below are listed relative to 0.3.2, and every row names the version that made the change, so a reader on a later release can start at the rows after their own version. This page lists what a user of 0.3.2 or 0.21.3 needs to know before upgrading: numbers that change, calls that now stop with an error, and what is new. The full record is <a href="../news/index.html">NEWS</a>.</p>
 <div>
 <blockquote>
 <p><strong>At a glance</strong></p>
@@ -249,6 +249,8 @@
 <strong>Wrong estimates corrected</strong> in 0.27.0: <code>engine = "regmedint"</code> with a transformed response, an offset, no intercept, another link or a missing main effect; and the NDE, TE and PM with a treatment-by-mediator product when a mediator model has an offset or a treatment-by-covariate product. See the 0.27.0 rows of the tables below, and refit or recompute.</li>
 <li>
 <strong>Effects that were wrong now stop or warn</strong> in 0.28.0: an offset that contains the treatment or a mediator, and a transform of one of them such as <code>I(M^2)</code>. See the 0.28.0 rows of the tables below, and refit.</li>
+<li>
+<strong>Direct and total effects corrected</strong> in 0.29.0: several mediators with a treatment-by-mediator product whose models code the same covariate differently, and factor columns named like a mediator. Standard errors change for <code>engine = "regmedint"</code> with <code>yreg = "loglinear"</code> and for results whose <code>@data</code> you removed or replaced. See the 0.29.0 rows of the tables below, and extract or refit.</li>
 </ul>
 </blockquote>
 </div>
@@ -418,6 +420,36 @@
 <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code>, <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> and <code><a href="../reference/joint_effects.html">joint_effects()</a></code> of several mediators with a treatment-by-mediator product and a <em>named</em> <code>mediator_models</code> list</td>
 <td>paths missing, standard errors <code>NA</code>, or an error; the effect estimates were right</td>
 <td>the same as for an unnamed list</td>
+</tr>
+<tr class="even">
+<td>0.29.0</td>
+<td>
+<code><a href="../reference/nde.html">nde()</a></code>, <code><a href="../reference/te.html">te()</a></code>, <code><a href="../reference/pm.html">pm()</a></code>, <code><a href="../reference/joint_effects.html">joint_effects()</a></code> and the standard errors for several mediators with a treatment-by-mediator product, when the mediator models code the same covariate differently (contrast, reference level, order of the levels, or type)</td>
+<td>the covariate means of the first mediator model were used for all of them: an NDE of 1.21 instead of 1.12 in one example</td>
+<td>each model uses the means of its own columns. Extract again: a saved object keeps the wrong NDE. The paths, the CDE and the NIE were right</td>
+</tr>
+<tr class="odd">
+<td>0.29.0</td>
+<td>standard errors and intervals of INTref, the NDE and the total effect of a result with a treatment-by-mediator product and covariates, after you removed or replaced its <code>@data</code>; for several mediators also the NDE and total effect from <code><a href="../reference/joint_effects.html">joint_effects()</a></code>
+</td>
+<td>computed at other covariate means, with no warning</td>
+<td>right for several mediators extracted with 0.29.0; <code>NA</code> with a warning for other results. <code>engine = "regmedint"</code> was not affected. Results used as <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> returned them do not change</td>
+</tr>
+<tr class="even">
+<td>0.29.0</td>
+<td>standard errors with <code>engine = "regmedint"</code> and <code>engine_args = list(yreg = "loglinear")</code>
+</td>
+<td>model-based Poisson errors, too large for a binary outcome</td>
+<td>the robust errors that regmedint reports; refit</td>
+</tr>
+<tr class="odd">
+<td>0.29.0</td>
+<td>
+<code>@converged</code> of one mediator without a product, with an <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> mediator model and a <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> outcome model, or with <code><a href="https://rdrr.io/pkg/MASS/man/rlm.html" class="external-link">MASS::rlm()</a></code> fits</td>
+<td>
+<code>TRUE</code> when the <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> or <code>rlm()</code> fit had not converged</td>
+<td>
+<code>FALSE</code>; the estimates are the same</td>
 </tr>
 </tbody>
 </table>
@@ -655,6 +687,13 @@
 </td>
 <td>the NDE was wrong too; leave the term out or, for <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits, write the product as <code>X:M</code> (<code>lmer()</code> fits support no such product)</td>
 </tr>
+<tr class="odd">
+<td>0.29.0</td>
+<td>
+<code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> on <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> or <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits, or the <code>glm</code> engine, when a covariate column has the name of the treatment or a mediator, such as <code>M1</code> from a factor <code>M</code> with level <code>1</code>; with a treatment-by-mediator product, two columns of one name in a mediator model</td>
+<td><code>has a covariate column named</code></td>
+<td>a path could be read from the wrong column; rename a variable or the levels of the factor, and refit</td>
+</tr>
 </tbody>
 </table>
 <p>Two more stop in situations 0.3.2 could not reach: two <code>lmer</code> fits that kept different individuals within the same clusters (0.6.0), and a lavaan label that reuses one of medfit’s alias names for a different path (0.5.0).</p>
@@ -855,6 +894,10 @@
 <tr class="even">
 <td>0.28.0</td>
 <td>A warning of class <code>medfit_nonlinear_path</code> when an <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>, <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> or <code>lmer()</code> model also has a transform of the treatment or a mediator, such as <code>Y ~ X + M + I(M^2)</code>: the effects use the main coefficient only and can be far from the average effect. The numbers are the same as before; use a model without the term for the effects. New and experimental: <code><a href="../reference/SensitivityPlotData.html">SensitivityPlotData()</a></code> holds the data of a sensitivity plot that another package computed, and <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> or <code>autoplot()</code> draws it (<a href="../reference/SensitivityPlotData.html">help page</a>).</td>
+</tr>
+<tr class="odd">
+<td>0.29.0</td>
+<td>New: <code><a href="../reference/mediator_reference_mean.html">mediator_reference_mean()</a></code> gives the mean of the mediator at treatment 0 of a linear four-way fit, as weights on the estimates, for packages that draw the coefficients (<a href="../reference/mediator_reference_mean.html">help page</a>). A warning of class <code>medfit_warning_reference_mean_missing</code> when a result no longer holds the covariate means of its fit: the standard errors of the NDE and the total effect are then <code>NA</code>, and so are those effects in <code><a href="../reference/joint_effects.html">joint_effects()</a></code>.</td>
 </tr>
 </tbody>
 </table></section><section class="level2"><h2 id="dependencies">Dependencies<a class="anchor" aria-label="anchor" href="#dependencies"></a>

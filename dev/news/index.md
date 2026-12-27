@@ -1,8 +1,33 @@
 # Changelog
 
-## medfit 0.28.0.9000
+## medfit 0.29.0
 
-Development version after 0.28.0.
+### Release summary
+
+- A minor release (GitHub only; CRAN stays on hold at 0.21.3) that
+  corrects wrong natural direct effects, total effects and standard
+  errors. **Check your results** if you:
+  - have several mediators with a treatment-by-mediator product, and
+    mediator models that code the same covariate differently: the NDE
+    could be wrong; extract again
+    ([\#833](https://github.com/data-wise/medfit/issues/833));
+  - have a covariate column with the name of a mediator or the
+    treatment, such as `M1` from a factor `M`, or, with a
+    treatment-by-mediator product, two columns of one name in a mediator
+    model: effects could be wrong; it now stops;
+  - removed or replaced `@data` of a result with a treatment-by-mediator
+    product and covariates: the standard errors of the NDE and the total
+    effect were wrong; extract again
+    ([\#820](https://github.com/data-wise/medfit/issues/820),
+    [\#828](https://github.com/data-wise/medfit/issues/828));
+  - used `engine = "regmedint"` with `yreg = "loglinear"`: the standard
+    errors were wrong; refit
+    ([\#819](https://github.com/data-wise/medfit/issues/819)).
+- Every other effect and standard error is the same as in 0.28.0, apart
+  from rounding.
+- New:
+  [`mediator_reference_mean()`](https://data-wise.github.io/medfit/dev/reference/mediator_reference_mean.md),
+  for packages that draw the coefficients of a four-way fit.
 
 ### New features
 
@@ -23,12 +48,13 @@ Development version after 0.28.0.
   were wrong, without a message, when `@data` had been removed from a
   result with a treatment-by-mediator product and covariates (found with
   [\#820](https://github.com/data-wise/medfit/issues/820)). In one
-  example the standard error of the NDE was 0.233 instead of 0.167. They
+  example the standard error of the NDE was 0.182 instead of 0.143. They
   are now `NA`, with a warning of class
-  `medfit_warning_reference_mean_missing`. Estimates were right and have
-  not changed. This affects results pooled over imputed data sets by
-  missingmed. The same rule holds when `@data` was replaced by data with
-  other covariate means;
+  `medfit_warning_reference_mean_missing`. Results of
+  `engine = "regmedint"` were not affected. Estimates were right and
+  have not changed. This affects results pooled over imputed data sets
+  by missingmed. The same rule holds when `@data` was replaced by data
+  with other covariate means;
   [`confint()`](https://rdrr.io/r/stats/confint.html) no longer stops
   when the replacement lacks the covariates.
 - With several mediators and a treatment-by-mediator product
@@ -50,8 +76,10 @@ Development version after 0.28.0.
   [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
   returned them were right and have not changed.
 - With several mediators and a treatment-by-mediator product, the NDE,
-  the total effect and their standard errors were wrong, without a
-  message, when the mediator models code the same covariate differently
+  the total effect,
+  [`pm()`](https://data-wise.github.io/medfit/dev/reference/pm.md) and
+  the standard errors could be wrong, without a message, when the
+  mediator models code the same covariate differently
   ([\#833](https://github.com/data-wise/medfit/issues/833)): another
   contrast, reference level, order of the levels or type, such as a
   number in one model and a factor in the other. In one example the NDE
@@ -60,14 +88,21 @@ Development version after 0.28.0.
   saved object keeps the wrong NDE. The paths, the CDE and the NIE were
   right, and so are all effects when the models code each covariate the
   same way.
-- The same extraction now stops when a covariate column has the name of
-  the treatment, a mediator or another column, for example the column
-  `M1` of a factor `M` with level `1` next to the mediator `M1`. The
-  effects, the NIE included, could be wrong without a message. **Rename
-  and refit** such models.
-- The same extraction works for
-  [`glm()`](https://rdrr.io/r/stats/glm.html) fits with
-  `na.action = na.exclude` and dropped rows, and for such
+- [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
+  on [`lm()`](https://rdrr.io/r/stats/lm.html) and
+  [`glm()`](https://rdrr.io/r/stats/glm.html) fits, and the `glm`
+  engine, now stop when a covariate column has the name of the treatment
+  or a mediator, for example the column `M1` of a factor `M` with level
+  `1` next to the mediator `M1` (found with
+  [\#833](https://github.com/data-wise/medfit/issues/833)). The effects,
+  the NIE included, could be wrong without a message, depending on the
+  order of the terms: -0.04 instead of 0.08 in one serial example. With
+  a treatment-by-mediator product they also stop for two columns of one
+  name in a mediator model, such as `K2` next to a factor `K` with level
+  `2`, where the NDE could be wrong, and for a column such as `X:M1`
+  that comes from `X:M`. **Rename and refit** such models.
+- Joint extraction works for [`glm()`](https://rdrr.io/r/stats/glm.html)
+  fits with `na.action = na.exclude` and dropped rows, and for such
   [`lm()`](https://rdrr.io/r/stats/lm.html) fits with weights that are
   all 1 ([\#834](https://github.com/data-wise/medfit/issues/834)). They
   stopped with `missing value where TRUE/FALSE needed`.
