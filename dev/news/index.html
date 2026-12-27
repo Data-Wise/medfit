@@ -156,6 +156,11 @@
 <h2 class="pkg-version" data-toc-text="0.28.0.9000" id="medfit-02809000">medfit 0.28.0.9000<a class="anchor" aria-label="anchor" href="#medfit-02809000"></a></h2>
 <p>Development version after 0.28.0.</p>
 <div class="section level3">
+<h3 id="new-features-0-28-0-9000">New features<a class="anchor" aria-label="anchor" href="#new-features-0-28-0-9000"></a></h3>
+<ul><li>
+<code><a href="../reference/mediator_reference_mean.html">mediator_reference_mean()</a></code> returns the mean of the mediator at treatment 0 of a linear <code>InteractionMediationData</code> fit, as weights on named elements of <code>@estimates</code> plus a constant (<a href="https://github.com/data-wise/medfit/issues/820" class="external-link">#820</a>). A package that draws the coefficients from <code>@estimates</code> and <code>@vcov</code> can then compute the natural direct effect and the total effect from each draw. It returns <code>NULL</code> where the formula does not hold, such as a logistic outcome with <code>engine = "regmedint"</code>. No estimate or standard error has changed.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="bug-fixes-0-28-0-9000">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-28-0-9000"></a></h3>
 <ul><li>The cluster bootstrap of a between-level effect or the within-minus-between contrast now works for a two-level lavaan fit made with <code>h1 = FALSE</code> (<a href="https://github.com/data-wise/medfit/issues/821" class="external-link">#821</a>). <code><a href="../reference/bootstrap_mediation.html">bootstrap_mediation()</a></code> with <code><a href="../reference/twolevel_statistic.html">twolevel_statistic()</a></code> lost every replicate and stopped. No wrong number was reported.</li>
 <li>

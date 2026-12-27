@@ -124,6 +124,7 @@ med(mediation_demo, treatment = "treatment", mediator = "mediator1",
 | `decompose(x)` | Interaction, joint, cluster and two-level (within, between, contrast) parts |
 | `nie(x, type = "total")` | Every indirect path (serial) |
 | `joint_effects(object, estimates)` | Joint effects for bootstrapping |
+| `mediator_reference_mean(object)` | Mean of the mediator at treatment 0, as weights on the estimates (linear four-way fits) |
 
 ## Tables and intervals
 

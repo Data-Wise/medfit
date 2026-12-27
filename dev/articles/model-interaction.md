@@ -76,6 +76,25 @@ m^\*\\, INTref is \\d(m_0-m^\*)\\, INTmed is \\d\\a\\, and PIE is
 \\b\\a\\. A causal interpretation requires the identification
 assumptions for the four-way decomposition (VanderWeele, 2014).
 
+### The effects at drawn coefficients
+
+The NDE and the total effect need \\m_0\\ at the covariate means.
+[`mediator_reference_mean()`](https://data-wise.github.io/medfit/dev/reference/mediator_reference_mean.md)
+returns it as weights on `@estimates` plus a constant (the mean offset),
+so that you can compute both effects for any draw of the coefficients:
+
+``` r
+ref <- mediator_reference_mean(fit)
+est <- fit@estimates
+m0 <- sum(ref$weights * est[names(ref$weights)]) + ref$constant
+c(formula = est[["c_prime"]] + est[["theta3"]] * m0, nde = as.numeric(nde(fit)))
+```
+
+      formula       nde
+    0.2587519 0.2587519 
+
+It returns `NULL` when the models are not both linear.
+
 ## Same result from the closed-form engine
 
 `engine = "regmedint"` computes the same quantities from the closed-form

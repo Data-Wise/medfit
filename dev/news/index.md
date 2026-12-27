@@ -4,6 +4,19 @@
 
 Development version after 0.28.0.
 
+### New features
+
+- [`mediator_reference_mean()`](https://data-wise.github.io/medfit/dev/reference/mediator_reference_mean.md)
+  returns the mean of the mediator at treatment 0 of a linear
+  `InteractionMediationData` fit, as weights on named elements of
+  `@estimates` plus a constant
+  ([\#820](https://github.com/data-wise/medfit/issues/820)). A package
+  that draws the coefficients from `@estimates` and `@vcov` can then
+  compute the natural direct effect and the total effect from each draw.
+  It returns `NULL` where the formula does not hold, such as a logistic
+  outcome with `engine = "regmedint"`. No estimate or standard error has
+  changed.
+
 ### Bug fixes
 
 - The cluster bootstrap of a between-level effect or the

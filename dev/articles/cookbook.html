@@ -526,6 +526,17 @@ Attaching package: 'generics'</code></pre>
 0.21521278 0.04353909 0.27709549 0.34001758 0.25875187 0.61711307 0.87586495 </code></pre>
 </div>
 </div>
+<p>To compute the NDE from the coefficients, for example for each draw of a simulation, use the weights of <code><a href="../reference/mediator_reference_mean.html">mediator_reference_mean()</a></code>, which give the mean of the mediator at treatment 0:</p>
+<div class="cell">
+<pre class="r cell-code"><code><span><span class="va">ref</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mediator_reference_mean.html">mediator_reference_mean</a></span><span class="op">(</span><span class="va">xi</span><span class="op">)</span></span>
+<span><span class="va">est</span> <span class="op">&lt;-</span> <span class="va">xi</span><span class="op">@</span><span class="va">estimates</span></span>
+<span><span class="va">m0</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">ref</span><span class="op">$</span><span class="va">weights</span> <span class="op">*</span> <span class="va">est</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">ref</span><span class="op">$</span><span class="va">weights</span><span class="op">)</span><span class="op">]</span><span class="op">)</span> <span class="op">+</span> <span class="va">ref</span><span class="op">$</span><span class="va">constant</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>formula <span class="op">=</span> <span class="va">est</span><span class="op">[[</span><span class="st">"c_prime"</span><span class="op">]</span><span class="op">]</span> <span class="op">+</span> <span class="va">est</span><span class="op">[[</span><span class="st">"theta3"</span><span class="op">]</span><span class="op">]</span> <span class="op">*</span> <span class="va">m0</span>, nde <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="../reference/nde.html">nde</a></span><span class="op">(</span><span class="va">xi</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre>
+<div class="cell-output cell-output-stdout">
+<pre><code>  formula       nde
+0.2587519 0.2587519 </code></pre>
+</div>
+</div>
 <p>More: <a href="extraction.html">Model Extraction</a>, <a href="model-sem.html#product-terms">the sem engine product term</a>.</p>
 </section><section class="level2"><h2 id="many-mediators-with-products">8. Many mediators with products<a class="anchor" aria-label="anchor" href="#many-mediators-with-products"></a>
 </h2>

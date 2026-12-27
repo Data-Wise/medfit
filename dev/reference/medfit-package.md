@@ -36,6 +36,9 @@ Key functions:
 - [`joint_effects`](https://data-wise.github.io/medfit/dev/reference/joint_effects.md):
   Joint effects at a parameter vector
 
+- [`mediator_reference_mean`](https://data-wise.github.io/medfit/dev/reference/mediator_reference_mean.md):
+  Mean of the mediator at no treatment, as weights on the estimates
+
 - [`paths`](https://data-wise.github.io/medfit/dev/reference/paths.md):
   Path coefficients
 
