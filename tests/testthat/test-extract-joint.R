@@ -234,12 +234,11 @@ test_that("propagated serial coefficients equal the reduced-form OLS fit", {
   cm1 <- stats::coef(lm(M1 ~ X + C, d))
   cm2 <- stats::coef(lm(M2 ~ X + M1 + C, d))
   p <- .propagate_mediator_means(
-    b0 = c(cm1[[1]], cm2[[1]]), b1 = c(cm1[["X"]], cm2[["X"]]),
-    gamma = matrix(c(cm1[["C"]], cm2[["C"]]), 2, 1),
+    b0 = c(cm1[[1]] + 2 * cm1[["C"]], cm2[[1]] + 2 * cm2[["C"]]), b1 = c(cm1[["X"]], cm2[["X"]]),
     d = matrix(c(0, cm2[["M1"]], 0, 0), 2, 2)
   )
-  expect_equal(c(p$b0[2], p$b1[2], p$gamma[2, 1]),
-               unname(direct[c("(Intercept)", "X", "C")]), tolerance = 1e-10)
+  expect_equal(c(p$b0[2], p$b1[2]), unname(c(direct[["(Intercept)"]] + 2 * direct[["C"]], direct[["X"]])),
+               tolerance = 1e-10)
 })
 
 test_that("serial and outcome cross-blocks of the stacked vcov are zero", {

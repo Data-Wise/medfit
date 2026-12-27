@@ -32,7 +32,7 @@ jl_with <- function(x, data) {
 # An object made by medfit 0.28.0 or earlier: the records lack the covariate means
 jl_old <- function(x) {
   eqs <- x@equations
-  eqs[[1L]]$covariate_means <- NULL
+  for (key in names(eqs)) eqs[[key]]$covariate_means <- NULL
   x@equations <- eqs
   x
 }
@@ -287,7 +287,8 @@ test_that("the record holds the means of the fit, and the validator checks them"
   d <- jl_data()
   x <- jl_fit(d, covs = "+ C + G")
   expect_identical(x@equations$m1$covariate_means, colMeans(model.matrix(~ X + C + G, d))[c("C", "Gb", "Gc")])
-  expect_null(x@equations$m2$covariate_means)
+  expect_identical(x@equations$m2$covariate_means, x@equations$m1$covariate_means)
+  expect_null(x@equations$y$covariate_means)
   plain <- jl_fit(d, covs = "")
   expect_length(plain@equations$m1$covariate_means, 0L)
   set <- function(value) {
