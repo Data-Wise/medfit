@@ -1,3 +1,10 @@
+# 2026-12-27 EST (morning) · joint effects without the stored data, #828 (dev 0.28.0.9000)
+`JointMediationData`: replaced `@data` gave a wrong NDE and total effect in `joint_effects()` and wrong standard errors, without a message.
+`extract_mediation()` now records the covariate means in `@equations` (`covariate_means` of the first record), so `@data` is not needed; an object
+without the record gives `NA` with `medfit_warning_reference_mean_missing` when its data do not give its own NDE. No result of an untouched object
+changed. Spec: `planning/specs/SPEC-joint-lost-data-828-2026-12-27.md`. Ships with the next release. Found, still open: a wrong joint NDE when two
+mediator models code the same covariate differently, and an unclear error for `glm()` fits with `na.exclude` (`planning/TODOS.md`).
+
 # 2026-12-27 EST · standard errors without the covariate means (dev 0.28.0.9000)
 Follow-up to #829: when `@data`, which holds the covariate means, was removed or replaced in an `InteractionMediationData` object, the standard errors of
 INTref, the NDE and the total effect were wrong without a message. They are now `NA` with a warning (`medfit_warning_reference_mean_missing`); estimates and

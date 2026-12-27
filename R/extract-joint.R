@@ -295,6 +295,54 @@
 }
 
 
+#' Covariate means and mean offsets of the mediator models of a joint object
+#'
+#' From the records in `@equations`. An object without the recorded means (made by medfit 0.28.0 or earlier, by hand,
+#' or with `equations = NULL`) has them read from `@data`; they must then give the object's own NDE, because `@data` may
+#' have been replaced.
+#'
+#' @param x A JointMediationData object.
+#' @return List with `c_bar`, named by covariate, and `offset`, one value per mediator; or `NULL` when they are lost.
+#' @noRd
+.joint_means <- function(x) {
+  k <- length(x@mediators)
+  covs <- .joint_cov_names(x@estimates, x@treatment)
+  unused <- list(c_bar = stats::setNames(numeric(length(covs)), covs), offset = numeric(k))
+  if (length(x@interactions) == 0L) return(unused)
+
+  keys <- if (k == 1L) "m" else paste0("m", seq_len(k))
+  records <- lapply(keys, function(key) x@equations[[key]])
+  recorded <- records[[1L]][["covariate_means"]]
+  if (!is.null(recorded)) {
+    # The mean as in the point estimate; an unknown offset (`has_offset = NA`) is not zero
+    offset <- vapply(records, function(eq) {
+      if (isFALSE(eq$has_offset)) 0 else if (is.null(eq$offset)) NA_real_ else mean(eq$offset)
+    }, numeric(1))
+    if (anyNA(offset) || !all(covs %in% names(recorded))) return(NULL)
+    return(list(c_bar = recorded[covs], offset = offset))
+  }
+
+  offset <- .stored_mean_offset(x, keys)
+  no_offset <- all(offset == 0) && all(vapply(records, function(eq) is.null(eq) || isFALSE(eq$has_offset), logical(1)))
+  if (length(covs) == 0L && no_offset) return(unused)
+  c_bar <- tryCatch(.joint_covariate_means(x, covs), error = function(e) NULL)
+  if (is.null(c_bar)) return(NULL)
+  means <- list(c_bar = c_bar, offset = offset)
+  if (.joint_means_fit(x, means)) means
+}
+
+
+# Do these means give the object's own NDE? The tolerance is relative to the terms of the sum. The CDE has no part in
+# it: with a very large `m_star` it would hide a difference.
+.joint_means_fit <- function(x, means) {
+  at <- .joint_parts(x, x@estimates, means)
+  size <- .joint_parts(x, abs(x@estimates), lapply(means, abs))
+  gap <- sum(at$t3 * at$mu0) - (x@nde - x@c_prime)
+  tol <- 1e-8 * sum(size$t3 * size$mu0) + 64 * .Machine$double.eps * (abs(x@nde) + abs(x@c_prime))
+  isTRUE(abs(gap) <= tol)
+}
+
+
 #' Sample means of the covariate design columns of a joint object
 #'
 #' Reads the means the extractor stored on `@data` (attribute
@@ -501,6 +549,8 @@
     data <- tryCatch(stats::model.frame(model_y), error = function(e) NULL)
   }
   equations <- .equation_records(all_models, data, list(data = data, rows = seq_len(NROW(data))))
+  # The means must survive a change of @data (#828); see .joint_means()
+  equations[[1L]]$covariate_means <- c_bar
   # Keep the exact means with @data so the delta-method gradients reuse them:
   # caller-supplied data is not a model frame (no terms attribute, so factor
   # dummies and poly() columns cannot be rebuilt) and may hold rows the

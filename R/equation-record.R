@@ -213,6 +213,12 @@
         return(sprintf("equations$%s$%s must have one value per fitted row", key, field))
       }
     }
+    # Optional: only joint fits have it
+    means <- eq[["covariate_means"]]
+    if (!is.null(means) && !(is.numeric(means) && all(is.finite(means)) &&
+                               (length(means) == 0L || (!is.null(names(means)) && all(nzchar(names(means))))))) {
+      return(sprintf("equations$%s$covariate_means must be a named numeric vector of finite values", key))
+    }
     for (pair in list(c("weighted", "weights"), c("has_offset", "offset"))) {
       flag <- eq[[pair[1L]]]
       if (!is.logical(flag) || length(flag) != 1L || isTRUE(flag) == is.null(eq[[pair[2L]]])) {

@@ -258,6 +258,8 @@
 #'   `@data`
 #' - `terms`, `xlevels` and `contrasts`, to rebuild the design from `@data`;
 #'   `NULL` when they would give another design (a `gam` smooth)
+#' - `covariate_means`, only in the first record of a [JointMediationData]
+#'   object: the covariate means at which its NDE is evaluated
 #'
 #' `equations = NULL`, `weighted = NA` and `has_offset = NA` mean unknown, never
 #' absent. `weights` and `offset` are `NULL` both when there are none and when
@@ -268,8 +270,10 @@
 #' saved by medfit 0.26.0 or earlier has no such property: check with
 #' `S7::prop_exists(x, "equations")`.
 #'
-#' The record describes the fit at extraction. If you copy an object and replace
-#' its estimates or data, set `equations` to `NULL`.
+#' The record describes the fit at extraction. If you copy an object and give it
+#' the estimates of another fit, set `equations` to `NULL`. If you replace only
+#' `@data`, `data_rows` no longer applies; keep the rest, which a
+#' [JointMediationData] object needs for its NDE.
 #'
 #' @examples
 #' \donttest{
