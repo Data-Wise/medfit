@@ -278,8 +278,9 @@ model frame (\code{model = FALSE}). \code{NA} marks a fitted row without a match
 \verb{@data}
 \item \code{terms}, \code{xlevels} and \code{contrasts}, to rebuild the design from \verb{@data};
 \code{NULL} when they would give another design (a \code{gam} smooth)
-\item \code{covariate_means}, only in the first record of a \link{JointMediationData}
-object: the covariate means at which its NDE is evaluated
+\item \code{covariate_means}, only in the mediator records of a \link{JointMediationData}
+object: the means of that model's covariate columns, at which the NDE is
+evaluated
 }
 
 \code{equations = NULL}, \code{weighted = NA} and \code{has_offset = NA} mean unknown, never

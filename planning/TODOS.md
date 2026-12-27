@@ -15,8 +15,9 @@ Active tasks, implementation plan, and progress tracking.
 - [ ] **Lost rows with `medfit.covariate_mean_variance`:** the added variance is dropped without a message (optional setting, small effect).
 - [ ] **missingmed** (its own repository; ask first): pool the means, so that pooled results keep these standard errors.
 - [x] **#828**: `JointMediationData` had the same problem, and `joint_effects()` a wrong NDE; the covariate means are now recorded in `equations`.
-- [ ] Mediator models that code the same covariate differently (contrast, reference level, type) are accepted and give a wrong joint NDE (found with #828).
-- [ ] `glm()` fits with `na.action = na.exclude` and dropped rows stop `extract_mediation()` with `missing value where TRUE/FALSE needed` (found with #828).
+- [x] **#833**: mediator models that code the same covariate differently gave a wrong joint NDE; each now uses the means of its own columns. A covariate column named like a mediator stops.
+- [x] **#834**: `glm()` fits with `na.action = na.exclude` and dropped rows stopped `extract_mediation()` with an unclear error.
+- [ ] `InteractionMediationData`: a column `K2` beside a factor `K` with level `2` gives two coefficients of one name and a wrong NDE (0.6611 instead of 0.7100 in one example; found with #833).
 - [ ] Optional: record the covariate means of `InteractionMediationData` in `equations` too; its `lm()` and `glm()` fits then need no `NA` without `@data`.
 
 ---

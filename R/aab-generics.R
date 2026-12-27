@@ -258,8 +258,9 @@
 #'   `@data`
 #' - `terms`, `xlevels` and `contrasts`, to rebuild the design from `@data`;
 #'   `NULL` when they would give another design (a `gam` smooth)
-#' - `covariate_means`, only in the first record of a [JointMediationData]
-#'   object: the covariate means at which its NDE is evaluated
+#' - `covariate_means`, only in the mediator records of a [JointMediationData]
+#'   object: the means of that model's covariate columns, at which the NDE is
+#'   evaluated
 #'
 #' `equations = NULL`, `weighted = NA` and `has_offset = NA` mean unknown, never
 #' absent. `weights` and `offset` are `NULL` both when there are none and when

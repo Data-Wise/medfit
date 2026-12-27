@@ -22,9 +22,20 @@ Development version after 0.28.0.
   the NDE and the total effect, and the `nde` and `te` of `joint_effects()`, were wrong without a message when `@data` had
   been replaced (#828). In the example of the issue `joint_effects()` gave an NDE of 0.966 instead of 0.549. They are now
   right, also when `@data` was removed, which gave `NA` or an error before: `extract_mediation()` records the covariate
-  means in `equations` as `covariate_means`. An object without this record, such as one made by medfit 0.28.0 or earlier,
+  means of each mediator model in `equations` as `covariate_means`. An object without this record, such as one made by medfit 0.28.0 or earlier,
   gives `NA` with a warning of class `medfit_warning_reference_mean_missing` when its `@data` does not give its own NDE.
   Results used as `extract_mediation()` returned them were right and have not changed.
+* With several mediators and a treatment-by-mediator product, the NDE, the total effect and their standard errors were wrong,
+  without a message, when the mediator models code the same covariate differently (#833): another contrast, reference level,
+  order of the levels or type, such as a number in one model and a factor in the other. In one example the NDE was 1.21
+  instead of 1.12. Each model now uses the means of its own columns. **Check results** from such models and extract them
+  again; a saved object keeps the wrong NDE. The paths, the CDE and the NIE were right, and so are all effects when the
+  models code each covariate the same way.
+* The same extraction now stops when a covariate column has the name of the treatment, a mediator or another column, for
+  example the column `M1` of a factor `M` with level `1` next to the mediator `M1`. The effects, the NIE included, were wrong
+  without a message. **Rename and refit** such models.
+* The same extraction works for `glm()` fits with `na.action = na.exclude` and dropped rows, and for such `lm()` fits with
+  weights that are all 1 (#834). They stopped with `missing value where TRUE/FALSE needed`.
 * The cluster bootstrap of a between-level effect or the within-minus-between contrast now works for a two-level lavaan fit
   made with `h1 = FALSE` (#821). `bootstrap_mediation()` with `twolevel_statistic()` lost every replicate and stopped.
   No wrong number was reported.

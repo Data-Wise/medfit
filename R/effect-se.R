@@ -125,8 +125,9 @@
 # The warning itself; `what` is NA. The troubleshooting page quotes its first words.
 .warn_reference_mean <- function(what) {
   rlang::warn(
-    paste0("The mean of the mediator without treatment cannot be rebuilt from this object, so ", what, " are NA. The ",
-           "usual cause is that `@data`, which holds the covariate means, was removed or replaced."),
+    paste0("The mean of the mediator without treatment cannot be rebuilt from this object, so ", what, " are NA. ",
+           "The usual cause is that `@data`, which holds the covariate means, was removed or replaced. ",
+           "Extract the effects from the models again."),
     class = "medfit_warning_reference_mean_missing"
   )
 }
@@ -543,8 +544,8 @@
     stats::setNames(big_b1, paste0("y_", meds)),
     stats::setNames(big_b1[match(x@interactions, meds)], t3_rows)
   ))
-  g_cov <- unlist(lapply(seq_along(covs), function(c) {
-    stats::setNames(kappa * c_bar[[c]], paste0(pre, covs[c]))
+  g_cov <- unlist(lapply(seq_len(k), function(i) {
+    stats::setNames(kappa[i] * c_bar[[i]], paste0(pre[i], covs[[i]], recycle0 = TRUE))
   }))
   g_nde <- keep(c(
     stats::setNames(1, paste0("y_", trt)),
@@ -604,9 +605,11 @@
   k <- length(meds)
   g0 <- function(nm) if (nm %in% names(est)) unname(est[[nm]]) else 0
   pre <- paste0("m", seq_len(k), "_")
-  covs <- .joint_cov_names(x@estimates, trt)
+  covs <- .joint_cov_names(x@estimates, trt, meds)
   if (is.null(means)) {
-    means <- list(c_bar = stats::setNames(rep(NA_real_, length(covs)), covs), offset = rep(NA_real_, k))
+    means <- list(
+      c_bar = lapply(covs, function(v) stats::setNames(rep(NA_real_, length(v)), v)), offset = rep(NA_real_, k)
+    )
   }
   c_bar <- means$c_bar
 
@@ -615,7 +618,7 @@
   big_b1 <- vapply(pre, function(p) g0(paste0(p, trt)), numeric(1), USE.NAMES = FALSE)
   mu0 <- vapply(seq_len(k), function(i) {
     g0(paste0(pre[i], "(Intercept)")) + means$offset[i] +
-      sum(vapply(covs, function(cv) g0(paste0(pre[i], cv)), numeric(1)) * c_bar)
+      sum(vapply(covs[[i]], function(cv) g0(paste0(pre[i], cv)), numeric(1)) * c_bar[[i]])
   }, numeric(1))
   for (i in seq_len(k)[-1L]) {
     j <- seq_len(i - 1L)
