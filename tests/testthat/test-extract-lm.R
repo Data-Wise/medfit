@@ -637,3 +637,22 @@ test_that("a glm that did not converge is recorded, whichever model it is (#822)
                             treatment = "X", mediator = "M")
   expect_true(good@converged)
 })
+
+test_that("a robust fit that did not converge is recorded by every lm/glm extractor (#822)", {
+  skip_if_not_installed("MASS")
+  d <- mixed_822()
+  d$M2 <- 0.4 * d$X + 0.3 * d$M + stats::rnorm(nrow(d))
+  rlm_of <- function(f, ...) suppressWarnings(MASS::rlm(f, d, ...))
+  ok <- function(...) extract_mediation(stats::lm(M ~ X, d), treatment = "X", ...)@converged
+  expect_false(rlm_of(Y ~ X + M, maxit = 1)$converged)
+  for (early in c(TRUE, FALSE)) {
+    fit <- function(f) if (early) rlm_of(f, maxit = 1) else rlm_of(f)
+    expect_identical(ok(model_y = fit(Y ~ X + M), mediator = "M"), !early)
+    expect_identical(ok(model_y = fit(Y ~ X * M), mediator = "M"), !early)
+    expect_identical(ok(model_y = fit(Y ~ X + M + M2), mediator_models = list(stats::lm(M2 ~ X, d)),
+                        mediator = c("M", "M2"), structure = "parallel"), !early)
+    expect_identical(ok(model_y = fit(Y ~ X + M + M2), mediator_models = list(stats::lm(M2 ~ X + M, d)),
+                        mediator = c("M", "M2"), structure = "serial"), !early)
+  }
+  expect_false(.models_converged(list(structure(list(converged = NA), class = c("glm", "lm")))))
+})
