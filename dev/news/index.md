@@ -14,6 +14,22 @@ Development version after 0.28.0.
   with
   [`twolevel_statistic()`](https://data-wise.github.io/medfit/dev/reference/twolevel_statistic.md)
   lost every replicate and stopped. No wrong number was reported.
+- [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
+  for one mediator checks the convergence of both models when one is an
+  [`lm()`](https://rdrr.io/r/stats/lm.html) and the other a
+  [`glm()`](https://rdrr.io/r/stats/glm.html) fit
+  ([\#822](https://github.com/data-wise/medfit/issues/822)). A
+  [`glm()`](https://rdrr.io/r/stats/glm.html) mediator model that
+  converged stopped with an unclear error when the outcome model was an
+  [`lm()`](https://rdrr.io/r/stats/lm.html). An outcome
+  [`glm()`](https://rdrr.io/r/stats/glm.html) that did not converge was
+  recorded as converged when the mediator model was an
+  [`lm()`](https://rdrr.io/r/stats/lm.html). **Check such fits:**
+  `@converged` is now `FALSE`; the estimates themselves have not
+  changed. A [`MASS::rlm()`](https://rdrr.io/pkg/MASS/man/rlm.html) fit
+  that did not converge is recorded too, also with several mediators or
+  a treatment-by-mediator product. `@source_package` is `"stats::glm"`
+  when either model is a [`glm()`](https://rdrr.io/r/stats/glm.html).
 
 ## medfit 0.28.0
 

@@ -352,7 +352,7 @@ print(med_bin)
     Model info:
       N observations: 400
       Converged:      Yes
-      Source:         stats::lm
+      Source:         stats::glm
 
     Residual SDs:
       Mediator model:   0.9792
