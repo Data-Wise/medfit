@@ -54,7 +54,8 @@ In this example, 61.8% of the total effect passes through the mediator. For a 95
 ## Install
 
 ```r
-install.packages("medfit",
+install.packages(
+  "medfit",
   repos = c(
     "https://data-wise.r-universe.dev",
     "https://cloud.r-project.org"
