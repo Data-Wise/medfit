@@ -37,4 +37,20 @@ probmed 0.7.5 has the test changes for #798. probmed plans to draw its sensitivi
 
 ## Maintainer-side changes (no user effect)
 
-`codecov/patch` is report-only (#814). The missing-data page points to missingmed (#813).
+`codecov/patch` is report-only (#814). The missing-data page points to missingmed (#813), and stale
+statements across the website and the help pages are corrected (#817).
+
+## Release record
+
+Tag `v0.28.0` at `697327ae` (release PR #816, merge commit; same tree as `285d44b7`). **Reduced release check, decided by the maintainer; there is no
+GREEN receipt for this release.**
+
+- Full suite on `8d9bb6e6`, the branch of #817: 33,739 passed, 0 failed, 8 skipped. `check-dev.py --site` passed on the final tree.
+- Of the local-only simulation gates only `four-way-kat` ran: PASS, 6 of 6 checks. The others test the sem engine, whose code did not change.
+- Tests with Suggests hidden: 4,269 passed, 0 failed, 142 skipped.
+- 27 ordinary models give the same NIE, NDE and covariance matrix as 0.27.0.
+- Two Codex reviews; the findings were reproduced, fixed and tested in #817.
+- Hosted: every PR check green.
+
+After the merge the four `main` workflows were green. The tagged source installs as 0.28.0: NIE and NDE of a one-mediator model equal the hand
+calculation, `offset(0.5 * X)` and `X:I(M^2)` stop, and `I(M^2)` warns. The website shows 0.28.0.

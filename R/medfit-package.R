@@ -17,6 +17,8 @@
 #'   \item \code{\link{nie}}, \code{\link{nde}}, \code{\link{te}},
 #'     \code{\link{pm}}, \code{\link{decompose}}: Effects
 #'   \item \code{\link{joint_effects}}: Joint effects at a parameter vector
+#'   \item \code{\link{mediator_reference_mean}}: Mean of the mediator at no
+#'     treatment, as weights on the estimates
 #'   \item \code{\link{paths}}: Path coefficients
 #'   \item \code{\link{mbco_sem}}, \code{\link{compare_lr}}: The MBCO
 #'     likelihood-ratio test of an indirect effect; the product-null LR compared

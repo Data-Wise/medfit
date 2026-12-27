@@ -4,9 +4,31 @@ Active tasks, implementation plan, and progress tracking.
 
 ---
 
+## GitHub 0.29.0 · in preparation, December 27, 2026
+
+Notes: [planning/releases/0.29.0/release-notes.md](releases/0.29.0/release-notes.md).
+
+- [ ] **Release 0.29.0:** candidate on `dev`, then on the maintainer's word: PR to `main`, tag, GitHub release, back-merge.
+
+- [x] **#821** (#823): the cluster bootstrap of a between-level effect works for a two-level lavaan fit made with `h1 = FALSE`.
+- [x] **#822** (#825): `extract_mediation()` checks the convergence of each `lm`/`glm` model; mixed fits work, and `MASS::rlm()` is seen too.
+- [x] **#819** (#826): the regmedint engine with `yreg = "loglinear"` has regmedint's robust standard errors.
+- [x] **#820** (#829): `mediator_reference_mean()` gives the mediator's mean at treatment 0 as weights on the estimates, for RMediation.
+- [x] **Standard errors without the covariate means:** `NA` with a warning for INTref, NDE and total effect of an `InteractionMediationData` object whose
+  `@data` was removed or replaced; includes the stricter `NULL` check of `mediator_reference_mean()`.
+- [ ] **Lost rows with `medfit.covariate_mean_variance`:** the added variance is dropped without a message (optional setting, small effect).
+- [ ] **missingmed** (its own repository; ask first): pool the means, so that pooled results keep these standard errors.
+- [x] **#828**: `JointMediationData` had the same problem, and `joint_effects()` a wrong NDE; the covariate means are now recorded in `equations`.
+- [x] **#833**: mediator models that code the same covariate differently gave a wrong joint NDE; each now uses the means of its own columns. A covariate column named like a mediator stops.
+- [x] **#834**: `glm()` fits with `na.action = na.exclude` and dropped rows stopped `extract_mediation()` with an unclear error.
+- [x] A covariate column named like the treatment or a mediator stops for every `lm()`/`glm()` structure; with a product, two columns of one name in a mediator model stop too (found with #833).
+- [ ] Optional: record the covariate means of `InteractionMediationData` in `equations` too; its `lm()` and `glm()` fits then need no `NA` without `@data`.
+
+---
+
 ## GitHub 0.28.0 · December 26, 2026
 
-Candidate on `dev`, not tagged. Notes: [planning/releases/0.28.0/release-notes.md](releases/0.28.0/release-notes.md). See the
+[Released](https://github.com/Data-Wise/medfit/releases/tag/v0.28.0) from main at `697327ae` (#816). Notes: [planning/releases/0.28.0/release-notes.md](releases/0.28.0/release-notes.md). See the
 [current board](medfit-roadmap.md#current-board).
 
 - [x] **#798** (#804): an offset that contains the treatment or a mediator stops in every `lm`/`glm`/`lmer` model; the regmedint offset
@@ -19,7 +41,7 @@ Candidate on `dev`, not tagged. Notes: [planning/releases/0.28.0/release-notes.m
 - [x] **`SensitivityPlotData`** (#811): the data of a sensitivity plot, with `plot()` and `autoplot()`; experimental until a released probmed uses it
   ([spec](specs/SPEC-sensitivity-plot-class-2026-12-25.md)).
 - [x] **`codecov/patch`:** report-only (`informational: true`); it was red on most release PRs because GitHub runs the smoke subset only (#814).
-- [ ] **Release 0.28.0:** full suite once, `four-way-kat` only, tests with Suggests hidden, notice to the probmed session, PR to `main`, tag, GitHub release, back-merge.
+- [x] **Release 0.28.0:** candidate (#815), last fixes and website text (#817), full suite once, `four-way-kat` only, tests with Suggests hidden, notice to the probmed session, PR to `main`, tag, GitHub release, back-merge.
 
 ---
 

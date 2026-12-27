@@ -53,8 +53,9 @@ test_that("every class records one entry per regression, named by its coefficien
     eqs <- objs[[nm]]@equations
     multi <- nm %in% c("serial", "parallel", "joint")
     expect_named(eqs, if (multi) c("m1", "m2", "y") else c("m", "y"), info = nm)
-    for (e in eqs) {
-      expect_named(e, eq_fields, info = nm)
+    for (key in names(eqs)) {
+      e <- eqs[[key]]
+      expect_named(e, c(eq_fields, if (nm == "joint" && key != "y") "covariate_means"), info = nm)
       expect_true(known_plain(e), info = nm)
       expect_null(e$weights, info = nm)
       expect_null(e$offset, info = nm)

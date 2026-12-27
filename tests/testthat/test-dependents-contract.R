@@ -77,7 +77,9 @@
   # RMediation tests/testthat/test-mbco-semfit.R:77-102,151-152.
   "fit_sem",
   # no dependent reads it yet (#394 S2 PR3); listed so a rename or removal is caught.
-  "twolevel_statistic"
+  "twolevel_statistic",
+  # RMediation looks this up by name for the NDE and total-effect intervals (#820).
+  "mediator_reference_mean"
 )
 
 # Version guards: RMediation R/mbco_semfit.R:22 (>= 0.8.0),

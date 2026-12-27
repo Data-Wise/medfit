@@ -31,6 +31,11 @@
 }
 
 
+# The records of an object, or NULL. An object saved by medfit 0.26.0 or earlier has no such property, and reading it
+# with `@` is an error.
+.equations_of <- function(x) if (S7::prop_exists(x, "equations")) x@equations
+
+
 # One record. Everything is read from the fit's own slots: with `model = FALSE`,
 # stats::model.frame() would re-run the call on data that may have changed.
 .equation_record <- function(model, supplied, data, rows) {
@@ -212,6 +217,12 @@
       if (!is.null(eq[[field]]) && length(eq[[field]]) != length(eq$row_names)) {
         return(sprintf("equations$%s$%s must have one value per fitted row", key, field))
       }
+    }
+    # Optional: only joint fits have it
+    means <- eq[["covariate_means"]]
+    if (!is.null(means) && !(is.numeric(means) && all(is.finite(means)) &&
+                               (length(means) == 0L || (!is.null(names(means)) && all(nzchar(names(means))))))) {
+      return(sprintf("equations$%s$covariate_means must be a named numeric vector of finite values", key))
     }
     for (pair in list(c("weighted", "weights"), c("has_offset", "offset"))) {
       flag <- eq[[pair[1L]]]

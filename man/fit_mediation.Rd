@@ -75,7 +75,8 @@ passed to both the mediator and outcome \code{\link[stats:glm]{stats::glm()}} fi
 inverse-probability weighting (IPW). \code{NULL} (default) fits unweighted.}
 
 \item{se_type}{Variance-covariance estimator for \verb{@vcov}: \code{"model"} (default,
-model-based \code{stats::vcov}) or \code{"sandwich"} (heteroskedasticity-consistent
+model-based \code{stats::vcov}; the regmedint engine with \code{yreg = "loglinear"} always
+has regmedint's robust one) or \code{"sandwich"} (heteroskedasticity-consistent
 \code{sandwich::vcovHC}, type HC3, recommended for IPW-weighted fits). The
 \code{"sandwich"} option requires the suggested \pkg{sandwich} package. With
 \code{engine = "lmer"} only, \code{"kr"} uses the Kenward-Roger adjusted covariance

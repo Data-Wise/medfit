@@ -87,7 +87,12 @@ test_that("every lavaan fixture extracts identically through the seam and the fr
     new <- extract_new(fit, fixtures[[nm]]$args)
     old <- extract_old(fit, fixtures[[nm]]$args)
     testthat::expect_identical(class(new), class(old), info = nm)
-    testthat::expect_identical(S7::props(new), S7::props(old), info = nm)
+    # The record of mediator_reference_mean() (#820) is newer than the frozen code; everything else is identical
+    record <- if (nm == "interaction") list(weights = c(b0 = 1), constant = 0)
+    testthat::expect_identical(attr(new@data, "medfit_reference_mean"), record, info = nm)
+    now <- S7::props(new)
+    attr(now$data, "medfit_reference_mean") <- NULL
+    testthat::expect_identical(now, S7::props(old), info = nm)
   }
   # the fixtures cover all four extraction paths
   classes <- vapply(fixtures, function(f) class(extract_new(f$fit(), f$args))[1L], "")

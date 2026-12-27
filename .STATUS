@@ -1,3 +1,60 @@
+# 2026-12-27 EST (evening) · 0.29.0 release candidate on dev (not tagged)
+Version 0.29.0, NEWS, README, the articles and `planning/releases/0.29.0/release-notes.md` are ready. Contents: #823 (#821), #825 (#822), #826 (#819),
+#829 and #832 (#820), #835 (#828), #836 (#833, #834) and the stop for clashing column names. Next, on the maintainer's word: PR to `main`, tag, GitHub
+release, back-merge. The sem engine did not change, so its simulation gates do not apply. CRAN stays on hold at 0.21.3 and PR #635 stays shelved.
+
+# 2026-12-27 EST (afternoon) · column names that clash (dev 0.28.0.9000)
+`extract_mediation()` on `lm()`/`glm()` fits read a path from the wrong column when a covariate column had a mediator's name (factor `M`, level `1`,
+mediator `M1`) and came first in the formula: wrong effects without a message in the interaction, serial and parallel structures. Every structure now
+stops and names the column; with a product, two columns of one name in a mediator model (`K2` beside factor `K`) stop too. lmer fits were right.
+
+# 2026-12-27 EST (midday) · joint effects with differently coded covariates, #833 and #834 (dev 0.28.0.9000)
+`JointMediationData`: when the mediator models code the same covariate differently (contrast, reference level, level order, type), the NDE, the total
+effect and their standard errors were wrong without a message, in every release with joint effects. Each model now uses the means of its own columns, and
+its record in `@equations` holds them. A covariate column named like the treatment, a mediator or another column now stops. `na.exclude` fits work (#834).
+Results with the same coding change by rounding only (3e-16). Saved affected objects keep the wrong NDE: extract again. Spec:
+`planning/specs/SPEC-joint-covariate-coding-833-2026-12-27.md`. Ships with the next release.
+
+# 2026-12-27 EST (morning) · joint effects without the stored data, #828 (dev 0.28.0.9000)
+`JointMediationData`: replaced `@data` gave a wrong NDE and total effect in `joint_effects()` and wrong standard errors, without a message.
+`extract_mediation()` now records the covariate means in `@equations` (`covariate_means`), so `@data` is not needed; an object
+without the record gives `NA` with `medfit_warning_reference_mean_missing` when its data do not give its own NDE. No result of an untouched object
+changed. Spec: `planning/specs/SPEC-joint-lost-data-828-2026-12-27.md`. Ships with the next release. Found on the
+way: #833 and #834 (above).
+
+# 2026-12-27 EST · standard errors without the covariate means (dev 0.28.0.9000)
+Follow-up to #829: when `@data`, which holds the covariate means, was removed or replaced in an `InteractionMediationData` object, the standard errors of
+INTref, the NDE and the total effect were wrong without a message. They are now `NA` with a warning (`medfit_warning_reference_mean_missing`); estimates and
+the other standard errors did not change. `mediator_reference_mean()` also compares INTref. Full suite 34,240 passed, 0 failed; `check-dev.py --site` PASS.
+Ships with the next release. missingmed removes `@data` when it pools, so its pooled results get the `NA`: it would have to pool the means itself (its own
+repository, ask first). Known limit: with `options(medfit.covariate_mean_variance = TRUE)`, lost rows drop the added variance without a message.
+
+# 2026-12-26 EST (late night, 2) · #820 merged on dev (dev 0.28.0.9000)
+#829 (`04cbb627`, #820): new export `mediator_reference_mean(object)`. For a linear `InteractionMediationData` fit it gives the mediator's mean at
+treatment 0 as `list(weights, constant)`, with the weights on named elements of `@estimates`; `NULL` where the NDE formula does not hold. RMediation needs
+it for intervals of the NDE and the total effect. No estimate or standard error changed. Full suite 34,152 passed, 0 failed; `check-dev.py --site` PASS;
+`four-way-kat` PASS. Ships with the next release. Open: #828
+(`JointMediationData` has the same problem, and `joint_effects()` returns a wrong NDE there).
+
+# 2026-12-26 EST (late night) · #822 and #819 fixed on dev (dev 0.28.0.9000)
+#825 (`3af7e4f2`, #822): `extract_mediation()` checks the convergence of each model, so a `glm()` mediator model works with an `lm()` outcome model, and an
+outcome `glm()` or a `MASS::rlm()` that did not converge gives `@converged = FALSE`. #826 (`cca64dcf`, #819): the regmedint engine with
+`yreg = "loglinear"` has regmedint's robust standard errors; they were too large. Estimates did not change in either. Tier 1 passed for both (hosted-mode
+suite 17,120 passed, 0 failed); #826 also built the site. Both ship with the next release. Open, not requested: `extract_mediation()` called directly
+on the two models of a log-linear `regmedint()` fit still has the model-based errors.
+
+# 2026-12-26 EST (night) · #821 fixed on dev (dev 0.28.0.9000)
+#823 (`38306c5a`): the cluster bootstrap of a between-level effect, or of the within-minus-between contrast, works for a two-level lavaan fit made
+with `h1 = FALSE`; it lost every replicate and stopped, since 0.20.0. No wrong number was reported. The refits keep the fit's own `h1`, because
+lavaan's between estimates depend on it under `fixed.x = TRUE`; the h1 ICC comes from a second call that does not fit the model. Tier 1: `check-dev.py`
+PASS, hosted-mode suite 17,089 passed, 0 failed. #821 is closed; the fix ships with the next release.
+
+# 2026-12-26 EST (evening) · medfit 0.28.0 published (dev 0.28.0.9000)
+GitHub release v0.28.0 at `697327ae` (release PR #816, merge commit). Contents: #804 (#798), #809 (#807), #811, #813, #814; candidate #815, last
+fixes and website text #817. Full suite 33,739 passed, 0 failed; of the simulation gates only `four-way-kat` ran, by decision, so there is no GREEN
+receipt. #798 and #807 are closed. Next, on the maintainer's word: probmed reading `equations`, a worked example for offsets and transforms, a page
+for readers coming from the mediation package or PROCESS. CRAN stays on hold at 0.21.3 and PR #635 stays shelved.
+
 # 2026-12-26 EST · 0.28.0 release candidate on dev (not tagged)
 Version 0.28.0, NEWS, README, the articles and `planning/releases/0.28.0/release-notes.md` are ready. Contents: #804 (#798), #809 (#807), #811
 (`SensitivityPlotData`), #813 and #814 (`codecov/patch` report-only; the 90% project target was never posted on recent release PRs). A final round after a Codex

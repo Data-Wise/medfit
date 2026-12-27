@@ -231,6 +231,7 @@ S7::method(extract_mediation, glm_class) <- function(
   structure <- match.arg(structure)
   decomposition <- match.arg(decomposition)
   .stop_on_path_offset(c(list(model_m), mediator_models, list(model_y)), c(treatment, mediator))
+  .stop_on_column_clash(c(list(model_m), mediator_models, list(model_y)), c(treatment, mediator))
 
   # --- Multi-mediator: dispatch on mediator arity AND structure ---
   # The lm/glm S7 methods dispatch on object class only, so the simple-vs-
@@ -251,6 +252,7 @@ S7::method(extract_mediation, glm_class) <- function(
       .warn_nonlinear_paths(list(model_y), c(treatment, mediator))
       structure <- .check_joint_fit(med_models, model_y, treatment, mediator,
                                     structure, decomposition, vcov_fun)
+      .stop_on_product_clash(med_models, model_y, treatment, split$interactions)
       m_star <- .normalize_joint_m_star(m_star, split$interactions, m_star_supplied)
       return(.extract_joint_mediation_lm(
         med_models   = med_models,
@@ -332,6 +334,7 @@ S7::method(extract_mediation, glm_class) <- function(
     )
   }
   if (decomposition != "two_way" && !is.na(int_term)) {
+    .stop_on_product_clash(list(model_m), model_y, treatment, mediator)
     return(.extract_interaction_mediation_lm(
       model_m = model_m, model_y = model_y, treatment = treatment,
       mediator = mediator, int_term = int_term, outcome = outcome,
@@ -482,20 +485,12 @@ S7::method(extract_mediation, glm_class) <- function(
 
   # --- Determine Source Package ---
 
-  source_package <- if (inherits(model_m, "glm")) {
-    "stats::glm"
-  } else {
-    "stats::lm"
-  }
+  is_glm <- vapply(list(model_m, model_y), inherits, logical(1), what = "glm")
+  source_package <- if (any(is_glm)) "stats::glm" else "stats::lm"
 
   # --- Check Convergence ---
 
-  # For lm, always converged; for glm, check convergence
-  converged <- if (inherits(model_m, "glm")) {
-    model_m$converged && model_y$converged
-  } else {
-    TRUE
-  }
+  converged <- .models_converged(list(model_m, model_y))
 
   # --- Create MediationData Object ---
 
@@ -520,6 +515,22 @@ S7::method(extract_mediation, glm_class) <- function(
     source_package = source_package,
     equations = equations
   )
+}
+
+
+#' Did every model of an lm/glm extraction converge?
+#'
+#' Each model is checked on its own (#822). A plain `lm` has no `converged` element and needs none; a `glm`, and an
+#' iterative subclass of `lm` such as `MASS::rlm`, must have it `TRUE`.
+#'
+#' @param models List of fitted models
+#' @return Logical scalar
+#' @keywords internal
+#' @noRd
+.models_converged <- function(models) {
+  all(vapply(models, function(m) {
+    if (inherits(m, "glm") || !is.null(m[["converged"]])) isTRUE(m[["converged"]]) else TRUE
+  }, logical(1)))
 }
 
 
@@ -881,10 +892,8 @@ S7::method(extract_mediation, glm_class) <- function(
   c_bar <- .interaction_covariate_means(data, m_covs, mm = mm_m, w = w_m)
   # An offset of the mediator model is part of the prediction (#794).
   offset_bar <- .mean_offset(model_m, w = w_m)
-  m_ref <- beta0 + offset_bar
-  for (cv in m_covs) {
-    m_ref <- m_ref + unname(coef_m[[cv]]) * c_bar[[cv]]
-  }
+  ref <- .reference_mean("(Intercept)" %in% names(coef_m), c_bar, offset_bar)
+  m_ref <- .reference_mean_value(ref, c(b0 = beta0, stats::setNames(coef_m, paste0("m_", names(coef_m)))))
   # Keep the exact means with @data so the delta-method gradients reuse them:
   # caller-supplied data (fit_mediation() passes the raw data) is not a model
   # frame and may hold rows the mediator model did not use.
@@ -950,14 +959,13 @@ S7::method(extract_mediation, glm_class) <- function(
   sigma_y <- .extract_sigma(model_y)
   used <- .used_rows(list(model_m, model_y), data)
   equations <- .equation_records(list(model_m, model_y), data, used)
-  data <- used$data
+  data <- .store_reference_mean(used$data, ref)
   n_obs <- used$n_obs
   mediator_predictors <- names(coef_m)[names(coef_m) != "(Intercept)"]
   outcome_predictors <- names(coef_y)[names(coef_y) != "(Intercept)"]
   is_glm <- inherits(model_m, "glm") || inherits(model_y, "glm")
   source_package <- if (is_glm) "stats::glm" else "stats::lm"
-  converged <- (if (inherits(model_m, "glm")) isTRUE(model_m$converged) else TRUE) &&
-    (if (inherits(model_y, "glm")) isTRUE(model_y$converged) else TRUE)
+  converged <- .models_converged(list(model_m, model_y))
 
   InteractionMediationData(
     a_path = beta1, b_path = theta2, c_prime = theta1, interaction = theta3,
@@ -1015,6 +1023,82 @@ S7::method(extract_mediation, glm_class) <- function(
   }
   stop("Cannot compute the covariate means for E[M | X = 0] (four-way ",
        "decomposition) for: ", paste(covs, collapse = ", "), ".", call. = FALSE)
+}
+
+
+#' Refuse a covariate column with the name of the treatment or a mediator
+#'
+#' The extractors read coefficients by name. Factor `M` with level `"1"` gives a column `M1`, which can also be a
+#' mediator; the path is then read from the wrong column, or not, depending on the order of the terms. The treatment may
+#' be named by its column, such as `armB` for the factor `arm`: that is no clash unless `armB` is a variable too.
+#'
+#' @param models List of the fitted mediator and outcome models (`NULL` or
+#'   another class is left to the later checks).
+#' @param variables Coefficient names of the treatment and the mediators.
+#' @return `NULL`, invisibly.
+#' @noRd
+.stop_on_column_clash <- function(models, variables) {
+  models <- Filter(function(m) inherits(m, "lm"), models)
+  own <- .own_variables(models, variables)
+  for (model in models) {
+    cols <- names(stats::coef(model))
+    tt <- stats::terms(model)
+    # A factor or logical variable has no column with just its own name
+    classes <- attr(tt, "dataClasses")
+    numeric_terms <- setdiff(attr(tt, "term.labels"),
+                             names(classes)[classes %in% c("factor", "ordered", "character", "logical")])
+    .stop_column_clash(model, c(setdiff(intersect(cols, own), numeric_terms),
+                                intersect(cols[duplicated(cols)], variables)))
+  }
+  invisible(NULL)
+}
+
+
+# Which names in `variables` are variables of the models, not columns of a factor such as `armB`?
+.own_variables <- function(models, variables) {
+  named <- lapply(models, function(m) c(attr(stats::terms(m), "term.labels"), .get_response_var(m)))
+  intersect(variables, unlist(named))
+}
+
+
+#' Refuse column names that mislead the effects of a treatment-by-mediator product
+#'
+#' The covariate means are matched to the coefficients of the mediator models by name, so no two of their columns may
+#' share one, such as `K2` next to a factor `K` with level `"2"`. The product column of the outcome model must belong to
+#' the product: with a factor `M`, `X:M` gives a column `X:M1`.
+#'
+#' @param med_models List of the mediator models.
+#' @param model_y Outcome model.
+#' @param treatment Coefficient name of the treatment.
+#' @param mediators Coefficient names of the mediators with a product.
+#' @return `NULL`, invisibly.
+#' @noRd
+.stop_on_product_clash <- function(med_models, model_y, treatment, mediators) {
+  for (model in med_models) {
+    cols <- names(stats::coef(model))
+    .stop_column_clash(model, cols[duplicated(cols)])
+  }
+  cols <- names(stats::coef(model_y))
+  factors <- strsplit(attr(stats::terms(model_y), "term.labels"), ":", fixed = TRUE)
+  for (mediator in mediators) {
+    own <- .own_variables(c(med_models, list(model_y)), c(treatment, mediator))
+    product <- intersect(cols, c(paste0(treatment, ":", mediator), paste0(mediator, ":", treatment)))
+    has_term <- any(vapply(factors, function(f) length(f) == 2L && all(own %in% f), logical(1)))
+    .stop_column_clash(model_y, if (has_term) intersect(product, cols[duplicated(cols)]) else product)
+  }
+  invisible(NULL)
+}
+
+
+# The error itself, when there are clashing columns
+.stop_column_clash <- function(model, clash) {
+  if (length(clash) == 0L) return(invisible(NULL))
+  stop(paste0(
+    "The ", .get_response_var(model), " model has a covariate column named ",
+    paste0("`", unique(clash), "`", collapse = ", "),
+    ", which is also the name of the treatment, a mediator, their product or another column. Coefficients are read by ",
+    "name, so the effects could be wrong. Rename a variable or the levels of the factor, and refit."
+  ), call. = FALSE)
 }
 
 
@@ -1573,9 +1657,7 @@ S7::method(extract_mediation, glm_class) <- function(
   data <- used$data
   n_obs <- used$n_obs
 
-  converged <- all(vapply(all_models, function(m) {
-    if (inherits(m, "glm")) isTRUE(m$converged) else TRUE
-  }, logical(1)))
+  converged <- .models_converged(all_models)
 
   source_package <- if (any(vapply(all_models, inherits, logical(1), "glm"))) {
     "stats::glm"
@@ -1824,9 +1906,7 @@ S7::method(extract_mediation, glm_class) <- function(
   data <- used$data
   n_obs <- used$n_obs
 
-  converged <- all(vapply(all_models, function(m) {
-    if (inherits(m, "glm")) isTRUE(m$converged) else TRUE
-  }, logical(1)))
+  converged <- .models_converged(all_models)
 
   source_package <- if (any(vapply(all_models, inherits, logical(1), "glm"))) {
     "stats::glm"
