@@ -439,6 +439,8 @@ model frame (<code>model = FALSE</code>). <code>NA</code> marks a fitted row wit
 <code>@data</code></p></li>
 <li><p><code>terms</code>, <code>xlevels</code> and <code>contrasts</code>, to rebuild the design from <code>@data</code>;
 <code>NULL</code> when they would give another design (a <code>gam</code> smooth)</p></li>
+<li><p><code>covariate_means</code>, only in the first record of a <a href="JointMediationData.html">JointMediationData</a>
+object: the covariate means at which its NDE is evaluated</p></li>
 </ul><p><code>equations = NULL</code>, <code>weighted = NA</code> and <code>has_offset = NA</code> mean unknown, never
 absent. <code>weights</code> and <code>offset</code> are <code>NULL</code> both when there are none and when
 they could not be read, so read the flags: an equation is known to have no
@@ -447,8 +449,10 @@ weights and no offset only when
 lavaan and sem engine fits, which estimate all equations jointly. An object
 saved by medfit 0.26.0 or earlier has no such property: check with
 <code>S7::prop_exists(x, "equations")</code>.</p>
-<p>The record describes the fit at extraction. If you copy an object and replace
-its estimates or data, set <code>equations</code> to <code>NULL</code>.</p>
+<p>The record describes the fit at extraction. If you copy an object and give it
+the estimates of another fit, set <code>equations</code> to <code>NULL</code>. If you replace only
+<code>@data</code>, <code>data_rows</code> no longer applies; keep the rest, which a
+<a href="JointMediationData.html">JointMediationData</a> object needs for its NDE.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

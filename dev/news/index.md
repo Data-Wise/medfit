@@ -31,6 +31,24 @@ Development version after 0.28.0.
   other covariate means;
   [`confint()`](https://rdrr.io/r/stats/confint.html) no longer stops
   when the replacement lacks the covariates.
+- With several mediators and a treatment-by-mediator product
+  (`JointMediationData`), the standard errors and intervals of the NDE
+  and the total effect, and the `nde` and `te` of
+  [`joint_effects()`](https://data-wise.github.io/medfit/dev/reference/joint_effects.md),
+  were wrong without a message when `@data` had been replaced
+  ([\#828](https://github.com/data-wise/medfit/issues/828)). In the
+  example of the issue
+  [`joint_effects()`](https://data-wise.github.io/medfit/dev/reference/joint_effects.md)
+  gave an NDE of 0.966 instead of 0.549. They are now right, also when
+  `@data` was removed, which gave `NA` or an error before:
+  [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
+  records the covariate means in `equations` as `covariate_means`. An
+  object without this record, such as one made by medfit 0.28.0 or
+  earlier, gives `NA` with a warning of class
+  `medfit_warning_reference_mean_missing` when its `@data` does not give
+  its own NDE. Results used as
+  [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
+  returned them were right and have not changed.
 - The cluster bootstrap of a between-level effect or the
   within-minus-between contrast now works for a two-level lavaan fit
   made with `h1 = FALSE`
