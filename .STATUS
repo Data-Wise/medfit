@@ -1,3 +1,9 @@
+# 2026-12-26 EST (night) · #821 fixed on dev (dev 0.28.0.9000)
+#823 (`38306c5a`): the cluster bootstrap of a between-level effect, or of the within-minus-between contrast, works for a two-level lavaan fit made
+with `h1 = FALSE`; it lost every replicate and stopped, since 0.20.0. No wrong number was reported. The refits keep the fit's own `h1`, because
+lavaan's between estimates depend on it under `fixed.x = TRUE`; the h1 ICC comes from a second call that does not fit the model. Tier 1: `check-dev.py`
+PASS, hosted-mode suite 17,089 passed, 0 failed. #821 is closed; the fix ships with the next release.
+
 # 2026-12-26 EST (evening) · medfit 0.28.0 published (dev 0.28.0.9000)
 GitHub release v0.28.0 at `697327ae` (release PR #816, merge commit). Contents: #804 (#798), #809 (#807), #811, #813, #814; candidate #815, last
 fixes and website text #817. Full suite 33,739 passed, 0 failed; of the simulation gates only `four-way-kat` ran, by decision, so there is no GREEN
