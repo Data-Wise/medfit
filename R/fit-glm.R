@@ -67,7 +67,8 @@
 #'   passed to both the mediator and outcome [stats::glm()] fits. Use for
 #'   inverse-probability weighting (IPW). `NULL` (default) fits unweighted.
 #' @param se_type Variance-covariance estimator for `@vcov`: `"model"` (default,
-#'   model-based `stats::vcov`) or `"sandwich"` (heteroskedasticity-consistent
+#'   model-based `stats::vcov`; the regmedint engine with `yreg = "loglinear"` always
+#'   has regmedint's robust one) or `"sandwich"` (heteroskedasticity-consistent
 #'   `sandwich::vcovHC`, type HC3, recommended for IPW-weighted fits). The
 #'   `"sandwich"` option requires the suggested \pkg{sandwich} package. With
 #'   `engine = "lmer"` only, `"kr"` uses the Kenward-Roger adjusted covariance
