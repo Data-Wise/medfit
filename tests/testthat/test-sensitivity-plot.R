@@ -557,3 +557,173 @@ test_that("an interval of one point needs both ends closed", {
     expect_error(one_point(ends[1L], ends[2L]), "`lower` equals `upper`")
   }
 })
+
+# The three plots of probmed's pmed_probability_sensitivity() (probmed 0.10.0), rebuilt from their formula
+# with rounded numbers: P_med = pnorm(a b / sd), where the standard deviation depends on two correlations.
+probmed_plots <- function() {
+  p_med <- function(rho_m, rho_y) stats::pnorm(0.291 / sqrt(0.65 * (1 - rho_m) + 1.37 * (1 - rho_y)))
+  rho <- seq(-0.6, 0.6, by = 0.01)
+  trace <- stats::pnorm((0.291 - 0.577 * rho) / 1.42)
+  grid <- seq(-1, 1, by = 0.1)
+  footer <- "Sensitivity range of a scenario analysis; no sampling uncertainty is shown."
+  level <- function(axis, value, role, label) data.frame(axis = axis, value = value, role = role, label = label)
+  list(
+    trace = SensitivityPlotData(
+      "curve",
+      curves = data.frame(series = "P_med", x = rho, y = trace),
+      references = level("y", 0.5, "threshold", "threshold 0.500 (no effect)"),
+      points = data.frame(x = c(0, 0.291 / 0.577), y = c(stats::pnorm(0.291 / 1.42), 0.5),
+                          role = c("reference", "crossing"), label = c("no confounding (rho = 0)", "crossing")),
+      title = "P_med under unmeasured mediator-outcome confounding",
+      subtitle = "Varies the error correlation. Keeps assumption A5 (independent draws).",
+      xlab = "residual correlation rho", ylab = "P_med (higher outcome favorable)", footer = footer,
+      xlim = c(-0.6, 0.6), ylim = range(trace)
+    ),
+    range = SensitivityPlotData(
+      "interval",
+      intervals = data.frame(label = c("Gaussian", "evaluated", "class A"),
+                             lower = c(p_med(-1, -1), p_med(-1, -1), 0.115), upper = 1,
+                             lower_closed = c(TRUE, TRUE, FALSE), upper_closed = TRUE),
+      references = level("x", c(0.5, p_med(0, 0)), c("threshold", "reference"),
+                         c("threshold 0.500 (no effect)", "independence")),
+      title = "Range of P_med if the two draws are dependent",
+      subtitle = "Gaussian: correlated. Class A: any, with joint A2. Both relax A5.",
+      xlab = "P_med", footer = footer, xlim = c(0, 1),
+      notes = "Open endpoints are unattained. The evaluated grid uses Gaussian dependence."
+    ),
+    contour = SensitivityPlotData(
+      "surface",
+      surface = list(x = grid, y = grid, z = outer(grid, grid, p_med), midpoint = 0.5),
+      points = data.frame(x = 0, y = 0, role = "reference", label = "independence"),
+      title = "P_med if the two draws are correlated",
+      subtitle = "Varies both correlations. Relaxes assumption A5.",
+      xlab = "rho_m (potential mediators)", ylab = "rho_y (outcome errors)", zlab = "P_med", footer = footer,
+      notes = "P_med = 0.500 is not reached at any correlation.",
+      xlim = c(-1, 1), ylim = c(-1, 1), zlim = c(0.5, 0.768)
+    )
+  )
+}
+
+# Width in inches of the widest title or subtitle line of a ggplot.
+head_width <- function(g) {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  gt <- ggplot2::ggplotGrob(g)
+  max(vapply(gt$grobs[gt$layout$name %in% c("title", "subtitle")], function(b) {
+    grid::convertWidth(grid::grobWidth(b), "inches", valueOnly = TRUE)
+  }, 0))
+}
+
+test_that("probmed's three plots are drawn by both methods, with their head inside a narrow figure", {
+  skip_if_not_installed("ggplot2")
+  for (x in probmed_plots()) {
+    text <- drawn_text(drawn(x))
+    expect_true(all(c(x@title, x@subtitle, x@xlab) %in% text))
+    g <- ggplot2::autoplot(x)
+    expect_identical(gsub("\n", " ", g$labels$title), x@title)
+    expect_identical(gsub("\n", " ", g$labels$subtitle), x@subtitle)
+    expect_lt(head_width(g), 4.5)
+    expect_no_error(built(g))
+  }
+})
+
+test_that("probmed's three plots draw the numbers they are given", {
+  skip_if_not_installed("ggplot2")
+  x <- probmed_plots()
+  p <- lapply(x, .spd_prepare)
+  expect_equal(p$trace$marks$x, x$trace@points$x)
+  expect_equal(p$trace$key$label,
+               c("P_med", "threshold 0.500 (no effect)", "no confounding (rho = 0)", "crossing"))
+  expect_equal(p$range$marks$pch, c(19, 19, 19, 19, 21, 19))
+  expect_equal(p$range$rows, c("Gaussian", "evaluated", "class A"))
+  fills <- layer_of(built(ggplot2::autoplot(x$contour)), "GeomRect")
+  # P_med is 1 where both correlations are 1; beyond the limit it has the last color
+  expect_identical(fills$fill[441L], p$contour$palette[256L])
+  expect_identical(nrow(p$contour$texts), 0L)
+})
+
+test_that("the key comes before the color scale, whatever the title is", {
+  skip_if_not_installed("ggplot2")
+  x <- probmed_plots()$contour
+  for (title in c("a", "b", "c", "d")) {
+    sc <- ggplot2::ggplot_build(ggplot2::autoplot(S7::set_props(x, title = title)))$plot$scales
+    order <- vapply(c("colour", "fill"), function(a) as.numeric(sc$get_scales(a)$guide$params$order), 0)
+    expect_identical(unname(order), c(1, 2))
+  }
+})
+
+test_that("autoplot() keeps the line breaks of a subtitle, and an absent one stays absent", {
+  skip_if_not_installed("ggplot2")
+  expect_identical(ggplot2::autoplot(spd_curve(subtitle = "Held: A5\nVaried: rho"))$labels$subtitle,
+                   "Held: A5\nVaried: rho")
+  expect_null(ggplot2::autoplot(spd_curve(subtitle = ""))$labels$subtitle)
+})
+
+guide_ref <- function(axis, value) data.frame(axis = axis, value = value, role = "guide", label = NA_character_)
+guide_plot <- function(refs, x, y) {
+  SensitivityPlotData("curve", curves = data.frame(series = "effect", x = c(0, 1), y = c(0, 1)), references = refs,
+                      points = data.frame(x = x, y = y, role = "reference", label = "marker"),
+                      xlim = c(0, 1), ylim = c(0, 1))
+}
+# Is every value of a guide clear of every point (x, y)? In shares of the panel, 0.16 wide or 0.08 high.
+guides_clear <- function(p, x = p$marks$x, y = p$marks$y) {
+  t <- p$texts
+  all(abs(outer(t$x, x, "-")) >= 0.16 * diff(p$xlim) - 1e-9 | abs(outer(t$y, y, "-")) >= 0.08 * diff(p$ylim) - 1e-9)
+}
+
+test_that("the value of a guide line keeps clear of the markers", {
+  p <- .spd_prepare(guide_plot(guide_ref(c("x", "y"), c(0.5, 0.8)), x = c(0.5, 0.97), y = c(0.97, 0.8)))
+  expect_setequal(p$texts$label, c("0.5", "0.8"))
+  expect_true(guides_clear(p))
+  # still on its own line, as near to the end as the marker allows
+  on <- function(v) p$texts[p$texts$label == v, ]
+  expect_equal(on("0.5")$x, 0.5)
+  expect_equal(on("0.8")$y, 0.8)
+  expect_gt(on("0.5")$y, 0.86)
+  expect_gt(on("0.8")$x, 0.78)
+  # a marker elsewhere, also beside the value, moves nothing
+  for (x in c(0.2, 0.7)) {
+    expect_equal(.spd_prepare(guide_plot(guide_ref("x", 0.5), x = x, y = 0.99))$texts$y, 1.04 - 0.04 * 1.08)
+  }
+  # no free place: the value goes where there is most room, and the line stays
+  full <- .spd_prepare(guide_plot(guide_ref("x", 0.5), x = rep(0.5, 11), y = seq(0, 1, 0.1)))
+  expect_identical(nrow(full$lines), 1L)
+  expect_gt(min(abs(full$texts$y - seq(0, 1, 0.1))), 0.04)
+})
+
+test_that("a value that moves gives way to the other guides", {
+  p <- .spd_prepare(guide_plot(guide_ref(c("x", "y"), c(0.9, 0.8)), x = 0.9, y = 0.97))
+  expect_setequal(p$texts$label, c("0.9", "0.8"))
+  expect_true(guides_clear(p))
+  expect_equal(p$texts$x[p$texts$label == "0.8"], 1.04 - 0.04 * 1.08)
+})
+
+test_that("the ends of intervals are markers too, and a guide through many of them stays", {
+  rows <- function(n, series = NA) {
+    SensitivityPlotData("interval", references = guide_ref("x", 0.8),
+                        intervals = data.frame(label = rep(paste("case", 1:n), each = length(series)), series = series,
+                                               lower = 0.2, upper = rep(c(0.9, 0.8), length.out = n * length(series))))
+  }
+  ends <- function(n) {
+    SensitivityPlotData("interval", references = guide_ref("x", 0.8),
+                        intervals = data.frame(label = paste("case", 1:n), lower = 0.2, upper = 0.8))
+  }
+  for (n in c(1, 5, 12)) expect_identical(.spd_prepare(ends(n))$texts$label, "0.8")
+  expect_true(guides_clear(.spd_prepare(ends(5))))
+  # a closed end of a second series is a tick, not a marker
+  p <- .spd_prepare(rows(5, c("one", "two")))
+  expect_true(guides_clear(p, x = rep(0.8, 5), y = 1:5))
+})
+
+test_that("the value on a contour moves along it, away from a marker", {
+  g <- seq(-1, 1, 0.1)
+  s <- function(points = NULL) {
+    SensitivityPlotData("surface", surface = list(x = g, y = g, z = outer(g, g, "+")), references = guide_ref("z", 0),
+                        points = points)
+  }
+  free <- .spd_prepare(s())$texts
+  p <- .spd_prepare(s(data.frame(x = free$x, y = free$y, role = "reference", label = "marker")))
+  expect_true(guides_clear(p))
+  expect_equal(p$texts$x + p$texts$y, 0)
+  expect_lt(abs(p$texts$x - free$x), 0.3)
+})

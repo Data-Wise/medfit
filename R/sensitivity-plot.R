@@ -137,8 +137,9 @@
 }
 
 # Where each guide prints its value: at the end of a line; on a contour, in the middle of the longest piece, or as far
-# as possible from the values already placed. A value that would still overlap is left out.
-.spd_guide_texts <- function(refs, looks, contours, xlim, ylim, which_refs) {
+# as possible from the values already placed. A value that would cover a marker (`taken`) moves along its line or
+# contour to a free place, or to the one with the most room. A value that would still overlap another is left out.
+.spd_guide_texts <- function(refs, looks, contours, xlim, ylim, which_refs, taken) {
   out <- data.frame(x = numeric(), y = numeric(), label = character(), col = character(), ref = integer())
   gap <- function(x, y) {                                              # distance to the nearest value, in panel units
     if (!nrow(out)) return(rep(Inf, length(x)))
@@ -146,24 +147,36 @@
       min(sqrt(((x[k] - out$x) / diff(xlim))^2 + ((y[k] - out$y) / diff(ylim))^2))
     }, 0)
   }
-  for (i in which_refs) {
-    at <- switch(
-      refs$axis[i],
-      x = data.frame(x = refs$value[i], y = ylim[2L] - 0.04 * diff(ylim)),
-      y = data.frame(x = xlim[2L] - 0.04 * diff(xlim), y = refs$value[i]),
-      z = {
-        mine <- Filter(function(p) p$ref == i, contours)
-        mine <- mine[order(-vapply(mine, function(p) length(p$x), 1L))]
-        first <- mine[[1L]]
-        m <- (length(first$x) + 1L) %/% 2L
-        all <- do.call(rbind, lapply(mine, function(p) as.data.frame(p[c("x", "y")])))
-        rbind(data.frame(x = first$x[m], y = first$y[m]), all)
-      }
-    )
-    at <- at[at$x >= xlim[1L] & at$x <= xlim[2L] & at$y >= ylim[1L] & at$y <= ylim[2L], ]
+  # 1 where a value is clear of every marker, less where it is not. A value is wider than tall.
+  room <- function(x, y) {
+    vapply(seq_along(x), function(k) {
+      min(1, pmax(abs(x[k] - taken$x) / (0.16 * diff(xlim)), abs(y[k] - taken$y) / (0.08 * diff(ylim))))
+    }, 0)
+  }
+  along <- function(i, back) {                                         # places on a line, from its end
+    if (refs$axis[i] == "x") return(data.frame(x = refs$value[i], y = ylim[2L] - back * diff(ylim)))
+    data.frame(x = xlim[2L] - back * diff(xlim), y = refs$value[i])
+  }
+  moves <- vapply(which_refs, function(i) refs$axis[i] != "z" && do.call(room, along(i, 0.04)) < 1, NA)
+  for (i in c(which_refs[!moves], which_refs[moves])) {                # a value that moves gives way to the others
+    if (refs$axis[i] == "z") {
+      mine <- Filter(function(p) p$ref == i, contours)
+      mine <- mine[order(-vapply(mine, function(p) length(p$x), 1L))]
+      first <- mine[[1L]]
+      m <- (length(first$x) + 1L) %/% 2L
+      if (room(first$x[m], first$y[m]) < 1) m <- order(abs(seq_along(first$x) - m))
+      all <- do.call(rbind, lapply(mine, function(p) as.data.frame(p[c("x", "y")])))
+      at <- rbind(data.frame(x = first$x[m], y = first$y[m]), all)
+      at <- at[at$x >= xlim[1L] & at$x <= xlim[2L] & at$y >= ylim[1L] & at$y <= ylim[2L], ]
+    } else {
+      at <- along(i, if (i %in% which_refs[moves]) seq(0.04, 0.96, by = 0.01) else 0.04)
+      at <- at[gap(at$x, at$y) >= 0.1, ]
+    }
     if (!nrow(at)) next
+    free <- room(at$x, at$y)
+    at <- at[free == max(free), ]
     d <- gap(at$x, at$y)
-    k <- which.max(d)
+    k <- if (refs$axis[i] == "z") which.max(d) else 1L
     if (d[k] < 0.1) next
     out <- rbind(out, data.frame(x = at$x[k], y = at$y[k], label = format(refs$value[i], digits = 4),
                                  col = looks$col[i], ref = i))
@@ -263,7 +276,11 @@
                             lwd = numeric())
   no_marks <- data.frame(x = numeric(), y = numeric(), col = character(), pch = numeric(), cex = numeric(),
                          kind = character())
-  texts <- .spd_guide_texts(refs, looks, contours, xlim, ylim, which(shown & refs$role == "guide"))
+  marks <- .spd_bind(marks, no_marks)
+  segments <- .spd_bind(c(a$segments, b$segments), no_segments)
+  tick <- segments[segments$x0 == segments$x1, ]                       # the closed end of a whisker
+  taken <- data.frame(x = c(marks$x, tick$x0), y = c(marks$y, (tick$y0 + tick$y1) / 2))
+  texts <- .spd_guide_texts(refs, looks, contours, xlim, ylim, which(shown & refs$role == "guide"), taken)
   # a guide says nothing without its value
   keep <- refs$role != "guide" | seq_len(nrow(refs)) %in% texts$ref
   contours <- Filter(function(p) keep[p$ref], contours)
@@ -277,8 +294,8 @@
       z = if (!is.null(s)) .spd_ticks(zlim, c(s$midpoint, refs$value[refs$axis == "z" & refs$role == "null"]))
     ),
     fills = a$fills, lines = lines, paths = c(contours, a$paths),
-    segments = .spd_bind(c(a$segments, b$segments), no_segments),
-    marks = .spd_bind(marks, no_marks),
+    segments = segments,
+    marks = marks,
     texts = texts,
     key = .spd_key(x, colors, refs[shown, ], looks[shown, ], pts[seen, ], pt_looks[seen, ])
   )
@@ -597,7 +614,7 @@ autoplot <- S7::new_external_generic("ggplot2", "autoplot", "object")
                         show.legend = TRUE),
     ggplot2::scale_colour_manual(
       name = NULL, values = k$col, labels = k$label,
-      guide = ggplot2::guide_legend(override.aes = look)
+      guide = ggplot2::guide_legend(override.aes = look, order = 1L)
     )
   )
 }
@@ -607,10 +624,13 @@ S7::method(autoplot, SensitivityPlotData) <- function(object, ...) {
   p <- .spd_prepare(object)
   blank <- function(s) if (nzchar(s)) s
   foot <- .spd_wrap(c(object@notes, object@footer), 60L)
-  title <- if (nzchar(object@title)) paste(.spd_wrap(object@title, 60L), collapse = "\n")
+  # ggplot2 cuts off a long line; at the default sizes ordinary text of these widths fits in a figure 4.5 inches wide
+  wrap <- function(s, width) {
+    if (nzchar(s)) paste(.spd_wrap(strsplit(s, "\n", fixed = TRUE)[[1L]], width), collapse = "\n")
+  }
   g <- ggplot2::ggplot() + .spd_gg_layers(p) + .spd_gg_key(p) +
     ggplot2::coord_cartesian(xlim = p$xlim, ylim = p$ylim, expand = FALSE) +
-    ggplot2::labs(title = title, subtitle = blank(object@subtitle), x = blank(object@xlab),
+    ggplot2::labs(title = wrap(object@title, 48L), subtitle = wrap(object@subtitle, 60L), x = blank(object@xlab),
                   y = blank(object@ylab), caption = if (length(foot)) paste(foot, collapse = "\n")) +
     ggplot2::theme_bw() +
     ggplot2::theme(panel.grid.minor = ggplot2::element_blank(), plot.caption = ggplot2::element_text(hjust = 0),
@@ -619,6 +639,7 @@ S7::method(autoplot, SensitivityPlotData) <- function(object, ...) {
   if (!is.null(p$edges)) {
     g <- g + ggplot2::scale_fill_gradientn(name = blank(object@zlab), colours = p$palette, limits = p$zlim,
                                            breaks = p$ticks$z,
+                                           guide = ggplot2::guide_colourbar(order = 2L),   # below the key, as in plot()
                                            oob = function(x, range) .spd_clamp(x, range))
   }
   g <- g + ggplot2::scale_x_continuous(breaks = p$ticks$x, labels = format(p$ticks$x))
