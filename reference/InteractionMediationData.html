@@ -33,7 +33,7 @@ the four no-unmeasured-confounding assumptions of VanderWeele 2014)."><meta prop
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.28.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.29.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -301,7 +301,9 @@ INTref = INTmed = 0; NIE = PIE = \(\theta_2\beta_1\)).</p>
 <p>\(E[M \mid X = 0, \bar c] = \beta_0 + \gamma^\top \bar c\)
 is the mediator model's prediction at no treatment and the covariate means
 \(\bar c\). The effects are for the treatment contrast 0 to 1, and
-the lm/glm extractor requires Gaussian identity-link models. From
+the lm/glm extractor requires Gaussian identity-link models.
+<code><a href="mediator_reference_mean.html">mediator_reference_mean()</a></code> returns that prediction as weights on
+<code>@estimates</code>. From
 <code>fit_mediation(engine = "regmedint")</code>, <code>@estimates</code> and <code>@vcov</code> also carry
 regmedint's own delta-method covariance of the four components and the
 derived effects.</p>

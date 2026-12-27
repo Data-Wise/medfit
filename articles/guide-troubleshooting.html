@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.28.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.29.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -477,13 +477,20 @@
 </td>
 </tr>
 <tr class="even">
+<td>
+<code>The mean of the mediator without treatment cannot be rebuilt</code> (a warning, class <code>medfit_warning_reference_mean_missing</code>)</td>
+<td>
+<code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> or <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> of a result with a treatment-by-mediator product whose <code>@data</code>, which holds the covariate means, was removed or replaced; results pooled over imputed data sets are an example</td>
+<td>the standard errors of INTref, the NDE and the total effect are <code>NA</code>, the other effects are right; use the result as <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> or <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> returned it, or bootstrap. With several mediators only results made by medfit 0.28.0 or earlier, or without their <code>equations</code>, are affected, and <code><a href="../reference/joint_effects.html">joint_effects()</a></code> gives <code>NA</code> too: extract again</td>
+</tr>
+<tr class="odd">
 <td><code>quick() requires a MediationData</code></td>
 <td>
 <code><a href="../reference/quick.html">quick()</a></code> got something other than a simple, serial or cluster result: a raw model, or a parallel, interaction, joint or two-level object</td>
 <td>for a raw model use <code><a href="../reference/med.html">med()</a></code>, <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> or <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> first; for the other objects use <code><a href="../reference/nie.html">nie()</a></code> and <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code>
 </td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>parm must be 'paths' or 'effects'</code></td>
 <td>
 <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> got another <code>parm</code>

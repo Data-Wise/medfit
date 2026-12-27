@@ -17,7 +17,7 @@ mediator and outcome models simultaneously."><meta property="og:image" content="
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.28.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.29.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -256,7 +256,8 @@ inverse-probability weighting (IPW). <code>NULL</code> (default) fits unweighted
 
 <dt id="arg-se-type">se_type<a class="anchor" aria-label="anchor" href="#arg-se-type"></a></dt>
 <dd><p>Variance-covariance estimator for <code>@vcov</code>: <code>"model"</code> (default,
-model-based <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">stats::vcov</a></code>) or <code>"sandwich"</code> (heteroskedasticity-consistent
+model-based <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">stats::vcov</a></code>; the regmedint engine with <code>yreg = "loglinear"</code> always
+has regmedint's robust one) or <code>"sandwich"</code> (heteroskedasticity-consistent
 <code><a href="https://zeileis.codeberg.page/sandwich/reference/vcovHC.html" class="external-link">sandwich::vcovHC</a></code>, type HC3, recommended for IPW-weighted fits). The
 <code>"sandwich"</code> option requires the suggested <span class="pkg">sandwich</span> package. With
 <code>engine = "lmer"</code> only, <code>"kr"</code> uses the Kenward-Roger adjusted covariance

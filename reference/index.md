@@ -34,6 +34,8 @@ Extract mediation effects from fitted models
   : Decomposition of a Mediation Effect
 - [`joint_effects()`](https://data-wise.github.io/medfit/reference/joint_effects.md)
   : Joint Effects at a Given Parameter Vector
+- [`mediator_reference_mean()`](https://data-wise.github.io/medfit/reference/mediator_reference_mean.md)
+  : Mean of the Mediator at No Treatment, as Weights on the Estimates
 
 ## S7 Classes
 

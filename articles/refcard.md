@@ -1,7 +1,7 @@
 # medfit Reference Card
 
 Quick lookup for users who already know medfit. This card describes
-medfit 0.28.0. For installation instructions, see the [home
+medfit 0.29.0. For installation instructions, see the [home
 page](https://data-wise.github.io/medfit/#install). Explanations are in
 the
 [articles](https://data-wise.github.io/medfit/articles/getting-started.md);
@@ -124,6 +124,7 @@ med(mediation_demo, treatment = "treatment", mediator = "mediator1",
 | `decompose(x)` | Interaction, joint, cluster and two-level (within, between, contrast) parts |
 | `nie(x, type = "total")` | Every indirect path (serial) |
 | `joint_effects(object, estimates)` | Joint effects for bootstrapping |
+| `mediator_reference_mean(object)` | Mean of the mediator at treatment 0, as weights on the estimates (linear four-way fits) |
 
 ## Tables and intervals
 

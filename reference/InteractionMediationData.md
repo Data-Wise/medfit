@@ -123,7 +123,9 @@ mediation (CDE = NDE = \\\theta_1\\; INTref = INTmed = 0; NIE = PIE =
 \\E\[M \mid X = 0, \bar c\] = \beta_0 + \gamma^\top \bar c\\ is the
 mediator model's prediction at no treatment and the covariate means
 \\\bar c\\. The effects are for the treatment contrast 0 to 1, and the
-lm/glm extractor requires Gaussian identity-link models. From
+lm/glm extractor requires Gaussian identity-link models.
+[`mediator_reference_mean()`](https://data-wise.github.io/medfit/reference/mediator_reference_mean.md)
+returns that prediction as weights on `@estimates`. From
 `fit_mediation(engine = "regmedint")`, `@estimates` and `@vcov` also
 carry regmedint's own delta-method covariance of the four components and
 the derived effects.

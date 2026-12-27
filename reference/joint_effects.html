@@ -27,7 +27,7 @@ draws bootstrap_mediation() passes to statistic_fn are named like
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.28.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.29.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -198,7 +198,11 @@ missing source row is an error, not a zero.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>Named numeric vector: <code>cde</code>, <code>nde</code>, <code>nie</code>, <code>te</code>.</p>
+    <p>Named numeric vector: <code>cde</code>, <code>nde</code>, <code>nie</code>, <code>te</code>. <code>nde</code> and <code>te</code> are
+<code>NA</code>, with a warning of class <code>medfit_warning_reference_mean_missing</code>, when
+the object no longer holds the covariate means of its fit: <code>equations</code> has
+no <code>covariate_means</code>, and <code>@data</code> was removed or does not give the object's
+own NDE.</p>
     </div>
 
     <div class="section level2">

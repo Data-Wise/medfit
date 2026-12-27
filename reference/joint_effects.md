@@ -33,7 +33,11 @@ joint_effects(object, estimates = object@estimates)
 
 ## Value
 
-Named numeric vector: `cde`, `nde`, `nie`, `te`.
+Named numeric vector: `cde`, `nde`, `nie`, `te`. `nde` and `te` are
+`NA`, with a warning of class `medfit_warning_reference_mean_missing`,
+when the object no longer holds the covariate means of its fit:
+`equations` has no `covariate_means`, and `@data` was removed or does
+not give the object's own NDE.
 
 ## Examples
 

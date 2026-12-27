@@ -64,6 +64,9 @@ c(regmedint = unname(nie(fit_rm)), glm = unname(nie(fit_glm)))
   [`binomial()`](https://rdrr.io/r/stats/family.html). The engine stops
   for other formulas and links, unless `engine_args` sets that part of
   the model, such as `yreg = "poisson"`.
+- `yreg = "loglinear"` is a modified Poisson regression for a binary
+  outcome, with robust standard errors. `yreg = "poisson"` is for
+  counts, with model-based ones.
 - Engine-specific settings go through `engine_args`; the reference level
   of the mediator for the controlled direct effect is `m_star`.
 

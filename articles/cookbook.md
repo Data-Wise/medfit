@@ -279,6 +279,21 @@ decompose(extract_mediation(sem_i, treatment = "treatment", mediator = "mediator
            cde    int_ref    int_med        pie        nde        nie      total
     0.21521278 0.04353909 0.27709549 0.34001758 0.25875187 0.61711307 0.87586495 
 
+To compute the NDE from the coefficients, for example for each draw of a
+simulation, use the weights of
+[`mediator_reference_mean()`](https://data-wise.github.io/medfit/reference/mediator_reference_mean.md),
+which give the mean of the mediator at treatment 0:
+
+``` r
+ref <- mediator_reference_mean(xi)
+est <- xi@estimates
+m0 <- sum(ref$weights * est[names(ref$weights)]) + ref$constant
+c(formula = est[["c_prime"]] + est[["theta3"]] * m0, nde = as.numeric(nde(xi)))
+```
+
+      formula       nde
+    0.2587519 0.2587519 
+
 More: [Model
 Extraction](https://data-wise.github.io/medfit/articles/extraction.md),
 [the sem engine product

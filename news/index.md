@@ -1,5 +1,144 @@
 # Changelog
 
+## medfit 0.29.0
+
+### Release summary
+
+- A minor release (GitHub only; CRAN stays on hold at 0.21.3) that
+  corrects wrong natural direct effects, total effects and standard
+  errors. **Check your results** if you:
+  - have several mediators with a treatment-by-mediator product, and
+    mediator models that code the same covariate differently: the NDE
+    could be wrong; extract again
+    ([\#833](https://github.com/data-wise/medfit/issues/833));
+  - have a covariate column with the name of a mediator or the
+    treatment, such as `M1` from a factor `M`, or, with a
+    treatment-by-mediator product, two columns of one name in a mediator
+    model: effects could be wrong; it now stops;
+  - removed or replaced `@data` of a result with a treatment-by-mediator
+    product and covariates: the standard errors of the NDE and the total
+    effect were wrong; extract again
+    ([\#820](https://github.com/data-wise/medfit/issues/820),
+    [\#828](https://github.com/data-wise/medfit/issues/828));
+  - used `engine = "regmedint"` with `yreg = "loglinear"`: the standard
+    errors were wrong; refit
+    ([\#819](https://github.com/data-wise/medfit/issues/819)).
+- Every other effect and standard error is the same as in 0.28.0, apart
+  from rounding.
+- New:
+  [`mediator_reference_mean()`](https://data-wise.github.io/medfit/reference/mediator_reference_mean.md),
+  for packages that draw the coefficients of a four-way fit.
+
+### New features
+
+- [`mediator_reference_mean()`](https://data-wise.github.io/medfit/reference/mediator_reference_mean.md)
+  returns the mean of the mediator at treatment 0 of a linear
+  `InteractionMediationData` fit, as weights on named elements of
+  `@estimates` plus a constant
+  ([\#820](https://github.com/data-wise/medfit/issues/820)). A package
+  that draws the coefficients from `@estimates` and `@vcov` can then
+  compute the natural direct effect and the total effect from each draw.
+  It returns `NULL` where the formula does not hold, such as a logistic
+  outcome with `engine = "regmedint"`. No estimate or standard error has
+  changed.
+
+### Bug fixes
+
+- Standard errors and intervals of INTref, the NDE and the total effect
+  were wrong, without a message, when `@data` had been removed from a
+  result with a treatment-by-mediator product and covariates (found with
+  [\#820](https://github.com/data-wise/medfit/issues/820)). In one
+  example the standard error of the NDE was 0.182 instead of 0.143. They
+  are now `NA`, with a warning of class
+  `medfit_warning_reference_mean_missing`. Results of
+  `engine = "regmedint"` were not affected. Estimates were right and
+  have not changed. This affects results pooled over imputed data sets
+  by missingmed. The same rule holds when `@data` was replaced by data
+  with other covariate means;
+  [`confint()`](https://rdrr.io/r/stats/confint.html) no longer stops
+  when the replacement lacks the covariates.
+- With several mediators and a treatment-by-mediator product
+  (`JointMediationData`), the standard errors and intervals of the NDE
+  and the total effect, and the `nde` and `te` of
+  [`joint_effects()`](https://data-wise.github.io/medfit/reference/joint_effects.md),
+  were wrong without a message when `@data` had been replaced
+  ([\#828](https://github.com/data-wise/medfit/issues/828)). In the
+  example of the issue
+  [`joint_effects()`](https://data-wise.github.io/medfit/reference/joint_effects.md)
+  gave an NDE of 0.966 instead of 0.549. They are now right, also when
+  `@data` was removed, which gave `NA` or an error before:
+  [`extract_mediation()`](https://data-wise.github.io/medfit/reference/extract_mediation.md)
+  records the covariate means of each mediator model in `equations` as
+  `covariate_means`. An object without this record, such as one made by
+  medfit 0.28.0 or earlier, gives `NA` with a warning of class
+  `medfit_warning_reference_mean_missing` when its `@data` does not give
+  its own NDE. Results used as
+  [`extract_mediation()`](https://data-wise.github.io/medfit/reference/extract_mediation.md)
+  returned them were right and have not changed.
+- With several mediators and a treatment-by-mediator product, the NDE,
+  the total effect,
+  [`pm()`](https://data-wise.github.io/medfit/reference/pm.md) and the
+  standard errors could be wrong, without a message, when the mediator
+  models code the same covariate differently
+  ([\#833](https://github.com/data-wise/medfit/issues/833)): another
+  contrast, reference level, order of the levels or type, such as a
+  number in one model and a factor in the other. In one example the NDE
+  was 1.21 instead of 1.12. Each model now uses the means of its own
+  columns. **Check results** from such models and extract them again; a
+  saved object keeps the wrong NDE. The paths, the CDE and the NIE were
+  right, and so are all effects when the models code each covariate the
+  same way.
+- [`extract_mediation()`](https://data-wise.github.io/medfit/reference/extract_mediation.md)
+  on [`lm()`](https://rdrr.io/r/stats/lm.html) and
+  [`glm()`](https://rdrr.io/r/stats/glm.html) fits, and the `glm`
+  engine, now stop when a covariate column has the name of the treatment
+  or a mediator, for example the column `M1` of a factor `M` with level
+  `1` next to the mediator `M1` (found with
+  [\#833](https://github.com/data-wise/medfit/issues/833)). The effects,
+  the NIE included, could be wrong without a message, depending on the
+  order of the terms: -0.04 instead of 0.08 in one serial example. With
+  a treatment-by-mediator product they also stop for two columns of one
+  name in a mediator model, such as `K2` next to a factor `K` with level
+  `2`, where the NDE could be wrong, and for a column such as `X:M1`
+  that comes from `X:M`. **Rename and refit** such models.
+- Joint extraction works for [`glm()`](https://rdrr.io/r/stats/glm.html)
+  fits with `na.action = na.exclude` and dropped rows, and for such
+  [`lm()`](https://rdrr.io/r/stats/lm.html) fits with weights that are
+  all 1 ([\#834](https://github.com/data-wise/medfit/issues/834)). They
+  stopped with `missing value where TRUE/FALSE needed`.
+- The cluster bootstrap of a between-level effect or the
+  within-minus-between contrast now works for a two-level lavaan fit
+  made with `h1 = FALSE`
+  ([\#821](https://github.com/data-wise/medfit/issues/821)).
+  [`bootstrap_mediation()`](https://data-wise.github.io/medfit/reference/bootstrap_mediation.md)
+  with
+  [`twolevel_statistic()`](https://data-wise.github.io/medfit/reference/twolevel_statistic.md)
+  lost every replicate and stopped. No wrong number was reported.
+- [`extract_mediation()`](https://data-wise.github.io/medfit/reference/extract_mediation.md)
+  for one mediator checks the convergence of both models when one is an
+  [`lm()`](https://rdrr.io/r/stats/lm.html) and the other a
+  [`glm()`](https://rdrr.io/r/stats/glm.html) fit
+  ([\#822](https://github.com/data-wise/medfit/issues/822)). A
+  [`glm()`](https://rdrr.io/r/stats/glm.html) mediator model that
+  converged stopped with an unclear error when the outcome model was an
+  [`lm()`](https://rdrr.io/r/stats/lm.html). An outcome
+  [`glm()`](https://rdrr.io/r/stats/glm.html) that did not converge was
+  recorded as converged when the mediator model was an
+  [`lm()`](https://rdrr.io/r/stats/lm.html). **Check such fits:**
+  `@converged` is now `FALSE`; the estimates themselves have not
+  changed. A [`MASS::rlm()`](https://rdrr.io/pkg/MASS/man/rlm.html) fit
+  that did not converge is recorded too, also with several mediators or
+  a treatment-by-mediator product. `@source_package` is `"stats::glm"`
+  when either model is a [`glm()`](https://rdrr.io/r/stats/glm.html).
+- The regmedint engine with `engine_args = list(yreg = "loglinear")`
+  returned model-based Poisson standard errors, which are too large for
+  a binary outcome
+  ([\#819](https://github.com/data-wise/medfit/issues/819)). They are
+  now the robust ones that regmedint itself reports. In the example of
+  the issue the standard error of the `b` path goes from 0.089 to 0.066.
+  Estimates and the other outcome types have not changed. **Refit such
+  models** to correct their intervals.
+
 ## medfit 0.28.0
 
 ### Release summary

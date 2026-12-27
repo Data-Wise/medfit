@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.28.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.29.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -306,7 +306,21 @@
 </div>
 <p>The natural direct effect is <code>cde + int_ref</code>, the natural indirect effect is <code>int_med + pie</code>, and the four add to the total effect.</p>
 <p>For a treatment contrast from 0 to 1 with continuous mediator and outcome, let <span class="math inline">\(a\)</span> be the treatment coefficient in the mediator model and <span class="math inline">\(b\)</span>, <span class="math inline">\(c\)</span> and <span class="math inline">\(d\)</span> the mediator, treatment and product coefficients in the outcome model. At fixed covariate values, write <span class="math inline">\(m_0\)</span> for the expected mediator under control. Then CDE is <span class="math inline">\(c+d m^*\)</span>, INTref is <span class="math inline">\(d(m_0-m^*)\)</span>, INTmed is <span class="math inline">\(d\,a\)</span>, and PIE is <span class="math inline">\(b\,a\)</span>. A causal interpretation requires the identification assumptions for the four-way decomposition (VanderWeele, 2014).</p>
-</section><section class="level2"><h2 id="same-result-from-the-closed-form-engine">Same result from the closed-form engine<a class="anchor" aria-label="anchor" href="#same-result-from-the-closed-form-engine"></a>
+<section class="level3"><h3 id="the-effects-at-drawn-coefficients">The effects at drawn coefficients<a class="anchor" aria-label="anchor" href="#the-effects-at-drawn-coefficients"></a>
+</h3>
+<p>The NDE and the total effect need <span class="math inline">\(m_0\)</span> at the covariate means. <code><a href="../reference/mediator_reference_mean.html">mediator_reference_mean()</a></code> returns it as weights on <code>@estimates</code> plus a constant (the mean offset), so that you can compute both effects for any draw of the coefficients:</p>
+<div class="cell">
+<pre class="r cell-code"><code><span><span class="va">ref</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mediator_reference_mean.html">mediator_reference_mean</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
+<span><span class="va">est</span> <span class="op">&lt;-</span> <span class="va">fit</span><span class="op">@</span><span class="va">estimates</span></span>
+<span><span class="va">m0</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">ref</span><span class="op">$</span><span class="va">weights</span> <span class="op">*</span> <span class="va">est</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">ref</span><span class="op">$</span><span class="va">weights</span><span class="op">)</span><span class="op">]</span><span class="op">)</span> <span class="op">+</span> <span class="va">ref</span><span class="op">$</span><span class="va">constant</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>formula <span class="op">=</span> <span class="va">est</span><span class="op">[[</span><span class="st">"c_prime"</span><span class="op">]</span><span class="op">]</span> <span class="op">+</span> <span class="va">est</span><span class="op">[[</span><span class="st">"theta3"</span><span class="op">]</span><span class="op">]</span> <span class="op">*</span> <span class="va">m0</span>, nde <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="../reference/nde.html">nde</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre>
+<div class="cell-output cell-output-stdout">
+<pre><code>  formula       nde
+0.2587519 0.2587519 </code></pre>
+</div>
+</div>
+<p>It returns <code>NULL</code> when the models are not both linear.</p>
+</section></section><section class="level2"><h2 id="same-result-from-the-closed-form-engine">Same result from the closed-form engine<a class="anchor" aria-label="anchor" href="#same-result-from-the-closed-form-engine"></a>
 </h2>
 <p><code>engine = "regmedint"</code> computes the same quantities from the closed-form regression formulas, with analytical standard errors (needs the suggested <code>regmedint</code> package).</p>
 <div class="cell">
