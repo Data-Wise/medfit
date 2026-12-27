@@ -9,7 +9,8 @@ Active tasks, implementation plan, and progress tracking.
 [Released](https://github.com/Data-Wise/medfit/releases/tag/v0.29.0) from main at `5102606f` (#838). Notes: [planning/releases/0.29.0/release-notes.md](releases/0.29.0/release-notes.md).
 
 - [x] **Release 0.29.0:** candidate (#837), full suite once, `four-way-kat` only, tests with Suggests hidden, PR to `main`, tag, GitHub release, back-merge.
-- [ ] **probmed's example plots** as test cases for `SensitivityPlotData`, with two small drawing flaws: `autoplot()` cuts off a long subtitle, and the label of a guide line can cover a marker.
+- [x] **probmed's example plots** are test cases for `SensitivityPlotData`, and two drawing flaws are fixed: `autoplot()` breaks a long title or subtitle
+  into lines, and the value of a guide keeps clear of the markers.
 
 - [x] **#821** (#823): the cluster bootstrap of a between-level effect works for a two-level lavaan fit made with `h1 = FALSE`.
 - [x] **#822** (#825): `extract_mediation()` checks the convergence of each `lm`/`glm` model; mixed fits work, and `MASS::rlm()` is seen too.
@@ -18,7 +19,7 @@ Active tasks, implementation plan, and progress tracking.
 - [x] **Standard errors without the covariate means:** `NA` with a warning for INTref, NDE and total effect of an `InteractionMediationData` object whose
   `@data` was removed or replaced; includes the stricter `NULL` check of `mediator_reference_mean()`.
 - [ ] **Lost rows with `medfit.covariate_mean_variance`:** the added variance is dropped without a message (optional setting, small effect).
-- [ ] **missingmed** (its own repository; ask first): pool the means, so that pooled results keep these standard errors.
+- [x] **missingmed 0.13.0** pools the reference mean, so pooled results have these standard errors.
 - [x] **#828**: `JointMediationData` had the same problem, and `joint_effects()` a wrong NDE; the covariate means are now recorded in `equations`.
 - [x] **#833**: mediator models that code the same covariate differently gave a wrong joint NDE; each now uses the means of its own columns. A covariate column named like a mediator stops.
 - [x] **#834**: `glm()` fits with `na.action = na.exclude` and dropped rows stopped `extract_mediation()` with an unclear error.
