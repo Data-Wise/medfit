@@ -4,6 +4,17 @@
 
 Development version after 0.29.0.
 
+### Bug fixes
+
+- [`plot()`](https://rdrr.io/r/graphics/plot.default.html) and
+  `autoplot()` of a `SensitivityPlotData`: the value of a guide no
+  longer covers a marker. It moves along its line or contour to a free
+  place, or to the one with the most room.
+- `autoplot()` of a `SensitivityPlotData` breaks a long title or
+  subtitle into lines. A subtitle of 70 characters was cut off in a
+  figure 4.5 inches wide. The key now always comes before the color
+  scale.
+
 ## medfit 0.29.0
 
 ### Release summary
