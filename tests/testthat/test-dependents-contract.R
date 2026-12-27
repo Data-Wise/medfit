@@ -23,7 +23,8 @@
   ),
   InteractionMediationData = c(
     # missingmed R/pool.R:112-119,221-243,253-259,297,309;
-    # missingmed R/methods-output.R:45-56, R/infer.R:247-279.
+    # missingmed R/methods-output.R:45-56, R/infer.R:247-279;
+    # RMediation 1.13.0 R/ci_medfit_interaction.R:31-89.
     "a_path", "b_path", "c_prime", "estimates", "vcov", "data",
     "sigma_m", "sigma_y", "converged", "interaction", "cde",
     "int_ref", "int_med", "pie", "nde", "nie", "total_effect",
