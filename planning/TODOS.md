@@ -10,8 +10,10 @@ Active tasks, implementation plan, and progress tracking.
 - [x] **#822** (#825): `extract_mediation()` checks the convergence of each `lm`/`glm` model; mixed fits work, and `MASS::rlm()` is seen too.
 - [x] **#819** (#826): the regmedint engine with `yreg = "loglinear"` has regmedint's robust standard errors.
 - [x] **#820** (#829): `mediator_reference_mean()` gives the mediator's mean at treatment 0 as weights on the estimates, for RMediation.
-- [ ] **Standard errors without the covariate means** (in progress): INTref, NDE and total effect of an `InteractionMediationData` object whose `@data`
-  was removed or replaced; includes the stricter `NULL` check of `mediator_reference_mean()`.
+- [x] **Standard errors without the covariate means:** `NA` with a warning for INTref, NDE and total effect of an `InteractionMediationData` object whose
+  `@data` was removed or replaced; includes the stricter `NULL` check of `mediator_reference_mean()`.
+- [ ] **Lost rows with `medfit.covariate_mean_variance`:** the added variance is dropped without a message (optional setting, small effect).
+- [ ] **missingmed** (its own repository; ask first): pool the means, so that pooled results keep these standard errors.
 - [ ] **#828**: `JointMediationData` has the same problem when `@data` is replaced, and `joint_effects()` returns a wrong NDE.
 
 ---

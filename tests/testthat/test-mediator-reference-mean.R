@@ -284,3 +284,18 @@ test_that("another class is an error, not NULL", {
   expect_error(mediator_reference_mean(simple), "must be an InteractionMediationData object")
   expect_error(mediator_reference_mean(list()), "must be an InteractionMediationData object")
 })
+
+test_that("NULL with the data of another extraction, also for a small product coefficient or outcome", {
+  d <- ref_data()
+  other <- transform(d, C = C + 10)
+  noise <- d$Y - 0.4 * d$M
+  outcomes <- list(1e3 * d$X + d$M + 1e-6 * d$X * d$M + 1e-7 * noise, 1e-9 * d$Y)
+  for (i in seq_along(outcomes)) {
+    d$Y <- other$Y <- outcomes[[i]]
+    x <- extract_lm(lm(M ~ X + C, d), lm(Y ~ X * M + C, d))
+    y <- extract_lm(lm(M ~ X + C, other), lm(Y ~ X * M + C, other))
+    expect_false(is.null(mediator_reference_mean(x)), info = as.character(i))
+    x@data <- y@data
+    expect_null(mediator_reference_mean(x), info = as.character(i))
+  }
+})

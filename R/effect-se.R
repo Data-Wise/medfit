@@ -19,6 +19,7 @@
   grads <- .effect_gradients(x)
   checkmate::assert_character(terms, min.len = 1, .var.name = "terms")
   checkmate::assert_subset(terms, names(grads), .var.name = "terms")
+  .warn_reference_mean_missing(grads, terms)
   vc <- x@vcov
   extra <- .cov_mean_variance(x)
   vapply(terms, function(k) {
@@ -85,6 +86,7 @@
     return(stats::setNames(rep(NA_real_, length(terms)), terms))
   }
   checkmate::assert_subset(terms, names(grads), .var.name = "terms")
+  .warn_reference_mean_missing(grads, terms)
   vc <- x@vcov
   extra <- .cov_mean_variance(x)
   vapply(terms, function(k) {
@@ -94,6 +96,30 @@
     }
     sqrt(.gradient_var(g, vc) + if (k %in% c("int_ref", "nde", "te")) extra else 0)
   }, numeric(1))
+}
+
+
+#' Warn When Effects Need a Reference Mean That Is Not Available
+#'
+#' `.effect_gradients_interaction()` marks its result with the attribute `reference_mean_missing` when it cannot rebuild
+#' the mean of the mediator without treatment; the standard errors of INTref, NDE and TE are then `NA`. The warning is
+#' given only when one of these effects was asked for.
+#'
+#' @param grads Named list of gradients.
+#' @param terms Character: the requested effect keys.
+#' @return `NULL`, invisibly.
+#' @keywords internal
+#' @noRd
+.warn_reference_mean_missing <- function(grads, terms) {
+  if (isTRUE(attr(grads, "reference_mean_missing")) && any(terms %in% c("int_ref", "nde", "te"))) {
+    rlang::warn(
+      paste0("The mean of the mediator without treatment cannot be rebuilt from this object, so the standard errors ",
+             "of INTref, the NDE and the total effect are NA. The usual cause is that `@data`, which holds the ",
+             "covariate means, was removed or replaced."),
+      class = "medfit_warning_reference_mean_missing"
+    )
+  }
+  invisible(NULL)
 }
 
 
@@ -391,6 +417,9 @@
 #' are differentiated under the Gaussian-outcome formulas, including the
 #' covariate term in the INTref reference deviation.
 #'
+#' That deviation has to reproduce the object's own `@int_ref`. When it does not, or when the covariate means are gone,
+#' the gradients of INTref, NDE and TE are `NA` and the result carries the attribute `reference_mean_missing` (#820).
+#'
 #' @param x An InteractionMediationData object.
 #' @return Named list: canonical effect key -> named gradient over `@vcov`.
 #' @keywords internal
@@ -409,28 +438,37 @@
   m_star <- x@m_star
 
   # Reference deviation (E[M | X = 0] minus m_star) and its covariate gradient.
-  c_bar <- numeric(0)
   # Covariate means as in the extractor: design columns rebuilt from @data, so
   # factor dummies and transformed terms are included.
   m_covs <- setdiff(x@mediator_predictors, x@treatment)
-  m_covs <- m_covs[paste0("m_", m_covs) %in% rownames(vc)]
-  if (length(m_covs) > 0 && !is.null(x@data)) {
-    c_bar <- .interaction_covariate_means(x@data, m_covs)
+  no_row <- !all(paste0("m_", m_covs, recycle0 = TRUE) %in% rownames(vc))
+  m_covs <- m_covs[paste0("m_", m_covs, recycle0 = TRUE) %in% rownames(vc)]
+  c_bar <- if (length(m_covs) == 0L) {
+    numeric(0)
+  } else if (!is.null(x@data)) {
+    tryCatch(.interaction_covariate_means(x@data, m_covs), error = function(e) NULL)
   }
-  ref <- .reference_mean("b0" %in% rownames(vc), c_bar, .stored_mean_offset(x, "m"))
+  ref <- .reference_mean("b0" %in% rownames(vc), c_bar %||% numeric(0), .stored_mean_offset(x, "m"))
   ref_dev <- .reference_mean_value(ref, x@estimates) - m_star
+  # Only covariates and an offset can be lost, so an object made by hand without them is left alone. A missing INTref
+  # stays as it is: there is nothing to compare with.
+  needs_data <- length(m_covs) > 0L || !is.null(x@equations[["m"]]$offset)
+  lost <- no_row || is.null(c_bar) || (needs_data && isFALSE(.reference_mean_fits(ref, x)))
 
   g_cde <- c(c_prime = 1, theta3 = m_star)
   g_intmed <- c(theta3 = a, a = t3)
   g_pie <- c(b = a, a = b)
   g_intref <- c(theta3 = ref_dev, t3 * ref$weights)
+  if (lost) g_intref[] <- NA_real_
 
-  list(
+  out <- list(
     cde = g_cde, int_ref = g_intref, int_med = g_intmed, pie = g_pie,
     nde = .add_gradients(g_cde, g_intref),
     nie = .add_gradients(g_intmed, g_pie),
     te = .add_gradients(g_cde, g_intref, g_intmed, g_pie)
   )
+  if (lost) attr(out, "reference_mean_missing") <- TRUE
+  out
 }
 
 
