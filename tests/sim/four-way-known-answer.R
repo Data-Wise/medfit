@@ -70,7 +70,7 @@ kat_plant <- function(mutant) {
   }
   if (mutant == "nocovgrad") {
     swap(".effect_gradients_interaction",
-         sem_mutate(get(".effect_gradients_interaction", ns), "cov_grad[pn] <- t3 * cm", "cov_grad[pn] <- 0"))
+         sem_mutate(get(".effect_gradients_interaction", ns), "t3 * ref$weights)", "t3 * ref$weights[\"b0\"])"))
   } else if (mutant == "unwtd_glm") {
     swap(".interaction_covariate_means",
          sem_mutate(get(".interaction_covariate_means", ns), "sum(mm[, cv] * w)/sum(w)", "mean(mm[, cv])"))
