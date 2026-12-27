@@ -482,20 +482,13 @@ S7::method(extract_mediation, glm_class) <- function(
 
   # --- Determine Source Package ---
 
-  source_package <- if (inherits(model_m, "glm")) {
-    "stats::glm"
-  } else {
-    "stats::lm"
-  }
+  is_glm <- vapply(list(model_m, model_y), inherits, logical(1), what = "glm")
+  source_package <- if (any(is_glm)) "stats::glm" else "stats::lm"
 
   # --- Check Convergence ---
 
-  # For lm, always converged; for glm, check convergence
-  converged <- if (inherits(model_m, "glm")) {
-    model_m$converged && model_y$converged
-  } else {
-    TRUE
-  }
+  # An lm has no `converged` element; each glm is checked on its own (#822)
+  converged <- all(vapply(list(model_m, model_y)[is_glm], function(m) isTRUE(m$converged), logical(1)))
 
   # --- Create MediationData Object ---
 
