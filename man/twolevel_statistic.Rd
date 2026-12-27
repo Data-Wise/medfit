@@ -73,7 +73,8 @@ warning. An inadmissible refit (a negative variance) is kept, as the point estim
 covariance checks of the point-estimate extraction are not repeated per refit (no standard errors are
 computed). Refits skip standard errors, the model test and lavaan's post-check (\code{se = "none"},
 \code{test = "none"}, \code{check.post = FALSE}), which do not change the maximum likelihood estimates;
-everything else comes from the fit's own call.
+everything else comes from the fit's own call. For a fit made with \code{h1 = FALSE}, the ICC of each resample
+comes from a second lavaan call that does not fit the model.
 
 \strong{Refit environment.} The refit re-evaluates the call stored in the fit with \code{data} replaced by the
 resampled data (and, for a \code{model} that is not a literal string, with the fit's parameter table). Names
