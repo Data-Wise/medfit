@@ -4,7 +4,11 @@ Active tasks, implementation plan, and progress tracking.
 
 ---
 
-## Development version after 0.28.0
+## GitHub 0.29.0 · in preparation, December 27, 2026
+
+Notes: [planning/releases/0.29.0/release-notes.md](releases/0.29.0/release-notes.md).
+
+- [ ] **Release 0.29.0:** candidate on `dev`, then on the maintainer's word: PR to `main`, tag, GitHub release, back-merge.
 
 - [x] **#821** (#823): the cluster bootstrap of a between-level effect works for a two-level lavaan fit made with `h1 = FALSE`.
 - [x] **#822** (#825): `extract_mediation()` checks the convergence of each `lm`/`glm` model; mixed fits work, and `MASS::rlm()` is seen too.

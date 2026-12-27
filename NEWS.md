@@ -1,6 +1,17 @@
-# medfit 0.28.0.9000
+# medfit 0.29.0
 
-Development version after 0.28.0.
+## Release summary
+
+* A minor release (GitHub only; CRAN stays on hold at 0.21.3) that corrects wrong natural direct effects, total effects
+  and standard errors. **Check your results** if you:
+    - have several mediators with a treatment-by-mediator product, and mediator models that code the same covariate
+      differently: the NDE was wrong; extract again (#833);
+    - have a factor whose columns share a name with a mediator, such as `M1` from a factor `M`: any effect could be
+      wrong; it now stops;
+    - removed or replaced `@data` of a result with a treatment-by-mediator product and covariates (#820, #828);
+    - used `engine = "regmedint"` with `yreg = "loglinear"`: the standard errors were wrong; refit (#819).
+* Every other effect and standard error is the same as in 0.28.0, apart from rounding.
+* New: `mediator_reference_mean()`, for packages that draw the coefficients of a four-way fit.
 
 ## New features
 
@@ -22,8 +33,8 @@ Development version after 0.28.0.
   the NDE and the total effect, and the `nde` and `te` of `joint_effects()`, were wrong without a message when `@data` had
   been replaced (#828). In the example of the issue `joint_effects()` gave an NDE of 0.966 instead of 0.549. They are now
   right, also when `@data` was removed, which gave `NA` or an error before: `extract_mediation()` records the covariate
-  means of each mediator model in `equations` as `covariate_means`. An object without this record, such as one made by medfit 0.28.0 or earlier,
-  gives `NA` with a warning of class `medfit_warning_reference_mean_missing` when its `@data` does not give its own NDE.
+  means of each mediator model in `equations` as `covariate_means`. An object without this record, such as one made by
+  medfit 0.28.0 or earlier, gives `NA` with a warning of class `medfit_warning_reference_mean_missing` when its `@data` does not give its own NDE.
   Results used as `extract_mediation()` returned them were right and have not changed.
 * With several mediators and a treatment-by-mediator product, the NDE, the total effect and their standard errors were wrong,
   without a message, when the mediator models code the same covariate differently (#833): another contrast, reference level,

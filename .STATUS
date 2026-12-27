@@ -1,3 +1,8 @@
+# 2026-12-27 EST (evening) · 0.29.0 release candidate on dev (not tagged)
+Version 0.29.0, NEWS, README, the articles and `planning/releases/0.29.0/release-notes.md` are ready. Contents: #823 (#821), #825 (#822), #826 (#819),
+#829 and #832 (#820), #835 (#828), #836 (#833, #834) and the stop for clashing column names. Next, on the maintainer's word: PR to `main`, tag, GitHub
+release, back-merge. The sem engine did not change, so its simulation gates do not apply. CRAN stays on hold at 0.21.3 and PR #635 stays shelved.
+
 # 2026-12-27 EST (afternoon) · column names that clash (dev 0.28.0.9000)
 `extract_mediation()` on `lm()`/`glm()` fits read a path from the wrong column when a covariate column had a mediator's name (factor `M`, level `1`,
 mediator `M1`) and came first in the formula: wrong effects without a message in the interaction, serial and parallel structures. Every structure now
