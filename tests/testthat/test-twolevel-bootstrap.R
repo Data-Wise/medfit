@@ -109,7 +109,7 @@ test_that("a proportion mediated with a zero total effect is NA, not an error", 
 # O4 by hand: the same cluster draws bootstrap_mediation() makes under `seed` (one `sample(values, J, TRUE)`
 # per replicate, in order), each relabeled with one new id per draw, refit with lavaan, the labeled
 # coefficients read. NA where the refit warns or does not converge.
-tl_hand_boot <- function(d, n_boot, seed, model = tl_model()) {
+tl_hand_boot <- function(d, n_boot, seed, model = tl_model(), ...) {
   set.seed(seed)
   values <- unique(d$id)
   draws <- lapply(seq_len(n_boot), function(i) sample(values, length(values), replace = TRUE))
@@ -123,7 +123,7 @@ tl_hand_boot <- function(d, n_boot, seed, model = tl_model()) {
     flag <- new.env()
     flag$bad <- FALSE
     fit <- withCallingHandlers(
-      tryCatch(lavaan::sem(model, data = hd, cluster = "id", check.post = FALSE), error = function(e) NULL),
+      tryCatch(lavaan::sem(model, data = hd, cluster = "id", check.post = FALSE, ...), error = function(e) NULL),
       warning = function(w) {
         flag$bad <- TRUE
         invokeRestart("muffleWarning")
@@ -415,30 +415,34 @@ test_that("names in the stored call resolve where twolevel_statistic() was calle
   expect_false(isTRUE(all.equal(suppressWarnings(cb_here(d_half)), want)))
 })
 
-test_that("a fit made with h1 = FALSE gives the same cluster bootstrap as one with the h1 estimate (#821)", {
+test_that("the cluster bootstrap of a between effect works for a fit made with h1 = FALSE (#821)", {
   skip_if_not_installed("lavaan")
-  boot <- function(data, model, effect, mediator, ...) {
-    run <- function(h1) {
-      fit <- suppressWarnings(lavaan::sem(model, data, cluster = "cluster", fixed.x = FALSE, h1 = h1))
-      fn <- twolevel_statistic(fit, effect, treatment = "X", mediator = mediator, outcome = "Y", ...)
-      suppressWarnings(bootstrap_mediation(fn, method = "nonparametric", data = data, cluster = "cluster",
-                                           n_boot = 12L, seed = 3L))
-    }
-    list(with = run(TRUE), without = run(FALSE))
-  }
-  d <- tl_data_balanced()
-  one <- "level: 1\n M ~ X\n Y ~ M + X\nlevel: 2\n M ~ X\n Y ~ M + X"
+  d <- tl_sim(J = 60, n = 5)
+  model <- tl_model()
+  # lavaan's default fixed.x = TRUE: its between estimates depend on h1, so the refits must keep the fit's own
+  fit <- suppressWarnings(lavaan::sem(model, d, cluster = "id", h1 = FALSE))
+  other <- suppressWarnings(lavaan::sem(model, d, cluster = "id"))
+  own <- unname(lavaan::coef(fit)["a2"] * lavaan::coef(fit)["b2"])
+  expect_gt(abs(own - unname(lavaan::coef(other)["a2"] * lavaan::coef(other)["b2"])), 1e-3)
+  hand <- tl_hand_boot(d, 12L, seed = 3L, model = model, h1 = FALSE)
+  kept <- function(f, effect) suppressWarnings(tl_cluster_call(d, f, effect, 12L))
   for (effect in c("nie_between", "nie_contrast")) {
-    r <- boot(d, one, effect, "M")
-    expect_identical(r$without@n_boot, 12L)
-    expect_equal(r$without@boot_estimates, r$with@boot_estimates, tolerance = 1e-10)
-    expect_equal(r$without@estimate, r$with@estimate, tolerance = 1e-10)
+    res <- kept(fit, effect)
+    expect_identical(res@n_boot, 12L)
+    expect_equal(res@boot_estimates, tl_hand_effect(hand, effect), tolerance = 1e-6)
   }
+  expect_equal(kept(fit, "nie_between")@estimate, own, tolerance = 1e-6)
 
-  set.seed(5)   # a second mediator, for the callback of several mediators
-  d$M2 <- 0.4 * d$X + stats::rnorm(max(d$cluster))[d$cluster] + stats::rnorm(nrow(d))
-  two <- "level: 1\n M ~ X\n M2 ~ X\n Y ~ M + M2 + X\nlevel: 2\n M ~ X\n M2 ~ X\n Y ~ M + M2 + X"
-  r <- boot(d, two, "nie", c("M", "M2"), level = "between")
-  expect_identical(r$without@n_boot, 12L)
-  expect_equal(r$without@boot_estimates, r$with@boot_estimates, tolerance = 1e-10)
+  # lavaan also accepts the capital spelling
+  capital <- suppressWarnings(lavaan::sem(model, d, cluster = "id", H1 = FALSE))
+  expect_equal(kept(capital, "nie_between")@boot_estimates, tl_hand_effect(hand, "nie_between"), tolerance = 1e-6)
+})
+
+test_that("a resample below the ICC floor is still dropped for a fit made with h1 = FALSE (#821)", {
+  skip_if_not_installed("lavaan")
+  d <- tl_sim(J = 60, n = 5)
+  fit <- suppressWarnings(lavaan::sem(tl_model(), d, cluster = "id", h1 = FALSE))
+  stat <- twolevel_statistic(fit, "nie_between", treatment = "X", mediator = "M", outcome = "Y")
+  expect_true(is.finite(stat(d)))
+  expect_true(is.na(suppressWarnings(stat(tl_sim(J = 60, n = 5, x_mode = "centered")))))
 })

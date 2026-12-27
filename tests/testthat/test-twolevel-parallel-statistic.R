@@ -190,6 +190,17 @@ test_that("the refit callback refits on the resampled clusters: it equals a fres
   }
 })
 
+test_that("the cluster refit of a between effect works for a fit made with h1 = FALSE (#821)", {
+  skip_if_not_installed("lavaan")
+  fit <- tl_fit(tlp_sim(), tlp_model(), h1 = FALSE)
+  stat <- twolevel_statistic(fit, "nie", treatment = "X", mediator = c("M1", "M2"), outcome = "Y",
+                             level = "between")
+  res <- suppressWarnings(bootstrap_mediation(stat, method = "nonparametric", data = tlp_sim(), cluster = "id",
+                                              n_boot = 12L, seed = 3L))
+  expect_identical(res@n_boot, 12L)
+  expect_equal(res@estimate, val(nie(tlp_extract(fit), level = "between")), tolerance = 1e-6)
+})
+
 test_that("a refit whose mediator loses its between level is a failed replicate (D2 over every mediator)", {
   skip_on_cran()
   skip_if_not_installed("lavaan")
