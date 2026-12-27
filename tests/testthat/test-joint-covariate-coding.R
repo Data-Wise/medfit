@@ -150,6 +150,11 @@ test_that("an object without the recorded means: NA only where the coding matter
     expect_equal(se, jc_se(x), tolerance = 1e-12, info = nm)
     expect_equal(joint_effects(old(x)), joint_effects(x), tolerance = 1e-12, info = nm)
   }
+  # M1 has no product, but M2, which has one, depends on it
+  x <- jc_extract(list(lm(M1 ~ X + G, d), lm(M2 ~ X + M1 + G, d)), lm(Y ~ M1 + X * M2 + G, d))
+  expect_no_warning(se <- jc_se(old(x)))
+  expect_equal(se, jc_se(x), tolerance = 1e-12)
+  expect_equal(joint_effects(old(x)), joint_effects(x), tolerance = 1e-12)
   # Here it does: directly, or because the mediator with the product depends on it
   need <- list(
     direct = jc_extract(list(lm(M1 ~ X + G, d), lm(M2 ~ X + G, other)), lm(Y ~ X * M1 + X * M2 + G, d)),

@@ -98,17 +98,14 @@
 }
 
 
-# Covariate columns of a model whose name is also that of the treatment, a mediator, one of their products or another
-# column: factor `M` with level "1" gives the column `M1`. `covs` are the covariate terms, `vars` the treatment and then
-# the mediators.
-.joint_column_clash <- function(model, covs, vars) {
-  design <- stats::model.matrix(model)
-  cols <- colnames(design)
-  from <- attr(design, "assign")
-  labs <- attr(stats::terms(model), "term.labels")
-  of_covariate <- if (length(from) == length(cols)) from %in% match(covs, labs) else logical(length(cols))
+# Columns of a model that carry the name of the treatment, a mediator or one of their products without being that term,
+# or the name of another column: factor `M` with level "1" gives the column `M1`. `vars` are the treatment and then the
+# mediators.
+.joint_column_clash <- function(model, vars) {
+  cols <- colnames(stats::model.matrix(model))
   taken <- c(vars, paste0(vars[1L], ":", vars[-1L]), paste0(vars[-1L], ":", vars[1L]))
-  unique(c(cols[of_covariate & cols %in% taken], cols[duplicated(cols)]))
+  labs <- attr(stats::terms(model), "term.labels")
+  unique(c(setdiff(intersect(cols, taken), labs), cols[duplicated(cols)]))
 }
 
 
@@ -234,7 +231,7 @@
 
   # Coefficients are read by name, so a covariate column must not carry another name of the model.
   for (i in seq_along(all_models)) {
-    clash <- .joint_column_clash(all_models[[i]], covs[[i]], vars)
+    clash <- .joint_column_clash(all_models[[i]], vars)
     if (length(clash) > 0L) {
       .stop_joint(sprintf("the %s model has a covariate column named %s, ", labels[i],
                           paste0("`", clash, "`", collapse = ", ")),

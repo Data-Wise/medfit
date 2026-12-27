@@ -32,7 +32,7 @@ Development version after 0.28.0.
   again; a saved object keeps the wrong NDE. The paths, the CDE and the NIE were right, and so are all effects when the
   models code each covariate the same way.
 * The same extraction now stops when a covariate column has the name of the treatment, a mediator or another column, for
-  example the column `M1` of a factor `M` with level `1` next to the mediator `M1`. The effects, the NIE included, were wrong
+  example the column `M1` of a factor `M` with level `1` next to the mediator `M1`. The effects, the NIE included, could be wrong
   without a message. **Rename and refit** such models.
 * The same extraction works for `glm()` fits with `na.action = na.exclude` and dropped rows, and for such `lm()` fits with
   weights that are all 1 (#834). They stopped with `missing value where TRUE/FALSE needed`.

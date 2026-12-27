@@ -75,8 +75,8 @@ A throwaway copy with the change; the branch has no code yet.
 
 - `R/extract-joint.R`: `.joint_cov_names()` returns one set of names per mediator; `c_bar` becomes a list with one vector per
   mediator. The extractor adds each model's covariate part at its own means to the intercept, so `.propagate_mediator_means()`
-  no longer needs the covariate matrix `gamma`. `.check_joint_fit()` finds the collisions with the `assign` attribute of the
-  model matrix.
+  no longer needs the covariate matrix `gamma`. `.check_joint_fit()` compares the column names of
+  each model matrix with its term labels.
 - `R/effect-se.R`: `.joint_parts()` and the NDE gradient use each mediator's own names and means.
 - `@data` keeps its attribute with the means of the first model, for the fallback in 3.
 - No new export, class, property or condition class.
@@ -100,8 +100,8 @@ A throwaway copy with the change; the branch has no code yet.
 ## Success criteria
 
 - The examples of #833 and #834 give the right numbers. Same-coding results change by rounding only.
-- NEWS tells users which results to check and to extract again. The help page, the troubleshooting row, `.STATUS` and
-  `planning/TODOS.md` are updated in the same PR.
+- NEWS tells users which results to check and to extract again. The help page, `.STATUS` and `planning/TODOS.md` are
+  updated in the same PR; the troubleshooting row already says to extract again.
 - One code review, then the full tier once (`check-dev.py --site` and the full suite). No simulation gates.
 
 ## Limits
