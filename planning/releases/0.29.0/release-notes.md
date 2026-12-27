@@ -39,3 +39,19 @@ Every other effect and standard error is the same as in 0.28.0, apart from round
 
 RMediation needs 0.29.0 for `mediator_reference_mean()`. missingmed removes `@data` when it pools, so the standard errors of
 the pooled NDE and total effect are `NA`.
+
+## Release record
+
+Tag `v0.29.0` at `5102606f` (release PR #838, merge commit; same tree as `47691d6e`). **Reduced release check, as for 0.27.0 and 0.28.0; there is no
+GREEN receipt for this release.**
+
+- Full suite on `47691d6e`: 34,804 passed, 0 failed, 8 skipped. `check-dev.py --site` passed.
+- Of the simulation gates only `four-way-kat` ran: PASS, 6 of 6 checks. The others test the sem engine, whose code did not change.
+- Tests with Suggests hidden: no failure.
+- 72 ordinary models over all structures and engines compared with an installed 0.28.0, and 6,800 extractions compared with `dev`: the only differences
+  are those named above.
+- Hosted: 27 PR checks green, one skipped (the site deploy).
+
+After the merge the four `main` workflows were green. The tagged source installs as 0.29.0: NIE and NDE of a one-mediator model equal the hand
+calculation, the joint NDE with two codings of a factor equals the one from `predict()` and does not change without `@data`, a column `M1` of a factor
+`M` stops, and the weights of `mediator_reference_mean()` give the NDE. The website shows 0.29.0.

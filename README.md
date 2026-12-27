@@ -114,7 +114,7 @@ quick(result_boot)
 ## More, when you need it
 
 <details>
-<summary><strong>What's new in 0.29.0</strong></summary>
+<summary><strong>What's new in 0.29.0.9000</strong></summary>
 
 * **New in 0.29.0, corrected direct and total effects:** extract again if several mediators have a treatment-by-mediator
   product and their models code the same covariate differently, such as another reference level: the natural direct effect
