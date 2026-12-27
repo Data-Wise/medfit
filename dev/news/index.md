@@ -4,6 +4,17 @@
 
 Development version after 0.28.0.
 
+### Bug fixes
+
+- The cluster bootstrap of a between-level effect or the
+  within-minus-between contrast now works for a two-level lavaan fit
+  made with `h1 = FALSE`
+  ([\#821](https://github.com/data-wise/medfit/issues/821)).
+  [`bootstrap_mediation()`](https://data-wise.github.io/medfit/dev/reference/bootstrap_mediation.md)
+  with
+  [`twolevel_statistic()`](https://data-wise.github.io/medfit/dev/reference/twolevel_statistic.md)
+  lost every replicate and stopped. No wrong number was reported.
+
 ## medfit 0.28.0
 
 ### Release summary
