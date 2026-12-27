@@ -414,3 +414,31 @@ test_that("names in the stored call resolve where twolevel_statistic() was calle
   d_half <- d[d$id <= 60L, ]
   expect_false(isTRUE(all.equal(suppressWarnings(cb_here(d_half)), want)))
 })
+
+test_that("a fit made with h1 = FALSE gives the same cluster bootstrap as one with the h1 estimate (#821)", {
+  skip_if_not_installed("lavaan")
+  boot <- function(data, model, effect, mediator, ...) {
+    run <- function(h1) {
+      fit <- suppressWarnings(lavaan::sem(model, data, cluster = "cluster", fixed.x = FALSE, h1 = h1))
+      fn <- twolevel_statistic(fit, effect, treatment = "X", mediator = mediator, outcome = "Y", ...)
+      suppressWarnings(bootstrap_mediation(fn, method = "nonparametric", data = data, cluster = "cluster",
+                                           n_boot = 12L, seed = 3L))
+    }
+    list(with = run(TRUE), without = run(FALSE))
+  }
+  d <- tl_data_balanced()
+  one <- "level: 1\n M ~ X\n Y ~ M + X\nlevel: 2\n M ~ X\n Y ~ M + X"
+  for (effect in c("nie_between", "nie_contrast")) {
+    r <- boot(d, one, effect, "M")
+    expect_identical(r$without@n_boot, 12L)
+    expect_equal(r$without@boot_estimates, r$with@boot_estimates, tolerance = 1e-10)
+    expect_equal(r$without@estimate, r$with@estimate, tolerance = 1e-10)
+  }
+
+  set.seed(5)   # a second mediator, for the callback of several mediators
+  d$M2 <- 0.4 * d$X + stats::rnorm(max(d$cluster))[d$cluster] + stats::rnorm(nrow(d))
+  two <- "level: 1\n M ~ X\n M2 ~ X\n Y ~ M + M2 + X\nlevel: 2\n M ~ X\n M2 ~ X\n Y ~ M + M2 + X"
+  r <- boot(d, two, "nie", c("M", "M2"), level = "between")
+  expect_identical(r$without@n_boot, 12L)
+  expect_equal(r$without@boot_estimates, r$with@boot_estimates, tolerance = 1e-10)
+})

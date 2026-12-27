@@ -72,8 +72,9 @@ failed replicate: \code{\link[=bootstrap_mediation]{bootstrap_mediation()}} excl
 warning. An inadmissible refit (a negative variance) is kept, as the point estimate keeps it. The
 covariance checks of the point-estimate extraction are not repeated per refit (no standard errors are
 computed). Refits skip standard errors, the model test and lavaan's post-check (\code{se = "none"},
-\code{test = "none"}, \code{check.post = FALSE}), which do not change the maximum likelihood estimates;
-everything else comes from the fit's own call.
+\code{test = "none"}, \code{check.post = FALSE}), which do not change the maximum likelihood estimates. For a
+between effect or the contrast they ask for the h1 estimate (\code{h1 = TRUE}), also when the fit was made
+with \code{h1 = FALSE}. Everything else comes from the fit's own call.
 
 \strong{Refit environment.} The refit re-evaluates the call stored in the fit with \code{data} replaced by the
 resampled data (and, for a \code{model} that is not a literal string, with the fit's parameter table). Names

@@ -33,8 +33,9 @@
 #' warning. An inadmissible refit (a negative variance) is kept, as the point estimate keeps it. The
 #' covariance checks of the point-estimate extraction are not repeated per refit (no standard errors are
 #' computed). Refits skip standard errors, the model test and lavaan's post-check (`se = "none"`,
-#' `test = "none"`, `check.post = FALSE`), which do not change the maximum likelihood estimates;
-#' everything else comes from the fit's own call.
+#' `test = "none"`, `check.post = FALSE`), which do not change the maximum likelihood estimates. For a
+#' between effect or the contrast they ask for the h1 estimate (`h1 = TRUE`), also when the fit was made
+#' with `h1 = FALSE`. Everything else comes from the fit's own call.
 #'
 #' @details
 #' **Refit environment.** The refit re-evaluates the call stored in the fit with `data` replaced by the
@@ -225,6 +226,8 @@ twolevel_statistic <- function(x,
   }
   call$se <- "none"
   call$test <- "none"
+  # The between-level rule needs the unrestricted (h1) ICC, also when the fit was made with `h1 = FALSE` (#821).
+  if (needs_between) call$h1 <- TRUE
   # An inadmissible refit (a negative variance) is kept, as the point-estimate extraction keeps it and flags it;
   # lavaan's post-check warning would otherwise make the cluster loop drop the replicate.
   call$check.post <- FALSE
