@@ -7,12 +7,12 @@ A GitHub release (2026-12-27) that corrects wrong natural direct effects (NDE), 
 
 | Result | What was wrong | Since 0.29.0 |
 |---|---|---|
-| several mediators with a treatment-by-mediator product (`JointMediationData`), when the mediator models code the same covariate differently: another contrast, reference level, order of the levels or type (#833) | the NDE, the total effect and their standard errors; the paths, the CDE and the NIE were right | right. Extract again: a saved object keeps the wrong NDE |
+| several mediators with a treatment-by-mediator product (`JointMediationData`), when the mediator models code the same covariate differently: another contrast, reference level, order of the levels or type (#833) | the NDE, the total effect, `pm()` and the standard errors could be wrong; the paths, the CDE and the NIE were right | right. Extract again: a saved object keeps the wrong NDE |
 | any `lm()` or `glm()` fits with a covariate column named like the treatment or a mediator, such as the column `M1` of a factor `M` with level `1` next to the mediator `M1` | any effect, the NIE included, depending on the order of the terms | stops: rename a variable or the levels, and refit |
-| a treatment-by-mediator product and two columns of one name, such as `K2` next to a factor `K` with level `2` | the NDE and the total effect could be wrong | stops: rename and refit |
-| a result with a treatment-by-mediator product and covariates whose `@data` you removed or replaced (#820, #828); results pooled by missingmed are an example | the standard errors of the NDE and the total effect; with several mediators also the NDE from `joint_effects()` | right for several mediators; otherwise `NA` with a warning |
+| a treatment-by-mediator product and two columns of one name in a mediator model, such as `K2` next to a factor `K` with level `2` | the NDE and the total effect could be wrong | stops: rename and refit |
+| a result with a treatment-by-mediator product and covariates whose `@data` you removed or replaced (#820, #828); results pooled by missingmed are an example | the standard errors of the NDE and the total effect; with several mediators also the NDE from `joint_effects()` | right for several mediators extracted with 0.29.0; `NA` with a warning for other results. `engine = "regmedint"` was not affected |
 | `engine = "regmedint"` with `engine_args = list(yreg = "loglinear")` (#819) | the standard errors, which were too large for a binary outcome | the robust ones of regmedint: refit |
-| an `lm()` model together with a `glm()` model that did not converge (#822) | recorded as converged | `@converged` is `FALSE`; the estimates are the same |
+| one mediator without a product, with an `lm()` mediator model and a `glm()` outcome model that did not converge, or a `MASS::rlm()` fit that did not (#822) | recorded as converged | `@converged` is `FALSE`; the estimates are the same |
 
 Every other effect and standard error is the same as in 0.28.0, apart from rounding.
 

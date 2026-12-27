@@ -118,7 +118,7 @@ quick(result_boot)
 
 * **New in 0.29.0, corrected direct and total effects:** extract again if several mediators have a treatment-by-mediator
   product and their models code the same covariate differently, such as another reference level: the natural direct effect
-  was wrong. medfit now stops when a factor column has the name of a mediator, such as `M1` from a factor `M`. Standard
+  could be wrong. medfit now stops when a factor column has the name of a mediator, such as `M1` from a factor `M`. Standard
   errors stay right, or become `NA` with a warning, when you remove or replace `@data`. `mediator_reference_mean()` helps
   packages that draw the coefficients. See the
   [upgrade guide](https://data-wise.github.io/medfit/articles/guide-changes.html).

@@ -21,7 +21,7 @@ Notes: [planning/releases/0.29.0/release-notes.md](releases/0.29.0/release-notes
 - [x] **#828**: `JointMediationData` had the same problem, and `joint_effects()` a wrong NDE; the covariate means are now recorded in `equations`.
 - [x] **#833**: mediator models that code the same covariate differently gave a wrong joint NDE; each now uses the means of its own columns. A covariate column named like a mediator stops.
 - [x] **#834**: `glm()` fits with `na.action = na.exclude` and dropped rows stopped `extract_mediation()` with an unclear error.
-- [x] A covariate column named like the treatment or a mediator stops for every `lm()`/`glm()` structure; two columns of one name stop where the covariate means are used (found with #833).
+- [x] A covariate column named like the treatment or a mediator stops for every `lm()`/`glm()` structure; with a product, two columns of one name in a mediator model stop too (found with #833).
 - [ ] Optional: record the covariate means of `InteractionMediationData` in `equations` too; its `lm()` and `glm()` fits then need no `NA` without `@data`.
 
 ---

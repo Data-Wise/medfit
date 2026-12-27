@@ -252,7 +252,7 @@ S7::method(extract_mediation, glm_class) <- function(
       .warn_nonlinear_paths(list(model_y), c(treatment, mediator))
       structure <- .check_joint_fit(med_models, model_y, treatment, mediator,
                                     structure, decomposition, vcov_fun)
-      .stop_on_column_clash(c(med_models, list(model_y)), duplicates = TRUE)
+      .stop_on_product_clash(med_models, model_y, treatment, split$interactions)
       m_star <- .normalize_joint_m_star(m_star, split$interactions, m_star_supplied)
       return(.extract_joint_mediation_lm(
         med_models   = med_models,
@@ -334,7 +334,7 @@ S7::method(extract_mediation, glm_class) <- function(
     )
   }
   if (decomposition != "two_way" && !is.na(int_term)) {
-    .stop_on_column_clash(list(model_m, model_y), duplicates = TRUE)
+    .stop_on_product_clash(list(model_m), model_y, treatment, mediator)
     return(.extract_interaction_mediation_lm(
       model_m = model_m, model_y = model_y, treatment = treatment,
       mediator = mediator, int_term = int_term, outcome = outcome,
@@ -1026,7 +1026,7 @@ S7::method(extract_mediation, glm_class) <- function(
 }
 
 
-#' Refuse a covariate column with the name of another coefficient (#833)
+#' Refuse a covariate column with the name of the treatment or a mediator
 #'
 #' The extractors read coefficients by name. Factor `M` with level `"1"` gives a column `M1`, which can also be a
 #' mediator; the path is then read from the wrong column, or not, depending on the order of the terms. The treatment may
@@ -1035,29 +1035,70 @@ S7::method(extract_mediation, glm_class) <- function(
 #' @param models List of the fitted mediator and outcome models (`NULL` or
 #'   another class is left to the later checks).
 #' @param variables Coefficient names of the treatment and the mediators.
-#' @param duplicates Refuse any two columns of one name? Needed where the
-#'   covariate means enter the effects.
 #' @return `NULL`, invisibly.
 #' @noRd
-.stop_on_column_clash <- function(models, variables = character(0), duplicates = FALSE) {
+.stop_on_column_clash <- function(models, variables) {
   models <- Filter(function(m) inherits(m, "lm"), models)
-  labels <- lapply(models, function(m) attr(stats::terms(m), "term.labels"))
-  responses <- vapply(models, .get_response_var, character(1))
-  own <- intersect(variables, c(unlist(labels), responses))
-  for (i in seq_along(models)) {
-    cols <- names(stats::coef(models[[i]]))
-    twice <- cols[duplicated(cols)]
-    if (!duplicates) twice <- intersect(twice, variables)
-    clash <- unique(c(setdiff(intersect(cols, own), labels[[i]]), twice))
-    if (length(clash) > 0L) {
-      stop(paste0(
-        "The ", responses[i], " model has a covariate column named ", paste0("`", clash, "`", collapse = ", "),
-        ", which is also the name of the treatment, a mediator or another column. Coefficients are read by name, so ",
-        "the effects could be wrong. Rename a variable or the levels of the factor, and refit."
-      ), call. = FALSE)
-    }
+  own <- .own_variables(models, variables)
+  for (model in models) {
+    cols <- names(stats::coef(model))
+    tt <- stats::terms(model)
+    # A factor or logical variable has no column with just its own name
+    classes <- attr(tt, "dataClasses")
+    numeric_terms <- setdiff(attr(tt, "term.labels"),
+                             names(classes)[classes %in% c("factor", "ordered", "character", "logical")])
+    .stop_column_clash(model, c(setdiff(intersect(cols, own), numeric_terms),
+                                intersect(cols[duplicated(cols)], variables)))
   }
   invisible(NULL)
+}
+
+
+# Which names in `variables` are variables of the models, not columns of a factor such as `armB`?
+.own_variables <- function(models, variables) {
+  named <- lapply(models, function(m) c(attr(stats::terms(m), "term.labels"), .get_response_var(m)))
+  intersect(variables, unlist(named))
+}
+
+
+#' Refuse column names that mislead the effects of a treatment-by-mediator product
+#'
+#' The covariate means are matched to the coefficients of the mediator models by name, so no two of their columns may
+#' share one, such as `K2` next to a factor `K` with level `"2"`. The product column of the outcome model must belong to
+#' the product: with a factor `M`, `X:M` gives a column `X:M1`.
+#'
+#' @param med_models List of the mediator models.
+#' @param model_y Outcome model.
+#' @param treatment Coefficient name of the treatment.
+#' @param mediators Coefficient names of the mediators with a product.
+#' @return `NULL`, invisibly.
+#' @noRd
+.stop_on_product_clash <- function(med_models, model_y, treatment, mediators) {
+  for (model in med_models) {
+    cols <- names(stats::coef(model))
+    .stop_column_clash(model, cols[duplicated(cols)])
+  }
+  cols <- names(stats::coef(model_y))
+  factors <- strsplit(attr(stats::terms(model_y), "term.labels"), ":", fixed = TRUE)
+  for (mediator in mediators) {
+    own <- .own_variables(c(med_models, list(model_y)), c(treatment, mediator))
+    product <- intersect(cols, c(paste0(treatment, ":", mediator), paste0(mediator, ":", treatment)))
+    has_term <- any(vapply(factors, function(f) length(f) == 2L && all(own %in% f), logical(1)))
+    .stop_column_clash(model_y, if (has_term) intersect(product, cols[duplicated(cols)]) else product)
+  }
+  invisible(NULL)
+}
+
+
+# The error itself, when there are clashing columns
+.stop_column_clash <- function(model, clash) {
+  if (length(clash) == 0L) return(invisible(NULL))
+  stop(paste0(
+    "The ", .get_response_var(model), " model has a covariate column named ",
+    paste0("`", unique(clash), "`", collapse = ", "),
+    ", which is also the name of the treatment, a mediator, their product or another column. Coefficients are read by ",
+    "name, so the effects could be wrong. Rename a variable or the levels of the factor, and refit."
+  ), call. = FALSE)
 }
 
 

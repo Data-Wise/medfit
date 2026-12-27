@@ -91,6 +91,48 @@ test_that("two covariate columns of one name stop only where the covariate means
   }
 })
 
+test_that("two columns of one name in the outcome model do no harm", {
+  d <- cn_data()
+  one <- function(covs) {
+    extract_mediation(lm(P1 ~ X + K, d), model_y = lm(as.formula(paste("Y ~ X * P1 +", covs)), d), treatment = "X",
+                      mediator = "P1")
+  }
+  a <- one("K + K2")
+  b <- one("K + Z")
+  expect_identical(decompose(a), decompose(b))
+  expect_identical(tidy(a, type = "effects"), tidy(b, type = "effects"))
+})
+
+test_that("a product column of a factor is not taken for the treatment-by-mediator product", {
+  d <- cn_data()
+  d$arm <- factor(d$X, labels = c("A", "B"))
+  one <- function(outcome, treatment = "X", first = P1 ~ X + K) {
+    suppressWarnings(extract_mediation(lm(first, d), model_y = lm(outcome, d), treatment = treatment, mediator = "P1"))
+  }
+  expect_error(one(Y ~ X + P1 + X:P), "Y model has a covariate column named `X:P1`")
+  expect_error(one(Y ~ P1 + arm + arm:P, "armB", P1 ~ arm + K), "Y model has a covariate column named `armB:P1`")
+  expect_error(one(Y ~ X * P1 + X:P), "Y model has a covariate column named `X:P1`")
+  expect_error(suppressWarnings(extract_mediation(
+    lm(P1 ~ X + K, d), model_y = lm(Y ~ X:P + X * P1 + P2, d), treatment = "X", mediator = c("P1", "P2"),
+    mediator_models = list(lm(P2 ~ X + K, d))
+  )))
+  # The real product, with the treatment as a number or as a factor
+  a <- one(Y ~ X * P1 + K)
+  expect_equal(unname(decompose(one(Y ~ arm * P1 + K, "armB", P1 ~ arm + K))), unname(decompose(a)), tolerance = 1e-12)
+  expect_equal(decompose(one(Y ~ P1 * X + K)), decompose(a), tolerance = 1e-12)
+})
+
+test_that("a logical treatment does not hide the column of a factor", {
+  d <- cn_data()
+  d$t1 <- d$X == 1
+  d$t <- d$K
+  one <- function(treatment) {
+    extract_mediation(lm(P1 ~ t + t1, d), model_y = lm(Y ~ t + t1 + P1, d), treatment = treatment, mediator = "P1")
+  }
+  expect_error(one("t1"), "covariate column named `t1`")
+  expect_equal(as.numeric(nie(one("t1TRUE"))), as.numeric(nie(cn_fits("K", d)$simple())), tolerance = 1e-12)
+})
+
 test_that("fit_mediation() stops too, and fits without a model frame still work", {
   d <- cn_data()
   expect_error(

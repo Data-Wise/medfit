@@ -6,7 +6,7 @@ release, back-merge. The sem engine did not change, so its simulation gates do n
 # 2026-12-27 EST (afternoon) · column names that clash (dev 0.28.0.9000)
 `extract_mediation()` on `lm()`/`glm()` fits read a path from the wrong column when a covariate column had a mediator's name (factor `M`, level `1`,
 mediator `M1`) and came first in the formula: wrong effects without a message in the interaction, serial and parallel structures. Every structure now
-stops and names the column; two columns of one name (`K2` beside factor `K`) stop where the covariate means are used. lmer fits were right.
+stops and names the column; with a product, two columns of one name in a mediator model (`K2` beside factor `K`) stop too. lmer fits were right.
 
 # 2026-12-27 EST (midday) · joint effects with differently coded covariates, #833 and #834 (dev 0.28.0.9000)
 `JointMediationData`: when the mediator models code the same covariate differently (contrast, reference level, level order, type), the NDE, the total
