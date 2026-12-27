@@ -24,11 +24,13 @@ call on each build.
 | **Use RMediation when** | you want an interval from the distribution of a product (not a normal approximation), or `mbco()` on a restricted and a full `SEMFit` |
 | **Both** | read the same `MediationData` and `SerialMediationData`; the `mbco()` p-value agrees with [`mbco_sem()`](https://data-wise.github.io/medfit/dev/reference/mbco_sem.md) on a product null |
 
-The statements below were checked against RMediation 1.11.3 (on CRAN)
-with medfit 0.28.0. RMediation is a suggested package of medfit, so the
-chunks run only where RMediation 1.11.1 or later is installed
-(`install.packages("RMediation")`); a site built without it shows the
-code and the numbers quoted in the text.
+The statements below were checked against RMediation 1.13.0 with medfit
+0.29.0. CRAN has RMediation 1.11.3, for which only the row about
+`InteractionMediationData` differs; install 1.13.0 with
+`remotes::install_github("Data-Wise/rmediation@v1.13.0")`. RMediation is
+a suggested package of medfit, so the chunks run only where RMediation
+1.11.1 or later is installed; a site built without it shows the code and
+the numbers quoted in the text.
 
 ``` r
 library(medfit)
@@ -70,7 +72,7 @@ rbind(dop = dop$CI, monte_carlo = mc$CI, delta = unname(delta))
 
                      [,1]      [,2]
     dop         0.1715377 0.4876354
-    monte_carlo 0.1709777 0.4887415
+    monte_carlo 0.1717541 0.4882082
     delta       0.1677920 0.4828494
 
 The indirect effect is 0.325. The exact-distribution interval is 0.172
@@ -107,7 +109,7 @@ separates the two fits you give it, so the product null takes two calls.
 
 ## Feature table
 
-Status describes RMediation 1.11.3 acting on the medfit object in the
+Status describes RMediation 1.13.0 acting on the medfit object in the
 first column.
 
 | Feature | medfit | RMediation | Status |
@@ -115,7 +117,7 @@ first column.
 | Interval for the NIE of a `MediationData` | [`confint()`](https://rdrr.io/r/stats/confint.html), [`bootstrap_mediation()`](https://data-wise.github.io/medfit/dev/reference/bootstrap_mediation.md) | `ci()` | Supported |
 | Interval for the NIE of a `SerialMediationData` | [`confint()`](https://rdrr.io/r/stats/confint.html), [`bootstrap_mediation()`](https://data-wise.github.io/medfit/dev/reference/bootstrap_mediation.md) | `ci()` | Supported |
 | Interval from a `ParallelMediationData` | [`confint()`](https://rdrr.io/r/stats/confint.html), [`bootstrap_mediation()`](https://data-wise.github.io/medfit/dev/reference/bootstrap_mediation.md) | no method | Unsupported |
-| Interval from an `InteractionMediationData` | [`confint()`](https://rdrr.io/r/stats/confint.html), [`bootstrap_mediation()`](https://data-wise.github.io/medfit/dev/reference/bootstrap_mediation.md) | no method | Unsupported |
+| Interval from an `InteractionMediationData` | [`confint()`](https://rdrr.io/r/stats/confint.html), [`bootstrap_mediation()`](https://data-wise.github.io/medfit/dev/reference/bootstrap_mediation.md) | `ci()`, from 1.13.0 | Supported |
 | Interval from a `SEMFit` directly | [`tidy()`](https://generics.r-lib.org/reference/tidy.html), [`confint()`](https://rdrr.io/r/stats/confint.html) | no method | Unsupported |
 | Interval from a `SEMFit` after [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md) | `extract_mediation(<SEMFit>)` | `ci()` | Supported |
 | MBCO for a restricted and a full `SEMFit` | [`mbco_sem()`](https://data-wise.github.io/medfit/dev/reference/mbco_sem.md) | `mbco()` | Supported |
@@ -123,10 +125,16 @@ first column.
 
 “Unsupported” means the call fails today with a message that names the
 missing method, not that it never will; check RMediation’s own `NEWS.md`
-before relying on a row. medfit’s `ClusterMediationData`,
-`TwoLevelMediationData`, `TwoLevelParallelMediationData`,
-`JointMediationData` and the FIML classes are not in the table: they
-were not exercised here.
+before relying on a row.
+
+For a fit with a treatment-by-mediator interaction, `ci(fit, effect = )`
+takes `"nie"` (the default), `"pie"`, `"nde"` or `"total"`. The direct
+and total effects are not products of two paths, so they have a Monte
+Carlo interval only. They need linear models and medfit 0.29.0 or later.
+
+medfit’s `ClusterMediationData`, `TwoLevelMediationData`,
+`TwoLevelParallelMediationData`, `JointMediationData` and the FIML
+classes are not in the table: they were not exercised here.
 
 ## What RMediation adds, and what it does not
 
@@ -134,10 +142,10 @@ were not exercised here.
   (`ci(type = "dop")` and the Monte Carlo variant `type = "MC"`), the
   product-normal distribution functions (`pprodnormal()`,
   `qprodnormal()`), and `mbco()` for two fits.
-- **Does not add:** fitting, extraction, effects beyond the product of
-  coefficients, or a model class. It reads the properties of
-  `MediationData`, `SerialMediationData` and `SEMFit` that medfit’s
-  `test-dependents-contract.R` pins.
+- **Does not add:** fitting, extraction, other effects than medfit’s
+  own, or a model class. It reads the properties of `MediationData`,
+  `SerialMediationData`, `InteractionMediationData` and `SEMFit` that
+  medfit’s `test-dependents-contract.R` pins.
 
 Back to the [Reference
 Card](https://data-wise.github.io/medfit/dev/articles/refcard.md), the

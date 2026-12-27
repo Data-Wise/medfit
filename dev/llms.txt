@@ -53,7 +53,8 @@ If it fails: [Troubleshooting](#when-something-fails)
 
 ``` r
 
-install.packages("medfit",
+install.packages(
+  "medfit",
   repos = c(
     "https://data-wise.r-universe.dev",
     "https://cloud.r-project.org"
