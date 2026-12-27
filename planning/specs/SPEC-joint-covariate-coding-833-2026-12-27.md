@@ -54,7 +54,8 @@ A different coding in the outcome model alone does no harm.
    is coded differently is right, and stays so. An affected object often fails: its NDE and total effect from
    `joint_effects()`, and their standard errors, become `NA` with the existing warning, which now adds: extract the effects
    from the models again.
-4. **Name collisions stop** with a message that names the column: a covariate column with the name of the treatment, a mediator
+4. **Name collisions stop** (since 0.29.0 in every `lm()`/`glm()` structure, `.stop_on_column_clash()`) with a message that names
+   the column: a covariate column with the name of the treatment, a mediator
    or their product, or two columns of one name.
 5. **#834:** the check reads the weights stored in the fit, which have no padding. Weights other than 1 are still refused.
 

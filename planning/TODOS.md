@@ -4,7 +4,11 @@ Active tasks, implementation plan, and progress tracking.
 
 ---
 
-## Development version after 0.28.0
+## GitHub 0.29.0 · in preparation, December 27, 2026
+
+Notes: [planning/releases/0.29.0/release-notes.md](releases/0.29.0/release-notes.md).
+
+- [ ] **Release 0.29.0:** candidate on `dev`, then on the maintainer's word: PR to `main`, tag, GitHub release, back-merge.
 
 - [x] **#821** (#823): the cluster bootstrap of a between-level effect works for a two-level lavaan fit made with `h1 = FALSE`.
 - [x] **#822** (#825): `extract_mediation()` checks the convergence of each `lm`/`glm` model; mixed fits work, and `MASS::rlm()` is seen too.
@@ -17,7 +21,7 @@ Active tasks, implementation plan, and progress tracking.
 - [x] **#828**: `JointMediationData` had the same problem, and `joint_effects()` a wrong NDE; the covariate means are now recorded in `equations`.
 - [x] **#833**: mediator models that code the same covariate differently gave a wrong joint NDE; each now uses the means of its own columns. A covariate column named like a mediator stops.
 - [x] **#834**: `glm()` fits with `na.action = na.exclude` and dropped rows stopped `extract_mediation()` with an unclear error.
-- [ ] `InteractionMediationData`: a column `K2` beside a factor `K` with level `2` gives two coefficients of one name and a wrong NDE (0.6611 instead of 0.7100 in one example; found with #833).
+- [x] A covariate column named like the treatment or a mediator stops for every `lm()`/`glm()` structure; with a product, two columns of one name in a mediator model stop too (found with #833).
 - [ ] Optional: record the covariate means of `InteractionMediationData` in `equations` too; its `lm()` and `glm()` fits then need no `NA` without `@data`.
 
 ---

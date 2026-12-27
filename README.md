@@ -114,18 +114,18 @@ quick(result_boot)
 ## More, when you need it
 
 <details>
-<summary><strong>What's new in 0.28.0.9000</strong></summary>
+<summary><strong>What's new in 0.29.0</strong></summary>
 
+* **New in 0.29.0, corrected direct and total effects:** extract again if several mediators have a treatment-by-mediator
+  product and their models code the same covariate differently, such as another reference level: the natural direct effect
+  could be wrong. medfit now stops when a factor column has the name of a mediator, such as `M1` from a factor `M`. Standard
+  errors stay right, or become `NA` with a warning, when you remove or replace `@data`. `mediator_reference_mean()` helps
+  packages that draw the coefficients. See the
+  [upgrade guide](https://data-wise.github.io/medfit/articles/guide-changes.html).
 * **New in 0.28.0, wrong effects now stop or warn:** refit if an `lm()`, `glm()` or `lmer()` model has an offset that
   contains the treatment or a mediator, such as `offset(0.5 * X)` (it stops), or also has a transform of one of them, such
   as `I(M^2)` (it warns, or stops where the NDE was wrong too). A model that still runs gives the same estimates.
   `SensitivityPlotData` (experimental) holds the data of a sensitivity plot, for `plot()` and `autoplot()`. See the
-  [upgrade guide](https://data-wise.github.io/medfit/articles/guide-changes.html).
-* **New in 0.27.0, corrected estimates:** refit or recompute if you used `engine = "regmedint"` with a transformed
-  response, an offset, no intercept, another link or a missing main effect, or a treatment-by-mediator product together
-  with a mediator model that has an offset or a treatment-by-covariate product. medfit now also warns when the paths hold
-  only where a covariate is 0, as in `M ~ X * C`; center the covariate to get them at its mean. Objects extracted from
-  `lm()` and `glm()` fits record how each regression was fitted. See the
   [upgrade guide](https://data-wise.github.io/medfit/articles/guide-changes.html).
 
 Earlier releases: the [upgrade guide](https://data-wise.github.io/medfit/articles/guide-changes.html) lists what changed for you, and
