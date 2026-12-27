@@ -131,7 +131,7 @@ test_that("planted: every oracle defect fails against the native route", {
 test_that("the oracles catch the shared worker's F1 defect through the native route", {
   fx_skip_covr()
   d <- fwo_data(2000, 58, "c1")
-  mutated <- sem_mutate(.effect_gradients_interaction, "cov_grad[pn] <- t3 * cm", "cov_grad[pn] <- 0")
+  mutated <- sem_mutate(.effect_gradients_interaction, "t3 * ref$weights)", "t3 * ref$weights[\"b0\"])")
   h <- fwo_hand(d, "c1", m_star = 0.7, vcov_type = "ml")
   expect_lt(fwo_rel_gap(fwo_route_native(d, "c1", m_star = 0.7)$se, h$se), fwo_tol_optimizer)
   local_mocked_bindings(.effect_gradients_interaction = mutated)

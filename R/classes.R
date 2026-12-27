@@ -1333,7 +1333,9 @@ S7::method(print, ParallelMediationData) <- function(x, ...) {
 #' \eqn{E[M \mid X = 0, \bar c] = \beta_0 + \gamma^\top \bar c}{E[M | X = 0, cbar] = b0 + g'cbar}
 #' is the mediator model's prediction at no treatment and the covariate means
 #' \eqn{\bar c}{cbar}. The effects are for the treatment contrast 0 to 1, and
-#' the lm/glm extractor requires Gaussian identity-link models. From
+#' the lm/glm extractor requires Gaussian identity-link models.
+#' [mediator_reference_mean()] returns that prediction as weights on
+#' `@estimates`. From
 #' `fit_mediation(engine = "regmedint")`, `@estimates` and `@vcov` also carry
 #' regmedint's own delta-method covariance of the four components and the
 #' derived effects.

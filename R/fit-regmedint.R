@@ -541,6 +541,10 @@
 
   # --- Metadata ---
   converged <- .models_converged(list(model_m, model_y))
+  # With a log-link outcome the NDE also holds the mediator's residual variance.
+  ref <- if (identical(spec$args$yreg, "linear")) {
+    .reference_mean("(Intercept)" %in% names(coef_m), stats::setNames(as.numeric(spec$args$c_cond), spec$cvar))
+  }
 
   InteractionMediationData(
     a_path = beta1, b_path = theta2, c_prime = theta1, interaction = theta3,
@@ -551,7 +555,7 @@
     treatment = treatment, mediator = mediator, outcome = spec$outcome,
     mediator_predictors = names(coef_m)[names(coef_m) != "(Intercept)"],
     outcome_predictors = names(coef_y)[names(coef_y) != "(Intercept)"],
-    data = spec$data, n_obs = as.integer(nrow(spec$data)),
+    data = .store_reference_mean(spec$data, ref), n_obs = as.integer(nrow(spec$data)),
     converged = converged, source_package = "regmedint",
     equations = .equation_records(list(model_m, model_y), spec$data,
                                   list(data = spec$data, rows = seq_len(nrow(spec$data))))
