@@ -423,3 +423,55 @@ test_that("print works for both regmedint-sourced classes", {
   expect_output(print(simple), "MediationData")
   expect_output(print(inter), "InteractionMediationData")
 })
+
+# --- Robust standard errors of the log-linear outcome model (#819) ---
+
+test_that("yreg = loglinear has the robust standard errors of regmedint, yreg = poisson the model-based ones (#819)", {
+  skip_if_not_installed("regmedint")
+  set.seed(819)
+  n <- 400
+  d <- data.frame(X = stats::rbinom(n, 1, 0.5), C = stats::rnorm(n))
+  d$M <- 0.5 * d$X + 0.3 * d$C + stats::rnorm(n)
+  d$Y <- stats::rbinom(n, 1, pmin(exp(-1.5 + 0.3 * d$M + 0.2 * d$X), 0.95))
+  engine <- function(f, yreg) {
+    suppressMessages(fit_mediation(f, M ~ X + C, data = d, treatment = "X", mediator = "M", engine = "regmedint",
+                                   engine_args = list(yreg = yreg)))
+  }
+  own <- function(interaction, yreg) {
+    fit <- suppressMessages(regmedint::regmedint(
+      d, yvar = "Y", avar = "X", mvar = "M", cvar = "C", a0 = 0, a1 = 1, m_cde = 0, c_cond = mean(d$C),
+      mreg = "linear", yreg = yreg, interaction = interaction, casecontrol = FALSE
+    ))
+    summary(fit)$summary_myreg[, "se"]
+  }
+  se <- function(obj, nm) unname(sqrt(diag(obj@vcov)[nm]))
+  hand <- function(f, robust) {   # sandwich by hand, without the sandwich package
+    g <- stats::glm(f, stats::poisson(), d)
+    V <- stats::vcov(g)
+    if (!robust) return(V)
+    u <- stats::model.matrix(g) * (d$Y - stats::fitted(g))
+    V %*% crossprod(u) %*% V
+  }
+
+  for (yreg in c("loglinear", "poisson")) {
+    robust <- yreg == "loglinear"
+    # sandwich uses the working weights of the last iteration, the hand calculation the final fit
+    tol <- if (robust) 5e-3 else 1e-6
+    # without a product
+    V <- hand(Y ~ X + M + C, robust)
+    obj <- engine(Y ~ X + M + C, yreg)
+    y_rows <- paste0("y_", colnames(V))
+    expect_equal(unname(obj@vcov[y_rows, y_rows]), unname(V), tolerance = tol)
+    expect_equal(se(obj, c("b", "c_prime")), unname(sqrt(diag(V)[c("M", "X")])), tolerance = tol)
+    nie_se <- tidy(obj, type = "effects")
+    expect_equal(nie_se$std_error[nie_se$term == "nie"], own(FALSE, yreg)[["tnie"]], tolerance = 1e-6)
+
+    # with a product: the coefficient block, and the components against regmedint's own summary
+    V <- hand(Y ~ X * M + C, robust)
+    obj <- engine(Y ~ X * M + C, yreg)
+    y_rows <- paste0("y_", colnames(V))
+    expect_equal(unname(obj@vcov[y_rows, y_rows]), unname(V), tolerance = tol)
+    expect_equal(se(obj, c("cde", "pie", "nde", "nie", "total_effect")),
+                 unname(own(TRUE, yreg)[c("cde", "pnie", "pnde", "tnie", "te")]), tolerance = 1e-6)
+  }
+})

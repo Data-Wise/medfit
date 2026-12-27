@@ -13,6 +13,10 @@ Development version after 0.28.0.
   **Check such fits:** `@converged` is now `FALSE`; the estimates themselves have not changed. A `MASS::rlm()` fit that
   did not converge is recorded too, also with several mediators or a treatment-by-mediator product. `@source_package` is
   `"stats::glm"` when either model is a `glm()`.
+* The regmedint engine with `engine_args = list(yreg = "loglinear")` returned model-based Poisson standard errors, which
+  are too large for a binary outcome (#819). They are now the robust ones that regmedint itself reports. In the example
+  of the issue the standard error of the `b` path goes from 0.089 to 0.066. Estimates and the other outcome types have
+  not changed. **Refit such models** to correct their intervals.
 
 # medfit 0.28.0
 
