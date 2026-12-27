@@ -311,7 +311,8 @@
   if (length(x@interactions) == 0L) return(unused)
 
   keys <- if (k == 1L) "m" else paste0("m", seq_len(k))
-  records <- lapply(keys, function(key) x@equations[[key]])
+  equations <- .equations_of(x)
+  records <- lapply(keys, function(key) equations[[key]])
   recorded <- records[[1L]][["covariate_means"]]
   if (!is.null(recorded)) {
     # The mean as in the point estimate; an unknown offset (`has_offset = NA`) is not zero

@@ -37,6 +37,15 @@ jl_old <- function(x) {
   x
 }
 
+# An object saved by medfit 0.26.0 or earlier: its class has no `equations` property
+jl_no_property <- function(x) {
+  class <- attr(x, "S7_class")
+  attr(class, "properties") <- attr(class, "properties")[names(attr(class, "properties")) != "equations"]
+  attr(x, "equations") <- NULL
+  attr(x, "S7_class") <- class
+  x
+}
+
 # Every number that needs the means, by each route
 jl_numbers <- function(x) {
   list(se = tidy(x, type = "effects")$std_error, ci = suppressWarnings(confint(x, parm = "effects")),
@@ -171,6 +180,27 @@ test_that("without the recorded means, the data must give the object's own NDE",
   expect_jl_lost(jl_with(jl_old(x), d), x)
   expect_no_warning(got <- jl_numbers(jl_with(jl_old(x), NULL)))
   expect_equal(got, jl_numbers(x), tolerance = 1e-12)
+})
+
+test_that("objects saved before `equations` existed still work", {
+  d <- jl_data()
+  for (x in list(jl_fit(d, serial = TRUE), jl_fit(d, covs = "", offset = TRUE), jl_fit(d, covs = ""))) {
+    old <- jl_no_property(x)
+    expect_error(old@equations, "equations")
+    expect_no_warning(got <- jl_numbers(old))
+    expect_identical(got, jl_numbers(x))
+  }
+  expect_jl_lost(jl_no_property(jl_with(jl_fit(d), NULL)), jl_fit(d))
+
+  # One mediator with a product, with and without covariates
+  for (covs in c("+ C", "")) {
+    fit <- function(lhs) lm(as.formula(paste(lhs, covs)), d)
+    x <- extract_mediation(fit("M1 ~ X"), model_y = fit("Y ~ X * M1"), treatment = "X", mediator = "M1")
+    old <- jl_no_property(x)
+    expect_error(old@equations, "equations")
+    expect_no_warning(got <- tidy(old))
+    expect_identical(got, tidy(x))
+  }
 })
 
 test_that("the comparison follows the scale of the terms", {

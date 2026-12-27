@@ -31,6 +31,11 @@
 }
 
 
+# The records of an object, or NULL. An object saved by medfit 0.26.0 or earlier has no such property, and reading it
+# with `@` is an error.
+.equations_of <- function(x) if (S7::prop_exists(x, "equations")) x@equations
+
+
 # One record. Everything is read from the fit's own slots: with `model = FALSE`,
 # stats::model.frame() would re-run the call on data that may have changed.
 .equation_record <- function(model, supplied, data, rows) {

@@ -461,7 +461,7 @@
   ref_dev <- .reference_mean_value(ref, x@estimates) - m_star
   # Only covariates and an offset can be lost, so an object made by hand without them is left alone. A missing INTref
   # stays as it is: there is nothing to compare with.
-  needs_data <- length(m_covs) > 0L || !is.null(x@equations[["m"]]$offset)
+  needs_data <- length(m_covs) > 0L || !is.null(.equations_of(x)[["m"]]$offset)
   lost <- no_row || is.null(c_bar) || (needs_data && isFALSE(.reference_mean_fits(ref, x)))
 
   g_cde <- c(c_prime = 1, theta3 = m_star)
@@ -575,7 +575,7 @@
   stored <- attr(x@data, "medfit_mean_offset")
   if (!is.null(stored)) return(stored)
   vapply(keys, function(key) {
-    rec <- if (is.null(x@data)) x@equations[[key]]
+    rec <- if (is.null(x@data)) .equations_of(x)[[key]]
     if (is.null(rec$offset)) return(0)
     w <- if (is.null(rec$weights)) rep(1, length(rec$offset)) else rec$weights
     sum(rec$offset * w) / sum(w)
