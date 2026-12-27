@@ -511,9 +511,7 @@
     attr(data, "medfit_mean_offset") <- if (any(offset_bar != 0)) offset_bar
   }
   is_glm <- vapply(all_models, inherits, logical(1), what = "glm")
-  converged <- all(vapply(all_models, function(m) {
-    if (inherits(m, "glm")) isTRUE(m$converged) else TRUE
-  }, logical(1)))
+  converged <- .models_converged(all_models)
 
   JointMediationData(
     structure = structure, mediators = mediators, treatment = treatment,

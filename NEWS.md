@@ -7,6 +7,12 @@ Development version after 0.28.0.
 * The cluster bootstrap of a between-level effect or the within-minus-between contrast now works for a two-level lavaan fit
   made with `h1 = FALSE` (#821). `bootstrap_mediation()` with `twolevel_statistic()` lost every replicate and stopped.
   No wrong number was reported.
+* `extract_mediation()` for one mediator checks the convergence of both models when one is an `lm()` and the other a
+  `glm()` fit (#822). A `glm()` mediator model that converged stopped with an unclear error when the outcome model was
+  an `lm()`. An outcome `glm()` that did not converge was recorded as converged when the mediator model was an `lm()`.
+  **Check such fits:** `@converged` is now `FALSE`; the estimates themselves have not changed. A `MASS::rlm()` fit that
+  did not converge is recorded too, also with several mediators or a treatment-by-mediator product. `@source_package` is
+  `"stats::glm"` when either model is a `glm()`.
 
 # medfit 0.28.0
 

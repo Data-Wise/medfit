@@ -482,20 +482,12 @@ S7::method(extract_mediation, glm_class) <- function(
 
   # --- Determine Source Package ---
 
-  source_package <- if (inherits(model_m, "glm")) {
-    "stats::glm"
-  } else {
-    "stats::lm"
-  }
+  is_glm <- vapply(list(model_m, model_y), inherits, logical(1), what = "glm")
+  source_package <- if (any(is_glm)) "stats::glm" else "stats::lm"
 
   # --- Check Convergence ---
 
-  # For lm, always converged; for glm, check convergence
-  converged <- if (inherits(model_m, "glm")) {
-    model_m$converged && model_y$converged
-  } else {
-    TRUE
-  }
+  converged <- .models_converged(list(model_m, model_y))
 
   # --- Create MediationData Object ---
 
@@ -520,6 +512,22 @@ S7::method(extract_mediation, glm_class) <- function(
     source_package = source_package,
     equations = equations
   )
+}
+
+
+#' Did every model of an lm/glm extraction converge?
+#'
+#' Each model is checked on its own (#822). A plain `lm` has no `converged` element and needs none; a `glm`, and an
+#' iterative subclass of `lm` such as `MASS::rlm`, must have it `TRUE`.
+#'
+#' @param models List of fitted models
+#' @return Logical scalar
+#' @keywords internal
+#' @noRd
+.models_converged <- function(models) {
+  all(vapply(models, function(m) {
+    if (inherits(m, "glm") || !is.null(m[["converged"]])) isTRUE(m[["converged"]]) else TRUE
+  }, logical(1)))
 }
 
 
@@ -956,8 +964,7 @@ S7::method(extract_mediation, glm_class) <- function(
   outcome_predictors <- names(coef_y)[names(coef_y) != "(Intercept)"]
   is_glm <- inherits(model_m, "glm") || inherits(model_y, "glm")
   source_package <- if (is_glm) "stats::glm" else "stats::lm"
-  converged <- (if (inherits(model_m, "glm")) isTRUE(model_m$converged) else TRUE) &&
-    (if (inherits(model_y, "glm")) isTRUE(model_y$converged) else TRUE)
+  converged <- .models_converged(list(model_m, model_y))
 
   InteractionMediationData(
     a_path = beta1, b_path = theta2, c_prime = theta1, interaction = theta3,
@@ -1573,9 +1580,7 @@ S7::method(extract_mediation, glm_class) <- function(
   data <- used$data
   n_obs <- used$n_obs
 
-  converged <- all(vapply(all_models, function(m) {
-    if (inherits(m, "glm")) isTRUE(m$converged) else TRUE
-  }, logical(1)))
+  converged <- .models_converged(all_models)
 
   source_package <- if (any(vapply(all_models, inherits, logical(1), "glm"))) {
     "stats::glm"
@@ -1824,9 +1829,7 @@ S7::method(extract_mediation, glm_class) <- function(
   data <- used$data
   n_obs <- used$n_obs
 
-  converged <- all(vapply(all_models, function(m) {
-    if (inherits(m, "glm")) isTRUE(m$converged) else TRUE
-  }, logical(1)))
+  converged <- .models_converged(all_models)
 
   source_package <- if (any(vapply(all_models, inherits, logical(1), "glm"))) {
     "stats::glm"

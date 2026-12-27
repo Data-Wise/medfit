@@ -525,8 +525,7 @@
   vcov_all[seq_len(n_coef), (n_coef + 1):n_all] <- t(cross)
 
   # --- Metadata ---
-  converged <- (if (inherits(model_m, "glm")) isTRUE(model_m$converged) else TRUE) &&
-    (if (inherits(model_y, "glm")) isTRUE(model_y$converged) else TRUE)
+  converged <- .models_converged(list(model_m, model_y))
 
   InteractionMediationData(
     a_path = beta1, b_path = theta2, c_prime = theta1, interaction = theta3,

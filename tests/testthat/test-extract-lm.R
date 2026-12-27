@@ -591,3 +591,68 @@ test_that("extraction records weights, offset and rows for each equation (#750)"
                                 treatment = "X", mediator = "M", data = transform(d, Y = rev(Y)))
   expect_null(shuffled@equations$y$data_rows)
 })
+
+# --- One lm() and one glm() model (#822) ---
+
+mixed_822 <- function() {
+  set.seed(822)
+  n <- 300
+  d <- data.frame(X = stats::rbinom(n, 1, 0.5))
+  d$M <- 0.5 * d$X + stats::rnorm(n)
+  d$Mb <- stats::rbinom(n, 1, stats::plogis(0.8 * d$X))
+  d$Y <- 0.5 * d$Mb + 0.2 * d$X + stats::rnorm(n)
+  d$Yb <- stats::rbinom(n, 1, stats::plogis(d$M))
+  d
+}
+
+test_that("a glm mediator model with an lm outcome model equals the all-glm extraction (#822)", {
+  d <- mixed_822()
+  fit_m <- stats::glm(Mb ~ X, stats::binomial(), d)
+  mixed <- extract_mediation(fit_m, model_y = stats::lm(Y ~ X + Mb, d), treatment = "X", mediator = "Mb")
+  all_glm <- extract_mediation(fit_m, model_y = stats::glm(Y ~ X + Mb, stats::gaussian(), d),
+                               treatment = "X", mediator = "Mb")
+  expect_true(mixed@converged)
+  expect_equal(mixed@source_package, "stats::glm")
+  expect_equal(mixed@estimates, all_glm@estimates)
+  expect_equal(mixed@vcov, all_glm@vcov)
+  expect_equal(mixed@sigma_y, all_glm@sigma_y)
+})
+
+test_that("a glm that did not converge is recorded, whichever model it is (#822)", {
+  d <- mixed_822()
+  stop_early <- list(maxit = 1)
+  bad_y <- suppressWarnings(stats::glm(Yb ~ X + M, stats::binomial(), d, control = stop_early))
+  bad_m <- suppressWarnings(stats::glm(Mb ~ X, stats::binomial(), d, control = stop_early))
+  expect_false(bad_y$converged)
+  expect_false(bad_m$converged)
+
+  y <- extract_mediation(stats::lm(M ~ X, d), model_y = bad_y, treatment = "X", mediator = "M")
+  expect_false(y@converged)
+  expect_equal(y@source_package, "stats::glm")
+  m <- extract_mediation(bad_m, model_y = stats::lm(Y ~ X + Mb, d), treatment = "X", mediator = "Mb")
+  expect_false(m@converged)
+
+  # An lm() mediator model with a converged glm() outcome model
+  good <- extract_mediation(stats::lm(M ~ X, d), model_y = stats::glm(Yb ~ X + M, stats::binomial(), d),
+                            treatment = "X", mediator = "M")
+  expect_true(good@converged)
+})
+
+test_that("a robust fit that did not converge is recorded by every lm/glm extractor (#822)", {
+  skip_if_not_installed("MASS")
+  d <- mixed_822()
+  d$M2 <- 0.4 * d$X + 0.3 * d$M + stats::rnorm(nrow(d))
+  rlm_of <- function(f, ...) suppressWarnings(MASS::rlm(f, d, ...))
+  ok <- function(...) extract_mediation(stats::lm(M ~ X, d), treatment = "X", ...)@converged
+  expect_false(rlm_of(Y ~ X + M, maxit = 1)$converged)
+  for (early in c(TRUE, FALSE)) {
+    fit <- function(f) if (early) rlm_of(f, maxit = 1) else rlm_of(f)
+    expect_identical(ok(model_y = fit(Y ~ X + M), mediator = "M"), !early)
+    expect_identical(ok(model_y = fit(Y ~ X * M), mediator = "M"), !early)
+    expect_identical(ok(model_y = fit(Y ~ X + M + M2), mediator_models = list(stats::lm(M2 ~ X, d)),
+                        mediator = c("M", "M2"), structure = "parallel"), !early)
+    expect_identical(ok(model_y = fit(Y ~ X + M + M2), mediator_models = list(stats::lm(M2 ~ X + M, d)),
+                        mediator = c("M", "M2"), structure = "serial"), !early)
+  }
+  expect_false(.models_converged(list(structure(list(converged = NA), class = c("glm", "lm")))))
+})
