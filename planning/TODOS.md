@@ -4,6 +4,12 @@ Active tasks, implementation plan, and progress tracking.
 
 ---
 
+## Development version after 0.28.0
+
+- [x] **#821** (#823): the cluster bootstrap of a between-level effect works for a two-level lavaan fit made with `h1 = FALSE`.
+
+---
+
 ## GitHub 0.28.0 · December 26, 2026
 
 [Released](https://github.com/Data-Wise/medfit/releases/tag/v0.28.0) from main at `697327ae` (#816). Notes: [planning/releases/0.28.0/release-notes.md](releases/0.28.0/release-notes.md). See the
