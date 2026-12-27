@@ -14,7 +14,10 @@ Active tasks, implementation plan, and progress tracking.
   `@data` was removed or replaced; includes the stricter `NULL` check of `mediator_reference_mean()`.
 - [ ] **Lost rows with `medfit.covariate_mean_variance`:** the added variance is dropped without a message (optional setting, small effect).
 - [ ] **missingmed** (its own repository; ask first): pool the means, so that pooled results keep these standard errors.
-- [ ] **#828**: `JointMediationData` has the same problem when `@data` is replaced, and `joint_effects()` returns a wrong NDE.
+- [x] **#828**: `JointMediationData` had the same problem, and `joint_effects()` a wrong NDE; the covariate means are now recorded in `equations`.
+- [ ] Mediator models that code the same covariate differently (contrast, reference level, type) are accepted and give a wrong joint NDE (found with #828).
+- [ ] `glm()` fits with `na.action = na.exclude` and dropped rows stop `extract_mediation()` with `missing value where TRUE/FALSE needed` (found with #828).
+- [ ] Optional: record the covariate means of `InteractionMediationData` in `equations` too; its `lm()` and `glm()` fits then need no `NA` without `@data`.
 
 ---
 

@@ -614,7 +614,11 @@ S7::method(decompose, InteractionMediationData) <- function(x, ...) {
 #' @param estimates Named numeric vector containing every prefixed source row
 #'   of `object@estimates` (`m1_...`, `y_...`); alias rows are ignored. A
 #'   missing source row is an error, not a zero.
-#' @return Named numeric vector: `cde`, `nde`, `nie`, `te`.
+#' @return Named numeric vector: `cde`, `nde`, `nie`, `te`. `nde` and `te` are
+#'   `NA`, with a warning of class `medfit_warning_reference_mean_missing`, when
+#'   the object no longer holds the covariate means of its fit: `equations` has
+#'   no `covariate_means`, and `@data` was removed or does not give the object's
+#'   own NDE.
 #' @examples
 #' d <- mediation_demo
 #' fit <- extract_mediation(
@@ -648,7 +652,9 @@ joint_effects <- function(object, estimates = object@estimates) {
     stop("`estimates` must contain every source row of `object@estimates`; ",
          "missing: ", paste(absent, collapse = ", "), ".", call. = FALSE)
   }
-  pp <- .joint_parts(object, estimates)
+  means <- .joint_means(object)
+  if (is.null(means)) .warn_reference_mean("the NDE and the total effect")
+  pp <- .joint_parts(object, estimates, means)
   ints <- object@interactions
   nie <- sum(pp$w * pp$big_b1)
   nde <- pp$theta1 + sum(pp$t3[ints] * pp$mu0[match(ints, object@mediators)])

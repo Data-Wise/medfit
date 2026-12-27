@@ -589,12 +589,11 @@ test_that("hand-built objects get NA effect SEs from tidy() and summary()", {
   expect_true(all(is.na(summary(hb)$effects$std_error)))
   expect_error(suppressWarnings(confint(hb, parm = "effects")),
                "no per-equation source rows")
-  # Extracted object with @data dropped: covariate means are unavailable.
+  # Extracted object with @data dropped: the covariate means are in @equations (#828, test-joint-lost-data.R).
   obj <- methods_fixtures()$serial
   nodata <- obj
   nodata@data <- NULL
-  expect_true(all(is.na(generics::tidy(nodata, type = "effects")$std_error)))
-  expect_error(suppressWarnings(confint(nodata, parm = "effects")), "no @data")
+  expect_identical(generics::tidy(nodata, type = "effects"), generics::tidy(obj, type = "effects"))
 })
 
 test_that("caller-supplied data with factor and poly() covariates gives the same effect SEs", {

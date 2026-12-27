@@ -278,6 +278,8 @@ model frame (\code{model = FALSE}). \code{NA} marks a fitted row without a match
 \verb{@data}
 \item \code{terms}, \code{xlevels} and \code{contrasts}, to rebuild the design from \verb{@data};
 \code{NULL} when they would give another design (a \code{gam} smooth)
+\item \code{covariate_means}, only in the first record of a \link{JointMediationData}
+object: the covariate means at which its NDE is evaluated
 }
 
 \code{equations = NULL}, \code{weighted = NA} and \code{has_offset = NA} mean unknown, never
@@ -289,8 +291,10 @@ lavaan and sem engine fits, which estimate all equations jointly. An object
 saved by medfit 0.26.0 or earlier has no such property: check with
 \code{S7::prop_exists(x, "equations")}.
 
-The record describes the fit at extraction. If you copy an object and replace
-its estimates or data, set \code{equations} to \code{NULL}.
+The record describes the fit at extraction. If you copy an object and give it
+the estimates of another fit, set \code{equations} to \code{NULL}. If you replace only
+\verb{@data}, \code{data_rows} no longer applies; keep the rest, which a
+\link{JointMediationData} object needs for its NDE.
 }
 
 \examples{
