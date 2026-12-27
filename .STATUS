@@ -1,9 +1,15 @@
+# 2026-12-27 EST · standard errors without the covariate means (dev 0.28.0.9000)
+Follow-up to #829: when `@data`, which holds the covariate means, was removed or replaced in an `InteractionMediationData` object, the standard errors of
+INTref, the NDE and the total effect were wrong without a message. They are now `NA` with a warning (`medfit_warning_reference_mean_missing`); estimates and
+the other standard errors did not change. `mediator_reference_mean()` also compares INTref. Full suite 34,240 passed, 0 failed; `check-dev.py --site` PASS.
+Ships with the next release. missingmed removes `@data` when it pools, so its pooled results get the `NA`: it would have to pool the means itself (its own
+repository, ask first). Known limit: with `options(medfit.covariate_mean_variance = TRUE)`, lost rows drop the added variance without a message.
+
 # 2026-12-26 EST (late night, 2) · #820 merged on dev (dev 0.28.0.9000)
 #829 (`04cbb627`, #820): new export `mediator_reference_mean(object)`. For a linear `InteractionMediationData` fit it gives the mediator's mean at
 treatment 0 as `list(weights, constant)`, with the weights on named elements of `@estimates`; `NULL` where the NDE formula does not hold. RMediation needs
 it for intervals of the NDE and the total effect. No estimate or standard error changed. Full suite 34,152 passed, 0 failed; `check-dev.py --site` PASS;
-`four-way-kat` PASS. Ships with the next release. In progress in another session: standard errors of INTref, the NDE and the total effect that are wrong
-without a message after `@data` was removed or replaced; that PR also makes the `NULL` check stricter for a very small product coefficient. Open: #828
+`four-way-kat` PASS. Ships with the next release. Open: #828
 (`JointMediationData` has the same problem, and `joint_effects()` returns a wrong NDE there).
 
 # 2026-12-26 EST (late night) · #822 and #819 fixed on dev (dev 0.28.0.9000)
