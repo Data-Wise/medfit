@@ -439,8 +439,9 @@ model frame (<code>model = FALSE</code>). <code>NA</code> marks a fitted row wit
 <code>@data</code></p></li>
 <li><p><code>terms</code>, <code>xlevels</code> and <code>contrasts</code>, to rebuild the design from <code>@data</code>;
 <code>NULL</code> when they would give another design (a <code>gam</code> smooth)</p></li>
-<li><p><code>covariate_means</code>, only in the first record of a <a href="JointMediationData.html">JointMediationData</a>
-object: the covariate means at which its NDE is evaluated</p></li>
+<li><p><code>covariate_means</code>, only in the mediator records of a <a href="JointMediationData.html">JointMediationData</a>
+object: the means of that model's covariate columns, at which the NDE is
+evaluated</p></li>
 </ul><p><code>equations = NULL</code>, <code>weighted = NA</code> and <code>has_offset = NA</code> mean unknown, never
 absent. <code>weights</code> and <code>offset</code> are <code>NULL</code> both when there are none and when
 they could not be read, so read the flags: an equation is known to have no
