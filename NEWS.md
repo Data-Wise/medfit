@@ -31,10 +31,12 @@ Development version after 0.28.0.
   instead of 1.12. Each model now uses the means of its own columns. **Check results** from such models and extract them
   again; a saved object keeps the wrong NDE. The paths, the CDE and the NIE were right, and so are all effects when the
   models code each covariate the same way.
-* The same extraction now stops when a covariate column has the name of the treatment, a mediator or another column, for
-  example the column `M1` of a factor `M` with level `1` next to the mediator `M1`. The effects, the NIE included, could be wrong
-  without a message. **Rename and refit** such models.
-* The same extraction works for `glm()` fits with `na.action = na.exclude` and dropped rows, and for such `lm()` fits with
+* `extract_mediation()` on `lm()` and `glm()` fits, and the `glm` engine, now stop when a covariate column has the name of
+  the treatment or a mediator, for example the column `M1` of a factor `M` with level `1` next to the mediator `M1` (found
+  with #833). The effects, the NIE included, could be wrong without a message, depending on the order of the terms: -0.03
+  instead of 0.07 in one serial example. With a treatment-by-mediator product they also stop for any two columns of one name,
+  such as `K2` next to a factor `K` with level `2`, where the NDE could be wrong. **Rename and refit** such models.
+* Joint extraction works for `glm()` fits with `na.action = na.exclude` and dropped rows, and for such `lm()` fits with
   weights that are all 1 (#834). They stopped with `missing value where TRUE/FALSE needed`.
 * The cluster bootstrap of a between-level effect or the within-minus-between contrast now works for a two-level lavaan fit
   made with `h1 = FALSE` (#821). `bootstrap_mediation()` with `twolevel_statistic()` lost every replicate and stopped.

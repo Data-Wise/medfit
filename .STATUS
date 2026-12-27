@@ -1,9 +1,14 @@
+# 2026-12-27 EST (afternoon) · column names that clash (dev 0.28.0.9000)
+`extract_mediation()` on `lm()`/`glm()` fits read a path from the wrong column when a covariate column had a mediator's name (factor `M`, level `1`,
+mediator `M1`) and came first in the formula: wrong effects without a message in the interaction, serial and parallel structures. Every structure now
+stops and names the column; two columns of one name (`K2` beside factor `K`) stop where the covariate means are used. lmer fits were right.
+
 # 2026-12-27 EST (midday) · joint effects with differently coded covariates, #833 and #834 (dev 0.28.0.9000)
 `JointMediationData`: when the mediator models code the same covariate differently (contrast, reference level, level order, type), the NDE, the total
 effect and their standard errors were wrong without a message, in every release with joint effects. Each model now uses the means of its own columns, and
 its record in `@equations` holds them. A covariate column named like the treatment, a mediator or another column now stops. `na.exclude` fits work (#834).
 Results with the same coding change by rounding only (3e-16). Saved affected objects keep the wrong NDE: extract again. Spec:
-`planning/specs/SPEC-joint-covariate-coding-833-2026-12-27.md`. Ships with the next release. Open: a name collision in `InteractionMediationData`.
+`planning/specs/SPEC-joint-covariate-coding-833-2026-12-27.md`. Ships with the next release.
 
 # 2026-12-27 EST (morning) · joint effects without the stored data, #828 (dev 0.28.0.9000)
 `JointMediationData`: replaced `@data` gave a wrong NDE and total effect in `joint_effects()` and wrong standard errors, without a message.

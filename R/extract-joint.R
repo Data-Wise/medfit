@@ -98,17 +98,6 @@
 }
 
 
-# Columns of a model that carry the name of the treatment, a mediator or one of their products without being that term,
-# or the name of another column: factor `M` with level "1" gives the column `M1`. `vars` are the treatment and then the
-# mediators.
-.joint_column_clash <- function(model, vars) {
-  cols <- colnames(stats::model.matrix(model))
-  taken <- c(vars, paste0(vars[1L], ":", vars[-1L]), paste0(vars[-1L], ":", vars[1L]))
-  labs <- attr(stats::terms(model), "term.labels")
-  unique(c(setdiff(intersect(cols, taken), labs), cols[duplicated(cols)]))
-}
-
-
 # Covariate terms of a model: term labels involving neither the treatment nor a
 # mediator.
 .joint_covariate_terms <- function(model, vars) {
@@ -226,17 +215,6 @@
                           labels[i]),
                   sprintf("and %s models differ in: %s.", labels[1L],
                           paste(diff, collapse = ", ")))
-    }
-  }
-
-  # Coefficients are read by name, so a covariate column must not carry another name of the model.
-  for (i in seq_along(all_models)) {
-    clash <- .joint_column_clash(all_models[[i]], vars)
-    if (length(clash) > 0L) {
-      .stop_joint(sprintf("the %s model has a covariate column named %s, ", labels[i],
-                          paste0("`", clash, "`", collapse = ", ")),
-                  "which is also the name of the treatment, a mediator or another column. Rename a variable or the ",
-                  "levels of the factor.")
     }
   }
 

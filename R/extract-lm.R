@@ -231,6 +231,7 @@ S7::method(extract_mediation, glm_class) <- function(
   structure <- match.arg(structure)
   decomposition <- match.arg(decomposition)
   .stop_on_path_offset(c(list(model_m), mediator_models, list(model_y)), c(treatment, mediator))
+  .stop_on_column_clash(c(list(model_m), mediator_models, list(model_y)), c(treatment, mediator))
 
   # --- Multi-mediator: dispatch on mediator arity AND structure ---
   # The lm/glm S7 methods dispatch on object class only, so the simple-vs-
@@ -251,6 +252,7 @@ S7::method(extract_mediation, glm_class) <- function(
       .warn_nonlinear_paths(list(model_y), c(treatment, mediator))
       structure <- .check_joint_fit(med_models, model_y, treatment, mediator,
                                     structure, decomposition, vcov_fun)
+      .stop_on_column_clash(c(med_models, list(model_y)), duplicates = TRUE)
       m_star <- .normalize_joint_m_star(m_star, split$interactions, m_star_supplied)
       return(.extract_joint_mediation_lm(
         med_models   = med_models,
@@ -332,6 +334,7 @@ S7::method(extract_mediation, glm_class) <- function(
     )
   }
   if (decomposition != "two_way" && !is.na(int_term)) {
+    .stop_on_column_clash(list(model_m, model_y), duplicates = TRUE)
     return(.extract_interaction_mediation_lm(
       model_m = model_m, model_y = model_y, treatment = treatment,
       mediator = mediator, int_term = int_term, outcome = outcome,
@@ -1020,6 +1023,41 @@ S7::method(extract_mediation, glm_class) <- function(
   }
   stop("Cannot compute the covariate means for E[M | X = 0] (four-way ",
        "decomposition) for: ", paste(covs, collapse = ", "), ".", call. = FALSE)
+}
+
+
+#' Refuse a covariate column with the name of another coefficient (#833)
+#'
+#' The extractors read coefficients by name. Factor `M` with level `"1"` gives a column `M1`, which can also be a
+#' mediator; the path is then read from the wrong column, or not, depending on the order of the terms. The treatment may
+#' be named by its column, such as `armB` for the factor `arm`: that is no clash unless `armB` is a variable too.
+#'
+#' @param models List of the fitted mediator and outcome models (`NULL` or
+#'   another class is left to the later checks).
+#' @param variables Coefficient names of the treatment and the mediators.
+#' @param duplicates Refuse any two columns of one name? Needed where the
+#'   covariate means enter the effects.
+#' @return `NULL`, invisibly.
+#' @noRd
+.stop_on_column_clash <- function(models, variables = character(0), duplicates = FALSE) {
+  models <- Filter(function(m) inherits(m, "lm"), models)
+  labels <- lapply(models, function(m) attr(stats::terms(m), "term.labels"))
+  responses <- vapply(models, .get_response_var, character(1))
+  own <- intersect(variables, c(unlist(labels), responses))
+  for (i in seq_along(models)) {
+    cols <- names(stats::coef(models[[i]]))
+    twice <- cols[duplicated(cols)]
+    if (!duplicates) twice <- intersect(twice, variables)
+    clash <- unique(c(setdiff(intersect(cols, own), labels[[i]]), twice))
+    if (length(clash) > 0L) {
+      stop(paste0(
+        "The ", responses[i], " model has a covariate column named ", paste0("`", clash, "`", collapse = ", "),
+        ", which is also the name of the treatment, a mediator or another column. Coefficients are read by name, so ",
+        "the effects could be wrong. Rename a variable or the levels of the factor, and refit."
+      ), call. = FALSE)
+    }
+  }
+  invisible(NULL)
 }
 
 
