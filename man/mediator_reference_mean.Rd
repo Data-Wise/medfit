@@ -29,8 +29,9 @@ covariance of the unstandardized estimates;
 \item a name would occur twice, such as a lavaan label \code{b0} shared by the
 mediator intercept and another parameter;
 \item the object does not hold the values: \verb{@data} was removed or replaced,
-the object was built by hand or by medfit 0.28.0 or earlier, or its
-estimates were changed so that they no longer give its \code{nde}.
+the lavaan model was fitted to summary statistics, the object was built
+by hand or by medfit 0.28.0 or earlier, or its estimates were changed so
+that they no longer give its \code{nde} and \code{total_effect}.
 }
 }
 \description{
@@ -56,7 +57,9 @@ the treatment. The weight of the intercept (\code{b0}) is 1, and the weight of a
 covariate coefficient (\verb{m_<name>}) is the covariate value that the fit's
 natural direct effect uses: its mean (case-weighted in a weighted fit), or
 the \code{c_cond} value given to \code{engine = "regmedint"}. A treatment-by-covariate
-term of the mediator model takes its value at no treatment.
+term written in the formula of an \code{lm()} or \code{glm()} mediator model takes its
+value at no treatment; a product computed as a data column is a covariate
+like any other.
 
 The weights are fixed numbers: draws with them treat the covariate means and
 the mean offset as known, as medfit's standard errors do by default. The

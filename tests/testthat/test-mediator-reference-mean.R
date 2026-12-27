@@ -226,6 +226,20 @@ test_that("NULL when a name occurs twice", {
   x <- extract_sem_xm(fit)
   expect_identical(sum(names(x@estimates) == "b0"), 2L)
   expect_null(mediator_reference_mean(x))
+
+  # In the estimates only, and in each dimname of the covariance only
+  d <- ref_data()
+  x <- extract_lm(lm(M ~ X + C, d), lm(Y ~ X * M + C, d))
+  twice <- x
+  names(twice@estimates)[1L] <- "b0"
+  expect_null(mediator_reference_mean(twice))
+  for (i in 1:2) {
+    twice <- x
+    v <- twice@vcov
+    dimnames(v)[[i]][1L] <- "b0"
+    twice@vcov <- v
+    expect_null(mediator_reference_mean(twice))
+  }
 })
 
 test_that("NULL when the object no longer holds what is needed, and for one built by hand", {
@@ -239,9 +253,17 @@ test_that("NULL when the object no longer holds what is needed, and for one buil
   other_data <- x
   other_data@data <- d
   expect_null(mediator_reference_mean(other_data))
-  edited <- x
-  edited@estimates[["b0"]] <- edited@estimates[["b0"]] + 0.1
-  expect_null(mediator_reference_mean(edited))
+  # `b` is part of the total effect only
+  for (nm in c("b0", "m_C", "c_prime", "a", "b", "theta3")) {
+    edited <- x
+    edited@estimates[[nm]] <- edited@estimates[[nm]] * (1 + 1e-5)
+    expect_null(mediator_reference_mean(edited), info = nm)
+  }
+  # The same with an outcome in very small units
+  small <- extract_lm(lm(M ~ X + C, d), lm(I(1e-9 * Y) ~ X * M + C, d))
+  expect_false(is.null(mediator_reference_mean(small)))
+  small@estimates[["b0"]] <- small@estimates[["b0"]] + 1
+  expect_null(mediator_reference_mean(small))
   missing_value <- x
   missing_value@estimates[["m_C"]] <- NA_real_
   expect_null(mediator_reference_mean(missing_value))

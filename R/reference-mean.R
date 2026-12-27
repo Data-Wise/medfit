@@ -70,7 +70,9 @@
 #' covariate coefficient (`m_<name>`) is the covariate value that the fit's
 #' natural direct effect uses: its mean (case-weighted in a weighted fit), or
 #' the `c_cond` value given to `engine = "regmedint"`. A treatment-by-covariate
-#' term of the mediator model takes its value at no treatment.
+#' term written in the formula of an `lm()` or `glm()` mediator model takes its
+#' value at no treatment; a product computed as a data column is a covariate
+#' like any other.
 #'
 #' The weights are fixed numbers: draws with them treat the covariate means and
 #' the mean offset as known, as medfit's standard errors do by default. The
@@ -98,8 +100,9 @@
 #'   - a name would occur twice, such as a lavaan label `b0` shared by the
 #'     mediator intercept and another parameter;
 #'   - the object does not hold the values: `@data` was removed or replaced,
-#'     the object was built by hand or by medfit 0.28.0 or earlier, or its
-#'     estimates were changed so that they no longer give its `nde`.
+#'     the lavaan model was fitted to summary statistics, the object was built
+#'     by hand or by medfit 0.28.0 or earlier, or its estimates were changed so
+#'     that they no longer give its `nde` and `total_effect`.
 #' @seealso [nde()], [te()], [InteractionMediationData], and [joint_effects()]
 #'   for several mediators.
 #' @examples
@@ -131,13 +134,19 @@ mediator_reference_mean <- function(object) {
   if (is.null(ref)) return(NULL)
 
   est <- object@estimates
-  used <- c("c_prime", "theta3", names(ref$weights))
+  used <- c("a", "b", "c_prime", "theta3", names(ref$weights))
   once <- function(nms) all(vapply(used, function(nm) sum(nms == nm, na.rm = TRUE) == 1L, logical(1)))
   if (!once(names(est)) || !once(rownames(object@vcov)) || !once(colnames(object@vcov))) return(NULL)
 
-  # The record belongs to the fit; pooled or edited estimates have another NDE.
-  terms <- c(est[["c_prime"]], est[["theta3"]] * c(ref$constant, ref$weights * est[names(ref$weights)]))
-  gap <- abs(est[["c_prime"]] + est[["theta3"]] * .reference_mean_value(ref, est) - object@nde)
-  if (!isTRUE(gap <= 1e-8 * max(1, abs(terms)))) return(NULL)
+  # The record belongs to the fit; pooled or edited estimates have other effects. Rounding is relative to the largest
+  # term of the sums, not to 1: the outcome can have any scale.
+  t3 <- est[["theta3"]]
+  same <- function(value, stored, terms) isTRUE(abs(value - stored) <= 1e-8 * max(abs(terms)))
+  direct <- est[["c_prime"]] + t3 * .reference_mean_value(ref, est)
+  indirect <- est[["a"]] * c(est[["b"]], t3)
+  terms <- c(est[["c_prime"]], t3 * c(object@m_star, ref$constant, ref$weights * est[names(ref$weights)]))
+  if (!same(direct, object@nde, terms) || !same(direct + sum(indirect), object@total_effect, c(terms, indirect))) {
+    return(NULL)
+  }
   ref
 }
