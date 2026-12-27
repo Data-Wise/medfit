@@ -1,3 +1,9 @@
+# 2026-12-27 EST (night) · medfit 0.29.0 published (dev 0.29.0.9000)
+GitHub release v0.29.0 at `5102606f` (release PR #838, merge commit). Contents: #823 (#821), #825 (#822), #826 (#819), #829 and #832 (#820), #835 (#828),
+#836 (#833, #834) and #837 (clashing column names, release text). Full suite 34,804 passed, 0 failed; of the simulation gates only `four-way-kat` ran
+(PASS), by decision, so there is no GREEN receipt. Next: RMediation 1.13.0 uses `mediator_reference_mean()` (its own session); missingmed should pool the
+covariate means (ask first). CRAN stays on hold at 0.21.3 and PR #635 stays shelved.
+
 # 2026-12-27 EST (evening) · 0.29.0 release candidate on dev (not tagged)
 Version 0.29.0, NEWS, README, the articles and `planning/releases/0.29.0/release-notes.md` are ready. Contents: #823 (#821), #825 (#822), #826 (#819),
 #829 and #832 (#820), #835 (#828), #836 (#833, #834) and the stop for clashing column names. Next, on the maintainer's word: PR to `main`, tag, GitHub
