@@ -122,5 +122,5 @@ m_draws <- drop(draws[, names(ref$weights), drop = FALSE] %*% ref$weights) +
   ref$constant
 quantile(draws[, "c_prime"] + draws[, "theta3"] * m_draws, c(0.025, 0.975))
 #>       2.5%      97.5% 
-#> 0.03099939 0.48702243 
+#> 0.03137451 0.48136207 
 ```
