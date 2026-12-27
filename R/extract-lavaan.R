@@ -1207,7 +1207,7 @@ extract_mediation_lavaan <- function(object,
   # sample means, as the lm/glm route does.
   m_covs <- setdiff(param_table$rhs[param_table$lhs == mediator &
                                       param_table$op == "~"], treatment)
-  m_ref <- beta0
+  c_bar <- numeric(0)
   cov_est <- numeric(0)
   if (length(m_covs)) {
     w <- if (is.function(acc$weights)) acc$weights() else NULL
@@ -1225,15 +1225,18 @@ extract_mediation_lavaan <- function(object,
       if (is.null(w)) mean(data[[cv]]) else sum(data[[cv]] * w) / sum(w)
     }, numeric(1))
     for (cv in m_covs) {
-      cf <- get_path(mediator, cv)
-      cov_est[paste0("m_", cv)] <- cf
-      m_ref <- m_ref + cf * c_bar[[cv]]
+      cov_est[paste0("m_", cv)] <- get_path(mediator, cv)
     }
     # Keep the exact means with @data so the delta-method gradients reuse them.
     attr(data, "medfit_covariate_means") <- c_bar
     attr(data, "medfit_covariate_rows") <- as.matrix(data[, m_covs, drop = FALSE])
     attr(data, "medfit_weights") <- w
   }
+  ref <- .reference_mean(TRUE, c_bar)
+  m_ref <- .reference_mean_value(ref, c(b0 = beta0, cov_est))
+  # An ordered variable has a probit equation; standardized estimates come with the unstandardized covariance.
+  linear <- !standardized && !any(c(mediator, outcome) %in% acc$names("ov.ord"))
+  data <- .store_reference_mean(data, if (linear) ref)
 
   cde     <- theta1 + theta3 * m_star
   int_med <- theta3 * beta1

@@ -889,10 +889,8 @@ S7::method(extract_mediation, glm_class) <- function(
   c_bar <- .interaction_covariate_means(data, m_covs, mm = mm_m, w = w_m)
   # An offset of the mediator model is part of the prediction (#794).
   offset_bar <- .mean_offset(model_m, w = w_m)
-  m_ref <- beta0 + offset_bar
-  for (cv in m_covs) {
-    m_ref <- m_ref + unname(coef_m[[cv]]) * c_bar[[cv]]
-  }
+  ref <- .reference_mean("(Intercept)" %in% names(coef_m), c_bar, offset_bar)
+  m_ref <- .reference_mean_value(ref, c(b0 = beta0, stats::setNames(coef_m, paste0("m_", names(coef_m)))))
   # Keep the exact means with @data so the delta-method gradients reuse them:
   # caller-supplied data (fit_mediation() passes the raw data) is not a model
   # frame and may hold rows the mediator model did not use.
@@ -958,7 +956,7 @@ S7::method(extract_mediation, glm_class) <- function(
   sigma_y <- .extract_sigma(model_y)
   used <- .used_rows(list(model_m, model_y), data)
   equations <- .equation_records(list(model_m, model_y), data, used)
-  data <- used$data
+  data <- .store_reference_mean(used$data, ref)
   n_obs <- used$n_obs
   mediator_predictors <- names(coef_m)[names(coef_m) != "(Intercept)"]
   outcome_predictors <- names(coef_y)[names(coef_y) != "(Intercept)"]

@@ -215,7 +215,7 @@ test_that("planted: dropping the covariate gradient term moves the INTref SE off
   fx_skip_covr()
   skip_if_not_installed("lavaan")
   d <- fw_data()
-  mutated <- sem_mutate(.effect_gradients_interaction, "cov_grad[pn] <- t3 * cm", "cov_grad[pn] <- 0")
+  mutated <- sem_mutate(.effect_gradients_interaction, "t3 * ref$weights)", "t3 * ref$weights[\"b0\"])")
   clean <- fw_se(fw_extract(d), "int_ref")
   local_mocked_bindings(.effect_gradients_interaction = mutated)
   bad <- fw_se(fw_extract(d), "int_ref")

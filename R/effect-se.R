@@ -409,30 +409,21 @@
   m_star <- x@m_star
 
   # Reference deviation (E[M | X = 0] minus m_star) and its covariate gradient.
-  beta0 <- if ("b0" %in% rownames(vc)) unname(x@estimates[["b0"]]) else 0
-  m_ref <- beta0 + .stored_mean_offset(x, "m")
-  cov_grad <- numeric(0)
+  c_bar <- numeric(0)
   # Covariate means as in the extractor: design columns rebuilt from @data, so
   # factor dummies and transformed terms are included.
   m_covs <- setdiff(x@mediator_predictors, x@treatment)
   m_covs <- m_covs[paste0("m_", m_covs) %in% rownames(vc)]
   if (length(m_covs) > 0 && !is.null(x@data)) {
     c_bar <- .interaction_covariate_means(x@data, m_covs)
-    for (cv in m_covs) {
-      pn <- paste0("m_", cv)
-      cm <- c_bar[[cv]]
-      m_ref <- m_ref + unname(x@estimates[[pn]]) * cm
-      cov_grad[pn] <- t3 * cm
-    }
   }
-  ref_dev <- m_ref - m_star
+  ref <- .reference_mean("b0" %in% rownames(vc), c_bar, .stored_mean_offset(x, "m"))
+  ref_dev <- .reference_mean_value(ref, x@estimates) - m_star
 
   g_cde <- c(c_prime = 1, theta3 = m_star)
   g_intmed <- c(theta3 = a, a = t3)
   g_pie <- c(b = a, a = b)
-  g_intref <- c(theta3 = ref_dev)
-  if ("b0" %in% rownames(vc)) g_intref["b0"] <- t3
-  if (length(cov_grad)) g_intref <- .add_gradients(g_intref, cov_grad)
+  g_intref <- c(theta3 = ref_dev, t3 * ref$weights)
 
   list(
     cde = g_cde, int_ref = g_intref, int_med = g_intmed, pie = g_pie,
