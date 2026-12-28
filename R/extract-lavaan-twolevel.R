@@ -145,10 +145,13 @@
 }
 
 # Row indices (in `key` order, which is the row order of V6) of the between-level paths that the numeric criterion
-# finds equated to their within-level path; `integer(0)` without a key.
+# finds equated to their within-level path; `integer(0)` without a key or without such a pair.
 .twolevel_numeric_equal_rows <- function(key, V) {
   if (is.null(key) || is.null(V)) return(integer(0))
-  match(paste0(.twolevel_numeric_equal(key, V), "_between"), key$path)
+  equal <- .twolevel_numeric_equal(key, V)
+  # `paste0(character(0), "_between")` is "_between", not empty, and would give an NA row
+  if (length(equal) == 0L) return(integer(0))
+  match(paste0(equal, "_between"), key$path)
 }
 
 # Paths equated across the levels by the numeric criterion, among the free rows (a fixed row has no variance).

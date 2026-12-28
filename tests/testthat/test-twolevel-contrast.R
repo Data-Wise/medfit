@@ -333,9 +333,12 @@ test_that("an algebraic equality met to 1e-6 keeps the between level identified 
   id <- .twolevel_identification(NULL, "X", "M", "Y", TRUE, V, icc = icc, key = key)
   expect_true(id$identified, info = paste(id$reasons, collapse = "; "))
   expect_identical(.twolevel_numeric_equal(key, V), "a")
+  expect_identical(.twolevel_numeric_equal_rows(key, V), match("a_between", key$path))
   # planted: the same covariance with a difference of 1e-3 is not an equality, so the singular block is reported
   key$est[key$path == "a_between"] <- key$est[key$path == "a_within"] + 1e-3
   id2 <- .twolevel_identification(NULL, "X", "M", "Y", TRUE, V, icc = icc, key = key)
   expect_false(id2$identified)
+  expect_identical(.twolevel_numeric_equal_rows(key, V), integer(0))    # no equated pair: no row, not NA
+  expect_identical(.twolevel_numeric_equal_rows(NULL, V), integer(0))
   expect_identical(td@cross_level_equal, "a")
 })
