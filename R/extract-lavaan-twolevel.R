@@ -52,10 +52,10 @@
   isTRUE(suppressWarnings(lavaan::lavInspect(fit, "post.check")))
 }
 
-# The lavaan version that made the fit, from the fit's own `@version` slot ("0.7-3" is normalized to "0.7.3");
-# the installed version only when the slot is empty or unparsable.
+# The lavaan version that made the fit, as the fit records it ("0.7-3" is normalized to "0.7.3");
+# the installed version only when the record is empty or unparsable.
 .twolevel_fit_version <- function(fit) {
-  v <- tryCatch(as.character(numeric_version(fit@version[1L])), error = function(e) character(0))
+  v <- tryCatch(as.character(numeric_version(lavaan::lavInspect(fit, "version")[1L])), error = function(e) character(0))
   if (length(v) != 1L || is.na(v)) v <- as.character(utils::packageVersion("lavaan"))
   v
 }
@@ -433,7 +433,7 @@
       estimator = as.character(opts$estimator)[1L],
       missing = as.character(opts$missing)[1L],
       lavaan_version = version,
-      call = paste(deparse(object@call), collapse = " "),
+      call = paste(deparse(.lavaan_call(object)), collapse = " "),
       between_parameterization = "latent",
       data = NULL,
       source_package = "lavaan",

@@ -21,6 +21,11 @@ Development version after 0.29.0.
   A pair whose estimates differ by less than that tolerance (relative above 1) and whose difference has no variance counts as an
   equality, so an offset constraint that small is treated as one; the unequal pairs in the tests differ by 1e-3 or more.
 
+## Internal changes
+
+* medfit reads a fitted lavaan object through lavaan's exported functions only, and no longer from its slots, which
+  change in lavaan 2.0. Results did not change. Thanks to Yves Rosseel for the patch.
+
 # medfit 0.29.0
 
 ## Release summary
