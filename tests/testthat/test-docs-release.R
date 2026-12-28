@@ -14,7 +14,13 @@ desc_version <- function() read.dcf(root_path("DESCRIPTION"), fields = "Version"
 # a release version has three parts; a development version carries a fourth (0.17.0.9000)
 is_release <- function(v) length(strsplit(v, "[.-]")[[1L]]) == 3L
 
-stale_words <- "development version|unreleased"
+# Whole words (`\\b`); the two words may be split by spaces, a hyphen or one hard wrap (LF or CRLF), with
+# indentation and blockquote markers ("development\n> > version"), but not by a blank line. Compiled with
+# perl = TRUE wherever it is used.
+stale_words <- paste0(
+  "\\bdevelopment(?:[ \\t]+|-|[ \\t]*\\r?\\n[ \\t]*(?:>[ \\t]*)*)version\\b|",
+  "\\bunreleased\\b"
+)
 
 # RD-4: NEWS opens with a heading for the version, and that section no longer says
 # "unreleased" or "development version" once the version is a release
@@ -24,10 +30,11 @@ news_problems <- function(lines, v) {
     return(sprintf("NEWS.md does not open with '# medfit %s'", v))
   }
   end <- if (length(heads) > 1L) heads[2L] - 1L else length(lines)
-  top <- lines[heads[1L]:end]
-  hit <- grep(stale_words, top, ignore.case = TRUE, value = TRUE)
-  if (is_release(v) && length(hit)) {
-    return(paste("NEWS top section has stale wording:", substr(hit[1L], 1L, 60L)))
+  # one string, so the pattern also sees a phrase split across a line break
+  top <- paste(lines[heads[1L]:end], collapse = "\n")
+  at <- regexpr(stale_words, top, ignore.case = TRUE, perl = TRUE)
+  if (is_release(v) && at > 0L) {
+    return(paste("NEWS top section has stale wording:", gsub("\\s+", " ", substr(top, at, at + 59L))))
   }
   character()
 }
@@ -41,7 +48,7 @@ prose_problems <- function(texts, v) {
     claims <- regmatches(texts[[n]], gregexpr(pat, texts[[n]]))[[1L]]
     wrong <- claims[!grepl(paste0(" ", v, "$"), claims)]
     if (length(wrong)) bad <- c(bad, sprintf("%s says '%s', DESCRIPTION is %s", n, wrong[1L], v))
-    if (is_release(v) && grepl(stale_words, texts[[n]], ignore.case = TRUE)) {
+    if (is_release(v) && grepl(stale_words, texts[[n]], ignore.case = TRUE, perl = TRUE)) {
       bad <- c(bad, sprintf("%s has 'development version' or 'unreleased' in a release", n))
     }
   }
@@ -54,7 +61,9 @@ home_problems <- function(readme, citation, v) {
   if (!any(grepl(paste0("What's new in ", v), readme, fixed = TRUE))) {
     bad <- c(bad, sprintf("README has no \"What's new in %s\"", v))
   }
-  if (!any(grepl("meta$Version", citation, fixed = TRUE)) || any(grepl("version [0-9]+\\.[0-9]+", citation))) {
+  from_desc <- any(grepl("meta$Version", citation, fixed = TRUE)) ||
+    any(grepl("medfit_field(\"Version\")", citation, fixed = TRUE))
+  if (!from_desc || any(grepl("version [0-9]+\\.[0-9]+", citation))) {
     bad <- c(bad, "inst/CITATION does not take its version from DESCRIPTION")
   }
   bad
@@ -322,12 +331,61 @@ contrast <- function(a, b) {
   (x[1L] + 0.05) / (x[2L] + 0.05)
 }
 contrast_problems <- function(scss, bg = "#d9dadb", min = 4.5) {
-  # the darkest navbar background seen in the Lighthouse pass is the active item, #d9dadb
+  # Keep the original light-surface threshold for literal dark text colors.
   scss <- paste(scss, collapse = "\n")
   cols <- regmatches(scss, gregexpr("(?<=color: )#[0-9a-fA-F]{6}", scss, perl = TRUE))[[1L]]
+  # The muted text previously had a literal color. Read its light-mode variable as well.
+  light <- gsub("#[{][^}]*[}]", "", scss)  # omit SCSS interpolation inside the rule
+  root <- regmatches(light, regexpr(":root *[{][^}]*[}]", light))
+  muted <- regmatches(root, regexpr("(?<=--yz-muted: )#[0-9a-fA-F]{6}", root, perl = TRUE))
+  cols <- c(cols, muted)
   if (!length(cols)) return("extra.scss sets no colors")
   low <- cols[vapply(cols, contrast, numeric(1), b = bg) < min]
   if (length(low)) paste("colors below 4.5:1 on", bg, ":", paste(low, collapse = " ")) else character()
+}
+# The Release / Dev switch (every page) and the development banner (dev flavor only) take their colors from $yz-*
+# variables, which contrast_problems() does not read. Each rule must set both colors and reach 4.5:1.
+flavor_contrast_problems <- function(scss, min = 4.5) {
+  scss <- gsub("/\\*.*?\\*/", "", paste(scss, collapse = "\n"))
+  hex <- function(value) {
+    if (startsWith(value, "$")) {
+      def <- regmatches(scss, regexec(paste0("\\", value, ": *(#[0-9a-fA-F]{6})"), scss))[[1L]]
+      value <- if (length(def)) def[[2L]] else NA_character_
+    }
+    if (identical(value, "#fff")) "#ffffff" else value
+  }
+  bad <- character()
+  for (sel in c(".medfit-switch a", ".medfit-switch a:hover", ".medfit-dev-banner", ".medfit-dev-banner a")) {
+    rule <- regmatches(scss, regexec(paste0("(?:^|[\n,]) *", gsub(".", "\\.", sel, fixed = TRUE),
+                                            " *(?:,[^{}]*)?\\{([^}]*)\\}"), scss, perl = TRUE))[[1L]]
+    if (!length(rule)) {
+      bad <- c(bad, paste(sel, "has no rule"))
+      next
+    }
+    pick <- function(prop) {
+      pattern <- paste0("(?:^|[;\\s])", prop, ": *([$#][A-Za-z0-9-]+)")
+      m <- regmatches(rule[[2L]], regexec(pattern, rule[[2L]], perl = TRUE))
+      if (length(m[[1L]])) hex(m[[1L]][[2L]]) else NA_character_
+    }
+    pair <- c(pick("color"), pick("background-color"))
+    if (anyNA(pair)) bad <- c(bad, paste(sel, "does not set both colors"))
+    else if (contrast(pair[[1L]], pair[[2L]]) < min) bad <- c(bad, paste(sel, "is below 4.5:1"))
+  }
+  # the fixed 56px navbar hid the banner until the banner took over the offset
+  if (!grepl("\\.medfit-dev-banner \\{[^}]*margin-top: 56px", scss)) bad <- c(bad, "the navbar covers the banner")
+  bad
+}
+# scripts/site-flavor.py needs exactly one "mode: auto" and adds the banner itself; the switch is on both flavors
+switch_problems <- function(yml, root = "https://data-wise.github.io/medfit/") {
+  cfg <- yaml::yaml.load(paste(yml, collapse = "\n"))
+  inc <- cfg$template$includes
+  nav <- if (is.null(inc$before_navbar)) "" else inc$before_navbar
+  has <- function(url) grepl(sprintf('href="%s"', url), nav, fixed = TRUE)
+  c(if (sum(yml == "  mode: auto") != 1L) "development mode is not auto exactly once",
+    if (!grepl("medfit-switch", nav, fixed = TRUE)) "no Release / Dev switch",
+    if (!has(root)) "the switch does not link the release site",
+    if (!has(paste0(root, "dev/"))) "the switch does not link the development site",
+    if (!is.null(inc$before_body)) "the tracked config carries a before_body include")
 }
 # Layout shift: pkgdown gives img.logo a width but no height, and badges carry no size, so the home page moved as they
 # loaded (Lighthouse CLS 0.236, target 0.1); at phone width the badge row also wrapped from one line to two once the
@@ -452,13 +510,25 @@ test_that("planted defects: the NEWS gate catches a missing heading and stale wo
   expect_identical(news_problems(ok, "1.2.0"), character())
   expect_match(news_problems(c("# medfit 1.1.0", "* x"), "1.2.0"), "does not open")
   expect_match(news_problems(c("# medfit 1.2.0", "* (the adapter is unreleased)"), "1.2.0"), "stale wording")
+  # a hard wrap between the two words does not hide the phrase, nor does indentation on the next line
+  wrapped <- c("# medfit 1.2.0", "* only in the development", "  version")
+  expect_match(news_problems(wrapped, "1.2.0"), "development version")
+  expect_match(news_problems(c("# medfit 1.2.0", "* only in the development", "version"), "1.2.0"), "stale wording")
+  # a blockquote wrap is found; a blank line between the words, a partial word and "unreleased" inside a longer
+  # word are not
+  quoted <- c("# medfit 1.2.0", "> only in the development", "> version")
+  expect_match(news_problems(quoted, "1.2.0"), "stale wording")
+  expect_identical(news_problems(c("# medfit 1.2.0", "* the development", "", "version of x"), "1.2.0"), character())
+  expect_identical(news_problems(c("# medfit 1.2.0", "* redevelopment version"), "1.2.0"), character())
+  expect_identical(news_problems(c("# medfit 1.2.0", "* a preunreleased name"), "1.2.0"), character())
   # a development version may still say it
   expect_identical(news_problems(c("# medfit 1.2.0.9000", "* unreleased"), "1.2.0.9000"), character())
 })
 
 test_that("README and articles name the DESCRIPTION version and carry no stale wording", {
   skip_if_not(have_tree(), "source tree not available")
-  files <- c(list.files(root_path("vignettes", "articles"), "\\.qmd$", full.names = TRUE), root_path("README.md"))
+  files <- c(list.files(root_path("vignettes", "articles"), "\\.qmd$", full.names = TRUE), root_path("README.md"),
+             root_path("pkgdown", "index.md"))
   one <- function(f) paste(readLines(f, warn = FALSE), collapse = "\n")
   texts <- stats::setNames(lapply(files, one), basename(files))
   expect_identical(prose_problems(texts, desc_version()), character())
@@ -468,6 +538,17 @@ test_that("planted defects: the prose gate catches a stale version claim and sta
   expect_identical(prose_problems(list(a = "This site documents medfit 1.2.0."), "1.2.0"), character())
   expect_match(prose_problems(list(a = "This card describes medfit 1.1.0"), "1.2.0"), "DESCRIPTION is 1.2.0")
   expect_match(prose_problems(list(a = "in the development version"), "1.2.0"), "development version")
+  # the articles are collapsed with "\n", so a phrase split by the wrap must be found too (it passed before)
+  expect_match(prose_problems(list(a = "in the development\nversion"), "1.2.0"), "development version")
+  expect_match(prose_problems(list(a = "in the development\n  version"), "1.2.0"), "development version")
+  expect_match(prose_problems(list(a = "in the development-version"), "1.2.0"), "development version")
+  expect_match(prose_problems(list(a = "in the development\r\n> > version"), "1.2.0"), "development version")
+  expect_identical(prose_problems(list(a = "in the development\r\n\r\nversion"), "1.2.0"), character())
+  expect_identical(prose_problems(list(a = "in the development\nversion"), "1.2.0.9000"), character())
+  expect_identical(prose_problems(list(a = "a development of the version"), "1.2.0"), character())
+  expect_match(prose_problems(list(a = "in the development\n> version"), "1.2.0"), "development version")
+  expect_identical(prose_problems(list(a = "in the development\n\nversion"), "1.2.0"), character())
+  expect_identical(prose_problems(list(a = "a redevelopment version"), "1.2.0"), character())
   expect_identical(prose_problems(list(a = "in the development version"), "1.2.0.9000"), character())
   expect_identical(prose_problems(list(a = "This site documents medfit 1.2.0.9000."), "1.2.0.9000"), character())
   expect_match(prose_problems(list(a = "This site documents medfit 1.2.0."), "1.2.0.9000"), "DESCRIPTION is 1.2.0.9000")
@@ -562,6 +643,8 @@ test_that("planted defects: the home gate catches a stale What's new and a hard-
   cit <- "note = sprintf(\"R package version %s\", meta$Version)"
   expect_identical(home_problems("What's new in 1.2.0", cit, "1.2.0"), character())
   expect_match(home_problems("What's new in 1.1.0", cit, "1.2.0"), "What's new in 1.2.0")
+  expect_identical(home_problems("What's new in 1.2.0", "note = sprintf(\"v %s\", medfit_field(\"Version\"))", "1.2.0"),
+                   character())
   expect_match(home_problems("What's new in 1.2.0", "note = \"R package version 1.1.0\"", "1.2.0"), "CITATION")
 })
 
@@ -619,6 +702,39 @@ test_that("model pages follow the template, the navbar is short and its colors a
   expect_identical(cls_problems(readLines(root_path("pkgdown", "extra.scss"), warn = FALSE)), character())
 })
 
+test_that("the Release / Dev switch links both sites and its colors and the banner's reach 4.5:1", {
+  skip_if_not_installed("yaml")
+  skip_if_not(have_tree() && file.exists(root_path("pkgdown", "extra.scss")), "pkgdown sources unavailable")
+  expect_null(switch_problems(readLines(root_path("_pkgdown.yml"), warn = FALSE)))
+  expect_identical(flavor_contrast_problems(readLines(root_path("pkgdown", "extra.scss"), warn = FALSE)), character())
+})
+
+test_that("planted defects: the switch gates catch a lost link, a pinned mode, a tracked banner and pale colors", {
+  skip_if_not_installed("yaml")
+  yml <- c("template:", "  includes:", "    before_navbar: |",
+           '      <div class="medfit-switch"><a href="https://data-wise.github.io/medfit/">Release</a>',
+           '      <a href="https://data-wise.github.io/medfit/dev/">Dev</a></div>',
+           "development:", "  mode: auto")
+  expect_null(switch_problems(yml))
+  expect_match(switch_problems(yml[-5L]), "development site")
+  expect_match(switch_problems(replace(yml, 4L, '      <div class="medfit-switch">')), "release site")
+  expect_match(switch_problems(sub("auto", "devel", yml)), "mode is not auto")
+  expect_match(switch_problems(append(yml, "    before_body: x", 5L)), "before_body")
+  expect_true("no Release / Dev switch" %in% switch_problems(yml[6:7]))
+  scss <- c("$ink: #1D1946;", "$gold: #c8902e;",
+            ".medfit-switch a { color: #fff; background-color: $ink; }",
+            ".medfit-switch a:hover, .medfit-switch a:focus { color: #fff; background-color: #0b5d5e; }",
+            ".medfit-dev-banner { margin-top: 56px; color: $ink; background-color: $gold; }",
+            ".medfit-dev-banner a { color: $ink; background-color: $gold; }")
+  expect_identical(flavor_contrast_problems(scss), character())
+  expect_identical(flavor_contrast_problems(sub("a { color: $ink", "a { color: #fff", scss, fixed = TRUE)),
+                   ".medfit-dev-banner a is below 4.5:1")
+  expect_identical(flavor_contrast_problems(sub("margin-top: 56px; ", "", scss, fixed = TRUE)),
+                   "the navbar covers the banner")
+  expect_identical(flavor_contrast_problems(scss[-4L]), ".medfit-switch a:hover has no rule")
+  expect_match(flavor_contrast_problems(sub(" background-color: $ink;", "", scss, fixed = TRUE)), "both colors")
+})
+
 test_that("planted defects: layout gates catch a missing Next block, shown setup, a long navbar and a pale color", {
   good <- c("#| label: setup", "#| include: false", "library(medfit)", "::: {.next-action}")
   expect_identical(page_problems(list(`model-x` = good)), character())
@@ -667,6 +783,7 @@ test_that("planted defects: layout gates catch a missing Next block, shown setup
   expect_match(sem_path_problems(sp(c("sem-tutorial", "model-sem")), pages), "omits model-sem-latent")
   expect_match(sem_path_problems(sp(c("model-sem", "sem-tutorial")), "model-sem"), "before the tutorial")
   expect_match(sem_path_problems("no path", "model-sem"), "no sem path callout")
+  expect_match(contrast_problems(":root { --yz-muted: #909294; }"), "below 4.5:1")
   expect_match(contrast_problems("a { color: #909294; }"), "below 4.5:1")
   expect_identical(contrast_problems("a { color: #3f4244; }"), character())
   css <- c("img.logo { aspect-ratio: 1 / 1; height: auto; }", ".x main img[src*=\"badge\"] { height: 20px; }",
@@ -868,7 +985,7 @@ test_that("planted defects: the redirect gate catches a missing redirect, a bad 
 
 # The estimator docs (plan M5b): every value fit_sem() offers is named where the docs list the estimators, and the
 # estimators the docs call "not offered" really stop with medfit_error_estimator.
-estimator_doc_pages <- c("model-sem", "lavaan-comparison", "refcard", "guide-glossary")
+estimator_doc_pages <- c("model-sem", "lavaan-comparison", "refcard", "guide-glossary", "sem-guide")
 estimator_doc_files <- c("NEWS.md", file.path("vignettes", "articles", paste0(estimator_doc_pages, ".qmd")))
 estimator_doc_problems <- function(texts, offered) {
   bad <- character()
@@ -897,4 +1014,119 @@ test_that("the estimator docs name every offered estimator, and the ones they ca
     expect_error(fit_sem("mediator1 ~ treatment\noutcome ~ mediator1", d, estimator = e),
                  class = "medfit_error_estimator")
   }
+})
+
+test_that("the site keeps the README anchors, model routes and example before installation", {
+  skip_if_not(have_tree() && file.exists(root_path("pkgdown", "extra.scss")), "pkgdown sources unavailable")
+  idx <- read_lines("pkgdown", "index.md")
+  h2 <- grep("^## ", idx, value = TRUE)
+  expect_setequal(h2, grep("^## ", read_lines("README.md"), value = TRUE))
+  expect_lt(match("## Start here in 60 seconds", h2), match("## Install", h2))
+  targets <- c("(articles/start-here.html)", "(reference/index.html)", "(#install)", "not statistically admitted")
+  for (target in targets) {
+    expect_true(any(grepl(target, idx, fixed = TRUE)), info = target)
+  }
+  expect_identical(model_grid_problems(idx, by = 70L), character())
+  arts <- sub("\\.qmd$", "", list.files(root_path("vignettes", "articles"), "\\.qmd$"))
+  rel <- unlist(regmatches(idx, gregexpr("(?<=\\]\\(articles/)[a-z0-9-]+(?=\\.html)", idx, perl = TRUE)))
+  expect_length(setdiff(rel, arts), 0L)
+})
+
+test_that("Yazd navigation, sidebar and code colors meet AA for normal text", {
+  skip_if_not(file.exists(root_path("pkgdown", "extra.scss")), "extra.scss not available")
+  scss <- read_lines("pkgdown", "extra.scss")
+  palette <- grep("^[$]yz-[a-z]+: #[0-9a-fA-F]{6};$", scss, value = TRUE)
+  colors <- stats::setNames(sub(";$", "", sub(".*: ", "", palette)), sub(":.*", "", sub("^[$]yz-", "", palette)))
+  expect_gte(contrast("#ffffff", colors[["indigo"]]), 4.5)
+  expect_gte(contrast(colors[["ivory"]], colors[["indigo"]]), 4.5)
+  expect_gte(contrast("#ffffff", colors[["teal"]]), 4.5)
+  expect_gte(contrast(colors[["teal"]], colors[["panel"]]), 4.5)
+  expect_gte(contrast(colors[["indigo"]], colors[["panel"]]), 4.5)
+  expect_gte(contrast("#0054AD", colors[["page"]]), 4.5)
+  expect_identical(toupper(colors[["jade"]]), "#EDF5F2")
+  expect_identical(toupper(colors[["midnight"]]), "#22283F")
+  for (surface in c("jade", "midnight")) {
+    start <- grep(paste0("--yz-code: #{$yz-", surface, "};"), scss, fixed = TRUE)
+    expect_length(start, 1L)
+    block <- paste(scss[start:length(scss)], collapse = " ")
+    block <- sub("[}].*$", "", gsub("#[{][^}]*[}]", "", block))
+    token <- "--yz-(code-ink|code-inline|co|st|fu|nu): *#[0-9a-fA-F]{6}"
+    ink <- sub(".*#", "#", regmatches(block, gregexpr(token, block))[[1L]])
+    expect_length(ink, 6L)
+    expect_true(all(vapply(ink, contrast, numeric(1), b = colors[[surface]]) >= 4.5))
+  }
+})
+
+# pkgdown's Bootstrap sets `.dropdown-menu{max-height:280px;overflow-y:auto}`, so a long menu became a scroll box that
+# hid its lower groups (Models showed 36% of its rows at 1280x800). extra.scss must lift the cap to the viewport on
+# desktop and drop it inside the collapsed (phone) navbar, which scrolls as a whole.
+dropdown_cap_problems <- function(scss) {
+  rule <- grep("^\\.navbar \\.dropdown-menu \\{[^}]*max-height:", scss)
+  desk <- if (length(rule)) sub(".*max-height: *([^;]+);.*", "\\1", scss[rule[length(rule)]]) else ""
+  media <- grep("@media (max-width: 991.98px)", scss, fixed = TRUE)
+  phone <- FALSE
+  if (length(media)) {
+    close <- which(grepl("^}", scss) & seq_along(scss) > media[[1L]])
+    end <- if (length(close)) close[[1L]] else length(scss)
+    phone <- any(grepl("^ +\\.navbar \\.dropdown-menu \\{[^}]*max-height: *none", scss[media[[1L]]:end])) &&
+      length(rule) > 0L && media[[1L]] > rule[length(rule)]
+  }
+  as.character(c(
+    if (!grepl("^calc\\(100vh", desk)) "extra.scss does not lift the 280px dropdown cap to the viewport",
+    if (!phone) "extra.scss keeps a dropdown cap inside the collapsed navbar"
+  ))
+}
+
+test_that("navbar menus are not capped at 280px, with planted defects", {
+  skip_if_not(file.exists(root_path("pkgdown", "extra.scss")), "extra.scss not available")
+  scss <- read_lines("pkgdown", "extra.scss")
+  expect_identical(dropdown_cap_problems(scss), character())
+  desk <- ".navbar .dropdown-menu { max-height: calc(100vh - 4rem); overflow-y: auto; }"
+  capped <- sub("calc\\(100vh - 4rem\\)", "280px", desk)
+  mob <- c("@media (max-width: 991.98px) {", "  .navbar .dropdown-menu { max-height: none; overflow-y: visible; }", "}")
+  expect_identical(dropdown_cap_problems(c(desk, mob)), character())
+  expect_match(dropdown_cap_problems(mob), "does not lift", all = FALSE)
+  expect_match(dropdown_cap_problems(c(capped, mob)), "does not lift", all = FALSE)
+  expect_match(dropdown_cap_problems(desk), "collapsed navbar", all = FALSE)
+  expect_match(dropdown_cap_problems(c(desk, mob[c(1, 3)])), "collapsed navbar", all = FALSE)
+  expect_match(dropdown_cap_problems(c(mob, desk)), "collapsed navbar", all = FALSE)
+  expect_match(dropdown_cap_problems(c(desk, capped, mob)), "does not lift", all = FALSE)
+  # an unclosed media block reads to the end of the file instead of failing
+  expect_identical(dropdown_cap_problems(c(desk, mob[1:2])), character())
+})
+
+test_that("the website exposes the pkgdown light, dark and auto switch", {
+  skip_if_not(have_tree() && file.exists(root_path("_pkgdown.yml")), "pkgdown config unavailable")
+  config <- yaml::read_yaml(root_path("_pkgdown.yml"))
+  expect_true(config$template[["light-switch"]])
+  expect_equal(sum(config$navbar$structure$right == "lightswitch"), 1L)
+})
+
+test_that("inst/CITATION loads without metadata and reads its fields by exact name", {
+  skip_if_not(have_tree(), "source tree not available")
+  cit <- root_path("inst", "CITATION")
+  desc <- as.list(read.dcf(root_path("DESCRIPTION"))[1L, ])
+  # no metadata (meta = NULL): a literal title and a static year instead of an error
+  bare <- utils::readCitationFile(cit, meta = NULL)[1L]
+  expect_identical(bare$title, "{medfit}: Infrastructure for Mediation Model Fitting and Extraction")
+  expect_match(bare$year, "^[0-9]{4}$")
+  # the title and the version come from DESCRIPTION
+  full <- utils::readCitationFile(cit, meta = desc)[1L]
+  expect_identical(full$title, paste0("{medfit}: ", desc$Title))
+  expect_match(full$note, desc$Version, fixed = TRUE)
+  # the year: `Date/Publication` wins over `Date`, `Date` is not matched by prefix, an empty field is skipped
+  pub <- c(desc, `Date/Publication` = "2031-01-02 03:04:05 UTC")
+  expect_identical(utils::readCitationFile(cit, meta = pub)[1L]$year, "2031")
+  expect_identical(utils::readCitationFile(cit, meta = list(Date = "2029-06-01"))[1L]$year, "2029")
+  expect_identical(utils::readCitationFile(cit, meta = list(`Date/Publication` = "2030-06-01"))[1L]$year, "2030")
+  # an empty `Date` falls back to the static year; `Packaged` alone supplies one; no partial matching of `$`
+  expect_identical(utils::readCitationFile(cit, meta = list(Date = ""))[1L]$year, "2026")
+  expect_identical(utils::readCitationFile(cit, meta = list(Packaged = "2025-05-05 10:00:00 UTC; someone"))[1L]$year,
+                   "2025")
+  # an empty or missing Version does not break the note
+  expect_identical(utils::readCitationFile(cit, meta = list(Version = ""))[1L]$note, "R package")
+  expect_identical(utils::readCitationFile(cit, meta = list(Version = "3.4.5"))[1L]$note, "R package version 3.4.5")
+  withr::local_options(warnPartialMatchDollar = TRUE)
+  expect_no_warning(utils::readCitationFile(cit, meta = list(`Date/Publication` = "2030-06-01", `Version/x` = "9")))
+  expect_no_warning(utils::readCitationFile(cit, meta = NULL))
 })

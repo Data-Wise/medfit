@@ -4,7 +4,211 @@ Active tasks, implementation plan, and progress tracking.
 
 ---
 
-## 🎯 Current Focus: two-level mediation (#394) and docs completion
+## GitHub 0.29.0 · December 27, 2026
+
+[Released](https://github.com/Data-Wise/medfit/releases/tag/v0.29.0) from main at `5102606f` (#838). Notes: [planning/releases/0.29.0/release-notes.md](releases/0.29.0/release-notes.md).
+
+- [x] **Release 0.29.0:** candidate (#837), full suite once, `four-way-kat` only, tests with Suggests hidden, PR to `main`, tag, GitHub release, back-merge.
+- [x] **probmed's example plots** are test cases for `SensitivityPlotData`, and two drawing flaws are fixed: `autoplot()` breaks a long title or subtitle
+  into lines, and the value of a guide keeps clear of the markers.
+
+- [x] **#821** (#823): the cluster bootstrap of a between-level effect works for a two-level lavaan fit made with `h1 = FALSE`.
+- [x] **#822** (#825): `extract_mediation()` checks the convergence of each `lm`/`glm` model; mixed fits work, and `MASS::rlm()` is seen too.
+- [x] **#819** (#826): the regmedint engine with `yreg = "loglinear"` has regmedint's robust standard errors.
+- [x] **#820** (#829): `mediator_reference_mean()` gives the mediator's mean at treatment 0 as weights on the estimates, for RMediation.
+- [x] **Standard errors without the covariate means:** `NA` with a warning for INTref, NDE and total effect of an `InteractionMediationData` object whose
+  `@data` was removed or replaced; includes the stricter `NULL` check of `mediator_reference_mean()`.
+- [ ] **Lost rows with `medfit.covariate_mean_variance`:** the added variance is dropped without a message (optional setting, small effect).
+- [x] **missingmed 0.13.0** pools the reference mean, so pooled results have these standard errors.
+- [x] **#828**: `JointMediationData` had the same problem, and `joint_effects()` a wrong NDE; the covariate means are now recorded in `equations`.
+- [x] **#833**: mediator models that code the same covariate differently gave a wrong joint NDE; each now uses the means of its own columns. A covariate column named like a mediator stops.
+- [x] **#834**: `glm()` fits with `na.action = na.exclude` and dropped rows stopped `extract_mediation()` with an unclear error.
+- [x] A covariate column named like the treatment or a mediator stops for every `lm()`/`glm()` structure; with a product, two columns of one name in a mediator model stop too (found with #833).
+- [ ] Optional: record the covariate means of `InteractionMediationData` in `equations` too; its `lm()` and `glm()` fits then need no `NA` without `@data`.
+
+---
+
+## GitHub 0.28.0 · December 26, 2026
+
+[Released](https://github.com/Data-Wise/medfit/releases/tag/v0.28.0) from main at `697327ae` (#816). Notes: [planning/releases/0.28.0/release-notes.md](releases/0.28.0/release-notes.md). See the
+[current board](medfit-roadmap.md#current-board).
+
+- [x] **#798** (#804): an offset that contains the treatment or a mediator stops in every `lm`/`glm`/`lmer` model; the regmedint offset
+  message recommends the `glm` engine only where its effects are right.
+- [x] **probmed tests** (its own repository, `dev`): six offset tests no longer depend on medfit's stop ([probmed#254](https://github.com/Data-Wise/probmed/pull/254)), and the
+  no-intercept test, which failed since medfit 0.24.2, checks the estimate instead ([probmed#255](https://github.com/Data-Wise/probmed/pull/255)).
+- [x] **Released probmed:** [0.7.5](https://github.com/Data-Wise/probmed/releases/tag/v0.7.5) has both (checked 2026-12-25).
+- [ ] **probmed** (its own repository; ask first): read `equations`, now released.
+- [x] **#807** (#809): a transform of the treatment or a mediator, such as `I(M^2)`, warns; it stops where the NDE is wrong too.
+- [x] **`SensitivityPlotData`** (#811): the data of a sensitivity plot, with `plot()` and `autoplot()`; experimental until a released probmed uses it
+  ([spec](specs/SPEC-sensitivity-plot-class-2026-12-25.md)).
+- [x] **`codecov/patch`:** report-only (`informational: true`); it was red on most release PRs because GitHub runs the smoke subset only (#814).
+- [x] **Release 0.28.0:** candidate (#815), last fixes and website text (#817), full suite once, `four-way-kat` only, tests with Suggests hidden, notice to the probmed session, PR to `main`, tag, GitHub release, back-merge.
+
+---
+
+## GitHub 0.27.0 · December 25, 2026
+
+[Released](https://github.com/Data-Wise/medfit/releases/tag/v0.27.0) from main at `527f73a6` (#801). Notes: [planning/releases/0.27.0/release-notes.md](releases/0.27.0/release-notes.md). See the
+[current board](medfit-roadmap.md#current-board).
+
+- [x] **#750** (#790): `equations` records how each `lm`/`glm` regression was fitted
+  ([spec](specs/SPEC-equation-provenance-750-2026-12-25.md)).
+- [x] **Joint class** (#791): names on `mediator_models` no longer change the result.
+- [x] **Wrong estimates:** #793 (#795), #794 (#796) and #797 (#799).
+- [x] **missingmed** (its own repository): pooled objects clear `equations`.
+- [x] **Release 0.27.0:** candidate (#800), text corrections (#802), reduced check (`four-way-kat`, tests with Suggests hidden), PR to `main`, tag, GitHub release, back-merge.
+
+---
+
+## Development site follow-ups · December 23, 2026
+
+T1 to T6 of the [dev-site plan](PLAN-dev-site-2026-12-21.md) are done; <https://data-wise.github.io/medfit/dev/> deploys on `dev` pushes.
+
+- [ ] **T7 (optional, maintainer only):** create the `pages-deploy` environment, the deploy key and the `gh-pages` ruleset;
+  then switch the workflow to `ssh-key`, with one green dev deploy before the ruleset locks the branch.
+- [x] **Next release** (done with 0.25.0): confirm that the "Check that both sites are published" step passes on its first root deploy and that
+  `/dev/` is still live (plan section 6, step 5).
+- [x] **Main checkout (maintainer's machine)** (done 2026-12-23): fast-forward the local `dev`, behind `origin/dev` since #764
+  (`git pull --ff-only` in the main `medfit` folder).
+
+---
+
+## GitHub 0.26.0 · December 24, 2026
+
+[Released](https://github.com/Data-Wise/medfit/releases/tag/v0.26.0) from main at `0e7c400c` (#785), receipt green. Notes: [planning/releases/0.26.0/release-notes.md](releases/0.26.0/release-notes.md). See the
+[current board](medfit-roadmap.md#current-board). CRAN remains on hold.
+
+- [x] **Release 0.26.0:** candidate (#784), receipt with 12 gates, hosted tests with Suggests hidden, PR to `main`, tag, GitHub release, back-merge.
+- [x] #748, #752, #754 and #777 closed.
+- [x] **Gate runner** (#786): `run-gates.R` could not start `twolevel-zero-variance-size`; a test now checks every registered gate.
+
+---
+
+## GitHub 0.25.0 · December 24, 2026
+
+[Released](https://github.com/Data-Wise/medfit/releases/tag/v0.25.0) from main at `ef934981` (#770), receipt green. Notes: [planning/releases/0.25.0/release-notes.md](releases/0.25.0/release-notes.md). See the
+[current board](medfit-roadmap.md#current-board). CRAN remains on hold.
+
+- [x] **#708 two-level comparisons merged** (#744 `AIC()`/`BIC()`, #745 `anova()`); **T3 merged** (#746, #753, `af20e11b`: single-level
+  `anova()` flags a bound or inequality active only at the restricted fit); **#667 closed** (#741); T5, T7 and T9 merged.
+- [x] **#747 before the tag** (spec section 11, T10): single-level `anova()` compares equalities by parameter, not by label.
+- [x] **Release 0.25.0** (spec T12 to T14): review, tier 2, receipt with 11 gates, tag, GitHub release, both-sites check, back-merge.
+- [x] **Level-2 variance fixed at 0** (#774, for 0.26.0): exact admissibility check and a 50:50 mixture p-value in `anova()`; the Hopper
+  size study passed (`planning/studies/zero-variance-size/README.md`).
+- [x] **0.26.0 fixes merged into dev:** #776 (#748), #780 (#777, `a^2 == 0`), #781 (#752, finishes #763), and the row order of
+  covariances in `anova()` (from the 2026-12-23 pre-release review).
+- [x] The hosted planted-defect step of `.github/workflows/gates.yaml` covers the local-only and monthly gates (`--local-only --monthly`, committed results, no
+  simulation).
+- [x] Help page `?twolevel_equal_indirect` and the two-level article: a negative level-2 variance is inadmissible, a variance fixed at 0 is
+  allowed, and an information matrix that is not positive definite is a separate reason for an unresolved result.
+- [ ] Deferred from 0.25.0: the `scripts/check_selection.py` `final` display line, the `abs()` tie label, the small-J size study of #708.
+
+---
+
+## GitHub 0.24.2 · December 18, 2026
+
+[Released](https://github.com/Data-Wise/medfit/releases/tag/v0.24.2) from main at `ccc3e1f6` (#734); fixes only, after
+[0.24.1](https://github.com/Data-Wise/medfit/releases/tag/v0.24.1) (the receipt and simulation gates were waived by the maintainer). Before that: [0.24.0](https://github.com/Data-Wise/medfit/releases/tag/v0.24.0). See the [current board](medfit-roadmap.md#current-board).
+CRAN remains on hold. Order below is the recommended one; each line names its tier (CLAUDE.md verification tiers).
+
+- [x] **#722 merged** (`8cc25dd9`): shorter local release run, `scripts/check-release-local.sh` (the suite without the
+  local-only files at the same time as the local-only tier, then the gates alone, about 16 min instead of 41; partial
+  runs never write a GREEN receipt; no policy change, the release still needs a receipt for the same tree). An opt-in
+  receipt-reuse mode for docs-only releases was tried and dropped after reviews kept finding changes it would accept that
+  a local-only test reads; it stays in the branch history (`3a47dcc3`). Use it for the next release candidate and record
+  the measured time.
+- [x] **Gap analysis WP4 and WP5 merged** (#727 and #728): `.STATUS` and roadmap history archived under `planning/archive/`,
+  `CLAUDE.md` classes, file tree, counts and native two-level wording corrected and its release log archived,
+  `planning/README.md` and the specs index refreshed, the ADR-checks plan and `tasks/PLAN-restoration-bound` status lines
+  fixed. Not done: moving the eight release checklists into `planning/releases/` (a dozen files link to them; the README
+  indexes them in place), and the stale `/dev/` preview (a maintainer action). The gap file itself stays on the local
+  branch `docs/website-gap-analysis`; WP1 to WP3 are done.
+- [x] **#711 review follow-ups merged** (#730, `4203d5aa`): the single numeric cluster id, the named scalar statistic on the
+  cluster route, `use.names = FALSE` under `parallel`, the Box-Muller caller-state divergence (every task and the parent
+  now discard the cached normal; the limit is stated in `?bootstrap_mediation`), the forged `medfit_basis`, the saved
+  two-level `glance()` cluster size, the test nits, and the `confint()` decision (silent at the stored level). Full
+  suite on the final tree: 31,063 assertions, 0 failures. Unreleased: a 0.24.2 candidate with #650. Not claimed: the
+  FIML route under Box-Muller with perturbed starts (untested).
+- [x] **#708, Stage 2 of #670: valid comparisons of two-level fits** (done in the 0.25.0 candidate above). Spec decided 2026-12-18:
+  [SPEC-twolevel-comparisons-708-2026-12-18.md](specs/SPEC-twolevel-comparisons-708-2026-12-18.md). Next: S2a (`AIC()` and
+  `BIC()`: same-data checks, new class `medfit_error_twolevel_incomparable`), then S2b (`anova()`: level-aware nesting).
+  Tests first, tier 2; ask before any simulation (the small-J size study is deferred).
+- [ ] **Mediationverse pkgdown standard** (kept in the maintainer's private notes): decide the architecture and DevOps
+  page question and the rollout order. No repository change in medfit until you decide.
+- [ ] Remaining wording and site items: the "native fit" to "sem engine" sweep (audit T-9), refresh or remove the stale
+  `/dev/` preview (A6, maintainer action), the `.github` pkgdown PR build plus the main-push build compile the same tree
+  (about 9 min each; reuse the PR artifact), split the eight test files over 60 s.
+- [ ] Open from December 17 (#667, #622 closeout and ADR check C2 are done in the 0.25.0 candidate): ADR check C5, the `abs()` tie label, review nits, 15 local
+  branches.
+- [ ] CRAN stays on hold at 0.21.3 and PR #635 stays shelved; revisit only on your word (the 0.22 to 0.24 changes are
+  GitHub-only).
+
+---
+
+## GitHub 0.23.1 · December 15, 2026
+
+[Released](https://github.com/Data-Wise/medfit/releases/tag/v0.23.1) from main at `32bdf15b` (#658). See the
+[current board](medfit-roadmap.md#current-board). CRAN remains on hold.
+
+- [x] #662 — [numerical conventions ADR](specs/ADR-numerical-conventions-2026-12.md) (N-1 to N-11, `proposed`)
+  merged into `dev`.
+- [x] Settle the ADR's unverified items (2026-12-15, R 4.6.2): N-6 `mc.set.seed = TRUE` with L'Ecuyer streams is not
+  invariant to `ncores`; N-7 `testthat_tolerance()` is `1.49e-8`. The rules stand.
+- [x] Decide which of the ADR's "to add" detection checks to schedule: C1 (the `ncores` equality assertion, #665), C3, C4,
+  C6 (#666) and C7 are done; C2 (a plain-ML metamorphic shift test) and C5 (needs the ADR's gate-verification protocol)
+  stay open and are listed above.
+- [ ] Move the ADR decisions from `proposed` to `decided` after the maintainer's review.
+
+## GitHub-first 0.23.0 · December 13, 2026 (released December 14, #643)
+
+See the [release plan](PLAN-partial-rows-in-scope-parity-2026-12-07.md#release-plan-for-0230)
+and [current board](medfit-roadmap.md#current-board). CRAN remains on hold.
+
+- [x] #622 — [S7 1.0.1 suite and registry checks](PLAN-s7-1.0-readiness-2026-10-17.md)
+  completed locally. The version marker is current. GitHub closeout remains.
+- [x] Monthly QC — Exclude stale metrics after a gate crashes. Verify locally
+  with a baseline present and a control that writes results before failing.
+- [x] #640 merged into `dev` at `2014d8bf`. Verified all five hosted QC
+  jobs and their artifacts on `6622b64e`.
+- [x] #641 moved routine checks to local Rforge and verified the live PR body
+  before merging. No routine hosted jobs ran.
+- [x] Sync docs, site, DESCRIPTION and NEWS for 0.23.0.
+- [x] Freeze the integrated candidate SHA on dev. Closed by the release.
+- [x] Record independent review, full checks, the local full-run receipt
+  and numerical results for RMediation, probmed and missingmed on that SHA. Closed by the release.
+- [x] After release approval, verify release PR and main CI, candidate
+  tree identity and tag target before GitHub publication. Closed by the release.
+
+### Later work
+
+- [ ] Scope robust scaled difference tests for 0.24.0 separately.
+- Keep HC3 unchanged pending definition, independent checks, calibration
+  and a maintainer decision. No release target is assigned.
+
+## Harness follow-up · December 13, 2026
+
+Development snapshot `53d699ac` (0.22.2.9000). See the [roadmap](medfit-roadmap.md) for package work and the [reconciled proposal](PROPOSAL-harness-evidence-2026-12-13.md) for acceptance criteria. PR #638 merged. The local pilot is parked at 7/10. Manual checks remain mandatory.
+
+- [x] Compare the runtime contracts, reproduce the empty-commit and rename gaps and reconcile six Sonnet findings.
+- [x] Record the maintainer’s model policy. Use Sonnet High for code and tests. Use Opus for math, statistical methods, architecture decisions and planning. Split mixed reviews by responsibility.
+- [x] Reconcile seven Opus findings in the [verification proposal](PROPOSAL-harness-evidence-2026-12-13.md#h5-and-h6-eliminate-repeated-verification).
+- [x] Interim fix and H1 — Guard both heads, read live state and verify parent and tree. Manual requires approval. User-selected auto skips only the eligible merge prompt.
+- [ ] Decide strict dev protection and the disposable hosted guard trial separately.
+- [x] H2 and H3 — Compare report structure, exact commits, mode, QA inputs, whole roxygen blocks and Rd changes locally.
+- **Parked** — Three remaining [pilot tasks](PROPOSAL-harness-evidence-2026-12-13.md#advisory-pilot) across Codex and Claude Code. The sample includes two partial reruns. Obtain maintainer acceptance before enforcement.
+- [x] H4a — Prefer host placement and typed roles. Compare shared policy and pinned runtime exceptions.
+- [x] H4b — Add advisory routing receipts for code, decisions, mixed tasks, proofs and unavailable reviewers.
+- [ ] Exercise both real launch paths and verify provider records during the pilot.
+- [x] H5 baseline — Cover both rename sides, both manifests and the same-repository dev to main exemption.
+- [ ] H5 rollout — Defer the shortcut until risk-tier is required. Compare body edits, moved bases and policy changes against corrected verdicts.
+- [x] H6 preparation — Identify nested quick checks, preflight uv and distinguish release-only checks in the task inventory.
+- [ ] H6 after H2 and H3 acceptance — Measure remaining duplicate runtime on ten consecutive tasks. Consider a shared ledger only for at least three remaining duplicates totaling 30 minutes or more. Verify concurrency, invalidation and complete release evidence.
+- [ ] Compare execution counts and outcomes in advisory mode. Record separate maintainer decisions before enabling either shortcut.
+
+## Historical focus · November 2026
+
+### Previous focus — two-level mediation (#394) and docs completion
 
 **Status:** 0.3.2 on CRAN (2026-07-23); **0.16.0 on main/GitHub** (tag `v0.16.0`, GitHub-only, CRAN held); `dev` carries bounded FIML for covariates, parallel and serial forms (not statistically admitted) and the two-level `lavaan` adapter (#396, #397)
 **Next:** two-level effects and bootstrap (#394, other sessions); the docs-completion plan (draft, 2026-11-10). Live task lists are the `planning/PLAN-*.md` files named in `CLAUDE.md`; the sections below are 0.8.0-era history
@@ -16,7 +220,7 @@ Active tasks, implementation plan, and progress tracking.
 
 ---
 
-## 🔥 Active Tasks (This Sprint)
+## Historical sprint tasks
 
 ### High Priority 🔴
 

@@ -14,7 +14,11 @@ of \code{object@estimates} (\code{m1_...}, \code{y_...}); alias rows are ignored
 missing source row is an error, not a zero.}
 }
 \value{
-Named numeric vector: \code{cde}, \code{nde}, \code{nie}, \code{te}.
+Named numeric vector: \code{cde}, \code{nde}, \code{nie}, \code{te}. \code{nde} and \code{te} are
+\code{NA}, with a warning of class \code{medfit_warning_reference_mean_missing}, when
+the object no longer holds the covariate means of its fit: \code{equations} has
+no \code{covariate_means}, and \verb{@data} was removed or does not give the object's
+own NDE.
 }
 \description{
 Recomputes the joint CDE, NDE, NIE and total effect of a

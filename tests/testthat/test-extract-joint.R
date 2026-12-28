@@ -234,12 +234,11 @@ test_that("propagated serial coefficients equal the reduced-form OLS fit", {
   cm1 <- stats::coef(lm(M1 ~ X + C, d))
   cm2 <- stats::coef(lm(M2 ~ X + M1 + C, d))
   p <- .propagate_mediator_means(
-    b0 = c(cm1[[1]], cm2[[1]]), b1 = c(cm1[["X"]], cm2[["X"]]),
-    gamma = matrix(c(cm1[["C"]], cm2[["C"]]), 2, 1),
+    b0 = c(cm1[[1]] + 2 * cm1[["C"]], cm2[[1]] + 2 * cm2[["C"]]), b1 = c(cm1[["X"]], cm2[["X"]]),
     d = matrix(c(0, cm2[["M1"]], 0, 0), 2, 2)
   )
-  expect_equal(c(p$b0[2], p$b1[2], p$gamma[2, 1]),
-               unname(direct[c("(Intercept)", "X", "C")]), tolerance = 1e-10)
+  expect_equal(c(p$b0[2], p$b1[2]), unname(c(direct[["(Intercept)"]] + 2 * direct[["C"]], direct[["X"]])),
+               tolerance = 1e-10)
 })
 
 test_that("serial and outcome cross-blocks of the stacked vcov are zero", {
@@ -589,12 +588,11 @@ test_that("hand-built objects get NA effect SEs from tidy() and summary()", {
   expect_true(all(is.na(summary(hb)$effects$std_error)))
   expect_error(suppressWarnings(confint(hb, parm = "effects")),
                "no per-equation source rows")
-  # Extracted object with @data dropped: covariate means are unavailable.
+  # Extracted object with @data dropped: the covariate means are in @equations (#828, test-joint-lost-data.R).
   obj <- methods_fixtures()$serial
   nodata <- obj
   nodata@data <- NULL
-  expect_true(all(is.na(generics::tidy(nodata, type = "effects")$std_error)))
-  expect_error(suppressWarnings(confint(nodata, parm = "effects")), "no @data")
+  expect_identical(generics::tidy(nodata, type = "effects"), generics::tidy(obj, type = "effects"))
 })
 
 test_that("caller-supplied data with factor and poly() covariates gives the same effect SEs", {
@@ -700,4 +698,28 @@ test_that(".joint_covariate_means() falls back when no means are stored", {
   fac <- drop_means(fit("G + C", data = d))
   expect_error(.joint_covariate_means(fac, names(stored)),
                "cannot rebuild covariate means for: Gb, Gc")
+})
+
+test_that("names on mediator_models do not change a joint extraction", {
+  withr::local_seed(790)
+  n <- 80L
+  d <- data.frame(X = rbinom(n, 1, 0.5), C = rnorm(n))
+  d$M1 <- d$X + rnorm(n)
+  d$M2 <- d$X + 0.3 * d$M1 + rnorm(n)
+  d$Y <- d$X * d$M1 + d$M2 + rnorm(n)
+  forms <- list(parallel = M2 ~ X + C, serial = M2 ~ X + M1 + C)
+  for (structure in names(forms)) {
+    extract <- function(models) {
+      extract_mediation(lm(M1 ~ X + C, d), model_y = lm(Y ~ X * M1 + M2 + C, d), mediator_models = models,
+                        treatment = "X", mediator = c("M1", "M2"), structure = structure, data = d)
+    }
+    fit2 <- lm(forms[[structure]], d)
+    plain <- extract(list(fit2))
+    named <- extract(list(M2 = fit2))
+    expect_true(S7::S7_inherits(named, JointMediationData))
+    expect_identical(named@estimates, plain@estimates)
+    expect_identical(named@vcov, plain@vcov)
+    expect_equal(tidy(named), tidy(plain))
+    expect_false(anyNA(tidy(named)$std_error))
+  }
 })

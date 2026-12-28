@@ -965,6 +965,8 @@ S7::method(coef, BootstrapResult) <- function(object, ...) {
 #' stored `@ci_lower`/`@ci_upper` unchanged. A different `level` recomputes the
 #' percentile interval from `@boot_estimates`. Plugin results carry no
 #' bootstrap distribution, so their interval is `NA` with a warning.
+#' The extreme-endpoint warning is raised once by [bootstrap_mediation()]; the stored interval returned here is
+#' silent, and a recomputed one warns again when its own endpoints rest on the extreme replicates (#711).
 #'
 #' @param object A BootstrapResult object.
 #' @param parm Ignored beyond validation; a BootstrapResult holds one statistic,
@@ -996,6 +998,7 @@ S7::method(confint, BootstrapResult) <- function(object,
   } else if (!is.na(stored_level) && isTRUE(all.equal(level, stored_level))) {
     ci <- c(object@ci_lower, object@ci_upper)
   } else {
+    .bootstrap_warn_extreme(object@boot_estimates, level)
     ci <- stats::quantile(object@boot_estimates,
                           probs = c(alpha / 2, 1 - alpha / 2), names = FALSE)
   }

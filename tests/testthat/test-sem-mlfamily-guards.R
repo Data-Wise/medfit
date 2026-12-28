@@ -243,6 +243,13 @@ test_that(".sem_mlfamily_degenerate(): the trace-ratio line sits at 1e-10 of tr(
   # just below and just above the line, MLM (no second trace), scale 10, df 1
   expect_identical(dg(0.5e-9, NULL, 10, 1), "trace_ratio")
   expect_null(dg(2e-9, NULL, 10, 1))
+  # exactly on the line (C7, ADR N-11): the cutoff is inclusive, so t1 = 1e-10 * scale is degenerate; the products
+  # below are exact in double precision (checked), so a `<=` turned into `<` fails here and nowhere else
+  expect_identical(dg(1e-9, NULL, 10, 1), "trace_ratio")
+  expect_identical(dg(1e-10, NULL, 1, 1), "trace_ratio")
+  expect_identical(dg(1e-8, 1e-16, 100, 1), "trace_ratio")
+  expect_identical(1e-10 * 10, 1e-9)
+  expect_identical(1e-10 * 100, 1e-8)
   expect_identical(dg(0, NULL, 10, 1), "trace_ratio")
   expect_identical(dg(-3e-16, NULL, 10, 1), "trace_ratio")
   # a clearly negative t1 (not roundoff: an impossible state for a PSD trace) is degenerate too, never usable

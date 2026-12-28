@@ -59,7 +59,7 @@ test_that("planted: HC0 is a wrong reference for the glm route's HC3; the OLS sc
 test_that("the oracles catch the live F1 defect when it is restored in the code under test", {
   fx_skip_covr()
   d <- fwo_data(2000, 37, "c1")
-  mutated <- sem_mutate(.effect_gradients_interaction, "cov_grad[pn] <- t3 * cm", "cov_grad[pn] <- 0")
+  mutated <- sem_mutate(.effect_gradients_interaction, "t3 * ref$weights)", "t3 * ref$weights[\"b0\"])")
   clean <- fwo_route_lavaan(d, "c1", m_star = 0.7)
   lv <- fwo_lavaan_defined(d, "c1", m_star = 0.7)
   same(clean$se, lv$se)

@@ -272,6 +272,8 @@
   keep_cov <- !(idx[, 1L] %in% fixed & idx[, 2L] %in% fixed)
   keep <- if (has_mean) c(!(seq_len(p) %in% fixed), keep_cov) else keep_cov
   dsig <- vapply(.sem_dsigma(theta, ram), function(d) d[idx], numeric(nrow(idx)))
+  # Each derivative is one column even when vapply simplifies a single moment to a vector.
+  if (p == 1L) dim(dsig) <- c(1L, length(dsig))
   jac <- if (has_mean) rbind(.sem_dmu(theta, ram), dsig) else dsig
   gam <- .sem_mlm_gamma(smp$x, fixed)
   if (!has_mean) gam <- gam[-seq_len(p), -seq_len(p), drop = FALSE]

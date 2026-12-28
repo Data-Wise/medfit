@@ -18,6 +18,17 @@ if (length(empty)) {
 }
 rows <- lapply(unlist(files), utils::read.csv, stringsAsFactors = FALSE, check.names = FALSE)
 stopifnot(length(rows) > 0L)
+# Publication needs an explicit verdict. The single-shard drift-issue job
+# still needs the incomplete row to alert when the gate never ran.
+if (length(dirs) > 1L) {
+  drift <- which(basename(unlist(files)) == "qc-metrics-drift.csv")
+  for (i in drift) {
+    verdict <- rows[[i]][["gate_lavaan-drift"]]
+    if (length(verdict) != 1L || !verdict %in% c("PASS", "FAIL")) {
+      stop("missing or invalid gate_lavaan-drift in ", unlist(files)[i], call. = FALSE)
+    }
+  }
+}
 new <- qc_merge(rows)
 hist <- if (!is.na(opt("--history")) && file.exists(opt("--history"))) {
   utils::read.csv(opt("--history"), stringsAsFactors = FALSE, check.names = FALSE)

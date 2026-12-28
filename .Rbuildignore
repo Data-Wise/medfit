@@ -7,7 +7,6 @@
 ^CLAUDE\.md$
 ^README\.Rmd$
 ^README\.md$
-^CONTRIBUTING\.md$
 ^\.lintr$
 ^codecov\.yml$
 ^_pkgdown\.yml$

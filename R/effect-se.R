@@ -19,6 +19,7 @@
   grads <- .effect_gradients(x)
   checkmate::assert_character(terms, min.len = 1, .var.name = "terms")
   checkmate::assert_subset(terms, names(grads), .var.name = "terms")
+  .warn_reference_mean_missing(grads, terms)
   vc <- x@vcov
   extra <- .cov_mean_variance(x)
   vapply(terms, function(k) {
@@ -50,11 +51,12 @@
   if (is.null(rows) || nrow(rows) < 2L) {
     return(0)
   }
-  gamma <- x@estimates[paste0("m_", colnames(rows))]
+  gamma <- x@estimates[paste0("m_", colnames(rows), recycle0 = TRUE)]
   if (anyNA(gamma)) {
     return(0)
   }
-  z <- as.numeric(rows %*% (x@interaction * unname(gamma)))
+  offset <- attr(x@data, "medfit_offset_rows") %||% 0
+  z <- as.numeric(rows %*% (x@interaction * unname(gamma))) + x@interaction * offset
   w <- attr(x@data, "medfit_weights")
   if (is.null(w)) {
     w <- rep(1, length(z))
@@ -84,6 +86,7 @@
     return(stats::setNames(rep(NA_real_, length(terms)), terms))
   }
   checkmate::assert_subset(terms, names(grads), .var.name = "terms")
+  .warn_reference_mean_missing(grads, terms)
   vc <- x@vcov
   extra <- .cov_mean_variance(x)
   vapply(terms, function(k) {
@@ -93,6 +96,40 @@
     }
     sqrt(.gradient_var(g, vc) + if (k %in% c("int_ref", "nde", "te")) extra else 0)
   }, numeric(1))
+}
+
+
+#' Warn When Effects Need a Reference Mean That Is Not Available
+#'
+#' `.effect_gradients_interaction()` marks its result with the attribute `reference_mean_missing` when it cannot rebuild
+#' the mean of the mediator without treatment; the standard errors of INTref, NDE and TE are then `NA`. The warning is
+#' given only when one of these effects was asked for. `.effect_gradients_joint()` does the same for NDE and TE.
+#'
+#' @param grads Named list of gradients.
+#' @param terms Character: the requested effect keys.
+#' @return `NULL`, invisibly.
+#' @keywords internal
+#' @noRd
+.warn_reference_mean_missing <- function(grads, terms) {
+  if (isTRUE(attr(grads, "reference_mean_missing")) && any(terms %in% c("int_ref", "nde", "te"))) {
+    if ("int_ref" %in% names(grads)) {
+      .warn_reference_mean("the standard errors of INTref, the NDE and the total effect")
+    } else {
+      .warn_reference_mean("the standard errors of the NDE and the total effect")
+    }
+  }
+  invisible(NULL)
+}
+
+
+# The warning itself; `what` is NA. The troubleshooting page quotes its first words.
+.warn_reference_mean <- function(what) {
+  rlang::warn(
+    paste0("The mean of the mediator without treatment cannot be rebuilt from this object, so ", what, " are NA. ",
+           "The usual cause is that `@data`, which holds the covariate means, was removed or replaced. ",
+           "Extract the effects from the models again."),
+    class = "medfit_warning_reference_mean_missing"
+  )
 }
 
 
@@ -390,6 +427,9 @@
 #' are differentiated under the Gaussian-outcome formulas, including the
 #' covariate term in the INTref reference deviation.
 #'
+#' That deviation has to reproduce the object's own `@int_ref`. When it does not, or when the covariate means are gone,
+#' the gradients of INTref, NDE and TE are `NA` and the result carries the attribute `reference_mean_missing` (#820).
+#'
 #' @param x An InteractionMediationData object.
 #' @return Named list: canonical effect key -> named gradient over `@vcov`.
 #' @keywords internal
@@ -408,37 +448,37 @@
   m_star <- x@m_star
 
   # Reference deviation (E[M | X = 0] minus m_star) and its covariate gradient.
-  beta0 <- if ("b0" %in% rownames(vc)) unname(x@estimates[["b0"]]) else 0
-  m_ref <- beta0
-  cov_grad <- numeric(0)
   # Covariate means as in the extractor: design columns rebuilt from @data, so
   # factor dummies and transformed terms are included.
   m_covs <- setdiff(x@mediator_predictors, x@treatment)
-  m_covs <- m_covs[paste0("m_", m_covs) %in% rownames(vc)]
-  if (length(m_covs) > 0 && !is.null(x@data)) {
-    c_bar <- .interaction_covariate_means(x@data, m_covs)
-    for (cv in m_covs) {
-      pn <- paste0("m_", cv)
-      cm <- c_bar[[cv]]
-      m_ref <- m_ref + unname(x@estimates[[pn]]) * cm
-      cov_grad[pn] <- t3 * cm
-    }
+  no_row <- !all(paste0("m_", m_covs, recycle0 = TRUE) %in% rownames(vc))
+  m_covs <- m_covs[paste0("m_", m_covs, recycle0 = TRUE) %in% rownames(vc)]
+  c_bar <- if (length(m_covs) == 0L) {
+    numeric(0)
+  } else if (!is.null(x@data)) {
+    tryCatch(.interaction_covariate_means(x@data, m_covs), error = function(e) NULL)
   }
-  ref_dev <- m_ref - m_star
+  ref <- .reference_mean("b0" %in% rownames(vc), c_bar %||% numeric(0), .stored_mean_offset(x, "m"))
+  ref_dev <- .reference_mean_value(ref, x@estimates) - m_star
+  # Only covariates and an offset can be lost, so an object made by hand without them is left alone. A missing INTref
+  # stays as it is: there is nothing to compare with.
+  needs_data <- length(m_covs) > 0L || !is.null(.equations_of(x)[["m"]]$offset)
+  lost <- no_row || is.null(c_bar) || (needs_data && isFALSE(.reference_mean_fits(ref, x)))
 
   g_cde <- c(c_prime = 1, theta3 = m_star)
   g_intmed <- c(theta3 = a, a = t3)
   g_pie <- c(b = a, a = b)
-  g_intref <- c(theta3 = ref_dev)
-  if ("b0" %in% rownames(vc)) g_intref["b0"] <- t3
-  if (length(cov_grad)) g_intref <- .add_gradients(g_intref, cov_grad)
+  g_intref <- c(theta3 = ref_dev, t3 * ref$weights)
+  if (lost) g_intref[] <- NA_real_
 
-  list(
+  out <- list(
     cde = g_cde, int_ref = g_intref, int_med = g_intmed, pie = g_pie,
     nde = .add_gradients(g_cde, g_intref),
     nie = .add_gradients(g_intmed, g_pie),
     te = .add_gradients(g_cde, g_intref, g_intmed, g_pie)
   )
+  if (lost) attr(out, "reference_mean_missing") <- TRUE
+  out
 }
 
 
@@ -452,6 +492,8 @@
 #' `lambda_j = w_j + sum_{i>j} d_ij lambda_i` (NIE) and
 #' `kappa_j = theta3_j + sum_{i>j} d_ij kappa_i` (NDE). Covariate means are
 #' constants, so the SEs are conditional on the observed covariates.
+#' When the means are lost (`.joint_means()`), the gradients of NDE and TE are
+#' `NA` and the result carries the attribute `reference_mean_missing` (#828).
 #'
 #' @param x A JointMediationData object.
 #' @return Named list: `nie`, `nde`, `te`, `cde` -> named gradient over `@vcov`.
@@ -459,7 +501,8 @@
 #' @noRd
 .effect_gradients_joint <- function(x) {
   .assert_joint_source_rows(x)
-  pp <- .joint_parts(x, x@estimates)
+  means <- .joint_means(x)
+  pp <- .joint_parts(x, x@estimates, means)
   est <- x@estimates
   trt <- x@treatment
   meds <- x@mediators
@@ -501,8 +544,8 @@
     stats::setNames(big_b1, paste0("y_", meds)),
     stats::setNames(big_b1[match(x@interactions, meds)], t3_rows)
   ))
-  g_cov <- unlist(lapply(seq_along(covs), function(c) {
-    stats::setNames(kappa * c_bar[[c]], paste0(pre, covs[c]))
+  g_cov <- unlist(lapply(seq_len(k), function(i) {
+    stats::setNames(kappa[i] * c_bar[[i]], paste0(pre[i], covs[[i]], recycle0 = TRUE))
   }))
   g_nde <- keep(c(
     stats::setNames(1, paste0("y_", trt)),
@@ -513,7 +556,31 @@
   ))
   g_cde <- keep(c(stats::setNames(1, paste0("y_", trt)),
                   stats::setNames(unname(x@m_star[x@interactions]), t3_rows)))
-  list(nie = g_nie, nde = g_nde, te = .add_gradients(g_nie, g_nde), cde = g_cde)
+  out <- list(nie = g_nie, nde = g_nde, te = .add_gradients(g_nie, g_nde), cde = g_cde)
+  if (is.null(means)) attr(out, "reference_mean_missing") <- TRUE
+  out
+}
+
+
+#' Mean Mediator Offsets of an Extracted Object
+#'
+#' The value the point estimate used, from `@data`, else (when `@data` was
+#' removed) from the equation records.
+#'
+#' @param x An InteractionMediationData or JointMediationData object.
+#' @param keys Names of the mediator records in `@equations`.
+#' @return Numeric vector, one value per key; 0 without an offset.
+#' @keywords internal
+#' @noRd
+.stored_mean_offset <- function(x, keys) {
+  stored <- attr(x@data, "medfit_mean_offset")
+  if (!is.null(stored)) return(stored)
+  vapply(keys, function(key) {
+    rec <- if (is.null(x@data)) .equations_of(x)[[key]]
+    if (is.null(rec$offset)) return(0)
+    w <- if (is.null(rec$weights)) rep(1, length(rec$offset)) else rec$weights
+    sum(rec$offset * w) / sum(w)
+  }, numeric(1), USE.NAMES = FALSE)
 }
 
 
@@ -525,26 +592,33 @@
 #' X = 0 and the covariate means `mu0`, the product coefficients `t3` and the
 #' NIE weights `w = theta2 + theta3`.
 #'
-#' @param x A JointMediationData object (structure, names, covariate means).
+#' @param x A JointMediationData object (structure and names).
 #' @param est Named estimate vector with the source rows.
+#' @param means Result of `.joint_means()`; with `NULL`, `c_bar` and `mu0` are
+#'   `NA`.
 #' @return A named list.
 #' @keywords internal
 #' @noRd
-.joint_parts <- function(x, est) {
+.joint_parts <- function(x, est, means) {
   trt <- x@treatment
   meds <- x@mediators
   k <- length(meds)
   g0 <- function(nm) if (nm %in% names(est)) unname(est[[nm]]) else 0
   pre <- paste0("m", seq_len(k), "_")
-  covs <- .joint_cov_names(x@estimates, trt)
-  c_bar <- .joint_covariate_means(x, covs)
+  covs <- .joint_cov_names(x@estimates, trt, meds)
+  if (is.null(means)) {
+    means <- list(
+      c_bar = lapply(covs, function(v) stats::setNames(rep(NA_real_, length(v)), v)), offset = rep(NA_real_, k)
+    )
+  }
+  c_bar <- means$c_bar
 
   d <- matrix(0, k, k)
   for (i in seq_len(k)) for (j in seq_len(i - 1L)) d[i, j] <- g0(paste0(pre[i], meds[j]))
   big_b1 <- vapply(pre, function(p) g0(paste0(p, trt)), numeric(1), USE.NAMES = FALSE)
   mu0 <- vapply(seq_len(k), function(i) {
-    g0(paste0(pre[i], "(Intercept)")) +
-      sum(vapply(covs, function(cv) g0(paste0(pre[i], cv)), numeric(1)) * c_bar)
+    g0(paste0(pre[i], "(Intercept)")) + means$offset[i] +
+      sum(vapply(covs[[i]], function(cv) g0(paste0(pre[i], cv)), numeric(1)) * c_bar[[i]])
   }, numeric(1))
   for (i in seq_len(k)[-1L]) {
     j <- seq_len(i - 1L)

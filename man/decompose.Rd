@@ -7,13 +7,17 @@
 decompose(x, ...)
 }
 \arguments{
-\item{x}{An \link{InteractionMediationData} or \link{JointMediationData} object.}
+\item{x}{An \link{InteractionMediationData}, \link{JointMediationData}, \link{ClusterMediationData},
+\link{TwoLevelMediationData} or \link{TwoLevelParallelMediationData} object.}
 
 \item{...}{Additional arguments (ignored).}
 }
 \value{
 A named numeric vector: \code{c(cde, int_ref, int_med, pie, nde, nie, total)} for \code{InteractionMediationData}, \code{c(cde, nde, nie, total)} for
-\code{JointMediationData}.
+\code{JointMediationData}, \code{c(own, spillover, nie)} for \code{ClusterMediationData}, and
+\code{c(within, between, contrast)}, the indirect effects by level, for \code{TwoLevelMediationData}.
+For \code{TwoLevelParallelMediationData}, a matrix with those three columns and one row per
+mediator plus a \code{total} row.
 }
 \description{
 Return the components of the total effect for an object whose outcome model
@@ -39,7 +43,8 @@ and reference mediator level \eqn{m^*}{m*}:
 with \eqn{NDE = CDE + INTref}{NDE = CDE + INTref},
 \eqn{NIE = INTmed + PIE}{NIE = INTmed + PIE}, and
 \eqn{TE = NDE + NIE}{TE = NDE + NIE}. \eqn{E[M \mid X = 0, \bar c]}{E[M | X = 0, cbar]}
-is the mediator model's prediction at no treatment and the covariate means.
+is the mediator model's prediction at no treatment and the covariate means;
+an \code{offset()} in the mediator model enters at its mean.
 }
 \examples{
 \donttest{

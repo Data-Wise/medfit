@@ -89,11 +89,16 @@
 
 # A start is valid when its implied covariance is positive definite, never by
 # the objective value (the sentinel is finite and large values can be valid).
-.sem_start_valid <- function(theta, ram) {
+# Two levels: the within covariance is positive definite, the level-2 residual matrix is a covariance matrix (a variance
+# fixed at 0 included, `.sem_level2_residual_ok()`), and the cluster marginal Sigma_B + diag(Sigma_W / n, 0) is positive
+# definite at the largest cluster of the sample `smp`, where Sigma_W / n helps least (n = 1 without a sample).
+.sem_start_valid <- function(theta, ram, smp = NULL) {
   if (isTRUE(ram$twolevel)) {
     mom <- tryCatch(.sem_twolevel_implied(ram, theta), error = function(e) NULL)
+    n <- if (is.null(smp)) 1 else max(vapply(smp$sizes, function(s) as.numeric(s$n), numeric(1)))
     return(!is.null(mom) && all(is.finite(mom$sigma_w)) && all(is.finite(mom$sigma_b)) &&
-             .sem_sigma_pd(mom$sigma_w) && .sem_sigma_pd(mom$sigma_b))
+             .sem_sigma_pd(mom$sigma_w) && .sem_level2_residual_ok(.sem_level2_residual(ram, theta)) &&
+             .sem_sigma_pd(.sem_ml2_between_cov(mom$sigma_b, mom$sigma_w, n, seq_len(nrow(mom$sigma_w)))))
   }
   sigma <- tryCatch(.sem_implied(ram, theta), error = function(e) NULL)
   !is.null(sigma) && all(is.finite(sigma)) && .sem_sigma_pd(sigma)
@@ -136,7 +141,7 @@
   .sem_with_seed(.sem_seed(ram), lapply(seq_len(n), function(i) {
     for (try in seq_len(20L)) {
       cand <- .sem_clamp(start + stats::rnorm(length(start), 0, 0.5 * pmax(abs(start), u)), lb, ub)
-      if (.sem_start_valid(cand, ram)) return(cand)
+      if (.sem_start_valid(cand, ram, smp)) return(cand)
     }
     start
   }))
@@ -310,17 +315,64 @@
   msgs
 }
 
-# Two-level admissibility (S4a.4, per level since S4a.5): a negative variance at a level, or that level's implied
-# covariance (Sigma_W within, Sigma_B between) not positive definite. Level-2 variances are fitted with no floor (S4b
-# decides floor vs unconstrained), so the fit route turns any reason here into `medfit_error_twolevel_inadmissible`.
+# The level-2 residual matrix S at `theta`. Sigma_B = (I - A)^-1 S (I - A)^-T is positive semidefinite exactly when S
+# is.
+.sem_level2_residual <- function(tl, theta) {
+  .sem_ram_mats(tl$ram2, theta[tl$k2])$s
+}
+
+# Is `s` a covariance matrix, a variance of exactly 0 allowed? No negative variance, however small; a zero variance has
+# only zero covariances; the rest is positive definite on the correlation scale. S holds a variance fixed at 0 as an
+# exact 0, so no tolerance is needed. The smallest eigenvalue of Sigma_B itself is then a rounding error of either sign,
+# and a tolerance on it accepts impossible matrices (variance 0 with a covariance of 1e-5).
+.sem_level2_residual_ok <- function(s) {
+  if (!all(is.finite(s))) {
+    return(FALSE)
+  }
+  v <- diag(s)
+  zero <- v == 0
+  if (any(v < 0) || any(s[zero, ] != 0)) {
+    return(FALSE)
+  }
+  if (all(zero)) {
+    return(TRUE)
+  }
+  d <- 1 / sqrt(v[!zero])
+  min(eigen(s[!zero, !zero, drop = FALSE] * outer(d, d), symmetric = TRUE, only.values = TRUE)$values) > 0
+}
+
+# For the convergence error of a two-level fit: the level-2 predictors whose variance the model fixes at 0. Their slopes
+# can be undefined (with `M ~~ 0*M`, M is an exact function of its predictors between clusters). "" when there is none.
+.sem_level2_zero_hint <- function(ram) {
+  if (!isTRUE(ram$twolevel)) {
+    return("")
+  }
+  r <- ram$ram2
+  on_diag <- (seq_len(r$nv) - 1L) * r$nv + seq_len(r$nv)
+  a <- r$a0
+  a[r$pos_a] <- 1
+  hit <- r$vars[diag(r$s0) == 0 & !(on_diag %in% r$pos_s) & colSums(a != 0) > 0]
+  if (!length(hit)) {
+    return("")
+  }
+  sprintf(paste0(". The level-2 variance of %s is fixed at 0, which can leave level-2 slopes undefined: remove a ",
+                 "level-2 path that uses it, or free the variance"), paste(hit, collapse = ", "))
+}
+
+# Two-level admissibility (S4a.4, per level since S4a.5): a negative variance at a level, the within implied covariance
+# not positive definite, or the level-2 residual matrix not a covariance matrix (a variance fixed at 0 is one). Level-2
+# variances are fitted with no floor unless the user declares one, so the fit route turns any reason here into
+# `medfit_error_twolevel_inadmissible`.
 # `.sem_admissibility_ml2()` is the record the outcome ledger keeps (`admissibility`), one `state` and its `reasons`
 # per level; `.sem_improper_ml2()` is the flat list of reasons.
 .sem_admissibility_ml2 <- function(theta, tl) {
   rams <- list(tl$ram1, tl$ram2)
   ks <- list(tl$k1, tl$k2)
-  mom <- .sem_twolevel_implied(tl, theta)
-  sigma <- list(mom$sigma_w, mom$sigma_b)
-  pd_name <- c("within covariance Sigma_W", "between covariance Sigma_B")
+  sigma_w <- .sem_twolevel_implied(tl, theta)$sigma_w
+  valid <- c(min(eigen(sigma_w, symmetric = TRUE, only.values = TRUE)$values) > 0,
+             .sem_level2_residual_ok(.sem_level2_residual(tl, theta)))
+  not_valid <- c("the implied within covariance Sigma_W is not positive definite",
+                 "the implied between covariance Sigma_B is not positive semidefinite")
   out <- lapply(1:2, function(l) {
     ram <- rams[[l]]
     var_k <- ks[[l]][ram$k_s[ram$s_weight == 1]]
@@ -329,9 +381,7 @@
     if (length(neg)) {
       reasons <- sprintf("negative level-%d variance: %s", l, paste(tl$par_names[neg], collapse = ", "))
     }
-    if (min(eigen(sigma[[l]], symmetric = TRUE, only.values = TRUE)$values) <= 0) {
-      reasons <- c(reasons, sprintf("the implied %s is not positive definite", pd_name[l]))
-    }
+    if (!valid[l]) reasons <- c(reasons, not_valid[l])
     list(state = if (length(reasons)) "inadmissible" else "admissible", reasons = reasons)
   })
   stats::setNames(out, c("within", "between"))
@@ -350,6 +400,29 @@
 .sem_floor_ids <- function(ram, smp, idx, ub) {
   ids <- intersect(idx, unique(ram$k_s[ram$s_weight == 1]))
   ids[.sem_var_floor * .sem_step_floor(ram, smp)[ids] < ub[ids]]
+}
+
+# Splits the floored variances that are active at a bound (`ids`) by whose bound it is. `floor`: within the window of
+# the lower bound, and that bound is the solver floor (strictly above the user's lower bound); it is reported whenever
+# the floor is active, also when a user upper bound lies inside the same window, because the variance then sits on the
+# floor exactly as it would with no bound. `upper`: within the window of the upper bound, always the user's (the floor
+# is applied only where it is below the upper bound); it is named in addition to the floor in that tie. `lower`: at the
+# user's own lower bound (at least as strict as the floor) and not within the window of the upper bound, so a variance
+# within the window of both user bounds is reported once, at the nearer one (the upper one on a tie). `lb` is the
+# effective lower bound (with the floor), `lb_user` the one the caller passed.
+.sem_floored_bound_kind <- function(theta, lb, ub, lb_user, u, ids) {
+  at_lb <- (theta[ids] - lb[ids]) / u[ids] <= .sem_bound_window
+  at_ub <- (ub[ids] - theta[ids]) / u[ids] <= .sem_bound_window
+  at_floor <- at_lb & lb[ids] > lb_user[ids]
+  near_ub <- ub[ids] - theta[ids] <= theta[ids] - lb[ids]
+  upper <- at_ub & (at_floor | !at_lb | near_ub)
+  list(floor = ids[at_floor], lower = ids[at_lb & !at_floor & !upper], upper = ids[upper])
+}
+
+# "variance Vm is" or "variances Vm, Vy are": the subject of the bound warnings.
+.sem_var_subject <- function(names) {
+  many <- length(names) > 1L
+  sprintf("variance%s %s %s", if (many) "s" else "", paste(names, collapse = ", "), if (many) "are" else "is")
 }
 
 # The fit without the nonlinear rows (linear rows and the user's bounds kept, no floor), or NULL when it fails. Its
@@ -437,6 +510,7 @@
   # Every other fit takes none of these steps.
   ref <- NULL
   floored <- integer()
+  lb_user <- lb
   if (best_of) {
     nl_idx <- sort(unique(c(constraints$nl$idx, constraints$nli$idx)))
     floored <- .sem_floor_ids(ram, smp, nl_idx, ub)
@@ -449,7 +523,7 @@
   # perturbation; it is reached only after every earlier attempt failed, and a model that tries every start
   # (nonlinear rows) keeps its starts as they were.
   dflt <- if (!best_of && n_starts >= 3L) .sem_clamp(.sem_default_start(ram, smp), lb, ub) else NULL
-  if (!is.null(dflt) && (!.sem_start_valid(dflt, ram) || isTRUE(all.equal(dflt, start0, tolerance = 0)))) {
+  if (!is.null(dflt) && (!.sem_start_valid(dflt, ram, smp) || isTRUE(all.equal(dflt, start0, tolerance = 0)))) {
     dflt <- NULL
   }
   n_perturbed <- n_starts - 1L - !is.null(dflt)
@@ -501,10 +575,10 @@
   if (ref_ok && (is.na(win) || attempts[[win]]$f > ref$f + eps_f)) {
     g <- .sem_gate(ref$theta, ref$status, ram, smp, lb, ub, constraints)
     if (!g$accepted) {
-      stop(sprintf(
+      .sem_no_convergence(sprintf(
         paste0("optimization incomplete: a feasible point with a lower discrepancy exists (the fit without the ",
                "nonlinear rows satisfies them), but it was not accepted (%s)"), g$reason
-      ), call. = FALSE)
+      ))
     }
     g$f <- ref$f
     g$theta <- ref$theta
@@ -515,8 +589,9 @@
   if (is.na(win)) {
     best <- attempts[[which.min(vapply(attempts, function(a) a$f, numeric(1)))]]
     .sem_no_convergence(sprintf(
-      "no start converged (%d tried); best attempt: status %s, stationarity %s; %s",
-      length(attempts), format(best$status), format(signif(best$decrement, 3)), best$reason
+      "no start converged (%d tried); best attempt: status %s, stationarity %s; %s%s",
+      length(attempts), format(best$status), format(signif(best$decrement, 3)), best$reason,
+      .sem_level2_zero_hint(ram)
     ))
   }
   fit <- attempts[[win]]
@@ -581,13 +656,27 @@
       format(signif(ref$f, 6)), format(signif(fit$f, 6))
     ), call. = FALSE)
   }
-  floor_active <- ram$par_names[intersect(floored, which(fit$active))]
+  # A floored variance at its lower bound is the solver floor only when that bound is the floor; a user upper bound,
+  # or a user lower bound at least as strict as the floor, is the user's own bound and is named as such (#685).
+  kind <- .sem_floored_bound_kind(fit$theta, lb, ub, lb_user, .sem_step_floor(ram, smp),
+                                  intersect(floored, which(fit$active)))
+  floor_active <- ram$par_names[kind$floor]
   if (length(floor_active)) {
     warning(sprintf(
-      paste0("variance %s is at the solver floor (%s x its natural unit); the constrained optimum may be improper ",
+      paste0("%s at the solver floor (%s x its natural unit); the constrained optimum may be improper ",
              "or on the boundary, so the likelihood-ratio statistic and the standard errors treat it as a bound"),
-      paste(floor_active, collapse = ", "), format(.sem_var_floor)
+      .sem_var_subject(floor_active), format(.sem_var_floor)
     ), call. = FALSE)
+  }
+  for (side in c("lower", "upper")) {
+    user_active <- ram$par_names[kind[[side]]]
+    if (length(user_active)) {
+      warning(sprintf(
+        paste0("%s at the user's %s bound; the constrained optimum is on the boundary, so the ",
+               "likelihood-ratio statistic and the standard errors treat it as a bound"),
+        .sem_var_subject(user_active), side
+      ), call. = FALSE)
+    }
   }
   improper <- .sem_improper(fit$theta, ram)
   # a two-level fit does not warn: its caller refuses an inadmissible solution with a classed error (S4a.4)

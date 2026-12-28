@@ -36,7 +36,8 @@ cross-level and cross-mediator covariances are carried.}
 \item{treatment, outcome, cluster}{Character scalars: variable names.}
 
 \item{mediators}{Character vector of length \eqn{k \ge 2}{k >= 2}: unique mediator names, in the order of the
-path vectors.}
+path vectors. The name \code{total} is reserved: it names the aggregate row of \code{\link[=decompose]{decompose()}} and the aggregate
+contrast, so an object with a mediator named \code{total} is refused (rename the mediator).}
 
 \item{n_obs, n_clusters}{Integer scalars: rows used and number of clusters.}
 
@@ -81,7 +82,8 @@ S7 class for two-level mediation with \eqn{k \ge 2}{k >= 2} parallel mediators, 
 nested in clusters (1-1-1), with the paths estimated separately at the within and the between level (latent
 cluster means, fixed slopes). It is the parallel counterpart of \link{TwoLevelMediationData}: a separate class, so
 the one-mediator object keeps its scalar paths. Every property other than the paths and \code{mediators} has the
-meaning it has there.
+meaning it has there. Built by \code{\link[=extract_mediation]{extract_mediation()}} from a \code{lavaan} two-level fit or from a \code{\link[=fit_sem]{fit_sem()}} fit with
+\verb{cluster =}, in both cases when \code{mediator} names two or more mediators (\code{source} says which).
 
 Per level \eqn{l} the specific indirect effect through \eqn{M_j} is
 \eqn{a_{jl} b_{jl}}{a_jl * b_jl}, the total indirect effect is

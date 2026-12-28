@@ -1,10 +1,10 @@
 # Risk tier (QC plan Q-2 and review R-1, planning/specs/BRAINSTORM-optimizer-quality-control-2026-10-23.md).
 # A PR that changes a file the optimizer sees (tests/sim/risk-files.txt) must carry the seven-check admission
-# checklist in its body, each item ticked or "n/a: <reason>". A test cannot see a diff, so a job does. Release PRs
-# from `dev` are exempt. Rollout: NOT a required check yet; make `risk-tier` required after three clean PRs.
+# checklist in its body, each item ticked or "n/a: <reason>". For dev the local integration guard checks the live body. Release PRs
+# from same-repository `dev` to `main` are exempt. Rollout: NOT a required check yet; make `risk-tier` required after three clean PRs.
 on:
   pull_request:
-    branches: [dev, main]
+    branches: [main]
     types: [opened, edited, synchronize, reopened]
 
 name: risk-tier
@@ -19,6 +19,11 @@ jobs:
     timeout-minutes: 25
     env:
       PR_BODY: ${{ github.event.pull_request.body }}
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      BASE_REF: ${{ github.base_ref }}
+      BASE_REPO_ID: ${{ github.event.pull_request.base.repo.id }}
+      HEAD_REPO_ID: ${{ github.event.pull_request.head.repo.id }}
       HEAD_REF: ${{ github.head_ref }}
     steps:
       - uses: actions/checkout@v7
@@ -28,7 +33,4 @@ jobs:
         with:
           use-public-rspm: true
       - name: Check the admission checklist
-        run: |
-          git diff --name-only "origin/${{ github.base_ref }}...HEAD" > "$RUNNER_TEMP/changed.txt"
-          printf '%s\n' "$PR_BODY" > "$RUNNER_TEMP/body.txt"
-          Rscript tests/sim/risk-tier.R "$RUNNER_TEMP/changed.txt" "$RUNNER_TEMP/body.txt" "$HEAD_REF"
+        run: sh scripts/risk-tier.sh

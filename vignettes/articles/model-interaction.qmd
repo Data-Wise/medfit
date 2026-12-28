@@ -81,6 +81,21 @@ Then CDE is $c+d m^*$, INTref is $d(m_0-m^*)$, INTmed is $d\,a$, and PIE is $b\,
 A causal interpretation requires the identification assumptions for the
 four-way decomposition (VanderWeele, 2014).
 
+### The effects at drawn coefficients
+
+The NDE and the total effect need $m_0$ at the covariate means. `mediator_reference_mean()` returns it as weights on
+`@estimates` plus a constant (the mean offset), so that you can compute both effects for any draw of the coefficients:
+
+```{r}
+#| label: reference-mean
+ref <- mediator_reference_mean(fit)
+est <- fit@estimates
+m0 <- sum(ref$weights * est[names(ref$weights)]) + ref$constant
+c(formula = est[["c_prime"]] + est[["theta3"]] * m0, nde = as.numeric(nde(fit)))
+```
+
+It returns `NULL` when the models are not both linear.
+
 ## Same result from the closed-form engine
 
 `engine = "regmedint"` computes the same quantities from the closed-form
@@ -166,7 +181,8 @@ Recognized names are `interaction`, `cvar`, `mreg`, `yreg`, `a0`, `a1`, and
 formulas, families, and data.
 
 **Scope.** The regmedint engine needs a numeric 0/1 treatment and a linear
-(Gaussian) mediator model; the outcome may be Gaussian or binomial. Outside
+(Gaussian) mediator model; the outcome may be Gaussian or binomial, or another
+type set with `engine_args`, such as `yreg = "poisson"`. Outside
 that range regmedint's closed-form effects stop being the products of
 regression coefficients that `MediationData` and `InteractionMediationData` are
 defined in terms of, so the adapter raises an explicit error instead of

@@ -230,6 +230,8 @@ S7::method(extract_mediation, glm_class) <- function(
 
   structure <- match.arg(structure)
   decomposition <- match.arg(decomposition)
+  .stop_on_path_offset(c(list(model_m), mediator_models, list(model_y)), c(treatment, mediator))
+  .stop_on_column_clash(c(list(model_m), mediator_models, list(model_y)), c(treatment, mediator))
 
   # --- Multi-mediator: dispatch on mediator arity AND structure ---
   # The lm/glm S7 methods dispatch on object class only, so the simple-vs-
@@ -246,8 +248,11 @@ S7::method(extract_mediation, glm_class) <- function(
       split <- .partition_joint_products(hits, model_y, treatment, mediator)
       .stop_on_unsupported_joint_products(split$unsupported)
       med_models <- c(list(model_m), mediator_models)
+      .stop_on_untreated_transform(med_models, c(treatment, mediator))
+      .warn_nonlinear_paths(list(model_y), c(treatment, mediator))
       structure <- .check_joint_fit(med_models, model_y, treatment, mediator,
                                     structure, decomposition, vcov_fun)
+      .stop_on_product_clash(med_models, model_y, treatment, split$interactions)
       m_star <- .normalize_joint_m_star(m_star, split$interactions, m_star_supplied)
       return(.extract_joint_mediation_lm(
         med_models   = med_models,
@@ -273,6 +278,7 @@ S7::method(extract_mediation, glm_class) <- function(
       med_models <- c(list(model_m), mediator_models)
       structure <- .classify_multimediator_structure(med_models, mediator, treatment, model_y)
     }
+    .warn_nonlinear_paths(c(list(model_m), mediator_models, list(model_y)), c(treatment, mediator))
     if (structure == "serial") {
       return(.extract_serial_mediation_lm(
         object          = model_m,
@@ -314,7 +320,12 @@ S7::method(extract_mediation, glm_class) <- function(
     ), call. = FALSE)
   }
 
+  .stop_on_transformed_product(model_y, c(treatment, mediator), paste0("write it as ", treatment, ":", mediator, "."))
   int_term <- .find_interaction_term(model_y, treatment, mediator)
+  if (decomposition != "two_way" && !is.na(int_term)) .stop_on_untreated_transform(list(model_m), treatment)
+  .warn_moderated_paths(list(model_m, model_y), treatment, mediator)
+  .warn_nonlinear_paths(list(model_m, model_y), c(treatment, mediator))
+
   if (decomposition == "four_way" && is.na(int_term)) {
     stop(
       sprintf("decomposition = 'four_way' requires an interaction term ('%s:%s') in 'model_y'.",
@@ -323,6 +334,7 @@ S7::method(extract_mediation, glm_class) <- function(
     )
   }
   if (decomposition != "two_way" && !is.na(int_term)) {
+    .stop_on_product_clash(list(model_m), model_y, treatment, mediator)
     return(.extract_interaction_mediation_lm(
       model_m = model_m, model_y = model_y, treatment = treatment,
       mediator = mediator, int_term = int_term, outcome = outcome,
@@ -460,30 +472,25 @@ S7::method(extract_mediation, glm_class) <- function(
   # Rows the models used, not rows supplied: `data` may hold incomplete rows
   # that glm() dropped.
   used <- .used_rows(list(model_m, model_y), data)
+  equations <- .equation_records(list(model_m, model_y), data, used)
   data <- used$data
   n_obs <- used$n_obs
 
   # --- Get Predictor Names ---
 
-  mediator_predictors <- names(coef_m)[-1]  # Exclude intercept
-  outcome_predictors <- names(coef_y)[-1]   # Exclude intercept
+  # Drop the intercept by name: a model fitted without one (`M ~ 0 + X`) has
+  # no intercept to drop, and position 1 is then a real predictor.
+  mediator_predictors <- names(coef_m)[names(coef_m) != "(Intercept)"]
+  outcome_predictors <- names(coef_y)[names(coef_y) != "(Intercept)"]
 
   # --- Determine Source Package ---
 
-  source_package <- if (inherits(model_m, "glm")) {
-    "stats::glm"
-  } else {
-    "stats::lm"
-  }
+  is_glm <- vapply(list(model_m, model_y), inherits, logical(1), what = "glm")
+  source_package <- if (any(is_glm)) "stats::glm" else "stats::lm"
 
   # --- Check Convergence ---
 
-  # For lm, always converged; for glm, check convergence
-  converged <- if (inherits(model_m, "glm")) {
-    model_m$converged && model_y$converged
-  } else {
-    TRUE
-  }
+  converged <- .models_converged(list(model_m, model_y))
 
   # --- Create MediationData Object ---
 
@@ -505,8 +512,25 @@ S7::method(extract_mediation, glm_class) <- function(
     data = data,
     n_obs = as.integer(n_obs),
     converged = converged,
-    source_package = source_package
+    source_package = source_package,
+    equations = equations
   )
+}
+
+
+#' Did every model of an lm/glm extraction converge?
+#'
+#' Each model is checked on its own (#822). A plain `lm` has no `converged` element and needs none; a `glm`, and an
+#' iterative subclass of `lm` such as `MASS::rlm`, must have it `TRUE`.
+#'
+#' @param models List of fitted models
+#' @return Logical scalar
+#' @keywords internal
+#' @noRd
+.models_converged <- function(models) {
+  all(vapply(models, function(m) {
+    if (inherits(m, "glm") || !is.null(m[["converged"]])) isTRUE(m[["converged"]]) else TRUE
+  }, logical(1)))
 }
 
 
@@ -535,6 +559,124 @@ S7::method(extract_mediation, glm_class) <- function(
     }
   }
   unique(c(hits, .find_wrapped_products(models, vars)))
+}
+
+
+#' Variables of each term, and those behind the treatment and mediator
+#'
+#' Read from the design, not from pasted names: a factor treatment `arm` has the
+#' coefficient `armB`, and a name or level can itself hold a colon.
+#'
+#' @param model Fitted lm/glm model.
+#' @param coefs Coefficient names (treatment, mediator).
+#' @return `NULL` when no term holds two variables or the design cannot be
+#'   rebuilt; else a list: `labels`, `vars` (per term, as in the formula),
+#'   `path` (the variables behind `coefs`), `mm` (the design) and `assign`.
+#' @noRd
+.design_terms <- function(model, coefs) {
+  tt <- stats::terms(model)
+  labels <- attr(tt, "term.labels")
+  if (!any(vapply(labels, function(l) length(unique(all.vars(str2lang(l)))) > 1L, logical(1)))) return(NULL)
+  mm <- tryCatch(stats::model.matrix(model), error = function(e) NULL)
+  if (is.null(mm)) return(NULL)
+  used <- attr(tt, "factors") != 0
+  vars <- lapply(seq_along(labels), function(j) rownames(used)[used[, j]])
+  behind <- attr(mm, "assign")[match(coefs, colnames(mm))]
+  behind <- unlist(vars[behind[!is.na(behind) & behind > 0L]])
+  list(labels = labels, vars = vars, path = unique(behind), mm = mm, assign = attr(mm, "assign"))
+}
+
+
+#' Warn that the paths hold where a covariate is 0 (one mediator, #797)
+#'
+#' With a product such as `X:C` or `M:C`, the main coefficients are the paths at
+#' `C = 0`. These are also the average when every design column of `C` has mean
+#' 0, so a centered covariate with a main effect gives no warning. The condition
+#' class `medfit_moderated_path` lets the bootstraps tell this advisory from a
+#' failed refit.
+#'
+#' @param models List of the mediator and the outcome model.
+#' @param treatment,mediator Coefficient names.
+#' @return `NULL`, invisibly.
+#' @noRd
+.warn_moderated_paths <- function(models, treatment, mediator) {
+  hits <- unlist(lapply(models, function(model) {
+    des <- .design_terms(model, c(treatment, mediator))
+    if (is.null(des)) return(NULL)
+    raw <- unlist(lapply(c(treatment, mediator), .variables_behind, model = model))
+    form <- vapply(unique(unlist(des$vars)), .path_form, "", path = des$path, raw = raw)
+    linear <- union(des$path, names(form)[form == "affine"])
+    w <- stats::model.weights(stats::model.frame(model)) %||% rep(1, nrow(des$mm))
+    moderated <- vapply(des$vars, function(v) {
+      other <- setdiff(v, linear)
+      if (length(v) < 2L || length(other) %in% c(0L, length(v))) return(FALSE)
+      columns <- des$mm[, des$assign %in% match(other, des$labels), drop = FALSE]
+      length(v) > 2L || !.is_centered(columns, w)
+    }, logical(1))
+    # Other functions of a path variable are left to `.warn_nonlinear_paths()`.
+    found <- des$labels[moderated | des$labels %in% setdiff(names(form)[form == "product"], des$path)]
+    if (length(found) > 0L) {
+      paste0(paste0("`", found, "`", collapse = ", "), " in the model for '", .get_response_var(model), "'")
+    }
+  }))
+  if (length(hits) > 0L) {
+    warning(warningCondition(paste0(
+      "The paths are those where the covariate is 0 (a factor with the default contrasts: at its reference level), ",
+      "not averages over the data, because of ", paste(hits, collapse = ", "), ". Center the covariate to get the ",
+      "paths at its mean."
+    ), class = "medfit_moderated_path"))
+  }
+  invisible(NULL)
+}
+
+
+#' Mediator design with treatment-by-covariate columns at no treatment (#797)
+#'
+#' Only the columns of terms that combine the treatment with another variable
+#' change; the other rows and columns, including those of a third arm, keep
+#' their values.
+#'
+#' @param model Mediator model.
+#' @param treatment Treatment coefficient name.
+#' @param mm Its design matrix, or `NULL`.
+#' @return `mm`, changed where needed.
+#' @noRd
+.untreated_products <- function(model, treatment, mm) {
+  des <- .design_terms(model, treatment)
+  if (is.null(mm) || is.null(des) || length(des$path) != 1L) return(mm)
+  products <- which(vapply(des$vars, function(v) length(v) > 1L && des$path %in% v, logical(1)))
+  columns <- which(des$assign %in% products)
+  if (length(columns) == 0L) return(mm)
+
+  tt <- stats::terms(model)
+  frame <- stats::model.frame(model)
+  k <- match(des$path, rownames(attr(tt, "factors")))
+  x <- frame[[k]]
+  if (is.numeric(x)) {
+    x[] <- 0
+  } else {
+    # The arm whose contrast columns are all 0; sum contrasts have none, and there the treatment column is set to 0.
+    main <- des$assign == des$assign[match(treatment, colnames(mm))]
+    reference <- which(rowSums(abs(mm[, main, drop = FALSE])) == 0)
+    if (length(reference) == 0L) {
+      mm[, columns] <- 0
+      return(mm)
+    }
+    if (!is.logical(x)) x <- factor(x, levels = model$xlevels[[names(frame)[k]]])
+    x[mm[, treatment] != 0] <- x[reference[1L]]
+  }
+  frame[[k]] <- x
+  untreated <- stats::model.matrix(tt, frame, contrasts.arg = model$contrasts)
+  mm[, columns] <- untreated[, columns]
+  mm
+}
+
+
+# Do all columns have mean 0, with or without the weights `w`? No column (no main effect): FALSE.
+.is_centered <- function(columns, w) {
+  if (ncol(columns) == 0L) return(FALSE)
+  small <- 1e-8 * apply(abs(columns), 2L, max)
+  all(abs(colMeans(columns)) <= small) || all(abs(colSums(columns * w) / sum(w)) <= small)
 }
 
 
@@ -647,7 +789,7 @@ S7::method(extract_mediation, glm_class) <- function(
 #' the components are CDE = \eqn{\theta_1 + \theta_3 m^*}{t1 + t3*m*},
 #' INTref = \eqn{\theta_3 (E[M\mid X=0] - m^*)}{t3*(E[M|X=0] - m*)},
 #' INTmed = \eqn{\theta_3 \beta_1}{t3*b1}, PIE = \eqn{\theta_2 \beta_1}{t2*b1},
-#' where \eqn{E[M\mid X=0]}{E[M|X=0]} evaluates covariates at their sample means.
+#' where \eqn{E[M\mid X=0]}{E[M|X=0]} evaluates covariates (and an offset) at their sample means.
 #' The combined `vcov` is block-diagonal across the two separately-fitted
 #' equations and named with the aliases `a`, `b`, `c_prime`, `theta3`, `b0`.
 #'
@@ -736,22 +878,34 @@ S7::method(extract_mediation, glm_class) <- function(
   m_covs <- setdiff(names(coef_m), c("(Intercept)", treatment))
   # With case weights (frequency, survey or IPW), the means are weighted.
   mm_m <- tryCatch(stats::model.matrix(model_m), error = function(e) NULL)
+  des_m <- .design_terms(model_m, treatment)
+  raw <- unlist(lapply(des_m$path, function(v) all.vars(str2lang(v))))
+  wrapped_m <- .find_wrapped_products(list(model_m), c(treatment, raw))
+  if (length(wrapped_m) > 0L) {
+    stop("medfit cannot tell the value at no treatment of the function-wrapped term(s) ",
+         paste(wrapped_m, collapse = ", "), ", which the NDE needs. Write a product with ':' or '*', such as ",
+         treatment, ":C.", call. = FALSE)
+  }
+  mm_m <- .untreated_products(model_m, treatment, mm_m)
   w_m <- tryCatch(stats::model.weights(stats::model.frame(model_m)),
                   error = function(e) NULL)
   c_bar <- .interaction_covariate_means(data, m_covs, mm = mm_m, w = w_m)
-  m_ref <- beta0
-  for (cv in m_covs) {
-    m_ref <- m_ref + unname(coef_m[[cv]]) * c_bar[[cv]]
-  }
+  # An offset of the mediator model is part of the prediction (#794).
+  offset_bar <- .mean_offset(model_m, w = w_m)
+  ref <- .reference_mean("(Intercept)" %in% names(coef_m), c_bar, offset_bar)
+  m_ref <- .reference_mean_value(ref, c(b0 = beta0, stats::setNames(coef_m, paste0("m_", names(coef_m)))))
   # Keep the exact means with @data so the delta-method gradients reuse them:
   # caller-supplied data (fit_mediation() passes the raw data) is not a model
   # frame and may hold rows the mediator model did not use.
   if (!is.null(data)) {
     attr(data, "medfit_covariate_means") <- c_bar
+    # NULL clears the value of an earlier extraction whose @data is reused.
+    attr(data, "medfit_mean_offset") <- if (!is.null(model_m[["offset"]])) offset_bar
     # The covariate design rows and weights, for the opt-in covariate-mean variance (`.cov_mean_variance()`).
     if (!is.null(mm_m) && all(m_covs %in% colnames(mm_m))) {
       attr(data, "medfit_covariate_rows") <- mm_m[, m_covs, drop = FALSE]
       attr(data, "medfit_weights") <- w_m
+      attr(data, "medfit_offset_rows") <- model_m[["offset"]]
     }
   }
 
@@ -804,14 +958,14 @@ S7::method(extract_mediation, glm_class) <- function(
   sigma_m <- .extract_sigma(model_m)
   sigma_y <- .extract_sigma(model_y)
   used <- .used_rows(list(model_m, model_y), data)
-  data <- used$data
+  equations <- .equation_records(list(model_m, model_y), data, used)
+  data <- .store_reference_mean(used$data, ref)
   n_obs <- used$n_obs
   mediator_predictors <- names(coef_m)[names(coef_m) != "(Intercept)"]
   outcome_predictors <- names(coef_y)[names(coef_y) != "(Intercept)"]
   is_glm <- inherits(model_m, "glm") || inherits(model_y, "glm")
   source_package <- if (is_glm) "stats::glm" else "stats::lm"
-  converged <- (if (inherits(model_m, "glm")) isTRUE(model_m$converged) else TRUE) &&
-    (if (inherits(model_y, "glm")) isTRUE(model_y$converged) else TRUE)
+  converged <- .models_converged(list(model_m, model_y))
 
   InteractionMediationData(
     a_path = beta1, b_path = theta2, c_prime = theta1, interaction = theta3,
@@ -823,7 +977,8 @@ S7::method(extract_mediation, glm_class) <- function(
     mediator_predictors = mediator_predictors,
     outcome_predictors = outcome_predictors,
     data = data, n_obs = as.integer(n_obs),
-    converged = converged, source_package = source_package
+    converged = converged, source_package = source_package,
+    equations = equations
   )
 }
 
@@ -868,6 +1023,395 @@ S7::method(extract_mediation, glm_class) <- function(
   }
   stop("Cannot compute the covariate means for E[M | X = 0] (four-way ",
        "decomposition) for: ", paste(covs, collapse = ", "), ".", call. = FALSE)
+}
+
+
+#' Refuse a covariate column with the name of the treatment or a mediator
+#'
+#' The extractors read coefficients by name. Factor `M` with level `"1"` gives a column `M1`, which can also be a
+#' mediator; the path is then read from the wrong column, or not, depending on the order of the terms. The treatment may
+#' be named by its column, such as `armB` for the factor `arm`: that is no clash unless `armB` is a variable too.
+#'
+#' @param models List of the fitted mediator and outcome models (`NULL` or
+#'   another class is left to the later checks).
+#' @param variables Coefficient names of the treatment and the mediators.
+#' @return `NULL`, invisibly.
+#' @noRd
+.stop_on_column_clash <- function(models, variables) {
+  models <- Filter(function(m) inherits(m, "lm"), models)
+  own <- .own_variables(models, variables)
+  for (model in models) {
+    cols <- names(stats::coef(model))
+    tt <- stats::terms(model)
+    # A factor or logical variable has no column with just its own name
+    classes <- attr(tt, "dataClasses")
+    numeric_terms <- setdiff(attr(tt, "term.labels"),
+                             names(classes)[classes %in% c("factor", "ordered", "character", "logical")])
+    .stop_column_clash(model, c(setdiff(intersect(cols, own), numeric_terms),
+                                intersect(cols[duplicated(cols)], variables)))
+  }
+  invisible(NULL)
+}
+
+
+# Which names in `variables` are variables of the models, not columns of a factor such as `armB`?
+.own_variables <- function(models, variables) {
+  named <- lapply(models, function(m) c(attr(stats::terms(m), "term.labels"), .get_response_var(m)))
+  intersect(variables, unlist(named))
+}
+
+
+#' Refuse column names that mislead the effects of a treatment-by-mediator product
+#'
+#' The covariate means are matched to the coefficients of the mediator models by name, so no two of their columns may
+#' share one, such as `K2` next to a factor `K` with level `"2"`. The product column of the outcome model must belong to
+#' the product: with a factor `M`, `X:M` gives a column `X:M1`.
+#'
+#' @param med_models List of the mediator models.
+#' @param model_y Outcome model.
+#' @param treatment Coefficient name of the treatment.
+#' @param mediators Coefficient names of the mediators with a product.
+#' @return `NULL`, invisibly.
+#' @noRd
+.stop_on_product_clash <- function(med_models, model_y, treatment, mediators) {
+  for (model in med_models) {
+    cols <- names(stats::coef(model))
+    .stop_column_clash(model, cols[duplicated(cols)])
+  }
+  cols <- names(stats::coef(model_y))
+  factors <- strsplit(attr(stats::terms(model_y), "term.labels"), ":", fixed = TRUE)
+  for (mediator in mediators) {
+    own <- .own_variables(c(med_models, list(model_y)), c(treatment, mediator))
+    product <- intersect(cols, c(paste0(treatment, ":", mediator), paste0(mediator, ":", treatment)))
+    has_term <- any(vapply(factors, function(f) length(f) == 2L && all(own %in% f), logical(1)))
+    .stop_column_clash(model_y, if (has_term) intersect(product, cols[duplicated(cols)]) else product)
+  }
+  invisible(NULL)
+}
+
+
+# The error itself, when there are clashing columns
+.stop_column_clash <- function(model, clash) {
+  if (length(clash) == 0L) return(invisible(NULL))
+  stop(paste0(
+    "The ", .get_response_var(model), " model has a covariate column named ",
+    paste0("`", unique(clash), "`", collapse = ", "),
+    ", which is also the name of the treatment, a mediator, their product or another column. Coefficients are read by ",
+    "name, so the effects could be wrong. Rename a variable or the levels of the factor, and refit."
+  ), call. = FALSE)
+}
+
+
+#' Refuse an offset that holds the treatment or a mediator (#794, #798)
+#'
+#' Such an offset is part of a path, but no coefficient holds it, so the effects
+#' would leave it out. Found by the variable names in the offset, never by its
+#' values: an offset correlated with the treatment is legitimate. For a term of
+#' several variables, such as `log(P / pop)`, the names cannot tell the mediator
+#' from a covariate, so only an offset with all of them is refused.
+#'
+#' @param models List of the fitted mediator and outcome models (`NULL` or
+#'   another class is left to the later checks).
+#' @param variables Coefficient names of the treatment and the mediators.
+#' @return `NULL`, invisibly.
+#' @noRd
+.stop_on_path_offset <- function(models, variables) {
+  models <- Filter(function(model) inherits(model, c("lm", "merMod")), models)
+  used <- lapply(models, function(model) {
+    tt <- stats::terms(model)
+    terms <- as.list(attr(tt, "variables"))[-1L][attr(tt, "offset")]
+    unlist(lapply(c(terms, stats::getCall(model)$offset), .named_variables))
+  })
+  if (!any(lengths(used) > 0L)) return(invisible(NULL))
+  behind <- .path_sets(models, variables)
+  for (i in seq_along(models)) {
+    bad <- variables[vapply(behind, function(sets) {
+      any(vapply(sets, function(v) all(v %in% used[[i]]), logical(1)))
+    }, logical(1))]
+    if (length(bad) > 0L) {
+      .abort_path_offset(paste0("The model for '", .get_response_var(models[[i]]), "' has an offset that"), bad)
+    }
+  }
+  invisible(NULL)
+}
+
+#' Variables behind each path coefficient, as one set per model that has it
+#' @noRd
+.path_sets <- function(models, variables) {
+  lapply(variables, function(v) {
+    sets <- Filter(length, lapply(models, .variables_behind, coef = v))
+    if (length(sets) > 0L) sets else list(v)
+  })
+}
+
+#' Terms with a transform of the treatment or a mediator (#807)
+#'
+#' Such a term, `I(M^2)` next to `M`, changes with the variable, but the effects
+#' read the main coefficient only. Terms without a coefficient (aliased) do not
+#' count, nor do products with a covariate that are linear in the variable, such
+#' as `I(M * C)`: `.warn_moderated_paths()` reports those.
+#'
+#' @param models List of fitted models (other classes are skipped).
+#' @param variables Coefficient names of the treatment and the mediators.
+#' @return Data frame with one row per term: `response`, `label`, and `product`,
+#'   `TRUE` when the term holds two path variables in a form other than `X:M`.
+#' @noRd
+.nonlinear_terms <- function(models, variables) {
+  none <- data.frame(response = character(), label = character(), product = logical())
+  models <- Filter(function(model) inherits(model, c("lm", "merMod")), models)
+  has_call <- vapply(models, function(model) {
+    any(vapply(as.list(attr(stats::terms(model), "variables"))[-1L], is.call, logical(1)))
+  }, logical(1))
+  if (!any(has_call)) return(none)
+  sets <- .path_sets(models, variables)
+  parts <- lapply(models, .design_parts, variables = variables)
+  main <- union(variables, unlist(lapply(parts, `[[`, "path")))
+  held <- function(v) {
+    names <- .named_variables(str2lang(v))
+    vapply(sets, function(s) any(vapply(s, function(x) all(x %in% names), logical(1))), logical(1))
+  }
+  rows <- Map(function(model, des) {
+    if (is.null(des)) return(NULL)
+    kept <- lapply(seq_along(des$vars), function(j) {
+      vars <- des$vars[[j]]
+      if (!j %in% des$live) return(NULL)
+      other <- Filter(function(v) any(held(v)), setdiff(vars, des$path))
+      other <- Filter(function(v) !.is_other_arm(v, des), other)
+      if (length(other) == 0L) {
+        basis <- Filter(function(v) inherits(des$frame[[v]], c("poly", "basis")) && NCOL(des$frame[[v]]) > 1L, vars)
+        return(if (length(intersect(basis, des$path)) > 0L) FALSE)
+      }
+      if (sum(Reduce(`|`, lapply(vars, held))) > 1L) return(TRUE)
+      # `M:I(M - 1)` is `M^2 - M`: a product of the variable with itself, however each factor is written
+      if (length(union(other, intersect(vars, des$path))) > 1L) return(FALSE)
+      form <- vapply(other, .path_form, "", path = main, raw = unlist(sets))
+      # `M - C` alone has a coefficient of its own; in `C:I(M - 1)` the covariate multiplies it.
+      if (any(form == "other") || (any(form == "affine") && length(vars) == 1L)) FALSE
+    })
+    hit <- lengths(kept) > 0L
+    if (!any(hit)) return(NULL)
+    data.frame(response = .get_response_var(model), label = des$labels[hit], product = unlist(kept[hit]))
+  }, models, parts)
+  do.call(rbind, c(list(none), unname(rows)))
+}
+
+#' Terms, variables and columns of a fitted model, with those of the paths
+#'
+#' `live` holds the terms with at least one coefficient. `NULL` when the model
+#' matrix cannot be rebuilt.
+#' @noRd
+.design_parts <- function(model, variables) {
+  tt <- stats::terms(model)
+  used <- attr(tt, "factors") != 0
+  mm <- tryCatch(stats::model.matrix(model), error = function(e) NULL)
+  if (is.null(mm) || length(used) == 0L) return(NULL)
+  b <- if (inherits(model, "merMod")) lme4::fixef(model) else stats::coef(model)
+  assign <- attr(mm, "assign")
+  vars <- lapply(seq_len(ncol(used)), function(j) rownames(used)[used[, j]])
+  column <- match(variables, colnames(mm))
+  column <- column[!is.na(column) & assign[column] > 0L]
+  list(labels = colnames(used), vars = vars, live = assign[colnames(mm) %in% names(b)[!is.na(b)]],
+       path = unique(unlist(vars[assign[column]])), columns = mm[, column, drop = FALSE],
+       frame = stats::model.frame(model))
+}
+
+#' Is this variable the indicator of another arm, as `I(arm == "C")` is next to `I(arm == "B")`?
+#' @noRd
+.is_other_arm <- function(v, des) {
+  binary <- function(z) all(z %in% 0:1)
+  z <- des$frame[[v]]
+  if (!(is.logical(z) || is.numeric(z)) || NCOL(z) > 1L) return(FALSE)
+  z <- as.numeric(z) # `%in%` compares an I() column as text
+  if (!binary(z)) return(FALSE)
+  any(vapply(seq_len(ncol(des$columns)), function(k) {
+    x <- des$columns[, k]
+    binary(x) && any(x == 1) && all(x * z == 0)
+  }, logical(1)))
+}
+
+#' How a variable of a model frame depends on the treatment or a mediator
+#'
+#' `"product"`: linear and 0 when a covariate factor is 0, such as `I(M * C / 2)`.
+#' `"affine"`: linear otherwise, such as `I(M - C)` or `scale(M)`. `"other"`:
+#' every other function. `"none"`: does not hold a path variable.
+#'
+#' @param v Variable, as text.
+#' @param path Names or calls that count as the variable itself, such as `log(M)`.
+#' @param raw Names of the columns behind them, such as `M`.
+#' @noRd
+.path_form <- function(v, path, raw) {
+  # A form has a degree in the path variable (NA: not linear) and whether it is a pure product.
+  constant <- list(degree = 0, pure = TRUE)
+  unknown <- list(degree = NA, pure = FALSE)
+  form <- function(e) {
+    if (!is.numeric(e) && deparse1(e) %in% path) return(list(degree = 1, pure = TRUE))
+    if (!is.call(e)) return(if (deparse1(e) %in% raw) unknown else constant)
+    op <- if (is.name(e[[1L]])) as.character(e[[1L]]) else ""
+    if (op %in% c("$", "[[", "[")) { # a column, such as `d$M` or `d[["M"]]`
+      if (any(.index_variables(e) %in% c(path, raw))) return(unknown)
+      column <- .named_variables(e)
+      if (any(column %in% path)) return(list(degree = 1, pure = TRUE))
+      return(if (any(column %in% raw)) unknown else constant)
+    }
+    args <- lapply(as.list(e)[-1L], function(a) if (identical(a, quote(expr = ))) constant else form(a))
+    degree <- vapply(args, function(a) as.numeric(a$degree), 0)
+    if (anyNA(degree)) return(unknown)
+    if (all(degree == 0)) return(constant)
+    pure <- all(vapply(args, `[[`, logical(1), "pure"))
+    if (op %in% c("I", "(", "as.numeric", "c") || (op %in% c("+", "-") && length(args) == 1L)) return(args[[1L]])
+    if (op == "scale" && all(degree[-1L] == 0)) return(list(degree = 1, pure = FALSE))
+    if (op %in% c("+", "-")) return(list(degree = max(degree), pure = FALSE))
+    if (op == "*" && sum(degree) == 1) return(list(degree = 1, pure = pure))
+    if (op == "/" && degree[2L] == 0) return(list(degree = degree[1L], pure = pure))
+    unknown
+  }
+  e <- str2lang(v)
+  found <- form(e)
+  if (is.na(found$degree)) return("other")
+  if (found$degree == 0) return("none")
+  covariate <- length(setdiff(.named_variables(e), c(path, raw))) > 0L
+  if (found$pure && covariate) "product" else "affine"
+}
+
+#' Warn that the effects leave out a transform of a path variable (#807)
+#'
+#' The class `medfit_nonlinear_path` lets the bootstraps tell this advisory from
+#' a failed refit.
+#' @noRd
+.warn_nonlinear_paths <- function(models, variables) {
+  hits <- .nonlinear_terms(models, variables)
+  if (nrow(hits) == 0L) return(invisible(NULL))
+  warning(warningCondition(paste0(
+    "The effects use only the main coefficient of the treatment and of each mediator, but ", .describe_terms(hits),
+    " changes with them too. The effects along that path are not the average effects and can be far from them. ",
+    "Use a model without the term for the effects."
+  ), class = "medfit_nonlinear_path"))
+}
+
+#' Stop for a treatment-by-mediator product other than `X:M` (#807)
+#' @noRd
+.stop_on_transformed_product <- function(model_y, variables, advice) {
+  hits <- .nonlinear_terms(list(model_y), variables)
+  .stop_on_nonlinear_terms(hits[hits$product, ], paste0(
+    "it is a product of the treatment with a transformed mediator, or the reverse, and the effects would ignore the ",
+    "interaction. Leave the term out, or ", advice
+  ))
+}
+
+#' Stop when `E[M | X = 0]` would use a transform at its observed mean (#807)
+#' @noRd
+.stop_on_untreated_transform <- function(models, variables) {
+  .stop_on_nonlinear_terms(.nonlinear_terms(models, variables), paste0(
+    "with a treatment-by-mediator product the NDE needs the mediator's average at no treatment, and medfit cannot ",
+    "set this term there. Use a mediator model without it."
+  ))
+}
+
+#' @noRd
+.describe_terms <- function(hits) {
+  paste0("`", hits$label, "` in the model for '", hits$response, "'", collapse = ", ")
+}
+
+#' Stop for a transform that makes the NDE wrong as well (#807)
+#' @noRd
+.stop_on_nonlinear_terms <- function(hits, why) {
+  if (nrow(hits) == 0L) return(invisible(NULL))
+  stop(errorCondition(paste0("medfit cannot use ", .describe_terms(hits), ": ", why),
+                      class = "medfit_error_nonlinear_path"))
+}
+
+#' @noRd
+.abort_path_offset <- function(what, variables) {
+  stop(errorCondition(paste0(
+    what, " depends on ", paste0("'", variables, "'", collapse = " and "), ". The effects would leave that part of ",
+    "the path out. Put it in the formula as a predictor instead."
+  ), class = "medfit_error_path_offset"))
+}
+
+#' Variables behind a coefficient: `arm` for `armB`, `M` for `log(M)`
+#'
+#' Constants, such as `k` in `I(M / k)`, are left out, and so is a variable that
+#' only divides or is subtracted: `pop` in `log(P / pop)` is a covariate. `NULL`
+#' when the model has no such coefficient.
+#' @noRd
+.variables_behind <- function(model, coef) {
+  mm <- tryCatch(stats::model.matrix(model), error = function(e) NULL)
+  term <- attr(mm, "assign")[match(coef, colnames(mm))]
+  if (length(term) != 1L || is.na(term) || term == 0L) return(NULL)
+  label <- attr(stats::terms(model), "term.labels")[term]
+  expr <- str2lang(label)
+  vars <- .named_variables(expr, index = FALSE)
+  if (length(vars) < 2L) return(vars)
+  # The column `M` of `cbind(M, C)`
+  column <- substring(coef, nchar(label) + 1L)
+  if (column %in% vars) return(column)
+  vars <- setdiff(vars, .second_operands(expr))
+  if (length(vars) < 2L) return(vars)
+  env <- environment(stats::formula(model))
+  data <- tryCatch(eval(stats::getCall(model)$data, env), error = function(e) NULL)
+  constant <- vapply(vars, function(v) {
+    tryCatch(length(eval(as.name(v), data, env)) == 1L, error = function(e) FALSE)
+  }, logical(1))
+  if (all(constant)) vars else vars[!constant]
+}
+
+#' Variables that only divide or are subtracted, as `pop` does in `P / pop` and `P - pop`
+#' @noRd
+.second_operands <- function(e) {
+  if (!is.call(e)) return(NULL)
+  args <- as.list(e)[-1L]
+  if (length(args) == 2L && (identical(e[[1L]], quote(`/`)) || identical(e[[1L]], quote(`-`)))) {
+    first <- .named_variables(args[[1L]])
+    if (length(first) > 0L) return(union(.second_operands(args[[1L]]), setdiff(.named_variables(args[[2L]]), first)))
+  }
+  if (length(args) == 1L) .second_operands(args[[1L]])
+}
+
+#' Variables that pick the rows or elements of a column: `X` in `d[X + 1, "rate"]` and `d[X + 1, ]$rate`
+#' @noRd
+.index_variables <- function(expr) {
+  if (!is.call(expr) || !is.name(expr[[1L]]) || !as.character(expr[[1L]]) %in% c("$", "[[", "[")) return(NULL)
+  args <- Filter(function(a) !identical(a, quote(expr = )), as.list(expr)[-1L])
+  index <- if (!identical(expr[[1L]], quote(`$`))) Filter(Negate(is.character), args[-1L])
+  c(.index_variables(args[[1L]]), unlist(lapply(index, .named_variables)))
+}
+
+#' Variables an expression names: `X` in `X`, `d$X`, `d[["X"]]`, `d[, "X"]` and `X[i]`
+#'
+#' With `index = TRUE` also those that pick its rows or elements, `i` in `X[i]`: an offset depends on them, but they
+#' are not part of the name of a path variable.
+#' @noRd
+.named_variables <- function(expr, index = TRUE) {
+  if (!is.call(expr)) return(all.vars(expr))
+  op <- if (is.name(expr[[1L]])) as.character(expr[[1L]]) else ""
+  args <- Filter(function(a) !identical(a, quote(expr = )), as.list(expr)[-1L])
+  if (!op %in% c("$", "[[", "[")) return(unique(unlist(lapply(args, .named_variables, index = index))))
+  strings <- unlist(Filter(is.character, args[-1L]))
+  named <- if (op == "$") {
+    as.character(args[[2L]])
+  } else if (length(strings) > 0L) {
+    strings
+  } else {
+    .named_variables(args[[1L]], index = index)
+  }
+  unique(c(named, if (index) .index_variables(expr)))
+}
+
+
+#' Mean offset of a fitted mediator model
+#'
+#' The part of `E[M | X = 0]` that no coefficient holds (#794). `lm()` and
+#' `glm()` store the sum of `offset()` terms and the `offset` argument over the
+#' fitted rows.
+#'
+#' @param model A fitted `lm` or `glm`.
+#' @param w Optional case weights over the fitted rows.
+#' @return Numeric scalar; 0 without an offset.
+#' @noRd
+.mean_offset <- function(model, w = NULL) {
+  offset <- model[["offset"]]
+  if (is.null(offset)) return(0)
+  if (is.null(w)) mean(offset) else sum(offset * w) / sum(w)
 }
 
 
@@ -1109,12 +1653,11 @@ S7::method(extract_mediation, glm_class) <- function(
   # --- Data, sample size, convergence ---
   all_models <- c(med_models, list(model_y))
   used <- .used_rows(all_models, data)
+  equations <- .equation_records(all_models, data, used)
   data <- used$data
   n_obs <- used$n_obs
 
-  converged <- all(vapply(all_models, function(m) {
-    if (inherits(m, "glm")) isTRUE(m$converged) else TRUE
-  }, logical(1)))
+  converged <- .models_converged(all_models)
 
   source_package <- if (any(vapply(all_models, inherits, logical(1), "glm"))) {
     "stats::glm"
@@ -1140,7 +1683,8 @@ S7::method(extract_mediation, glm_class) <- function(
     data = data,
     n_obs = as.integer(n_obs),
     converged = converged,
-    source_package = source_package
+    source_package = source_package,
+    equations = equations
   )
 }
 
@@ -1358,12 +1902,11 @@ S7::method(extract_mediation, glm_class) <- function(
   # --- Data, sample size, convergence ---
   all_models <- c(med_models, list(model_y))
   used <- .used_rows(all_models, data)
+  equations <- .equation_records(all_models, data, used)
   data <- used$data
   n_obs <- used$n_obs
 
-  converged <- all(vapply(all_models, function(m) {
-    if (inherits(m, "glm")) isTRUE(m$converged) else TRUE
-  }, logical(1)))
+  converged <- .models_converged(all_models)
 
   source_package <- if (any(vapply(all_models, inherits, logical(1), "glm"))) {
     "stats::glm"
@@ -1388,7 +1931,8 @@ S7::method(extract_mediation, glm_class) <- function(
     data = data,
     n_obs = as.integer(n_obs),
     converged = converged,
-    source_package = source_package
+    source_package = source_package,
+    equations = equations
   )
 }
 
@@ -1408,7 +1952,8 @@ S7::method(extract_mediation, glm_class) <- function(
 #'
 #' @param models List of fitted lm/glm models.
 #' @param data Data frame supplied by the caller, or `NULL`.
-#' @return List with `data` (data frame or `NULL`) and `n_obs`.
+#' @return List with `data` (data frame or `NULL`), `n_obs`, and `rows`, the
+#'   positions in the supplied data of the rows of `data`.
 #' @keywords internal
 #' @noRd
 .used_rows <- function(models, data) {
@@ -1429,13 +1974,17 @@ S7::method(extract_mediation, glm_class) <- function(
 
   if (is.null(data)) {
     data <- tryCatch(stats::model.frame(models[[1L]]), error = function(e) NULL)
-    return(list(data = data, n_obs = if (is.null(data)) kept[[1L]] else nrow(data)))
+    return(list(data = data, n_obs = if (is.null(data)) kept[[1L]] else nrow(data), rows = seq_len(NROW(data))))
   }
 
   aligned <- all(kept + lengths(omitted) == nrow(data))
   drop <- sort(unique(unlist(omitted)))
-  if (aligned && length(drop)) data <- data[-drop, , drop = FALSE]
-  list(data = data, n_obs = nrow(data))
+  rows <- seq_len(nrow(data))
+  if (aligned && length(drop)) {
+    rows <- rows[-drop]
+    data <- data[-drop, , drop = FALSE]
+  }
+  list(data = data, n_obs = nrow(data), rows = rows)
 }
 
 

@@ -75,7 +75,8 @@ passed to both the mediator and outcome \code{\link[stats:glm]{stats::glm()}} fi
 inverse-probability weighting (IPW). \code{NULL} (default) fits unweighted.}
 
 \item{se_type}{Variance-covariance estimator for \verb{@vcov}: \code{"model"} (default,
-model-based \code{stats::vcov}) or \code{"sandwich"} (heteroskedasticity-consistent
+model-based \code{stats::vcov}; the regmedint engine with \code{yreg = "loglinear"} always
+has regmedint's robust one) or \code{"sandwich"} (heteroskedasticity-consistent
 \code{sandwich::vcovHC}, type HC3, recommended for IPW-weighted fits). The
 \code{"sandwich"} option requires the suggested \pkg{sandwich} package. With
 \code{engine = "lmer"} only, \code{"kr"} uses the Kenward-Roger adjusted covariance
@@ -87,7 +88,8 @@ that shrinks like 1/n.}
 
 \item{engine_args}{Named list of engine-specific overrides (default:
 \code{list()}, no overrides). Ignored by \code{engine = "glm"}. For
-\code{engine = "sem"}, recognized names are \code{information}, \code{n_starts}, \code{meanstructure}, \code{fixed_x}, \code{missing} and
+\code{engine = "sem"}, recognized names are \code{information}, \code{n_starts}, \code{meanstructure}, \code{fixed_x}, \code{missing},
+\code{estimator} and
 \code{control} (passed to \code{\link[=fit_sem]{fit_sem()}}, whose defaults for \code{fixed_x} and \code{meanstructure} changed in 0.15.0) and
 \code{outcome}, \code{structure},
 \code{decomposition}, \code{interaction}, \code{a_label}, \code{b_label} and \code{cp_label}
@@ -135,8 +137,10 @@ passed to both the mediator and outcome models.}
 }
 \value{
 A \link{MediationData} object containing the fitted mediation structure,
-or an \link{InteractionMediationData} object when \code{formula_y} contains a
-treatment-by-mediator interaction term.
+or an \link{InteractionMediationData} object when \code{formula_y} (or the outcome equation of \code{model}) contains a
+treatment-by-mediator interaction term. \code{engine = "lmer"} returns a \link{ClusterMediationData}. \code{engine = "sem"}
+returns a \link{TwoLevelMediationData} with \code{cluster}, and a \code{FIMLMediationData} object with
+\code{engine_args = list(missing = "fiml", fixed_x = FALSE)}.
 }
 \description{
 Fit mediation models using a specified modeling engine. This function
@@ -194,6 +198,10 @@ natural (in)direct effects, with or without a treatment-mediator interaction
 \item Returns \link{MediationData} or \link{InteractionMediationData} depending on whether
 \code{formula_y} contains a treatment-by-mediator interaction term; use
 \code{engine_args} to override the derived regmedint arguments
+\item Stops for a model that regmedint would replace with another one: a
+transformed response such as \code{log(Y)}, an \code{offset()}, a removed intercept,
+a \code{formula_y} without the treatment or the mediator as a main effect, or a
+link other than identity for \code{gaussian()} and logit for \code{binomial()}
 }
 }
 

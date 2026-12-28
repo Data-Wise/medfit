@@ -1,5 +1,7 @@
 # Plan: bound the status -4 restoration and propagate "unresolved" (2026-10-23)
 
+> **Closed (2026-12-18 banner):** implemented and merged as #300 (`be893fd8`), with the dropped zero-product branch made an error in #303; the design of record is `planning/specs/IMPL-restoration-bound-2026-10-23.md`. Kept for the grill answers and the review history; any unchecked item below is not open work.
+
 > **W1 is superseded** by `planning/specs/IMPL-restoration-bound-2026-10-23.md` (the allowance is `|g'delta| + 0.5|delta'H_L delta|` with `delta = -M^+ c`, no multipliers). Everything else here (G1-G11, the caller table, W2-W6) stands; the implementation plan holds the numerical solution, the harness and the task list.
 
 Source: Codex adversarial review of `v0.11.1..dev` (1 high finding), then a Codex review of the first version of this

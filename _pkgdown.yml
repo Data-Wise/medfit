@@ -2,6 +2,14 @@ url: https://data-wise.github.io/medfit/
 
 template:
   bootstrap: 5
+  light-switch: true
+  # The switch is on both flavors. scripts/site-flavor.py adds the development banner (before_body) to this block.
+  includes:
+    before_navbar: |
+      <div class="medfit-switch" role="group" aria-label="Documentation version">
+        <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
+        <a href="https://data-wise.github.io/medfit/dev/" aria-label="Dev documentation">Dev</a>
+      </div>
   # No Bootswatch theme: litera set paragraphs in Georgia over base_font (two body fonts, home-page audit H1).
   math-rendering: mathjax
   bslib:
@@ -25,13 +33,26 @@ home:
     latent variables.
   strip_header: false
   sidebar:
-    structure: [links, license, community, citation, authors, dev]
+    structure: [package, links, license, community, citation, authors]
     components:
+      package:
+        title: Package
+        # CRANlogs needs a fixed date range for JSON totals. Span the package's full history.
+        text: |
+          <div class="package-links">
+          <a href="news/index.html">Release notes</a>
+          <a href="#install">Installation</a>
+          <a href="reference/index.html">Function reference</a>
+          </div>
+          <div class="package-badges">
+          <a href="https://github.com/Data-Wise/medfit/releases/latest"><img alt="Latest GitHub release" width="110" height="22" src="https://img.shields.io/github/v/release/Data-Wise/medfit?label=GitHub&amp;color=0b5d5e&amp;labelColor=49465f"></a>
+          <a href="https://CRAN.R-project.org/package=medfit"><img alt="Current CRAN version" width="104" height="22" src="https://img.shields.io/cran/v/medfit?label=CRAN&amp;color=0b5d5e&amp;labelColor=49465f"></a>
+          <a href="https://cranlogs.r-pkg.org/badges/grand-total/medfit"><img alt="CRAN downloads, RStudio mirror" width="154" height="22" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fcranlogs.r-pkg.org%2Fdownloads%2Ftotal%2F2010-01-01%3A2099-12-31%2Fmedfit&amp;query=%24%5B0%5D.downloads&amp;label=CRAN%20downloads&amp;color=0b5d5e&amp;labelColor=49465f"></a>
+          </div>
+          <small>Source: RStudio CRAN mirror</small>
   links:
-  - text: "Source Code"
-    href: https://github.com/data-wise/medfit
-  - text: "Report Issues"
-    href: https://github.com/data-wise/medfit/issues
+  - text: "Development docs"
+    href: https://data-wise.github.io/medfit/dev/
   - text: "Request Feature"
     href: https://github.com/data-wise/medfit/issues/new
 
@@ -41,12 +62,12 @@ home:
 logo:
   image: man/figures/logo.png
   align: right
-  width: 350px
+  width: 155px
 
 navbar:
   structure:
     left:  [home, start, models, cookbook, guides, reference, learn, project]
-    right: [search, github]
+    right: [search, github, lightswitch]
   components:
     home:
       icon: fas fa-home fa-lg
@@ -115,7 +136,7 @@ navbar:
     cookbook:
       text: Cookbook
       menu:
-      - text: "All 25 recipes"
+      - text: "All 26 recipes"
         href: articles/cookbook.html
       - text: "─────────────"
       - text: "Recipes by task"
@@ -123,7 +144,7 @@ navbar:
         href: articles/cookbook.html#one-line-mediation
       - text: "Several mediators and interactions (5-8)"
         href: articles/cookbook.html#two-mediators-in-a-chain
-      - text: "Clusters, two-level and lavaan (9, 10, 23, 24)"
+      - text: "Clusters, two-level and lavaan (9, 10, 23, 24, 26)"
         href: articles/cookbook.html#cluster-randomized-trial
       - text: "The sem engine: latent, constraints, checks, four-way (11, 12, 14-21)"
         href: articles/cookbook.html#a-latent-mediator-native-engine
@@ -144,7 +165,7 @@ navbar:
         href: articles/guide-glossary.html
       - text: "─────────────"
       - text: "Upgrade and learn"
-      - text: "Upgrading: what changed since CRAN 0.3.2"
+      - text: "Upgrading: what changed since CRAN 0.3.2 and 0.21.3"
         href: articles/guide-changes.html
       - text: "Two-level workflow, step by step"
         href: articles/guide-twolevel-tutorial.html
@@ -245,6 +266,7 @@ reference:
       - paths
       - decompose
       - joint_effects
+      - mediator_reference_mean
 
   - title: "S7 Classes"
     desc: "Core S7 class definitions for mediation data structures"
@@ -259,6 +281,7 @@ reference:
       - TwoLevelParallelMediationData
       - BootstrapResult
       - SEMFit
+      - SensitivityPlotData
 
   - title: "Model Fitting"
     desc: "Functions for fitting and extracting mediation models"
@@ -274,12 +297,11 @@ reference:
       - twolevel_statistic
       - twolevel_equal_indirect
 
-  - title: "Methods"
+  - title: "tidy(), glance() and SEMFit methods"
     desc: "tidy() and glance() for medfit classes; print, summary, anova, confint and logLik methods for SEMFit"
     contents:
       - tidy_s7_object
       - SEMFit-methods
-      - starts_with("print")
 
 articles:
   - title: "Start here"
@@ -333,9 +355,8 @@ articles:
       - '`articles/probmed-comparison`'
       - '`articles/rmediation-comparison`'
   - title: "The sem engine"
-    desc: "Fit models from syntax: quickstart, tutorial, guide and defaults"
+    desc: "Fit models from syntax: quickstart, tutorial, guide and a worked example"
     contents:
-      - '`articles/sem-defaults-0-15`'
       - '`articles/sem-quickstart`'
       - '`articles/sem-tutorial`'
       - '`articles/sem-guide`'
@@ -348,8 +369,12 @@ articles:
       - '`articles/methods`'
       - '`articles/methods-sem`'
       - '`articles/computation-algorithms`'
-      - '`articles/whats-new-0-11`'
       - '`articles/quality-control`'
+  - title: "Release history"
+    desc: "What changed in a release, with the numbers"
+    contents:
+      - '`articles/whats-new-0-11`'
+      - '`articles/sem-defaults-0-15`'
 
 # The sem engine articles were renamed in 0.18.0 (ADR-engine-vocabulary V-8). Each old address redirects and keeps
 # its #fragment through pkgdown/templates/layout-redirect.html.
@@ -372,7 +397,6 @@ development:
 authors:
   Davood Tofighi:
     href: "https://orcid.org/0000-0001-8523-7776"
-    html: "<img src='https://orcid.org/sites/default/files/images/orcid_16x16.png' height='16' width='16' alt='ORCID iD icon'> Davood Tofighi"
 
 footer:
   structure:

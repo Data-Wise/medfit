@@ -6,7 +6,8 @@
 \usage{
 MediationData(a_path, b_path, c_prime, estimates, vcov, sigma_m, sigma_y,
   family_m, family_y, treatment, mediator, outcome, mediator_predictors,
-  outcome_predictors, data, n_obs, converged, source_package)
+  outcome_predictors, data, n_obs, converged, source_package,
+  equations)
 }
 \arguments{
 \item{a_path}{Numeric scalar: effect of treatment on mediator (a path)}
@@ -49,6 +50,11 @@ non-Gaussian potential outcomes on the correct scale. Defaults to unset
 \item{converged}{Logical scalar: whether models converged}
 
 \item{source_package}{Character scalar: package/engine used for fitting}
+
+\item{equations}{Named list or NULL: how each regression was fitted
+(weights, offset, rows, terms). \code{NULL} means not recorded, never
+"unweighted". See \emph{How each equation was fitted} in
+\code{\link[=extract_mediation]{extract_mediation()}}.}
 }
 \value{
 A MediationData S7 object

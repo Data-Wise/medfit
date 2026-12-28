@@ -8,7 +8,8 @@ paths(x, ...)
 }
 \arguments{
 \item{x}{A \link{MediationData}, \link{SerialMediationData}, \link{ParallelMediationData},
-\link{InteractionMediationData}, or \link{JointMediationData} object.}
+\link{InteractionMediationData}, \link{JointMediationData}, \link{ClusterMediationData},
+\link{TwoLevelMediationData}, or \link{TwoLevelParallelMediationData} object.}
 
 \item{...}{Additional arguments passed to methods}
 }

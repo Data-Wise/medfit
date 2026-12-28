@@ -67,7 +67,8 @@
 #'   passed to both the mediator and outcome [stats::glm()] fits. Use for
 #'   inverse-probability weighting (IPW). `NULL` (default) fits unweighted.
 #' @param se_type Variance-covariance estimator for `@vcov`: `"model"` (default,
-#'   model-based `stats::vcov`) or `"sandwich"` (heteroskedasticity-consistent
+#'   model-based `stats::vcov`; the regmedint engine with `yreg = "loglinear"` always
+#'   has regmedint's robust one) or `"sandwich"` (heteroskedasticity-consistent
 #'   `sandwich::vcovHC`, type HC3, recommended for IPW-weighted fits). The
 #'   `"sandwich"` option requires the suggested \pkg{sandwich} package. With
 #'   `engine = "lmer"` only, `"kr"` uses the Kenward-Roger adjusted covariance
@@ -78,7 +79,8 @@
 #'   that shrinks like 1/n.
 #' @param engine_args Named list of engine-specific overrides (default:
 #'   `list()`, no overrides). Ignored by `engine = "glm"`. For
-#'   `engine = "sem"`, recognized names are `information`, `n_starts`, `meanstructure`, `fixed_x`, `missing` and
+#'   `engine = "sem"`, recognized names are `information`, `n_starts`, `meanstructure`, `fixed_x`, `missing`,
+#'   `estimator` and
 #'   `control` (passed to [fit_sem()], whose defaults for `fixed_x` and `meanstructure` changed in 0.15.0) and
 #'   `outcome`, `structure`,
 #'   `decomposition`, `interaction`, `a_label`, `b_label` and `cp_label`
@@ -110,8 +112,10 @@
 #'   passed to both the mediator and outcome models.
 #'
 #' @return A [MediationData] object containing the fitted mediation structure,
-#'   or an [InteractionMediationData] object when `formula_y` contains a
-#'   treatment-by-mediator interaction term.
+#'   or an [InteractionMediationData] object when `formula_y` (or the outcome equation of `model`) contains a
+#'   treatment-by-mediator interaction term. `engine = "lmer"` returns a [ClusterMediationData]. `engine = "sem"`
+#'   returns a [TwoLevelMediationData] with `cluster`, and a `FIMLMediationData` object with
+#'   `engine_args = list(missing = "fiml", fixed_x = FALSE)`.
 #'
 #' @details
 #' ## Model Specification
@@ -160,6 +164,10 @@
 #' - Returns [MediationData] or [InteractionMediationData] depending on whether
 #'   `formula_y` contains a treatment-by-mediator interaction term; use
 #'   `engine_args` to override the derived regmedint arguments
+#' - Stops for a model that regmedint would replace with another one: a
+#'   transformed response such as `log(Y)`, an `offset()`, a removed intercept,
+#'   a `formula_y` without the treatment or the mediator as a main effect, or a
+#'   link other than identity for `gaussian()` and logit for `binomial()`
 #'
 #' ## Reference Mediator Level
 #'
@@ -367,6 +375,10 @@ fit_mediation <- function(formula_y,
       )
     }
   }
+
+  # The engines pass the value of `offset` on, so its variables can be read only here (#798).
+  in_offset <- intersect(c(treatment, mediator), .named_variables(substitute(list(...))[["offset"]]))
+  if (length(in_offset) > 0L) .abort_path_offset("`offset`", in_offset)
 
   # Dispatch to engine-specific function
   switch(engine,

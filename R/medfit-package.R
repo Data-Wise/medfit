@@ -3,7 +3,7 @@
 #' @description
 #' Provides S7-based infrastructure for fitting mediation models,
 #' extracting path coefficients, and performing bootstrap inference.
-#' Designed as a foundation package for probmed, RMediation, and medrobust.
+#' Designed as a foundation package for probmed, RMediation, and missingmed.
 #'
 #' @details
 #' Key functions:
@@ -17,12 +17,17 @@
 #'   \item \code{\link{nie}}, \code{\link{nde}}, \code{\link{te}},
 #'     \code{\link{pm}}, \code{\link{decompose}}: Effects
 #'   \item \code{\link{joint_effects}}: Joint effects at a parameter vector
+#'   \item \code{\link{mediator_reference_mean}}: Mean of the mediator at no
+#'     treatment, as weights on the estimates
 #'   \item \code{\link{paths}}: Path coefficients
 #'   \item \code{\link{mbco_sem}}, \code{\link{compare_lr}}: The MBCO
 #'     likelihood-ratio test of an indirect effect; the product-null LR compared
 #'     with lavaan or OpenMx
 #'   \item \code{\link{twolevel_statistic}}: Bootstrap callback for two-level
 #'     fits (experimental)
+#'   \item \code{\link{twolevel_equal_indirect}}: Likelihood-ratio test that
+#'     the within and between indirect effects are equal, for a two-level
+#'     fit from the sem engine (experimental)
 #' }
 #'
 #' Key classes:
@@ -38,9 +43,11 @@
 #'     (2-1-1)
 #'   \item \code{\link{TwoLevelMediationData}},
 #'     \code{\link{TwoLevelParallelMediationData}}: Two-level \code{lavaan}
-#'     fits (1-1-1), one or several parallel mediators (experimental)
+#'     or sem engine fits (1-1-1), one or several parallel mediators
+#'     (experimental)
 #'   \item \code{\link{SEMFit}}: A sem engine fit
 #'   \item \code{\link{BootstrapResult}}: Bootstrap results
+#'   \item \code{\link{SensitivityPlotData}}: The data of a sensitivity plot (experimental)
 #' }
 #'
 #' @keywords internal

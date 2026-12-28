@@ -98,18 +98,22 @@
 #'   levels, fewer than two clusters and a missing or incomplete cluster column); misordered `level:` blocks are
 #'   `medfit_error_twolevel_syntax`; a within variable constant in every cluster, or a cluster-level variable in a
 #'   `level: 1` row, is `medfit_error_twolevel_varset`. A model that passes the two-level checks is fitted by maximum
-#'   likelihood (experimental); an inadmissible solution (a negative variance or a non-positive-definite implied
-#'   covariance at either level) stops with `medfit_error_twolevel_inadmissible`, which keeps the fit and its outcome
-#'   ledger. `extract_mediation()` on a native two-level fit returns a `TwoLevelMediationData` (`@source` is
-#'   `"native"`), with the warnings of the lavaan two-level adapter. `glance()` adds `n_clusters`,
+#'   likelihood (experimental); an inadmissible solution (a negative variance or an implied covariance that is not
+#'   a covariance matrix, at either level; a level-2 variance fixed at 0 is allowed) stops with
+#'   `medfit_error_twolevel_inadmissible`, which keeps the fit and its outcome ledger. `extract_mediation()` on a
+#'   native two-level fit returns a `TwoLevelMediationData` for one mediator and a `TwoLevelParallelMediationData`
+#'   for two or more (`@source` is `"native"`), with the warnings of the lavaan
+#'   two-level adapter. `glance()` adds `n_clusters`,
 #'   `cluster_size_min` and `cluster_size_max` (counted after listwise deletion); its `chisq` and `p_value` are `NA`
 #'   with a note, because the engine fits no saturated two-level model. See the "Two-level models" section of
 #'   [medfit-syntax]. Unset `fixed_x`
 #'   means `FALSE` on this route; an explicit `fixed_x = TRUE`, `meanstructure = FALSE`, `weights`,
 #'   `missing = "fiml"`, `information = "expected"`, latent variables, product terms and
-#'   nonlinear constraints are refused with classed errors (`medfit_error_twolevel_*`); the one nonlinear row admitted
-#'   is the equality of the within and between indirect effects (`a_w*b_w == a_b*b_b`, the null of
-#'   [twolevel_equal_indirect()]). `se_type = "sandwich"` gives
+#'   nonlinear constraints are refused with classed errors (`medfit_error_twolevel_*`), as are `compare_lr()` and
+#'   `anova()`, `AIC()` or `BIC()` of such a fit mixed with a single-level fit (`medfit_error_twolevel_unsupported`;
+#'   two two-level fits are compared); the one
+#'   nonlinear row admitted is the equality of the within and between indirect effects (`a_w*b_w == a_b*b_b`, the
+#'   null of [twolevel_equal_indirect()]). `se_type = "sandwich"` gives
 #'   the cluster-robust sandwich (see `se_type`), and `glance()` then reports `se_type`. Appended last to preserve
 #'   positional calls.
 #' @param estimator One of `"ML"` (the default), `"MLR"`, `"MLF"`, `"MLM"`, `"MLMV"` and `"MLMVS"`, the
@@ -259,7 +263,9 @@
 #'
 #' @section Defaults changed in 0.15.0:
 #' `fixed_x` is the exogenous observed variables (lavaan's `fixed.x = TRUE`) and `meanstructure = TRUE`, so a default
-#' fit matches a default `lavaan::sem()` fit. Against 0.14.x the parameter count, `logLik()`, `AIC()`, `BIC()` and the
+#' fit matches a `lavaan::sem()` fit with `meanstructure = TRUE` (a default `lavaan::sem()` fit has the same paths and
+#' log likelihood, but fits no means, so its AIC and BIC are smaller). Against 0.14.x the parameter count,
+#' `logLik()`, `AIC()`, `BIC()` and the
 #' names in `coef()`, `vcov()` and `tidy()` change; the structural estimates and their standard errors did not change
 #' on the cases measured. Which random start a multi-start fit tries can change too (the retry seed follows the
 #' parameter names). To keep the 0.14.x results, pass `fixed_x = FALSE, meanstructure = NULL`.
@@ -692,7 +698,9 @@ fit_sem <- function(model, data, information = c("observed", "expected"), n_star
   if (!cluster %in% names(data)) {
     abort(sprintf("`cluster`: '%s' is not a column of `data`", cluster), "cluster")
   }
-  if (anyNA(data[[cluster]])) {
+  # as.character() so that a factor with an explicit NA level (`exclude = NULL`), where is.na() is FALSE, counts too;
+  # the raw test stays because as.character(NaN) is the string "NaN"
+  if (anyNA(data[[cluster]]) || anyNA(as.character(data[[cluster]]))) {
     abort(sprintf("the cluster variable '%s' has missing values; drop those rows first", cluster), "cluster")
   }
   if (length(unique(data[[cluster]])) < 2L) {

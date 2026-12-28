@@ -73,7 +73,8 @@ warning. An inadmissible refit (a negative variance) is kept, as the point estim
 covariance checks of the point-estimate extraction are not repeated per refit (no standard errors are
 computed). Refits skip standard errors, the model test and lavaan's post-check (\code{se = "none"},
 \code{test = "none"}, \code{check.post = FALSE}), which do not change the maximum likelihood estimates;
-everything else comes from the fit's own call.
+everything else comes from the fit's own call. For a fit made with \code{h1 = FALSE}, the ICC of each resample
+comes from a second lavaan call that does not fit the model.
 
 \strong{Refit environment.} The refit re-evaluates the call stored in the fit with \code{data} replaced by the
 resampled data (and, for a \code{model} that is not a literal string, with the fit's parameter table). Names
@@ -117,7 +118,7 @@ if (requireNamespace("lavaan", quietly = TRUE) && requireNamespace("MASS", quiet
                       mediation_data = td, n_boot = 200, seed = 1)
   bootstrap_mediation(
     twolevel_statistic(fit, "nie_between", treatment = "X", mediator = "M", outcome = "Y"),
-    method = "nonparametric", data = d, cluster = "id", n_boot = 20, seed = 1
+    method = "nonparametric", data = d, cluster = "id", n_boot = 50, seed = 1
   )
 }
 }

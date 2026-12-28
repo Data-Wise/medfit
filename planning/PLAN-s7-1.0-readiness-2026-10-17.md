@@ -1,6 +1,46 @@
 # PLAN: S7 1.0 readiness (2026-10-17)
 
-**Status:** DRAFT for the author. Follows D1 of `PLAN-0.11.0-scope-2026-10-16.md` (closed 2026-10-17: S7 1.0.0 forces no
+## Released S7 1.0.1 · December 13, 2026
+
+**S5 decision (#622).** Retain the current medfit line. The checks found
+no S7 regression requiring a compatibility release. The 0.3.3 fallback
+predates the release of 0.21.3. Keep the CRAN submission hold and existing
+dependency floor. The watch already records 1.0.1. The three-day target
+from December 8 was missed.
+
+**S1.** Installed medfit 0.22.2.9000 from `d57fefb9` in scratch libraries
+on macOS arm64, R 4.6.2. Package code and tests matched dev `53d699ac`.
+Used the released CRAN S7 1.0.1 source and `NOT_CRAN=true` with
+`testthat::test_dir(load_package = "installed", package = "medfit")`.
+
+Across 275 files, 29,987 expectations passed with zero failures or errors,
+one warning and five skips. This combines runs by taking the latest result
+per file. The initial shell set `CI=true`. Reran the 61 affected files
+with CI unset. Two files recreated snapshots in the disposable tree and
+the semopy check failed three assertions. Reran those three files with
+fresh committed snapshots and normal uv access. All 642 checks passed
+and the snapshots matched the originals. This compatibility check leaves
+release verification outstanding.
+
+Three skips require RMediation 1.11.1 (installed 1.6.1), one requires
+lavaan to be absent and one came from the installed help lookup in
+`test-restore-docs.R`. Its warning and skip reproduced on S7 0.2.2.
+Both installed help databases contained the expected `mbco_sem` and
+`compare_lr` text when rendered from `tools::Rd_db()` with whitespace
+normalized.
+
+**S3b.** Compared S7 0.2.2 and 1.0.1 in separate R processes, each
+before and after unloading and reloading medfit. The October probe now
+covers ten classes including both two-level classes. All 190 class and
+generic pairs agreed across all four tables. Each had 60 S3, 10 S4 and
+46 S7 matches, with 74 negative lookups. Positive and negative controls
+passed for all three systems. The class-specific lookups exclude shared
+dispatch. Separately verified that `tidy` and `glance` on `S7_object`
+resolved to medfit's handlers in all four states.
+
+## October 17 baseline
+
+**Historical status:** DRAFT for the author. Follows D1 of `PLAN-0.11.0-scope-2026-10-16.md` (closed 2026-10-17: S7 1.0.0 forces no
 CRAN action today). This plan is the watch-and-verify work so that stays true. Nothing here blocks the 0.11.0 release.
 
 ## What is known (verified 2026-10-17)

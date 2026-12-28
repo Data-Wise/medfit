@@ -1,6 +1,581 @@
-# medfit 0.22.2.9000
+# medfit 0.29.0.9000
 
-Development version after 0.22.2.
+Development version after 0.29.0.
+
+## Bug fixes
+
+* `plot()` and `autoplot()` of a `SensitivityPlotData`: the value of a guide no longer covers a marker. It moves along
+  its line or contour to a free place, or to the one with the most room.
+* `autoplot()` of a `SensitivityPlotData` breaks a long title or subtitle into lines. A subtitle of 70 characters was cut
+  off in a figure 4.5 inches wide. The key now always comes before the color scale.
+
+# medfit 0.29.0
+
+## Release summary
+
+* A minor release (GitHub only; CRAN stays on hold at 0.21.3) that corrects wrong natural direct effects, total effects
+  and standard errors. **Check your results** if you:
+    - have several mediators with a treatment-by-mediator product, and mediator models that code the same covariate
+      differently: the NDE could be wrong; extract again (#833);
+    - have a covariate column with the name of a mediator or the treatment, such as `M1` from a factor `M`, or, with a
+      treatment-by-mediator product, two columns of one name in a mediator model: effects could be wrong; it now stops;
+    - removed or replaced `@data` of a result with a treatment-by-mediator product and covariates: the standard errors
+      of the NDE and the total effect were wrong; extract again (#820, #828);
+    - used `engine = "regmedint"` with `yreg = "loglinear"`: the standard errors were wrong; refit (#819).
+* Every other effect and standard error is the same as in 0.28.0, apart from rounding.
+* New: `mediator_reference_mean()`, for packages that draw the coefficients of a four-way fit.
+
+## New features
+
+* `mediator_reference_mean()` returns the mean of the mediator at treatment 0 of a linear `InteractionMediationData` fit,
+  as weights on named elements of `@estimates` plus a constant (#820). A package that draws the coefficients from
+  `@estimates` and `@vcov` can then compute the natural direct effect and the total effect from each draw. It returns
+  `NULL` where the formula does not hold, such as a logistic outcome with `engine = "regmedint"`. No estimate or
+  standard error has changed.
+
+## Bug fixes
+
+* Standard errors and intervals of INTref, the NDE and the total effect were wrong, without a message, when `@data` had
+  been removed from a result with a treatment-by-mediator product and covariates (found with #820). In one example the
+  standard error of the NDE was 0.182 instead of 0.143. They are now `NA`, with a warning of class
+  `medfit_warning_reference_mean_missing`. Results of `engine = "regmedint"` were not affected. Estimates were right and
+  have not changed. This affects results pooled over imputed data sets by missingmed. The same rule holds when `@data` was replaced by data with other covariate means;
+  `confint()` no longer stops when the replacement lacks the covariates.
+* With several mediators and a treatment-by-mediator product (`JointMediationData`), the standard errors and intervals of
+  the NDE and the total effect, and the `nde` and `te` of `joint_effects()`, were wrong without a message when `@data` had
+  been replaced (#828). In the example of the issue `joint_effects()` gave an NDE of 0.966 instead of 0.549. They are now
+  right, also when `@data` was removed, which gave `NA` or an error before: `extract_mediation()` records the covariate
+  means of each mediator model in `equations` as `covariate_means`. An object without this record, such as one made by
+  medfit 0.28.0 or earlier, gives `NA` with a warning of class `medfit_warning_reference_mean_missing` when its `@data` does not give its own NDE.
+  Results used as `extract_mediation()` returned them were right and have not changed.
+* With several mediators and a treatment-by-mediator product, the NDE, the total effect, `pm()` and the standard errors
+  could be wrong, without a message, when the mediator models code the same covariate differently (#833): another contrast, reference level,
+  order of the levels or type, such as a number in one model and a factor in the other. In one example the NDE was 1.21
+  instead of 1.12. Each model now uses the means of its own columns. **Check results** from such models and extract them
+  again; a saved object keeps the wrong NDE. The paths, the CDE and the NIE were right, and so are all effects when the
+  models code each covariate the same way.
+* `extract_mediation()` on `lm()` and `glm()` fits, and the `glm` engine, now stop when a covariate column has the name of
+  the treatment or a mediator, for example the column `M1` of a factor `M` with level `1` next to the mediator `M1` (found
+  with #833). The effects, the NIE included, could be wrong without a message, depending on the order of the terms: -0.04
+  instead of 0.08 in one serial example. With a treatment-by-mediator product they also stop for two columns of
+  one name in a mediator model, such as `K2` next to a factor `K` with level `2`, where the NDE could be wrong, and for a
+  column such as `X:M1` that comes from `X:M`. **Rename and refit** such models.
+* Joint extraction works for `glm()` fits with `na.action = na.exclude` and dropped rows, and for such `lm()` fits with
+  weights that are all 1 (#834). They stopped with `missing value where TRUE/FALSE needed`.
+* The cluster bootstrap of a between-level effect or the within-minus-between contrast now works for a two-level lavaan fit
+  made with `h1 = FALSE` (#821). `bootstrap_mediation()` with `twolevel_statistic()` lost every replicate and stopped.
+  No wrong number was reported.
+* `extract_mediation()` for one mediator checks the convergence of both models when one is an `lm()` and the other a
+  `glm()` fit (#822). A `glm()` mediator model that converged stopped with an unclear error when the outcome model was
+  an `lm()`. An outcome `glm()` that did not converge was recorded as converged when the mediator model was an `lm()`.
+  **Check such fits:** `@converged` is now `FALSE`; the estimates themselves have not changed. A `MASS::rlm()` fit that
+  did not converge is recorded too, also with several mediators or a treatment-by-mediator product. `@source_package` is
+  `"stats::glm"` when either model is a `glm()`.
+* The regmedint engine with `engine_args = list(yreg = "loglinear")` returned model-based Poisson standard errors, which
+  are too large for a binary outcome (#819). They are now the robust ones that regmedint itself reports. In the example
+  of the issue the standard error of the `b` path goes from 0.089 to 0.066. Estimates and the other outcome types have
+  not changed. **Refit such models** to correct their intervals.
+
+# medfit 0.28.0
+
+## Release summary
+
+* A minor release (GitHub only; CRAN stays on hold at 0.21.3) that stops or warns where effects of `lm()`, `glm()` and
+  `lmer()` fits, or of the `glm` engine, were wrong without a message. **Refit** if a model:
+    - has an offset that contains the treatment or a mediator, such as `offset(0.5 * X)`: it now stops (#798);
+    - also has a transform of the treatment or a mediator, such as `I(M^2)`: it now warns, or stops where the NDE was
+      wrong too (#807).
+* A model that still runs gives the same estimates, standard errors and intervals as in 0.27.0.
+* New and experimental: `SensitivityPlotData`, the data of a sensitivity plot, with `plot()` and `autoplot()`.
+
+## New features
+
+* `SensitivityPlotData` holds the data of one panel of a sensitivity plot: curves and bands, intervals with open or closed
+  ends, or a surface, with reference values, points and notes. Draw it with `plot()` or, with the ggplot2 package,
+  `autoplot()`. It computes no result, so other packages can use it for their own analyses. Experimental: it may change
+  without a deprecation period.
+
+## Bug fixes
+
+* `extract_mediation()` on `lm()`, `glm()` and `lmer()` fits and the `glm` engine now stop when an offset contains the
+  treatment or a mediator, such as `offset(0.5 * X)` in the mediator model, `offset(0.3 * M)` in the outcome model, or an
+  offset that picks a row or element by one of them, such as `offset(rates[X + 1, "rate"])` (#798). That part of the path
+  has no coefficient, so `nie()` or `nde()` was wrong without a warning. **Refit such models:** put the term in the
+  formula as a predictor. 0.27.0 stopped only for a mediator model together with a treatment-by-mediator product. The
+  error has class `medfit_error_path_offset`. Other offsets still work, and no other result changes. The names in the
+  offset decide, so an offset computed beforehand, such as `d$z <- 0.5 * d$X`, is not detected. In a mediator such as
+  `log(P / pop)`, `pop` counts as a covariate, so `offset(log(pop))` still works.
+* `extract_mediation()` on `lm()`, `glm()` and `lmer()` fits and the `glm` engine now warn when a model also has a
+  transform of the treatment or a mediator, such as `Y ~ X + M + I(M^2)`, `log(M)` or a spline next to `M`, or a product
+  of the variable with itself, such as `M:I(M - 1)` (#807). The effects read the main coefficient only, so `nie()`, or
+  `nde()` for the treatment in the outcome model, can be far from the average effect: 4.67 instead of 0.78 in one
+  example. The path coefficients are unchanged. The warning has class `medfit_nonlinear_path`, and the bootstraps give
+  it once. Two cases, where the NDE was wrong too, now stop with class `medfit_error_nonlinear_path`: a product other
+  than `X:M`, such as `X:I(M^2)`, and, with a treatment-by-mediator product, such a transform in a mediator model. Not
+  detected: a transform computed beforehand as a new column.
+* The covariate warning (`medfit_moderated_path`) no longer appears for a mediator that is itself a transform with a
+  covariate, such as `log(P / pop)`.
+* The errors of `fit_mediation(engine = "regmedint")` for an offset or a removed intercept now recommend the `glm` engine
+  only for a linear mediator model and, with a treatment-by-mediator product, a linear outcome model.
+
+# medfit 0.27.0
+
+## Release summary
+
+* A minor release (GitHub only; CRAN stays on hold at 0.21.3) that corrects wrong estimates. **Refit or recompute** if you
+  used:
+    - `fit_mediation(engine = "regmedint")` with a transformed response, an `offset()`, no intercept, a link other than
+      the default or a missing main effect: medfit fitted another model (#793);
+    - `lm()`/`glm()` fits or the `glm` engine with a treatment-by-mediator product, when a mediator model also has an
+      offset (#794) or, with one mediator, a treatment-by-covariate product (#797): the NDE, the TE, PM and the INTref
+      component were wrong.
+* A new warning says when the paths hold only where a covariate is 0, as in `M ~ X * C` (#797).
+* Extracts from `lm()` and `glm()` fits record how each regression was fitted (#750).
+
+## New features
+
+* Objects extracted from `lm()` or `glm()` fits record how each regression was fitted, in the new `equations` property:
+  prior weights, offset, fitted rows, their positions in `@data`, family, and the terms, factor levels and contrasts
+  that rebuild the design. A package that computes an estimand from the stored coefficients can now tell a weighted or
+  offset fit from a plain one. The property is `NULL`, meaning not recorded, for single-level lavaan and sem engine
+  fits. No estimate or standard error changes. See "How each equation was fitted" in `?extract_mediation` (#750).
+
+## Bug fixes
+
+* `fit_mediation(engine = "regmedint")` now stops for models that it silently replaced with another one (#793):
+    - a transformed response, such as `log(Y)` or `log(M)` (the variable itself was fitted);
+    - an `offset()` or a removed intercept (both were ignored);
+    - a `formula_y` with the treatment-by-mediator product but not both main effects (the missing one was added);
+    - a link other than the identity for `gaussian()` or the logit for `binomial()`, such as probit.
+
+  **The estimates for these models were wrong, since 0.4.0: refit them.** Use `engine = "glm"` for an offset, for no
+  intercept, or for another link of the outcome model, but only when the mediator model is linear and no offset contains
+  the treatment or the mediator; with a treatment-by-mediator product the outcome model must be linear too. For a binary
+  mediator the effects of the `glm` engine are not right either. Compute a transformed response as a new column
+  first, and use a transformed mediator in both formulas. Models set through `engine_args`, such as `yreg =
+  "poisson"`, and all other fits are unchanged. A few calls that were right also stop, such as `I(Y)` or `B == 1` for
+  a 0/1 `B`: use the column itself.
+* `nde()`, `te()`, `pm()` and the INTref component are now right when a mediator model has an offset and the outcome model
+  a treatment-by-mediator product (#794). `extract_mediation()` on `lm()`/`glm()` fits and `fit_mediation()` with the
+  `glm` engine left the offset out of the average mediator value without treatment, so the NDE was off by the product
+  coefficient times the mean offset. Several mediators, `joint_effects()` and the standard errors are corrected too.
+  **Recompute these effects; the paths, `cde()` and `nie()` were right.** Fits without an offset are unchanged.
+* `extract_mediation()` on `lm()`/`glm()` fits and the `glm` engine now warn when a model with one mediator has a product
+  of the treatment or the mediator with a covariate, such as `M ~ X * C` or `Y ~ X + M * C` (#797). The paths are those
+  where the covariate is 0 (a factor with the default contrasts: at its reference level), not averages over the data.
+  Center the covariate to get the paths at its mean; `X * C` with a centered `C` gives no warning. The warning has class
+  `medfit_moderated_path`, and the bootstraps give it once. With several mediators medfit already stopped.
+* The NDE and the INTref component are now averages over the data when the mediator model has a treatment-by-covariate
+  product and the outcome model a treatment-by-mediator product (#797). The average mediator value without treatment used
+  the first product at the observed treatment. Recompute these effects. The TE adds the NIE, which holds where the
+  covariate is 0, so center the covariate for the TE. If the outcome model also has a treatment-by-covariate product, the
+  NDE holds where the covariate is 0 as well: center it for the average. A function-wrapped term with
+  the treatment and another variable, such as `I(X * C)`, now stops there: write `X:C`.
+* With a treatment-by-mediator product, the same functions now stop when the offset of a mediator model depends on the
+  treatment or a mediator, such as `offset(0.5 * X)` (#794). That part of the path was left out, so `nie()` was wrong.
+  Put the term in the formula as a predictor instead. Not detected: a column computed beforehand, such as
+  `d$z <- 0.5 * d$X`, and such an offset in a model without the product, whose `nie()` is still wrong.
+* `extract_mediation()` with a treatment-by-mediator product and several mediators gives the same result for a named
+  `mediator_models` list, such as `list(M2 = fit)`, as for an unnamed one. The name used to end up in the coefficient
+  names: `tidy()` and `confint()` lost the paths into the later mediators, `tidy()` and `summary()` had no standard error
+  for any effect, and `confint(parm = "effects")` and `joint_effects()` stopped with an error. The effect estimates were
+  right.
+
+## Ecosystem notes
+
+* The `equations` property is additive and last in `MediationData`, `InteractionMediationData`, `SerialMediationData`,
+  `ParallelMediationData` and `JointMediationData`. Code that copies one of these objects and replaces its estimates or
+  data, such as pooling over imputations, should set `equations` to `NULL`.
+
+# medfit 0.26.0
+
+## Release summary
+
+* A minor release (GitHub only; CRAN stays on hold at 0.21.3). `anova()` of two sem engine two-level fits (experimental)
+  gives a valid p-value for the test that one outcome's level-2 variance is 0 (#774). `mbco_sem()` warns when a bound on
+  an untested parameter is active only at a refit (#748). A constraint such as `a^2 == 0` no longer returns a wrong df and
+  standard error (#777), and a constraint with a zero gradient no longer stops the fit with an internal error (#752).
+
+## New features
+
+* `anova()` of two sem engine two-level fits (experimental) gives a valid p-value for the test that an outcome's level-2
+  variance is 0. Compare a fit with `Y ~~ lower(0)*Y` in the `level: 2` block with one that has `Y ~~ 0*Y`. The p-value
+  uses the 50:50 mixture of chi-square(0) and chi-square(1): half the chi-square(1) tail for a positive statistic, and 1
+  when the estimate is at its bound and the two fits agree (within 1e-6 in the statistic). The printed table names the reference. Behavior change: for these pairs the p-value
+  of a positive statistic is half its former value, `p_valid` is `TRUE` instead of `FALSE`, and `medfit_warning_twolevel_boundary` is not raised.
+  `p_valid = TRUE` means the reference is right in large samples; with few clusters the test is conservative. A full fit
+  without the declared bound, and every other test of a zero variance, keeps the ordinary p-value and the warning. The
+  conditions are in `?"SEMFit-methods"`.
+
+## Bug fixes
+
+* `anova()` of two sem engine fits no longer refuses a nested pair because the models write a covariance in the other
+  order (`X ~~ C` and `C ~~ X`) or list the predictors in another order (`X + C` and `C + X`). Single-level and two-level
+  fits. No statistic or p-value changes.
+* `anova()` of two single-level sem engine fits now sets `p_valid = FALSE` and warns when the restricted fit ties two
+  parameters by a repeated label and a bound or inequality on them is active, as it does for the same tie written as
+  `a == s`. It no longer does so only because the restricted fit reuses the label of a dropped parameter.
+* `fit_sem()` with a nonlinear constraint that has a zero gradient at the point judged (a flat branch of `min()` or
+  `max()`) no longer stops with `missing value where TRUE/FALSE needed` or `infinite or missing values in 'x'` (#752).
+  A row that holds, or is violated by no more than the constraint tolerance, now counts as satisfied. A violated row stops
+  with `medfit_error_no_convergence`, which names the constraint and its raw violation. Thanks to @M-Colley (#763).
+* `fit_sem()` no longer returns a wrong df and standard error for a constraint such as `a^2 == 0` when the estimate is
+  already 0 (#777). The gradient of a square is 0 there, so the constraint was not counted: the df was one too low and
+  the standard error of `a` was positive. The fit now matches the one with `a == 0`, or stops with
+  `medfit_error_no_convergence` and suggests the linear form.
+* `mbco_sem()` now warns that its p-value is not valid when a bound or an inequality on an untested parameter is active at
+  a refit but not at the fit (`cp < 0.1` that binds only once `b = 0`), as `anova()` has done since 0.25.0 (#748). The
+  constraint can inflate the statistic. Behavior change: such calls were silent. No statistic or p-value changes.
+* A two-level model that fixes a level-2 variance at 0 (`Y ~~ 0*Y`), or whose estimate sits at a declared bound of 0, no longer
+  stops because of rounding. The check now reads the level-2 residual matrix, where a fixed 0 is exact. Before, the
+  sign of a rounding error near 1e-17 decided, and about half of such fits stopped with
+  `medfit_error_twolevel_inadmissible`. Fits that already returned are unchanged, except that a model which fixes a level-2 residual
+  correlation at exactly 1 or -1 can now stop. Negative variances, and a zero variance
+  with a nonzero covariance, still stop.
+* The "optimization incomplete" error of `fit_sem()` now has class `medfit_error_no_convergence`, so a refit of `mbco_sem()` that
+  ends there gives an unresolved result (statistic `NA`, with a warning) instead of stopping.
+* The error for a negative level-2 variance says how to declare a bound, and the "no start converged" error names a level-2
+  variance fixed at 0 when it can leave slopes undefined.
+
+# medfit 0.25.0
+
+## Release summary
+
+* A minor release (GitHub only; CRAN stays on hold at 0.21.3). `AIC()`, `BIC()` and `anova()` of several native two-level
+  fits (experimental) now return a table once the fits pass same-data and nesting checks (#708). `anova()` of
+  single-level sem engine fits flags a bound or inequality that is active only at the restricted fit, which changes
+  `p_valid` for such pairs (#746), and compares equality constraints by parameter instead of label name (#747). The
+  sign-feasibility test no longer drops feasible boxes at large parameter scale
+  (#667).
+
+## New features
+
+* `AIC()` and `BIC()` of two or more sem engine two-level fits (`fit_sem(cluster = )`, `TwoLevelMediationData` route; the
+  two-level API stays experimental) now return a table instead of stopping. The fits must be of the same data: the same
+  observed variables at each level, the same rows in the same order, and the same cluster assignment. Rows are compared
+  on the model variables, as the single-level `anova()` compares its data. Clusters are compared by first-appearance
+  codes, so relabeling the cluster ids does not matter. Fits that fail a check stop with the new class
+  `medfit_error_twolevel_incomparable`, a child of `medfit_error_twolevel_unsupported`, so a handler written for the
+  0.24.x refusal still catches it. Its `check` field names the failed check (`"observed"`, `"rows"`, `"data"`,
+  `"partition"`, and, defensively, `"estimator"`, `"weights"` and `"admissibility"`). The cluster assignment matters
+  because a two-level likelihood counts a between-only variable once per cluster: two assignments of the same rows give
+  likelihoods that are not comparable. Behavior change: calls that stopped in 0.24.x now return a table when the checks
+  pass. A two-level fit mixed with a single-level fit or with a `logLik()` still stops with
+  `medfit_error_twolevel_unsupported`, and the single-level `AIC()`/`BIC()` paths are unchanged. The refusal hint now
+  says to compare two-level fits with each other and to test one fit with `mbco_sem()` or `twolevel_equal_indirect()`.
+  `logLik()` of one fit is unchanged (#708).
+* `anova()` of two or more sem engine two-level fits is now the likelihood-ratio test (#708, S2b). It runs the same-data
+  checks of `AIC()`/`BIC()`, then checks level by level that the restricted fit is nested in the full one. A restriction
+  at one level does not stand for the other, and a shared label counts across levels. A pair that is not nested, or that
+  has equal degrees of freedom, stops with `medfit_error_twolevel_incomparable` (`check = "nesting"` or `"df"`).
+  `Chisq diff` is -2 times the log-likelihood difference. `Chisq` is `NA` because medfit fits no saturated two-level
+  model. A restricted fit that forces a level-2 variance to 0 puts the null on the boundary of the parameter space:
+  `anova()` raises the new classed warning `medfit_warning_twolevel_boundary` and sets the `p_valid` attribute to
+  `FALSE`. It does the same for a bound or an inequality that only the restricted fit has and that is active there. A
+  level-2 variance of the restricted fit below 1% of its implied between plus within variance raises the new
+  `medfit_warning_twolevel_near_boundary` and leaves `p_valid` alone. The 1% cut comes from `mbco_sem()` and is not
+  calibrated for `anova()`. A nonlinear constraint stops with `medfit_error_twolevel_unsupported`; to test whether the
+  within and between indirect effects are equal, use `twolevel_equal_indirect()`. Behavior change: `anova()` of two
+  two-level fits stopped in 0.24.x and now returns a table; a mixed pair still stops, and the refusal message no longer
+  ends in "yet".
+
+## Known limitations
+
+* A two-level model that fixes a level-2 variance at exactly 0 (`Y ~~ 0*Y` at level 2) can stop while it is fitted, with
+  `medfit_error_twolevel_inadmissible`: the implied between covariance is then singular, and rounding can decide the
+  admissibility check. It stopped in 26 of 60 simulated data sets. `anova()` then has no restricted fit to test. No wrong
+  result is returned.
+* `anova()` and `mbco_sem()` treat one case differently (#748). When a bound or inequality on an untested parameter is active
+  only at the restricted fit, `anova()` now warns and sets `p_valid` to `FALSE`; `mbco_sem()` does not warn, as its help
+  page says.
+
+## Bug fixes
+
+* `anova()` of two sem engine fits now compares equality constraints by the parameters they constrain, not by label name
+  (#747). Before, a restricted fit that used the same label on another path (`a == 0.3` after swapping the labels `a` and
+  `b`) passed as nested and got a p-value. Such a pair now stops as not nested, and so does a nonlinear equality or a
+  `:=` definition that changed meaning. Pairs that were refused although they are nested are now tested: a renamed
+  label, a path fixed at the value the larger fit constrains it to, an omitted path for `a == 0`, and one repeated
+  label for `a == b`. Statistics of pairs that were tested correctly do not change. A nonlinear equality must be written
+  the same way in both fits; an algebraic rewrite, also inside a `:=` definition, stops as not nested, the safe side.
+
+* `anova()` no longer accepts a fit without a mean structure as nested in a fit that bounds an intercept
+  (`outcome ~ i*1` with `i < 0.05`). The intercepts such a fit leaves out are free, not 0, so the bound is not kept.
+
+* `anova()` of two sem engine fits now flags a bound or inequality that is active only at the restricted fit (#746).
+  Before, when the restricted fit had a bound or inequality row that the larger fit lacked or held inactive, `anova()`
+  returned `p_valid = TRUE` and no warning. The null then lies on the boundary of the parameter space, and the statistic
+  is not chi-square(df). The tested set now includes such rows: `anova()` raises the boundary warning and returns
+  `p_valid = FALSE` (the classed `medfit_warning_twolevel_boundary` for two-level fits). A row is not counted when the
+  larger fit holds it active too: a bound on the same row with the same limits, or an inequality with the same text on
+  the same rows. Not flagging a row that is active at both fits is an approximation, and it is not exact even for a
+  Gaussian model; the simulated test size of 0.050 to 0.054 holds only for the settings checked. On `mediation_demo`,
+  three pairs now warn: `a > 0.9` with `cp == 0` (LR 16.79824), a shared `cp < 0.05` with `b == 0` (LR 167.6522), and
+  `b < a` with `cp == 0` (LR 4.979428). The statistic and the p-value are unchanged; only `p_valid` and the warning
+  move. Behavior change: a call that silently returned `p_valid = TRUE` now warns and returns `FALSE`.
+
+  Which pairs are accepted also changes. A linear inequality of the larger model counts as kept only when the
+  restricted fit holds the same constraint. The same text on swapped labels (`b > a` with `a` and `b` exchanged) is the
+  reverse constraint, so the pair is refused as not nested instead of tested (before: LR 4.9794, `p_valid = TRUE`).
+  The same holds for a nonlinear inequality on swapped labels and for a changed `:=` definition (`d := b - a` against
+  `d := a*b`, both `d > 0`). A path the restricted fit omits counts as fixed at 0: a bound of the larger fit that
+  excludes 0 (`cp > 0.02` with the path dropped) is refused, and a bound that equals 0 is the boundary. A label tie in
+  the restricted fit does not make a nested inequality look moved (`b > a` against a fit with `cp` tied to `a` is
+  tested, LR 7.182402, `p_valid = TRUE`). Both the single-level and the two-level path also flag a restricted fit that
+  fixes a parameter at a value equal to a bound of the larger fit, where the larger fit frees it (found in the review of
+  #745); a value strictly inside the bound stays valid. A bound at the lower end in the larger fit and at the upper end
+  in the restricted fit is a different bound, so a null on the upper end is flagged. A two-level slope fixed or omitted
+  against a full bound of 0 is flagged, and a two-level pair with two boundary causes raises one classed warning that
+  names both. A nonlinear inequality that is active at the restricted fit but has no usable gradient there (a flat row
+  or a non-finite entry) is flagged whichever parameter is tested.
+
+  How two constraints are compared: with no tolerance anywhere. A constraint is the same as another only when it is
+  proved the same, not probed. Two nonlinear constraints are the same when they are the same tree after changes that
+  are exact in IEEE arithmetic: constant subtrees folded to the double the fitter computes, the two operands of one `+`
+  or `*` swapped, and a positive constant factor of the whole function dropped. A linear inequality needs equal
+  unnormalized coefficients or an exact power-of-two scale. So `+ 1` and `+ 1.0000000000005` are two constraints, as
+  are `(x*y)*z` and `x*(y*z)` and any algebraic rewrite (`a*a` for `a^2`, `2*(a*b) - 0.02` for `a*b - 0.01`). Such
+  pairs are refused as not nested, the safe side: two functions can agree at every point tried and differ elsewhere, as
+  `min(1, 10 - a)` and `min(1, 11 - a)` do. An identical constraint is never refused for a tiny coefficient. A fixed
+  value or an omitted path is compared to a bound exactly, so an omitted path does not satisfy a bound of 5e-13, and a
+  value that is not the bound is not at it. Whether a nonlinear inequality is active at the restricted fit depends on
+  its distance to the boundary in parameter units, not on its scale. On the bound route, a parameter table that does
+  not line up with its rows is refused as not nested. A warning cause is no longer dropped or doubled when a label is
+  reused or ties several rows. `0 < d` written in both fits matches through a factor as `d > 0` does (a leading `0 - `
+  is looked through). For a defined parameter such as `d := a*b`, `d > 0` in one fit and `0 < d` in the other is still
+  refused as not nested; on a path label both spellings are the same bound. Decimal coefficients map through a label
+  tie exactly: `0.1*a + 0.2*b` with `b` tied to `a` is matched by summing the parsed literals, and unequal decimals
+  (`0.21` against `0.2`) still refuse. Known limits, recorded in the #708 spec: a positive factor outside 2^-50 to 2^50
+  is not dropped and refuses, and a signed zero is not told apart.
+* The sign branch of a product of parameters in the native sem engine is now empty, not `NA`, when a factor's magnitude
+  has a lower bound of `Inf` (`lb = Inf` on a positive factor, `ub = -Inf` on a negative one). Such a factor has no
+  finite value, and the log sums became `Inf + -Inf`. No caller in the package passed such bounds (#743).
+* The sign-feasibility test for a product of parameters in the native sem engine could wrongly report that no sign
+  pattern is feasible when the bounds of one factor are huge and the bounds of another tiny (#667). The test,
+  `.sem_sign_bounds()`, runs when an equality constraint fixes a product of two parameters to a nonzero value, as in
+  `a * b == 0.2`, and the fit searches its two sign branches. Its rounding margin ignored the size of the individual
+  bound logs, which cancel in the sum: in a scan of 131,728 boxes, 911 feasible ones were dropped as empty at large
+  parameter scale. The margin now grows with those logs. A feasible box is never dropped, and a box infeasible by more
+  than about 23 eps times the largest log (about 3.5e-12 on the log scale at a factor of 2^1000) is always dropped. A
+  box in between may be dropped or kept, and a kept box goes to the solver. A box infeasible by less than the margin is
+  now kept and sent to the solver instead of being proved empty, so the branch of such a box can move from
+  `proved_empty` to a solver outcome; no feasible branch is lost. No exported function, argument or message changed.
+
+# medfit 0.24.2
+
+## Release summary
+
+* A patch release (GitHub only; CRAN stays on hold at 0.21.3). It fixes the predictor lists of a no-intercept lm/glm
+  extraction (#650), several bootstrap edge cases (a single numeric cluster id, a named scalar statistic, names under
+  `parallel = TRUE`, the caller's random numbers under Box-Muller) and the `glance()` cluster size of a saved two-level
+  fit (#711), and the website menus are no longer cut off at 280px. No estimate, standard error or interval of a fit or a
+  bootstrap that ran correctly before changes.
+
+## Bug fixes
+
+* `bootstrap_mediation()` review follow-ups (#711). A cluster bootstrap with a single numeric cluster id (for example
+  `7`) resampled from `1:7`; it now resamples that one cluster. A named scalar statistic (`coef(fit)["x"]`) no longer
+  fails the cluster route (the extraction of `"estimate"` found `estimate.x`). `boot_estimates` no longer keeps the
+  names of a named statistic under `parallel = TRUE`, so it is identical to the sequential result. Under
+  `RNGkind(normal.kind = "Box-Muller")` the parametric, nonparametric and cluster routes discard the caller's cached
+  normal draw in every path (also after a statistic that draws), so the caller's later normal draws no longer depend
+  on `parallel`; this limit is now stated in `?bootstrap_mediation`.
+* `AIC()` and `BIC()` ignore a forged `medfit_basis` attribute whose `fixed_x` is not atomic instead of failing.
+  `glance()` of a native two-level fit saved by 0.23.x counts only the observed clusters when the stored cluster ids
+  are a factor with an unused level (it reported `cluster_size_min = 0`).
+* `extract_mediation()` on a single-mediator lm/glm fit without an intercept (`M ~ 0 + X + C`) no longer drops the
+  first real predictor from `@mediator_predictors` and `@outcome_predictors`: the intercept is now removed by name, as
+  the serial, parallel, four-way and regmedint extractors already did. Paths and `@vcov` were not affected; code that
+  read the predictor lists (for example probmed's `pmed()`, which stopped for lack of the treatment) now gets the full
+  set. Thanks to @hanming5 (#650).
+
+## Documentation
+
+* The website's navbar menus are no longer cut off at 280px: the height cap that pkgdown's Bootstrap sets on dropdown menus
+  is lifted to the window height on desktop and removed in the collapsed phone navbar. At 1280x800 the Models menu
+  showed 36% of its entries and Guides 46%; at that size Guides now shows all of them and Models 95%.
+
+# medfit 0.24.1
+
+## Release summary
+
+A documentation-only GitHub release (CRAN stays on hold at 0.21.3): no function returns a different result from 0.24.0.
+It adds cookbook recipe 26 and brings the pages for the sem engine's two-level route, the methods article, the glossary
+and the Reference Card in line with the code.
+
+## Documentation
+
+* Cookbook recipe 26 fits a two-level model with the sem engine (`fit_sem(cluster = )`) and tests the indirect effect at one
+  level; it also shows the cluster bootstrap of a native two-level fit with a hand-written `statistic_fn`, because
+  `twolevel_statistic()` builds the refit callback from a `lavaan` fit only. The two-level page has the same note.
+* The pages say that `extract_mediation()` of a `fit_sem(cluster = )` fit with two or more mediators returns
+  `TwoLevelParallelMediationData` (experimental, 0.20.0), as a two-level `lavaan` fit does; the page also lists the one
+  nonlinear row the native two-level route admits (`a_w*b_w == a_b*b_b`) and the condition classes of its other refusals.
+* The glossary defines FIML, starts, admissible and inadmissible, and the bootstrap replicate, failed share and extreme
+  endpoints; the Reference Card lists the bootstrap options (`seed`, `parallel`, `ncores`), `med(boot = TRUE)` and the
+  two-level, scaled-statistic and FIML warnings; the README function table lists `sem_control()`, `compare_lr()`,
+  `twolevel_statistic()` and `twolevel_equal_indirect()`.
+* Version labels: the rows and callouts for the 0.24.0 bootstrap and comparison changes say 0.24.0, the start page no longer
+  points to the `dev` branch for them, and the troubleshooting page names the versions the estimator and bootstrap examples need.
+
+# medfit 0.24.0
+
+## Release summary
+
+A GitHub release (CRAN stays on hold at 0.21.3). It makes a bootstrap that draws random numbers reproducible for any
+`ncores`, adds diagnostics for bootstrap replicates that cannot support an interval, stops `anova()`, `AIC()` and `BIC()`
+from comparing native two-level fits, fixes two-level and cluster-bootstrap defects, and brings the documentation
+site in line with the code. See "Behavior change" for the results that differ from 0.23.1.
+
+## New features
+
+* `bootstrap_mediation()` now warns, with class `medfit_warning_bootstrap_extreme_endpoints`, when the valid replicates
+  cannot support the requested interval: an interval probability `alpha` needs `1 < (R + 1) * alpha < R` for `R` non-missing
+  replicates, the rule of `boot::norm.inter()`. A 95% interval needs at least 40 valid replicates. `confint()` on a
+  `BootstrapResult` warns the same way when it recomputes the interval at a level other than the stored one and the stored
+  replicates cannot support that level (the stored interval itself warned when `bootstrap_mediation()` built it). `med(boot = TRUE)` warns too, through `bootstrap_mediation()`. The interval itself is unchanged (#688).
+* The warning for failed bootstrap replicates now has class `medfit_warning_bootstrap_failed` and reports the share of
+  the requested replicates that failed, for example `(10 of 100 replicates, 10%)` (#688).
+
+## Behavior change
+
+* `bootstrap_mediation()` with a `statistic_fn` that draws random numbers now gives the same replicates for any
+  `ncores`, and for a sequential run (#686, ADR N-6). Each task runs under a seed drawn in the parent after the
+  resamples, so a statistic that does not draw keeps its replicates exactly. Behavior change: a seeded run of a statistic
+  that draws gives different replicates from 0.23.x (sequential runs included). The caller's random number state after a
+  bootstrap also differs from 0.23.x for every statistic, drawing or not, except with `method = "plugin"`, which draws nothing: it advances by the task-seed draws, and the
+  replicates no longer advance it. Only the one point-estimate call still does. So a second `bootstrap_mediation()`
+  call without `seed =` gives different results from 0.23.x.
+* `bootstrap_mediation()` with the default `ci_level = 0.95` and fewer than 40 valid replicates now warns, with class
+  `medfit_warning_bootstrap_extreme_endpoints` (see New features). Code that runs a small bootstrap under
+  `options(warn = 2)` or `expect_no_warning()` (a test in a package that calls `bootstrap_mediation()` or `med(boot = TRUE)`
+  with `n_boot` below 40) now fails: raise `n_boot` to at least 40, or muffle that class. The interval itself is unchanged.
+* `anova()`, and `AIC()` and `BIC()` of several fits, now refuse a native two-level fit (`fit_sem(cluster = )`,
+  experimental) with the `medfit_error_twolevel_unsupported` error, mixed with a single-level fit included. They
+  compared fits to different data without noticing: nothing checked the cluster assignment, the retained rows or the
+  observed variables, and the nesting check could not tell the two levels apart, so a different cluster partition,
+  swapped level-specific restrictions or a dropped cross-level label tie got a likelihood-ratio table (#670).
+  Behavior change, a correctness fix: such calls used to return a table, and now stop. The two-level API is
+  experimental, so there is no deprecation period. For a likelihood-ratio test on one fit use `mbco_sem()` or
+  `twolevel_equal_indirect()`, which refit on the fit's own data and clusters. `AIC()`, `BIC()`, `logLik()` and
+  `nobs()` of a single two-level fit are unchanged, except that a fit with a nonlinear equality constraint now counts it
+  in `df` (see the bug fixes below). Comparisons of two-level fits to the same data, behind those
+  checks, are planned. medfit's own `anova()`, `AIC()` and `BIC()` of several fits apply the comparability checks that exist for
+  them, and refuse a two-level fit because the checks that would make such a comparison valid (same rows, same cluster
+  assignment, nesting level by level) do not exist yet. A function from another package that builds a test or an
+  information-criterion table from `logLik()` and `nobs()` of each fit runs none of medfit's checks and can return a
+  number for fits on different rows or cluster partitions, or for non-nested fits (see `?SEMFit-methods`). Detail:
+  `anova()` of a two-level fit and a bounded-FIML fit now raises the classed `medfit_error_twolevel_unsupported`
+  error in either argument order; before, the bounded-FIML refusal, an error without a medfit class, came first.
+* `logLik()` of a `SEMFit` now carries the likelihood kind and data set it came from (an advisory `medfit_basis`
+  attribute: whether the fit is two-level, its `fixed_x` set, its row count and its cluster assignment). medfit's own
+  `AIC()` and `BIC()` read the two-level flag and the `fixed_x` set when a `logLik()` is passed beside a fit: they refuse
+  the `logLik()` of a native two-level fit (`medfit_error_twolevel_unsupported`) and one whose `fixed_x` set differs from
+  the fits' (the existing "different `fixed_x` sets" refusal, or, when a `SEMFit` argument has a `fixed_x` set, the
+  conditional-likelihood refusal that already came first). Behavior change, a correctness fix: `AIC(fit, logLik(other_fit))`
+  used to return a table that ranked a joint likelihood against a conditional one, or a two-level likelihood against
+  another, and now stops. The value, `df` and `nobs` of `logLik()` are unchanged. Nothing else about that `logLik()` is
+  compared; among the cases that stay unchecked are a `logLik()` with a different row count, one from a fit with
+  different observed variables (a product column included), one from a bounded FIML fit against listwise fits of the
+  same rows, `AIC(logLik(a), logLik(b))` (base R returns one number for the first), a first argument that is not a
+  `SEMFit`, a function from another package that reads `logLik()` and `nobs()`, a `logLik()` that has lost the
+  attribute (after `unclass()` or arithmetic on it), and an object whose own `logLik()` method returns the `logLik()`
+  of another fit (the attribute is read from the argument itself) (#670).
+
+## Bug fixes
+
+* The native SEM optimizer no longer calls a user bound the solver floor. A variance at a user upper bound, or at a
+  user lower bound at least as strict as the solver floor, now warns "variance <name> is at the user's upper bound"
+  (or "lower bound"; "variances <names> are" for several); `solver floor` is kept for a variance active at the floor
+  itself, and a fit with both kinds gives one warning for each (a variance at the floor with a user upper bound within
+  the same window gets both). The floor warning now also reads "variances <names> are" for several. A variance within
+  the window of both user bounds is named at the nearer one (the upper one on a tie). As before, these warnings
+  cover only the variances in a nonlinear constraint that the solver floors, those whose upper bound is above the
+  floor; an active bound on any other variance gives no warning and is listed under "Active bounds" by `summary()`.
+  Only the warning wording changes: estimates, standard errors, log-likelihood and status are unchanged (#685,
+  ADR N-2).
+* `bootstrap_mediation(cluster = )` now refuses a cluster column that holds a missing id (`NA`, `NaN` or an explicit `NA`
+  factor level) with the `medfit_error_bootstrap_cluster` error. A resample that drew the missing id had no rows for it,
+  without a warning, so the replicates mixed sample sizes (#687). Drop those rows first.
+* A native two-level fit refuses a numeric cluster column that holds `NaN` again, with the
+  `medfit_error_twolevel_cluster` error. The explicit-`NA`-level check of #679 had turned `NaN` into the string
+  `"NaN"`, which passed, and the fit then failed with a misleading ledger error (#684).
+* `bootstrap_mediation(cluster = )` no longer drops a cluster whose id is the empty string. Each resample that drew
+  the cluster lost its rows, without a warning, so the replicates and the interval were wrong (#680).
+* A native two-level fit now refuses a factor cluster column that holds a missing id in an explicit `NA` level
+  (`factor(x, exclude = NULL)`), with the same `medfit_error_twolevel_cluster` error as an ordinary `NA` id. The
+  level passed the check before, because `is.na()` is `FALSE` for it, and the fit then failed with a misleading
+  optimizer error (#679).
+* `twolevel_equal_indirect(n_boot = )` no longer reports a bootstrap p-value of 1 when no replication resolves.
+  With zero valid replications `boot$p.value` is now `NA` with a `medfit_warning_twolevel_equal_bootstrap_failed`
+  warning, and `print()` says that no replication resolved. Results with at least one valid replication are
+  unchanged (#672).
+* `TwoLevelParallelMediationData` now rejects a mediator named `total`. The name is the aggregate row of
+  `decompose()` and the aggregate contrast flag, so such a mediator made the aggregate contrast come back `NA`
+  and produced two rows named `total`. Rename the mediator (experimental API, #674).
+* `glance()` on a native two-level fit no longer counts a cluster that listwise deletion removed. With a factor
+  cluster column, `n_clusters` included the unused level and `cluster_size_min` could be 0; the fitter now drops
+  unused cluster levels, so every count of clusters agrees (#673).
+* Native two-level fits with a nonlinear equality constraint (for example
+  `a_w * b_w == a_b * b_b`) now count that constraint in the model degrees of
+  freedom, `npar`, `AIC` and `BIC`. The constraint was omitted before, so these
+  numbers matched the unconstrained fit (#671).
+
+## Website and documentation
+
+* The install, getting-started, start-here and upgrade pages no longer say that CRAN carries 0.3.2. They say that CRAN
+  published 0.21.3 on 2026-11-28 and that the `"MLF"`, `"MLM"`, `"MLMV"` and `"MLMVS"` estimators need 0.23.0 or later. The
+  upgrade guide gains a note for readers coming from 0.21.3 and rows for the changes above.
+* The bootstrap article explains how to read the failed-replicate and extreme-endpoint warnings. It and the
+  computation-algorithms and 0.11 pages now say that a statistic that draws random numbers is inside the `ncores` seed
+  guarantee.
+* The sem engine guide lists the ML-family estimators and their refusals, and the parallel and serial forms of bounded
+  FIML, where it said "ML only" and one random-X model. The reference card and the lavaan comparison say that `anova()`
+  and `AIC()`/`BIC()` of several fits refuse a native two-level fit. The introduction counts the ten exported
+  classes.
+* The reference pages for `tidy()`/`glance()` methods, the lavaan arguments of `extract_mediation()` and the reserved
+  mediator name are added or corrected, `citation("medfit")` takes its title and year from the package metadata, and the
+  troubleshooting guide lists the warnings and errors of the bound, scaled-statistic, conditional-likelihood and
+  two-level cases with a test that triggers each one. The release gates reject stale pre-release wording in the pages and NEWS, a phrase wrapped across lines included.
+
+## Maintainer workflow
+
+* The final-gates stage picks verification tier 1 or 2 from the diff, and the dev-PR verification tiers are documented in
+  `scripts/README.md`. Gate tolerance sources (ADR N-7), frozen optimizer fixtures (N-9), the MLM trace-ratio cutoff
+  (N-11), the extreme-scale fixture (N-1) and `ncores` invariance (N-6) have checks.
+
+# medfit 0.23.1
+
+## Website and documentation
+
+* The homepage puts the worked mediation results next to the example code and
+  adds quick links to installation, release notes and the function reference.
+* GitHub and CRAN badges include a CRAN downloads count from the RStudio CRAN
+  mirror. Screen readers receive badge values when available and descriptive
+  labels otherwise. Homepage model links have larger targets.
+* The probmed comparison documents the single-mediator workflow in the tagged
+  0.5.0 release, including its probability-scale intervals.
+
+## Maintainer workflow
+
+* A push to main builds and publishes the release site. Manual recovery is
+  guarded, and a release check verifies the live site's source and key files.
+* The full local source suite offers an opt-in two-worker runner. Eligible
+  roadmap and status edits can reuse matching full pre-merge evidence.
+
+# medfit 0.23.0
+
+## Release summary
+
+* Saturated models with a single observed variable now retain the derivative matrix dimensions needed
+  for expected information and MLM, MLMV and MLMVS standard errors, with or without a mean structure.
+* Summaries saved before the Settings table was introduced print without a warning by default.
+  An explicit table request explains how to regenerate the summary from the fit.
+* If you used MLR with only some exogenous variables fixed in versions 0.21.0 through 0.22.2,
+  refit those models to update the scaled chi-square, scaling factor and p-value.
+  This correction applies to single models. `anova()` and `mbco_sem()` still use the ordinary ML difference.
+* The native SEM engine adds MLF, MLM, MLMV and MLMVS options. Fit summaries explain which settings
+  can change results relative to lavaan. The website adds a worked example and light and dark themes.
 
 ## Behavior change
 
@@ -210,6 +785,12 @@ Development version after 0.22.2.
 
 ## Documentation
 
+* The website now opens with a runnable mediation example and links to installation, the getting started guide and
+  the function reference. The package logo and browser icons feature a windcatcher from Yazd, Iran. The site pairs indigo
+  navigation with an ivory background and teal links in the homepage sidebar. A Persian star pattern fades out below
+  the homepage header. Code blocks use pale jade in light mode and midnight indigo in dark mode.
+  The site follows your system theme by default. Choose Light, Dark or Auto in the navigation menu to change it.
+
 * **The Estimators row of the lavaan comparison article now reads Supported, with its scope stated in the cell.** No
   behavior change in the package. The row ("Estimators other than ML") said Partial because its live probe also tried
   GLS and could not report Supported while an estimator disagreed or was refused. The scope is the ML family (`"ML"`,
@@ -238,6 +819,16 @@ Development version after 0.22.2.
   times the standard deviation, `6e-5` at `1e6` and `2e-3` at `1e7`, and `"MLMV"` and `"MLMVS"` return `NA` with the
   effective df warning from about `1e4`. Center such variables first.
 * Scaled fit indices are still not provided.
+* **Known issue with lavaan 0.7.4 (the current CRAN lavaan); the pull request that closes it is open
+  (Data-Wise/medfit#635).** lavaan 0.7.4 meets nonlinear and linear equality constraints less exactly than 0.7.3 (for
+  example `a^2 - a2^2 == 0` to about `5e-7`, against `9e-9`). The native engine is not affected: its results agree with
+  independent oracles (hand calculations, exact recasts and `lm`), and its fits are not read from lavaan. What changes is
+  the comparison with lavaan: a few tests that compare medfit with lavaan can differ from lavaan by about `1e-5`, and,
+  by the diagnosis in that pull request, `extract_mediation()` on a lavaan two-level fit whose paths are equated across
+  levels can return a within-level-only object (`medfit_between_unidentified`) because the equality is no longer
+  detected. The affected comparison tests run only on the maintainer's machine (`skip_unless_local()`), so hosted CI,
+  CRAN checks and the smoke subset are not affected, and the local full-run receipt records the differences as a known
+  item. This does not block a release.
 
 # medfit 0.22.2
 

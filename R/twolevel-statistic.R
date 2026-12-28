@@ -34,7 +34,8 @@
 #' covariance checks of the point-estimate extraction are not repeated per refit (no standard errors are
 #' computed). Refits skip standard errors, the model test and lavaan's post-check (`se = "none"`,
 #' `test = "none"`, `check.post = FALSE`), which do not change the maximum likelihood estimates;
-#' everything else comes from the fit's own call.
+#' everything else comes from the fit's own call. For a fit made with `h1 = FALSE`, the ICC of each resample
+#' comes from a second lavaan call that does not fit the model.
 #'
 #' @details
 #' **Refit environment.** The refit re-evaluates the call stored in the fit with `data` replaced by the
@@ -97,7 +98,7 @@
 #'                       mediation_data = td, n_boot = 200, seed = 1)
 #'   bootstrap_mediation(
 #'     twolevel_statistic(fit, "nie_between", treatment = "X", mediator = "M", outcome = "Y"),
-#'     method = "nonparametric", data = d, cluster = "id", n_boot = 20, seed = 1
+#'     method = "nonparametric", data = d, cluster = "id", n_boot = 50, seed = 1
 #'   )
 #' }
 #' }
@@ -228,6 +229,15 @@ twolevel_statistic <- function(x,
   # An inadmissible refit (a negative variance) is kept, as the point-estimate extraction keeps it and flags it;
   # lavaan's post-check warning would otherwise make the cluster loop drop the replicate.
   call$check.post <- FALSE
+  # The between-level rule needs the unrestricted (h1) ICC. A fit made with `h1 = FALSE` has none (#821), so it is read
+  # from the same call without fitting the model. The refit keeps the fit's own `h1`: with fixed.x = TRUE, lavaan's
+  # between estimates depend on it.
+  icc_call <- NULL
+  if (needs_between && !isTRUE(lavaan::lavInspect(fit, "options")$h1)) {
+    icc_call <- call[!tolower(names(call)) %in% "h1"]   # lavaan also accepts `H1 =`
+    icc_call$h1 <- TRUE
+    icc_call$do.fit <- FALSE
+  }
   rm(fit)   # the callback keeps the call, not the (large) fit
 
   function(d) {
@@ -239,6 +249,10 @@ twolevel_statistic <- function(x,
     key <- .twolevel_key_rows(lavaan::parTable(refit), treatment, mediator, outcome)
     p <- stats::setNames(key$est, key$path)
     if (needs_between) {
+      if (!is.null(icc_call)) {
+        icc_call$data <- d
+        refit <- eval(icc_call, env)
+      }
       icc <- .twolevel_icc(refit)
       icc_floor <- .twolevel_option("icc_error")
       if (!all(c(treatment, mediator) %in% names(icc))) return(NA_real_)

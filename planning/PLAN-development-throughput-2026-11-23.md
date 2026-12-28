@@ -1,5 +1,7 @@
 # Plan to speed up medfit development
 
+**Receipt reuse follow-up, 2026-12-13.** [Proposed H2 and H3](PROPOSAL-harness-evidence-2026-12-13.md) add a separate freshness check for stage reports. Identical source trees can have different commit IDs. Preserve T2’s environment and mode checks for reusable test evidence and independently verify the final report against the tip. Existing gates remain in force.
+
 **Source** — [Development throughput audit and proposal](specs/PROPOSAL-development-throughput-2026-11-23.md)
 
 **Base** — `origin/dev` at `d8c83813` on 2026-11-23

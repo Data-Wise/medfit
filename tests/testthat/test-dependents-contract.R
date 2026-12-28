@@ -23,7 +23,8 @@
   ),
   InteractionMediationData = c(
     # missingmed R/pool.R:112-119,221-243,253-259,297,309;
-    # missingmed R/methods-output.R:45-56, R/infer.R:247-279.
+    # missingmed R/methods-output.R:45-56, R/infer.R:247-279;
+    # RMediation 1.13.0 R/ci_medfit_interaction.R:31-89.
     "a_path", "b_path", "c_prime", "estimates", "vcov", "data",
     "sigma_m", "sigma_y", "converged", "interaction", "cde",
     "int_ref", "int_med", "pie", "nde", "nie", "total_effect",
@@ -38,6 +39,12 @@
 # Classes no dependent reads yet (#394 slice S2): the property names the spec fixes, so a rename is caught
 # before a dependent adopts the class. No sibling reads them; there is no evidence list to cite.
 .dependent_new_classes <- list(
+  # How each regression was fitted (issue 750); probmed is expected to read it
+  MediationData = "equations",
+  InteractionMediationData = "equations",
+  SerialMediationData = "equations",
+  ParallelMediationData = "equations",
+  JointMediationData = "equations",
   TwoLevelMediationData = c(
     "a_within", "b_within", "c_prime_within", "a_between", "b_between", "c_prime_between",
     "estimates", "vcov", "parameter_table", "treatment", "mediator", "outcome", "cluster",
@@ -71,7 +78,9 @@
   # RMediation tests/testthat/test-mbco-semfit.R:77-102,151-152.
   "fit_sem",
   # no dependent reads it yet (#394 S2 PR3); listed so a rename or removal is caught.
-  "twolevel_statistic"
+  "twolevel_statistic",
+  # RMediation looks this up by name for the NDE and total-effect intervals (#820).
+  "mediator_reference_mean"
 )
 
 # Version guards: RMediation R/mbco_semfit.R:22 (>= 0.8.0),

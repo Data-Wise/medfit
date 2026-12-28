@@ -145,6 +145,7 @@
     stop(sprintf("formula_m must have the mediator '%s' as its response.", mediator),
          call. = FALSE)
   }
+  .regmedint_check_formulas(formula_y, formula_m, treatment, mediator)
   labs_y <- attr(stats::terms(formula_y), "term.labels")
   labs_m <- attr(stats::terms(formula_m), "term.labels")
   int_term <- .find_interaction_term_formula(formula_y, treatment, mediator)
@@ -280,6 +281,49 @@
 }
 
 
+#' Refuse formula parts that regmedint would drop or change (#793)
+#'
+#' regmedint rebuilds both regressions from column names and always writes the
+#' intercept and both main effects, so these parts would silently give the fit
+#' of another model. `engine_args` has no override for them. A message names the
+#' glm engine only where that engine gives the right effects.
+#' @keywords internal
+#' @noRd
+.regmedint_check_formulas <- function(formula_y, formula_m, treatment, mediator) {
+  refuse <- function(...) stop("engine = \"regmedint\" ", ..., call. = FALSE)
+  formulas <- list(formula_y = formula_y, formula_m = formula_m)
+  # The glm engine multiplies paths on two scales when the mediator model is not linear, and stops for a product with a
+  # nonlinear outcome model.
+  glm_when <- paste("With a linear mediator model (and, with a treatment-by-mediator product, a linear outcome model),",
+                    "use engine = \"glm\".")
+  for (nm in names(formulas)) {
+    response <- formulas[[nm]][[2]]
+    if (!is.name(response)) {
+      # The glm engine accepts `log(M) ~ X`, but multiplies an effect on log(M)
+      # by an effect of M.
+      refuse("needs a data column as the response of ", nm, ", not `", deparse1(response), "`. ",
+             "Compute it as a new column of `data` first",
+             if (nm == "formula_m") " and use that column as the mediator in both formulas", ".")
+    }
+    tt <- stats::terms(formulas[[nm]])
+    if (!is.null(attr(tt, "offset"))) {
+      refuse("cannot fit the offset in ", nm, ". ", glm_when)
+    }
+    if (attr(tt, "intercept") == 0) {
+      refuse("always fits an intercept, but ", nm, " removes it. ", glm_when)
+    }
+  }
+  labels <- gsub("^`|`$", "", attr(stats::terms(formula_y), "term.labels"))
+  absent <- setdiff(c(treatment, mediator), labels)
+  if (length(absent) > 0) {
+    refuse("always fits the main effects of the treatment and the mediator: formula_y must have ",
+           paste0("`", absent, "`", collapse = " and "), " as ",
+           if (length(absent) > 1) "main effects." else "a main effect.")
+  }
+  invisible(NULL)
+}
+
+
 #' Map a stats family to a regmedint model-type string
 #' @keywords internal
 #' @noRd
@@ -298,6 +342,24 @@
       sprintf("Cannot map family '%s' to a regmedint %s type ", fam, which),
       sprintf("(auto-mapped families: %s). ", paste(names(map), collapse = ", ")),
       sprintf("Pass engine_args = list(%s = \"<regmedint type>\").", which),
+      call. = FALSE
+    )
+  }
+  # regmedint fixes the link of each type, so another link would be ignored (#793).
+  link <- if (is.character(family)) NULL else family$link
+  fitted_link <- c(gaussian = "identity", binomial = "logit")[[fam]]
+  if (!is.null(link) && !identical(link, fitted_link)) {
+    stop(
+      sprintf("engine = \"regmedint\" cannot fit %s = %s(link = \"%s\"): ",
+              if (which == "mreg") "family_m" else "family_y", fam, link),
+      sprintf("it fits this family with the %s link. ", fitted_link),
+      # The glm engine multiplies paths on two scales when the mediator link is
+      # not the identity, and stops for a product with a nonlinear outcome link.
+      if (which == "mreg") {
+        "The mediator model must be linear: use the identity link."
+      } else {
+        "Without a treatment-by-mediator product, use engine = \"glm\"."
+      },
       call. = FALSE
     )
   }
@@ -341,6 +403,20 @@
 }
 
 
+#' Covariance of one of regmedint's own regressions
+#'
+#' `yreg = "loglinear"` is a modified Poisson regression (Zou, 2004), and regmedint gives it robust (HC0) standard
+#' errors. Its method for that class, `vcov.regmedint_mod_poisson()`, is not registered, so `stats::vcov()` called from
+#' here would return the model-based Poisson covariance (#819).
+#' @keywords internal
+#' @noRd
+.regmedint_model_vcov <- function(model) {
+  if (!inherits(model, "regmedint_mod_poisson")) return(stats::vcov(model))
+  class(model) <- setdiff(class(model), "regmedint_mod_poisson")
+  sandwich::sandwich(model)   # regmedint imports sandwich
+}
+
+
 #' regmedint fit (no interaction) -> MediationData
 #'
 #' regmedint's natural effects without an interaction are exactly the
@@ -357,7 +433,8 @@
     mediator = spec$mediator,
     outcome = spec$outcome,
     data = spec$data,
-    decomposition = "two_way"
+    decomposition = "two_way",
+    vcov_fun = .regmedint_model_vcov
   )
   eff <- .regmedint_effects(fit)
   .regmedint_assert_mapping(
@@ -421,7 +498,7 @@
   n_src <- n_m + length(coef_y)
   vcov_src <- matrix(0, n_src, n_src, dimnames = list(names(estimates), names(estimates)))
   vcov_src[seq_len(n_m), seq_len(n_m)] <- stats::vcov(model_m)
-  vcov_src[(n_m + 1):n_src, (n_m + 1):n_src] <- stats::vcov(model_y)
+  vcov_src[(n_m + 1):n_src, (n_m + 1):n_src] <- .regmedint_model_vcov(model_y)
 
   alias_src <- c(
     a = paste0("m_", treatment),
@@ -463,8 +540,11 @@
   vcov_all[seq_len(n_coef), (n_coef + 1):n_all] <- t(cross)
 
   # --- Metadata ---
-  converged <- (if (inherits(model_m, "glm")) isTRUE(model_m$converged) else TRUE) &&
-    (if (inherits(model_y, "glm")) isTRUE(model_y$converged) else TRUE)
+  converged <- .models_converged(list(model_m, model_y))
+  # With a log-link outcome the NDE also holds the mediator's residual variance.
+  ref <- if (identical(spec$args$yreg, "linear")) {
+    .reference_mean("(Intercept)" %in% names(coef_m), stats::setNames(as.numeric(spec$args$c_cond), spec$cvar))
+  }
 
   InteractionMediationData(
     a_path = beta1, b_path = theta2, c_prime = theta1, interaction = theta3,
@@ -475,8 +555,10 @@
     treatment = treatment, mediator = mediator, outcome = spec$outcome,
     mediator_predictors = names(coef_m)[names(coef_m) != "(Intercept)"],
     outcome_predictors = names(coef_y)[names(coef_y) != "(Intercept)"],
-    data = spec$data, n_obs = as.integer(nrow(spec$data)),
-    converged = converged, source_package = "regmedint"
+    data = .store_reference_mean(spec$data, ref), n_obs = as.integer(nrow(spec$data)),
+    converged = converged, source_package = "regmedint",
+    equations = .equation_records(list(model_m, model_y), spec$data,
+                                  list(data = spec$data, rows = seq_len(nrow(spec$data))))
   )
 }
 
@@ -526,7 +608,7 @@
   sigma_sq <- stats::sigma(model_m)^2
   sigma_mat <- matrix(0, length(pnames), length(pnames), dimnames = list(pnames, pnames))
   sigma_mat[seq_len(n_m), seq_len(n_m)] <- stats::vcov(model_m)
-  sigma_mat[n_m + seq_len(n_y), n_m + seq_len(n_y)] <- stats::vcov(model_y)
+  sigma_mat[n_m + seq_len(n_y), n_m + seq_len(n_y)] <- .regmedint_model_vcov(model_y)
   sigma_mat["sigma_sq", "sigma_sq"] <- 2 * sigma_sq^2 / model_m$df.residual
 
   # --- Coefficients (VanderWeele notation) ---

@@ -84,7 +84,7 @@ source; this table only reads it.
 
 ## Evidence validators
 
-A native fit carries an outcome ledger (`fit@diagnostics$ledger`, since 0.14.1): the restriction, the sample, the
+A sem engine fit carries an outcome ledger (`fit@diagnostics$ledger`, since 0.14.1): the restriction, the sample, the
 optimizer's acceptance state, the discrepancy and the notices, one node per zero-product branch. The ledger is
 evidence, and the code that decides whether evidence is accepted is itself a QC subject: a false acceptance passes a
 forged or mismatched fit, and a false refusal turns a genuine result into an error. `mbco_sem()` runs the validators
@@ -141,7 +141,7 @@ all-excluded union is accepted; the statistic is `NA` either way, so no number c
 A change that alters the objective, the parameter vector, the constraint set,
 the bounds or the solver path (the files in `tests/sim/risk-files.txt`) is
 high-risk, and its pull request body carries this checklist, each item ticked
-or `n/a: <reason>` (the `risk-tier` workflow checks it). Every new model class
+or `n/a: <reason>` (the `risk-tier` workflow checks it on a pull request to `main`, and the local integration guard on one to `dev`). Every new model class
 needs at least items 1 to 3.
 
 | # | Check | Evidence |
@@ -187,7 +187,8 @@ issue described below, so a release can open two issues. Runs do not overlap (on
 group), but GitHub keeps only one pending run per group, so a scheduled run queued behind two
 manual runs can be replaced.
 
-The `qc-monthly` workflow runs the gates on `dev` on the first of each month, appends one row
+The `qc-monthly` workflow runs the gates on `dev` on the first of each month (the reliability grid, the lavaan-drift gate and
+the other gates in three time-balanced shards, each its own job, so that every gate fits its time limit), appends one row
 to a history on the `qc-results` branch (the environment fingerprint, one
 PASS or FAIL per gate, the largest restoration ratio, the reliability match
 rate, the oracle-sweep outcomes), and opens one deduplicated GitHub issue when
@@ -201,10 +202,11 @@ be checked before reusing either kind of evidence.
 
 ## Known limits
 
-- No latent-model solver benchmark exists; the solver decisions that depend on
-  one are marked proposed in the decision log.
-- Gates run on the runner's OpenBLAS; the reference BLAS needs a separate
-  container.
+- No latent-model solver benchmark exists; the tiered solver for constrained fits (decision B) is
+  approved but not fully implemented, and the change of the unconstrained default (D-4) is deferred.
+- Hosted gates run on the runner's OpenBLAS; the reference BLAS needs a separate
+  container. The longest gates (`tests/sim/gates-local-only.txt`) are not in the pull request run:
+  they run on the maintainer's machine before a release and on OpenBLAS once a month.
 - The constrained covariance tests include multiple seeds and extreme variance
   scales, but do not exhaust boundary optima or establish boundary calibration.
   The extreme-floor observed sandwich oracle reached a normalized discrepancy
@@ -261,9 +263,10 @@ exact pinned zeros and singular tangent information. See the
 
 These receipts identify what ran at each source revision. They do not claim
 100% coverage of critical paths or a later rerun of the OpenBLAS matrix.
-Development pull requests keep fast Ubuntu coverage, lint, risk-tier and pkgdown
-checks. The expensive OpenBLAS runs and full platform matrix are reserved for
-release pull requests from `dev` to `main`; monthly and manual QC remain available.
+Development pull requests have no hosted checks unless they carry the `run-qc` label; their checks run locally, by tier
+([scripts/README.md](https://github.com/data-wise/medfit/blob/dev/scripts/README.md#local-verification)).
+Coverage, lint, risk-tier, pkgdown, the OpenBLAS runs and the full platform matrix run on
+pull requests to `main`; monthly and manual QC remain available.
 
 ## Lessons from the 0.14.1 port
 

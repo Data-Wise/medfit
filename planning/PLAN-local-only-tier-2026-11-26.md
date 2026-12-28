@@ -1,5 +1,7 @@
 # Local-only tier for the heaviest tests and gates (2026-11-26)
 
+**Evidence follow-up, 2026-12-13.** [Proposed H2](PROPOSAL-harness-evidence-2026-12-13.md) distinguishes a current agent report from evidence of a completed run. Preserve the release-commit receipt requirement below. A focused test run or a final-stage label alone cannot satisfy it. The local-only tier is unchanged.
+
 Decision (maintainer, 2026-11-26): "disable shard-1 gate twolevel-equal-size alone takes 28 to 53 minutes for cran and
 github; only local run; do the same for other time consuming tests; run then locally". This overrides the "no coverage
 given up on release" line of `PLAN-ci-test-speed-2026-11-25.md` for the items below only.

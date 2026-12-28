@@ -52,26 +52,29 @@
 #' the outcome ledger of every branch as `$ledger` (see [fit_sem()]). A sum of products
 #' (`a1*b1 + a2*b2 == 0`) has no exact reduction, so it is best-effort: the fit is
 #' the best of the starts tried, a disagreement warning means a better optimum may
-#' exist, and `n_starts` raises the number of starts. Constrained standard errors use the active tangent space:
+#' exist, and `n_starts` raises the number of starts. Write a restriction to zero as a linear constraint (`a == 0`, not
+#' `a^2 == 0`): a square has a zero gradient where it holds, so the parameters it removes cannot be counted there. Such
+#' a solution is rejected, and the fit stops with `medfit_error_no_convergence` when no start gives another one.
+#' Constrained standard errors use the active tangent space:
 #' observed information includes nonlinear constraint
 #' curvature, while expected information retains its Fisher definition. Active inequalities and bounds, including
 #' solver variance floors, give a local tangent approximation rather than the full boundary sampling distribution.
 #' See [fit_sem()] and the Methods and Formulas article for details. Labels used in a constraint
 #' or a definition must be defined in the model. A constraint with no free
-#' parameter is an error. Exogenous variables are given free
-#' variances and covariances, as lavaan does with `fixed.x = FALSE`. An exogenous variable named in any `~~`
-#' statement is left out of that pairing: its variance and the covariances the model writes are kept, and its
-#' covariances with the other exogenous variables are 0 unless written (lavaan does the same). `fixed_x = TRUE`
-#' (or a vector of names) in [fit_sem()] fixes the moments of the selected ones at the
-#' sample values instead, as `fixed.x = TRUE` does. Unlike lavaan, which keeps an
+#' parameter is an error. Exogenous latent variables are given
+#' free variances and covariances. The moments of exogenous observed variables are by default (since 0.15.0) fixed at
+#' the sample values, as lavaan does with `fixed.x = TRUE`; `fixed_x = FALSE` in [fit_sem()], the default of a
+#' two-level model, estimates them, and a vector of names fixes only the selected ones. An exogenous variable named in
+#' any `~~` statement is left out of that pairing: its variance and the covariances the model writes are kept, and its
+#' covariances with the other exogenous variables are 0 unless written (lavaan does the same). Unlike lavaan,
+#' which keeps an
 #' explicit `x ~~ x` or `x ~ 1` free under `fixed.x = TRUE` and lets the degrees of
 #' freedom move, medfit stops with an error when the model has a statement on a
-#' selected variable's moments. Any
-#' intercept statement (`y ~ 1`, or `1` as a term: `y ~ 1 + x`) turns the mean structure
-#' on and frees every observed intercept the model does not write, as lavaan does;
-#' `y ~ 0*1` then restricts the mean of `y` to 0 (one degree of freedom), and
-#' `meanstructure = TRUE` in [fit_sem()] turns it on without any statement, and a product term
-#' (`x:m`, see Product terms) always turns it on. A
+#' selected variable's moments. The mean structure is
+#' on by default (`meanstructure = TRUE` in [fit_sem()], since 0.15.0) and frees every observed intercept the model
+#' does not write, except the means of the variables that `fixed_x` fixes; `y ~ 0*1` then restricts the mean of `y`
+#' to 0 (one degree of freedom). With `meanstructure = NULL` only an intercept statement (`y ~ 1`, or `1` as a term:
+#' `y ~ 1 + x`) or a product term (`x:m`, see Product terms) turns it on. A
 #' latent variable's mean is fixed at 0; a free latent `~1` is an error. A repeated `1` for one
 #' variable is an error.
 #' A variable cannot appear on both sides of `~` or `=~` (`y ~ y`), and a path,
@@ -219,8 +222,10 @@
 #' `level: 2` rows is a cluster-level variable and must be constant within each cluster. The same label at both
 #' levels is an equality constraint across levels. Paths have fixed slopes (no random slopes), and the between part of
 #' each within variable is a latent cluster mean. Level-2 variances are fitted without a floor: an inadmissible
-#' solution (a negative variance or a non-positive-definite implied covariance at either level) is the error
-#' `medfit_error_twolevel_inadmissible`, which carries the fit (`fit`) and its outcome ledger (`ledger`). Unset
+#' solution (a negative variance or an implied covariance that is not a covariance matrix, at either level) is the error
+#' `medfit_error_twolevel_inadmissible`, which carries the fit (`fit`) and its outcome ledger (`ledger`). Write
+#' `Y ~~ lower(0)*Y` in the level-2 block to keep a variance at 0 or above. A level-2 variance may be fixed at 0
+#' (`Y ~~ 0*Y`) when the variable has no residual covariance there. Unset
 #' `fixed_x` means `FALSE` and unset `meanstructure` means `TRUE` on this route.
 #'
 #' | Limit | Message (starts with, or contains) |
@@ -248,14 +253,47 @@
 #' | `information = "expected"` | "information = ... is not supported in a two-level model; use" |
 #' | An inadmissible solution | "the two-level solution is inadmissible" |
 #' | `compare_lr()` on the fit | "is not available for a native two-level fit yet" |
+#' | `anova()` or `AIC()`/`BIC()` mixed with another class | "is compared only with other native two-level fits" |
+#' | `AIC()`/`BIC()`/`anova()` with different cluster assignments | "assign the rows to different clusters" |
+#' | `anova()` of two-level fits that are not nested level by level | "is not nested in" |
+#' | `anova()` of two-level fits with the same degrees of freedom | "have the same degrees of freedom" |
+#' | `anova()` of a two-level fit with a nonlinear constraint | "twolevel_equal_indirect()" |
 #' | `mbco_sem()` with paths from different levels | "tests a product of paths at one level of a two-level fit" |
+#'
+#' medfit's own `anova()`, `AIC()` and `BIC()` of several fits apply the comparability checks that exist for them.
+#' `AIC()`, `BIC()` and `anova()` of two or more sem engine two-level fits return a result only when the fits have the
+#' same observed variables at each level, the same rows in the same order and the same cluster assignment; otherwise
+#' they stop with class `medfit_error_twolevel_incomparable` (a child of `medfit_error_twolevel_unsupported`; its
+#' `check` field names the failed check). `anova()` also checks that the restricted fit is nested in the full one level
+#' by level (`check = "nesting"`) and that the degrees of freedom differ (`check = "df"`), reports `Chisq` as `NA` (no
+#' saturated two-level model is fitted) and tests nothing with a nonlinear constraint: use `twolevel_equal_indirect()`
+#' for the equality of the within and between indirect effects. A test of one outcome's level-2 variance, `Y ~~ 0*Y`
+#' against `Y ~~ lower(0)*Y`, uses a 50:50 mixture of chi-squares (conditions in [SEMFit-methods]). Any other
+#' restricted fit that forces a level-2 variance to 0
+#' puts the null on the boundary of the parameter space: `medfit_warning_twolevel_boundary` and `p_valid = FALSE`; so
+#' does an active bound or inequality that only the restricted fit has (the same class); a level-2
+#' variance below 1% of its implied between plus within variance raises `medfit_warning_twolevel_near_boundary` and
+#' leaves `p_valid` alone (a cut borrowed from `mbco_sem()`, not calibrated for `anova()`). A two-level fit mixed with a
+#' single-level fit, another class or a `logLik()` is refused. A function from another package that
+#' builds a likelihood-ratio test or an information-criterion table from `logLik()` and `nobs()` of each fit runs none
+#' of medfit's checks and can return a number for fits on different rows or cluster partitions, or for non-nested fits.
+#' medfit's own `AIC()` and `BIC()` also check a `logLik()` passed beside a fit, and refuse two things: the
+#' `logLik()` of a sem engine two-level fit, and one whose `fixed_x` set differs from the fits'. Nothing else about that
+#' `logLik()` is compared; among the cases that stay unchecked are a `logLik()` with a different row count, one from
+#' a fit with different observed variables (a product column included), one from a bounded FIML fit against listwise
+#' fits of the same rows, `AIC(logLik(a), logLik(b))` (base R returns one number for the first), a first argument
+#' that is not a `SEMFit`, a `logLik()` that has lost its advisory `medfit_basis` attribute, and an object whose own
+#' `logLik()` method returns the `logLik()` of another fit.
+#' For a two-level fit, test with [mbco_sem()] or [twolevel_equal_indirect()], which refit on the fit's own data and
+#' clusters.
 #'
 #' `mbco_sem(fit, "a_w", "b_w")` and `mbco_sem(fit, "a_b", "b_b")` test the indirect effect at one level: the minimum
 #' likelihood ratio over the refits with each labeled path set to 0, referred to chi-square(1), as for a single-level
 #' fit. The test is conservative when both paths are zero, and it is not a test of the between-minus-within
 #' contrast. The result adds `level` and `n_clusters`; see [mbco_sem()].
 #'
-#' `extract_mediation()` on the fit returns a `TwoLevelMediationData`, the same class as the lavaan two-level adapter
+#' `extract_mediation()` on the fit returns a `TwoLevelMediationData` for one mediator and a
+#' `TwoLevelParallelMediationData` for two or more (experimental), the same classes as the lavaan two-level adapter
 #' gives, with `@source` `"native"`. `glance()` reports `df`, the total log likelihood, `nobs`, `n_clusters` and the
 #' cluster-size range; `chisq` and `p_value` are `NA` with a note, because the engine fits no saturated two-level
 #' model. The model page "Two-level mediation (1-1-1)" has a worked example.

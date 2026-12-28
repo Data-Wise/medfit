@@ -14,7 +14,9 @@
 #'
 #' Internal function for extracting mediation structure from lavaan models.
 #' This function is registered as an S7 method in `.onLoad()` when lavaan
-#' is available.
+#' is available. It has no Rd page: the arguments and limits users see are
+#' under "Arguments for lavaan models" in [extract_mediation()] (see
+#' `R/aab-generics.R`), so change the two together.
 #'
 #' @param object Fitted lavaan model object
 #' @param treatment Character: name of the treatment variable
@@ -22,7 +24,8 @@
 #'   mediation (X -> M -> Y), OR an ordered character vector of length >= 2 for
 #'   serial mediation (X -> M1 -> M2 -> ... -> Y). When a vector is supplied the
 #'   function returns a [SerialMediationData] object instead of [MediationData].
-#' @param outcome Character: name of the outcome variable (optional, auto-detected)
+#' @param outcome Character: name of the outcome variable (optional; when omitted, the left side of the b
+#'   path or the first variable regressed on the mediator)
 #' @param a_label Character: label for the a path in lavaan model (default: "a")
 #' @param b_label Character: label for the b path in lavaan model (default: "b")
 #' @param cp_label Character: label for the c' path in lavaan model (default: "cp")
@@ -30,7 +33,8 @@
 #' @param structure Character: one of `"auto"` (default), `"serial"`, or
 #'   `"parallel"`. Selects the multi-mediator structure when `mediator` has
 #'   length >= 2. `"auto"` infers it from the SEM's regression rows: a mediator
-#'   regressed on another mediator implies `"serial"`, otherwise `"parallel"`.
+#'   regressed on another mediator implies `"serial"`, and `"parallel"` needs one
+#'   outcome equation that holds every mediator; any other pattern is `"serial"`.
 #'   The explicit values are authoritative and skip detection.
 #' @param decomposition Character: `"auto"` (default) uses the four-way
 #'   decomposition when a single mediator's outcome equation has a
@@ -82,8 +86,9 @@
 #' ## Alternative: Unlabeled Paths
 #'
 #' If paths are not labeled, the function will attempt to identify them
-#' by variable names. This requires specifying `treatment`, `mediator`,
-#' and `outcome` arguments.
+#' by variable names. This requires `treatment` and `mediator`; `outcome` is
+#' detected when omitted (name it when several variables are regressed on
+#' the mediator).
 #'
 #' @examples
 #' \donttest{
@@ -124,7 +129,7 @@
 #' Multigroup fits (`group =`) are refused with `medfit_error_lavaan_multigroup`; extraction would otherwise
 #' return the first group's paths with the total sample size.
 #'
-#' @keywords internal
+#' @noRd
 extract_mediation_lavaan <- function(object,
                                      treatment,
                                      mediator,
@@ -507,7 +512,7 @@ extract_mediation_lavaan <- function(object,
 #' Extract Serial Mediation Structure from a lavaan Model
 #'
 #' Internal worker for the serial branch of [extract_mediation()] on lavaan
-#' objects. It is invoked by [extract_mediation_lavaan()] when `mediator` is a
+#' objects. It is invoked by `extract_mediation_lavaan()` when `mediator` is a
 #' character vector of length >= 2, and returns a [SerialMediationData] object
 #' describing the chain X -> M1 -> M2 -> ... -> Mk -> Y.
 #'
@@ -1202,7 +1207,7 @@ extract_mediation_lavaan <- function(object,
   # sample means, as the lm/glm route does.
   m_covs <- setdiff(param_table$rhs[param_table$lhs == mediator &
                                       param_table$op == "~"], treatment)
-  m_ref <- beta0
+  c_bar <- numeric(0)
   cov_est <- numeric(0)
   if (length(m_covs)) {
     w <- if (is.function(acc$weights)) acc$weights() else NULL
@@ -1220,15 +1225,18 @@ extract_mediation_lavaan <- function(object,
       if (is.null(w)) mean(data[[cv]]) else sum(data[[cv]] * w) / sum(w)
     }, numeric(1))
     for (cv in m_covs) {
-      cf <- get_path(mediator, cv)
-      cov_est[paste0("m_", cv)] <- cf
-      m_ref <- m_ref + cf * c_bar[[cv]]
+      cov_est[paste0("m_", cv)] <- get_path(mediator, cv)
     }
     # Keep the exact means with @data so the delta-method gradients reuse them.
     attr(data, "medfit_covariate_means") <- c_bar
     attr(data, "medfit_covariate_rows") <- as.matrix(data[, m_covs, drop = FALSE])
     attr(data, "medfit_weights") <- w
   }
+  ref <- .reference_mean(TRUE, c_bar)
+  m_ref <- .reference_mean_value(ref, c(b0 = beta0, cov_est))
+  # An ordered variable has a probit equation; standardized estimates come with the unstandardized covariance.
+  linear <- !standardized && !any(c(mediator, outcome) %in% acc$names("ov.ord"))
+  data <- .store_reference_mean(data, if (linear) ref)
 
   cde     <- theta1 + theta3 * m_star
   int_med <- theta3 * beta1

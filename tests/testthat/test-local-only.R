@@ -78,8 +78,16 @@ test_that("the local-only gate list names real gates and the drop helper honors 
 test_that("run-gates.R drops a local-only gate unless --local-only is passed (planted control: parity stays)", {
   root <- sim_root()
   skip_on_cran()
+  results <- withr::local_tempdir()
+  baselines <- list.files(
+    file.path(root, "tests", "sim", "results"),
+    pattern = "^sem-twolevel-equal-size-[0-9-]+[.]csv$",
+    full.names = TRUE
+  )
+  stopifnot(length(baselines) > 0L, all(file.copy(baselines, results)))
   run <- function(args) {
-    withr::with_dir(root, system2("Rscript", c("tests/sim/run-gates.R", args), stdout = TRUE, stderr = TRUE))
+    command_args <- c("tests/sim/run-gates.R", "--dir", shQuote(results), args)
+    withr::with_dir(root, system2("Rscript", command_args, stdout = TRUE, stderr = TRUE))
   }
   out <- run(c("--only", "twolevel-equal-size"))
   expect_true(any(grepl("local-only gates skipped", out, fixed = TRUE)))
@@ -94,4 +102,13 @@ test_that("qc-monthly keeps the local-only gates; the hosted PR gates workflow d
   skip_if_not(file.exists(qc_file), "workflow files are not shipped with the installed tests")
   qc <- readLines(qc_file)
   expect_true(any(grepl("run-gates.R --sim --only \"$only\" --monthly --local-only", qc, fixed = TRUE)))
+})
+
+test_that("the hosted planted-defect step covers the local-only and monthly gates", {
+  root <- sim_root()
+  gates_file <- file.path(root, ".github", "workflows", "gates.yaml")
+  skip_if_not(file.exists(gates_file), "workflow files are not shipped with the installed tests")
+  steps <- grep("run: .*run-gates.R --mutants", readLines(gates_file), value = TRUE)
+  expect_length(steps, 1L)
+  expect_match(steps, "--mutants --local-only --monthly", fixed = TRUE)
 })

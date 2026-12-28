@@ -57,7 +57,11 @@ name any exogenous variable when no outcome path is fixed at zero; with
 exactly one outcome path fixed at zero, that variable is the treatment. The
 other exogenous variables are the covariates; three or more covariates, a
 covariate on one equation only and every other structure are refused.
-A fit with two parallel mediators extracts to a \code{FIMLParallelMediationData}
+A fit made with \verb{cluster =} (the native two-level route, experimental)
+returns a \link{TwoLevelMediationData} object for one mediator and a
+\link{TwoLevelParallelMediationData} object when \code{mediator} names two or more
+(see the two-level paragraph below).
+A FIML fit with two parallel mediators extracts to a \code{FIMLParallelMediationData}
 object when \code{mediator} names both mediators (\code{structure = "parallel"} or
 \code{"auto"}); it carries the full covariance of the paths, and a refusal has
 class \code{medfit_error_fiml_extract_unsupported}. With one or two covariates
@@ -74,7 +78,7 @@ Note: OpenMx extraction is planned for a future release.
 
 The returned objects share one interface (\code{\link[=nie]{nie()}}, \code{\link[=nde]{nde()}}, \code{\link[=te]{te()}},
 \code{\link[=confint]{confint()}}, \code{\link[=bootstrap_mediation]{bootstrap_mediation()}}, ...) for use by other medfit functions
-and dependent packages (probmed, RMediation, medrobust).
+and dependent packages (probmed, RMediation, missingmed).
 
 The class returned depends on the structure. A single mediator gives a
 \link{MediationData} object, or an \link{InteractionMediationData} object when the
@@ -111,9 +115,55 @@ interacting mediators).
 \link{JointMediationData}.
 \item \code{outcome}, \code{data}: optional; detected from the models when omitted.
 }
+}
 
-The lavaan method takes a fitted lavaan model and the variable names; see
-\code{?extract_mediation_lavaan} for its arguments.
+\subsection{Arguments for lavaan models}{
+
+With \code{object} a fitted lavaan model, the lavaan method takes:
+\itemize{
+\item \code{treatment}: name of the treatment variable.
+\item \code{mediator}: name of the mediator, or an ordered character vector of two
+or more mediator names (a serial chain or parallel mediators).
+\item \code{outcome}: name of the outcome variable (optional). When omitted it is
+the left side of the b path if the a, b and cp paths are all labeled,
+else the first variable regressed on the mediator (on the last mediator
+for a chain). Name it when several variables are regressed on the mediator.
+\item \code{a_label}, \code{b_label}, \code{cp_label}: the labels of the a, b and c' paths in
+the lavaan model (defaults \code{"a"}, \code{"b"} and \code{"cp"}). Paths without labels
+are located by variable name from \code{treatment} and \code{mediator}, with
+\code{outcome} detected as above.
+\item \code{standardized}: extract standardized coefficients? (default \code{FALSE}).
+\item \code{structure}: \code{"auto"} (default), \code{"serial"} or \code{"parallel"}. It selects
+the multi-mediator structure when \code{mediator} has length two or more;
+\code{"auto"} reads it from the regression rows: a mediator regressed on
+another mediator implies \code{"serial"}, and \code{"parallel"} needs one outcome
+equation that holds every mediator as a predictor; any other pattern is
+read as \code{"serial"}. An explicit value is authoritative and skips
+detection.
+\item \code{decomposition}: \code{"auto"} (default) uses the four-way decomposition when a
+single mediator's outcome equation has a treatment-by-mediator product;
+\code{"four_way"} requires that product; \code{"two_way"} ignores it.
+\item \code{interaction}: name of the product column in the outcome equation (lavaan
+takes the product as a data column). When \code{NULL}, \code{treatment:mediator}
+and \code{mediator:treatment} are tried.
+\item \code{m_star}: the reference mediator level for the controlled direct effect in
+the four-way decomposition (default 0).
+}
+
+A two-level fit (\code{lavaan::sem(..., cluster = )} with \verb{level:} blocks) returns a
+\link{TwoLevelMediationData} object with the a, b and c' paths at the within and
+the between level (linear paths, no products, \code{standardized = FALSE}); see
+that class for the identification rules. Two or more mediators return a
+\link{TwoLevelParallelMediationData} object (experimental). A native two-level fit
+(\code{\link[=fit_sem]{fit_sem()}} with \verb{cluster =}) is extracted the same way: one mediator gives a
+\link{TwoLevelMediationData} and two or more give a \link{TwoLevelParallelMediationData},
+with \verb{@source} \code{"native"}. Serial mediators, a
+covariate passed as a mediator, and duplicate or overlapping roles are
+refused with \code{medfit_error_twolevel_unsupported}. Fits with more than two
+levels are refused with the classed error \code{medfit_error_lavaan_multilevel};
+extraction would otherwise read the within level only. Multigroup fits
+(\verb{group =}) are refused with \code{medfit_error_lavaan_multigroup}; extraction
+would otherwise return the first group's paths with the total sample size.
 }
 
 \subsection{Covariance of the estimates}{
@@ -132,7 +182,8 @@ the total effect) treat that mean as a fixed constant, so their standard
 errors and intervals are conditional on the observed covariates. They omit
 the sampling variance of the estimated mean, \code{theta3 * gamma} times the
 variance of the covariate mean, so they can understate the uncertainty of a
-population-average effect. CDE, \code{int_med}, PIE and the NIE do not depend on
+population-average effect. An offset in the mediator model enters at its
+mean; it must not depend on the treatment or a mediator. CDE, \code{int_med}, PIE and the NIE do not depend on
 the mean. For population-average standard errors set
 \code{options(medfit.covariate_mean_variance = TRUE)}: \code{tidy()} and \code{confint()} then add the
 variance of the estimated covariate mean,
@@ -158,6 +209,95 @@ estimators only. Serial, parallel and four-way objects are not
 affected.
 }
 }
+\section{Offsets}{
+
+An offset of an \code{lm()}, \code{glm()} or \code{lmer()} fit must not contain the
+treatment or a mediator, as \code{offset(0.5 * X)} does: no coefficient holds that
+part of the path, so the effects would leave it out. Such a fit stops with an
+error of class \code{medfit_error_path_offset}; put the term in the formula as a
+predictor. The variables named in the offset decide, so an offset computed
+beforehand from the treatment is not detected. In a mediator such as
+\code{log(P / pop)} or \code{I(P - base)}, the variable that divides or is subtracted
+counts as a covariate, so \code{offset(log(pop))} is allowed and \code{offset(P)} is not.
+For other terms of several variables, only an offset with all of them stops.
+}
+
+\section{Products with a covariate}{
+
+For one mediator, \code{lm()}/\code{glm()} fits may have a product of the treatment or
+the mediator with a covariate, such as \code{M ~ X * C}. The paths use the main
+coefficients, so they are those where the covariate is 0 (a factor with the
+default contrasts: at its reference level), not averages over the data. A
+warning of class \code{medfit_moderated_path} says so. Center the covariate to get
+the paths at its mean; \code{X * C} with a centered \code{C} gives no warning. For a
+factor, choose the level with \code{\link[stats:relevel]{stats::relevel()}}, or use centered 0/1
+indicators. With products in both models, the indirect effect at the mean
+still differs from the average one.
+
+With a treatment-by-mediator product as well, the NDE uses the average
+mediator value without treatment, so the NDE and the NIE refer to different
+covariate values until the covariate is centered.
+}
+
+\section{Transforms of the treatment or a mediator}{
+
+The effects read the main coefficient of the treatment and of each mediator.
+When an \code{lm()}, \code{glm()} or \code{lmer()} fit also has a transform of one of them,
+such as \code{I(M^2)} or a spline next to \code{M}, the transform changes with it, and
+the effects along that path are not the average effects and can be far from
+them, also after centering. A warning of class \code{medfit_nonlinear_path} names
+the term. The path coefficients are those of the fit. A term that is linear in
+the mediator and multiplied by a covariate, such as \code{I(M * C)}, gives the
+covariate warning above instead.
+
+Two cases stop with class \code{medfit_error_nonlinear_path}, because the NDE would
+be wrong as well: a product other than \code{X:M}, such as \code{X:I(M^2)}, and, with a
+treatment-by-mediator product, a transform of the treatment or a mediator in
+a mediator model. A transform computed beforehand as a new column is not
+detected.
+}
+
+\section{How each equation was fitted}{
+
+An object extracted from \code{lm()} or \code{glm()} fits, or built by \code{\link[=fit_mediation]{fit_mediation()}}
+with \code{engine = "glm"} or a \code{"regmedint"} fit, records each regression in its
+\code{equations} property. The names are the coefficient prefixes of
+\verb{@estimates}: \code{m} and \code{y}, or \code{m1}, ..., \code{mk} and \code{y} with several mediators.
+Each record holds:
+\itemize{
+\item \code{model_class} and \code{family}
+\item \code{weighted} and \code{weights}: is any prior weight different from 1, and the
+weights if so. Trial counts of a two-column binomial response are weights
+\item \code{has_offset} and \code{offset}: is any offset value different from 0, and the
+total offset if so
+\item \code{row_names}: the row names of the fitted rows
+\item \code{data_rows}: the position of each fitted row in \verb{@data}, or \code{NULL} when
+\verb{@data} does not reproduce the fit's model frame or lacks one of its
+variables (supply \code{data} to avoid this), or when the fit did not keep its
+model frame (\code{model = FALSE}). \code{NA} marks a fitted row without a match in
+\verb{@data}
+\item \code{terms}, \code{xlevels} and \code{contrasts}, to rebuild the design from \verb{@data};
+\code{NULL} when they would give another design (a \code{gam} smooth)
+\item \code{covariate_means}, only in the mediator records of a \link{JointMediationData}
+object: the means of that model's covariate columns, at which the NDE is
+evaluated
+}
+
+\code{equations = NULL}, \code{weighted = NA} and \code{has_offset = NA} mean unknown, never
+absent. \code{weights} and \code{offset} are \code{NULL} both when there are none and when
+they could not be read, so read the flags: an equation is known to have no
+weights and no offset only when
+\code{isFALSE(eq$weighted) && isFALSE(eq$has_offset)}. \code{equations} is \code{NULL} for
+lavaan and sem engine fits, which estimate all equations jointly. An object
+saved by medfit 0.26.0 or earlier has no such property: check with
+\code{S7::prop_exists(x, "equations")}.
+
+The record describes the fit at extraction. If you copy an object and give it
+the estimates of another fit, set \code{equations} to \code{NULL}. If you replace only
+\verb{@data}, \code{data_rows} no longer applies; keep the rest, which a
+\link{JointMediationData} object needs for its NDE.
+}
+
 \examples{
 \donttest{
 # Extract the mediation structure from fitted lm models, using the
@@ -168,6 +308,25 @@ fit_y <- lm(outcome ~ treatment + mediator1 + covariate1 + covariate2,
             data = mediation_demo)
 med_data <- extract_mediation(fit_m, model_y = fit_y,
                               treatment = "treatment", mediator = "mediator1")
+}
+
+\donttest{
+if (requireNamespace("lavaan", quietly = TRUE)) {
+  # A labeled lavaan mediation model (X -> M -> Y)
+  set.seed(123)
+  n <- 200
+  X <- rnorm(n)
+  M <- 0.5 * X + rnorm(n)
+  Y <- 0.3 * M + 0.2 * X + rnorm(n)
+  dat <- data.frame(X = X, M = M, Y = Y)
+  model <- "
+    M ~ a*X
+    Y ~ b*M + cp*X
+  "
+  fit <- lavaan::sem(model, data = dat)
+  med_data <- extract_mediation(fit, treatment = "X", mediator = "M",
+                                outcome = "Y")
+}
 }
 
 \donttest{

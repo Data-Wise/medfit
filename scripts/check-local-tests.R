@@ -68,7 +68,43 @@ local({
 
   reporter <- timed_reporter$new()
   reporter$started_at <- elapsed()
-  results <- devtools::test(reporter = reporter, stop_on_failure = FALSE)
+  quick_stems <- character()
+  quick_excluded <- character()
+  manifest <- "tests/testthat/local-only-tests.txt"
+  # NOT_CRAN=false always excludes the guarded local-only files; MEDFIT_EXCLUDE_LOCAL_ONLY=1 does it for a NOT_CRAN=true
+  # run (check-local.sh --full-tests --exclude-local-only), so the local-only tier is run once, by check-local-full.sh.
+  exclude_local <- identical(Sys.getenv("MEDFIT_EXCLUDE_LOCAL_ONLY"), "1")
+  if ((Sys.getenv("NOT_CRAN") == "false" || exclude_local) && file.exists(manifest)) {
+    # testthat can delete snapshots when it visits a file that skips every test.
+    listed <- trimws(sub("#.*$", "", readLines(manifest, warn = FALSE)))
+    present <- list.files("tests/testthat", pattern = "^test.*\\.[rR]$")
+    stem_of <- function(f) sub("\\.[rR]$", "", sub("^test[-_]", "", f))
+    # A stale entry must not hide a live test: the file has to exist and still start with skip_unless_local().
+    skips_itself <- function(f) {
+      first <- parse(file.path("tests/testthat", f), n = 1L, keep.source = FALSE)
+      identical(first, expression(skip_unless_local()))
+    }
+    eligible <- present[present %in% listed]
+    eligible <- eligible[vapply(eligible, skips_itself, logical(1))]
+    # The filter matches stems, so a stem is dropped when any file sharing it (test-x.R, test_x.R) is not eligible.
+    quick_stems <- setdiff(stem_of(eligible), stem_of(setdiff(present, eligible)))
+    # Report files, not stems: two eligible files sharing a stem are both excluded.
+    quick_excluded <- eligible[stem_of(eligible) %in% quick_stems]
+  }
+  quick_filter <- NULL
+  if (length(quick_stems)) {
+    escaped <- gsub("([][{}()+*^$|\\\\?.])", "\\\\\\1", quick_stems)
+    quick_filter <- paste0("^(", paste(escaped, collapse = "|"), ")$")
+  }
+  cat(sprintf("test_quick_excluded files=%d\n", length(quick_excluded)))
+  args <- commandArgs(TRUE)
+  worker <- length(args) == 2L
+  if (worker) {
+    files <- readLines(args[[2L]], warn = FALSE)
+    stopifnot(length(files) > 0L, all(grepl("^test-[a-zA-Z0-9_-]+[.]R$", files)))
+    quick_filter <- paste0("^(", paste(sub("^test-(.*)[.]R$", "\\1", files), collapse = "|"), ")$")
+  }
+  results <- devtools::test(reporter = reporter, stop_on_failure = FALSE, filter = quick_filter, invert = !worker)
   if (is.null(results)) {
     stop("No testthat results were returned.", call. = FALSE)
   }

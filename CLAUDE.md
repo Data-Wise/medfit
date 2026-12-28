@@ -39,9 +39,9 @@ covr::package_coverage()          # Target: >90%
 ## About This Package
 
 **medfit** is the foundation package for the mediationverse ecosystem, providing:
-- **S7 classes**: `MediationData`, `InteractionMediationData`, `SerialMediationData`, `ParallelMediationData`, `JointMediationData`, `ClusterMediationData`, `TwoLevelMediationData`, `BootstrapResult`, `SEMFit` (native SEM fit)
+- **S7 classes**: `MediationData`, `InteractionMediationData`, `SerialMediationData`, `ParallelMediationData`, `JointMediationData`, `ClusterMediationData`, `TwoLevelMediationData`, `TwoLevelParallelMediationData`, `BootstrapResult`, `SEMFit` (native SEM fit), `SensitivityPlotData` (plot data only, experimental); the internal subclasses `FIMLMediationData`, `FIMLParallelMediationData` and `FIMLSerialMediationData` keep the likelihood provenance of a FIML fit
 - **Extraction**: Generic `extract_mediation()` with methods for lm/glm/lavaan/lmer and `SEMFit` (sem engine)
-- **Fitting**: Formula-based `fit_mediation()` with the `glm`, `regmedint` and `lmer` (cluster-level treatment, `cluster =`) engines, case `weights`, and `se_type = "sandwich"` (HC3); `fit_sem()` and `fit_mediation(engine = "sem", model = )` fit medfit model syntax with the sem engine, medfit's own ML SEM fitter (`"native"` is the silent alias; `SEMFit`; `fixed_x = TRUE` or names fixes exogenous moments at the sample values, as lavaan's `fixed.x = TRUE`: same structural results, conditional logLik; `estimator = "MLF"` (first-order-information SEs), `"MLM"` (robust.sem SEs, Satorra-Bentler scaled chi-square), `"MLMV"` (the same SEs, scaled-and-shifted statistic, `shift_parameter` in `glance()`) and `"MLMVS"` (the same SEs, mean-and-variance adjusted statistic with Satterthwaite df, `df_scaled` in `glance()`; refusals `medfit_error_mlmvs_*`; PR in flight, not yet merged) keep the ML estimates and refuse weights, FIML, two-level, nonlinear and inequality constraints, bounds and, for MLM, MLMV and MLMVS, an endogenous-factor product and a `fixed_x` subset that leaves an exogenous variable free in a latent or nonrecursive model (an observed-variable recursive partial subset runs: each fixed-free exogenous covariance is a nuisance parameter of the scaled statistic, `R/sem-fixedx-nuisance.R`, gate `mlr-partial`, D1; `"MLR"` reports `NA` with `medfit_warning_mlr_fixed_x` outside that case: a latent or nonrecursive model, or a fixed or tied mean of a paired free exogenous variable, a scope limit; the MLM family refuses a latent or nonrecursive subset before the fit) (`R/sem-mlr.R`, gate `mlfamily`, PR #623); `estimator = "MLR"`: ML estimates, sandwich SEs by default, Yuan-Bentler scaled chi-square in `glance()` as `chisq_scaled`/`scaling_factor`/`p_value_scaled`, single-level complete data and linear equality constraints only, `R/sem-mlr.R`)
+- **Fitting**: Formula-based `fit_mediation()` with the `glm`, `regmedint` and `lmer` (cluster-level treatment, `cluster =`) engines, case `weights`, and `se_type = "sandwich"` (HC3); `fit_sem()` and `fit_mediation(engine = "sem", model = )` fit medfit model syntax with the sem engine, medfit's own ML SEM fitter (`"native"` is the silent alias; `SEMFit`; `fixed_x = TRUE` or names fixes exogenous moments at the sample values, as lavaan's `fixed.x = TRUE`: same structural results, conditional logLik; `estimator = "MLF"` (first-order-information SEs), `"MLM"` (robust.sem SEs, Satorra-Bentler scaled chi-square), `"MLMV"` (the same SEs, scaled-and-shifted statistic, `shift_parameter` in `glance()`) and `"MLMVS"` (the same SEs, mean-and-variance adjusted statistic with Satterthwaite df, `df_scaled` in `glance()`; refusals `medfit_error_mlmvs_*`, #625) keep the ML estimates and refuse weights, FIML, two-level, nonlinear and inequality constraints, bounds and, for MLM, MLMV and MLMVS, an endogenous-factor product and a `fixed_x` subset that leaves an exogenous variable free in a latent or nonrecursive model (an observed-variable recursive partial subset runs: each fixed-free exogenous covariance is a nuisance parameter of the scaled statistic, `R/sem-fixedx-nuisance.R`, gate `mlr-partial`, D1; `"MLR"` reports `NA` with `medfit_warning_mlr_fixed_x` outside that case: a latent or nonrecursive model, or a fixed or tied mean of a paired free exogenous variable, a scope limit; the MLM family refuses a latent or nonrecursive subset before the fit) (`R/sem-mlr.R`, gate `mlfamily`, PR #623); `estimator = "MLR"`: ML estimates, sandwich SEs by default, Yuan-Bentler scaled chi-square in `glance()` as `chisq_scaled`/`scaling_factor`/`p_value_scaled`, single-level complete data and linear equality constraints only, `R/sem-mlr.R`)
 - **Inference**: delta-method effect SEs in `tidy()`/`confint()`; bootstrap (parametric, nonparametric, plugin)
 - **Data**: bundled simulated `mediation_demo` for every workflow
 - **Math**: every formula lives in `vignettes/articles/methods.qmd` (Methods and Formulas) and, for the sem engine, `vignettes/articles/methods-sem.qmd`
@@ -75,13 +75,15 @@ R/
 ├── aab-generics.R          # S7 generics (load before methods!)
 ├── aac-s7-compat.R         # .s7_call_safe(): S7 1.0 constructors for classes with a `call` property
 ├── medfit-package.R        # Package documentation
-├── classes.R               # S7 class definitions (all twelve classes)
+├── classes.R               # S7 class definitions (11 classes, the three internal FIML subclasses included; the two two-level classes are in classes-twolevel.R)
+├── classes-sensitivity-plot.R, sensitivity-plot.R   # SensitivityPlotData: class and validator; `.spd_prepare()` works out all that is drawn, `plot()` and `autoplot()` only render it
 ├── data.R                  # mediation_demo documentation
 ├── fit-glm.R               # fit_mediation(), glm engine, weights/sandwich
 ├── fit-regmedint.R         # regmedint engine adapter
 ├── fit-lmer.R              # lmer engine: cluster means, rewritten formulas, REML fits
 ├── extract-lm.R            # lm/glm extraction (simple, four-way, serial, parallel)
 ├── extract-joint.R         # JointMediationData worker, stacked-OLS vcov
+├── equation-record.R       # `equations` records: weights, offset, rows (checked by a rebuild), terms; validator
 ├── extract-lavaan.R        # lavaan extraction
 ├── extract-lmer.R          # ClusterMediationData from lme4 fits (term detection by value, KR)
 ├── classes-twolevel.R, extract-lavaan-twolevel.R, twolevel-statistic.R   # TwoLevelMediationData (1-1-1), TwoLevelParallelMediationData (parallel mediators) and the lavaan two-level adapter (keyed by free-parameter index, joint vcov sub-block)
@@ -95,8 +97,11 @@ R/
 ├── effect-se.R             # delta-method gradients, .effect_se(), .path_se()
 ├── methods-base.R          # print/summary/coef/vcov/confint/nobs
 ├── methods-tidy.R          # tidy()/glance()
+├── methods-aic.R           # AIC()/BIC() for SEMFit (refuse likelihoods that are not comparable)
+├── sem-fiml*.R             # FIML likelihood and the bounded public adapter (sem-fiml-interface.R)
 ├── med.R                   # med()/quick()
 ├── bootstrap.R             # Bootstrap infrastructure (cluster resampling via cluster =)
+├── bootstrap-fiml.R        # explicit, provenance-checked existing-model FIML intervals
 ├── utils.R                 # Utilities, serial path system (te() over all paths)
 └── zzz.R                   # .onLoad() for dispatch
 ```
@@ -110,7 +115,7 @@ R/
 **Arguments:**
 - `formula_y`, `formula_m` - Model specifications
 - `treatment`, `mediator`, `outcome` - Variable names
-- `engine` - "glm", "lmer", "regmedint", "sem" (alias "native"; "brms" is planned)
+- `engine` - "glm", "lmer", "regmedint", "sem" (alias "native")
 - `method` - "parametric", "nonparametric", "plugin"
 - `n_boot`, `ci_level` - Bootstrap parameters
 
@@ -189,6 +194,7 @@ MyClass <- S7::new_class(
 - Paths: `a_path`, `b_path`, `c_prime`
 - Inference: `estimates`, `vcov`
 - Metadata: `treatment`, `mediator`, `outcome`, `n`
+- Provenance: `equations` (also on the interaction, serial, parallel and joint classes): one record per `lm`/`glm` regression, named by coefficient prefix (`m`, `y`; `m1`..`mk`, `y`), with weights, offset, rows and terms; `NULL` = not recorded (lavaan, sem engine), never "unweighted" (`R/equation-record.R`, #750)
 
 **InteractionMediationData** (Simple with X × M: four-way decomposition)
 - Paths plus `interaction` (θ₃); components `cde`, `int_ref`, `int_med`, `pie`; `m_star`
@@ -213,10 +219,10 @@ MyClass <- S7::new_class(
 **TwoLevelMediationData** (X, M, Y on level-1 units, two-level lavaan fit or native `fit_sem(cluster = )` fit, 1-1-1)
 - Paths `a_within`, `b_within`, `c_prime_within` and the `_between` three; per level NIE = a × b, NDE = c', TE, PM; `nie(level = "within" | "between" | "contrast" | "both")`, contrast descriptive, not a test; the contrast is `NA` (constrained) only when both `a` and `b` are equated across levels, found by label, index, `==` row or the numeric zero-difference-and-variance check (never correlation; `.twolevel_pair_equal()`)
 - Fixed slopes (not ab + sigma_ab), latent cluster means; `@vcov` is the joint 6 × 6 sub-block (cross-level covariance carried); within-only object (`medfit_between_unidentified`) when the treatment or mediator ICC < 0.01, the h1 (unrestricted) ICC on both routes (lavaan `lavInspect(fit, "icc")`; native EM, `R/sem-twolevel-h1.R`; routes can differ near the .01 and .05 cuts in about 2% of boundary-heavy datasets, `em.h1.args = list(tol = 1e-10, max_iter = 100000L)` tightens lavaan); refuses `standardized`, products, three-level, multigroup
-- Native route (S4a, experimental, unreleased): `fit_sem(model, data, cluster = )` or `fit_mediation(engine = "sem", model = , cluster = )` fits observed variables with fixed slopes and `level:` blocks; `extract_mediation(<SEMFit>)` returns this class with provenance; an unset `fixed_x` resolves silently to `FALSE` (explicit `TRUE` errors, `medfit_error_twolevel_fixed_x`), `meanstructure = FALSE` errors; an inadmissible level-2 solution errors; `mbco_sem()` and `compare_lr()` refuse (`medfit_error_twolevel_unsupported`, #495); refusal table in `?"medfit-syntax"`; `se_type = "sandwich"` gives CR0 cluster-robust SEs (per-cluster scores after the fit in `R/sem-sandwich-twolevel.R`, observed-information bread, projected under linear constraints; matches lavaan `robust.huber.white`; weights, products, nonlinear constraints and `information = "expected"` still refuse; #499)
+- Native route (S4a, experimental, released in 0.20.0): `fit_sem(model, data, cluster = )` or `fit_mediation(engine = "sem", model = , cluster = )` fits observed variables with fixed slopes and `level:` blocks; `extract_mediation(<SEMFit>)` returns this class with provenance; an unset `fixed_x` resolves silently to `FALSE` (explicit `TRUE` errors, `medfit_error_twolevel_fixed_x`), `meanstructure = FALSE` errors; an inadmissible level-2 solution errors; `compare_lr()` refuses (`medfit_error_twolevel_unsupported`, #495); `AIC()`/`BIC()` (S2a, #744) and `anova()` (S2b, #708) of several two-level fits run behind same-data checks (rows, observed variables per level, cluster assignment; `medfit_error_twolevel_incomparable`, `check` names the failed check), and `anova()` is the likelihood-ratio table with level-by-level nesting (`check = "nesting"` or `"df"`; `Chisq` `NA`; a nonlinear constraint refuses; level-2 variance fixed at 0 or a bound active only in the restricted fit: `medfit_warning_twolevel_boundary`, `p_valid = FALSE`; a level-2 variance below 1% of its implied total: `medfit_warning_twolevel_near_boundary`), while a two-level fit mixed with a single-level fit or a `logLik()` still refuses (`medfit_error_twolevel_unsupported`); `mbco_sem()` tests one level (`mbco_sem(fit, "a_b", "b_b")`, #501; labels at two levels refuse with the same class) and `twolevel_equal_indirect()` tests the equality of the two indirect effects; refusal table in `?"medfit-syntax"`; `se_type = "sandwich"` gives CR0 cluster-robust SEs (per-cluster scores after the fit in `R/sem-sandwich-twolevel.R`, observed-information bread, projected under linear constraints; matches lavaan `robust.huber.white`; weights, products, nonlinear constraints and `information = "expected"` still refuse; #499)
 - Page `model-twolevel.qmd`, cookbook recipes 23 and 24; `twolevel_statistic()` (`R/twolevel-statistic.R`) builds the `bootstrap_mediation()` callback: the object for the parametric route, the lavaan fit plus roles for the cluster refit (`se`, `test`, `check.post` overridden only; inadmissible refits kept, so report the percentile interval, not the SD)
 
-**TwoLevelParallelMediationData** (parallel mediators M_j in a two-level lavaan fit, experimental)
+**TwoLevelParallelMediationData** (parallel mediators M_j in a two-level lavaan or sem engine fit, experimental)
 - Vector paths `a_within`, `b_within`, `a_between`, `b_between` (one entry per mediator), scalar `c_prime_within`/`c_prime_between`; NIE per level = Σ a_j b_j, `nie(type = "specific")` for one per mediator; `@vcov` carries Cov(a_j, a_j') from the joint fit; serial mediators are refused
 - `twolevel_statistic()` builds its bootstrap callback too; page `model-twolevel.qmd` (several-mediator example), cookbook recipe 24
 
@@ -316,6 +322,49 @@ x <- 1 + 1
 - Hyphens in labels: `my-chunk` not `my_chunk`
 - Lowercase booleans: `true`/`false` not `TRUE`/`FALSE`
 
+### Development checks
+
+Before pushing to a `dev` PR, follow [local verification](scripts/README.md#local-verification).
+Use Rforge via `python3.12 scripts/check-dev.py`, with `--site` for rendered changes other than help text and `NEWS.md`
+(the runner always checks the site index). After the merge, confirm the dev site deploy.
+Run the local integration guard with `--local-risk` for these PRs. Keep the release checks for `main`.
+
+**Verification tiers for `dev` PRs (decided 2026-12-16).** A PR to `dev` has no hosted checks, so the full suite is a
+local choice, not a CI requirement. Pick the tier by change shape and name the tier that ran in the PR body:
+
+- **Tier 1, unless a tier 2 trigger applies (about 5 to 8 minutes):** `python3.12 scripts/check-dev.py`; the hosted-mode suite
+  `CI=true NOT_CRAN=true Rscript -e 'devtools::test()'` (everything except the local-only tier: 225 files, 14,962
+  assertions, 246 s on 2026-12-18); and, with `NOT_CRAN=true`, the test files of the touched area, local-only ones
+  included (filter by file prefix). The hosted-mode run deletes the snapshot files of tests it skips (`cluster-211.md`,
+  `extract-joint.md` on 2026-12-16), so finish it with `git checkout -- tests/testthat/_snaps`.
+- **Tier 2, instead of tier 1's test runs** (`check-dev.py`, then `sh scripts/check-local.sh --full-tests`, 25 to 33
+  minutes; it fails on an uncommitted snapshot), required when a PR
+  touches a file in `tests/sim/risk-files.txt` or `R/sem-*.R`; adds or changes a condition class, gate, structure or
+  registry (`tests/sim/`, condition docs, the criteria CSV); changes `DESCRIPTION` (other than its `Version` and `Date`
+  lines), `NAMESPACE`, class definitions, shared test helpers, `tests/testthat.R` or `local-only-tests.txt`; changes the arity
+  of a function that tests mock; or bundles several PRs. A tier 2 PR that changes
+  `helper-local-only.R`, `local-only-tests.txt` or a workflow also runs tier 1's hosted-mode suite (the package check
+  in `check-dev.py` already runs `tests/testthat.R`).
+- **Safety net:** run tier 2 on `dev` after about five merged tier-1 PRs (a starting count, not a measured one); a
+  failure there is fixed by a PR that names the commit that introduced it. A release candidate needs no run of its own:
+  the release check below is the one full run of a release.
+- **One gates run per revision (decided 2026-12-22, from the gates audit):** reviews and QA return with no open finding
+  and `origin/dev` is merged in before the docs stage (before `final` gates when there is none); one gates run in flight per PR; review findings go into one
+  fix commit; `pre-docs` runs no `check-dev.py` or `R CMD check`; a merge whose tree equals the gated tree reuses the
+  PASS. The same holds for a contributor's PR: during review run the affected test files and the structural guards
+  (`test-gate-coverage.R`, `test-adr-front-matter.R`, the docs-consistency tests), then the selected tier once, on the
+  final revision merged with `origin/dev`, with no finding open. Detail: the orchestrator skill, Phase 3 and Phase 5.
+- **Release:** the local full-run receipt for the release commit, run once with `scripts/check-release-local.sh` on the last
+  `dev` commit before the PR to `main` (a fix after it means a new run; about 16 min: the suite without the
+  local-only files runs at the same time as the local-only tier, each file once; see `scripts/README.md`).
+
+Spec for running each check once: `planning/specs/SPEC-check-dedup-2026-12-24.md`.
+
+Why: the hosted-mode suite was 14,463 of about 30,400 assertions in 3.5 of 25 to 33 minutes on 2026-12-16, the rest being the
+local-only files (62 then, 63 on 2026-12-18). Six timed full runs on 2026-12-16 (2.7 hours in all) found nothing that tier 1 and review had not;
+the full suite did catch real problems in #623, a PR that added an estimator, a gate and a condition family, which is
+the tier 2 list above.
+
 ### pkgdown Configuration
 
 **Initial setup:**
@@ -328,6 +377,8 @@ usethis::use_pkgdown_github_pages()  # Creates gh-pages, workflow, config
 - Use `starts_with()` for method patterns
 - Enable MathJax: `template: math-rendering: mathjax`
 - Local builds go to `docs/`; the site is published by the `pkgdown.yaml` workflow to `gh-pages`
+- `main` pushes publish the root; `dev` pushes publish <https://data-wise.github.io/medfit/dev/> with the flavor from
+  `scripts/site-flavor.py` (rules and checks: `scripts/README.md`, "Publish and verify the website")
 
 **Vignette dependencies:**
 - Add to DESCRIPTION `Suggests` OR
@@ -365,15 +416,16 @@ files list themselves in `tests/testthat/local-only-tests.txt` and start with `s
 `tests/sim/gates-local-only.txt` and `run-gates.R` drops them unless `--local-only` is passed (the `gates (rest)` and
 `gates (reliability)` check names do not change; `qc-monthly` passes `--local-only`, so the monthly OpenBLAS record
 keeps them). `scripts/check-local-full.sh` runs the whole tier and writes
-`planning/local-full-runs/RECEIPT-<date>-<sha>.md`. **A release requires a green local full-run receipt for the release
+`planning/local-full-runs/RECEIPT-<date>-<sha>.md` (PARTIAL without the ordinary suite, which
+`scripts/check-release-local.sh` runs too). **A release requires a green local full-run receipt for the release
 commit**, because hosted CI does not verify these items. Rule of thumb since 2026-11-27: a test file that takes more than
 about 3 s in hosted mode (`CI=true NOT_CRAN=true`) on the maintainer's machine is local-only, apart from the cookbook,
 troubleshooting and two-level docs guards, which stay on CI; a gate of 70 s or more is local-only. Result: hosted-mode
 tests 775 s to 149 s (42 of 244 files local), CRAN-mode tests 53 s to 34 s, `gates (rest)` 1,132 s to 411 s. Plans and
 lists: `planning/PLAN-local-only-tier-2026-11-26.md`, `planning/PLAN-ci-speed-2026-11-27.md`.
 
-**Hosted smoke subset (decided 2026-11-27, #575).** Every hosted run and CRAN run executes only the 50 files that
-`tests/testthat.R` selects with its `smoke` regex (plus, since #623, `test-sem-mlfamily-guards.R` (refusals before any fit, one small MLM `anova()` fit for D9 and, since #625, the degenerate-scaling fits: about 50 small fits, about 2.7 s hosted); the regex also selects the eight MLF, MLM, MLMV and MLMVS test files (each with its QA file), which skip at once as local-only) (classes, extraction, fitting, the optimizer core, bootstrap, effect
+**Hosted smoke subset (decided 2026-11-27, #575).** Every hosted run and CRAN run executes only the files that
+`tests/testthat.R` selects (75 on 2026-12-18, 14 of them local-only files that skip at once) with its `smoke` regex (including, since #623, `test-sem-mlfamily-guards.R` (refusals before any fit, one small MLM `anova()` fit for D9 and, since #625, the degenerate-scaling fits: about 50 small fits, about 2.7 s hosted); the regex also selects the eight MLF, MLM, MLMV and MLMVS test files (each with its QA file), which skip at once as local-only) (classes, extraction, fitting, the optimizer core, bootstrap, effect
 SEs, and the structural guards): about 35 s in the 2026-12-08 D9 QA measurement on the maintainer's machine (9 s at the 2026-11-27 decision), down from 140 s. The full suite runs only
 locally (`scripts/check-local-full.sh`, whose receipt gates a release). `MEDFIT_TEST_FILTER=all` forces the full suite in
 any environment; any other value is used as a file regex; a run that is neither CI nor CRAN is unchanged. A new test file
@@ -402,7 +454,7 @@ tests/testthat/
 ├── test-fit-*.R                         # glm, regmedint, m_star, native (test-fit-sem.R)
 ├── test-sem-*.R, helper-sem.R           # native SEM engine: parser, model, optimizer, constraints, SEs, weights, MBCO, methods, probmed gate, product term (`test-sem-product-*.R`: token, table, materialize, rules, mean, modeltest, extract; `test-four-way-oracle-*.R` with `helper-four-way-oracle.R`; the evidence contract: `test-sem-outcomes`, `-literal-certificates`, `-branch-map`, `-post-fit` (+ `-qa`), `-mbco-root` (+ `-qa`), `test-compare-lr-retained-null`)
 ├── test-native-identities.R             # hand identities the native docs teach (delta SE, MBCO, trace information, product, four-way)
-├── test-native-defaults*.R, helper-native-defaults.R   # default-change warning, 0.15 option, lenient subset; oracle gate (tests/sim/native-defaults-oracle.R)
+├── test-native-defaults*.R   # default-change warning, 0.15 option, lenient subset; oracle gate (tests/sim/native-defaults-oracle.R)
 ├── test-bootstrap*.R                    # Bootstrap methods
 └── test-mediation-demo.R                # bundled data known answers
 ```
@@ -414,14 +466,18 @@ defect the test must catch; the SE tests use this pattern throughout.
 ### Optimizer quality control (new model classes)
 
 A change that alters the objective, the parameter vector, the constraint set, the bounds or the solver path
-(`tests/sim/risk-files.txt`) is high-risk: its PR body carries the seven-item admission checklist, each item ticked or
+(base and proposed `tests/sim/risk-files.txt`, including both rename sides) is high-risk outside same-repository dev to main: its PR body carries the seven-item admission checklist, each item ticked or
 `n/a: <reason>` (the `risk-tier` workflow checks it): independent oracle, reliability cell, planted defect,
 metamorphic invariance, fault injection, registration (`gates.csv` row with `oracle` and `mutants`, a row in
 `tests/sim/structures.csv`), platform run on the OpenBLAS runner. Every new structure needs at least an oracle, a
 reliability cell and a planted defect; `test-gate-coverage.R` fails when a gate row is not real or a structure has no
 gate. The `qc-monthly` workflow records one history row a month on the `qc-results` branch and opens an issue on a
-failing gate or a changed environment. Decisions live in `planning/specs/ADR-*.md`; each carries a `decisions:` list
+failing gate or a changed environment. QC reads only the results the driver validated for that simulation run.
+A gate that crashes before writing keeps its FAIL verdict and leaves the metric blank. A fresh file can supply
+diagnostics even when the gate fails. Decisions live in `planning/specs/ADR-*.md`; each carries a `decisions:` list
 in its front matter (`test-adr-front-matter.R`). Plan and ledger: `planning/specs/BRAINSTORM-optimizer-quality-control-2026-10-23.md`.
+Numerical conventions (log scale, floors, accumulators, overflow, RNG streams, tolerances, BLAS flavors, fixture pins):
+`planning/specs/ADR-numerical-conventions-2026-12.md` (N-1 to N-11); cite the id where a spec sets a threshold.
 
 ### What to Test
 
@@ -534,7 +590,7 @@ Plan and evidence: `planning/specs/PLAN-native-four-way-2026-10-12.md`.
 
 ### Central Planning
 
-Location: `~/projects/r-packages/mediation-planning/` (start at `PROJECT-HUB.md`). medfit's
+Location: `~/projects/r-packages/mediation-planning/` (start at `~/projects/r-packages/mediation-planning/PROJECT-HUB.md`). medfit's
 `planning/ECOSYSTEM-COORDINATION.md` is a separate 2025-12 brainstorm snapshot, not a copy.
 
 | Document | Purpose |
@@ -595,7 +651,8 @@ pages and NEWS (decided 2026-11-11, `planning/DECISIONS-0.17.0-release-grill-202
 | `SerialMediationData` | X → M1 → … → Mk → Y | chain a × d × … × b; total over every path via `nie(type = "total")` |
 | `ParallelMediationData` | X → M_j → Y | Σ a_j b_j |
 | `JointMediationData` | several mediators with X × M products | joint NIE over the block |
-| `TwoLevelMediationData` | X → M → Y on level-1 units, two-level lavaan or native fit | a_w × b_w within, a_b × b_b between (contrast descriptive) |
+| `TwoLevelMediationData` | X → M → Y on level-1 units, two-level lavaan or sem engine fit | a_w × b_w within, a_b × b_b between (contrast descriptive) |
+| `TwoLevelParallelMediationData` | parallel mediators M_j in a two-level lavaan or sem engine fit | Σ a_j b_j per level; `nie(type = "specific")` per mediator |
 | `ClusterMediationData` | cluster-level X → M → Y with mixed models | a × b_between (own a × b_within, spillover the rest) |
 
 **Why separate classes?** Clean separation, no over-engineering, extend without
@@ -609,7 +666,7 @@ breaking existing code, type safety via S7 validators.
 | `"regmedint"` | regmedint (Suggests) | VanderWeele closed-form | ✓ (no weights/sandwich) |
 | `"lmer"` | lme4, pbkrtest (Suggests) | mixed models for cluster-level treatment; `cluster =`, `se_type = "kr"` | ✓ (no weights/sandwich/families) |
 | `"sem"` (alias `"native"`) | (internal) | the sem engine: maximum-likelihood SEM from model syntax (`model = `, one mediator through `fit_mediation()`; serial and parallel through `fit_sem()` then `extract_mediation()`); latent mediators, linear and nonlinear constraints, `weights`/`se_type = "sandwich"`; `estimator = "MLR"`, `"MLF"`, `"MLM"`, `"MLMV"` and `"MLMVS"` (lavaan's ML-family tests); `anova()`, `tidy()`/`glance()`; `mbco_sem()` (k paths) | ✓ (observed intercepts and means, `meanstructure =`, the `:` product term with four-way through `extract_mediation()` in a supported class; no latent means, no latent products; two-level observed-variable fits with `cluster =`, experimental) |
-| `"gformula"`, `"ipw"` | CMAverse | G-computation, IPW | Planned |
+| `"gformula"`, `"ipw"` | CMAverse | G-computation, IPW | Blocked (Ext C.1; roadmap Phase 7c) |
 | `"tmle"` | tmle3 | Targeted learning | Future |
 
 ---
@@ -669,22 +726,24 @@ Agents are in `.claude/agents/` (`medfit-implementer`, `medfit-oracle-qa`, `medf
 `.claude/skills/` (`medfit-orchestrator`, `medfit-oracle-check`, `medfit-risk-tier`). Task state lives in the plan
 file; GitHub Issues are only linked from PRs. Agents' reports go to `_agents_workspace/` (git- and Rbuild-ignored).
 Each report ends with `Source: <git sha>` before its `Verdict:` line; the orchestrator refuses a stale one.
+Claude Code runs the four operational roles on Sonnet High. The orchestrator routes decisions about
+math, statistics, architecture and planning separately to Opus. Keep the role frontmatter and
+`scripts/harness_parity.py` synchronized. Verify effective model and effort in the provider record.
 The Claude Code orchestrator pushes the feature branch it created and opens the PR to `dev` after every required report
-passes and a leak scan of the diff and PR body is clean (the 2026-11-22 standing authorization). It then runs an
-adversarial review of the PR, fixes the findings and squash-merges the PR it opened to `dev` once every hosted check is
-green and verified, the PR is mergeable and the reports still match the tip (the 2026-12-09 standing authorization; this
-overrides the global "always ask before merging" rule for these PRs only). It still asks before merging a PR to `main`, a
-release PR, a PR it did not open or any merge that needs `--admin`, and before any push for a branch it did not create.
-Codex asks before every push, because its runtime routes each push through the app approval prompt; the merge rule is
-the same in both copies.
+passes and a leak scan of the diff and PR body is clean (the 2026-11-22 standing authorization). Both runtimes require
+independent review, green checks and a merge guarded by `--match-head-commit` on the reviewed SHA.
+Manual mode requires explicit merge approval. User-selected `auto` skips the merge prompt only for
+this run's own same-repository non-release feature PR to dev. Both runtimes use the same Phase 5 live
+guard and post-merge checks. Missing evidence blocks both modes. Codex still requires app approval
+per push and permission to open a PR. This supersedes the December 9 standing merge exception.
 
 **Source of truth for the Codex copy (decided 2026-12-06).** `.agents/skills/` is the Codex copy of the skills. Its
 orchestrator must match `.claude/skills/medfit-orchestrator/SKILL.md` on the phases, the verdict and `Source:` contract
-(including "Source revision" and the Phase 5 check) and the gate rules. It differs by design only in the "Launching a
-stage (Codex)" block (between the `codex-only` comment markers), the worktree location in Phase 1, `Launch` for
-`Spawn` in Phase 2, and the push rule in Phase 5 (the authority paragraph and step 2: Codex asks before every push)
-with the test scenarios that state it; the merge rule (step 3) is identical in both. To check: delete the marked block and the `description:` line from both files and run `diff -u`; only those
-differences may remain. No script enforces this yet.
+(including "Source revision" and the Phase 5 check) and the gate rules. The shared merge rule applies to both. The lint job runs
+`python3 scripts/harness_parity.py` to compare common text and check description, launch, placement,
+roles, authority, push and examples against `scripts/harness-pins.json`. Review each changed block
+before updating its SHA-256. Keep the two tool registries aligned. Test host typed roles and fallback
+with the same inputs and stage contract.
 
 | Date | Change | Target | Reason |
 |---|---|---|---|
@@ -699,6 +758,9 @@ differences may remain. No script enforces this yet.
 | 2026-12-06 | Re-confirm the tools registry and referenced paths (#619, `63ef5da9`) | `.claude/skills/medfit-orchestrator/references/tools.md`, `.agents/skills/medfit-orchestrator/references/tools.md` | The registry was dated 2026-10-24 and its paths had not been re-resolved |
 | 2026-12-06 | Standing push authorization for the Claude Code orchestrator, `.agents/` brought into step, this table and the source-of-truth policy (#621, `65d5be05`) | `.claude/skills/medfit-orchestrator/`, `.agents/skills/medfit-orchestrator/`, `CLAUDE.md` | Phase 5 asked before every push against the 2026-11-22 preference; the Codex copy had drifted; five harness commits had no row |
 | 2026-12-09 | Standing merge authorization: adversarial review, then squash-merge of the orchestrator's own PR to `dev` on green checks (both copies, same text) | `.claude/skills/medfit-orchestrator/`, `.agents/skills/medfit-orchestrator/`, `CLAUDE.md` | The maintainer authorized the orchestrator to open and merge its PRs; Phase 5 step 3 asked before every merge |
+| 2026-12-13 | Supersede shared merge permission | Both orchestrators and CLAUDE.md | Codex requires explicit approval per integration. Both guard the reviewed head. |
+| 2026-12-13 | H1 and task-scoped auto mode | Both orchestrators, scripts/integration_guard.py | User-selected auto removes only the eligible merge prompt. Manual stays explicit. |
+| 2026-12-17 | Gates `final` picks tier 1 or 2 from the diff (#701) | `.claude/agents/medfit-gates.md`, both orchestrators, both risk-tier skills, `scripts/README.md` | The `final` mode ran the full suite regardless of the 2026-12-16 tier table in `CLAUDE.md` |
 
 ---
 
@@ -709,7 +771,10 @@ differences may remain. No script enforces this yet.
 **Package:** `planning/medfit-roadmap.md`
 **FIML (2026-11-11):** bounded inference (#379) and the covariate, parallel and serial fitting slices (#383 to #392) are merged into dev; statistical admission, studies, release and CRAN stay unauthorized. Contract: `planning/DECISION-FI-B0-existing-model-inference-2026-10-31.md`; the roadmap's current board owns the queue.
 
-**Active plan:** none open (2026-12-06), so the harness orchestrator's Phase 0 step 3 asks which task to take. Plans live under `planning/`; `.STATUS` and the roadmap's board own the queue.
+**Release plan:** [GitHub 0.29.0](planning/releases/0.29.0/release-notes.md) is the published release (tag `v0.29.0` at `5102606f`,
+2026-12-27; the previous release is [0.28.0](planning/releases/0.28.0/release-notes.md)); dev is 0.29.0.9000. CRAN and PR #635 stay on hold. See `planning/TODOS.md` for open work.
+
+**Harness pilot:** Parked at 7/10 in `planning/PROPOSAL-harness-evidence-2026-12-13.md`. Resume only on maintainer request. Keep manual checks in both runtimes.
 **Historical plan record (2026-11-24 snapshot; none of it is an active plan pointer):** `planning/PLAN-lavaan-parity-0.21.0-2026-11-24.md` (lavaan parity for 0.21.0: P1a MLR (#542) and P2(c) product conditions (#540) are done and shipped in 0.21.0 (tag `v0.21.0`); 0.22.0 then closed P2(b) by retaining the `NA` global test for product models with an endogenous factor (population argument in the plan; a replacement test is optional future research) and deferred the P3 two-level refusal lifts, so the plan holds no open implementation task; supersedes the 2026-11-17 plan's release grouping). Previous plan: `planning/PLAN-multilevel-remainder-2026-11-18.md` (multilevel remainder: U1, U3, U2, S4; no release until T6/U4). S4a (native two-level core, `planning/PLAN-S4a-native-twolevel-core-2026-11-18.md`) is done (#489, #491-#493, #495); IG2 cluster-robust SEs is done (#499, `planning/specs/SCOPE-IG2-cluster-robust-se-2026-11-19.md`); IG3 two-level tests are done (T-A #501, T-B #502, `planning/specs/SCOPE-IG3-twolevel-tests-2026-11-19.md`). The release gate (few-clusters T8, #520) is met and the 0.20.0 release is in prep (R1 done on `feature/release-0.20.0`, no tag yet; T7 dropped, M2); S4b is next cycle (the plan's "Release gate" section). Parallel: `planning/PLAN-lavaan-parity-2026-11-17.md` (lavaan parity, T0-T6; nothing implemented yet).
 **Latest FIML plan:** `planning/PLAN-FIML-bounded-inference-implementation-2026-11-01.md` (merged into dev via PR #379, `0bd99134`; statistical admission deferred). Completed: `planning/PLAN-0.16.0-GitHub-release-2026-10-30.md` (v0.16.0 published at c37c7ee8; main CI/tagged install/live site verified, release branches/worktrees cleaned; CRAN hold). Historical previous snapshots: Completed locally: `planning/PLAN-FIML-docs-audit-2026-10-30.md` (docs and final gates PASS at d29421a5; 10 HTML artifacts content/link inspected, 1,785 tests/9,796 passed assertions, lint clean, built check OK; no runtime changes, push or PR; main-only coverage unchanged). Previous: Completed: `planning/PLAN-FIML-native-guide-fixture-2026-10-30.md` (PR #371 squash-merged into dev as `04b7ac8c`; exact reviewed head `a1f03ddf` passed lint/pkgdown/risk-tier, merged tree identical; docs/local gates/user visual PASS; local and remote feature branch/worktree absent, 423 evidence files archived and hash-verified; metadata reconciliation local only; main-only coverage unchanged). Completed: the Chapter 8 plan archived in the private medfit-book repository (Chapter 8 merged into dev via PR #368, `e2f028f9`; six exact-head fast checks PASS; local numerical/docs/render/USER-visual gates PASS; feature branch/worktree removed, 805 evidence files archived and verified; duplicate post-merge coverage run 41155534928 cancelled at user request; reviewed PR coverage and Codecov PASS; no release/main merge/expensive CI). `planning/PLAN-FIML-regression-oracles-2026-10-30.md` (regression oracles and minibook support clarification merged via PR #367, `fb879fac`; post-merge coverage run 41147354533 and Codecov PASS; merged branch/worktree removed with 200 evidence files archived and verified). `planning/PLAN-FIML-bounded-integration-2026-10-29.md` (bounded FIML merged into dev via PR #364, `a894e45e`; post-merge fast coverage and Codecov PASS; included in planned 0.16 (unreleased; see `planning/SCOPE-0.16-FIML-2026-10-30.md`); 23,086 local evidence entries archived and verified; merged branch/worktree removed). `planning/PLAN-360-boundary-regression-2026-10-29.md` (issue #360 boundary regression; local implementation, independent QA and gates PASS; PR #363 to dev, namespace lint repair awaiting hosted CI). `planning/PLAN-357-first-milestone-2026-10-29.md` (issue #357 reduced milestone; merged into dev via PR #361, `446cf12d`; post-merge coverage PASS, cleanup verified); `planning/PLAN-d4-covariance-correction-2026-10-28.md` (merged into dev via PR #358, `b9af937a`). Previous: `planning/PLAN-0.15.0-native-defaults-flip-2026-10-26.md` (released); `planning/PLAN-missingmed-evidence-D1-D4-2026-10-24.md` (P0-P4 merged; Checkpoint 2 recorded in `.STATUS`). Keep plans under `planning/`; `tasks/plan.md` and `tasks/todo.md` are the closed `fixed_x` plan.
 **Content of 0.17.0 (2026-11-11):** the lavaan two-level (1-1-1) adapter and its hardening (#412), the contrast rule (#415: the contrast is `NA` only when both a and b are equated across levels), the multilevel literature review (#413, `planning/specs/LIT-multilevel-sem-gaps-2026-11-11.md`; S4 and S5 stay NO-GO), CI on ubuntu-24.04 (#411) and a 35-minute lint timeout (#414). These shipped in 0.17.0 (see below); per-PR detail in `.STATUS`.
@@ -728,10 +793,18 @@ differences may remain. No script enforces this yet.
 
 ---
 
-**Last Updated**: 2026-12-02
+**Last Updated**: 2026-12-15
 **Maintained by**: medfit development team
 
-**Current status:** 2026-12-11: dev is 0.22.2.9000; D1 (the scaled statistic with a partial `fixed_x` subset) is done on `feature/mlr-partial-fixed-x`, not yet merged or released: released `"MLR"` (0.21.0 to 0.22.2) had a wrong scaled statistic there, now equal to lavaan's recast model; `"MLM"`, `"MLMV"` and `"MLMVS"` run a recursive observed-variable partial subset; the release is 0.23.0, GitHub-only first (NEWS Behavior change; plan `planning/PLAN-partial-rows-in-scope-parity-2026-12-07.md`). Before that, 2026-12-01: dev was 0.22.2.9000 after the GitHub release of v0.22.2 at 8473a63f (#597; test-only fix for the macOS locale ERROR, #595; checklist `planning/PLAN-0.22.2-cran-release-checklist-2026-11-30.md`). The CRAN upload is the maintainer's, from the detached tag, after win-builder. Before that, dev was 0.22.1.9000 after the GitHub release of v0.22.1 at 0eb6f0e7 (#592). K2 reader sessions are pending. CRAN accepted 0.21.3 (published 2026-11-28); later releases are GitHub-only. Previous status, 2026-11-29: dev is 0.22.0.9000 after the GitHub release of v0.22.0 at e419c1f7 (#587). The existing native two-level variance default is retained. Previous status, 2026-11-27: dev is **0.21.3.9000** after **0.21.3 released** (tag `v0.21.3` at `1570f220`, release PR #571, GitHub-only; CRAN's pretest had rejected 0.21.2 for a Windows check time of 11 min against 10 min, so 33 more test files skip on CRAN; CRAN upload is the maintainer's, from the detached tag, after win-builder; checklist `planning/PLAN-0.21.3-release-checklist-2026-11-27.md`). Before that, 2026-11-26: dev was **0.21.2.9000** after **0.21.2 released** (tag `v0.21.2` at `28e809c6`, release PR #566, GitHub-only; fixes CRAN pretest notes and the S7 issue on 0.3.2; CRAN upload is the maintainer's, from the detached tag; checklist `planning/PLAN-0.21.2-release-checklist-2026-11-26.md`). Before that: Before that, dev was **0.21.1.9000** after **0.21.1 released** (tag `v0.21.1` at `0bca3ee5`, release PR #556, GitHub-only; CRAN-ready tests, no R changes since v0.21.0; CRAN upload pending (a 0.21.1.9000 upload was withdrawn; resubmit from the tag, checklist R10); checklist `planning/PLAN-0.21.1-release-checklist-2026-11-26.md`); back-merge done. Before that, **0.21.0 released** (tag `v0.21.0` at `cc84770c`, release PR #545, GitHub-only; CRAN hold); dev is 0.21.0.9000 (back-merge). Before that, 2026-11-25: 0.21.0 release prep (checklist `planning/PLAN-0.21.0-release-checklist-2026-11-25.md`, decisions `planning/DECISIONS-0.21.0-release-2026-11-25.md`); 0.21.0 holds P1a (`estimator = "MLR"` with the Yuan-Bentler scaled chi-square, #542) and P2(c) (classed product refusals, #540); released as v0.21.0. 2026-11-24: **0.20.0 released** (tag `v0.20.0` at `4739e8e7`, release PR #526, GitHub-only; CRAN hold); dev is 0.20.0.9000. Before that, 2026-11-23: 0.20.0 release prep on `feature/release-0.20.0` (from dev `30a616bf`; checklist `planning/PLAN-0.20.0-release-checklist-2026-11-21.md`, decisions `planning/DECISIONS-0.20.0-release-grill-2026-11-23.md`); 2026-11-22: dev is **0.19.0.9000**; branch `feature/twolevel-icc-h1` (not pushed) reads the h1 ICC for the two-level within-only rule; 2026-11-19: dev is **0.19.0.9000**; S4a native two-level fit merged into dev, experimental and unreleased: likelihood (#489), gradient (#491), fit (#492), admissibility, extraction and `glance()` (#493), refusal for `mbco_sem()`/`compare_lr()` (#495); T5 cell 1001 recorded (#490); sem-engine wording in messages (#496) and in `fit_mediation(engine = "sem")` argument errors (#497); IG2/IG3 scope notes (#494); 2026-11-18: dev is **0.19.0.9000**; multilevel remainder U1 and U3 (#482, #483), few-clusters T5/T6 records (#484, #485) and S4a.1 native two-level parsing (#486, `555ff93f`, experimental) merged into dev; Hopper cell 1001 bootstrap running; T8 decisions open (detail in `.STATUS`); 2026-11-17: dev is **0.19.0.9000** (development); 2026-11-17: **0.19.0 released** (tag `v0.19.0` at `2c334734`, GitHub-only, release PR #472; IG5 two-level parallel mediators, `TwoLevelParallelMediationData`, experimental, #458-#465; docs audit #477; checklist `planning/PLAN-0.19.0-release-checklist-2026-11-16.md`; CRAN hold). 2026-11-15: book render PASS against `v0.18.0` (medfit-book `draft` a8226ff, whose lock pins 0.18.0; scratch copy, 14 chapters, 410-page PDF; number checks not run, so the 0.17.0 R6 item stays not met, no waiver recorded); #320 closed, docs only (`?compare_lr`, QC and 0.15 defaults articles; #453, #454); 2026-11-14: dev is **0.18.0.9000** (development); 2026-11-14: **0.18.0 released** (tag `v0.18.0` at `6d226fb1`, GitHub-only; the sem engine name, `sem_control()`, two-level provenance, renamed pages; CRAN hold); 2026-11-13: dev was **0.17.0.9000**; 2026-11-12: **0.17.0 released** (see the paragraph above). Previous record, 2026-10-31 UTC: **0.16.0 released** (tag `v0.16.0` at `c37c7ee8`, GitHub-only; bounded FIML, constrained covariance/branch corrections and current public docs/minibook; main checks, tagged install and live website verified; CRAN hold). Historical release record (2026-10-26: **0.15.0 released** (tag `v0.15.0` at `e068d75`, GitHub-only; the native defaults flip: unset `fixed_x` fixes the exogenous observed variables, unset `meanstructure` is TRUE, explicit arguments kept; `options(medfit.native_defaults)` ignored, removed in the development version; #347-#350, [BREAKING] #329 closed); 2026-10-26: **0.14.1 released** (tag `v0.14.1` at `e9803f1`, GitHub-only; the D1-D4 evidence contract, #336-#342, plus the covr fix and QC docs, #344, #345); 2026-10-24: **0.14.0 released** (tag `v0.14.0` at `b7d7566`, GitHub-only) (plan `planning/PLAN-0.14.0-native-defaults-2026-10-24.md`; PRs #315-#328: pinned-SE fix, `compare_lr()` with `fixed_x` and means in lavaan and OpenMx, the once-per-session `medfit_warning_default_change` and `options(medfit.native_defaults = "0.15")`, the native-defaults oracle gate, the agent harness; the 0.15.0 flip is announced in [BREAKING] #329); **0.13.0 released**, tag `v0.13.0` at `bb0edf0`, GitHub-only, see `.STATUS`; release PR #307 was admin-merged after both gates shards timed out on ubuntu-26.04, and the same tree passed the gates on ubuntu-24.04; 0.13.0 adds the capped status -4 restoration and unresolved MBCO results (#300) and makes a dropped zero-product branch an error from `fit_sem()` (#303); 0.12.0 adds `compare_lr()` (#249: the product-null LR in lavaan or OpenMx against `mbco_sem()`, evidence-only classed warnings, the `compare-lr` gate in `tests/sim`) and the #238 acceptance-gate fix; 0.11.1 was released 2026-10-20 (tag `v0.11.1`); the paragraph below describes 0.11.0, released 2026-10-17): CRAN had **0.3.2** (accepted 2026-07-23) until it accepted 0.21.3 (published 2026-11-28). In the 2026-10-26 record: `main` and GitHub were at **0.15.0** (0.11.0 was released 2026-10-17: release PR #244, tag `v0.11.0` at `35941ee`; r-universe follows the build, about 2 h) (GitHub-only releases, not submitted to CRAN, as 0.5.0 to 0.10.0). By the 2026-10-17 grill (G1) 0.11.0 goes to CRAN after a soak whose exit is a checklist (probmed and RMediation suites against the tag, the r-universe build, the CI gate green on `main`); RMediation submits its SEMFit-pair feature only after medfit 0.11.0 is accepted. 0.11.0 ships categorical covariates in native syntax (0/1 dummies, `g:m` products, `fixed_x = "g"`), population-average four-way SEs on request (`options(medfit.covariate_mean_variance = TRUE)`), the #213 fix (nonlinear-constrained fits no longer wander to negative variances; a floor on variances in nonlinear rows and a reference start), a default-start fallback and a single-start warning in the native optimizer, S7 1.0 compatibility (`S7_on_load`/`S7_on_build` guarded; the full suite and the registrations are identical on S7 `main` and 0.2.2), and the native engine without its "experimental" label (exported signatures, `SEMFit` properties and the `?medfit-syntax` grammar change only through a deprecation; `tests/testthat/test-api-freeze.R` pins them). CI: `.github/workflows/gates.yaml` runs the simulation gates in two Linux shards on PRs to `main` (`gates (rest)` and `gates (reliability)` are required checks on `main` since 2026-10-21; the #238 floor fixture is fixed and runs strict, and since #292/#290 the floor gate also compares every floor row with an independent floored oracle on the OpenBLAS runner), `s7-watch.yaml` checks CRAN's S7 version and the lifecycle gate against S7 `main` weekly, and `R-CMD-check` runs on `main` only (dev is gated locally with `scripts/check-local.sh`). 0.10.0 ships the `:` product term in native syntax and the four-way decomposition from a native fit through `extract_mediation()`, inside a documented supported class (rules 8 and 9; a product turns the mean structure on; chi-square is `NA` and `anova()`/`mbco_sem()` refuse when a product factor is a regression target; #181, #187-#193), with the native oracles and colon-path gates (`tests/sim/`) and the native mini-book (#183). 0.9.0 shipped observed intercepts and means in the native engine (centered coordinates, intercept constraints, `anova()` across mean status; #174) and `fixed_x` (#175, lavaan's `fixed.x = TRUE`: same structural results, conditional logLik; plan `tasks/plan.md`), with cookbook recipe 18 and step 9 of the native tutorial (#176-#180). 0.8.0 shipped nonlinear constraints in the native engine (`cp == a*b`, `a*b > k`, the exact zero-product branch split, best-effort sums of products, a Newton polish), `mbco_sem(paths = )` for a product of k paths, `anova()`/`tidy()`/`glance()`/`confint()` for `SEMFit`, one lavaan-style naming convention, the lavaan comparison article and cookbook recipes 12 and 13 (#140-#163). 0.7.0 (released 2026-10-10, tag `v0.7.0`) shipped the native maximum-likelihood SEM engine (`fit_sem()`/`SEMFit`, `fit_mediation(engine = "native")`, sampling weights and the sandwich covariance, `mbco_sem()`, and the OpenMx parity and constrained gates; #110-#124) with its docs (`?"medfit-syntax"`, cookbook recipe 11, the native section of the methods article). Plan and decisions for 0.8.0: `tasks/plan.md`, `tasks/todo.md`, `planning/specs/GRILL-medfit-0-8-0-2026-10-11.md`. 0.6.0 (2026-10-09) shipped Ext D module 1, 2-1-1 cluster mediation (`ClusterMediationData`, `engine = "lmer"`, `se_type = "kr"`, cluster bootstrap; #90-#92, #95, #100), the Reference Card and Cookbook articles (#94, #97), and 30 fewer published internal reference pages (#98). 0.5.0 (2026-09-25) changed two results: serial `te()`/`pm()` now sum every path (#81), and `confint(parm = "paths")` finds rows by name and errors instead of guessing (#82, which also fixed wrong lavaan path SEs). The site documents 0.19.0; the 0.10.0 docs overhaul (#134-#139) added a Models menu with 14 model pages, a home page and Getting Started rewrite, and a Guides menu); `main` deploys it, and `gh workflow run pkgdown.yaml --ref dev` publishes `dev` docs to the root while the Version has no `.9000`; `nobs()` now counts the rows the models used (#138). Articles evaluate their code at site build, and the pkgdown workflow runs on PRs to `dev`. Per-PR detail lives in `.STATUS`.
+**Current status:** GitHub 0.29.0 is published and dev is 0.29.0.9000. 0.29.0 corrects the joint NDE for differently coded covariates (#833) and the effects after `@data` is lost (#820, #828), stops on clashing column names (#837) and adds `mediator_reference_mean()`. 0.28.0 stops or warns where an offset (#798) or a transform (#807) made effects wrong and adds `SensitivityPlotData` (#811). 0.27.0 corrects wrong estimates (#793, #794, #797) and adds `equations` (#750). 0.26.0 ships a valid `anova()` test of one zero level-2 outcome variance (#774), the `mbco_sem()` warning of #748, and fixes for `a^2 == 0` (#777), zero-gradient constraints (#752) and covariance order in `anova()` (#783). 0.25.0 ships `AIC()`/`BIC()` (#744) and `anova()` (#745) of native two-level fits behind same-data and nesting checks (#708), the single-level
+`anova()` boundary flag that changes `p_valid` (#746, #753), equality constraints compared by parameter (#747, #768), the #667 sign-feasibility margin and the #743 infinite-bound fix. 0.24.0 made a drawing
+bootstrap statistic reproducible for any `ncores`, adds bootstrap diagnostics, refused `anova()`/`AIC()`/`BIC()` of native
+two-level fits (0.25.0 lifts the refusal behind same-data checks), fixes six two-level and cluster-bootstrap defects and corrects the documentation site. Numerical-conventions
+ADR checks C1, C3, C4, C6 and C7 are merged (`planning/PLAN-numerical-conventions-checks-2026-12-15.md`). See the
+[current board](planning/medfit-roadmap.md#current-board) for QC reporting
+and statistical decisions. CRAN remains on hold.
+
+**Historical status** (releases 0.5.0 to 0.22.2): see [the archive](planning/archive/CLAUDE-historical-status-through-2026-12.md), `NEWS.md` and `.STATUS`.
 
 ### CRAN check practice (learned 2026-06-10, extended 2026-07-20)
 
@@ -769,8 +842,9 @@ differences may remain. No script enforces this yet.
   deprecated: use `rhub::rhub_check()` or `gh workflow run rhub.yaml -f config=<platforms>`, and `usethis::use_release_issue()`.
 - **When GitHub Actions is down, run the local equivalents and say so** (2026-12-02 outage; an empty commit does not restart runs).
   `lint.yaml` is `lintr::lint_package()` on an isolated install of the tree (check that a fresh R resolves it);
-  `risk-tier.yaml` is `Rscript tests/sim/risk-tier.R <changed-files> <pr-body> <branch>`; add the docs tests. Post the evidence on
-  the PR and merge only on the maintainer's word.
+  `risk-tier.yaml` runs `sh scripts/risk-tier.sh` on the event merge ref with the workflow environment.
+  Without that ref use the risk skill for a local comparison and report missing hosted evidence. Add docs tests.
+  Missing expected hosted checks block auto mode. Routine dev PRs use local checks.
 - **`.Rbuildignore` is independent of `.gitignore`** — a directory git-ignores (e.g. the
   `.remember/` session-memory scratch dir used across the mediationverse repos) still gets
   swept into the tarball by `R CMD build` unless it's *also* in `.Rbuildignore`. `git status`

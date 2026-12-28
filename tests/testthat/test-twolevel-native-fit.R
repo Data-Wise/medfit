@@ -267,6 +267,7 @@ tlf_frozen <- list(
   )
 )
 
+# frozen-fixture: platform=unrecorded; blas=unrecorded; seed=41,42
 test_that("the frozen two-level fixtures are reproduced to 1e-6 (TL-6)", {
   for (nm in names(tlf_frozen)) {
     fz <- tlf_frozen[[nm]]

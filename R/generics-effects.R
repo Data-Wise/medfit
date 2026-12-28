@@ -15,7 +15,8 @@
 #' through the mediator(s).
 #'
 #' @param x A [MediationData], [SerialMediationData], [ParallelMediationData],
-#'   [InteractionMediationData], [JointMediationData], or [BootstrapResult]
+#'   [InteractionMediationData], [JointMediationData], [ClusterMediationData], [TwoLevelMediationData],
+#'   [TwoLevelParallelMediationData], or [BootstrapResult]
 #'   object. For a `BootstrapResult`, `nie()` returns the bootstrapped point
 #'   estimate (with a warning if the statistic was not an NIE).
 #' @param ... Additional arguments passed to methods. For a
@@ -83,7 +84,8 @@ nie <- S7::new_generic("nie", "x")
 #' operate through the mediator(s).
 #'
 #' @param x A [MediationData], [SerialMediationData], [ParallelMediationData],
-#'   [InteractionMediationData], or [JointMediationData] object.
+#'   [InteractionMediationData], [JointMediationData], [ClusterMediationData],
+#'   [TwoLevelMediationData], or [TwoLevelParallelMediationData] object.
 #' @param ... Additional arguments passed to methods. For a `TwoLevelMediationData`,
 #'   `level = c("within", "between", "both")` selects the level (within by default).
 #'
@@ -126,7 +128,8 @@ nde <- S7::new_generic("nde", "x")
 #' indirect and direct effects.
 #'
 #' @param x A [MediationData], [SerialMediationData], [ParallelMediationData],
-#'   [InteractionMediationData], or [JointMediationData] object.
+#'   [InteractionMediationData], [JointMediationData], [ClusterMediationData],
+#'   [TwoLevelMediationData], or [TwoLevelParallelMediationData] object.
 #' @param ... Additional arguments passed to methods. For a `TwoLevelMediationData`,
 #'   `level = c("within", "between", "both")` selects the level (within by default).
 #'
@@ -174,7 +177,8 @@ te <- S7::new_generic("te", "x")
 #' through the mediator(s)).
 #'
 #' @param x A [MediationData], [SerialMediationData], [ParallelMediationData],
-#'   [InteractionMediationData], or [JointMediationData] object.
+#'   [InteractionMediationData], [JointMediationData], [ClusterMediationData],
+#'   [TwoLevelMediationData], or [TwoLevelParallelMediationData] object.
 #' @param ... Additional arguments passed to methods. For a `TwoLevelMediationData`,
 #'   `level = c("within", "between", "both")` selects the level (within by default).
 #'
@@ -223,7 +227,8 @@ pm <- S7::new_generic("pm", "x")
 #' Extract all path coefficients from a mediation analysis result.
 #'
 #' @param x A [MediationData], [SerialMediationData], [ParallelMediationData],
-#'   [InteractionMediationData], or [JointMediationData] object.
+#'   [InteractionMediationData], [JointMediationData], [ClusterMediationData],
+#'   [TwoLevelMediationData], or [TwoLevelParallelMediationData] object.
 #' @param ... Additional arguments passed to methods
 #'
 #' @return A named numeric vector of path coefficients
@@ -284,12 +289,16 @@ paths <- S7::new_generic("paths", "x")
 #' the joint natural direct and indirect effects (VanderWeele and Vansteelandt
 #' 2014).
 #'
-#' @param x An [InteractionMediationData] or [JointMediationData] object.
+#' @param x An [InteractionMediationData], [JointMediationData], [ClusterMediationData],
+#'   [TwoLevelMediationData] or [TwoLevelParallelMediationData] object.
 #' @param ... Additional arguments (ignored).
 #'
 #' @return A named numeric vector: `c(cde, int_ref, int_med, pie, nde, nie,
 #'   total)` for `InteractionMediationData`, `c(cde, nde, nie, total)` for
-#'   `JointMediationData`.
+#'   `JointMediationData`, `c(own, spillover, nie)` for `ClusterMediationData`, and
+#'   `c(within, between, contrast)`, the indirect effects by level, for `TwoLevelMediationData`.
+#'   For `TwoLevelParallelMediationData`, a matrix with those three columns and one row per
+#'   mediator plus a `total` row.
 #'
 #' @details
 #' For a 0/1 treatment, outcome model
@@ -303,7 +312,8 @@ paths <- S7::new_generic("paths", "x")
 #' with \eqn{NDE = CDE + INTref}{NDE = CDE + INTref},
 #' \eqn{NIE = INTmed + PIE}{NIE = INTmed + PIE}, and
 #' \eqn{TE = NDE + NIE}{TE = NDE + NIE}. \eqn{E[M \mid X = 0, \bar c]}{E[M | X = 0, cbar]}
-#' is the mediator model's prediction at no treatment and the covariate means.
+#' is the mediator model's prediction at no treatment and the covariate means;
+#' an `offset()` in the mediator model enters at its mean.
 #'
 #' @references
 #' VanderWeele, T. J. (2014). A unification of mediation and interaction: A
@@ -604,7 +614,11 @@ S7::method(decompose, InteractionMediationData) <- function(x, ...) {
 #' @param estimates Named numeric vector containing every prefixed source row
 #'   of `object@estimates` (`m1_...`, `y_...`); alias rows are ignored. A
 #'   missing source row is an error, not a zero.
-#' @return Named numeric vector: `cde`, `nde`, `nie`, `te`.
+#' @return Named numeric vector: `cde`, `nde`, `nie`, `te`. `nde` and `te` are
+#'   `NA`, with a warning of class `medfit_warning_reference_mean_missing`, when
+#'   the object no longer holds the covariate means of its fit: `equations` has
+#'   no `covariate_means`, and `@data` was removed or does not give the object's
+#'   own NDE.
 #' @examples
 #' d <- mediation_demo
 #' fit <- extract_mediation(
@@ -638,7 +652,9 @@ joint_effects <- function(object, estimates = object@estimates) {
     stop("`estimates` must contain every source row of `object@estimates`; ",
          "missing: ", paste(absent, collapse = ", "), ".", call. = FALSE)
   }
-  pp <- .joint_parts(object, estimates)
+  means <- .joint_means(object)
+  if (is.null(means)) .warn_reference_mean("the NDE and the total effect")
+  pp <- .joint_parts(object, estimates, means)
   ints <- object@interactions
   nie <- sum(pp$w * pp$big_b1)
   nde <- pp$theta1 + sum(pp$t3[ints] * pp$mu0[match(ints, object@mediators)])

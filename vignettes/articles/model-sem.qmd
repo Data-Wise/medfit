@@ -94,7 +94,7 @@ nie(x2)
 
 ## Intercepts {#intercepts}
 
-Since 0.15.0 every native fit has a mean structure by default (`meanstructure` left unset is `TRUE`), with a
+Since 0.15.0 every sem engine fit has a mean structure by default (`meanstructure` left unset is `TRUE`), with a
 free intercept for every observed variable you did not mention, as lavaan does with `meanstructure = TRUE`.
 You write an intercept (`y ~ 1`, or `1` as a term, `y ~ 1 + x`) to restrict it or to give it a label.
 The paths, variances and their standard errors are the same as without the mean structure; the fit
@@ -473,7 +473,8 @@ expected information there), FIML on complete rows and an object without an engi
 and is never named in the line or called harmless; the note under the table then says the effect of that setting was not
 measured. An invalid `options(medfit.show_settings)` raises the classed warning `medfit_warning_show_settings` once per session and the default applies; `settings = "none"` builds
 nothing, so printing such a summary with `settings = "all"` raises the classed warning `medfit_warning_no_settings_table`
-and prints no table.
+and prints no table. Summaries saved before 0.23.0 print without a table by default.
+To see the settings, run `summary(fit, settings = "all")` on the original fit.
 
 A product with an endogenous factor is a special case: lavaan models the product column with a free variance and no
 covariance to the fixed exogenous variables, so its log likelihood is not the engine's, which is conditional on the product

@@ -51,7 +51,11 @@
 #'   exactly one outcome path fixed at zero, that variable is the treatment. The
 #'   other exogenous variables are the covariates; three or more covariates, a
 #'   covariate on one equation only and every other structure are refused.
-#'   A fit with two parallel mediators extracts to a `FIMLParallelMediationData`
+#'   A fit made with `cluster =` (the native two-level route, experimental)
+#'   returns a [TwoLevelMediationData] object for one mediator and a
+#'   [TwoLevelParallelMediationData] object when `mediator` names two or more
+#'   (see the two-level paragraph below).
+#'   A FIML fit with two parallel mediators extracts to a `FIMLParallelMediationData`
 #'   object when `mediator` names both mediators (`structure = "parallel"` or
 #'   `"auto"`); it carries the full covariance of the paths, and a refusal has
 #'   class `medfit_error_fiml_extract_unsupported`. With one or two covariates
@@ -67,7 +71,7 @@
 #'
 #' The returned objects share one interface ([nie()], [nde()], [te()],
 #' [confint()], [bootstrap_mediation()], ...) for use by other medfit functions
-#' and dependent packages (probmed, RMediation, medrobust).
+#' and dependent packages (probmed, RMediation, missingmed).
 #'
 #' The class returned depends on the structure. A single mediator gives a
 #' [MediationData] object, or an [InteractionMediationData] object when the
@@ -105,8 +109,52 @@
 #'   [JointMediationData].
 #' - `outcome`, `data`: optional; detected from the models when omitted.
 #'
-#' The lavaan method takes a fitted lavaan model and the variable names; see
-#' `?extract_mediation_lavaan` for its arguments.
+#' ## Arguments for lavaan models
+#'
+#' With `object` a fitted lavaan model, the lavaan method takes:
+#'
+#' - `treatment`: name of the treatment variable.
+#' - `mediator`: name of the mediator, or an ordered character vector of two
+#'   or more mediator names (a serial chain or parallel mediators).
+#' - `outcome`: name of the outcome variable (optional). When omitted it is
+#'   the left side of the b path if the a, b and cp paths are all labeled,
+#'   else the first variable regressed on the mediator (on the last mediator
+#'   for a chain). Name it when several variables are regressed on the mediator.
+#' - `a_label`, `b_label`, `cp_label`: the labels of the a, b and c' paths in
+#'   the lavaan model (defaults `"a"`, `"b"` and `"cp"`). Paths without labels
+#'   are located by variable name from `treatment` and `mediator`, with
+#'   `outcome` detected as above.
+#' - `standardized`: extract standardized coefficients? (default `FALSE`).
+#' - `structure`: `"auto"` (default), `"serial"` or `"parallel"`. It selects
+#'   the multi-mediator structure when `mediator` has length two or more;
+#'   `"auto"` reads it from the regression rows: a mediator regressed on
+#'   another mediator implies `"serial"`, and `"parallel"` needs one outcome
+#'   equation that holds every mediator as a predictor; any other pattern is
+#'   read as `"serial"`. An explicit value is authoritative and skips
+#'   detection.
+#' - `decomposition`: `"auto"` (default) uses the four-way decomposition when a
+#'   single mediator's outcome equation has a treatment-by-mediator product;
+#'   `"four_way"` requires that product; `"two_way"` ignores it.
+#' - `interaction`: name of the product column in the outcome equation (lavaan
+#'   takes the product as a data column). When `NULL`, `treatment:mediator`
+#'   and `mediator:treatment` are tried.
+#' - `m_star`: the reference mediator level for the controlled direct effect in
+#'   the four-way decomposition (default 0).
+#'
+#' A two-level fit (`lavaan::sem(..., cluster = )` with `level:` blocks) returns a
+#' [TwoLevelMediationData] object with the a, b and c' paths at the within and
+#' the between level (linear paths, no products, `standardized = FALSE`); see
+#' that class for the identification rules. Two or more mediators return a
+#' [TwoLevelParallelMediationData] object (experimental). A native two-level fit
+#' ([fit_sem()] with `cluster =`) is extracted the same way: one mediator gives a
+#' [TwoLevelMediationData] and two or more give a [TwoLevelParallelMediationData],
+#' with `@source` `"native"`. Serial mediators, a
+#' covariate passed as a mediator, and duplicate or overlapping roles are
+#' refused with `medfit_error_twolevel_unsupported`. Fits with more than two
+#' levels are refused with the classed error `medfit_error_lavaan_multilevel`;
+#' extraction would otherwise read the within level only. Multigroup fits
+#' (`group =`) are refused with `medfit_error_lavaan_multigroup`; extraction
+#' would otherwise return the first group's paths with the total sample size.
 #'
 #' ## Covariance of the estimates
 #'
@@ -124,7 +172,8 @@
 #' errors and intervals are conditional on the observed covariates. They omit
 #' the sampling variance of the estimated mean, `theta3 * gamma` times the
 #' variance of the covariate mean, so they can understate the uncertainty of a
-#' population-average effect. CDE, `int_med`, PIE and the NIE do not depend on
+#' population-average effect. An offset in the mediator model enters at its
+#' mean; it must not depend on the treatment or a mediator. CDE, `int_med`, PIE and the NIE do not depend on
 #' the mean. For population-average standard errors set
 #' `options(medfit.covariate_mean_variance = TRUE)`: `tidy()` and `confint()` then add the
 #' variance of the estimated covariate mean,
@@ -148,6 +197,85 @@
 #' estimators only. Serial, parallel and four-way objects are not
 #' affected.
 #'
+#' @section Offsets:
+#' An offset of an `lm()`, `glm()` or `lmer()` fit must not contain the
+#' treatment or a mediator, as `offset(0.5 * X)` does: no coefficient holds that
+#' part of the path, so the effects would leave it out. Such a fit stops with an
+#' error of class `medfit_error_path_offset`; put the term in the formula as a
+#' predictor. The variables named in the offset decide, so an offset computed
+#' beforehand from the treatment is not detected. In a mediator such as
+#' `log(P / pop)` or `I(P - base)`, the variable that divides or is subtracted
+#' counts as a covariate, so `offset(log(pop))` is allowed and `offset(P)` is not.
+#' For other terms of several variables, only an offset with all of them stops.
+#'
+#' @section Products with a covariate:
+#' For one mediator, `lm()`/`glm()` fits may have a product of the treatment or
+#' the mediator with a covariate, such as `M ~ X * C`. The paths use the main
+#' coefficients, so they are those where the covariate is 0 (a factor with the
+#' default contrasts: at its reference level), not averages over the data. A
+#' warning of class `medfit_moderated_path` says so. Center the covariate to get
+#' the paths at its mean; `X * C` with a centered `C` gives no warning. For a
+#' factor, choose the level with [stats::relevel()], or use centered 0/1
+#' indicators. With products in both models, the indirect effect at the mean
+#' still differs from the average one.
+#'
+#' With a treatment-by-mediator product as well, the NDE uses the average
+#' mediator value without treatment, so the NDE and the NIE refer to different
+#' covariate values until the covariate is centered.
+#'
+#' @section Transforms of the treatment or a mediator:
+#' The effects read the main coefficient of the treatment and of each mediator.
+#' When an `lm()`, `glm()` or `lmer()` fit also has a transform of one of them,
+#' such as `I(M^2)` or a spline next to `M`, the transform changes with it, and
+#' the effects along that path are not the average effects and can be far from
+#' them, also after centering. A warning of class `medfit_nonlinear_path` names
+#' the term. The path coefficients are those of the fit. A term that is linear in
+#' the mediator and multiplied by a covariate, such as `I(M * C)`, gives the
+#' covariate warning above instead.
+#'
+#' Two cases stop with class `medfit_error_nonlinear_path`, because the NDE would
+#' be wrong as well: a product other than `X:M`, such as `X:I(M^2)`, and, with a
+#' treatment-by-mediator product, a transform of the treatment or a mediator in
+#' a mediator model. A transform computed beforehand as a new column is not
+#' detected.
+#'
+#' @section How each equation was fitted:
+#' An object extracted from `lm()` or `glm()` fits, or built by [fit_mediation()]
+#' with `engine = "glm"` or a `"regmedint"` fit, records each regression in its
+#' `equations` property. The names are the coefficient prefixes of
+#' `@estimates`: `m` and `y`, or `m1`, ..., `mk` and `y` with several mediators.
+#' Each record holds:
+#' - `model_class` and `family`
+#' - `weighted` and `weights`: is any prior weight different from 1, and the
+#'   weights if so. Trial counts of a two-column binomial response are weights
+#' - `has_offset` and `offset`: is any offset value different from 0, and the
+#'   total offset if so
+#' - `row_names`: the row names of the fitted rows
+#' - `data_rows`: the position of each fitted row in `@data`, or `NULL` when
+#'   `@data` does not reproduce the fit's model frame or lacks one of its
+#'   variables (supply `data` to avoid this), or when the fit did not keep its
+#'   model frame (`model = FALSE`). `NA` marks a fitted row without a match in
+#'   `@data`
+#' - `terms`, `xlevels` and `contrasts`, to rebuild the design from `@data`;
+#'   `NULL` when they would give another design (a `gam` smooth)
+#' - `covariate_means`, only in the mediator records of a [JointMediationData]
+#'   object: the means of that model's covariate columns, at which the NDE is
+#'   evaluated
+#'
+#' `equations = NULL`, `weighted = NA` and `has_offset = NA` mean unknown, never
+#' absent. `weights` and `offset` are `NULL` both when there are none and when
+#' they could not be read, so read the flags: an equation is known to have no
+#' weights and no offset only when
+#' `isFALSE(eq$weighted) && isFALSE(eq$has_offset)`. `equations` is `NULL` for
+#' lavaan and sem engine fits, which estimate all equations jointly. An object
+#' saved by medfit 0.26.0 or earlier has no such property: check with
+#' `S7::prop_exists(x, "equations")`.
+#'
+#' The record describes the fit at extraction. If you copy an object and give it
+#' the estimates of another fit, set `equations` to `NULL`. If you replace only
+#' `@data`, `data_rows` no longer applies; keep the rest, which a
+#' [JointMediationData] object needs for its NDE.
+#'
 #' @examples
 #' \donttest{
 #' # Extract the mediation structure from fitted lm models, using the
@@ -158,6 +286,25 @@
 #'             data = mediation_demo)
 #' med_data <- extract_mediation(fit_m, model_y = fit_y,
 #'                               treatment = "treatment", mediator = "mediator1")
+#' }
+#'
+#' \donttest{
+#' if (requireNamespace("lavaan", quietly = TRUE)) {
+#'   # A labeled lavaan mediation model (X -> M -> Y)
+#'   set.seed(123)
+#'   n <- 200
+#'   X <- rnorm(n)
+#'   M <- 0.5 * X + rnorm(n)
+#'   Y <- 0.3 * M + 0.2 * X + rnorm(n)
+#'   dat <- data.frame(X = X, M = M, Y = Y)
+#'   model <- "
+#'     M ~ a*X
+#'     Y ~ b*M + cp*X
+#'   "
+#'   fit <- lavaan::sem(model, data = dat)
+#'   med_data <- extract_mediation(fit, treatment = "X", mediator = "M",
+#'                                 outcome = "Y")
+#' }
 #' }
 #'
 #' \donttest{

@@ -59,26 +59,29 @@ stops with a \code{medfit_error_no_convergence} error instead of returning the b
 the outcome ledger of every branch as \verb{$ledger} (see \code{\link[=fit_sem]{fit_sem()}}). A sum of products
 (\code{a1*b1 + a2*b2 == 0}) has no exact reduction, so it is best-effort: the fit is
 the best of the starts tried, a disagreement warning means a better optimum may
-exist, and \code{n_starts} raises the number of starts. Constrained standard errors use the active tangent space:
+exist, and \code{n_starts} raises the number of starts. Write a restriction to zero as a linear constraint (\code{a == 0}, not
+\code{a^2 == 0}): a square has a zero gradient where it holds, so the parameters it removes cannot be counted there. Such
+a solution is rejected, and the fit stops with \code{medfit_error_no_convergence} when no start gives another one.
+Constrained standard errors use the active tangent space:
 observed information includes nonlinear constraint
 curvature, while expected information retains its Fisher definition. Active inequalities and bounds, including
 solver variance floors, give a local tangent approximation rather than the full boundary sampling distribution.
 See \code{\link[=fit_sem]{fit_sem()}} and the Methods and Formulas article for details. Labels used in a constraint
 or a definition must be defined in the model. A constraint with no free
-parameter is an error. Exogenous variables are given free
-variances and covariances, as lavaan does with \code{fixed.x = FALSE}. An exogenous variable named in any \verb{~~}
-statement is left out of that pairing: its variance and the covariances the model writes are kept, and its
-covariances with the other exogenous variables are 0 unless written (lavaan does the same). \code{fixed_x = TRUE}
-(or a vector of names) in \code{\link[=fit_sem]{fit_sem()}} fixes the moments of the selected ones at the
-sample values instead, as \code{fixed.x = TRUE} does. Unlike lavaan, which keeps an
+parameter is an error. Exogenous latent variables are given
+free variances and covariances. The moments of exogenous observed variables are by default (since 0.15.0) fixed at
+the sample values, as lavaan does with \code{fixed.x = TRUE}; \code{fixed_x = FALSE} in \code{\link[=fit_sem]{fit_sem()}}, the default of a
+two-level model, estimates them, and a vector of names fixes only the selected ones. An exogenous variable named in
+any \verb{~~} statement is left out of that pairing: its variance and the covariances the model writes are kept, and its
+covariances with the other exogenous variables are 0 unless written (lavaan does the same). Unlike lavaan,
+which keeps an
 explicit \code{x ~~ x} or \code{x ~ 1} free under \code{fixed.x = TRUE} and lets the degrees of
 freedom move, medfit stops with an error when the model has a statement on a
-selected variable's moments. Any
-intercept statement (\code{y ~ 1}, or \code{1} as a term: \code{y ~ 1 + x}) turns the mean structure
-on and frees every observed intercept the model does not write, as lavaan does;
-\code{y ~ 0*1} then restricts the mean of \code{y} to 0 (one degree of freedom), and
-\code{meanstructure = TRUE} in \code{\link[=fit_sem]{fit_sem()}} turns it on without any statement, and a product term
-(\code{x:m}, see Product terms) always turns it on. A
+selected variable's moments. The mean structure is
+on by default (\code{meanstructure = TRUE} in \code{\link[=fit_sem]{fit_sem()}}, since 0.15.0) and frees every observed intercept the model
+does not write, except the means of the variables that \code{fixed_x} fixes; \code{y ~ 0*1} then restricts the mean of \code{y}
+to 0 (one degree of freedom). With \code{meanstructure = NULL} only an intercept statement (\code{y ~ 1}, or \code{1} as a term:
+\code{y ~ 1 + x}) or a product term (\code{x:m}, see Product terms) turns it on. A
 latent variable's mean is fixed at 0; a free latent \code{~1} is an error. A repeated \code{1} for one
 variable is an error.
 A variable cannot appear on both sides of \code{~} or \verb{=~} (\code{y ~ y}), and a path,
@@ -232,8 +235,10 @@ row belongs to a block, each level appears once, and level 1 comes first. A vari
 \code{level: 2} rows is a cluster-level variable and must be constant within each cluster. The same label at both
 levels is an equality constraint across levels. Paths have fixed slopes (no random slopes), and the between part of
 each within variable is a latent cluster mean. Level-2 variances are fitted without a floor: an inadmissible
-solution (a negative variance or a non-positive-definite implied covariance at either level) is the error
-\code{medfit_error_twolevel_inadmissible}, which carries the fit (\code{fit}) and its outcome ledger (\code{ledger}). Unset
+solution (a negative variance or an implied covariance that is not a covariance matrix, at either level) is the error
+\code{medfit_error_twolevel_inadmissible}, which carries the fit (\code{fit}) and its outcome ledger (\code{ledger}). Write
+\code{Y ~~ lower(0)*Y} in the level-2 block to keep a variance at 0 or above. A level-2 variance may be fixed at 0
+(\code{Y ~~ 0*Y}) when the variable has no residual covariance there. Unset
 \code{fixed_x} means \code{FALSE} and unset \code{meanstructure} means \code{TRUE} on this route.\tabular{ll}{
    Limit \tab Message (starts with, or contains) \cr
    \verb{cluster =} without \verb{level:} blocks \tab "is given but the model has no \verb{level:} blocks" \cr
@@ -259,16 +264,49 @@ solution (a negative variance or a non-positive-definite implied covariance at e
    \code{information = "expected"} \tab "information = ... is not supported in a two-level model; use" \cr
    An inadmissible solution \tab "the two-level solution is inadmissible" \cr
    \code{compare_lr()} on the fit \tab "is not available for a native two-level fit yet" \cr
+   \code{anova()} or \code{AIC()}/\code{BIC()} mixed with another class \tab "is compared only with other native two-level fits" \cr
+   \code{AIC()}/\code{BIC()}/\code{anova()} with different cluster assignments \tab "assign the rows to different clusters" \cr
+   \code{anova()} of two-level fits that are not nested level by level \tab "is not nested in" \cr
+   \code{anova()} of two-level fits with the same degrees of freedom \tab "have the same degrees of freedom" \cr
+   \code{anova()} of a two-level fit with a nonlinear constraint \tab "twolevel_equal_indirect()" \cr
    \code{mbco_sem()} with paths from different levels \tab "tests a product of paths at one level of a two-level fit" \cr
 }
 
+
+medfit's own \code{anova()}, \code{AIC()} and \code{BIC()} of several fits apply the comparability checks that exist for them.
+\code{AIC()}, \code{BIC()} and \code{anova()} of two or more sem engine two-level fits return a result only when the fits have the
+same observed variables at each level, the same rows in the same order and the same cluster assignment; otherwise
+they stop with class \code{medfit_error_twolevel_incomparable} (a child of \code{medfit_error_twolevel_unsupported}; its
+\code{check} field names the failed check). \code{anova()} also checks that the restricted fit is nested in the full one level
+by level (\code{check = "nesting"}) and that the degrees of freedom differ (\code{check = "df"}), reports \code{Chisq} as \code{NA} (no
+saturated two-level model is fitted) and tests nothing with a nonlinear constraint: use \code{twolevel_equal_indirect()}
+for the equality of the within and between indirect effects. A test of one outcome's level-2 variance, \code{Y ~~ 0*Y}
+against \code{Y ~~ lower(0)*Y}, uses a 50:50 mixture of chi-squares (conditions in \link{SEMFit-methods}). Any other
+restricted fit that forces a level-2 variance to 0
+puts the null on the boundary of the parameter space: \code{medfit_warning_twolevel_boundary} and \code{p_valid = FALSE}; so
+does an active bound or inequality that only the restricted fit has (the same class); a level-2
+variance below 1\% of its implied between plus within variance raises \code{medfit_warning_twolevel_near_boundary} and
+leaves \code{p_valid} alone (a cut borrowed from \code{mbco_sem()}, not calibrated for \code{anova()}). A two-level fit mixed with a
+single-level fit, another class or a \code{logLik()} is refused. A function from another package that
+builds a likelihood-ratio test or an information-criterion table from \code{logLik()} and \code{nobs()} of each fit runs none
+of medfit's checks and can return a number for fits on different rows or cluster partitions, or for non-nested fits.
+medfit's own \code{AIC()} and \code{BIC()} also check a \code{logLik()} passed beside a fit, and refuse two things: the
+\code{logLik()} of a sem engine two-level fit, and one whose \code{fixed_x} set differs from the fits'. Nothing else about that
+\code{logLik()} is compared; among the cases that stay unchecked are a \code{logLik()} with a different row count, one from
+a fit with different observed variables (a product column included), one from a bounded FIML fit against listwise
+fits of the same rows, \code{AIC(logLik(a), logLik(b))} (base R returns one number for the first), a first argument
+that is not a \code{SEMFit}, a \code{logLik()} that has lost its advisory \code{medfit_basis} attribute, and an object whose own
+\code{logLik()} method returns the \code{logLik()} of another fit.
+For a two-level fit, test with \code{\link[=mbco_sem]{mbco_sem()}} or \code{\link[=twolevel_equal_indirect]{twolevel_equal_indirect()}}, which refit on the fit's own data and
+clusters.
 
 \code{mbco_sem(fit, "a_w", "b_w")} and \code{mbco_sem(fit, "a_b", "b_b")} test the indirect effect at one level: the minimum
 likelihood ratio over the refits with each labeled path set to 0, referred to chi-square(1), as for a single-level
 fit. The test is conservative when both paths are zero, and it is not a test of the between-minus-within
 contrast. The result adds \code{level} and \code{n_clusters}; see \code{\link[=mbco_sem]{mbco_sem()}}.
 
-\code{extract_mediation()} on the fit returns a \code{TwoLevelMediationData}, the same class as the lavaan two-level adapter
+\code{extract_mediation()} on the fit returns a \code{TwoLevelMediationData} for one mediator and a
+\code{TwoLevelParallelMediationData} for two or more (experimental), the same classes as the lavaan two-level adapter
 gives, with \verb{@source} \code{"native"}. \code{glance()} reports \code{df}, the total log likelihood, \code{nobs}, \code{n_clusters} and the
 cluster-size range; \code{chisq} and \code{p_value} are \code{NA} with a note, because the engine fits no saturated two-level
 model. The model page "Two-level mediation (1-1-1)" has a worked example.

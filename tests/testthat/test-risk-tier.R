@@ -17,7 +17,12 @@ test_that("every risk file exists, so a rename cannot silently switch the tier o
 
 test_that("a PR touching no optimizer file is low risk, and so is a release PR from dev", {
   expect_false(env$risk_check(c("R/sem-anova.R", "NEWS.md"), rf, "")$high)
-  expect_false(env$risk_check("R/sem-optim.R", rf, "", head_ref = "dev")$high)
+  check <- function(base, id) env$risk_check("R/sem-optim.R", rf, "", "dev", base, id, "7")$high
+  expect_false(check("main", "7"))
+  expect_true(check("dev", "7"))
+  expect_true(check("main", "8"))
+  expect_true(check("main", ""))
+  expect_true(env$risk_check("R/sem-optim.R", rf, "", head_ref = "dev")$high)
 })
 
 test_that("a PR touching an optimizer file needs all seven items, ticked or n/a with a reason", {
@@ -36,4 +41,20 @@ test_that("planted defects: a missing item, an n/a without a reason and an empty
   expect_identical(env$risk_check("R/sem-fit.R", rf, bare_na)$missing, 7L)
   expect_length(env$risk_check("tests/sim/gates.csv", rf, "")$missing, 7L)
   expect_length(env$risk_check("tests/sim/gates.csv", rf, NA_character_)$missing, 7L)
+})
+
+test_that("risk paths preserve both rename sides and reject malformed data", {
+  path <- tempfile()
+  on.exit(unlink(path))
+  for (pair in list(c("other", rf[1]), c(rf[1], "other"), rf[1:2], c("a\nb", rf[2]))) {
+    writeBin(unlist(lapply(pair, function(x) c(charToRaw(x), as.raw(0)))), path)
+    expect_identical(env$risk_paths(path), pair)
+    expect_true(env$risk_check(env$risk_paths(path), rf, "")$high)
+  }
+  for (bytes in list(as.raw(0), as.raw(1), as.raw(c(255, 0)))) {
+    writeBin(bytes, path)
+    expect_error(env$risk_paths(path), "path")
+  }
+  writeLines(character(), path)
+  expect_error(env$risk_manifest(path), "manifest")
 })

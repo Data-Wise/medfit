@@ -31,9 +31,48 @@
 #'   [mbco_sem()]. A `fixed_x` fit also lists its fixed moments after the free
 #'   parameters in `tidy()` (`fixed_x` column `TRUE`, no standard error) and in
 #'   `summary()`; `coef()` and `vcov()` leave them out. `print()` and `summary()`
-#'   say what the log likelihood is conditional on.
+#'   say what the log likelihood is conditional on. The `"logLik"` object also
+#'   carries the likelihood kind and data set it came from (an advisory `medfit_basis`
+#'   attribute: whether the fit is two-level, its `fixed_x` set, its row count and its cluster
+#'   assignment), of which medfit's own `AIC()` and `BIC()` read the two-level flag and the
+#'   `fixed_x` set; its value, `df` and `nobs` are unchanged. A `logLik()` that has lost the
+#'   attribute (after `unclass()` or arithmetic on it) is not checked.
+#' * **Comparisons built on `logLik()` and `nobs()`.** medfit's own `anova()`,
+#'   and `AIC()` and `BIC()` of several fits, apply the comparability checks
+#'   that exist for them. `AIC()`, `BIC()` and `anova()` of two or more sem engine two-level fits
+#'   (`fit_sem(cluster = )`, experimental) return a result only when the fits have
+#'   the same observed variables at each level, the same rows in the same order
+#'   and the same cluster assignment; otherwise they stop with class
+#'   `medfit_error_twolevel_incomparable` (a child of
+#'   `medfit_error_twolevel_unsupported`), whose `check` field names the failed
+#'   check (`"observed"`, `"rows"`, `"data"`, `"partition"`; also, defensively,
+#'   `"estimator"`, `"weights"` and `"admissibility"`; for `anova()` also
+#'   `"nesting"`, a restricted fit that is not nested in the full one level by
+#'   level, and `"df"`, equal degrees of freedom). A two-level fit mixed with
+#'   a single-level fit, another class or the `logLik()` of another fit is refused
+#'   with class `medfit_error_twolevel_unsupported`. A function from another
+#'   package that builds a likelihood-ratio test or an information-criterion
+#'   table from `logLik()` and `nobs()` of each fit runs none of medfit's
+#'   checks and can return a number for fits on different rows or cluster
+#'   partitions, or for non-nested fits. medfit's own `AIC()` and
+#'   `BIC()` also check a `logLik()` passed beside a fit
+#'   (`AIC(fit, logLik(other_fit))`), and refuse two things: the `logLik()` of a
+#'   native two-level fit, and one whose `fixed_x` set differs from the fits'.
+#'   Nothing else about that `logLik()` is compared. Among the cases that stay
+#'   unchecked are a `logLik()` with a different row count, one from a fit with
+#'   different observed variables (a product column included), and one from a
+#'   bounded FIML fit against listwise fits of the same rows;
+#'   `AIC(logLik(a), logLik(b))`, which base R answers with one number for the
+#'   first, never reaching medfit; a first argument that is not a `SEMFit`; a
+#'   function from another package that reads `logLik()` and `nobs()`, which
+#'   ignores the attribute; a `logLik()` that has lost the attribute; and an object whose own
+#'   `logLik()` method returns the `logLik()` of another fit (a user-defined wrapper class), because
+#'   medfit reads the attribute from the argument itself. For a two-level fit, test
+#'   with [mbco_sem()] or [twolevel_equal_indirect()], which refit on the fit's
+#'   own data and clusters.
 #' * **Bounded FIML.** Raw total Gaussian `logLik()` includes constants; its `df`
-#'   attribute counts the free parameters (8 or 9; 13 or 14 with one covariate; 19 or 20 with two). AIC/BIC use
+#'   attribute counts the free parameters (8 or 9 for three variables; 13 or 14 with one
+#'   covariate; 19 or 20 with two; for two mediators see [fit_sem()]). AIC/BIC use
 #'   retained N.
 #'   `f` and model-test `df` are unavailable: no saturated missing-data reference
 #'   fit is performed. SEMFit `glance()` retains likelihood/IC fields with unavailable
@@ -71,11 +110,59 @@
 #'   of freedom. That is necessary for nesting, not sufficient; whether two
 #'   models are nested in substance is the analyst's responsibility. A
 #'   restricted fit with a smaller discrepancy than the model it restricts is an
-#'   error (one fit is not at its global optimum). When a bound or an
+#'   error (one fit is not at its global optimum). An inequality of the larger
+#'   model, linear or not, counts as kept only when the restricted fit has the
+#'   same constraint in its own parameters, proved and not probed: the same
+#'   text on swapped labels is the reverse constraint, and a changed `:=`
+#'   definition or constant is another constraint (`+ 1` and
+#'   `+ 1.0000000000005` are two constraints; no tolerance), so the pair is
+#'   refused as not nested. The fitter evaluates a constraint in floating
+#'   point, so algebra is not the test. Two nonlinear constraints are the same
+#'   only when they are the same tree after the changes that are exact in
+#'   IEEE arithmetic: constant subtrees folded to the double the fitter
+#'   computes (after a label fixed in the restricted fit is replaced by its
+#'   value), the two operands of one `+` or `*` swapped (`b*a` for `a*b`),
+#'   and a positive constant factor of the whole function dropped (`2*(a*b)`
+#'   for `a*b`, `k` from 2^-50 to 2^50, since the sign of `k*g` is the sign of
+#'   `g`). A grouping is never changed (`(x*y)*z` is not `x*(y*z)`), and an
+#'   algebraic rewrite (`a*a` for `a^2`, `2*(a*b) - 0.02` for `a*b - 0.01`) is
+#'   refused, the safe side. A linear inequality is kept when its unnormalized
+#'   coefficients and constant are equal, or equal after an exact
+#'   power-of-two scale. A label tie in the restricted fit changes nothing.
+#'   A bound whose parameter table does not line up with its rows is refused. A
+#'   path the restricted fit omits is fixed at 0, so a bound of the larger fit that excludes 0 is not kept (a
+#'   fixed value or an omitted path is compared to a bound exactly, with no
+#'   slack; a free estimate is inside to the optimizer's 1e-8). When a bound or an
 #'   inequality on a tested parameter is active at the restricted fit, the null
 #'   lies on the boundary of the parameter space, the statistic is a mixture of
 #'   chi-squares, and the function warns that the p-value is not valid, as
-#'   [mbco_sem()] does. The p-value is still returned; the logical attribute
+#'   [mbco_sem()] does (a nonlinear inequality is active when its distance to
+#'   the boundary in parameter units, its value over the length of its gradient,
+#'   is below 1e-6, whatever its scale; an active row with no usable gradient,
+#'   flat or non-finite, is flagged whichever parameter is tested). A pair is matched
+#'   when both fits write the inequality the same way: `0 < d` in both fits
+#'   matches through a factor as `d > 0` does, while for a defined parameter
+#'   (`d := a*b`) `d > 0` in one fit and `0 < d` in the other is refused as not
+#'   nested; on a path label both spellings are the same bound. Decimal coefficients are mapped
+#'   through a label tie by summing the parsed literals, so no tolerance is
+#'   involved. A bound or inequality that only the restricted fit has,
+#'   or that the larger fit does not hold active (with the same bounds or the
+#'   same rows), counts as tested when it is active at the restricted fit, even
+#'   if the null does not name its parameters (a bound with two ends is compared end
+#'   by end: the lower end in the larger fit and the upper end in the restricted fit
+#'   are different bounds); one held active at both fits
+#'   is treated as not moving the reference distribution, an approximation
+#'   that is not exact even for a Gaussian model (with a nuisance bound on the
+#'   boundary at both fits the exact reference is a chi-bar-square mixture
+#'   whose weights depend on the correlation with the tested direction; a
+#'   half-plane bound in the larger fit and a ray in the restricted fit can
+#'   bind together and give another law). The simulated test size of 0.050 to
+#'   0.054 holds for the settings checked (one nuisance bound, one tested
+#'   parameter, correlations of -0.2 to 0.95) and is not a guarantee. One warning
+#'   per pair names every cause. A restricted fit that fixes a parameter at a value equal to a
+#'   bound of the larger fit, which frees it, is on the boundary too, whether
+#'   or not that bound is active at the larger fit (two-level fits as well).
+#'   The p-value is still returned; the logical attribute
 #'   `attr(x, "p_valid")` (named by row, `NA` for the first) is `FALSE` for each
 #'   such row, so code can read the verdict without parsing the warning. It
 #'   belongs to the object `anova()` returns: subsetting it with `[` or binding
@@ -88,7 +175,30 @@
 #'   for these estimators; medfit does not); [mbco_sem()] likewise uses the plain ML likelihood ratios. Such a
 #'   call raises the classed warning `medfit_warning_robust_difference`, once per call, and returns the same
 #'   numbers as without it; fits with `"ML"` or `"MLF"` do not raise it. Suppress it with
-#'   `suppressWarnings(expr, classes = "medfit_warning_robust_difference")`.
+#'   `suppressWarnings(expr, classes = "medfit_warning_robust_difference")`. `anova(fit_restricted, fit_full)` of
+#'   sem engine two-level fits (`fit_sem(cluster = )`, experimental) tests nesting level by level (a shared label counts
+#'   across levels) and returns the likelihood-ratio table when the fits share their observed variables, rows and
+#'   cluster assignment. `Chisq diff` is -2 times the log-likelihood difference, and `Chisq` is `NA` because medfit
+#'   fits no saturated two-level model. Fits that fail a check stop with class `medfit_error_twolevel_incomparable`
+#'   (`check = "nesting"` when the restricted fit is not nested). To test whether the level-2 variance of an outcome
+#'   is 0, compare a fit with `Y ~~ lower(0)*Y` in the level-2 block with one that has `Y ~~ 0*Y`. When that is the
+#'   only difference, `Y` predicts nothing at level 2 and has no free residual covariance there, neither fit has a
+#'   constraint row, no other level-2 variance is near 0, the other level-2 residuals are not nearly collinear and no
+#'   other bound is active, the p-value uses the 50:50 mixture of chi-square(0) and chi-square(1) (Self and Liang,
+#'   1987; Stram and Lee, 1994): half the chi-square(1) tail, and 1 when the estimate is at its bound (if the
+#'   statistic is then above 1e-6, one fit is not at its optimum: a warning, and `p_valid = FALSE`; below -1e-6
+#'   `anova()` stops, as for any pair). The printed table names this reference and `p_valid` is `TRUE`, which means
+#'   that it is the right large-sample reference; with few clusters the test is conservative. Any other level-2
+#'   variance that the restricted fit fixes at 0, a full fit without the declared bound included, puts the null on the
+#'   boundary of the parameter space (`medfit_warning_twolevel_boundary`, `p_valid = FALSE`), as does an active bound
+#'   or
+#'   inequality that only the restricted fit has; a level-2 variance below 1% of its implied between plus within
+#'   variance raises `medfit_warning_twolevel_near_boundary` and leaves `p_valid` alone. A nonlinear constraint is
+#'   refused (use [twolevel_equal_indirect()]), and so is a two-level fit mixed with a single-level fit
+#'   (`medfit_error_twolevel_unsupported`); use [mbco_sem()] or [twolevel_equal_indirect()] for a test on one fit.
+#'   `AIC(fit_a, fit_b)` and `BIC()` of several
+#'   sem engine two-level fits return a table when the fits share their observed variables, rows and cluster assignment
+#'   (class `medfit_error_twolevel_incomparable` otherwise) and refuse a two-level fit mixed with a single-level one.
 #' * `confint()` returns Wald (normal) intervals for the free parameters and
 #'   the defined parameters, `confint(fit, parm, level = 0.95)`; `parm` takes
 #'   names or positions. A parameter pinned by a constraint or sitting on a
@@ -135,7 +245,8 @@
 #'   keeps the choice on the object it returns, and printing that summary uses it unless
 #'   `print(summary(fit), settings = )` gives another. A summary made with `"none"` holds no table, so printing it with
 #'   `"auto"` or `"all"` raises the classed warning `medfit_warning_no_settings_table` and prints without the table;
-#'   make it again with `summary(fit, settings = "all")`.
+#'   make it again with `summary(fit, settings = "all")`. Summaries saved before 0.23.0 print without
+#'   a table by default. Explicitly requesting one gives the same warning class.
 #'   * `summary()` with `"auto"` or `"all"` adds a `Settings:` table with one row for each of eight settings:
 #'     `estimator`, `test statistic`, `std. errors`, `information`, `fixed_x`, `mean structure`, `missing data` and
 #'     `logLik basis`. The columns are the setting, the value this fit used, the value `lavaan::sem()` uses by default
@@ -241,7 +352,7 @@ S7::method(logLik, SEMFit) <- function(object, ...) { # nolint: object_name_lint
   if (.sem_fiml_is(object)) {
     .sem_fiml_require(object)
     l <- object@internals$likelihood
-    return(structure(-l$nll, df = l$k, nobs = l$n_obs, class = "logLik"))
+    return(.sem_loglik_basis(structure(-l$nll, df = l$k, nobs = l$n_obs, class = "logLik"), object))
   }
   if (!is.null(object@internals$weights)) {
     stop("logLik() is not defined for a fit with sampling weights: the weighted likelihood is a pseudo likelihood",
@@ -250,8 +361,8 @@ S7::method(logLik, SEMFit) <- function(object, ...) { # nolint: object_name_lint
   ram <- object@internals$ram
   if (isTRUE(ram$twolevel)) {
     # the two-level objective is f = -2 log L / N itself (`.sem_eval_ml2()`), with the means in theta
-    return(structure(-0.5 * object@n_obs * object@f, df = .sem_n_free(object), nobs = object@n_obs,
-                     class = "logLik"))
+    return(.sem_loglik_basis(structure(-0.5 * object@n_obs * object@f, df = .sem_n_free(object),
+                                       nobs = object@n_obs, class = "logLik"), object))
   }
   smp <- .sem_sample(object@data, ram)
   ll <- -0.5 * smp$n * (object@f + smp$logdet + smp$p + smp$p * log(2 * pi))
@@ -263,7 +374,22 @@ S7::method(logLik, SEMFit) <- function(object, ...) { # nolint: object_name_lint
     sx <- smp$s[match(fx, ram$obs), match(fx, ram$obs), drop = FALSE]
     ll <- ll + 0.5 * smp$n * (as.numeric(determinant(sx, logarithm = TRUE)$modulus) + k + k * log(2 * pi))
   }
-  structure(ll, df = .sem_loglik_df(object, smp$p), nobs = smp$n, class = "logLik")
+  .sem_loglik_basis(structure(ll, df = .sem_loglik_df(object, smp$p), nobs = smp$n, class = "logLik"), object)
+}
+
+# What a logLik value is a likelihood of, kept on the object as `medfit_basis` (#670): AIC() and BIC() read it when a
+# logLik is passed beside a SEMFit (`.sem_ic_table()`). It holds the data and the likelihood kind only, never the
+# estimator or `se_type` (an ML and a robust fit of the same data have identical logLik()). `partition` stores the
+# cluster codes themselves, not the ledger `sample_hash`, which does not separate two partitions of the same rows.
+# A reader that ignores the attribute (another package's AIC() on a bare logLik) is not protected.
+.sem_loglik_basis <- function(ll, object) {
+  tl <- isTRUE(object@internals$ram$twolevel)
+  ids <- if (tl) object@internals$cluster_ids
+  attr(ll, "medfit_basis") <- list(
+    twolevel = tl, fixed_x = .sem_fixed_signature(object), n_obs = attr(ll, "nobs"),
+    partition = if (tl && !is.null(ids)) .sem_cluster_codes(ids)
+  )
+  ll
 }
 
 # Parameter count behind AIC and BIC (see logLik above). Without a mean structure the means of the variables that
@@ -402,8 +528,14 @@ S7::method(summary, SEMFit) <- function(object, ..., settings = .sem_settings_ch
 #'   formatted summary to the console.
 #' @noRd
 print_summary_semfit <- function(x, ..., settings = .sem_settings_choices) {
-  mode <- if (identical(settings, .sem_settings_choices) && !is.null(x$settings)) {
-    .sem_settings_mode(x$settings, "summary")
+  # A summary saved before the Settings table existed has neither `settings` nor `settings_table`: by default it
+  # prints as "none"; an explicit "auto" or "all" is honored and warns below.
+  legacy <- is.null(x[["settings"]])
+  default_arg <- is.null(settings) || identical(settings, .sem_settings_choices)
+  mode <- if (default_arg && legacy) {
+    "none"
+  } else if (identical(settings, .sem_settings_choices)) {
+    .sem_settings_mode(x[["settings"]], "summary")
   } else {
     .sem_settings_mode(settings, "summary")
   }
@@ -432,8 +564,12 @@ print_summary_semfit <- function(x, ..., settings = .sem_settings_choices) {
   note <- .sem_fixed_x_note(x$fixed_x)
   if (!is.null(note)) cat(note, "\n", sep = "")
   if (mode != "none" && is.null(x$settings_table)) {
-    msg <- paste0("this summary was made with `settings = \"none\"` and holds no Settings table; call ",
-                  "`summary(fit, settings = \"", mode, "\")` to get one.")
+    made <- if (legacy) {
+      "this summary was saved by a medfit version that kept no Settings table"
+    } else {
+      "this summary was made with `settings = \"none\"` and holds no Settings table"
+    }
+    msg <- paste0(made, "; call `summary(fit, settings = \"", mode, "\")` to get one.")
     rlang::warn(msg, class = "medfit_warning_no_settings_table")
   }
   if (mode != "none" && !is.null(x$settings_table)) {
@@ -619,7 +755,8 @@ S7::method(confint, SEMFit) <- function(object, parm = NULL, level = 0.95, ...) 
     out <- cbind(out[seq_len(at)], scaled, out[-seq_len(at)])
   }
   if (twolevel) {
-    sizes <- as.integer(table(x@internals$cluster_ids))
+    ids <- x@internals$cluster_ids
+    sizes <- as.integer(table(factor(ids, levels = unique(ids))))
     out$n_clusters <- length(sizes)
     out$cluster_size_min <- min(sizes)
     out$cluster_size_max <- max(sizes)

@@ -7,7 +7,8 @@
 InteractionMediationData(a_path, b_path, c_prime, interaction, cde,
   int_ref, int_med, pie, nde, nie, total_effect, m_star, estimates, vcov,
   sigma_m, sigma_y, treatment, mediator, outcome, mediator_predictors,
-  outcome_predictors, data, n_obs, converged, source_package)
+  outcome_predictors, data, n_obs, converged, source_package,
+  equations)
 }
 \arguments{
 \item{a_path}{Numeric scalar: treatment -> mediator effect (\eqn{\beta_1}{b1}).}
@@ -49,6 +50,11 @@ names for the mediator and outcome models.}
 \item{converged}{Logical convergence flag.}
 
 \item{source_package}{Character name of the originating package.}
+
+\item{equations}{Named list or NULL: how each regression was fitted
+(weights, offset, rows, terms). \code{NULL} means not recorded, never
+"unweighted". See \emph{How each equation was fitted} in
+\code{\link[=extract_mediation]{extract_mediation()}}.}
 }
 \value{
 An \code{InteractionMediationData} S7 object.
@@ -83,7 +89,9 @@ INTref = INTmed = 0; NIE = PIE = \eqn{\theta_2\beta_1}{t2*b1}).
 \eqn{E[M \mid X = 0, \bar c] = \beta_0 + \gamma^\top \bar c}{E[M | X = 0, cbar] = b0 + g'cbar}
 is the mediator model's prediction at no treatment and the covariate means
 \eqn{\bar c}{cbar}. The effects are for the treatment contrast 0 to 1, and
-the lm/glm extractor requires Gaussian identity-link models. From
+the lm/glm extractor requires Gaussian identity-link models.
+\code{\link[=mediator_reference_mean]{mediator_reference_mean()}} returns that prediction as weights on
+\verb{@estimates}. From
 \code{fit_mediation(engine = "regmedint")}, \verb{@estimates} and \verb{@vcov} also carry
 regmedint's own delta-method covariance of the four components and the
 derived effects.

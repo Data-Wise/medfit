@@ -7,7 +7,8 @@
 ParallelMediationData(a_paths, b_paths, c_prime, estimates, vcov,
   sigma_mediators, sigma_y, treatment, mediators, outcome,
   mediator_predictors, outcome_predictors, data, n_obs, converged,
-  source_package)
+  source_package,
+  equations)
 }
 \arguments{
 \item{a_paths}{Numeric vector: treatment -> mediator effects
@@ -41,6 +42,11 @@ ParallelMediationData(a_paths, b_paths, c_prime, estimates, vcov,
 \item{converged}{Logical convergence flag.}
 
 \item{source_package}{Character name of the originating package.}
+
+\item{equations}{Named list or NULL: how each regression was fitted
+(weights, offset, rows, terms). \code{NULL} means not recorded, never
+"unweighted". See \emph{How each equation was fitted} in
+\code{\link[=extract_mediation]{extract_mediation()}}.}
 }
 \value{
 A \code{ParallelMediationData} S7 object.

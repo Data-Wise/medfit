@@ -4,13 +4,32 @@ citHeader(
 )
 
 ## Software
+# Exact (`[[`) lookups, so `Date` cannot partially match `Date/Publication`; a missing or empty field falls back to a
+# literal, so the file also loads when no package metadata is supplied (readCitationFile(file, meta = NULL)).
+medfit_field <- function(name) {
+  value <- if (is.list(meta)) meta[[name]] else NULL
+  if (is.null(value) || !length(value) || is.na(value[[1L]]) || !nzchar(value[[1L]])) NULL else value[[1L]]
+}
+medfit_title <- if (is.null(medfit_field("Title"))) {
+  "Infrastructure for Mediation Model Fitting and Extraction"
+} else {
+  medfit_field("Title")
+}
+medfit_year <- "2026"
+for (field in c("Date/Publication", "Date", "Packaged")) {
+  candidate <- substr(medfit_field(field), 1L, 4L)
+  if (length(candidate) && grepl("^[0-9]{4}$", candidate)) {
+    medfit_year <- candidate
+    break
+  }
+}
 bibentry(
   bibtype = "Manual",
-  title   = "{medfit}: Infrastructure for Mediation Model Fitting and Extraction",
+  title   = sprintf("{medfit}: %s", medfit_title),
   author  = c(person("Davood", "Tofighi",
                      comment = c(ORCID = "0000-0001-8523-7776"))),
-  year    = "2026",
-  note    = sprintf("R package version %s", meta$Version),
+  year    = medfit_year,
+  note    = if (is.null(medfit_field("Version"))) "R package" else sprintf("R package version %s", medfit_field("Version")),
   url     = "https://data-wise.github.io/medfit/"
 )
 

@@ -1,18 +1,58 @@
 #!/bin/sh
 # Run the quick local package gate. Hosted R-CMD-check and coverage target main.
-# Usage: scripts/check-local.sh [--tests-only | --full-tests]
+# Usage: scripts/check-local.sh [--tests-only | --full-tests [--two-workers | --exclude-local-only]]
 # The default uses NOT_CRAN=false, then checks a tarball without rerunning tests
-# or building vignettes. --full-tests runs only the NOT_CRAN=true source suite.
+# or building vignettes. --full-tests runs only the NOT_CRAN=true source suite; with --exclude-local-only it leaves out the
+# guarded local-only files, which scripts/check-local-full.sh runs once (the release recipe, scripts/check-release-local.sh).
 # Follow the run.log path printed at startup for progress.
 # Exit status: 0 = pass (notes allowed), 1 = gate failure, 2 = setup or usage error.
 
 set -u
 
 mode=${1:-check}
+workers=1
+if [ "$mode" = --full-tests ] && [ "$#" -eq 2 ] && [ "$2" = --two-workers ]; then
+  workers=2
+  shift
+fi
+exclude_local=no
+if [ "$mode" = --full-tests ] && [ "$#" -eq 2 ] && [ "$2" = --exclude-local-only ]; then
+  exclude_local=yes
+  shift
+fi
 case "$mode:$#" in
   check:0 | --tests-only:1 | --full-tests:1) ;;
-  *) echo "Usage: $0 [--tests-only | --full-tests]" >&2; exit 2 ;;
+  *) echo "Usage: $0 [--tests-only | --full-tests [--two-workers | --exclude-local-only]]" >&2; exit 2 ;;
 esac
+
+# A marker counts only when set to something other than empty, false or 0.
+marker_set() {
+  case "${1:-}" in '' | false | FALSE | False | 0) return 1 ;; *) return 0 ;; esac
+}
+
+hosted_runner() {
+  marker_set "${GITHUB_ACTIONS:-}" || marker_set "${GITLAB_CI:-}" || marker_set "${CIRCLECI:-}" ||
+    marker_set "${TRAVIS:-}" || marker_set "${BUILDKITE:-}" || marker_set "${APPVEYOR:-}"
+}
+
+# Decide before any temp directory exists, whether or not CI is set. Log only yes/no, never the value.
+ci_inherited=no
+[ "${CI+x}" = x ] && ci_inherited=yes
+if [ "$mode" = --full-tests ] && hosted_runner; then
+  echo "check-local: --full-tests requires a local shell outside hosted CI" >&2
+  exit 2
+fi
+
+if [ "$workers" -eq 2 ]; then
+  # A hook can export Git's local repository state. Refuse redirected inputs.
+  git_local_vars=$(git rev-parse --local-env-vars) || exit 2
+  for git_var in $git_local_vars; do
+    if printenv "$git_var" >/dev/null 2>&1; then
+      echo "check-local: --two-workers requires Git repository environment overrides to be unset" >&2
+      exit 2
+    fi
+  done
+fi
 
 root=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
 root=$(CDPATH='' cd -- "$root" && pwd -P) || exit 2
@@ -53,7 +93,7 @@ finish() {
   trap - EXIT
   source_snapshot
   source_eligible=no
-  if [ "$state" = passed ] && [ "$exit_status" -eq 0 ] &&
+  if [ "$workers" -eq 1 ] && [ "$state" = passed ] && [ "$exit_status" -eq 0 ] &&
     [ "$scripts" = "$root/scripts" ] && [ ! -L "$0" ] && [ ! -L "$scripts/check-local-tests.R" ] &&
     [ "$initial_source_state" = clean ] && [ "$source_state" = clean ] &&
     [ "$source_commit" = "$initial_commit" ] && [ "$source_tree" = "$initial_tree" ]; then
@@ -103,8 +143,31 @@ fail() {
   exit 1
 }
 
+# testthat writes a new snapshot and passes unless CI is true, so a full run must see the file itself. Two-worker mode
+# makes the same check on its clones. Without a Git checkout there is nothing to compare with.
+snapshots_clean() {
+  git -C "$root" rev-parse --verify HEAD >/dev/null 2>&1 || return 0
+  snaps=$(git -C "$root" --no-optional-locks status --porcelain --untracked-files=no -- tests/testthat/_snaps) || return 1
+  # ls-files without exclude options also lists a new snapshot that a personal ignore rule hides from status.
+  snaps=$snaps$(git -C "$root" ls-files --others -- tests/testthat/_snaps) || return 1
+  [ -n "$snaps" ] || return 0
+  printf 'snapshots changed or not committed:\n%s\n' "$snaps" >> "$LOG"
+  return 1
+}
+
+ci_cleared=no
+unset MEDFIT_EXCLUDE_LOCAL_ONLY
+if [ "$exclude_local" = yes ]; then
+  export MEDFIT_EXCLUDE_LOCAL_ONLY=1
+fi
 if [ "$mode" = --full-tests ]; then
   export NOT_CRAN=true
+  # A skipped local-only file can lose its snapshots during testthat cleanup.
+  # Hosted markers were refused above; clear only an inherited local CI flag.
+  if [ "$ci_inherited" = yes ]; then
+    unset CI
+    ci_cleared=yes
+  fi
 else
   export NOT_CRAN=false
   export _R_CHECK_FORCE_SUGGESTS_=false
@@ -119,11 +182,34 @@ initial_source_state=$source_state
   printf 'commit=%s tree=%s source_state=%s\n' "$initial_commit" "$initial_tree" "$initial_source_state"
   printf 'runner=%s\n' "$scripts/check-local.sh"
   printf 'NOT_CRAN=%s R_CHECK_FORCE_SUGGESTS=%s\n' "$NOT_CRAN" "${_R_CHECK_FORCE_SUGGESTS_-unset}"
+  printf 'CI_inherited=%s\n' "$ci_inherited"
+  printf 'CI_cleared=%s\n' "$ci_cleared"
+  printf 'exclude_local_only=%s\n' "$exclude_local"
   printf 'Rscript=%s R=%s\n' "$(command -v Rscript)" "$(command -v R)"
 } >> "$LOG"
 
-# Parse the reporter before tests run so edits cannot add commands to this invocation.
-run_phase tests "$root" Rscript -e 'source(commandArgs(TRUE)[1L])' "$scripts/check-local-tests.R" || fail "tests"
+if [ "$workers" -eq 2 ]; then
+  if command -v python3.12 >/dev/null 2>&1; then
+    run_phase parallel-tests "$root" python3.12 "$scripts/check-local-workers.py" "$work" "$initial_commit"
+    parallel_exit=$?
+  else
+    parallel_exit=2
+  fi
+  case "$parallel_exit" in
+    0) ;;
+    2)
+      echo "check-local: two-worker verification unavailable, running serial" | tee -a "$LOG"
+      workers=1
+      ;;
+    *) fail "parallel tests" ;;
+  esac
+fi
+if [ "$workers" -eq 1 ]; then
+  run_phase tests "$root" Rscript -e 'source(commandArgs(TRUE)[1L])' "$scripts/check-local-tests.R" || fail "tests"
+  if [ "$mode" = --full-tests ]; then
+    snapshots_clean || fail "uncommitted snapshots in tests/testthat/_snaps"
+  fi
+fi
 test_seconds=$phase_seconds
 if [ "$mode" != check ]; then
   state=passed

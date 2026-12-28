@@ -14,7 +14,8 @@ SEMFit(theta, vcov, table, defined, f, n_obs, n_dropped, df, information,
 constraints and bounds; \code{NA} when the model is not identified)}
 
 \item{table}{Data frame: one row per parameter-table row with \code{lhs}, \code{op},
-\code{rhs}, \code{label}, \code{free}, \code{est} and \code{se}}
+\code{rhs}, \code{label}, \code{free}, \code{est}, \code{se} and \code{fixed_x} (whether the row is held at its sample value);
+a two-level fit also has \code{level}}
 
 \item{defined}{Data frame of \verb{:=} parameters: \code{name}, \code{expr}, \code{est}, \code{se}}
 

@@ -1,7 +1,9 @@
 # Codecov configuration for medfit.
-# Locks in the >90% coverage achieved in the test suite: PRs that drop overall
-# coverage by more than the threshold (or fall below the target) fail the
-# codecov/project check. Patch coverage keeps new code well-tested.
+# GitHub runs a short subset of the tests, so the coverage measured here (about 63%
+# in December 2026) is far below that of the full local suite. New code covered only
+# locally looks untested, so the patch check is report-only. The project target
+# dates from when GitHub ran the full suite; codecov/project was not posted on the
+# release PRs for 0.24.0 to 0.27.0.
 coverage:
   status:
     project:
@@ -10,10 +12,11 @@ coverage:
         threshold: 1%     # tolerate <=1% drop (sampling / unmeasurable .onLoad)
     patch:
       default:
+        informational: true  # report only, never fails (see the note above)
         target: 80%       # new/changed lines should be well covered
         threshold: 1%
 
-# Keep PR noise low; the status checks above are the gate.
+# Keep PR noise low.
 comment: false
 
 # .onLoad (zzz.R) runs before covr can instrument it, so it is unmeasurable by

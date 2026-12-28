@@ -78,9 +78,11 @@
     k <- spec$idx[j]
     if (signs[j] > 0) lb[k] <- max(lb[k], 0) else ub[k] <- min(ub[k], 0)
   }
+  # A factor whose magnitude is bounded below by Inf has no finite value: the branch is empty (without this the log
+  # sums below become Inf + -Inf and `empty` NA).
   empty <- any(lb > ub) || any(vapply(seq_along(spec$idx), function(j) {
     k <- spec$idx[j]
-    if (signs[j] > 0) ub[k] <= 0 else lb[k] >= 0
+    if (signs[j] > 0) ub[k] <= 0 || lb[k] == Inf else lb[k] >= 0 || ub[k] == -Inf
   }, TRUE))
   if (!empty) {
     lo <- ifelse(signs > 0, lb[spec$idx], -ub[spec$idx])
@@ -88,7 +90,14 @@
     log_ratio <- log(abs(spec$ratio))
     log_lo <- sum(log(lo))
     log_hi <- sum(log(hi))
-    margin <- 16 * .Machine$double.eps * max(1, abs(log_ratio))
+    # The rounding error of each sum is about eps times the size of its terms, which can far exceed eps * |log_ratio|
+    # when one factor is huge and the other tiny (#667); a zero or infinite bound has an infinite log and no error.
+    # With S = max(1, |log_ratio|, lg) the screen error is at most E = 7 eps S, the margin M = 16 eps S: a feasible box
+    # is never pruned (M >= E), a box infeasible by more than M + E is always pruned, and in between either may happen
+    # (a kept box goes to the solver).
+    lg <- c(log(lo), log(hi))
+    lg <- abs(lg[is.finite(lg)])
+    margin <- 16 * .Machine$double.eps * max(1, abs(log_ratio), lg)
     empty <- log_ratio < log_lo - margin || log_ratio > log_hi + margin
   }
   list(lower = lb, upper = ub, signs = signs, empty = empty)

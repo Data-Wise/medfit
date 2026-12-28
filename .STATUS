@@ -1,3 +1,490 @@
+# 2026-12-27 EST (late) · sensitivity plots, and tests for newer packages (dev 0.29.0.9000)
+#840: in `plot()` and `autoplot()` of a `SensitivityPlotData`, the value of a guide keeps clear of the markers; `autoplot()` breaks a long title or subtitle
+into lines; probmed's three example plots are test cases. #843: tests work with S7 1.0.1 and RMediation 1.13.0, and the RMediation page says that
+interaction fits are supported. `check-dev.py` PASS for both. missingmed 0.13.0 and RMediation 1.13.0 (released by their own sessions) build on 0.29.0.
+Known: with lavaan 0.7.4 (on the maintainer's machine since today) nine tests fail on dev: eight two-level ones and one of `compare_lr()`; PR #635 stays shelved.
+Next, on the maintainer's word: decide on #635. CRAN stays on hold at 0.21.3.
+
+# 2026-12-27 EST (night) · medfit 0.29.0 published (dev 0.29.0.9000)
+GitHub release v0.29.0 at `5102606f` (release PR #838, merge commit). Contents: #823 (#821), #825 (#822), #826 (#819), #829 and #832 (#820), #835 (#828),
+#836 (#833, #834) and #837 (clashing column names, release text). Full suite 34,804 passed, 0 failed; of the simulation gates only `four-way-kat` ran
+(PASS), by decision, so there is no GREEN receipt. Next: RMediation 1.13.0 uses `mediator_reference_mean()` (its own session); missingmed should pool the
+covariate means (ask first). CRAN stays on hold at 0.21.3 and PR #635 stays shelved.
+
+# 2026-12-27 EST (evening) · 0.29.0 release candidate on dev (not tagged)
+Version 0.29.0, NEWS, README, the articles and `planning/releases/0.29.0/release-notes.md` are ready. Contents: #823 (#821), #825 (#822), #826 (#819),
+#829 and #832 (#820), #835 (#828), #836 (#833, #834) and the stop for clashing column names. Next, on the maintainer's word: PR to `main`, tag, GitHub
+release, back-merge. The sem engine did not change, so its simulation gates do not apply. CRAN stays on hold at 0.21.3 and PR #635 stays shelved.
+
+# 2026-12-27 EST (afternoon) · column names that clash (dev 0.28.0.9000)
+`extract_mediation()` on `lm()`/`glm()` fits read a path from the wrong column when a covariate column had a mediator's name (factor `M`, level `1`,
+mediator `M1`) and came first in the formula: wrong effects without a message in the interaction, serial and parallel structures. Every structure now
+stops and names the column; with a product, two columns of one name in a mediator model (`K2` beside factor `K`) stop too. lmer fits were right.
+
+# 2026-12-27 EST (midday) · joint effects with differently coded covariates, #833 and #834 (dev 0.28.0.9000)
+`JointMediationData`: when the mediator models code the same covariate differently (contrast, reference level, level order, type), the NDE, the total
+effect and their standard errors were wrong without a message, in every release with joint effects. Each model now uses the means of its own columns, and
+its record in `@equations` holds them. A covariate column named like the treatment, a mediator or another column now stops. `na.exclude` fits work (#834).
+Results with the same coding change by rounding only (3e-16). Saved affected objects keep the wrong NDE: extract again. Spec:
+`planning/specs/SPEC-joint-covariate-coding-833-2026-12-27.md`. Ships with the next release.
+
+# 2026-12-27 EST (morning) · joint effects without the stored data, #828 (dev 0.28.0.9000)
+`JointMediationData`: replaced `@data` gave a wrong NDE and total effect in `joint_effects()` and wrong standard errors, without a message.
+`extract_mediation()` now records the covariate means in `@equations` (`covariate_means`), so `@data` is not needed; an object
+without the record gives `NA` with `medfit_warning_reference_mean_missing` when its data do not give its own NDE. No result of an untouched object
+changed. Spec: `planning/specs/SPEC-joint-lost-data-828-2026-12-27.md`. Ships with the next release. Found on the
+way: #833 and #834 (above).
+
+# 2026-12-27 EST · standard errors without the covariate means (dev 0.28.0.9000)
+Follow-up to #829: when `@data`, which holds the covariate means, was removed or replaced in an `InteractionMediationData` object, the standard errors of
+INTref, the NDE and the total effect were wrong without a message. They are now `NA` with a warning (`medfit_warning_reference_mean_missing`); estimates and
+the other standard errors did not change. `mediator_reference_mean()` also compares INTref. Full suite 34,240 passed, 0 failed; `check-dev.py --site` PASS.
+Ships with the next release. missingmed removes `@data` when it pools, so its pooled results get the `NA`: it would have to pool the means itself (its own
+repository, ask first). Known limit: with `options(medfit.covariate_mean_variance = TRUE)`, lost rows drop the added variance without a message.
+
+# 2026-12-26 EST (late night, 2) · #820 merged on dev (dev 0.28.0.9000)
+#829 (`04cbb627`, #820): new export `mediator_reference_mean(object)`. For a linear `InteractionMediationData` fit it gives the mediator's mean at
+treatment 0 as `list(weights, constant)`, with the weights on named elements of `@estimates`; `NULL` where the NDE formula does not hold. RMediation needs
+it for intervals of the NDE and the total effect. No estimate or standard error changed. Full suite 34,152 passed, 0 failed; `check-dev.py --site` PASS;
+`four-way-kat` PASS. Ships with the next release. Open: #828
+(`JointMediationData` has the same problem, and `joint_effects()` returns a wrong NDE there).
+
+# 2026-12-26 EST (late night) · #822 and #819 fixed on dev (dev 0.28.0.9000)
+#825 (`3af7e4f2`, #822): `extract_mediation()` checks the convergence of each model, so a `glm()` mediator model works with an `lm()` outcome model, and an
+outcome `glm()` or a `MASS::rlm()` that did not converge gives `@converged = FALSE`. #826 (`cca64dcf`, #819): the regmedint engine with
+`yreg = "loglinear"` has regmedint's robust standard errors; they were too large. Estimates did not change in either. Tier 1 passed for both (hosted-mode
+suite 17,120 passed, 0 failed); #826 also built the site. Both ship with the next release. Open, not requested: `extract_mediation()` called directly
+on the two models of a log-linear `regmedint()` fit still has the model-based errors.
+
+# 2026-12-26 EST (night) · #821 fixed on dev (dev 0.28.0.9000)
+#823 (`38306c5a`): the cluster bootstrap of a between-level effect, or of the within-minus-between contrast, works for a two-level lavaan fit made
+with `h1 = FALSE`; it lost every replicate and stopped, since 0.20.0. No wrong number was reported. The refits keep the fit's own `h1`, because
+lavaan's between estimates depend on it under `fixed.x = TRUE`; the h1 ICC comes from a second call that does not fit the model. Tier 1: `check-dev.py`
+PASS, hosted-mode suite 17,089 passed, 0 failed. #821 is closed; the fix ships with the next release.
+
+# 2026-12-26 EST (evening) · medfit 0.28.0 published (dev 0.28.0.9000)
+GitHub release v0.28.0 at `697327ae` (release PR #816, merge commit). Contents: #804 (#798), #809 (#807), #811, #813, #814; candidate #815, last
+fixes and website text #817. Full suite 33,739 passed, 0 failed; of the simulation gates only `four-way-kat` ran, by decision, so there is no GREEN
+receipt. #798 and #807 are closed. Next, on the maintainer's word: probmed reading `equations`, a worked example for offsets and transforms, a page
+for readers coming from the mediation package or PROCESS. CRAN stays on hold at 0.21.3 and PR #635 stays shelved.
+
+# 2026-12-26 EST · 0.28.0 release candidate on dev (not tagged)
+Version 0.28.0, NEWS, README, the articles and `planning/releases/0.28.0/release-notes.md` are ready. Contents: #804 (#798), #809 (#807), #811
+(`SensitivityPlotData`), #813 and #814 (`codecov/patch` report-only; the 90% project target was never posted on recent release PRs). A final round after a Codex
+review: `M:I(M - 1)` warns, an offset such as `rates[X + 1, "rate"]` stops, a one-point plot interval needs closed ends; the website, README and
+help pages lost their stale statements, and the home page gained a refit notice, an interval and the related packages. Next, on the
+maintainer's word: the merge of #816 into `main`, tag and GitHub release, after notice to the probmed session. CRAN stays on hold at 0.21.3 and PR #635 stays
+shelved.
+
+# 2026-12-25 EST (end of day) · SensitivityPlotData merged on dev (dev 0.27.0.9000)
+#811 (`cf71b1a2`): an experimental class for the data of a sensitivity plot, with `plot()` and `autoplot()` (ggplot2 optional). Computes no
+result. Full suite 33,677 passed, 0 failed (before the last changes to the plot files; their 222 checks pass); `check-dev.py --site` PASS. Reviews
+and the changes to the spec: `planning/specs/SPEC-sensitivity-plot-class-2026-12-25.md`, sections 8 to 11. probmed moves its plots to it in the
+first release after medfit has it; its list of plot improvements is with the probmed session.
+
+# 2026-12-25 EST (later) · #807 fixed on dev; plot-class spec (dev 0.27.0.9000)
+#809 (`f011b0b5`): a transform of the treatment or a mediator, such as `I(M^2)`, warns (`medfit_nonlinear_path`); it stops
+(`medfit_error_nonlinear_path`) where the NDE was wrong too. Full suite 33,484 passed, 0 failed; `check-dev.py --site` PASS. #807 closes when
+`main` gets the fix. probmed 0.7.5 is released with the test changes for #798. Spec for a plot-data class, reviewed twice, not approved for
+code: `planning/specs/SPEC-sensitivity-plot-class-2026-12-25.md`. Open: `codecov/patch` as informational, probmed reading `equations`.
+
+# 2026-12-25 EST (late night) · #798 fixed on dev (dev 0.27.0.9000)
+#804 (`80e34a2c`): `extract_mediation()` on `lm()`, `glm()` and `lmer()` fits, and `fit_mediation()`, stop for an offset that contains the treatment or
+a mediator, with class `medfit_error_path_offset`; the NIE or NDE was wrong before. Full suite 33,407 passed, 0 failed; `check-dev.py --site` PASS. The
+regmedint offset message is corrected too. The matching probmed test changes are merged into probmed `dev` (probmed#254, and probmed#255 for the
+no-intercept test that failed since 0.24.2); they are requested for probmed 0.7.5, not confirmed. #798 closes when `main` gets the fix. Open:
+`I(M^2)`, `codecov/patch` as informational, probmed reading `equations`. CRAN stays on hold at 0.21.3 and PR #635 stays shelved.
+
+# 2026-12-25 EST (night) · medfit 0.27.0 published (dev 0.27.0.9000)
+GitHub release v0.27.0 at `527f73a6` (release PR #801, merge commit). Contents: #789, #790, #791, #795, #796, #799; candidate #800, text corrections
+#802. Reduced release check by decision: `four-way-kat` and the tests with Suggests hidden passed; no GREEN receipt. `codecov/patch` was red and
+accepted. #793, #794 and #797 are closed; #798 stays open. Next, on the maintainer's word: #798 with the regmedint offset message, `codecov/patch`
+as informational, and probmed reading `equations`. CRAN stays on hold at 0.21.3 and PR #635 stays shelved.
+
+# 2026-12-25 EST (evening) · 0.27.0 release candidate on dev (not tagged)
+Version 0.27.0, NEWS, README, the articles and `planning/releases/0.27.0/release-notes.md` are ready. Merged since the entry below: #795
+(`20014ac4`, #793: the regmedint engine stops for models it silently replaced), #796 (`d2450404`, #794: a mediator offset counts in the
+NDE) and #799 (`25768611`, #797: paths at a covariate value of 0 warn; the NDE is right with `X:C`). #798 stays open. In their own
+repositories: missingmed clears `equations` on pooled objects, and probmed stops on a missing residual SD. No function changes in
+this PR. Next, each on the maintainer's word: `four-way-kat` (see the release notes for the reduced check), the
+hosted tests with Suggests hidden, the PR to `main`, the tag. CRAN stays on hold.
+
+# 2026-12-25 EST · #750 and the joint naming fix merged (dev 0.26.0.9000)
+#790 (`872e6a0c`): extracts from `lm()`/`glm()` fits carry `equations`, one record per regression (weights, offset, fitted rows, terms);
+`NULL` = not recorded (lavaan, sem engine). No number changes. Full suite 33,162 passed, 0 failed. #791 (`737e3dce`): a named
+`mediator_models` list no longer breaks the joint class (paths lost, effect SEs `NA`). #750 is closed; both ship in the next release.
+Next: probmed can read `equations`, and missingmed should clear it on pooled objects (each needs the maintainer's word). CRAN stays on
+hold at 0.21.3 and PR #635 stays shelved.
+
+# 2026-12-24 EST · medfit 0.26.0 published (dev 0.26.0.9000)
+GitHub release v0.26.0 at `0e7c400c` (release PR #785, merge commit). Contents: #774, #776, #780, #781, #782, #783; candidate #784. Receipt GREEN
+at `12d71e36` (same tree as the release commit; suite, local-only files, 12 simulation gates, 2,261 s). The first run was red because the gate
+runner could not start the new gate (#786, no package code). Hosted checks and the four main workflows green; tagged source and the live
+sites verified. #787 (`72531339`) corrected the two-level article on the release site after the tag. #748, #752, #754 and #777 are closed.
+After the release: the hosted planted-defect step covers the local-only gates, and `?twolevel_equal_indirect` is corrected. No release work is
+open. CRAN stays on hold at 0.21.3 and PR #635 stays shelved.
+
+# 2026-12-24 EST (night) · 0.26.0 release candidate on dev (not tagged)
+Version 0.26.0, NEWS, README, the articles and `planning/releases/0.26.0/release-notes.md` are ready. #783 (`76f1f323`: covariance order in
+`anova()`) is merged. No function changes in this PR. Next, each on the maintainer's word: `scripts/check-release-local.sh` once on the release commit (12
+simulation gates), the hosted tests with Suggests hidden, the PR to `main`, the tag. CRAN stays on hold.
+
+# 2026-12-24 EST (late) · 0.26.0 fixes complete on dev (dev 0.25.0.9000)
+Merged: #780 (`07ec3214`, #777: `a^2 == 0` is counted), #781 (`5577ddd8`, #752: zero-gradient rows; finishes contributor PR #763, closed
+with credit) and #782 (`9e4ac55d`, #754: probmed comparison for 0.7.3). This PR: `anova()` matches a covariance written in either
+order and judges `p_valid` the same for a tie written as a shared label. No known bug is left for 0.26.0. Next: the release (version and notes, one `check-release-local.sh` run with the gates,
+PR to `main`, tag), each step on the maintainer's word. #748, #752, #754 and #777 close when `main` gets the fixes. CRAN stays on hold.
+
+# 2026-12-24 EST (evening) · #748 and the test de-duplication merged (dev 0.25.0.9000)
+#776 (`0596d803`, #748): `mbco_sem()` warns when a bound or inequality on an untested parameter is active only at a null refit; no
+number changes. #778 (`400849b8`): each test and check runs once (`planning/specs/SPEC-check-dedup-2026-12-24.md`), and a release
+receipt is GREEN only with the ordinary suite. Dev site deployed at `400849b8`. The report checker now applies the tier rule to
+docs-only runs. Open: PR #763 (two small changes requested, waiting on the contributor) and #777 (`a^2 == 0` gives df 0).
+#748 stays open on GitHub until `main` gets the fix. Next: 0.26.0 scope. CRAN stays on hold.
+
+# 2026-12-24 EST · zero level-2 variance test merged (dev 0.25.0.9000)
+#774 (`23872256`): a level-2 variance fixed at 0 no longer stops on rounding, and `anova()` gives a valid p-value for one outcome variance
+against a declared `lower(0)`. Hopper size study passed (80,000 data sets). Next: 0.26.0 scope; #748 and PR #763 stay open.
+
+# 2026-12-24 EST · medfit 0.25.0 published (dev 0.25.0.9000)
+GitHub release v0.25.0 at `ef934981` (release PR #770, merge commit). Contents: the T8 candidate, plus #768 (#747: single-level `anova()`
+compares equality constraints by parameter; a covariance-only fit is not nested in a bounded-intercept fit), #769 (NEWS known
+limitations, decisions) and #771 (test guards for the noSuggests check). Receipt GREEN at `1d83d4f4` (suite, local-only files, 11
+simulation gates, 1,141 s); 24 hosted PR checks and the four main workflows green; tagged install and both live sites verified, and the
+first root deploy with the both-sites check passed. Independent review of the diff and a recheck of the last fix: no blocker.
+Open: #748 and the level-2 admissibility rule (0.25.1 decisions), PR #763 (outside contributor, review posted), dev-site T7
+(optional). CRAN stays on hold at 0.21.3 and PR #635 stays shelved.
+
+# 2026-12-23 EST · medfit 0.25.0 release candidate on dev (not tagged); the development site is live
+Dev-site T3 to T6 are done. Merged into dev: #764 T3 (`a9fe43d0`: Release / Dev switch, banner styles, a fix for dev links that broke after
+rendering) and #765 T4 and T5 (`83d6b848`: `pkgdown.yaml` publishes `/dev/` on dev pushes, anchored `/dev/` exclude, a check of both
+sites after a root deploy, docs). T6, first live deploy: run 51503965704 (push, `83d6b848`) succeeded in about 8 min; `site-publication.py verify` passes
+for <https://data-wise.github.io/medfit/dev/> (0.25.0) and for the root (0.24.2, manifest unchanged). A dev merge that touches rendered files now
+deploys. Verification was reduced at the maintainer's request: touched-area tests and local builds, no check-dev, hosted-mode suite or
+independent review for #764 and #765. PR #763 (outside contributor, fixes #752) reviewed: retarget to dev, cover the roundoff
+case, tier 2 before merge. Open: T7 (deploy key, optional, maintainer), the first root deploy with the new check (next release).
+
+# 2026-12-22 EST · medfit 0.25.0 release candidate on dev (not tagged); dev-site T1 and T2, gates process
+Merged into dev: #758 dev-site T1 (`scripts/site-flavor.py`, `e55c7797`), #759 dev-site T2 (`site-publication.py` admits
+dev pushes and reports a superseded dev push, `8917e6a9`), #760 gates text rules (`f0d127f7`) and #761 check-dev network
+fix (`12b0ebd1`). #760 follows a gates audit of 2026-12-20 to 2026-12-22 (a session audit of the transcripts found about
+30% of about 9.5 h of checks were repeats): reviews and QA before final gates, one gates run in flight per PR revision,
+review fixes in one commit, a light `pre-docs`, a base-moved stop, tree-match reuse after merge and one tier 2 per
+release candidate (`CLAUDE.md`, orchestrator Phase 3 and 5). #761: check-dev runs `R CMD check --as-cran` with the CRAN
+incoming checks off and a 120 s internet timeout, and retries once on a network-only failure, so
+`R_DEFAULT_INTERNET_TIMEOUT=600` is no longer needed. Each PR: one check-dev PASS after review, guards pre and post exit
+0, merge tree equal to the checked tree. Next: dev-site T3 and T4. No tag, release or CRAN action.
+
+# 2026-12-21 MST (late) · medfit 0.25.0 release candidate merged into dev (not tagged)
+T8 merged as PR #755, `6581b81e` (reviewed head `976bb5b0`, guards pre and post exit 0, merge tree equals the reviewed tree).
+Its tier 2 ran at `9449dc47`: 32,502 passed, 0 failed, 1 warning (planted control), 7 skipped, 1,682 s; hosted-mode suite
+16,052 passed, 0 failed. A site audit then fixed two stale pages (refcard and lavaan comparison still said `anova()`,
+`AIC()` and `BIC()` refuse two-level fits). Final dev SHA `6581b81e`: `sh scripts/check-local.sh --full-tests` PASS,
+32,502 passed, 0 failed, 1 warning, 7 skipped, 1,864 s; `python3.12 scripts/check-dev.py` PASS (R CMD check --as-cran
+Status: OK) with `R_DEFAULT_INTERNET_TIMEOUT=600`, because CRAN served `PACKAGES.in` in 54 s against R's 60 s default
+and the incoming-feasibility step timed out (it failed the same way on clean dev). This PR then edits the 0.25.0 NEWS
+and site prose for clarity (docs and roxygen only, no code). Ecosystem: mediationverse #58 and mediation-planning #21
+merged (medfit 0.21.3 CRAN, 0.24.2 GitHub, 0.25.0 in preparation). No tag, GitHub release or CRAN action; #635 on hold.
+
+# 2026-12-21 MST (T8) · medfit 0.25.0 release candidate on dev (version 0.25.0, not tagged)
+T8 on `feature/release-0.25.0-rc` (docs only, no R/ change): DESCRIPTION 0.25.0, NEWS `# medfit 0.25.0` with a release summary and a one-line T9
+(#743) bug-fix entry (an infinite factor bound gives an empty sign branch; no caller in the package passed such bounds), the T3 entry
+tightened, README, getting-started, guide-changes (0.25.0 row with the single-level `anova()` change and #667), refcard, CLAUDE.md,
+roadmap, TODOS and `planning/releases/0.25.0/release-notes.md`. T3 (#746, #753) merged as `af20e11b`.
+Post-T3 safety net (0.25.0 spec section 6), counted from the T3 PR run, not a separate run on dev: dev `af20e11b` has the same tree
+(`602c5a97`) as the PR #753 head `eed54d41`. Tier 2 (`sh scripts/check-local.sh --full-tests`) ran at `a02e8b03`: 32,501 passed, 1 failed,
+0 errors, 7 skipped, 1,702 s. The failure was `test-sem-mean-fit.R:225`, which reads the new `at_bound` attribute; `eed54d41` fixed that
+test (test file only, no R/ change) and narrow re-runs passed. The earlier run on dev `b60320ac` is in the entry below (3 environmental semopy failures).
+T8 changes `DESCRIPTION`, a tier 2 trigger: tier 2 runs on the T8 tip. No tag, GitHub release or CRAN action; CRAN and #635 stay on hold.
+
+# 2026-12-21 MST (evening) · medfit 0.25.0 in progress (dev 0.24.2.9000)
+Safety-net tier 2 on dev b60320ac (`sh scripts/check-local.sh --full-tests`, before T8 per the 0.25.0 spec section 6): 31,752 passed,
+3 failed, 1 warning, 7 skipped, 6,099 s. All three failures are `test-semopy-oracle.R:231-234` (semopy through uv returned no result
+after 926 s on a machine loaded by concurrent T3 runs); the file passes alone on the same tree in 4 s. Read as an environment timeout,
+not a package defect. T3 is in its third fix round (Codex and QA found false accepts in the expanded-inequality comparison).
+
+# 2026-12-21 MST · medfit 0.25.0 in progress (dev 0.24.2.9000)
+Merged into dev this session: #742 (0.25.0 spec progress, T9 task), #743 (T9 deferred nits: an infinite factor bound gives an empty
+sign branch in `.sem_sign_bounds()`, `scripts/test-check-dev.py` wired into check-dev and lint; tier 2 31,206 passed, 0 failed),
+#744 (T1, #708 S2a: two-level `AIC()`/`BIC()` behind same-data checks, `medfit_error_twolevel_incomparable`; K4 cluster codes follow
+`factor()`; Codex FIX FIRST fixed, Opus PASS; tier 2 31,432 passed, 0 failed), #745 (T2, #708 S2b: two-level `anova()` with
+level-aware nesting and boundary checks; QA found a rule-6 false accept (swapped labels in an inequality), fixed by comparing
+(coefficient, level-aware key) pairs; Opus PASS; the Codex review returned FIX FIRST (read after the merge; its sandbox could not write the report file): swapped labels
+and a changed `:=` definition were already fixed by round 2, the fixed-at-bound one-sided case moved into T3, two safe
+refusals stay (correction on #745);
+tier 2 31,755 passed, 0 failed). Issues filed: #746 (T3: single-level `anova()` misses a bound or inequality active only at the
+restricted fit), #747 (single-level equalities matched by label name; out of T3), #748 (probe `mbco_sem()` for the #746 analog).
+In flight: T3 on `feature/t3-anova-restricted-only` (#746 plus the single-level inequality text-match hole; Opus design, warning stays
+unclassed). Next: T8 (0.25.0 release candidate: bump, roadmap/TODOS/.STATUS lines, tier 2 on dev; no tag, release or CRAN). CRAN and #635
+stay on hold.
+
+# 2026-12-20 MST · medfit 0.25.0 in progress (dev 0.24.2.9000)
+Spec `planning/specs/SPEC-0-25-release-2026-12-20.md` (#738) and the #708 design (#737) are on dev. Merged into dev this session: #739 (T5, ADR C2
+mean-shift check), #740 (T7, "sem engine fit" wording sweep and script nits), #741 (T4, #667: the sign-bounds margin now scales with the bound
+logs; Opus margin review PASS, Codex FIX FIRST fixed, tier 2 suite 31,199 passed, 0 failed, 7 skipped; #667 closed by the PR). #622 closed
+(S7 1.0.1 hosted-mode suite green). Handoff for T1 (S2a, two-level AIC()/BIC(), `medfit_error_twolevel_incomparable`): branch
+`feature/s2a-twolevel-aic-bic` at a505dc34 in `~/.git-worktrees/medfit/s2a-twolevel-aic-bic` (dev 9f2bd718 merged in), QA PASS (f1da98b8,
+fresh) and docs PASS (a505dc34); its tier 2 final gates were running when the session ended: read `_agents_workspace/s2a/gates.md` and
+`pr-body.md`; if absent or its Source is not the tip, rerun `medfit-gates` (tier 2). Then `check-agent-reports.R s2a implementation yes <tip>`,
+leak scan, push, `gh pr create --base dev` (Refs #708), independent review, integration guard (to a file), squash merge on the reviewed SHA.
+T2 (S2b, two-level `anova()`) is implemented on `feature/s2b-twolevel-anova` (PR not yet merged; read `_agents_workspace/s2b/`). Not started: T3 (single-level F24 flag; needs a new issue, ask before
+filing), T8 (0.25.0 release candidate: bump, roadmap/TODOS/.STATUS lines for #667 and the `check_selection.py` deferral, "0.25.0 (next)" wording,
+spec header "D1 to D5" to "D1 to D7", tier 2 on dev; no tag, release or CRAN). Deferred nits: wire `scripts/test-check-dev.py` into check-dev
+HARNESS and lint.yaml; `lb = c(Inf, 0)` gives Inf + -Inf in `.sem_sign_bounds()` (invalid input, no caller passes it). CRAN and #635 stay on hold.
+
+# 2026-12-18 MST · medfit 0.24.2 published (dev 0.24.2.9000)
+GitHub release v0.24.2 at ccc3e1f6 (release PR #734, merge commit; main back-merged into dev as #735). Fixes only (#650, #730 for #711, #724).
+No local full-run receipt and no simulation-gate run: the maintainer waived them. Evidence instead: full local suite on the final #730 tree
+(31,063 assertions, 0 failures, local-only files included), an independent Opus review of the release diff (PASS; three small findings fixed in
+#733), 23 hosted PR checks passing and the four main workflows green (lint, test-coverage, R-CMD-check, pkgdown), tagged-install smoke
+(version 0.24.2, nie 0.325, nde 0.041, a no-intercept fit keeps its first predictor) and the root-site verifier (live site serves 0.24.2;
+the News, upgrade guide and Reference Card pages name it; navbar menus allow 100vh minus 4rem, 704px at a 768px window). Issue #711 closed.
+Not done: #708 spec, the T-9 wording sweep, splitting eight slow test files, the stale /dev/ preview (a maintainer action). CRAN and #635 stay on hold.
+
+# 2026-12-18 MST · medfit 0.24.2 prepared (patch release)
+Version 0.24.2 (DESCRIPTION, NEWS, README What's new, getting-started, guide-changes, refcard, CLAUDE.md status, release notes). Contents
+since v0.24.1: #650 (predictor lists of a no-intercept lm/glm extraction, with its NEWS entry #726), #730 (the #711 follow-ups: single numeric
+cluster id, named scalar statistic, names under parallel, Box-Muller caller state, forged medfit_basis, saved two-level glance, test nits),
+#724 (navbar menus show every entry), plus harness and maintainer docs (#722, #725, #727 to #729, #731). Tier 2 suite on #730: 31,063
+assertions, 0 failures. Not yet done: the local full-run receipt (needs the maintainer's go-ahead for the simulation gates), the release PR,
+the tag and the site check. CRAN and #635 stay on hold.
+
+# 2026-12-18 MST · medfit 0.24.1 published (dev 0.24.1.9000)
+GitHub release v0.24.1 at d65ce03d (release PR #719, merge commit; main back-merged into dev as #720). Documentation only: the
+website update (#717, cookbook recipe 26, native two-level docs, methods section) plus release prep (#718). Gates: full local suite
+PASS (1485 s) and local full-run receipt GREEN at a349a780 (11 simulation gates, 948 s), 23 hosted PR checks passing, all four main
+workflows green, tagged-install smoke (nie 0.325, nde 0.041, same as 0.24.0) and the site verifier passed (root site serves 0.24.1,
+recipe 26 live). Slowest steps: the serial full suite (1485 s) and the receipt (local-only tests 1486 s of file time on 5 workers,
+11 gates 629 s one after another); hosted checks finished in under 10 min.
+
+# 2026-12-18 MST · medfit 0.24.1 documentation release (dev 0.24.1)
+Website update merged into dev as #717 (cookbook recipe 26, the native two-level route and two-or-more-mediator class documented,
+methods-sem section for the two-level model, stale 0.24.0 labels, glossary and Reference Card rows, roxygen comments; independent
+Opus review, five wording findings fixed). Release 0.24.1 is documentation only and exists so the root site (which needs a release
+version, scripts/site-publication.py) serves the update. Open: M9 maintainer confirmation of the native parallel route is
+recorded as supported by the code and the QA test; T-9 (the "native fit" wording sweep) and the maintainer docs (gap analysis
+WP4 and WP5) are not done. CRAN and #635 stay on hold.
+
+# 2026-12-18 MST · medfit 0.24.0 published (dev 0.24.0.9000)
+GitHub release v0.24.0 at c4bb3654 (release PR #713, merge commit; main back-merged into dev as #715). Gates: local full-run
+receipts GREEN at 40c3a2f8 and f8b8f193 (11 simulation gates), tier-2 suite PASS, all four main workflows green, tagged
+install smoke and the site verifier passed (root site serves 0.24.0). The hosted macos-latest check of #713 failed once on the
+parametric pre-#686 pin (MASS::mvrnorm eigen output differs on the runner); #714 limits that pin to the maintainer's machine
+(CI unset) and the checks then passed. codecov/patch failed on #713 (not a required check). Docs WP1 (#709) and WP2 (#710)
+each took two independent review rounds (agy Neon); the release diff was reviewed by Neon and Codex, no blocker, follow-ups
+in #711. Stage 2 of #670 is #708. CRAN and #635 stay on hold.
+Known-limit correction for the 2026-12-16 entry: AIC(logLik(a), logLik(b)) returns one number (base R), not a table.
+
+# 2026-12-16 MST · two-level and bootstrap fixes, bootstrap diagnostics, verification tiers (dev 0.23.1.9000)
+Merged into dev, each with a failing test first: two-level fixes #675 (nonlinear equality in df and npar, #671), #677
+(glance() counts observed clusters, #673), #678 (reserved mediator name total, #674), #681 (all-failed equal-indirect
+bootstrap reports p NA, #672), #682 and #684 (cluster-column guard: explicit NA level, then the NaN regression, #679);
+bootstrap fixes #683 (empty-string cluster id, #680), #691 (refuse a missing cluster id, #687) and #688 (warnings for
+extreme interval endpoints and the failed-replicate share, from the boot review in
+planning/specs/LIT-bootstrap-diagnostics-boot-2026-12-16.md); ADR checks C7 (#689) and C3 (#690, the frozen-fixture
+marker scan); #692 (verification tiers for dev PRs: tier 1 for every PR, the 25 to 33 minute full suite only for risk
+files, the sem engine, conditions, gates, registries, shared files and batches; the hosted-mode run deletes two
+snapshot files, restore them with git checkout -- tests/testthat/_snaps). Last full suite on dev: [ FAIL 0 | WARN 0 |
+SKIP 8 | PASS 30424 ]. Issues #672 to #674, #679, #680 and #687 are closed by hand (dev is not the default branch).
+Merged later the same day: #693 (#686, per-task seeds so a drawing statistic does not depend on ncores, squash-merged
+as 1254ed48; full suite on the tested tree: PASS 30482, FAIL 0, SKIP 8; #686 closed by hand, worktree and branch
+removed). #695 (#685, a floored variance at a user bound is reported as the user's bound, not the solver floor, and
+several variances read "variances A, B are"; warning text only; squash-merged as 0f0dd67f; full suite on the tested
+tree: PASS 30588, FAIL 0, SKIP 8; its test file is local-only; #685 closed by hand, worktree and branch removed).
+#697 (ADR check C4: test-gate-coverage.R now requires each tolerance gate's `source` to name a real planted defect,
+state a clean-side measurement and, for new rows, a margin; 7 known core gaps and the margin token for all 16 existing
+rows are allowlisted with a ratchet; gates.csv unchanged; squash-merged as 57f65c19; tier 1 only: hosted suite
+PASS 14545, FAIL 0, no sims). Follow-ups from two adversarial reviews (agy, Opus): #699 (NEWS and ADR N-2 say the
+#685 warnings cover only the nonlinear-row variances the solver floors, those whose upper bound is above the floor;
+docs only, squash-merged as f8811776) and #700 (hardened the C4 checker: empty mutant token, word boundaries and
+version and SHA stripping in R2, the margin token in R3, the ratchet for invalid and duplicate entries, regex
+escaping; no real gates.csv row changed; squash-merged as 54ad1587; tier 1). #701 (the gates agent's `final` mode now
+picks tier 1 or 2 from the diff, recorded as `Tier:` and `Tier triggers:` lines in gates.md, and
+scripts/check-agent-reports.R refuses `Tier: 1` when a tier-2 trigger or an empty diff matches; both runtimes;
+squash-merged as 9a7fe209; check-dev only, no pins changed; check_selection.py still shows `full` for `final`).
+Not done from those reviews: the `abs()` tie label in `.sem_floored_bound_kind()` (a pinned lb == ub variance can read
+"lower" instead of "upper"; needs an R/sem-optim.R change, tier 2). Batch cleanup of local worktrees and branches
+(scripts plan.sh and apply.sh, clean and merged items only): 5 worktrees under ~/.git-worktrees/medfit and 24 merged
+local branches removed; kept: Codex and desktop-managed worktrees, `claude/*` branches and 15 branches with unmerged
+commits (claude/ci-parallel-tests-*, claude/fix-lavaan-074-*, claude/plan-multilevel-394-f40512,
+codex/issue360-doc-records, probe/ci-timeouts and others) for the maintainer.
+#704 (#670 stage 1: anova(), AIC() and BIC() of several fits refuse a native two-level fit, mixed pairs included, with
+medfit_error_twolevel_unsupported; the same-data statistic itself is right, the bug was the missing guard; squash-merged
+as b9f88d83; tier 2, full suite PASS 30743, FAIL 0, SKIP 8 on the code tree, later commits roxygen- or test-only; reviewed
+by agy (Neon) and Fable, whose review found the logLik() limits below) and #705 (anova() refuses a two-level fit before
+the FIML check, so anova(two-level, bounded-FIML) gives the classed error in either order; a docs note that functions
+from other packages built on logLik() and nobs() run none of medfit's comparability checks; squash-merged as 9179eb64;
+tier 2, PASS 30746, FAIL 0, SKIP 8; the Neon review of #705 caught an overstated claim in the first wording, fixed
+before the merge). Known limits, not closed: AIC(<fit>, logLik(<two-level>)) and AIC(lm, <two-level>) return a table, and
+tools that read logLik() and nobs() are unguarded; a medfit_basis attribute on logLik() (spec F3) is a separate small PR.
+Worktrees of both PRs removed; the website audit worktree (audit-website-docs) is kept, it holds three unsaved reports.
+Open items: the roadmap's Current board (December 17) lists them (#670 Stage 2, the F3 attribute, #667, #622, ADR checks C2
+and C5, the deferred `abs()` tie label, review nits, 15 unmerged local branches). CRAN and #635 remain on hold.
+
+# 2026-12-16 MST · development version
+Dev is 0.23.1.9000 after the GitHub release of v0.23.1 (tag v0.23.1 at 32bdf15b, release PR #658).
+NEWS entries for later changes go under the 0.23.1.9000 heading. CRAN stays on hold.
+
+# 2026-12-15 MST · macOS release check Quarto trial
+The local codex/macos-check-without-quarto branch skips Quarto setup for
+macOS package checks and keeps it for pkgdown. Paired Apple Silicon macOS
+checks on R 4.6.2 with the release flags matched all 52 check stages.
+Both reported zero errors, warnings and notes, with 3,846 smoke
+assertions passing and 59 skips. pkgdown rendered the Start here Quarto
+article locally. Verify the macOS job and its setup time on the next
+final release PR. CRAN and #635 remain on hold.
+
+# 2026-12-15 MST · R-devel release CI benchmark
+Hosted logs separate the sub-two-second R download from cold R-devel
+dependency builds. The 0.23.1 runs reused the main cache, and macOS was
+the last matrix job. The benchmark is in
+planning/REPORT-r-devel-cache-2026-12-15.md. Next, profile macOS on the
+next release and keep the existing cache. CRAN and #635 remain on hold.
+
+# 2026-12-15 MST · medfit 0.23.1 published on GitHub
+Release PR #658 merged into main at 32bdf15b and the v0.23.1 tag points
+to that merge. All four main workflows, 60 local test files and 11 local
+simulation gates passed. The tagged source installed and reproduced the
+homepage example. The release site serves 0.23.1 with the tagged source
+and key asset hashes verified. The dev closeout brings in main ancestry
+and records the release. CRAN submission and #635 remain on hold.
+
+# 2026-12-15 MST · post-merge verification
+The harness can reuse the same task's verified full gates for a narrow
+same-tree dev squash affecting only the roadmap or status. The landed
+revision still gets an isolated install, namespace check and docs tests.
+Missing or mismatched evidence requires full local checks. Both hosts
+use the same runner. Serial remains the full-suite default.
+
+# 2026-12-15 MST · harness follow-up after #653
+PR #653 merged into dev at e2998012. The two-worker full source runner is
+opt-in. Serial remains the default and supplies integration receipts.
+Both modes matched before merge. Post-merge Rforge and the fresh serial
+run passed with 30,184 assertions, seven skips, and no failures or warnings
+across 276 files. Local dev was fast-forwarded, and the two #653 worktrees
+and feature branch were removed after archiving the reviewed tip and evidence.
+
+Next harness proposal: compare shorter same-tree dev merge verification
+against the current full post-merge runs before considering a policy change.
+Website publish ownership and R-devel cache measurement remain independent
+follow-ups. The advisory pilot stays parked at seven. CRAN and #635 remain
+on hold. See planning/medfit-roadmap.md under Harness follow-up.
+
+# 2026-12-14 MST · local verification
+PR #649 merged into dev at a76cb8d5. All 23 selector tests passed.
+Two workers reduced source suite time by a median 48.5% across five pairs
+on that revision. See planning/REPORT-parallel-benchmark-2026-12-14.md.
+No scheduling or CI changes. Pilot parked at seven. CRAN and #635 held.
+
+# 2026-12-14 MST · homepage model cards
+PR #647 merged into dev at 2a4b6075. All 10 model links measured at least
+24 × 24 CSS pixels across eight widths. The merged build passed five
+headless accessibility cases and the 85-page link crawl. Axe flagged
+contrast for manual review. Rforge passed. The final R suite passed
+30,197 assertions with five skips and no failures or warnings.
+The Yazd design shipped with GitHub v0.23.0 (#643). The subsequent
+homepage changes (#645–#647) are on dev only. CRAN and #635 remain on hold.
+
+# 2026-12-14 MST · homepage badge accessibility
+PR #646 merged into dev. Live badge values now supplement the homepage
+link names when the browser can read the Shields SVG labels. Chrome
+exposed all three values in light and dark mode and retained descriptive
+names with blocked requests, invalid values or JavaScript disabled.
+No deployment. CRAN submission and #635 remain on hold.
+
+# 2026-12-14 MST · medfit homepage (local)
+GitHub v0.23.0 shipped via #643. CRAN submission and #635 remain on hold.
+The homepage links to two-level and bounded FIML limitations, shows
+the three quick() results and groups package links with live GitHub,
+CRAN and CRAN downloads badges. Downloads cover the RStudio mirror.
+Rforge and the local site build passed. The documentation suite passed
+198 assertions. Chrome checked both themes at four widths and the link
+crawler found no broken links across 85 pages. No deployment.
+
+# 2026-12-14 MST · medfit 0.23.0 release checks
+#642 merged at d93908d7. Local checks passed, including 30,180 assertions
+and 11 local gates. Six jobs on draft #643 flagged roundoff in the settings
+tests. Limit the 1e-10 absolute tolerance to near-zero chi-square values
+when both fits have zero df. Package calculations are unchanged.
+Recheck #643 before release. Keep main, tagging, publication, CRAN and #635 on hold.
+
+# 2026-12-13 MST · medfit 0.23.0 GitHub candidate
+#641 merged at a2ed4635. The verified tree passed 30,136 assertions and local
+Rforge checks. No routine GitHub jobs ran. The candidate updates DESCRIPTION,
+NEWS, website version references and the two-level bootstrap reference card.
+Codex review identified two fixes included before the freeze. Preserve derivative
+dimensions for a single observed variable and print older summaries silently
+by default. Verify the revised tree and the final candidate receipt.
+Keep the main merge, tag, publication, CRAN upload and #635 on hold.
+
+# 2026-12-13 MST (PR #640, 0.22.2.9000). Multi-shard history requires an explicit verdict in the drift row. Single-shard alerts still handle a missing verdict. Monthly QC withholds reliability, restoration and oracle-sweep metrics when row counts or required columns fail. Complete files remain available after threshold or child exit failures. The runner counts excluded files even when names share a stem.
+
+# 2026-12-13 MST (PR #640, 0.22.2.9000). Local --full-tests clears inherited CI so local-only tests run and keep their snapshots. Active hosted markers stop full mode even without CI. Quick mode excludes guarded local-only files and keeps its existing CI environment. Fixtures verify snapshot preservation and rejection of stale output. The earlier 14,190-pass run skipped local-only tests and is ineligible for reuse.
+
+# 2026-12-13 MST (dev 0.22.2.9000). PR #639 merged at 17279bff. The Yazd windcatcher, icons, example-first homepage, Persian star header and automatic and manual themes are on dev. The GitHub README is unchanged. Chrome verified both themes at seven widths and saved preferences across pages.
+# Risk-tier, lint and pkgdown passed. The merged tree matched the reviewed files. Full suite 14,108 passes, quick suite 7,350 passes, lint clean. Strict check reported only the development-version note. No site deployment or release. The harness pilot remains parked at 7/10.
+
+# 2026-12-13 MST · GitHub-first 0.23.0 scope
+
+Target the estimator, partial fixed_x and settings changes plus the Yazd website
+and internal maintenance. #640 merged at 2014d8bf after five hosted QC jobs
+passed. Verified artifacts covered 34 gates and 95 drift rows.
+See planning/PLAN-partial-rows-in-scope-parity-2026-12-07.md and planning/TODOS.md.
+Robust difference tests move to a separate 0.24.0 design track. HC3 remains
+gated. The candidate is not published. The 0.22.2 CRAN upload
+and #635 stay on hold. Harness pilot parked at 7/10.
+
+# 2026-12-13 MST · Monthly QC metric freshness
+
+The simulation driver names the result files it accepted for the current
+run. Monthly history uses those exact files. A crash before writing retains
+FAIL and leaves metrics blank. Missing drift summaries now reach the
+workflow’s missing-gate alert. Other empty shards still fail collection.
+Local verification passed 803 targeted checks with zero warnings or skips.
+A separate oracle-sweep fixture reproduced the stale value before the fix
+and verified crash, successful write and failed exit after writing. R lint
+passed. Hosted run-qc verification remains pending. Pilot parked at 7/10.
+CRAN and #635 remain on hold.
+
+# 2026-12-13 MST · S7 1.0.1 readiness (#622)
+
+Keep the current medfit line. No S7 compatibility patch is indicated.
+Installed 0.22.2.9000 at d57fefb9 passed 29,987 checks across 275 files
+after targeted reruns, with zero failures or errors, one baseline help
+warning and five skips. All 190 registry pairs matched S7 0.2.2 before
+and after reload. See planning/PLAN-s7-1.0-readiness-2026-10-17.md.
+GitHub closeout remains. Next maintenance item is stale monthly QC
+metrics after crashes. CRAN and #635 remain on hold. Pilot parked at 7/10.
+
+# 2026-12-13 MST (dev 0.22.2.9000 at 53d699ac). Package roadmap
+
+The local advisory pilot is parked at 7/10. Tasks 08–10 are unscheduled.
+Manual checks continue. The harness baseline merged in #638.
+See planning/medfit-roadmap.md (Current board) and planning/TODOS.md.
+Open maintenance covers S7 1.0.1 readiness (#622) and stale QC metrics
+after gate crashes. All five QC jobs passed on the #637 branch (49071579201).
+D1 merged in #630. Release grouping is undecided. CRAN and #635 remain
+on hold. No implementation plan is active.
+
+# 2026-12-13 MST (dev 0.22.2.9000). Advisory pilot 7/10. Claude Code led the guide follow-up on conflicting QA decisions. Codex verified a docs and final gates rerun at a595f835 with unchanged implementation and QA reports. Manual checks remain mandatory.
+
+# 2026-12-13 MST (dev 0.22.2.9000). Advisory pilot 6/10. Claude Code led the implementation report guide at b6d248cc. Codex verified the examples and both task reports. The sample needs one more partial rerun. Manual checks remain mandatory.
+
+# 2026-12-13 MST (dev 0.22.2.9000). Advisory pilot 5/10. Claude Code led the docs-only local verification guide. At bc5b1aaf Codex confirmed the documented subshell ran without CI skips and preserved the parent environment. Manual checks remain mandatory.
+
+# 2026-12-13 MST (dev 0.22.2.9000). Advisory pilot 4/10. Claude Code led the scripts guide QA fix. At aaece359 Codex confirmed the guide edit preserved QA and executable edits still require QA. Task 03 replay passed. Manual checks remain mandatory.
+
+# 2026-12-13 MST (dev 0.22.2.9000). Advisory pilot 3/10. Claude Code led the quick runner fix. Codex verified unchanged snapshots and clean full and quick receipts at 81a5a91b. A guide edit triggered a partial QA rerun under the advisory scripts rule. Manual checks remain mandatory.
+
+# 2026-12-13 MST (dev 0.22.2.9000). Shared advisory pilot 2/10. Claude Code led the docs-only scripts guide at 616872c2. Codex verified both reports and the example. Manual checks remain mandatory.
+
+# 2026-12-13 MST (dev 0.22.2.9000). PR #638 merged at 53d699ac. H2 and H3 advisory pilot 1/10. Codex led #638 and Claude Code replayed the same review. Both agreed on report freshness. Manual checks remain mandatory. See the advisory pilot in planning/PROPOSAL-harness-evidence-2026-12-13.md.
+
+# 2026-12-13 MST (local harness implementation, dev 0.22.2.9000). Claude Code roles specify Sonnet High, with separate Opus decision reviews. H1 guards reviewed heads and verifies PR state. User-selected auto skips only the merge prompt on this run's own non-release feature PR to dev. Manual stays explicit. H2 and H3 report validation and H4 review receipts remain advisory. H5 checks both rename sides and limits the exemption to same-repository dev to main. H6 inventory is advisory. See planning/TODOS.md for pilot and rollout decisions. No release or submission change.
+
+# 2026-12-13 MST (harness proposal, dev 0.22.2.9000 at 94f7a0ec). Reproduced empty-commit and R rename gaps in a disposable repository. Reconciled six Sonnet concerns in planning/PROPOSAL-harness-evidence-2026-12-13.md. See planning/TODOS.md for H1–H4. No implementation, integration or release authorized by this proposal.
+
+# 2026-12-12 MST (qc-monthly `rest` shard split, branch `claude/fix-qc-rest-timeout-a3a0a5`, from `origin/dev` a0d7acbb): the monthly `rest` gates run in three time-balanced shards `rest-1` to `rest-3` (`scripts/gate-shards.R select <i> 3 --local-only --without=lavaan-drift`, weights from `tests/sim/gate-seconds.csv`, the partition the PR gates workflow uses) plus `reliability`; `timeout-minutes` 75 to 90. Measured on the hosted runner: the one `rest` shard took 74 min on the scheduled run 46802911584 (2026-12-02, 28 gates, success) and was cancelled at its 75-min limit on run-qc run 49018848051 (30 gates; mlfamily and mlr-partial had not run); twolevel-equal-size 2110 and 2153 s, twolevel-mbco-size 576 and 574, four-way-known-answer 395 and 394, exo-product-fixed-var-colon 145, sem-factor-gate 141 and 135, exo-product-fixed-var 135 and 126, sem-nonlinear-gate 102 and 103; every other gate under 100 s; reliability shard 20 to 30 min. Unknown: the hosted times of sem-mlfamily-gate and sem-mlr-partial-gate (added after the last full run; weights are 60 and 230 s from gate-seconds.csv). Planned shards (weights): rest-1 twolevel-equal-size alone (1868 s), rest-2 and rest-3 1156 s each. `gate-shards.R` gained `--without=<ids>`; the job env names the count `REST_SHARDS` (not `SHARDS`, which `sem-reliability.R` reads); `qc_metrics()` reads restoration, reliability and oracle-sweep only from the shard that ran that gate (review finding: a committed baseline file in every checkout beat fresh values in `qc_merge`); the publish job names the five shard artifacts. Tests: `test-qc-lib.R` QC-S (every gate of gates.csv runs in exactly one of reliability, rest-1..3, drift; planted dropped, duplicated and unknown gate, SHARDS and matrix mismatch, a missing shard artifact fails collect closed). Not verified on a hosted runner: a `run-qc` run of this branch is the proof and needs the maintainer's go (about 40 to 55 min wall, about 2 runner-hours of ubuntu-24.04 minutes in total, publishes nothing). Known limit, not fixed (Codex review, predates the PR, narrowed by it): a gate that crashes before writing its result file is listed FAIL and alerts, but `qc_metrics()` reads the committed baseline file for its restoration, reliability or oracle-sweep metric; a fix needs a run-stamped result check and a hosted run. No `R/` change, no NEWS entry.
 # 2026-12-12 MST (monthly lavaan-drift gate, branch `feature/qc-lavaan-drift`, from `origin/dev` 8853400d, not pushed): PR #632 (the `logLik`-basis flag in `print()` and `summary()` of `SEMFit` for endogenous-product fits) is merged. New monthly-only gate `lavaan-drift` (roadmap Reconciliation 2026-12-11, Open item 2): it compares what the current CRAN lavaan resolves and computes with `tests/sim/lavaan-drift-expected.csv` (95 items, recorded with lavaan 0.7.4 by `Rscript tests/sim/lavaan-drift-gate.R --record`: version, default keys per probe case and per estimator, information flips, chi-square, scaled statistics and SEs of ML, MLR, MLF, MLM, MLMV and MLMVS on a fixed-seed fixture at 1e-4 and 5e-5 relative) and re-runs the live medfit-against-lavaan probes (Estimators status, family states, registry rows). Files: `tests/sim/lavaan-drift-gate.R`, `lavaan-drift-lib.R`, the expectations file, `tests/testthat/helper-lavaan-drift.R` (probe functions moved out of `test-lavaan-comparison.R` and `test-sem-settings-lavaan-probe.R`, behavior-neutral), `test-lavaan-drift.R`, `test-lavaan-drift-live.R`, `qc-lib.R` (`lavaan_drift`, `lavaan_drift_checks`, `alerts$drift`), `qc-collect.R` (`drift:` lines), `.github/workflows/qc-monthly.yaml` (step "Open one issue per drift (deduplicated)"), registrations in `gates.csv`, `gates-monthly.txt`, `gate-seconds.csv`, `structures.csv`. No `R/` change, no NEWS entry. Evidence: control 95 of 95 pass, 4 s; the five planted defects (`perturb_number`, `flip_default`, `bump_version`, `lavaan_error`, `wrong_fitter`) each exit 1 naming the right item; `run-gates.R --mutants` rejects every mutation; lavaan 0.7.3 against the 0.7.4 recording drifts on `lavaan_version` only (94 of 95) and writes one `drift:` line and no `gate:` line. Review round on the PR (items A to H) and a second QA pass, all PASS: a lavaan error is a drift item (the affected items read `ERROR: <message>`, the results file stays complete; fifth planted defect `lavaan_error`), alerts fail closed (the drift file is read only for a shard that ran the gate, and the gate failure is dropped only when the file holds exactly the 95 recorded items; `qc-collect.R` stops on a shard directory without metrics; control characters are cleaned from every alert line), the issue key is the lavaan version plus the sorted item names (values excluded) with an exact `Drift key:` match and a failing lookup that creates nothing, the effective estimator, `test` and `information` per estimator are recorded (expectations re-recorded under lavaan 0.7.4, still 95 items), duplicate or unequal-length vectors and `NA`/empty/`ERROR` values never pass. Also earlier: SE gaps relative to |recorded|, drift-line formatting, `--record` reminder. Workflow restructure (second review round, QA PASS): the gate runs in its own `drift` job (about 10 s of gate) and a `drift-issue` job files the issue, so a timed-out `rest` shard cannot stop it; `rest` no longer runs `lavaan-drift`; `publish` needs `gates` and `drift` and fails closed without the `qc-drift` artifact; a drift job that never ran the gate opens the generic `QC gate failing on dev: lavaan-drift` issue (matched on the exact gate id); permissions are least-privilege per job (producers read-only, `drift-issue` issues write, `publish` contents and issues write); a concurrency group keeps scheduled and dispatched runs from overlapping (GitHub keeps one pending run per group, so a scheduled run queued behind two dispatches can be replaced); every issue lookup uses `--limit 1000` and exact title or `Drift key:` matching, and a failed lookup fails the job. Hosted evidence: a throwaway hosted drift-only run of the same gate code passed 95 of 95 on ubuntu-24.04 with lavaan 0.7.4, largest gap 9.5e-11 against the 5e-5 limit (the cross-platform tolerance is settled); the `run-qc` pull-request run timed out in the `rest` shard at 75 minutes, which is pre-existing and not caused by the gate (follow-up: the monthly `rest` shard needs a larger timeout or a split). Final counts (tests/expectations): test-lavaan-drift 20/158, live 5/24, qc-lib 44/313, test-ci-workflows 14/66, gate-coverage 6/57, local-only 8/135, semopy-oracle 14/73, all 0 failed; `run-gates.R --mutants` rejects every mutation; actionlint clean. Open: a lavaan newer than 0.7.4 on the first monthly run drifts on `lavaan_version` (fix: `--record`); the `rest` shard timeout above; the OpenBLAS platform run waits for the release PR.
 
 # 2026-12-11 MST (D5/D6b logLik note for endogenous products in flight, on dev 0.22.2.9000): branch `feature/settings-loglik-note` (from `origin/dev` after #628, not pushed, no PR yet): for an unweighted fit whose `:` product has an endogenous factor (a regression target; an indicator of a latent variable counts only when the model also regresses it), `summary()` and `print()` of a `SEMFit` now mark the `logLik basis` row `not comparable` (tier 2) whatever `fixed_x` is, and `fixed_x` as differing when the engine holds the product fixed (lavaan does not), and the note adds that `logLik`, `AIC`, `BIC` and likelihood-ratio tests cannot be compared with a lavaan fit of the same model, because lavaan models the product column with a free variance (or, when the engine models it too, because lavaan has no covariance between the fixed exogenous variables and the product column); measured against lavaan on the default four-way fit, a `fixed_x` subset that leaves the product modeled, `fixed_x = FALSE` and a covariate model; the estimates are not changed, and the standard errors are not changed under observed information. Like every setting, the two rows are named in the `print()` line only when no tier-1 setting qualifies, so a default (ML, model-based) four-way fit prints the line and a sandwich one does not. Exogenous-product models keep lavaan's `logLik` for a single outcome (with several outcomes the engine fixes the residual covariance between outcomes at zero, lavaan frees it, and the note does not say so). Measured against lavaan with the product as a plain data column (equal logLik); output text only, no estimate, standard error, test statistic or `logLik` changes. Docs: `?SEMFit-methods`, `?"medfit-syntax"`, the model-sem section, the lavaan-comparison logLik row, NEWS. Follow-up task recorded on the roadmap board (decided in the #628 grill, not in this change): add the lavaan settings probe to the `qc-monthly` workflow as a monthly lavaan-drift watch. Reports: `_agents_workspace/d5d6b/`.
@@ -481,8 +968,8 @@ priority: P1
 progress: 100
 kind: package
 cran_state: accepted
-version: 0.22.2.9000 (development). Latest GitHub release: 0.22.2, tag v0.22.2 at 8473a63f, release PR #597.
-next: HOLD the CRAN upload of 0.22.2 (decided 2026-12-06: cadence). The maintainer uploads it from the detached tag v0.22.2 (read Version in the confirmation email) only when CRAN's email about the macOS ERROR arrives, not on a date; then reads CRAN's check page for the three macOS rows (r-release-macos-x86_64, r-oldrel-macos-arm64, r-oldrel-macos-x86_64). The five 0.3.2 rows have cleared, so the planned 2026-12-09 email about them is moot. Open: CRAN's reply to the 2026-12-02 email.
+version: 0.29.0.9000. Latest GitHub release: 0.29.0, tag v0.29.0 at 5102606f, release PR #838.
+next: Open work is in planning/TODOS.md (task index) and the roadmap's current board (priorities, `#current-board`). CRAN: HOLD (decided 2026-12-06, cadence); CRAN has 0.21.3 (published 2026-11-28) and later releases are GitHub-only. A CRAN upload is the maintainer's, from a detached release tag (read Version in the confirmation email), after win-builder, and only when CRAN's email about the macOS ERROR arrives, not on a date (decided 2026-12-06). After an upload, read CRAN's check page for the three macOS rows (r-release-macos-x86_64, r-oldrel-macos-arm64, r-oldrel-macos-x86_64): the 0.21.3 macOS locale ERROR was fixed in 0.22.2 and is unproven on CRAN's recheck. Open: CRAN's reply to the 2026-12-02 email.
 next_history_2026-10-29: Issue #357 first milestone is merged into dev via PR #361 (446cf12d); post-merge coverage passes, plan reconciled and merged branch/worktree removed. Global certificates and broad cross-API reporting remain deferred; no further implementation or release is authorized. 0.15.0 shipped; the obsolete `medfit.native_defaults` option is removed on dev (#351), docs refreshed (#352) and the pkgdown Articles menu updated (#353). Fixed: the `gates (rest)` mutants self-test failure on dev (native-defaults control, "the baseline itself is bad") came from #351 renaming the combo "optin" to "unset" while tests/sim/results/native-defaults-oracle-2026-10-24.csv kept 119 "optin" rows; #354 relabeled them (data only) and merged to dev, and both gates shards pass (run 40443220309). Semopy oracle PR #356 merged to dev as 469a2b53; Ubuntu OpenBLAS QC rest (149/149) and reliability (6/6) passed on PR head 296951d (run 40583565985). Session cleanup: merged worktrees removed; release-0-15-0 and feature-d4-typed-covariance retained with their local evidence. Historical evidence and session records archived in ignored _agents_workspace/historical-evidence-2026-10-27.zip and _agents_workspace/worktree-records-2026-10-27.zip (local only). D4 PR #358 is merged into dev (b9af937a); plan and status reconciled, verified evidence archived for merged-branch/worktree cleanup. Preserve release timing.csv and sem-fixed-x-gate-2026-10-26.csv. Later: the OpenMx/semopy syntax page (planning/specs/BRAINSTORM-semopy-oracle-2026-10-24.md). CRAN deferred (#83 closed 2026-10-22; GitHub-only releases continue); no patch release before the next planned one (author, 2026-10-21): #292 and #290 ride with it. #276 closed. Gates runner is OpenBLAS, see memory gates-runner-uses-openblas.
 d1_ledger_p1: 2026-10-25 - MERGED to dev, PR #336 (`c052baa`). Plan `planning/PLAN-missingmed-evidence-D1-D4-2026-10-24.md` P1; decisions ADR D-12 and the NOTE-D1 reconciliation table (field `ledger`, class `medfit_error_ledger`). Native fits, branches and `mbco_sem()` keep a versioned outcome ledger; the D-11 error carries `$ledger` and `$best_survivor`. Gates: `sem-fixed-x-gate.R` and `sem-nonlinear-gate.R` (clean and every mutant) pass on the macOS reference BLAS; not run: the OpenBLAS runner (`gates.yaml` dispatch). Next: P2/P3.
 d2_certificates_p2: 2026-10-25 - MERGED to dev, PR #338 (`390280e`). Plan `planning/PLAN-missingmed-evidence-D1-D4-2026-10-24.md` P2; reconciliation table in `planning/specs/NOTE-D2-literal-certificates-2026-10-22.md`. A branch with a literal `a == 0` and a nonzero literal equality on the same label is certified empty (proof in the ledger, not fitted); typed `medfit_sem_infeasible` and `medfit_sem_empty_union` refine the D-11 error. Behavior changes are in NEWS. Gates: `test-sem-literal-certificates.R` and both sim scripts clean, every mutant failing, on the macOS reference BLAS; the OpenBLAS runner passed after P4 (see `checkpoint2_missingmed_rerun`).
@@ -564,217 +1051,4 @@ pkgdown_leak_audit: 2026-08-22 — cross-repo audit found the medfit PR #60 pkgd
 release_0.4.0: 2026-08-23 — v0.4.0 released (GitHub, not CRAN yet). PR #61 (dev→main, merge-commit `9ac7684`) — 17/17 checks green including a strict pre-release gate: `devtools::test()` 931+ pass/0 fail, `devtools::check(cran=TRUE, --run-donttest, DEPENDS_ONLY/SUGGESTS_ONLY/CRAN_INCOMING(_REMOTE))` = 0/0/0, `urlchecker::url_check()` clean (18/18), `spelling::spell_check_package()` clean. Tag `v0.4.0` pushed, GitHub release published (`--latest`, not a prerelease), release notes = NEWS.md 0.4.0 section (regmedint engine adapter, `engine_args`, first-class `m_star`, analytical regmedint SEs, `BootstrapResult` validator bug fix). dev fast-forwarded to match main (`9ac7684`), fully synced. No CRAN submission planned yet for 0.4.0 — GitHub-only release, same pattern as 0.3.1.
 type: r
 
-# ═══════════════════════════════════════════════════════════════════
-# Below is the original .STATUS content (preserved for reference)
-# ═══════════════════════════════════════════════════════════════════
-
-📦 medfit - Infrastructure for Mediation Model Fitting
-────────────────────────────────────────────────
-
-📍 LOCATION
-~/projects/r-packages/active/medfit/
-
-⏰ LAST UPDATED
-2026-06-10
-
-────────────────────────────────────────────────
-
-🎯 CURRENT STATUS
-Priority: P1
-Status: active
-Progress: 100
-
-────────────────────────────────────────────────
-
-📋 DESCRIPTION
-S7-based infrastructure for fitting mediation models,
-extracting path coefficients, and bootstrap inference.
-Foundation package for mediationverse ecosystem.
-
-Version: 0.2.1 CRAN resubmission pending (branch feature/cran-round2); dev at 0.3.0; origin/main at 0.3.0. feature/fit-weights carries 0.3.1 (no PR yet).
-
-────────────────────────────────────────────────
-
-## ✅ Just Completed (2026-06-10) — CRAN reviewer round 2 → v0.2.1
-
-- ✅ **Addressed CRAN round-2 feedback** (Konstanze Lauseker, 2026-06-08) on
-  branch `feature/cran-round2` (based on the reviewed commit `27cc086`, since
-  `main` is stale at 0.1.0): explained the "GLM" acronym; added method
-  references (MacKinnon, Lockwood & Williams 2004; Tofighi & MacKinnon 2011) as
-  `<doi:...>`; added `\value` to the four exported print methods; converted
-  `\dontrun{}`→`\donttest{}` (self-contained, lavaan guarded); bumped to **0.2.1**.
-- ✅ **Hardening** — strict `_R_CHECK_SUGGESTS_ONLY_` + `--run-donttest` caught
-  the default parametric bootstrap hard-requiring **MASS** (a Suggests pkg) →
-  moved **MASS to Imports**. `--as-cran --run-donttest` + DEPENDS_ONLY/SUGGESTS_ONLY
-  = **0/0/0**.
-- ✅ **win-builder R-devel (0.2.1)** = 1 NOTE (author surnames only; noted in cran-comments).
-- ✅ **Forward-ported** all fixes + MASS→Imports to `dev` (0.3.0); added a
-  **noSuggests CI job** to `R-CMD-check.yaml` (CI all green). Enriched
-  `inst/CITATION` with method references + ORCID. rforge proposal written
-  (`docs/specs/PROPOSAL-cran-incoming-hardening-2026-06-10.md`).
-- 🎯 **NEXT:** resubmit `medfit_0.2.1.tar.gz` + confirm email → then the cascade.
-
-## ✅ Just Completed (2026-06-03) — CRAN upload + dependabot cleanup
-
-- ✅ **Updated the v0.2.0 GitHub release notes** with a "CRAN status: submitted —
-  awaiting acceptance (hold)" banner + GitHub install snippet; fixed the stale
-  "not yet submitted" line. Tag NOT moved; no new release cut (Ext A/B stay on dev).
-- ✅ **Uploaded medfit_0.2.0.tar.gz to CRAN** — resubmission submitted;
-  **awaiting acceptance email**. Fresh `R CMD check --as-cran` on R 4.6.0 =
-  0 errors / 0 warnings / 1 expected "New submission" NOTE.
-- ✅ **Merged dependabot CI bumps #29–32** (download/upload-artifact,
-  codecov-action, github-script) — landed on `main`, back-merged to `dev`.
-- ✅ **Retargeted Dependabot to `dev`** (`target-branch: "dev"`) so future CI
-  bumps follow the dev→main PR flow instead of landing on `main`.
-
-## ✅ Just Completed (2026-06-02) — CRAN resubmission (reviewer round 1)
-
-- ✅ **Built + verified v0.2.0 submission tarball** — `R CMD build` then
-  `R CMD check --as-cran medfit_0.2.0.tar.gz` = 0 errors / 0 warnings.
-- ✅ **Full CRAN audit** — maintainer (`cre` + email), `file LICENSE`, version
-  sync, R version, Date all confirmed at the tarball level.
-- ✅ **Addressed CRAN reviewer feedback** (commit `27cc086`, pushed to `dev`):
-  - Dropped `+ file LICENSE` → `License: GPL (>= 3)`; `git rm LICENSE`
-    (template was flagged as a misplaced MIT license).
-  - Single-quoted `'probmed'`, `'RMediation'`, `'medrobust'` in Description
-    (CRAN spell-check).
-  - `cran-comments.md` rewritten as a resubmission; `Date` bumped;
-    `.Rbuildignore` now ignores the generated `CRAN-SUBMISSION` marker.
-- ✅ **Installed `V8` locally** (`DOWNLOAD_STATIC_LIBV8=1`) — clears the
-  HTML-manual math-rendering NOTE; local check now matches CRAN exactly
-  (**0 / 0 / 1** = New submission only).
-- ✅ **Opened release PR #33** (`dev → main`, "Release: medfit v0.2.0 (CRAN)") —
-  all CI checks PASS, `mergeStateStatus: CLEAN`. **HELD** pending CRAN acceptance.
-
-## ✅ Just Completed (2026-05-31) — Mediation covariance work
-
-- ✅ **Blocker B (lavaan serial extractor)** merged to `dev` via PR #20:
-  `extract_mediation()` returns `SerialMediationData` for `X→M1→…→Mk→Y`
-  (named `a/d1…/b/c_prime` vcov with off-diagonals); verified end-to-end
-  against RMediation's `ci_serial_mediation_data()`.
-- ✅ **Blocker A** confirmed merged (PR #19) — lavaan off-diagonal `cov(b,c')`.
-- ✅ **Repo-wide lint debt cleared** (PR #21): all 96 lintr warnings fixed;
-  CI `lint` green for the first time since Dec 2025 — **full CI tab green on dev**.
-- ✅ **lm/glm serial extractor merged** (PR #22 → `dev`) — closes Blocker B
-  item 4: `mediator_models` list API, shared `.expand_vcov_with_aliases` helper,
-  simple-lm `cov(b,c')` fix, lm + glm, full ordering cross-check. R CMD check OK,
-  CI green. Spec: `planning/specs/SPEC-lm-serial-extractor-2026-05-31.md`.
-- ✅ **Blocker B COMPLETE** (lavaan PR #20 + lm PR #22). RMediation serial CIs now
-  supported for both lavaan and lm fits; v1.5.0 gated only on medfit reaching CRAN.
-- ✅ **dependabot CI bumps #14–18 merged** to `dev` (download/upload-artifact,
-  checkout, github-script, github-pages-deploy).
-- ✅ **Test coverage >90%** (PR #23, 584 tests) + **codecov gate** (PR #24,
-  `codecov.yml` enforcing ≥90% project / 80% patch).
-- ✅ **Released v0.2.0** — `dev → main` (PR #25), tag `v0.2.0`, GitHub release
-  published.
-- ✅ **CRAN prep COMPLETE** (PR #26 → `dev`): `R CMD check --as-cran` = 0 errors /
-  0 warnings / **1 expected "New submission" NOTE**. `.Rbuildignore` cleanup
-  (clears non-standard-files NOTE), `inst/CITATION` added, redundant `Maintainer:`
-  dropped, "vignettes"→"articles" wording. Package is **CRAN-submittable**.
-- ✅ **CRAN prep synced to `main`** (PR #27, `0215535`); `dev` back-merged
-  (`d8efe48`). `main` is now CRAN-clean.
-- ✅ **win-builder submitted** — `devtools::check_win_devel()` uploaded; results
-  emailed to dtofighi@gmail.com (~30 min).
-
-## 🌲 Active Worktrees
-
-- None. `feature/engine-adapter-architecture` (Ext C, PR #59) and `fix/pkgdown-planning-doc-leak`
-  (PR #60) both merged to `dev` 2026-08-22; both worktrees + local/remote branches cleaned up.
-
-🎯 Next Action — CRAN submission:
-- **A)** Review the **win-builder email** (and optionally `check_win_release()` /
-  `check_mac_release()`). If clean → submit.
-- **B)** Submit to CRAN (`devtools::submit_cran()` or the web form) with a
-  `cran-comments.md`. Note: the `v0.2.0` git tag predates the CRAN-prep commits;
-  optionally move the tag/release to `main` HEAD so it matches the submitted source.
-- Downstream: medfit on CRAN unblocks RMediation's `Remotes:`→`Imports` flip.
-- Downstream: medfit on CRAN unblocks RMediation's `Remotes:`→`Imports` flip.
-
-Blocked: none.
-
-────────────────────────────────────────────────
-
-## ✅ Just Completed (2025-12-20)
-
-### Phase 7.5: pkgdown Site Redesign & CRAN Prep
-- ✅ Fixed code chunk rendering (disabled Quarto highlighting, uses pkgdown's downlit)
-- ✅ Implemented Plan A pkgdown redesign (ADHD-friendly enhancements)
-- ✅ Added syntax highlighting with GitHub color palette (WCAG AAA compliant - 9.25:1 contrast)
-- ✅ Fixed badge display on pkgdown site
-- ✅ Created pkgdown design standard documentation for ecosystem
-- ✅ Merged 11 commits from dev to main
-- ✅ Version 0.1.0 ready for CRAN submission
-
-### Phase 7: Polish & Release (Completed 2025-12-20)
-- ✅ R CMD check --as-cran: **CLEAN** (0 errors, 0 warnings, 0 notes)
-- ✅ Fixed .Rbuildignore to exclude .vscode directory
-- ✅ DESCRIPTION file ready for CRAN submission
-- ✅ pkgdown website builds successfully
-- ✅ GitHub Actions: R CMD check ✓, test-coverage ✓, pkgdown ✓
-- ✅ All 427 tests passing
-
-🎯 Next Action:
-**Choose one:**
-- **A)** Submit v0.1.0 to CRAN (see CRAN-SUBMISSION-GUIDE.md) [est. 30 min] 🟢 RECOMMENDED
-- **B)** Apply pkgdown design to probmed package [est. 2-3 hours]
-- **C)** Review deployed site on GitHub Pages [est. 10 min]
-
-Blocked: None
-
-────────────────────────────────────────────────
-
-✅ COMPLETED PHASES
-
-- ✅ Phase 1: Package setup (CI/CD, documentation, Dependabot)
-- ✅ Phase 2: S7 class architecture (MediationData, SerialMediationData, BootstrapResult)
-- ✅ Phase 2.5: Comprehensive Quarto vignettes (4 articles)
-- ✅ Phase 3: Model extraction (lm/glm, lavaan)
-- ✅ Phase 4: fit_mediation() with GLM engine
-- ✅ Phase 5: bootstrap_mediation() (parametric, nonparametric, plugin)
-- ✅ Phase 6: Generic functions (coef, vcov, confint, nobs, effect extractors, tidy, glance)
-- ✅ Phase 6.5: ADHD-friendly API (med, quick)
-- ✅ Phase 7: Polish & release (R CMD check clean, CRAN-ready)
-
-────────────────────────────────────────────────
-
-📊 CODE QUALITY
-
-- Tests: 427 passing (0 errors, 0 warnings)
-- R CMD check: **CLEAN** (0 errors, 0 warnings, 0 notes)
-- Coverage: Tracked via Codecov
-- GitHub Actions: R CMD check ✓, test-coverage ✓, pkgdown ✓
-
-────────────────────────────────────────────────
-
-📁 KEY FILES
-R/              # Source code (17 files)
-tests/testthat/ # Test suite (427 tests)
-man/            # Documentation
-vignettes/      # Long-form docs (4 articles)
-
-────────────────────────────────────────────────
-
-🔗 DEPENDENCIES
-Imports: S7, stats, methods, checkmate, generics, MASS (tibble is in Suggests)
-Part of: mediationverse ecosystem
-
-────────────────────────────────────────────────
-
-🌐 WEBSITE
-https://data-wise.github.io/medfit/
-
-Key pages:
-- Getting Started: /articles/getting-started.html
-- Introduction: /articles/introduction.html
-- Model Extraction: /articles/extraction.html
-- Bootstrap Inference: /articles/bootstrap.html
-# Separate local FIML feasibility study — 2026-10-29
-# codex/fiml-feasibility, baseline edcf23d8; adversarial protocol committed before execution.
-# Independent observed-data likelihood/observed-Hessian comparisons: 30/30 cells and 10/10 edges PASS; initial failures preserved and diagnosed without widening criteria.
-# Technical GO for a separate design only; adopter/native integration unverified. See planning/studies/fiml-feasibility/report.md.
-# No production changes, push, expensive CI, release or dev-to-main merge. Separate from 0.16.
-# FIML numerical implementation research locally complete — 2026-10-29
-# Version-pinned lavaan0.7-3: 12 source/installed functions match; six derivative/information probes PASS.
-# Observed Hessian needs model-mapping curvature (0.8–2.0% fitted discrepancy if omitted); expected-information MAR validity is not established by algebra agreement.
-# Memo recommends a separate random-X/means/observed-information design with current optimizer initially; fixed-X, no-complete-row initialization and downstream support need explicit gates.
-# Research only; no production edits, push, expensive CI or 0.16 scope expansion.
+# The original `.STATUS` content (to 2026-10) moved to planning/archive/STATUS-original-content-through-2026-10.md

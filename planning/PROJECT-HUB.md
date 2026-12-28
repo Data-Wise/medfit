@@ -1,5 +1,7 @@
 # 🎯 medfit - Project Control Hub
 
+> **Historical snapshot (frozen at 0.5.0, 2026-09-25).** Not current. The live state is in `.STATUS`, the roadmap's [current board](medfit-roadmap.md#current-board) and `TODOS.md`; see `planning/README.md`.
+
 > **Quick Status:** 🟢 Feature-complete | **CRAN:** 0.3.2 accepted (2026-07-23) | **main:** 0.5.0 (GitHub + r-universe, 2026-09-25)
 
 **Last Updated:** 2026-09-25  
@@ -144,10 +146,11 @@ Goal: Carry 0.5.0's fixes to CRAN (0.3.2 still has the serial te()/pm() and conf
 - None for medfit. Ext C.1 (CMAverse) is blocked: not on CRAN, and its simulation-based effects have no slot
 
 ### Dependencies (on medfit)
-- probmed - Imports medfit (>= 0.3.0)
-- RMediation - Suggests medfit (>= 0.2.0)
+- probmed - Imports medfit (>= 0.21.3)
+- RMediation - Suggests medfit (>= 0.8.0)
 - medsim - Suggests medfit (>= 0.2.0)
-- mediationverse - Imports medfit (>= 0.2.0)
+- mediationverse - Imports medfit (>= 0.5.0)
+- missingmed - Imports medfit (>= 0.14.0)
 - medrobust - does not depend on medfit
 - A CRAN dependent that needs the regmedint engine or `m_star` needs medfit >= 0.4.0 on CRAN
 

@@ -1,5 +1,7 @@
 # START HERE: medfit Package
 
+> **Historical snapshot (frozen at 0.5.0, 2026-09-25).** Not current. The live state is in `.STATUS`, the roadmap's [current board](medfit-roadmap.md#current-board) and `TODOS.md`; see `planning/README.md`.
+
 **Created**: 2025-12-02
 **Status**: 0.3.2 on CRAN; 0.5.0 on main/GitHub/r-universe (released 2026-09-25, tag `v0.5.0`)
 
