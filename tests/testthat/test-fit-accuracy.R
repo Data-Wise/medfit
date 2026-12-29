@@ -537,3 +537,30 @@ test_that("a zero on the diagonal of the stored R is never accepted", {
   a$qr$qr[2, 2] <- 0
   expect_false(isTRUE(delta(a) <= 0.01))
 })
+
+test_that("under HC3 an error of R counts by the spread of the robust standard errors", {
+  # groups (0, 0, 3) and (10, 16); column 2 of R scaled by 1.01, so h = 0.5 / k and S'S = diag(4.5, 9 / (k (1 - h)^2))
+  d <- data.frame(y = c(0, 0, 3, 10, 16), g = gl(2, 3)[-6])
+  a <- lm(y ~ 0 + g, data = d)
+  a$qr$qr[2, 2] <- 1.01 * a$qr$qr[2, 2]
+  k <- 1.01^2
+  expect_equal(.fit_accuracy(a)[["design"]], 1 - 1 / k, tolerance = 1e-8)
+  spread <- sqrt(9 / (k * (1 - 0.5 / k)^2) / 4.5)
+  expect_equal(.fit_accuracy(a, hc3 = TRUE)[["design"]], (1 - 1 / k) * spread, tolerance = 1e-8)
+})
+
+test_that("working weights that are not finite at the final coefficients are never accepted", {
+  set.seed(45)
+  d <- data.frame(x = rep(0:1, 50))
+  d$y <- rpois(100, 2 + d$x)
+  a <- glm(y ~ x, data = d, family = poisson())
+  a$fitted.values[5] <- 0 # variance 0, so the final weight of the row is infinite
+  expect_identical(.fit_accuracy(a)[["weights"]], Inf)
+})
+
+test_that("a contrast function of the user is not run again, even when it would still work", {
+  assign("medfit_test_contrasts", function(n, ...) stats::contr.sum(n), envir = globalenv())
+  on.exit(rm("medfit_test_contrasts", envir = globalenv()), add = TRUE)
+  a <- lm(y ~ f, data = example_data(), contrasts = list(f = "medfit_test_contrasts"))
+  expect_null(.fit_accuracy(a))
+})
