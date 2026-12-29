@@ -1,9 +1,9 @@
 # SPEC: right standard errors and bootstrap intervals where rounding destroyed `@vcov`
 
-**Date:** 2026-12-29 | **Status:** draft, rev 2 after two adversarial reviews (section 9); for the
-maintainer's decision, nothing is implemented.
+**Date:** 2026-12-29 | **Status:** rev 3, after three adversarial reviews (section 9). The maintainer has settled the design choices
+(section 8, [GRILL record](GRILL-recover-lost-effect-variance-2026-12-29.md)); the code has not been approved or started.
 **Base:** the pending fix, branch `fix/bootstrap-covariance-checks`, local commit `22da3881` (not merged when this was written). The
-measurements used the commit before it, `1538aa18`; the extractors and the matrices they give are the same in both. **Release:** the one
+measurements used the commit before it, `1538aa18`; its successor does not change how `@vcov` is computed. **Release:** the one
 after the next; the next release does not wait for this.
 **Not authorized by this spec:** code, a release, a change in a dependent package, simulation gates.
 
@@ -85,25 +85,36 @@ a quadratic coefficient of 1e5 at offset 1e5 gives an NDE that is off by 1.2 sta
 and three chained predictors keep all columns at `kappa` = 8e15. In ordinary designs the fitters do stop first: `glm()` drops a
 column at its tolerance of 1e-11 and `lm()` at 1e-7, and 84 of 189 designs with offsets 1e3 to 1e9 lost one.
 
-What works is the first-order error bound of the least-squares solve, in units of the standard error of a linear contrast. Per
-equation, from the stored QR decomposition only:
+What works is a bound `delta` on the error of the fit, in units of the standard error of the worst linear contrast, from the stored fit
+only. With `eps` the machine precision, everything weighted, and `o` the offset, it is the sum of these terms:
 
-`delta = eps * [ (||y|| + sum_j |b_j| ||x_j||) / sigma + kappa * sqrt(df) ]`, everything weighted, `y` without the offset.
+| Term | Formula | Catches |
+|---|---|---|
+| signal | `eps (‖y‖ + ‖o‖ + sum_j abs(b_j) ‖x_j‖) / sigma` | strong effects and large offsets that swamp the residuals |
+| condition | `eps kappa ‖e‖ / sigma` | nearly dependent columns |
+| score | `‖Q'e‖ / sigma` | a solution that is not one, for any reason |
+| HC3 only | `‖dD * sqrt(h)‖ / smin(S)`, `dD_i = eps [size_i / (1 - h_i) + abs(e_i) / (1 - h_i)^2]`, `size_i` as in "signal", per row | rounding in a residual blown up by high leverage |
+
+For several mediators the largest `delta` is divided by the smallest singular value of the scaled residual columns, because a contrast
+between two nearly identical mediator regressions can be far better determined than either one.
 
 776 fits (default and tightened tolerance, coefficients up to 1e7, chained predictors, model-based and HC3):
 
 | `delta` | Fits | Largest SE error, factor | Largest estimate error, in SE |
 |---|---|---|---|
-| up to 1e-4 | 528 | 2e-6 | 3e-5 |
-| 1e-4 to 0.001 | 69 | 2e-5 | 8e-4 |
-| 0.001 to 0.01 | 33 | 3e-4 | 0.004 |
-| 0.01 to 0.1 | 27 | 0.003 | 0.06 |
-| 0.1 to 1 | 33 | 0.02 | 0.4 |
-| above 1 | 86 | 1,900 | 29 |
+| up to 1e-4 | 519 | 2e-6 | 2e-5 |
+| 1e-4 to 0.001 | 67 | 1e-5 | 2e-4 |
+| 0.001 to 0.01 | 40 | 2e-4 | 0.003 |
+| 0.01 to 0.1 | 26 | 0.002 | 0.03 |
+| 0.1 to 1 | 29 | 0.03 | 0.3 |
+| above 1 | 95 | 1,900 | 29 |
 
-No estimate error exceeded 1.25 times the bound. The limit is **0.01**. All 60 fits of the ordinary grid that medfit flags today are
-below 0.0012, so the limit costs nothing there. The counterexamples have 19 and 104 and are refused. For binary models the bound
-held as well when `glm()` converged (215 fits, none of them above `delta` = 0.001); without convergence some with a large bound were wrong.
+The limit is **0.01**. It is a first-order bound, not a proof. It costs nothing where recovery is wanted: in 600 ordinary raw-date fits the largest `delta`
+was 0.0012, also among the 168 that medfit flags today. All counterexamples of the reviews are far above it (0.04 to 40,000).
+
+A **binary** fit needs one check more, because its covariance can belong to an earlier step: the working weights at the final coefficients must
+agree with the ones used within 1%. With prior weights of 1e-12 `glm()` reports convergence after one step, the standard error is wrong by a
+factor of 2, and the weights differ by 78%. In 1,195 ordinary converged fits (logit, probit, cloglog) they differed by at most 0.09%.
 
 The condition number up to which coefficients are right is thus about 1e12 to 1e13 for effects, and about 1e14 for a path in a model
 with modest signal, which agrees with probmed. The rule uses `delta`, not `kappa`.
@@ -178,7 +189,7 @@ model, with `R`, `Q` and the pivot from the stored QR decomposition, `F = R^-1 S
 
 It returns `NULL`, and everything stays as today, when:
 
-- **`delta` of any equation is above 0.01** (section 3.2). One gate at extraction thus protects the standard errors and the draws alike;
+- **`delta` is above 0.01, or the working weights of a binary model are out of date** (section 3.2). One gate at extraction thus protects the standard errors and the draws alike;
 - `@vcov` has a missing or infinite entry. This covers leverage 1 under HC3, where `1 - h` rounds to 1e-16 and `F` alone would look
   finite and wrong, coefficients that were not estimated, and no residual degrees of freedom;
 - a model that is not Gaussian with the identity link did not converge. (For that one the flag is ignored: it is one linear solve, and
@@ -216,8 +227,12 @@ names or values with `@estimates` or `@vcov`: `unname(x@estimates)`, renaming an
 
 **Standard errors** (`.checked_variances()`). An effect that today becomes `NA` or is named as "can be wrong" gets `|F'g|^2`, without a
 warning. All others keep today's number, bit for bit. Alias names in `g` are mapped with the stored
-table. One case stays `NA`: when `eps * |theta3 * m_star|` is above 0.01 standard errors, an extreme `m_star` has destroyed the NDE
-itself (`m_star = 1e18` turns it into 0).
+table. The gradients of the NDE and the total effect are built directly from the reference mean, for all fits. Today they are the sum of the CDE and INTref
+parts, in which an extreme `m_star` destroys the reference mean: at `m_star = 1e18` the NDE's standard error is 0.49 instead of 0.16,
+although `m_star` has no part in the NDE. With the default `m_star = 0` no number changes; otherwise the last digits can.
+
+The object says how a number was obtained: `tidy()` and `summary()` stay silent, a recovered interval carries it on the `BootstrapResult`, and for standard errors the
+help page names the accessor. Exact form: task 3.
 
 **Draws** (`.draw_parameters()`). `estimate + F z` when `lambda < 1e-13`, or when today's code would warn or stop because of the matrix. No
 warning then. Otherwise today's draws. In the new draws an alias column is a copy of its source column
@@ -256,7 +271,9 @@ first user. probmed 0.11.0 keeps its own code and does not wait; it can switch l
 Written first; tolerances come from section 3 with a factor of at least 10 to spare. Tier 2, because class definitions change. Expected
 values are centered refits, the closed form or stored 300-bit results, never the factor itself.
 
-0. **The counterexamples of the reviews** come first (`point.R`, `chain.R`, `roots.R`, `gap.R`, `limits.R`): each has to be right, or `NA`.
+0. **The counterexamples of the reviews** come first (`point.R`, `chain.R`, `roots.R`, `gap.R`, `limits.R`, and Astra's `switches.R`,
+   `gates.R`, `contrasts.R`). Each test names the expected outcome, "recovered" or "refused"; "right or `NA`" would accept a build that
+   always refuses.
 1. **Known answer.** Raw against centered: standard errors of INTref, NDE and TE within 1e-3, over the grid of 3.1 in small
    (offsets 0, 2,000, 20,000, 3e5), model-based and HC3. Each hard case is `NA` on the base commit.
 2. **Independent oracle.** `Var(m_ref)` from the closed form of 3.1; the two `X:C` designs against stored exact values.
@@ -269,7 +286,8 @@ values are centered refits, the closed form or stored 300-bit results, never the
    recovery; `@data <- NULL` keeps the draws. An object saved by 0.29.0 works.
 7. **Nothing else moves.** `@estimates` and `@vcov` identical to the base commit; standard errors and draws of ordinary fits identical.
 8. **Limits.** One design on each side of `delta` = 0.01 and of `lambda` = 1e-13; HC3 with leverage exactly 1; a binary fit that did not
-   converge; no residual degrees of freedom; `m_star = 1e18`.
+   converge; no residual degrees of freedom; `m_star = 1e18`; offset 2^52; one weight of 1e10 with HC3; binary with prior weights 1e-12.
+   And 100 ordinary fits, flagged today, that must all be recovered.
 9. **Study of the two cutoffs**, not a unit test: 5,000 fits, about one minute on the Mac.
 
 **Hopper:** no study here is large enough. The largest above took seconds. A coverage study is not needed, because the reference is exact.
@@ -278,8 +296,8 @@ Useful there, if wanted: the script of item 9 once on Linux with another BLAS (5
 **Planted defects**, each caught by at least one test: either pivot of the several-mediator construction ignored (the pivot of a full-rank
 `glm()` fit never moved in 1,879 pivoted fits, so that one cannot be tested); the residual cross product formed; dispersion or weights left out; `1 - h` left out; `X:C` treated as an
 ordinary covariate; cross blocks between mediators left out; alias columns drawn on their own; tolerance in place of `identical()`;
-the `delta` gate removed, or without its
-signal term; the check of `@vcov` for finite values removed.
+the `delta` gate removed, or without each of its
+terms in turn; the check of the working weights removed; the check of `@vcov` for finite values removed.
 
 ## 6. Risks
 
@@ -296,31 +314,33 @@ signal term; the check of `@vcov` for finite values removed.
 
 | | Task | Size |
 |---|---|---|
+| 0 | First, on its own: `delta` for every `lm()`/`glm()` extract and a classed warning when the **estimates** are unreliable; NDE gradients without `m_star`; false-alarm check on ordinary fits | S to M |
 | 1 | `.vcov_factor()` with tests 1 to 4 on the function alone, from the scripts | M (about 80 lines of code, 200 of tests) |
 | 2 | Property, accessor, validator, contract test, tests 6 and 7 | S |
-| 3 | Standard errors: `.checked_variances()`, tests 1, 2, 8 through `tidy()` and `confint()` | S |
+| 3 | Standard errors: `.checked_variances()`, the record that the factor was used, tests 1, 2, 8 through `tidy()` and `confint()` | S |
 | 4 | Draws: `.draw_parameters()`, test 5 | M |
 | 5 | Step 2: the other three classes, binary models | S to M |
 | 6 | Documentation: NEWS, `bootstrap_mediation()`, troubleshooting page, methods article | S |
-| 7 | Optional: export `parameter_draws()` | S, plus work in RMediation |
+| 7 | Export `covariance_factor()`, experimental | S, plus work in RMediation with its own permission |
 
-1 to 4 and 6 are one pull request; 5 and 7 one each. Independent review before the full suite.
+Task 0 is a pull request; 1 to 4 and 6 are one; 5 and 7 one each. Independent review before the full suite.
 
 Two things found on the way are already in `22da3881`: the warning for the gap of section 3.4, and a clear message in place of "missing value
 where TRUE/FALSE needed" when the mediator model of a fit with a product has a dropped coefficient. Many users with a raw date meet
 the second one first, because `lm()` drops the square early.
 
-## 8. Decisions for the maintainer
+## 8. Decisions (maintainer, 2026-12-29)
 
-| | Question | Recommended |
+| | Question | Decision |
 |---|---|---|
-| D1 | Which quantity to keep? | (a), the covariance factor |
-| D2 | Where? | a new property `vcov_factor`, with exact copies of `@vcov` and `@estimates` as its check |
-| D3 | Replace only what is flagged, or always use the factor? | only what is flagged (and draws below `lambda` = 1e-13); always would be simpler but moves every seeded interval |
-| D4 | When the fit itself is inaccurate (`delta` above 0.01)? | no factor: `NA` with today's warning. A warning for the **estimates** of such fits is a separate question; recommended as its own task, because today they are wrong without a message |
-| D5 | Include the classes without a product? | yes, as a second pull request |
-| D6 | Who owns the method, and is it exported? | medfit; `covariance_factor()`, experimental, after step 2; RMediation first; probmed does not wait |
+| D1 | Build it? | yes: the covariance factor, step 1 and step 2 |
+| D2 | Where does it live? | **open, technical:** a new property `vcov_factor` with exact copies of `@vcov` and `@estimates` as its check (recommended) |
+| D3 | When is it used? | flagged fits, and draws below `lambda` = 1e-13; every other seeded result stays |
+| D4 | Fits whose estimates are unreliable (`delta` above 0.01)? | a classed warning, as task 0 before step 1; no recovery for them |
+| D5 | Classes without a product? | yes, step 2 |
+| D6 | Who owns the method? | medfit; `covariance_factor()` exported as experimental after step 2; RMediation first; probmed 0.11.0 does not wait |
 | D7 | The gap of section 3.4 in the next release? | settled by the warning in `22da3881` |
+| D8 | Tell the user that a value was recovered? | no message, but a record on the object |
 
 ## 9. Review log
 
@@ -330,3 +350,8 @@ the second one first, because `lm()` drops the square early.
   the draw rule accepted; `@estimates` not checked; the residual cross product; `@data` removed; the weighted shortcut.
 - **Rev 2:** the bound `delta` replaces the cancellation limit and guards both routes; the residual columns are factored directly; the check covers
   `@estimates`; validator, numbers and tests corrected. The new rule and the new construction were run on the counterexamples (`e13.R`, `e14.R`).
+- **Rev 2, Codex (gpt-6.3-astra, medium), 2026-12-29: FIX FIRST.** The construction held; the gate let four extreme fits through (HC3 at a weight of 1e10, extreme
+  `m_star`, binary fits with tiny weights, an offset of 2^52), and nearly identical mediators.
+- **Rev 3:** terms for the offset, the score, HC3 and several mediators; the check of the working weights; NDE gradients without `m_star`. Each case was rerun and is now
+  refused or right (`e13b.R`, `e15.R`, `e16.R`). Rev 3 itself had no further review; the review of the code covers it. A Gemini review of rev 1 was still running.
+- Accepted as is: a package that overwrites the factor itself can defeat the check. It is trusted internal state, and its help says so.
