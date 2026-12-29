@@ -888,7 +888,8 @@ S7::method(extract_mediation, glm_class) <- function(
     stop("The mediator model cannot estimate ", paste(names(coef_m)[is.na(coef_m)], collapse = ", "),
          ", because it depends on the other terms, and the natural direct effect needs every term of this model. ",
          "Remove it and refit. If it is the square of a year or a date with more than two different values, center the ",
-         "variable before you square it; for a covariate used only as day + I(day^2), poly(day, 2) also works.",
+         "variable before you square it; for a covariate used only as day + I(day^2) in a model with an intercept, ",
+         "poly(day, 2) also works.",
          call. = FALSE)
   }
   # With case weights (frequency, survey or IPW), the means are weighted.

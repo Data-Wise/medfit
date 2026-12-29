@@ -5,8 +5,8 @@ Development version after 0.30.0.
 ## Documentation
 
 * The messages about a covariance matrix that rounding made inaccurate, and about a term that the mediator model cannot
-  estimate, now also name `poly(day, 2)`, for a covariate used only as `day + I(day^2)` in an `lm()` or `glm()` formula.
-  The troubleshooting guide says when to center the variable instead.
+  estimate, now also name `poly(day, 2)`, for a covariate used only as `day + I(day^2)` in an `lm()` or `glm()` formula with
+  an intercept. The troubleshooting guide says when to center the variable instead.
 
 # medfit 0.30.0
 
