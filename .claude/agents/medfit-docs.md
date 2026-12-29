@@ -28,7 +28,9 @@ you do not change `R/` behavior.
   what is next in `.STATUS` (a new entry on top); open and finished tasks in `planning/TODOS.md`; priorities in the first
   section of the roadmap's current board; conventions, files and the one-line status in `CLAUDE.md`. Also change the
   current text that the task made untrue ("on hold", "open", "next"). Leave older dated entries as they are, and
-  `AGENTS.md` unless a contract changed. Run `python3 scripts/check-planning-docs.py`; it must pass.
+  `AGENTS.md` unless a contract changed. The PR has no number yet: name the issue or the topic, and add the number of an
+  earlier merge when you edit its entry anyway. A plan task's state stays in its plan file; `planning/TODOS.md` is the
+  index. Run `python3 scripts/check-planning-docs.py`; it must pass.
 - **US English; plain prose.** No marketing tone, no filler.
 - **NEWS.** Under `# medfit (development version)`; a behavior change says what changed, for whom, and why.
 
