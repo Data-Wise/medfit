@@ -16,6 +16,7 @@ They approve design choices, not the start of the code.
 | 9 | The function that makes the check comes after step 2, the public property in step 1: which moves? | Neither; the help page of step 1 tells readers how to check for edits themselves | export the function with step 1 |
 | 10 | Where are the scripts kept? | All in `planning/` | a selection |
 | 11 | Where can the plan end? | After the check is built, and before release B | the same |
+| 12 | Decision 1: what does release A contain, now that the warning would almost never fire? | The `poly()` advice only; the warning is dropped, the check stays for release B | the same |
 
 ## Open questions
 

@@ -418,6 +418,8 @@ fitting and extracting at n = 2,000 with 10 covariates (measured now: 18% and 15
 accepted no wrong fit (4,339 kept fits with unequal spread, about 16,000 others), refused none of 91,344 ordinary raw-date fits, and costs 15 to 18%. So the check passes. **The warning, however, would almost never
 fire:** in 2,063 fits with effects of up to 1e7 residual standard deviations no estimate was off by more than 0.001 standard errors (`e34.R`), and with default settings a raw day and its square
 need an R-squared above 0.9999 before `delta` passes 0.1 (`e35.R`; usually 1 - 1e-7 or closer). The known realistic trigger is a separated binary fit, which `glm()` already warns about.
+**Decision 1, the maintainer, 2026-12-29: no warning.** Task 0b is dropped. The functions of task 0a stay on this branch, out of `dev`, as the acceptance rule for release B. Release A is the `poly()`
+advice alone (task 0d; branch `feature/poly-advice`). Task 0c moves to release B, for the same reason as the warning: only an `m_star` of about 1e13 times the usual size shows a difference.
 *Decision 2, before release B:* go on only if release A brought no false alarm from real use, the check needed no further correction, and
 RMediation or a user still wants the recovered values. Otherwise the plan ends with release A, which stands alone.
 
@@ -434,7 +436,7 @@ where TRUE/FALSE needed" when the mediator model of a fit with a product has a d
 | D1 | Build it? | yes: the covariance factor, step 1 and step 2; first a release with the warning and the `poly()` advice |
 | D2 | Where does it live? | a new **public, experimental** property `vcov_factor`, with exact copies of `@vcov` and `@estimates` as its check |
 | D3 | When is it used? | flagged fits, and draws below `lambda` = 1e-13; every other seeded result stays |
-| D4 | Fits whose estimates are unreliable? | a classed warning, as task 0b, in the release before step 1, with its own cutoff; no recovery above `delta` = 0.01 |
+| D4 | Fits whose estimates are unreliable? | first: a classed warning; **dropped at decision 1**, because it would almost never fire on real data. No recovery above `delta` = 0.01 |
 | D5 | Classes without a product? | yes, step 2 |
 | D6 | Who owns the method? | medfit; `covariance_factor()` exported as experimental after step 2, although the property is public from step 1; RMediation first; probmed 0.11.0 does not wait |
 | D7 | The gap of section 3.4 in the next release? | settled by the warning in #848 |
