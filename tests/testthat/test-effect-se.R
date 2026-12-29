@@ -457,7 +457,7 @@ vcov_inaccurate <- "medfit_warning_vcov_inaccurate"
 with_messages <- function(expr) {
   msg <- character()
   value <- withCallingHandlers(expr, warning = function(w) {
-    expect_s3_class(w, vcov_inaccurate)
+    testthat::expect_s3_class(w, vcov_inaccurate)
     msg <<- c(msg, conditionMessage(w))
     invokeRestart("muffleWarning")
   })

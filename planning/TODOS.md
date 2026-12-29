@@ -4,6 +4,21 @@ Active tasks, implementation plan, and progress tracking.
 
 ---
 
+## On dev after 0.29.0 · December 29, 2026
+
+- [ ] **Release** (the maintainer's decision; recommended soon): published 0.29.0 can give wrong parametric bootstrap intervals (#846) and wrong standard
+  errors with a raw year or day number and its square (the next item).
+- [x] **Standard errors lost in rounding** (follow-up to the reviews of #846): HC3 and the several-mediator covariance from the QR decomposition, `NA` or a
+  warning where the matrix has lost the answer, stricter checks in the parametric bootstrap ([evidence](EVIDENCE-covariance-rounding-2026-12-29.md)).
+- [x] **Website audit** (#847): 31 findings fixed in the README, home page, articles, NEWS and help pages.
+- [ ] Optional: check the links of the website to other sites, and the pages on a phone; #847 did neither.
+- [ ] Optional: compute the standard error of the natural direct effect from the decomposition of the fit, so that a raw day number gives a value and not
+  `NA`; it needs more than `@vcov`.
+- [ ] Optional: `.tle_bootstrap()` still draws data with `MASS::mvrnorm()` on the raw covariance matrices. The fault of #846 cannot be reached there today:
+  `fit_sem(cluster = )` fails first at such scales.
+
+---
+
 ## GitHub 0.29.0 · December 27, 2026
 
 [Released](https://github.com/Data-Wise/medfit/releases/tag/v0.29.0) from main at `5102606f` (#838). Notes: [planning/releases/0.29.0/release-notes.md](releases/0.29.0/release-notes.md).
