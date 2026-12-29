@@ -2,7 +2,8 @@
 
 **Date:** 2026-12-29 | **Status:** draft, rev 2 after two adversarial reviews (section 9); for the
 maintainer's decision, nothing is implemented.
-**Base:** branch `fix/bootstrap-covariance-checks` at `1538aa18` (not merged when this was written). **Release:** the one
+**Base:** the pending fix, branch `fix/bootstrap-covariance-checks`, local commit `22da3881` (not merged when this was written). The
+measurements used the commit before it, `1538aa18`; the extractors and the matrices they give are the same in both. **Release:** the one
 after the next; the next release does not wait for this.
 **Not authorized by this spec:** code, a release, a change in a dependent package, simulation gates.
 
@@ -18,8 +19,8 @@ It needs no refit and no new method: model-based and HC3 standard errors, one or
 and factors all use the same matrix. `@estimates` and `@vcov` keep every bit, and a result that is not flagged today keeps its
 number (standard errors) or its draws, except for the nearly singular fits of section 4.3.
 
-The work also found a **gap in the pending fix**: a bootstrap statistic that is not one of the object's own effects can still
-have a wrong interval without a warning (section 3.4). The factor closes it. Until then it should be a known issue.
+The work also found a gap at `1538aa18`: a bootstrap statistic that is not one of the object's own effects could have a wrong
+interval without a warning (section 3.4). `22da3881` adds that warning. The factor gives the right interval instead.
 
 ## 2. Options
 
@@ -124,9 +125,10 @@ adds terms `T` keeps about `eps * T / SE`. The help page should say so in one se
 
 ### 3.4 A statistic that is not an effect of the object
 
-`.effects_lost_in_rounding()` can only look at the object's own effects. Example: raw day and its square in the outcome model,
-a centered day in the mediator model, and the statistic `E[Y | X = 1, M = 0, mean covariates]`. Today: SD 38 times too large
-at offset 1e5, **no warning**. The same happens without a product, because the check then returns `FALSE`.
+At `1538aa18` the check looked at the object's own effects only. Example: raw day and its square in the outcome model,
+a centered day in the mediator model, and the statistic `E[Y | X = 1, M = 0, mean covariates]`: SD 38 times too large
+at offset 1e5, no warning, with or without a product. `.coefficients_nearly_dependent()` of `22da3881` warns for it, when the smallest
+eigenvalue below is under 2.2e-15. That limit agrees with this table, measured before it (column "Warned": `1538aa18`).
 
 The smallest eigenvalue `lambda` of the correlation matrix of the source coefficients tells when the matrix has lost
 the digits of some linear combination of them. (It says nothing about rounding in the estimates; `delta` does.) It is the squared
@@ -304,13 +306,9 @@ signal term; the check of `@vcov` for finite values removed.
 
 1 to 4 and 6 are one pull request; 5 and 7 one each. Independent review before the full suite.
 
-Separate from this spec, and found on the way:
-
-- **A bad error message.** When the mediator model of a fit with a product has a dropped (`NA`) coefficient, for example an ordinary
-  duplicate covariate, `extract_mediation()` stops with "missing value where TRUE/FALSE needed". `origin/dev` does the same.
-  Many users with a raw date will meet this first, because `lm()` drops the square early. Small fix, own task.
-- **The gap of section 3.4.** The session that owns the pending fix is adding a warning for it there. When that lands, the draw rule of
-  4.3 ("today's code would warn") includes it, and the help text of this spec follows.
+Two things found on the way are already in `22da3881`: the warning for the gap of section 3.4, and a clear message in place of "missing value
+where TRUE/FALSE needed" when the mediator model of a fit with a product has a dropped coefficient. Many users with a raw date meet
+the second one first, because `lm()` drops the square early.
 
 ## 8. Decisions for the maintainer
 
@@ -322,7 +320,7 @@ Separate from this spec, and found on the way:
 | D4 | When the fit itself is inaccurate (`delta` above 0.01)? | no factor: `NA` with today's warning. A warning for the **estimates** of such fits is a separate question; recommended as its own task, because today they are wrong without a message |
 | D5 | Include the classes without a product? | yes, as a second pull request |
 | D6 | Who owns the method, and is it exported? | medfit; `covariance_factor()`, experimental, after step 2; RMediation first; probmed does not wait |
-| D7 | The gap of section 3.4 in the next release? | the warning that is being added there; without it, one known-issue line |
+| D7 | The gap of section 3.4 in the next release? | settled by the warning in `22da3881` |
 
 ## 9. Review log
 
