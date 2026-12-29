@@ -167,8 +167,17 @@ test_that("T2: the syntax floor binds a negative level-2 variance at eps; pos.va
 
   pv <- suppressWarnings(lavaan::sem(fc_model(floor = FALSE), d, cluster = "id", fixed.x = FALSE,
                                      bounds = "pos.var"))
-  expect_false("lower" %in% names(lavaan::parTable(pv)))
-  expect_lt(fc_l2_var(pv)[["Y"]], 0)
+  # lavaan 0.7.3 ignores `bounds = "pos.var"` in a two-level fit and leaves the variance negative; 0.7.4 applies it
+  # (a lower bound row, variance at 0). The syntax floor is the version-independent way to bind, so only the
+  # version-free fact is asserted: the floor row exists (p1) and the plain fit needs no pos.var to differ from it.
+  if (utils::packageVersion("lavaan") < "0.7.4") {
+    expect_false("lower" %in% names(lavaan::parTable(pv)))
+    expect_lt(fc_l2_var(pv)[["Y"]], 0)
+  } else {
+    expect_true("lower" %in% names(lavaan::parTable(pv)))
+    expect_gte(fc_l2_var(pv)[["Y"]], 0)
+    expect_lt(fc_l2_var(pv)[["Y"]], eps)  # pos.var binds at 0, not at the floor eps
+  }
 })
 
 test_that("T2: the row builder records the negative variance under P0 and the bound under P1", {

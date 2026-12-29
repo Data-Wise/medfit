@@ -291,7 +291,7 @@ S7::method(extract_mediation, SEMFit) <- function(object, treatment, mediator, .
   converged <- isTRUE(object@converged)
   .twolevel_check_within(key, V6, converged)
   ident <- .twolevel_identification(NULL, treatment, mediator, outcome, converged, V6,
-                                    icc = .sem_twolevel_h1_icc(object))
+                                    icc = .sem_twolevel_h1_icc(object), key = key)
   ids <- object@internals$cluster_ids
   sizes <- as.integer(table(factor(ids, levels = unique(ids))))
   version <- as.character(utils::packageVersion("medfit"))

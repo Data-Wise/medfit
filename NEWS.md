@@ -29,6 +29,22 @@ Development version after 0.29.0.
   its line or contour to a free place, or to the one with the most room.
 * `autoplot()` of a `SensitivityPlotData` breaks a long title or subtitle into lines. A subtitle of 70 characters was cut
   off in a figure 4.5 inches wide. The key now always comes before the color scale.
+* **Two-level adapter: an algebraic equality of `a` or `b` across levels is detected again under lavaan 0.7.4.** For users of
+  `extract_mediation()` on a two-level `lavaan` fit with a constraint such as `a^2 - a2^2 == 0` (lavaan keeps two
+  parameters): lavaan 0.7.4 meets the constraint only to about `6e-7` in the estimates (0.7.3: `9e-9`), so the two rows of
+  its covariance matrix agree to about `2e-6` of their size and medfit's positive-definiteness check, which dropped
+  repeated rows at `1e-8`, called the joint block singular. The fit was returned as a within-only object
+  (`medfit_between_unidentified`), `cross_level_equal` came back empty and `nie(level = "contrast")` raised
+  instead of returning the contrast (or `NA` when both `a` and `b` are equated). The positive-definiteness check now also drops the
+  row of a path that the numeric equality criterion found equated (and still drops exact repeats, now judged against
+  the rows' own scale); near-duplicate rows are never merged on their own, and the matrix is also checked with the
+  dropped row still in it, so an invalid covariance matrix is not accepted. The default `medfit.twolevel_equal_diff` is `1e-5` (was `1e-6`) and the default
+  `medfit.twolevel_equal_var` is `1e-6` (was `1e-10`): lavaan 0.7.4 leaves a larger difference for a weaker path. In 101
+  simulated fits with equal paths of 0 to 0.4, medfit now finds 100. A path very close to 0 can still be missed and gives
+  the within-only object with its warning.
+  A pair whose estimates differ by less than the first tolerance (relative above 1) and whose difference has almost no variance
+  counts as an equality. A constraint that sets the paths that close together (an offset below `1e-5`, or a ratio within
+  0.14% of 1 on a path that small) is therefore treated as one; the size depends on the units of the variables.
 
 # medfit 0.29.0
 

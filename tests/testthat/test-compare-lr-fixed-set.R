@@ -26,6 +26,18 @@ fs_lavaan_branch_lr <- function(fit, writer = medfit:::.lr_lavaan_model) {
   min(lr)
 }
 
+# compare_lr()'s own lavaan runs pose the nonlinear constraint `a * b == 0`. lavaan 0.7.4 stops with the product at
+# about 1e-7 (0.7.3: about 4e-9), which moves the LR by up to 6e-5 (relative 2e-6) from the exact branch value;
+# lavaan's linear branch fits (`a == 0`, `b == 0`) and medfit's mbco_sem() are exact to 1e-12. The runs are therefore
+# compared at 1e-5 relative AND required to be feasible (residual below 1e-6), so a run that drops the constraint
+# (residual near the free product, about 0.1) or stops on a worse branch still fails; the exact comparisons keep 1e-6.
+fs_run_tol <- 1e-5
+fs_run_ok <- function(out, truth) {
+  run <- out$runs[out$runs$start == "default", ]
+  isTRUE(run$residual < 1e-6) && isTRUE(all.equal(run$lr, truth, tolerance = fs_run_tol))
+}
+fs_expect_run <- function(out, truth) testthat::expect_true(fs_run_ok(out, truth))
+
 fs_cells <- list(
   "fixed_x = TRUE" = list(model = fs_base, fixed_x = TRUE, ms = NULL),
   "named subset" = list(model = fs_base, fixed_x = "covariate1", ms = NULL),
@@ -46,7 +58,7 @@ for (cell in names(fs_cells)) {
     lav_lr <- fs_lavaan_branch_lr(fit)
     expect_equal(out$reference$lr, med_lr, tolerance = 1e-6)
     expect_equal(lav_lr, med_lr, tolerance = 1e-6)
-    expect_equal(out$runs$lr[out$runs$start == "default"], med_lr, tolerance = 1e-6)
+    fs_expect_run(out, med_lr)
   })
 }
 
@@ -106,7 +118,22 @@ test_that("independent oracle: lavaan's own fixed.x = TRUE and a hand-written su
     hand <- paste0(fs_base, sprintf("covariate1 ~~ %.17g*covariate1\ntreatment ~~ covariate1\n", v),
                    if (isTRUE(ms)) sprintf("covariate1 ~ %.17g*1\n", mean(x)) else "")
     sub <- compare_lr(sub_fit, paths = c("a", "b"), engine = "lavaan")
-    expect_equal(sub$runs$lr[sub$runs$start == "default"], lav_lr(hand, sub_fit@data, FALSE, isTRUE(ms)),
-                 tolerance = 1e-6)
+    fs_expect_run(sub, lav_lr(hand, sub_fit@data, FALSE, isTRUE(ms)))
   }
+})
+
+test_that("planted defect: the run tolerance still rejects a dropped constraint and a wrong branch", {
+  fit <- fs_fit(fs_base, TRUE, NULL)
+  out <- compare_lr(fit, paths = c("a", "b"), engine = "lavaan")
+  truth <- out$reference$lr
+  fs_expect_run(out, truth)
+  slightly <- out
+  slightly$runs$lr[slightly$runs$start == "default"] <- truth * (1 + 1e-3)
+  expect_false(fs_run_ok(slightly, truth))                              # a 1e-3 relative error is far outside
+  bad <- out
+  bad$runs$lr[bad$runs$start == "default"] <- truth + 0.05              # a run stuck on another point
+  expect_false(fs_run_ok(bad, truth))
+  dropped <- out
+  dropped$runs$residual[dropped$runs$start == "default"] <- 0.1         # the constraint was dropped
+  expect_false(fs_run_ok(dropped, truth))
 })
