@@ -535,6 +535,11 @@ test_that("what counts as lost in rounding", {
   expect_true(lost(0, 1, TRUE))
   expect_false(lost(0, 1, FALSE))
   expect_false(lost(-1e-16, 1, FALSE))
+  # both sides of the limits for an impossible value
+  expect_true(lost(-1e-11, 1, FALSE))
+  expect_false(lost(-1e-13, 1, FALSE))
+  expect_true(lost(1 + 1e-7, 1, FALSE))
+  expect_false(lost(1 + 1e-9, 1, FALSE))
   # terms of ordinary size that cancel: a variance of 0 is real
   expect_false(lost(0, 1, TRUE, least = 0.1))
   expect_true(lost(0, 1, TRUE, least = 1e-11 / 1.1))
@@ -676,4 +681,47 @@ test_that("an effect without variance has the standard error 0, not NA", {
   expect_no_warning(se <- .effect_se(x, c("cde", "nde")))
   expect_lt(se[["cde"]], 1e-7)
   expect_gt(se[["nde"]], 0.1)
+})
+
+test_that("a constraint that fixes an effect of a lavaan fit with a product gives 0 and no warning", {
+  skip_if_not_installed("lavaan")
+  d <- withr::with_seed(1, {
+    X <- stats::rnorm(300)
+    M <- 0.4 * X + stats::rnorm(300)
+    data.frame(X, M, XM = X * M, Y = 0.3 * M + 0.2 * X + 0.2 * X * M + stats::rnorm(300))
+  })
+  for (case in list(c("cp == t", "cde"), c("b + t == 0", "nie"))) {
+    fit <- lavaan::sem(paste("M ~ a*X; Y ~ b*M + cp*X + t*XM;", case[1]), d, meanstructure = TRUE)
+    x <- extract_mediation(fit, treatment = "X", mediator = "M", interaction = "XM", m_star = -1)
+    expect_no_warning(se <- .effect_se(x, case[2]))
+    expect_lt(se[[1]], 1e-6)
+    expect_no_warning(bootstrap_mediation(function(t) t[["a"]], method = "parametric", mediation_data = x, n_boot = 50,
+                                          seed = 1))
+  }
+})
+
+test_that("which matrices and fits count as inaccurate", {
+  expect_true(.effects_lost_in_rounding(day_fit(20000)))
+  expect_false(.effects_lost_in_rounding(day_fit(0)))
+  # sem engine labels that look like coefficients, with a constraint that makes the matrix singular
+  d <- withr::with_seed(5, {
+    X <- stats::rnorm(150)
+    M <- 0.4 * X + stats::rnorm(150)
+    data.frame(X, M, Y = 0.3 * M - 0.1 * X + stats::rnorm(150))
+  })
+  x <- extract_mediation(fit_sem("M ~ a*X\nY ~ b*M + cp*X\na == b", d), treatment = "X", mediator = "M")
+  expect_false(.coefficients_nearly_dependent(x))
+  # a small difference between the triangles is no reason to doubt a path or an effect
+  x <- demo_simple()
+  v <- x@vcov
+  v["a", "b"] <- v["b", "a"] + 0.005 * sqrt(v["a", "a"] * v["b", "b"])
+  attr(x, "vcov") <- v
+  expect_no_warning(.effect_se(x, "nie"))
+  expect_no_warning(.path_se(x, c("a", "b")))
+  # the limit for nearly dependent coefficients, from both sides
+  for (case in list(list(2^-50, TRUE), list(2^-46, FALSE))) {
+    nm <- c("m_(Intercept)", "m_X")
+    attr(x, "vcov") <- matrix(c(1, 1 - case[[1]], 1 - case[[1]], 1), 2, dimnames = list(nm, nm))
+    expect_identical(.coefficients_nearly_dependent(x), case[[2]])
+  }
 })

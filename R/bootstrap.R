@@ -406,7 +406,7 @@ bootstrap_mediation <- function(statistic_fn,
   if (rounding || lowest < -1e-12 || asymmetry > 0.01) {
     rlang::warn(
       paste0("The covariance matrix of the estimates is inaccurate (",
-             if (lowest < -1e-12) "not positive semidefinite" else if (rounding) "rounding error" else "not symmetric",
+             if (lowest < -1e-12) "not positive semidefinite" else if (rounding) "nearly singular" else "not symmetric",
              "), so the parametric bootstrap interval can be wrong, above all for an effect that uses the intercept ",
              "or the covariates, such as the natural direct effect with a treatment-by-mediator product. ",
              .draw_advice),

@@ -601,3 +601,16 @@ test_that("the HC3 matrix keeps its digits with a raw year and its square", {
   }
   expect_equal(se(year = 2018), se(year = 0), tolerance = 0.01)
 })
+
+test_that("HC3 warns, and then gives no value, as the leverage of an observation goes to 1", {
+  d <- withr::with_seed(2, data.frame(X = stats::rnorm(60), e = stats::rnorm(60)))
+  hc <- function(size) {
+    d$far <- replace(numeric(60), 5, size) + d$X
+    .vcov_hc3(stats::glm(e ~ far, data = d))
+  }
+  expect_no_warning(hc(2e5)) # 1 - leverage about 2e-9
+  expect_warning(near <- hc(1e7), "numerically unstable") # 8e-13
+  expect_true(all(is.finite(near)))
+  expect_warning(at <- hc(5e7), "leverage 1") # 3e-14
+  expect_true(all(is.nan(at)))
+})

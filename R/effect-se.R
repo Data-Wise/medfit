@@ -125,7 +125,7 @@
 #' @noRd
 .checked_variances <- function(x, grads) {
   vc <- .named_vcov(x)
-  product <- .has_product(x)
+  product <- .can_cancel(x)
   v <- vapply(grads, function(g) .gradient_var(g, vc), numeric(1))
   bound <- vapply(grads, .variance_bound, numeric(1), vc = vc)
   least <- vapply(grads, .least_part, numeric(1), vc = vc)
@@ -148,8 +148,8 @@
 #' @param least `min (g_i se_i)^2` over the terms of the effect. Rounding moves `v` by about 1e-15 `bound`. When that is
 #'   far below the smallest term, a variance of 0 is a real one: with HC3 standard errors and an outcome that does not
 #'   vary at one value of the mediator, the CDE there has none.
-#' @param product Does the fit have a treatment-by-mediator product? Without one a constraint can make the variance of
-#'   an effect legitimately 0, so only an impossible value counts.
+#' @param product Can the terms of the effect cancel (`.can_cancel()`)? Elsewhere a constraint can make the variance
+#'   of an effect legitimately 0, so only an impossible value counts.
 #' @return `TRUE` or `FALSE` (also for a missing `v`).
 #' @keywords internal
 #' @noRd
@@ -169,6 +169,17 @@
 
 
 .has_product <- function(x) S7::S7_inherits(x, InteractionMediationData) || S7::S7_inherits(x, JointMediationData)
+
+
+# Was the object extracted from separate regressions? In a lavaan or sem engine fit a constraint can make a variance 0
+# or the covariance matrix singular, and that is no rounding error.
+.from_regressions <- function(x) {
+  !is.null(.equations_of(x)) || any(grepl("^(m[0-9]*|y)_\\(Intercept\\)$", rownames(.named_vcov(x))))
+}
+
+
+# Can the variance of an effect be a small difference of huge terms?
+.can_cancel <- function(x) .has_product(x) && .from_regressions(x)
 
 
 # `@vcov` with the names of its rows on both sides and its columns in the order of its rows: an object can have lost the
@@ -226,7 +237,7 @@
 # TRUE when a natural effect of a fit with a treatment-by-mediator product has no usable variance: the bootstrap draws
 # lose it in the same rounding. The statistic of the user is not known, so this looks at the effects of the object.
 .effects_lost_in_rounding <- function(x) {
-  if (!.has_product(x)) return(FALSE)
+  if (!.can_cancel(x)) return(FALSE)
   vc <- .named_vcov(x)
   grads <- tryCatch(.effect_gradients(x), error = function(e) NULL)
   any(vapply(grads, function(g) {
@@ -239,12 +250,13 @@
 # TRUE when some combination of the coefficients of the regressions has a variance that `@vcov` cannot hold: the
 # smallest eigenvalue of their correlation matrix is within the rounding of eigen(). The statistic of a bootstrap can be
 # such a combination without being an effect of the object: with a raw day number and its square, the draws of a
-# predicted mean had up to 2,000 times the right standard deviation, and none was off by more than 2% above the limit.
-# Only for extracts from separate regressions: in a lavaan or sem engine fit a constraint can make the matrix singular.
+# predicted mean had up to 2,000 times the right standard deviation. Above the limit they were within 8% for a year or
+# a day number with its square. The matrix is singular as well when `vcov_fun` clusters by fewer groups than there are
+# coefficients; the draws are then right, but this cannot be told from the matrix.
 .coefficients_nearly_dependent <- function(x) {
+  if (!.from_regressions(x)) return(FALSE)
   vc <- .named_vcov(x)
   rows <- rownames(vc) %||% character(0)
-  if (is.null(.equations_of(x)) && !any(grepl("^(m[0-9]*|y)_\\(Intercept\\)$", rows))) return(FALSE)
   source <- grepl("^(m[0-9]*|y)_", rows) & diag(vc) > 0
   if (sum(source) < 2L || !all(is.finite(vc[source, source]))) return(FALSE)
   R <- .standardize_vcov(vc[source, source])

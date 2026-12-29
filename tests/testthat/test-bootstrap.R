@@ -896,7 +896,7 @@ test_that("nearly dependent covariates: the paths are drawn right, and an inaccu
   expect_no_warning(raw <- nde_sd(fit(0)))
   expect_equal(raw, tidy_se(fit(2018), "nde"), tolerance = 0.08)
   # a raw day number loses the direct effect although the matrix is positive semidefinite
-  expect_warning(nde_sd(fit(-18000)), "inaccurate (rounding error)", fixed = TRUE)
+  expect_warning(nde_sd(fit(-18000)), "inaccurate (nearly singular)", fixed = TRUE)
   # medfit's own HC3 matrix is as accurate as the model-based one
   centered <- fit(2018, .vcov_hc3)
   expect_no_warning(own <- nde_sd(fit(0, .vcov_hc3)))
@@ -940,4 +940,14 @@ test_that("a parametric bootstrap warns when rounding decides a statistic that i
   expect_warning(boot(100000), class = "medfit_warning_vcov_inaccurate")
   # an object made before medfit recorded its equations
   expect_warning(boot(100000, named = FALSE), class = "medfit_warning_vcov_inaccurate")
+})
+
+test_that("what the draws accept and refuse in a covariance matrix", {
+  draw <- function(V) .draw_parameters(100, stats::setNames(rep(1, nrow(V)), letters[seq_len(nrow(V))]), V)
+  # a fixed parameter: a covariance of rounding size is none, one on either side is refused
+  expect_identical(unique(draw(matrix(c(0, 1e-9, 1e-9, 1), 2))[, 1]), 1)
+  expect_error(draw(matrix(c(0, 0.1, 0, 1), 2)), "variance 0 has a covariance")
+  expect_error(draw(matrix(c(0, 0, 0.1, 1), 2)), "variance 0 has a covariance")
+  expect_no_warning(draw(matrix(c(1, 0, 0.005, 1), 2)))
+  expect_warning(draw(matrix(c(1, 0, 0.02, 1), 2)), "not symmetric")
 })
