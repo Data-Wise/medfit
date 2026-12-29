@@ -146,8 +146,8 @@
 #' @param v `g' V g`.
 #' @param bound `(sum |g_i| se_i)^2`, the largest value `v` can have for a valid covariance matrix.
 #' @param least `min (g_i se_i)^2` over the terms of the effect. Rounding moves `v` by about 1e-15 `bound`. When that is
-#'   far below the smallest term, a variance of 0 is a real one: in a fit with HC3 standard errors and an outcome that is
-#'   constant at one value of the mediator, the CDE there has none.
+#'   far below the smallest term, a variance of 0 is a real one: with HC3 standard errors and an outcome that does not
+#'   vary at one value of the mediator, the CDE there has none.
 #' @param product Does the fit have a treatment-by-mediator product? Without one a constraint can make the variance of
 #'   an effect legitimately 0, so only an impossible value counts.
 #' @return `TRUE` or `FALSE` (also for a missing `v`).
@@ -237,10 +237,10 @@
 
 
 # TRUE when some combination of the coefficients of the regressions has a variance that `@vcov` cannot hold: the
-# smallest eigenvalue of their correlation matrix is within the rounding of eigen(). The statistic of a bootstrap can be such a
-# combination without being an effect of the object: with a raw day number and its square, the draws of a predicted mean
-# had up to 2,000 times the right standard deviation, and none was off by more than 2% above the limit. Only for
-# extracts from separate regressions: in a lavaan or sem engine fit a constraint can make the matrix singular.
+# smallest eigenvalue of their correlation matrix is within the rounding of eigen(). The statistic of a bootstrap can be
+# such a combination without being an effect of the object: with a raw day number and its square, the draws of a
+# predicted mean had up to 2,000 times the right standard deviation, and none was off by more than 2% above the limit.
+# Only for extracts from separate regressions: in a lavaan or sem engine fit a constraint can make the matrix singular.
 .coefficients_nearly_dependent <- function(x) {
   vc <- .named_vcov(x)
   rows <- rownames(vc) %||% character(0)

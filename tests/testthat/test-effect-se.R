@@ -519,7 +519,8 @@ test_that("a less accurate matrix from the user keeps its values with a warning,
 })
 
 test_that("what counts as lost in rounding", {
-  lost <- .lost_in_rounding
+  # the smallest term is far below what rounding moves, as with a raw day number
+  lost <- function(v, bound, product, least = 1e-12 * bound) .lost_in_rounding(v, bound, least, product)
   # beyond the largest value a covariance matrix allows, or negative, in every class
   for (product in c(TRUE, FALSE)) {
     expect_true(lost(1.01, 1, product))
@@ -534,24 +535,29 @@ test_that("what counts as lost in rounding", {
   expect_true(lost(0, 1, TRUE))
   expect_false(lost(0, 1, FALSE))
   expect_false(lost(-1e-16, 1, FALSE))
+  # terms of ordinary size that cancel: a variance of 0 is real
+  expect_false(lost(0, 1, TRUE, least = 0.1))
+  expect_true(lost(0, 1, TRUE, least = 1e-11 / 1.1))
+  expect_false(lost(0, 1, TRUE, least = 1e-11 * 1.1))
 })
 
 test_that("a standard error near the limit is kept and named", {
-  # CDE = c_prime + m_star * theta3, with a correlation that cancels all but a part of the variance
+  # c_prime - theta3 + b: two huge variances that cancel down to 2, and a term with variance 1
   m <- day_models(0)
-  x <- fit_mediation(m$y, m$m, data = m$data, treatment = "X", mediator = "M", m_star = -1)
+  x <- fit_mediation(m$y, m$m, data = m$data, treatment = "X", mediator = "M")
   local_mocked_bindings(.vcov_noise = function(vc) 0) # the alias rows no longer agree with the block set here
-  near <- function(left) {
+  near <- function(size) {
     v <- x@vcov
-    p <- c("c_prime", "theta3")
-    v[p, p] <- matrix(c(1, 1 - left, 1 - left, 1), 2)
+    p <- c("c_prime", "theta3", "b")
+    v[p, p] <- diag(c(size, size, 1))
+    v["c_prime", "theta3"] <- v["theta3", "c_prime"] <- size - 1
     attr(x, "vcov") <- v
-    with_messages(.effect_se(x, "cde"))
+    with_messages(.checked_variances(x, list(effect = c(c_prime = 1, theta3 = -1, b = 1))))
   }
-  expect_match(near(2^-47)$msg, "These can be wrong: cde.", fixed = TRUE) # bound / variance 2.8e14
-  expect_equal(unname(near(2^-47)$value), sqrt(2 * 2^-47))
-  expect_match(near(2^-50)$msg, "These are NA: cde.", fixed = TRUE)       # 2.3e15
-  expect_length(near(2^-44)$msg, 0L)                                      # 3.5e13
+  expect_match(near(2^47)$msg, "These can be wrong: effect.", fixed = TRUE) # bound / variance 1.9e14
+  expect_equal(unname(near(2^47)$value), 3)
+  expect_match(near(2^50)$msg, "These are NA: effect.", fixed = TRUE)       # 1.5e15
+  expect_length(near(2^44)$msg, 0L)                                         # 2.3e13
 })
 
 test_that("an effect that a constraint fixes has the standard error 0, not NA", {
