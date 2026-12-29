@@ -437,7 +437,7 @@ bootstrap_mediation <- function(statistic_fn,
 .center_advice <- paste(
   "The usual cause is a variable whose values are far from 0 compared with their spread, such as a year or a date,",
   "with its square or a product: center it before you square or multiply it, or remove a term, and fit again.",
-  "In an lm() or glm() formula, poly(x, 2) in place of x + I(x^2) does this for powers."
+  "For a covariate used only as day + I(day^2), poly(day, 2) in an lm() or glm() formula also works."
 )
 
 

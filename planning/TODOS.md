@@ -14,7 +14,7 @@ Active tasks, implementation plan, and progress tracking.
   warning where the matrix has lost the answer, stricter checks in the parametric bootstrap ([evidence](EVIDENCE-covariance-rounding-2026-12-29.md)).
 - [x] **Website audit** (#847): 31 findings fixed in the README, home page, articles, NEWS and help pages.
 - [ ] Optional: check the links of the website to other sites, and the pages on a phone; #847 did neither.
-- [ ] Messages for a raw date and its square advise `poly(x, 2)` (branch `feature/poly-advice`; decided 2026-12-29, after 0.30.0).
+- [x] Messages for a raw date and its square name `poly(day, 2)` (branch `feature/poly-advice-news`; decided 2026-12-29, after 0.30.0).
 - [ ] On hold: compute the standard error of the natural direct effect from the decomposition of the fit, so that a raw day number gives a value and not
   `NA` (branch `claude/spec-recover-nde-b40933`). A warning for unreliable estimates is dropped (decided 2026-12-29).
 - [ ] Optional: `.tle_bootstrap()` still draws data with `MASS::mvrnorm()` on the raw covariance matrices. The fault of #846 cannot be reached there today:
