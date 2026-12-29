@@ -68,3 +68,19 @@ that were wrong can change a lot.
 
 No property or class changed. probmed, RMediation and missingmed read `@estimates` and `@vcov`; some values of `@vcov` are
 now more accurate, and a sandwich matrix can have `NA` rows for a term that cannot be estimated, as `stats::vcov()` has.
+
+## Release record
+
+Tag `v0.30.0` at `9afa56bc` (release PR #852, merge commit; same tree as `87be5b29`). **Reduced release check, as for 0.27.0 to 0.29.0; there is no
+GREEN receipt for this release.**
+
+- Full suite on `ed65d8d0`: 35,310 passed, 0 failed, 2 skipped. The package code of the release differs by one trailing space.
+- `check-dev.py --site` on the candidate: passed.
+- Simulation gates `bootstrap-coverage`, `compare-lr`, `four-way-kat`, `twolevel-parity` and `lavaan-drift`: PASS, 29 of 29 checks. The others did not run.
+- Tests of the built package with Suggests hidden: 4,362 passed, 0 failed.
+- Hosted: the PR checks failed twice on three new tests that depended on the rounding of the platform (#853, #854; tests only). The third run: 24 checks
+  green, one skipped (the site deploy). The corrected tests also pass on 24 random orders of the rows of their data.
+
+After the merge the four `main` workflows were green. The tagged source installs as 0.30.0: NIE and NDE of a one-mediator model equal the hand
+calculation, the sandwich standard error of the direct effect with a raw year and its square equals the one with centered years (0.0875; `NaN` in
+0.29.0), and with a raw day number it is `NA` with a warning. The website shows 0.30.0.

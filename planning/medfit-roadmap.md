@@ -1877,14 +1877,14 @@ Integration is successful when:
 
 ### Package work · December 29, 2026
 
-**Release 0.30.0 in preparation** ([notes](releases/0.30.0/release-notes.md)). Published 0.29.0 has the first two faults.
+**Release 0.30.0 published** ([GitHub release](https://github.com/Data-Wise/medfit/releases/tag/v0.30.0), tag `v0.30.0` at `9afa56bc`, release PR [#852](https://github.com/Data-Wise/medfit/pull/852); [notes](releases/0.30.0/release-notes.md)). 0.29.0 has the first two faults.
 
 - Parametric bootstrap intervals could be wrong without a message when standard errors differ hugely in size ([#846](https://github.com/Data-Wise/medfit/pull/846)).
 - Standard errors could be wrong with a covariate far from 0 and its square, such as a raw year with `se_type = "sandwich"` or with several mediators. They are now right, or `NA` with a warning where the covariance matrix has lost the answer ([evidence](EVIDENCE-covariance-rounding-2026-12-29.md)).
 - Two-level equality detection works under lavaan 0.7.4 ([#635](https://github.com/Data-Wise/medfit/pull/635)), and medfit no longer reads lavaan's slots, which change in lavaan 2.0 ([#845](https://github.com/Data-Wise/medfit/pull/845)).
 - Sensitivity plots keep their labels clear ([#840](https://github.com/Data-Wise/medfit/pull/840)), and the website audit is done ([#847](https://github.com/Data-Wise/medfit/pull/847)).
 
-**Next steps, each on the maintainer's word.** (1) Publishing 0.30.0. (2) The reply to lavaan's maintainer, who asked for a CRAN release with #845. (3) CRAN, on hold at 0.21.3. Smaller open items are in [TODOS.md](TODOS.md).
+**Next steps, each on the maintainer's word.** (1) The reply to lavaan's maintainer, who asked for a CRAN release with #845. (2) CRAN, on hold at 0.21.3. Smaller open items are in [TODOS.md](TODOS.md).
 
 ### Package work · December 25 to 27, 2026
 
