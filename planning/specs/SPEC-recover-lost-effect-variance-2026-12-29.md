@@ -188,16 +188,22 @@ alias rows), with `F F'` equal to that block of `@vcov`, or `NULL`. For each
 model, with `R`, `Q` and the pivot from the stored QR decomposition, `F = R^-1 S`, rows put back in the order of the coefficients:
 
 - **model-based:** `S = sqrt(dispersion) * I`, the dispersion of `stats::vcov()`;
-- **HC3:** with `D = e / (1 - h)`, matched by row as in `.vcov_hc3()`, `S = t(qr.R(qr(D Q)))`, its columns put back if that QR pivoted;
+- **HC3:** with `D = e / (1 - h)`, matched by row as in `.vcov_hc3()`, `S = t(qr.R(qr(D Q)))`;
 - **separate equations:** blocks on the diagonal;
 - **several mediators:** take the QR decomposition of the matrix of residual columns `r_e / sqrt(df_e)`, never of its
   cross product: two mediators whose residuals nearly agree lose the digits of their contrast there (1.0e-7 instead of 9.9e-10).
   Its triangular factor `T` (`T T'` is the residual covariance matrix) gives the stacked blocks `T_el Q_e`, a second QR gives `S`,
-  and `R_e^-1` is applied last. Both decompositions can pivot, and both have to be undone. Checked on 48 fits, within 2e-7.
+  and `R_e^-1` is applied last. Checked on 48 fits, within 2e-7 (with pivoting, undone; the unpivoted form
+  is the first check of task 1).
+
+**One fixed form.** A factor can be multiplied by any rotation, so seeded draws would depend on the platform. `R` and `S` therefore get positive diagonals, and the
+extra decompositions run without pivoting (`qr(tol = 0)`). In 260 fits this gave the same `F F'` to 4e-11, and linear predictors of the draws were within 0.02
+standard errors at the limit of `delta`; multiplying by the stored `R^-1` was exactly as accurate as solving with `R` (`e22.R`). Two mediators whose residuals agree
+exactly are refused by `delta`, so nothing needs a pivot there either.
 
 It returns `NULL`, and everything stays as today, when:
 
-- **`delta` is above 0.01, or the working weights of a model that is not Gaussian with the identity link are out of date** (section 3.2). One gate at extraction thus protects the standard errors and the draws alike;
+- **`delta` is not at most 0.01 (a missing or `NaN` value refuses as well: a residual standard deviation of 0 gives `Inf + NaN`), or the working weights of a model that is not Gaussian with the identity link are out of date** (section 3.2). One gate at extraction thus protects the standard errors and the draws alike;
 - `@vcov` has a missing or infinite entry. This covers leverage 1 under HC3, where `1 - h` rounds to 1e-16 and `F` alone would look
   finite and wrong, and no residual degrees of freedom. It also covers a dropped (`NA`) term in the outcome model: such a fit is
   refused and keeps today's `NA`, although a factor over the estimated terms would be possible;
@@ -274,9 +280,17 @@ simulation error; NEWS says so.
 
 ### 4.5 A shared helper (question 6)
 
-What the probmed session says it would need (its words are evidence, not a decision): the factor rather than only draws; all names of
-`@estimates`, aliases copied; a classed condition when there is no valid factor, never a silent fallback; binary models. The design can give all
-of it after step 2. A missing property must mean "not available", because probmed builds two `MediationData` objects by name.
+The probmed session read the proposal and answered on 2026-12-29 (its words are evidence, not a decision). The shape is what it needs: a matrix with the rows of
+`@estimates`, aliases copied, and a classed stop when there is none. Its conditions, and how they are met:
+
+- **`InteractionMediationData` too.** That is step 1. probmed converts such an object to a `MediationData` with fewer rows, which has no factor. It would read the
+  factor before converting and keep the rows it needs: any subset of rows of a factor is a factor of that block, and the help page promises it.
+- **Same draws on every platform:** the fixed form of section 4.1. Switching from its own draws changes its seeded results once.
+- **Its range is wider.** `delta` refuses every fit above `kappa` = 4.5e13; probmed computes up to 1e14 and would keep its own draw, or stop, in between.
+- Older objects have no factor; a stop is acceptable there.
+
+It also confirmed the signal term on its own data: in 768 Gaussian fits with `kappa` at most 5e7, 148 paths were off by more than 0.1 standard errors, up to 15, and its
+similar rule (largest term, limit 0.1) stops all of them.
 
 | | medfit exports the factor | Each package keeps its own |
 |---|---|---|
@@ -319,7 +333,7 @@ values are centered refits, the closed form or stored 400-bit results, never the
 **Hopper:** no study here is large enough. The largest above took seconds. A coverage study is not needed, because the reference is exact.
 Useful there, if wanted: the script of item 9 once on Linux with another BLAS (5,000 fits, 1 core, a few minutes). Ask first.
 
-**Planted defects**, each caught by at least one test: either pivot of the several-mediator construction ignored (the pivot of a full-rank
+**Planted defects**, each caught by at least one test: a pivot or a sign that is not brought to the fixed form (the pivot of a full-rank
 `glm()` fit never moved in 1,879 pivoted fits, so that one cannot be tested); the residual cross product formed; dispersion or weights left out; `1 - h` left out; `X:C` treated as an
 ordinary covariate; cross blocks between mediators left out; alias columns drawn on their own; tolerance in place of `identical()`;
 the `delta` gate removed, or without each of its
@@ -392,3 +406,4 @@ the second one first, because `lm()` drops the square early.
 - **Rev 3, Claude Fable, fresh copy without this log, 2026-12-29: FIX FIRST, no critical finding.** The factor held against every attack. Fixed: the condition term refused large
   sound fits; two scripts did not match the construction described (all were changed and rerun); the outcome of a dropped outcome term; the order of tasks and tests; the record for
   `confint()` and `summary()`; the reference mean is now stored. Kept on purpose, as the maintainer's decisions: the band of `lambda` and the record.
+- **probmed session, answers on the interface, 2026-12-29:** worked in (sections 4.1 and 4.5). Not tested by anyone: a strong signal in a binary model.

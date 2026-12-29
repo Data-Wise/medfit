@@ -14,5 +14,5 @@ They approve design choices, not the start of the code.
 ## Open questions
 
 - D2, the place of the factor and its check: technical, recommended answer in the spec.
-- probmed's answers on the proposed interface, asked on 2026-12-29.
+- probmed answered on the proposed interface on 2026-12-29: it fits, with conditions (spec, section 4.5).
 - When the code may start.
