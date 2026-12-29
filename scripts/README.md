@@ -161,6 +161,13 @@ URL that cannot be opened, a timeout) is retried once; the first run's log and e
 The runner checks harness contracts and risk fixtures, installs medfit in a
 temporary library, then runs Rforge docs audit, the site index check, lint and one
 package check with `--as-cran`. It builds the site in a disposable copy when requested.
+
+The harness contracts include `scripts/check-planning-docs.py`. It fails when current text in `.STATUS`, `CLAUDE.md`,
+`planning/TODOS.md` or the roadmap's current board calls a merged pull request "on hold" or "shelved", and when
+`CLAUDE.md`, `AGENTS.md` or `planning/README.md` names a file that does not exist. It prints a note for a merged feature,
+fix or refactoring that neither `NEWS.md` nor the status docs mention. It does not judge whether the wording or the
+priorities are right.
+
 Review notes and documentation warnings. Record the printed evidence path
 and the separate full source test counts. Skip the standalone quick check
 when running this sequence. The quick modes below are for iteration.

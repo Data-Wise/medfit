@@ -34,6 +34,8 @@ HARNESS = [
     ["python3", "scripts/test-harness-receipts.py"],
     ["python3", "-B", "scripts/test-site-flavor.py"],
     ["python3", "scripts/test-check-dev.py"],
+    ["python3", "-B", "scripts/test-check-planning-docs.py"],
+    ["python3", "scripts/check-planning-docs.py"],
     ["sh", "scripts/test-risk-tier.sh"],
 ]
 failures: list[str] = []
@@ -161,6 +163,10 @@ def main() -> int:
         p = run(cmd, REPO, log=out / f"harness-{i}.log")
         if p.returncode:
             fail(f"{' '.join(cmd)} exited {p.returncode} (log {out / f'harness-{i}.log'})")
+        if "check-planning-docs.py" in cmd[-1]:
+            for line in p.stdout.splitlines():
+                if line.startswith(("FAIL", "note:")):
+                    print(f"      {line}")
 
     if failures:
         return finish(out)

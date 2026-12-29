@@ -85,6 +85,9 @@ tasks start here, with no earlier gates report). Then run `medfit-gates` in `fin
 docs-consistency tests over the docs edits; a docs-caused failure goes back to `medfit-docs`. A final-gates fix
 stales `docs.md` (see "Source revision"), so docs and final gates rerun in turn; after two such cycles stop and report
 to the user. Skip this phase only when no docs changed.
+The status docs (`.STATUS`, `planning/TODOS.md`, the roadmap's current board, `CLAUDE.md`) belong to the task's own PR:
+the docs stage updates what the task changed or made untrue, and `python3 scripts/check-planning-docs.py` must pass. A task
+without other docs does this step alone. Do not open a separate PR to record a merge.
 
 ## Review routing
 Use Sonnet High for code and tests. Use Opus for math, statistics, architecture and planning.
