@@ -128,12 +128,11 @@
   product <- .can_cancel(x)
   v <- vapply(grads, function(g) .gradient_var(g, vc), numeric(1))
   bound <- vapply(grads, .variance_bound, numeric(1), vc = vc)
-  least <- vapply(grads, .least_part, numeric(1), vc = vc)
-  lost <- mapply(.lost_in_rounding, v, bound, least, MoreArgs = list(product = product))
+  lost <- mapply(.lost_in_rounding, v, bound, MoreArgs = list(product = product))
   by_row <- .row_asymmetry(vc)
   skew <- vapply(grads, function(g) max(by_row[match(names(g), rownames(vc))], 0), numeric(1))
-  cancels <- product & 1e-11 * bound > least & bound > (if (.vcov_noise(vc) > 1e-12) 1e10 else 1e14) * v
-  doubtful <- !lost & !is.na(v) & (skew > 0.03 | cancels)
+  cancels <- product & bound > (if (.vcov_noise(vc) > 1e-12) 1e10 else 1e14) * v
+  doubtful <- !lost & !is.na(v) & (skew > 0.01 | cancels)
   if (any(lost, doubtful)) .warn_vcov_inaccurate(names(grads)[lost], names(grads)[doubtful])
   v[lost] <- NA_real_
   # an effect that a constraint fixes can have a variance of -1e-20 instead of 0
@@ -145,27 +144,19 @@
 #'
 #' @param v `g' V g`.
 #' @param bound `(sum |g_i| se_i)^2`, the largest value `v` can have for a valid covariance matrix.
-#' @param least `min (g_i se_i)^2` over the terms of the effect. Rounding moves `v` by about 1e-15 `bound`. When that is
-#'   far below the smallest term, a variance of 0 is a real one: with HC3 standard errors and an outcome that does not
-#'   vary at one value of the mediator, the CDE there has none.
 #' @param product Can the terms of the effect cancel (`.can_cancel()`)? Elsewhere a constraint can make the variance
-#'   of an effect legitimately 0, so only an impossible value counts.
+#'   of an effect legitimately 0, so only an impossible value counts. A true 0 from separate regressions, such as HC3
+#'   with an outcome that does not vary at one value of the mediator, cannot be told from a lost variance.
 #' @return `TRUE` or `FALSE` (also for a missing `v`).
 #' @keywords internal
 #' @noRd
-.lost_in_rounding <- function(v, bound, least, product) {
+.lost_in_rounding <- function(v, bound, product) {
   if (is.na(v)) return(FALSE)
-  v < -1e-12 * bound || v > bound * (1 + 1e-8) || product && bound > 1e15 * v && 1e-11 * bound > least
+  v < -1e-12 * bound || v > bound * (1 + 1e-8) || product && bound > 1e15 * v
 }
 
 
 .variance_bound <- function(g, vc) sum(abs(g) * sqrt(pmax(diag(vc)[match(names(g), rownames(vc))], 0)))^2
-
-
-.least_part <- function(g, vc) {
-  part <- (g * sqrt(pmax(diag(vc)[match(names(g), rownames(vc))], 0)))^2
-  min(part[part > 0 | is.na(part)], Inf)
-}
 
 
 .has_product <- function(x) S7::S7_inherits(x, InteractionMediationData) || S7::S7_inherits(x, JointMediationData)
@@ -242,7 +233,7 @@
   grads <- tryCatch(.effect_gradients(x), error = function(e) NULL)
   any(vapply(grads, function(g) {
     all(names(g) %in% rownames(vc)) &&
-      .lost_in_rounding(.gradient_var(g, vc), .variance_bound(g, vc), .least_part(g, vc), product = TRUE)
+      .lost_in_rounding(.gradient_var(g, vc), .variance_bound(g, vc), product = TRUE)
   }, logical(1)))
 }
 
@@ -250,8 +241,9 @@
 # TRUE when some combination of the coefficients of the regressions has a variance that `@vcov` cannot hold: the
 # smallest eigenvalue of their correlation matrix is within the rounding of eigen(). The statistic of a bootstrap can be
 # such a combination without being an effect of the object: with a raw day number and its square, the draws of a
-# predicted mean had up to 2,000 times the right standard deviation. Above the limit they were within 8% for a year or
-# a day number with its square. The matrix is singular as well when `vcov_fun` clusters by fewer groups than there are
+# predicted mean had up to 2,000 times the right standard deviation. In simulated fits with a covariate, its square or
+# its cube, all 553 above the limit were within 8%; just above 10 times eps, 37% of those with a linear term, such as a
+# time in seconds, were off by more than 10%. The matrix is singular as well when `vcov_fun` clusters by fewer groups than there are
 # coefficients; the draws are then right, but this cannot be told from the matrix.
 .coefficients_nearly_dependent <- function(x) {
   if (!.from_regressions(x)) return(FALSE)
@@ -260,7 +252,7 @@
   source <- grepl("^(m[0-9]*|y)_", rows) & diag(vc) > 0
   if (sum(source) < 2L || !all(is.finite(vc[source, source]))) return(FALSE)
   R <- .standardize_vcov(vc[source, source])
-  min(eigen((R + t(R)) / 2, symmetric = TRUE, only.values = TRUE)$values) < 10 * .Machine$double.eps
+  min(eigen((R + t(R)) / 2, symmetric = TRUE, only.values = TRUE)$values) < 25 * .Machine$double.eps
 }
 
 
@@ -406,7 +398,7 @@
   vc <- .named_vcov(x)
   v <- diag(vc)[idx]
   lost <- !is.na(v) & v < 0
-  doubtful <- !is.na(v) & !lost & .row_asymmetry(vc)[idx] > 0.03
+  doubtful <- !is.na(v) & !lost & .row_asymmetry(vc)[idx] > 0.01
   if (any(lost, doubtful)) .warn_vcov_inaccurate(alias[lost], alias[doubtful])
   v[lost] <- NA_real_
   sqrt(v)

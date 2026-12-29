@@ -519,8 +519,7 @@ test_that("a less accurate matrix from the user keeps its values with a warning,
 })
 
 test_that("what counts as lost in rounding", {
-  # the smallest term is far below what rounding moves, as with a raw day number
-  lost <- function(v, bound, product, least = 1e-12 * bound) .lost_in_rounding(v, bound, least, product)
+  lost <- .lost_in_rounding
   # beyond the largest value a covariance matrix allows, or negative, in every class
   for (product in c(TRUE, FALSE)) {
     expect_true(lost(1.01, 1, product))
@@ -529,40 +528,34 @@ test_that("what counts as lost in rounding", {
     expect_false(lost(NA_real_, 1, product))
     expect_false(lost(0, 0, product))
   }
+  expect_true(lost(-1e-11, 1, FALSE))
+  expect_false(lost(-1e-13, 1, FALSE))
+  expect_true(lost(1 + 1e-7, 1, FALSE))
+  expect_false(lost(1 + 1e-9, 1, FALSE))
   # cancellation: only with a treatment-by-mediator product, where a constraint cannot fix the effect
   expect_true(lost(1e-15 / 1.1, 1, TRUE))
   expect_false(lost(1e-15 * 1.1, 1, TRUE))
   expect_true(lost(0, 1, TRUE))
   expect_false(lost(0, 1, FALSE))
   expect_false(lost(-1e-16, 1, FALSE))
-  # both sides of the limits for an impossible value
-  expect_true(lost(-1e-11, 1, FALSE))
-  expect_false(lost(-1e-13, 1, FALSE))
-  expect_true(lost(1 + 1e-7, 1, FALSE))
-  expect_false(lost(1 + 1e-9, 1, FALSE))
-  # terms of ordinary size that cancel: a variance of 0 is real
-  expect_false(lost(0, 1, TRUE, least = 0.1))
-  expect_true(lost(0, 1, TRUE, least = 1e-11 / 1.1))
-  expect_false(lost(0, 1, TRUE, least = 1e-11 * 1.1))
 })
 
 test_that("a standard error near the limit is kept and named", {
-  # c_prime - theta3 + b: two huge variances that cancel down to 2, and a term with variance 1
+  # CDE = c_prime + m_star * theta3, with a correlation that cancels all but a part of the variance
   m <- day_models(0)
-  x <- fit_mediation(m$y, m$m, data = m$data, treatment = "X", mediator = "M")
+  x <- fit_mediation(m$y, m$m, data = m$data, treatment = "X", mediator = "M", m_star = -1)
   local_mocked_bindings(.vcov_noise = function(vc) 0) # the alias rows no longer agree with the block set here
-  near <- function(size) {
+  near <- function(left) {
     v <- x@vcov
-    p <- c("c_prime", "theta3", "b")
-    v[p, p] <- diag(c(size, size, 1))
-    v["c_prime", "theta3"] <- v["theta3", "c_prime"] <- size - 1
+    p <- c("c_prime", "theta3")
+    v[p, p] <- matrix(c(1, 1 - left, 1 - left, 1), 2)
     attr(x, "vcov") <- v
-    with_messages(.checked_variances(x, list(effect = c(c_prime = 1, theta3 = -1, b = 1))))
+    with_messages(.effect_se(x, "cde"))
   }
-  expect_match(near(2^47)$msg, "These can be wrong: effect.", fixed = TRUE) # bound / variance 1.9e14
-  expect_equal(unname(near(2^47)$value), 3)
-  expect_match(near(2^50)$msg, "These are NA: effect.", fixed = TRUE)       # 1.5e15
-  expect_length(near(2^44)$msg, 0L)                                         # 2.3e13
+  expect_match(near(2^-47)$msg, "These can be wrong: cde.", fixed = TRUE) # bound / variance 2.8e14
+  expect_equal(unname(near(2^-47)$value), sqrt(2 * 2^-47))
+  expect_match(near(2^-50)$msg, "These are NA: cde.", fixed = TRUE)       # 2.3e15
+  expect_length(near(2^-44)$msg, 0L)                                      # 3.5e13
 })
 
 test_that("an effect that a constraint fixes has the standard error 0, not NA", {
@@ -672,15 +665,17 @@ test_that("a covariance matrix with names on one side only, or columns in anothe
   }
 })
 
-test_that("an effect without variance has the standard error 0, not NA", {
-  # the outcome does not vary at M = 1, so the CDE there is known exactly
-  d <- expand.grid(r = 1:10, X = 0:1, M = 0:1)
-  d$Y <- ifelse(d$M == 1, 0, withr::with_seed(1, stats::rnorm(40)))
-  x <- fit_mediation(Y ~ X * M, M ~ X, data = d, treatment = "X", mediator = "M", engine = "glm",
-                     se_type = "sandwich", m_star = 1)
-  expect_no_warning(se <- .effect_se(x, c("cde", "nde")))
-  expect_lt(se[["cde"]], 1e-7)
-  expect_gt(se[["nde"]], 0.1)
+test_that("INTref with a raw day number is NA at every m_star", {
+  # where m_star is the mean of the mediator without treatment, only the terms of that mean are left
+  m <- day_models(20000)
+  fit <- function(at) {
+    fit_mediation(m$y, m$m, data = m$data, treatment = "X", mediator = "M", m_star = at)
+  }
+  at <- .effect_gradients(fit(0))$int_ref[["theta3"]]
+  for (m_star in c(0, at)) {
+    expect_warning(se <- .effect_se(fit(m_star), "int_ref"), class = "medfit_warning_vcov_inaccurate")
+    expect_true(is.na(se))
+  }
 })
 
 test_that("a constraint that fixes an effect of a lavaan fit with a product gives 0 and no warning", {
@@ -714,12 +709,12 @@ test_that("which matrices and fits count as inaccurate", {
   # a small difference between the triangles is no reason to doubt a path or an effect
   x <- demo_simple()
   v <- x@vcov
-  v["a", "b"] <- v["b", "a"] + 0.005 * sqrt(v["a", "a"] * v["b", "b"])
+  v["a", "b"] <- v["b", "a"] + 0.004 * sqrt(v["a", "a"] * v["b", "b"])
   attr(x, "vcov") <- v
   expect_no_warning(.effect_se(x, "nie"))
   expect_no_warning(.path_se(x, c("a", "b")))
   # the limit for nearly dependent coefficients, from both sides
-  for (case in list(list(2^-50, TRUE), list(2^-46, FALSE))) {
+  for (case in list(list(2^-48, TRUE), list(2^-47, FALSE))) {
     nm <- c("m_(Intercept)", "m_X")
     attr(x, "vcov") <- matrix(c(1, 1 - case[[1]], 1 - case[[1]], 1), 2, dimnames = list(nm, nm))
     expect_identical(.coefficients_nearly_dependent(x), case[[2]])

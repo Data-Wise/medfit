@@ -938,6 +938,17 @@ test_that("a parametric bootstrap warns when rounding decides a statistic that i
   expect_no_warning(year <- boot(2016))
   expect_equal(stats::sd(year@boot_estimates), right, tolerance = 0.15)
   expect_warning(boot(100000), class = "medfit_warning_vcov_inaccurate")
+  # a linear term is enough when it is far enough from 0, such as a time in seconds
+  d <- withr::with_seed(19, {
+    X <- stats::rbinom(150, 1, 0.5)
+    sec <- 16900000 + sample(-2:2, 150, TRUE)
+    M <- 0.4 * X + stats::rnorm(150)
+    data.frame(X, sec, M, Y = 0.5 * M + stats::rnorm(150))
+  })
+  x <- extract_mediation(stats::glm(M ~ X + sec, data = d), model_y = stats::glm(Y ~ X + M + sec, data = d),
+                         treatment = "X", mediator = "M")
+  expect_warning(bootstrap_mediation(function(t) t[["a"]], method = "parametric", mediation_data = x, n_boot = 20,
+                                     seed = 1), class = "medfit_warning_vcov_inaccurate")
   # an object made before medfit recorded its equations
   expect_warning(boot(100000, named = FALSE), class = "medfit_warning_vcov_inaccurate")
 })
