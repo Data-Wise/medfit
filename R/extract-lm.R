@@ -867,6 +867,14 @@ S7::method(extract_mediation, glm_class) <- function(
   theta2 <- unname(coef_y[mediator])    # b  (M -> Y main effect)
   theta3 <- unname(coef_y[int_term])    # X x M interaction
 
+  dropped <- c(treatment, mediator, int_term)[is.na(c(theta1, theta2, theta3))]
+  if (length(dropped) > 0L) {
+    stop("The outcome model cannot estimate ", paste(dropped, collapse = ", "),
+         ", because it depends on the other terms, and the effects need it. Remove the other terms it depends on and ",
+         "refit. If the values of the treatment or the mediator are far from 0 compared with their spread, center them ",
+         "first.", call. = FALSE)
+  }
+
   if (is.null(outcome)) outcome <- .get_response_var(model_y)
   if (is.null(data)) {
     data <- tryCatch(stats::model.frame(model_m), error = function(e) NULL)

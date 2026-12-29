@@ -317,3 +317,17 @@ test_that("a mediator model with a term that cannot be estimated is refused by n
   # the outcome model does not need the term
   expect_equal(nde(fit(M ~ X + C, Y ~ X * M + C + C2)), nde(fit(M ~ X + C, Y ~ X * M + C)))
 })
+
+test_that("an outcome model that cannot estimate the product is refused by name", {
+  d <- withr::with_seed(1, {
+    X <- stats::rnorm(300)
+    M <- 0.5 * X + stats::rnorm(300)
+    data.frame(X = 2.46e6 + X, M = 2.46e6 + M, Y = 0.4 * M + 0.3 * X * M + stats::rnorm(300))
+  })
+  for (fit in list(stats::lm, stats::glm)) {
+    expect_error(
+      extract_mediation(fit(M ~ X, data = d), model_y = fit(Y ~ X * M, data = d), treatment = "X", mediator = "M"),
+      "cannot estimate X:M", fixed = TRUE
+    )
+  }
+})

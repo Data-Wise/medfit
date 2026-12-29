@@ -52,7 +52,8 @@ Development version after 0.29.0.
 * `tidy()`, `confint()` and the parametric bootstrap work when `@vcov` has names on one side only or its columns in another
   order.
 * A mediator model with a term that cannot be estimated, such as the square of a raw date that `lm()` dropped, now stops
-  with a message that names the term when the outcome model has a treatment-by-mediator product. It stopped with
+  with a message that names the term when the outcome model has a treatment-by-mediator product. So does an outcome model
+  that cannot estimate the product itself, as with uncentered values around 2 million. Both stopped with
   `missing value where TRUE/FALSE needed`.
 * An effect that a constraint fixes (such as the total effect with `cp + a*b == 0`) has the standard error 0, up to
   rounding. It could be `NaN`, from a variance of about -1e-20.
