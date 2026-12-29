@@ -19,8 +19,9 @@ extract_mediation(object, ...)
 \value{
 An S7 object whose class depends on the mediation structure (see
 Details): \link{MediationData}, \link{InteractionMediationData},
-\link{SerialMediationData}, \link{ParallelMediationData}, \link{JointMediationData}, or
-\link{ClusterMediationData}.
+\link{SerialMediationData}, \link{ParallelMediationData}, \link{JointMediationData},
+\link{ClusterMediationData}, or, for a two-level fit, \link{TwoLevelMediationData} or
+\link{TwoLevelParallelMediationData}.
 Each carries the path coefficients, the full parameter vector and its
 variance-covariance matrix, residual standard deviations (for Gaussian
 models), variable names, and the original data when available.

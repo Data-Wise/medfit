@@ -50,7 +50,7 @@ test_that("the interval guide's numbers and statements hold", {
     method = "nonparametric", data = mediation_demo,
     n_boot = 300, seed = 1
   )
-  # "agree to within about 0.01" on this dataset (0.02 allows the smaller bootstrap here)
+  # "agree to within about 0.015" on this dataset (0.02 allows the smaller bootstrap here)
   expect_lt(abs(delta$conf_low[1] - par_boot@ci_lower), 0.02)
   expect_lt(abs(delta$conf_high[1] - par_boot@ci_upper), 0.02)
   expect_lt(abs(np_boot@ci_lower - par_boot@ci_lower), 0.03)

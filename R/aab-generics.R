@@ -19,8 +19,9 @@
 #'
 #' @return An S7 object whose class depends on the mediation structure (see
 #'   Details): [MediationData], [InteractionMediationData],
-#'   [SerialMediationData], [ParallelMediationData], [JointMediationData], or
-#'   [ClusterMediationData].
+#'   [SerialMediationData], [ParallelMediationData], [JointMediationData],
+#'   [ClusterMediationData], or, for a two-level fit, [TwoLevelMediationData] or
+#'   [TwoLevelParallelMediationData].
 #'   Each carries the path coefficients, the full parameter vector and its
 #'   variance-covariance matrix, residual standard deviations (for Gaussian
 #'   models), variable names, and the original data when available.

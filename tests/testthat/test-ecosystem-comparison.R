@@ -146,9 +146,9 @@ test_that("the probmed article's numbers match a live fit", {
   expect_equal(round(as.numeric(medfit::nde(o$simple)), 3), 0.041)
   p <- probmed::pmed(o$simple, n_boot = 500, seed = 1)
   expect_equal(round(p@estimate, 3), 0.569)
-  expect_lt(max(abs(c(p@ci_lower, p@ci_upper) - c(0.536, 0.608))), 0.001)
+  expect_lt(max(abs(c(p@ci_lower, p@ci_upper) - c(0.536, 0.607))), 0.001)
   expect_equal(round(p@ie_estimate, 3), 0.329)
-  for (frag in c("0.325", "0.041", "0.569", "0.536 to 0.608", "0.329")) {
+  for (frag in c("0.325", "0.041", "0.569", "0.536 to 0.607", "0.329")) {
     expect_true(grepl(frag, txt, fixed = TRUE), info = frag)
   }
 })
