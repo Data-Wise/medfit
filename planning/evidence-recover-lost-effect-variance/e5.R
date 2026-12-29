@@ -1,0 +1,12 @@
+source("proto.R"); set.seed(5)
+mk <- function(off, sp, n = 200) { c0 <- sample(0:sp, n, TRUE); v <- off + c0; X <- rbinom(n, 1, .5); M <- .5 * X + c0 / sp + rnorm(n); Y <- X + M + .3 * X * M + c0 / sp + rnorm(n); d <- data.frame(X, M, Y, v, v2 = v^2); d$cc <- v - off - sp / 2; d$cc2 <- d$cc^2; d }
+run <- function(e) { w <- character(); r <- withCallingHandlers(tryCatch(e, error = function(e) {w <<- c(w, paste("ERROR", conditionMessage(e))); NULL}), warning = function(c) { w <<- c(w, paste(class(c)[1], substr(conditionMessage(c), 1, 90))); invokeRestart("muffleWarning") }); list(r = r, w = unique(w)) }
+show <- function(tag, a, b) { f <- function(z) if (is.null(z$r)) NA else { u <- run(suppressMessages(.effect_se(z$r, T3))); list(u$r, u$w) }; A <- f(a); B <- f(b); cat(sprintf("%-28s", tag), if (is.list(A) && is.list(B)) round(A[[1]] / B[[1]], 4) else "no result", "|", substr(a$w, 1, 110), if (is.list(A)) A[[2]], "| centered:", b$w, "\n") }
+for (off in c(2000, 20000, 1e5)) for (sp in c(4, 30)) { d <- mk(off, sp)
+  for (hc in c("model", "sandwich")) show(paste("glm", hc, off, sp), run(fit_mediation(Y ~ X * M + v + v2, M ~ X + v + v2, data = d, treatment = "X", mediator = "M", se_type = hc)), run(fit_mediation(Y ~ X * M + cc + cc2, M ~ X + cc + cc2, data = d, treatment = "X", mediator = "M", se_type = hc)))
+  show(paste("lm default tol", off, sp), run(extract_mediation(lm(M ~ X + v + v2, d), model_y = lm(Y ~ X * M + v + v2, d), treatment = "X", mediator = "M")), run(extract_mediation(lm(M ~ X + cc + cc2, d), model_y = lm(Y ~ X * M + cc + cc2, d), treatment = "X", mediator = "M")))
+  show(paste("regmedint", off, sp), run(fit_mediation(Y ~ X * M + v + v2, M ~ X + v + v2, data = d, treatment = "X", mediator = "M", engine = "regmedint")), run(fit_mediation(Y ~ X * M + cc + cc2, M ~ X + cc + cc2, data = d, treatment = "X", mediator = "M", engine = "regmedint")))
+  sy <- function(z) sprintf("M ~ X + %s + %s\n Y ~ X + M + X:M + %s + %s", z, paste0(z, "2"), z, paste0(z, "2"))
+  show(paste("sem", off, sp), run(extract_mediation(fit_sem(sy("v"), d), treatment = "X", mediator = "M", outcome = "Y")), run(extract_mediation(fit_sem(sy("cc"), d), treatment = "X", mediator = "M", outcome = "Y")))
+  d$XM <- d$X * d$M; ly <- function(z) paste0(gsub("X:M", "X:M", sy(z)), "\n M ~ 1\n Y ~ 1")
+  show(paste("lavaan", off, sp), run(extract_mediation(lavaan::sem(ly("v"), d), treatment = "X", mediator = "M", outcome = "Y")), run(extract_mediation(lavaan::sem(ly("cc"), d), treatment = "X", mediator = "M", outcome = "Y"))) }
