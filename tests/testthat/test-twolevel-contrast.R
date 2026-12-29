@@ -166,6 +166,10 @@ tl_pair_cases <- function() {
          V = tl_pair_v(0.05, 0.05, 1), want = TRUE),
     list(name = "identical, lavaan 0.7.4 solver noise 6e-7", est = c(0.5, 0.5 + 6e-7), V = tl_pair_v(0.05, 0.05, 1),
          want = TRUE),
+    list(name = "identical, weak path under lavaan 0.7.4 (relative variance 1.3e-8)", est = c(0.05, 0.05 + 8e-6),
+         V = tl_pair_v(0.05, 0.05 * (1 + 1.6e-4), 1), want = TRUE),
+    list(name = "proportional by 1.01, weak path, difference 5e-6", est = c(5e-4, 5.05e-4),
+         V = tl_pair_v(0.05, 0.05 * 1.01, 1), want = FALSE),
     list(name = "correlation -1, unequal", est = c(0.5, -0.5), V = tl_pair_v(0.05, 0.05, -1), want = FALSE),
     list(name = "proportional, correlation +1, unequal", est = c(0.5, 1.0), V = tl_pair_v(0.05, 0.10, 1), want = FALSE),
     list(name = "r just inside 1 - 1e-8, nonzero difference", est = c(0.5, 0.51),
@@ -209,7 +213,7 @@ test_that("planted defect: a difference tolerance of 1e-2 is caught", {
 
 test_that("the tolerances are documented defaults and can be read through options", {
   expect_equal(.twolevel_option("equal_diff"), 1e-5)
-  expect_equal(.twolevel_option("equal_var"), 1e-10)
+  expect_equal(.twolevel_option("equal_var"), 1e-6)
   withr::local_options(medfit.twolevel_equal_diff = 1e-2)
   expect_equal(.twolevel_option("equal_diff"), 1e-2)
 })
@@ -340,5 +344,31 @@ test_that("an algebraic equality met to 1e-6 keeps the between level identified 
   expect_false(id2$identified)
   expect_identical(.twolevel_numeric_equal_rows(key, V), integer(0))    # no equated pair: no row, not NA
   expect_identical(.twolevel_numeric_equal_rows(NULL, V), integer(0))
+  expect_identical(td@cross_level_equal, "a")
+})
+
+test_that("a dropped row does not hide an invalid covariance matrix", {
+  # equal estimates, but Var(d) = -0.2; then rows that disagree on a third parameter (determinant -0.25)
+  neg_d <- matrix(c(1, 1.1, 1.1, 1), 2)
+  cross <- matrix(c(1, 1, 0,  1, 1, 0.5,  0, 0.5, 1), 3)
+  expect_false(.twolevel_is_pd(neg_d, drop = 2L))
+  expect_false(.twolevel_is_pd(cross, drop = 2L))
+  expect_false(.twolevel_is_pd(cross * 1e-8, drop = 2L))                # the units do not matter
+  expect_false(.twolevel_is_pd(diag(c(1, -1e-3)), drop = 2L))           # a negative variance in the dropped row
+  # a valid equated pair is still accepted, also when the parameters have very different scales
+  s <- c(1, 0.01, 10, 0.01)
+  expect_true(.twolevel_is_pd(tl_dup_cov(0), drop = 4L))
+  expect_true(.twolevel_is_pd(tl_dup_cov(4e-4) * outer(s, s), drop = 4L))
+  expect_true(.twolevel_is_pd(matrix(0, 2, 2), drop = 2L))              # every path fixed: nothing to check
+})
+
+test_that("an algebraic equality of a weak path is detected", {
+  skip_if_not_installed("lavaan")
+  # The weaker the path, the larger the relative variance of the difference that lavaan 0.7.4 leaves.
+  d <- tl_sim()
+  d$M <- d$M - 0.45 * d$X
+  td <- tl_extract(tl_fit(d, paste0(tl_model(), "  a^2 - a2^2 == 0\n")))
+  expect_lt(abs(td@a_within), 0.15)                                     # the path is weak
+  expect_equal(td@a_within, td@a_between, tolerance = 1e-3)             # and lavaan is at a2 = a, not a2 = -a
   expect_identical(td@cross_level_equal, "a")
 })

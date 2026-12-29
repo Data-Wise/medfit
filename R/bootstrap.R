@@ -120,7 +120,11 @@
 #' ## Bootstrap Methods
 #'
 #' **Parametric Bootstrap** (`method = "parametric"`):
-#' - Samples parameter vectors from \eqn{N(\hat{\theta}, \hat{\Sigma})}{N(theta-hat, Sigma-hat)}
+#' - Samples parameter vectors from \eqn{N(\hat{\theta}, \hat{\Sigma})}{N(theta-hat, Sigma-hat)}, drawn on the scale
+#'   of the standard errors, so the units of a variable do not matter
+#' - Needs an accurate covariance matrix: center a variable whose values are far from 0 compared with their spread
+#'   (a year, a date) before you square it or multiply it. An inaccurate matrix gives a warning or an error where it
+#'   can be detected
 #' - Fast and efficient
 #' - Assumes asymptotic normality of parameters
 #' - Recommended for most applications with n > 50
@@ -342,6 +346,66 @@ bootstrap_mediation <- function(statistic_fn,
 }
 
 
+#' Draw parameter vectors from N(mu, Sigma)
+#'
+#' @description
+#' `MASS::mvrnorm()` takes an eigen decomposition, whose rounding error is
+#' relative to the largest variance: on `Sigma` itself, small variances are lost
+#' next to a huge one (a covariate with tiny values), without a message. The
+#' draws are therefore made from the correlation matrix and scaled back by the
+#' standard errors. They use `n * length(mu)` normal numbers, as before.
+#'
+#' @param n Number of draws
+#' @param mu Named numeric vector of estimates
+#' @param Sigma Covariance matrix of the estimates
+#'
+#' @return An `n` by `length(mu)` matrix with the names of `mu` as column names
+#' @keywords internal
+#' @noRd
+.draw_parameters <- function(n, mu, Sigma) {
+  v <- diag(Sigma)
+  if (any(v < 0, na.rm = TRUE)) {
+    stop("The covariance matrix of the estimates has a negative variance (",
+         paste(names(mu)[which(v < 0)], collapse = ", "), "), so it cannot be used for the parametric bootstrap. ",
+         .draw_advice, call. = FALSE)
+  }
+  # A fixed parameter (variance 0) stays at its estimate
+  s <- sqrt(v)
+  fixed <- s == 0
+  s[fixed] <- 1
+  R <- Sigma / outer(s, s)
+  # A robust covariance of nearly dependent covariates can have clearly negative eigenvalues from rounding. mvrnorm()
+  # sets them to 0, which adds at most their size to a standardized variance: up to 1% of the largest eigenvalue, that
+  # is little for one coefficient. A sum that cancels (the intercept and those covariates) can be far off well before
+  # that, so the warning starts just above the rounding of ordinary fits (about 1e-14).
+  z <- tryCatch(
+    MASS::mvrnorm(n = n, mu = rep(0, length(mu)), Sigma = R, tol = 0.01),
+    error = function(e) {
+      stop("The covariance matrix of the estimates cannot be used for the parametric bootstrap: ",
+           conditionMessage(e), ". ", .draw_advice, call. = FALSE)
+    }
+  )
+  ev <- eigen(R, symmetric = TRUE, only.values = TRUE)$values
+  if (min(ev) < -1e-12 * max(ev)) {
+    warning("The covariance matrix of the estimates is inaccurate (not positive semidefinite), so the parametric ",
+            "bootstrap interval can be wrong, above all for an effect that uses the intercept or the covariates, such ",
+            "as the natural direct effect with a treatment-by-mediator product. ", .draw_advice, call. = FALSE)
+  }
+  # mvrnorm() returns a vector for a single draw
+  z <- matrix(z, nrow = n)
+  z[, fixed] <- 0 # exact: eigen() need not return a zero row as exactly zero
+  draws <- sweep(sweep(z, 2L, s, `*`), 2L, mu, `+`)
+  colnames(draws) <- names(mu)
+  draws
+}
+
+
+.draw_advice <- paste(
+  "Terms that are nearly dependent, such as a year and its square with se_type = \"sandwich\", can cause this: center",
+  "the variables before forming products or powers, or remove a term.",
+  "method = \"nonparametric\" does not use this matrix."
+)
+
 #' Parametric Bootstrap
 #'
 #' @description
@@ -383,15 +447,7 @@ bootstrap_mediation <- function(statistic_fn,
   Sigma <- mediation_data@vcov
 
   # Generate bootstrap parameter samples
-  boot_params <- MASS::mvrnorm(n = n_boot, mu = mu, Sigma = Sigma)
-
-  # Ensure boot_params is a matrix (even for single sample)
-  if (!is.matrix(boot_params)) {
-    boot_params <- matrix(boot_params, nrow = 1)
-  }
-
-  # Preserve column names
-  colnames(boot_params) <- names(mu)
+  boot_params <- .draw_parameters(n_boot, mu, Sigma)
 
   # One seed per task, drawn in the parent after the parameter draws (a statistic that draws cannot depend on ncores)
   task_seeds <- .task_seeds(n_boot)

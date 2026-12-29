@@ -677,3 +677,167 @@ test_that("summary method works for BootstrapResult", {
   expect_true("ci" %in% names(summ))
   expect_true("boot_dist" %in% names(summ))
 })
+
+# Parametric draws when the standard errors differ hugely in size -------------------------------------------------
+# The draws came from the unscaled covariance, whose eigen decomposition has a rounding error relative to the largest
+# variance: with a covariate that has tiny values the variances of the paths were lost, without a message.
+
+scale_fit <- function(k) {
+  d <- withr::with_seed(1, {
+    X <- stats::rnorm(300)
+    C <- stats::rnorm(300)
+    M <- 0.4 * X + 0.3 * C + stats::rnorm(300)
+    data.frame(X = X, C = C, M = M, Y = 0.4 * M + 0.2 * X + 0.3 * C + stats::rnorm(300))
+  })
+  d$C <- d$C / k
+  extract_mediation(stats::lm(M ~ X + C, d), model_y = stats::lm(Y ~ X + M + C, d), treatment = "X", mediator = "M")
+}
+
+# A mediation object with a chosen covariance matrix
+with_vcov <- function(estimates, vcov) {
+  names(estimates) <- names(estimates) %||% paste0("p", seq_along(estimates))
+  dimnames(vcov) <- list(names(estimates), names(estimates))
+  MediationData(
+    a_path = 0.4, b_path = 0.4, c_prime = 0.2, estimates = estimates, vcov = vcov, sigma_m = 1, sigma_y = 1,
+    treatment = "X", mediator = "M", outcome = "Y", mediator_predictors = "X", outcome_predictors = c("X", "M"),
+    data = NULL, n_obs = 300L, converged = TRUE, source_package = "test"
+  )
+}
+
+# The delta-method standard error of an effect
+tidy_se <- function(x, term) {
+  r <- generics::tidy(x, type = "effects")
+  r[["std_error"]][r$term == term]
+}
+
+# The parameter draws themselves, one column per parameter, through the public function
+param_draws <- function(x, n_boot, seed = 1) {
+  vapply(names(x@estimates), function(nm) {
+    unname(bootstrap_mediation(function(t) t[[nm]], method = "parametric", mediation_data = x, n_boot = n_boot,
+                               seed = seed)@boot_estimates)
+  }, numeric(n_boot))
+}
+
+test_that("the parametric interval does not depend on the units of a covariate", {
+  fit <- scale_fit(1)
+  # independent reference: the two paths are uncorrelated normals, drawn here without a covariance matrix
+  est <- fit@estimates
+  se <- sqrt(diag(fit@vcov))
+  ref <- withr::with_seed(99, stats::quantile(
+    stats::rnorm(2e5, est[["m_X"]], se[["m_X"]]) * stats::rnorm(2e5, est[["y_M"]], se[["y_M"]]), c(0.025, 0.975),
+    names = FALSE
+  ))
+  for (k in c(1, 1e8, 1e10)) {
+    r <- bootstrap_mediation(function(t) t[["m_X"]] * t[["y_M"]], method = "parametric",
+                             mediation_data = scale_fit(k), n_boot = 4000, seed = 1)
+    expect_lt(max(abs(c(r@ci_lower, r@ci_upper) - ref)) / diff(ref), 0.05, label = paste("limit error, C /", k))
+  }
+})
+
+test_that("the parametric draws have the mean and covariance of the estimates at any scale", {
+  n <- 4000
+  target <- stats::cov2cor(scale_fit(1)@vcov)
+  for (k in c(1, 1e8, 1e10)) {
+    x <- scale_fit(k)
+    z <- sweep(sweep(param_draws(x, n), 2, x@estimates), 2, sqrt(diag(x@vcov)), "/")
+    # five simulation errors: 1 / sqrt(n) for a mean, at most sqrt(2 / n) for a covariance of standardized draws
+    expect_lt(max(abs(colMeans(z))), 5 / sqrt(n), label = paste("mean error, C /", k))
+    expect_lt(max(abs(stats::cov(z) - target)), 5 * sqrt(2 / n), label = paste("covariance error, C /", k))
+    # the alias rows repeat a coefficient, so their draws repeat it too
+    expect_equal(z[, "a"], z[, "m_X"], tolerance = 1e-6)
+    expect_equal(z[, "b"], z[, "y_M"], tolerance = 1e-6)
+  }
+})
+
+test_that("a parameter with variance 0 stays at its estimate in the parametric draws", {
+  V <- diag(c(1e16, 0, 1e-4))
+  V[1, 3] <- V[3, 1] <- 0.5 * 1e8 * 1e-2
+  z <- param_draws(with_vcov(c(5, 0.3, 0.1), V), 4000)
+  expect_identical(unique(z[, 2]), 0.3)
+  expect_equal(stats::sd(z[, 3]), 0.01, tolerance = 0.06)
+  expect_equal(stats::cor(z[, 1], z[, 3]), 0.5, tolerance = 0.1)
+  # exact among many correlated parameters too, not only up to the rounding of eigen()
+  L <- withr::with_seed(2, matrix(stats::rnorm(144), 12))
+  L[c(4, 9), ] <- 0
+  dense <- param_draws(with_vcov(seq(0.1, 1.2, by = 0.1), tcrossprod(L)), 200)
+  expect_identical(unique(dense[, 4]), seq(0.1, 1.2, by = 0.1)[4])
+  expect_identical(unique(dense[, 9]), seq(0.1, 1.2, by = 0.1)[9])
+  all_fixed <- param_draws(with_vcov(c(5, 0.3), matrix(0, 2, 2)), 200)
+  expect_equal(all_fixed, cbind(p1 = rep(5, 200), p2 = rep(0.3, 200)))
+})
+
+test_that("one parametric draw works and keeps the parameter names", {
+  x <- scale_fit(1e10)
+  expect_warning(
+    r <- bootstrap_mediation(function(t) if (identical(names(t), names(x@estimates))) t[["y_M"]] else NA_real_,
+                             method = "parametric", mediation_data = x, n_boot = 1, seed = 1),
+    "most extreme replicates"
+  )
+  expect_length(r@boot_estimates, 1L)
+  expect_lt(abs(r@boot_estimates - x@estimates[["y_M"]]), 5 * sqrt(x@vcov["y_M", "y_M"]))
+})
+
+test_that("the parametric draws use one normal number per parameter and draw", {
+  x <- scale_fit(1)
+  withr::with_preserve_seed({
+    set.seed(7)
+    invisible(stats::rnorm(200 * length(x@estimates)))
+    invisible(sample.int(.Machine$integer.max, 200))
+    expected <- stats::runif(1)
+    set.seed(7)
+    bootstrap_mediation(function(t) t[["y_M"]], method = "parametric", mediation_data = x, n_boot = 200)
+    expect_identical(stats::runif(1), expected)
+  })
+})
+
+test_that("a covariance matrix that is not positive semidefinite stops the parametric bootstrap", {
+  run <- function(V) {
+    bootstrap_mediation(function(t) t[[1]], method = "parametric", mediation_data = with_vcov(c(1, 1), V),
+                        n_boot = 10, seed = 1)
+  }
+  # a correlation of 2; a negative variance next to a huge one, which ran without a message on the unscaled matrix
+  expect_error(run(matrix(c(1, 2, 2, 1), 2)), "covariance matrix .* cannot be used")
+  for (k in c(1, 1e-8)) {
+    expect_error(run(k * matrix(c(1e10, 0, 0, -1), 2)), "negative variance (p2)", fixed = TRUE)
+  }
+})
+
+test_that("nearly dependent covariates: the paths are drawn right, and an inaccurate covariance matrix warns", {
+  d <- withr::with_seed(12, {
+    X <- stats::rnorm(200)
+    year <- sample(2016:2020, 200, TRUE)
+    M <- 0.4 * X + 0.2 * (year - 2018) + 1 + stats::rnorm(200)
+    data.frame(X = X, year = year, M = M, Y = 0.4 * M + 0.2 * X + 0.3 * X * M + stats::rnorm(200))
+  })
+  fit <- function(shift, se_type) {
+    d$year <- d$year - shift
+    d$year2 <- d$year^2
+    suppressWarnings(fit_mediation(Y ~ X * M + year + year2, M ~ X + year + year2, data = d, treatment = "X",
+                                   mediator = "M", se_type = se_type))
+  }
+  boot_sd <- function(x, nm) {
+    stats::sd(bootstrap_mediation(function(t) t[[nm]], method = "parametric", mediation_data = x, n_boot = 4000,
+                                  seed = 1)@boot_estimates)
+  }
+  nde_sd <- function(x) {
+    ref <- mediator_reference_mean(x)
+    stats::sd(bootstrap_mediation(
+      function(t) t[["c_prime"]] + t[["theta3"]] * (sum(ref$weights * t[names(ref$weights)]) + ref$constant),
+      method = "parametric", mediation_data = x, n_boot = 4000, seed = 1
+    )@boot_estimates)
+  }
+  # model-based: the natural direct effect needs the intercept and both year terms; centered years are the reference
+  expect_no_warning(raw <- nde_sd(fit(0, "model")))
+  expect_equal(raw, tidy_se(fit(2018, "model"), "nde"), tolerance = 0.08)
+  # sandwich: rounding leaves clearly negative eigenvalues; the paths are still right
+  hc3 <- fit(0, "sandwich")
+  centered <- fit(2018, "sandwich")
+  for (nm in c("m_X", "y_M")) {
+    expect_warning(s <- boot_sd(hc3, nm), "inaccurate (not positive semidefinite)", fixed = TRUE)
+    expect_equal(s, sqrt(centered@vcov[nm, nm]), tolerance = 0.08)
+  }
+  # far from 0 but less extreme: the draws of a direct effect are off here as well, so this must not be silent
+  expect_warning(nde_sd(fit(1518, "sandwich")), "inaccurate (not positive semidefinite)", fixed = TRUE)
+  expect_no_warning(ok <- nde_sd(centered))
+  expect_equal(ok, tidy_se(centered, "nde"), tolerance = 0.08)
+})
