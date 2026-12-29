@@ -408,8 +408,8 @@ inaccurate", because the check protects the worst contrast and not a particular 
 two advisory classes today, so the new one would appear once per resample, and the cluster bootstrap counts every other warning as a failed refit. Both have to
 collect it and report once how many resamples were affected, also with several cores and also when the original fit is clean.
 
-**Two decision points.** *Decision 1, after 0a:* stop, or change the check, if it misses a known counterexample, warns in any ordinary fit of the study, or costs more than a quarter of the
-fit it checks at n = 2,000 with 10 columns. *Decision 2, before release B:* go on only if release A brought no false alarm from real use, the check needed no further correction, and
+**Two decision points.** *Decision 1, after 0a:* stop, or change the check, if it misses a known counterexample, warns in any ordinary fit of the study, or costs more than a quarter of
+fitting and extracting at n = 2,000 with 10 covariates (measured now: 0.8 of 5.8 ms, `e29.R`). *Decision 2, before release B:* go on only if release A brought no false alarm from real use, the check needed no further correction, and
 RMediation or a user still wants the recovered values. Otherwise the plan ends with release A, which stands alone.
 
 **Every pull request that touches classes or shared helpers runs tier 2.** New test files are named outside the hosted smoke subset except the structural ones; a file over about 3 s hosted, the
