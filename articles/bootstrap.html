@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.29.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.30.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -276,7 +276,7 @@ Attaching package: 'medfit'</code></pre>
 <span><span class="co"># Instant results with CI</span></span>
 <span><span class="fu"><a href="../reference/quick.html">quick</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
-<pre><code>NIE = 0.333  [0.217, 0.465] | NDE = 0.206 | PM = 61.8 %</code></pre>
+<pre><code>NIE = 0.333  [0.212, 0.455] | NDE = 0.206 | PM = 61.8 %</code></pre>
 </div>
 <pre class="r cell-code"><code><span><span class="co"># The BootstrapResult is attached as an attribute (not an S7 property)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">result</span>, <span class="st">"bootstrap"</span><span class="op">)</span></span></code></pre>
@@ -289,8 +289,8 @@ Estimate:   0.3328
 N bootstrap samples: 1000
 
 95% Confidence Interval:
-  Lower:   0.2172
-  Upper:   0.4650</code></pre>
+  Lower:   0.2118
+  Upper:   0.4554</code></pre>
 </div>
 </div>
 <p>For more control over bootstrap methods, use <code><a href="../reference/bootstrap_mediation.html">bootstrap_mediation()</a></code> directly.</p>
@@ -350,8 +350,8 @@ Estimate:   0.3328
 N bootstrap samples: 1000
 
 95% Confidence Interval:
-  Lower:   0.2170
-  Upper:   0.4631</code></pre>
+  Lower:   0.2118
+  Upper:   0.4554</code></pre>
 </div>
 <pre class="r cell-code"><code><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">boot_result</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
@@ -363,12 +363,12 @@ Estimate:  0.3327695
 N bootstrap samples: 1000
 
 95% Confidence Interval:
-  Lower: 0.2170026
-  Upper: 0.4630625
+  Lower: 0.2118
+  Upper: 0.4554262
 
 Bootstrap Distribution Summary:
    Min. 1st Qu.  Median    Mean 3rd Qu.    Max.
- 0.1375  0.2852  0.3264  0.3290  0.3675  0.5522 </code></pre>
+ 0.1316  0.2835  0.3293  0.3304  0.3740  0.5408 </code></pre>
 </div>
 </div>
 <section class="level3"><h3 id="how-it-works">How It Works<a class="anchor" aria-label="anchor" href="#how-it-works"></a>
@@ -407,6 +407,8 @@ Bootstrap Distribution Summary:
 <ul>
 <li>Assumes multivariate normality of parameters</li>
 <li>May underestimate uncertainty in small samples</li>
+<li>Needs an accurate covariance matrix. Center a variable whose values are far from 0 compared with their spread (a year, a date) before you square or multiply it. Otherwise the interval of an effect that uses the intercept or the covariates, such as the natural direct effect with a treatment-by-mediator product, can be far too wide. The bootstrap warns or stops when it detects this, but it cannot detect every case, and the delta-method standard error can be wrong as well; see <a href="guide-troubleshooting.html#bootstrap-and-intervals">Troubleshooting</a>
+</li>
 </ul></section></section><section class="level2"><h2 id="nonparametric-bootstrap">Nonparametric Bootstrap<a class="anchor" aria-label="anchor" href="#nonparametric-bootstrap"></a>
 </h2>
 <p>Resamples data and refits models:</p>
@@ -610,7 +612,7 @@ Estimate:   0.3328
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/abline.html" class="external-link">abline</a></span><span class="op">(</span>v <span class="op">=</span> <span class="va">boot_result</span><span class="op">@</span><span class="va">estimate</span>, col <span class="op">=</span> <span class="st">"blue"</span>, lwd <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre>
 <div class="cell-output-display">
 <div>
-<figure><p><img src="bootstrap_files/figure-html/distribution-1.png" width="672"></p>
+<figure><p><img src="bootstrap_files/figure-html/distribution-1.png" alt="Histogram of the bootstrap indirect effects, with lines at the estimate and the interval ends." width="672"></p>
 </figure>
 </div>
 </div>
@@ -619,7 +621,7 @@ Estimate:   0.3328
 <span><span class="fu"><a href="https://rdrr.io/r/stats/qqnorm.html" class="external-link">qqline</a></span><span class="op">(</span><span class="va">boot_estimates</span><span class="op">)</span></span></code></pre>
 <div class="cell-output-display">
 <div>
-<figure><p><img src="bootstrap_files/figure-html/distribution-2.png" width="672"></p>
+<figure><p><img src="bootstrap_files/figure-html/distribution-2.png" alt="Normal quantile-quantile plot of the same bootstrap estimates." width="672"></p>
 </figure>
 </div>
 </div>
@@ -635,7 +637,7 @@ Estimate:   0.3328
 <pre class="r cell-code"><code><span><span class="co"># 95% CI</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">boot_result</span><span class="op">@</span><span class="va">ci_lower</span>, <span class="va">boot_result</span><span class="op">@</span><span class="va">ci_upper</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 0.2170026 0.4630625</code></pre>
+<pre><code>[1] 0.2118000 0.4554262</code></pre>
 </div>
 <pre class="r cell-code"><code><span><span class="co"># Change confidence level</span></span>
 <span><span class="va">boot_90</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bootstrap_mediation.html">bootstrap_mediation</a></span><span class="op">(</span></span>
@@ -648,7 +650,7 @@ Estimate:   0.3328
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">boot_90</span><span class="op">@</span><span class="va">ci_lower</span>, <span class="va">boot_90</span><span class="op">@</span><span class="va">ci_upper</span><span class="op">)</span> <span class="co"># Narrower</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 0.2345624 0.4418077</code></pre>
+<pre><code>[1] 0.2291026 0.4416535</code></pre>
 </div>
 </div>
 </section><section class="level3"><h3 id="statistical-significance">Statistical Significance<a class="anchor" aria-label="anchor" href="#statistical-significance"></a>
@@ -669,7 +671,7 @@ Estimate:   0.3328
 </h3>
 <p>Two warnings say that the interval rests on less than you asked for. Since 0.24.0 the first gained its class and the failed share, and the second is new; the interval itself is the same with or without them.</p>
 <p><strong>Failed replicates.</strong> A refit can fail on a resample, for example when a resample has no treated units. The replicate is dropped, and the warning <code>bootstrap samples failed and were excluded</code> (class <code>medfit_warning_bootstrap_failed</code>) gives the share of the requested replicates, such as <code>(10 of 100 replicates, 10%)</code>. A cluster bootstrap adds how many of them were singular or non-convergent refits. A small share does no harm. A large share, or one that depends on the data (many failures when a group is small), means the interval describes only the resamples that survived, so check the statistic and the model. With fewer than 10 valid replicates the call stops.</p>
-<p><strong>Too few valid replicates for the level.</strong> The percentile endpoints sit at the tail probabilities <span class="math inline">\(p = (1 - \text{level})/2\)</span> and <span class="math inline">\(1 - p\)</span>. With <span class="math inline">\(R\)</span> non-missing replicates an endpoint is rests on interior replicates only when <span class="math inline">\(1 &lt; (R + 1)\,p &lt; R\)</span>, the rule of <code>boot::norm.inter()</code>. The interval is always the type-7 quantile of the replicates; when the rule fails, that quantile is computed from the one or two most extreme replicates. A 95% interval needs at least 40 valid replicates and a 99% interval 200. When the rule fails, <code><a href="../reference/bootstrap_mediation.html">bootstrap_mediation()</a></code> warns with class <code>medfit_warning_bootstrap_extreme_endpoints</code>:</p>
+<p><strong>Too few valid replicates for the level.</strong> The percentile endpoints sit at the tail probabilities <span class="math inline">\(p = (1 - \text{level})/2\)</span> and <span class="math inline">\(1 - p\)</span>. With <span class="math inline">\(R\)</span> non-missing replicates an endpoint rests on interior replicates only when <span class="math inline">\(1 &lt; (R + 1)\,p &lt; R\)</span>, the rule of <code>boot::norm.inter()</code>. The interval is always the type-7 quantile of the replicates; when the rule fails, that quantile is computed from the one or two most extreme replicates. A 95% interval needs at least 40 valid replicates and a 99% interval 200. When the rule fails, <code><a href="../reference/bootstrap_mediation.html">bootstrap_mediation()</a></code> warns with class <code>medfit_warning_bootstrap_extreme_endpoints</code>:</p>
 <div class="cell">
 <pre class="r cell-code"><code><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">withCallingHandlers</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/bootstrap_mediation.html">bootstrap_mediation</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">d</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">mediator1</span><span class="op">)</span>, method <span class="op">=</span> <span class="st">"nonparametric"</span>,</span>
@@ -733,8 +735,8 @@ Estimate:   0.0755
 N bootstrap samples: 1000
 
 95% Confidence Interval:
-  Lower:   0.0371
-  Upper:   0.1248</code></pre>
+  Lower:   0.0390
+  Upper:   0.1219</code></pre>
 </div>
 </div>
 <p>The lm chain above estimates each equation separately, so its covariance matrix sets the covariances between equations to zero (see the Model Extraction article). To avoid that assumption, bootstrap nonparametrically by resampling the data and refitting all three models:</p>
@@ -784,7 +786,7 @@ N bootstrap samples: 1000
 <div>
 <blockquote>
 <p><strong>Changed in 0.24.0</strong></p>
-<p>Before 0.24.0 a statistic that drew random numbers was outside the <code>ncores</code> guarantee: its replicates could differ with the number of workers. A seeded run of such a statistic now gives different replicates from 0.23.x, sequential runs included. A statistic that does not draw keeps its replicates exactly. The parametric, nonparametric and cluster methods also draw one seed per task in the parent, and each task restores your random number state when it ends, so a statistic’s own draws no longer reach it. The state after the call therefore differs from 0.23.x for every statistic, and a second call without <code>seed =</code> gives different results than before. <code>method = "plugin"</code> draws nothing and is unchanged. See the <a href="guide-changes.html">upgrade guide</a>.</p>
+<p>Before 0.24.0 a statistic that drew random numbers was outside the <code>ncores</code> guarantee: its replicates could differ with the number of workers. A seeded run of such a statistic now gives different replicates from 0.23.x, sequential runs included. A statistic that does not draw kept its replicates exactly in 0.24.0; since 0.30.0 every seeded <code>method = "parametric"</code> result moves within simulation error. The parametric, nonparametric and cluster methods also draw one seed per task in the parent, and each task restores your random number state when it ends, so a statistic’s own draws no longer reach it. The state after the call therefore differs from 0.23.x for every statistic, and a second call without <code>seed =</code> gives different results than before. <code>method = "plugin"</code> draws nothing and is unchanged. See the <a href="guide-changes.html">upgrade guide</a>.</p>
 </blockquote>
 </div>
 <p>A seeded run is repeatable, and a different seed gives different draws:</p>
@@ -867,9 +869,9 @@ N bootstrap samples: 1000
 <span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code>         [,1]      [,2]
-1K  0.2170026 0.4630625
-5K  0.2136351 0.4654500
-10K 0.2132389 0.4661655</code></pre>
+1K  0.2118000 0.4554262
+5K  0.2144177 0.4681426
+10K 0.2125189 0.4644943</code></pre>
 </div>
 </div>
 <p>If CIs are similar, n_boot is sufficient.</p>
@@ -902,7 +904,7 @@ bootstrap_mediation() for robust inference.</code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code>              2.5 %    97.5 %
 delta     0.2063564 0.4591826
-bootstrap 0.2170026 0.4630625</code></pre>
+bootstrap 0.2118000 0.4554262</code></pre>
 </div>
 </div>
 <p>Bootstrap is generally preferred because it: - Doesn’t assume normality of indirect effect - Handles skewness correctly - Provides better coverage</p>
@@ -952,7 +954,7 @@ Attaching package: 'generics'</code></pre>
 <pre><code># A tibble: 1 × 5
   term     estimate std_error conf_low conf_high
   &lt;chr&gt;       &lt;dbl&gt;     &lt;dbl&gt;    &lt;dbl&gt;     &lt;dbl&gt;
-1 estimate    0.333    0.0612    0.217     0.463</code></pre>
+1 estimate    0.333    0.0648    0.212     0.455</code></pre>
 </div>
 <pre class="r cell-code"><code><span><span class="co"># One-row summary</span></span>
 <span><span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">boot_result</span><span class="op">)</span></span></code></pre>
@@ -981,19 +983,19 @@ Attaching package: 'generics'</code></pre>
 <pre class="r cell-code"><code><span><span class="co"># Stored percentile interval</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">boot_result</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
-<pre><code>             2.5 %    97.5 %
-estimate 0.2170026 0.4630625</code></pre>
+<pre><code>          2.5 %    97.5 %
+estimate 0.2118 0.4554262</code></pre>
 </div>
 <pre class="r cell-code"><code><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>lower <span class="op">=</span> <span class="va">boot_result</span><span class="op">@</span><span class="va">ci_lower</span>, upper <span class="op">=</span> <span class="va">boot_result</span><span class="op">@</span><span class="va">ci_upper</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code>    lower     upper
-0.2170026 0.4630625 </code></pre>
+0.2118000 0.4554262 </code></pre>
 </div>
 <pre class="r cell-code"><code><span><span class="co"># A different level is recomputed from the stored bootstrap draws</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">boot_result</span>, level <span class="op">=</span> <span class="fl">0.90</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code>               5 %      95 %
-estimate 0.2345624 0.4418077</code></pre>
+estimate 0.2291026 0.4416535</code></pre>
 </div>
 </div>
 <p>Computing a level other than the stored one warns (class <code>medfit_warning_bootstrap_extreme_endpoints</code>) when the stored replicates cannot support the level, for example a 99% interval from fewer than 200 valid replicates; see <a href="#reading-the-bootstrap-diagnostics">Reading the bootstrap diagnostics</a>.</p>

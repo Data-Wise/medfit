@@ -126,8 +126,8 @@ td@cross_level_equal
 
 | Check | What it means | If it fails |
 |----|----|----|
-| `between_identified` | the treatment and the mediator vary enough between clusters (ICC at least 0.01) | only the within effects are returned; between effects and the contrast stop with class `medfit_between_unidentified` |
-| `admissible` | lavaan’s post-check passed (no negative variance) | inspect the fit; standard errors on a negative variance are `NA` with a `medfit_warning_vcov_diagonal` warning |
+| `between_identified` | the treatment and the mediator vary enough between clusters (ICC at least 0.01) | only the within effects are returned; between effects and the contrast are `NA` with a warning of class `medfit_between_unidentified` ([`twolevel_statistic()`](https://data-wise.github.io/medfit/reference/twolevel_statistic.md) stops with that class) |
+| `admissible` | lavaan’s post-check passed (no negative variance) | extraction warns with class `medfit_warning_twolevel_inadmissible` and still returns the estimates and standard errors; inspect the fit before using them |
 | `n_clusters` | fewer than 50 clusters triggers a warning (a judgment, not a published cutoff) | treat between results as rough |
 | `cross_level_equal` | paths constrained equal across levels (`a`, `b`, or both) | with both equated the contrast is `NA` by constraint |
 

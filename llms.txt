@@ -44,7 +44,7 @@ In this example, 61.8% of the total effect passes through the mediator.
 For a 95% bootstrap interval of the indirect effect, add
 `boot = TRUE, n_boot = 1000, seed = 42` to
 [`med()`](https://data-wise.github.io/medfit/reference/med.md): here,
-0.208 to 0.458. [Which interval should I
+0.214 to 0.472. [Which interval should I
 use?](https://data-wise.github.io/medfit/articles/guide-intervals.md) If
 it fails: [Troubleshooting](#when-something-fails)
 
@@ -52,7 +52,8 @@ it fails: [Troubleshooting](#when-something-fails)
 
 ``` r
 
-install.packages("medfit",
+install.packages(
+  "medfit",
   repos = c(
     "https://data-wise.r-universe.dev",
     "https://cloud.r-project.org"
@@ -96,9 +97,11 @@ a newer release.
   data**](https://data-wise.github.io/medfit/articles/model-fiml.md)
   bounded FIML, not statistically admitted
 
-**Upgrading from 0.27.0 or earlier?** Some models with an offset, a
-transform such as `I(M^2)`, a treatment-by-covariate product or the
-`regmedint` engine gave wrong effects. [See which models to
+**Upgrading from 0.28.0 or earlier?** Some models gave wrong effects or
+standard errors: those with an offset, a transform such as `I(M^2)`, a
+treatment-by-covariate product, several mediators with a
+treatment-by-mediator product, a factor column named like a mediator, or
+the `regmedint` engine. [See which models to
 refit](https://data-wise.github.io/medfit/articles/guide-changes.html#numbers-that-change).
 
 More cases: the [Models

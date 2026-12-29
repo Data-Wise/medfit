@@ -39,8 +39,11 @@ Details):
 [SerialMediationData](https://data-wise.github.io/medfit/reference/SerialMediationData.md),
 [ParallelMediationData](https://data-wise.github.io/medfit/reference/ParallelMediationData.md),
 [JointMediationData](https://data-wise.github.io/medfit/reference/JointMediationData.md),
+[ClusterMediationData](https://data-wise.github.io/medfit/reference/ClusterMediationData.md),
+or, for a two-level fit,
+[TwoLevelMediationData](https://data-wise.github.io/medfit/reference/TwoLevelMediationData.md)
 or
-[ClusterMediationData](https://data-wise.github.io/medfit/reference/ClusterMediationData.md).
+[TwoLevelParallelMediationData](https://data-wise.github.io/medfit/reference/TwoLevelParallelMediationData.md).
 Each carries the path coefficients, the full parameter vector and its
 variance-covariance matrix, residual standard deviations (for Gaussian
 models), variable names, and the original data when available.
@@ -161,8 +164,10 @@ several mediators), the lm/glm method takes:
 
 - `vcov_fun`: function returning each model's covariance matrix (default
   [`stats::vcov()`](https://rdrr.io/r/stats/vcov.html); for example
-  [`sandwich::vcovHC`](https://zeileis.codeberg.page/sandwich/reference/vcovHC.html)).
-  Not supported for
+  [`sandwich::vcovHC`](https://zeileis.codeberg.page/sandwich/reference/vcovHC.html),
+  which is less accurate than `fit_mediation(se_type = "sandwich")` when
+  a covariate is far from 0 and enters with its square). Not supported
+  for
   [JointMediationData](https://data-wise.github.io/medfit/reference/JointMediationData.md).
 
 - `outcome`, `data`: optional; detected from the models when omitted.

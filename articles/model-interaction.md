@@ -93,7 +93,13 @@ c(formula = est[["c_prime"]] + est[["theta3"]] * m0, nde = as.numeric(nde(fit)))
       formula       nde
     0.2587519 0.2587519 
 
-It returns `NULL` when the models are not both linear.
+The function needs medfit 0.29.0 or later. It returns `NULL` when the
+models are not both linear, when the paths were extracted with
+`standardized = TRUE`, or when the object no longer holds the values of
+its fit, for example because `@data` was removed or replaced. The help
+page of
+[`mediator_reference_mean()`](https://data-wise.github.io/medfit/reference/mediator_reference_mean.md)
+lists every case.
 
 ## Same result from the closed-form engine
 

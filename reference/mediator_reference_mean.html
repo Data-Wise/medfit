@@ -27,7 +27,7 @@ coefficients are kept."><meta property="og:image" content="https://data-wise.git
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.29.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.30.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -262,13 +262,25 @@ for several mediators.</p></div>
 <span class="r-in"><span><span class="fu"><a href="nde.html">nde</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Natural Direct Effect (NDE): 0.2564</span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># An interval from draws of all coefficients together</span></span></span>
-<span class="r-in"><span><span class="va">draws</span> <span class="op">&lt;-</span> <span class="fu">MASS</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/MASS/man/mvrnorm.html" class="external-link">mvrnorm</a></span><span class="op">(</span><span class="fl">2000</span>, <span class="va">est</span>, <span class="va">fit</span><span class="op">@</span><span class="va">vcov</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">m_draws</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/drop.html" class="external-link">drop</a></span><span class="op">(</span><span class="va">draws</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">ref</span><span class="op">$</span><span class="va">weights</span><span class="op">)</span>, drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span> <span class="op"><a href="https://rdrr.io/r/base/matmult.html" class="external-link">%*%</a></span> <span class="va">ref</span><span class="op">$</span><span class="va">weights</span><span class="op">)</span> <span class="op">+</span></span></span>
-<span class="r-in"><span>  <span class="va">ref</span><span class="op">$</span><span class="va">constant</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile</a></span><span class="op">(</span><span class="va">draws</span><span class="op">[</span>, <span class="st">"c_prime"</span><span class="op">]</span> <span class="op">+</span> <span class="va">draws</span><span class="op">[</span>, <span class="st">"theta3"</span><span class="op">]</span> <span class="op">*</span> <span class="va">m_draws</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.025</span>, <span class="fl">0.975</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       2.5%      97.5% </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 0.03137451 0.48136207 </span>
+<span class="r-in"><span><span class="co"># An interval from draws of all coefficients together. bootstrap_mediation()</span></span></span>
+<span class="r-in"><span><span class="co"># draws on the scale of the standard errors, which MASS::mvrnorm() on</span></span></span>
+<span class="r-in"><span><span class="co"># `fit@vcov` itself does not: small variances can then be lost in rounding</span></span></span>
+<span class="r-in"><span><span class="va">nde_of</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">theta</span><span class="op">)</span> <span class="op">{</span></span></span>
+<span class="r-in"><span>  <span class="va">m_ref</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">ref</span><span class="op">$</span><span class="va">weights</span> <span class="op">*</span> <span class="va">theta</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">ref</span><span class="op">$</span><span class="va">weights</span><span class="op">)</span><span class="op">]</span><span class="op">)</span> <span class="op">+</span> <span class="va">ref</span><span class="op">$</span><span class="va">constant</span></span></span>
+<span class="r-in"><span>  <span class="va">theta</span><span class="op">[[</span><span class="st">"c_prime"</span><span class="op">]</span><span class="op">]</span> <span class="op">+</span> <span class="va">theta</span><span class="op">[[</span><span class="st">"theta3"</span><span class="op">]</span><span class="op">]</span> <span class="op">*</span> <span class="va">m_ref</span></span></span>
+<span class="r-in"><span><span class="op">}</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="bootstrap_mediation.html">bootstrap_mediation</a></span><span class="op">(</span><span class="va">nde_of</span>, method <span class="op">=</span> <span class="st">"parametric"</span>, mediation_data <span class="op">=</span> <span class="va">fit</span>,</span></span>
+<span class="r-in"><span>                    n_boot <span class="op">=</span> <span class="fl">2000</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> BootstrapResult object</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ======================</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Method:   parametric</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Estimate:   0.2564</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> N bootstrap samples: 2000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 95% Confidence Interval:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Lower:   0.0291</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Upper:   0.5002</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

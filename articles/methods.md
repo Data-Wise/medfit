@@ -518,9 +518,9 @@ gradient above still applies, with the repeated rows carrying the
 cross-level covariance, and the contrast and its SE are reported. When
 both \\a\\ and \\b\\ are equated the contrast is zero by constraint and
 is reported `NA`. The numeric detector flags a pair when
-\\\|\hat\theta_w - \hat\theta_b\| \le 10^{-6}\max(1, \|\hat\theta_w\|,
+\\\|\hat\theta_w - \hat\theta_b\| \le 10^{-5}\max(1, \|\hat\theta_w\|,
 \|\hat\theta_b\|)\\ and \\\operatorname{Var}(\hat\theta_w -
-\hat\theta_b) \le 10^{-10}(V\_{ww} + V\_{bb})\\, never from the
+\hat\theta_b) \le 10^{-6}(V\_{ww} + V\_{bb})\\, never from the
 correlation alone.
 
 ### Bootstrap
@@ -613,10 +613,12 @@ rows are named by the model coefficients and by path aliases (`a`, `b`,
 
 **lm/glm engines.** Each equation’s block is its model’s
 [`vcov()`](https://rdrr.io/r/stats/vcov.html) (or, with
-`fit_mediation(se_type = "sandwich")`, the HC3 sandwich estimator
+`fit_mediation(se_type = "sandwich")`, the HC3 sandwich estimator of
 `sandwich::vcovHC(type = "HC3")`, recommended with inverse-probability
-`weights`). For ordinary least squares fits of several equations to the
-same rows, the covariance between two equations’ coefficients is
+`weights`; medfit computes it from the QR decomposition of the fit,
+which keeps more digits when covariates are nearly dependent). For
+ordinary least squares fits of several equations to the same rows, the
+covariance between two equations’ coefficients is
 
 \\ \operatorname{Cov}(\hat\beta_e, \hat\beta_f) = \hat\sigma\_{ef}\\
 (X_e^\top X_e)^{-1} X_e^\top X_f\\ (X_f^\top X_f)^{-1}, \\

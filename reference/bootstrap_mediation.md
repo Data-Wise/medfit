@@ -222,7 +222,15 @@ withheld.
 
 **Parametric Bootstrap** (`method = "parametric"`):
 
-- Samples parameter vectors from \\N(\hat{\theta}, \hat{\Sigma})\\
+- Samples parameter vectors from \\N(\hat{\theta}, \hat{\Sigma})\\,
+  drawn on the scale of the standard errors, so the scale of a variable
+  does not matter (its distance from 0 can, see below)
+
+- Needs an accurate covariance matrix: center a variable whose values
+  are far from 0 compared with their spread (a year, a date) before you
+  square it or multiply it. An inaccurate matrix gives a warning of
+  class `medfit_warning_vcov_inaccurate`, or an error when it is
+  unusable, where this can be detected
 
 - Fast and efficient
 
@@ -374,8 +382,8 @@ print(result)
 #> N bootstrap samples: 1000
 #> 
 #> 95% Confidence Interval:
-#>   Lower:   0.2163
-#>   Upper:   0.4674
+#>   Lower:   0.2127
+#>   Upper:   0.4740
 
 # Nonparametric bootstrap (slower but more robust)
 refit_fn <- function(boot_data) {

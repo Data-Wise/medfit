@@ -1,7 +1,7 @@
 # medfit Reference Card
 
 Quick lookup for users who already know medfit. This card describes
-medfit 0.29.0. For installation instructions, see the [home
+medfit 0.30.0. For installation instructions, see the [home
 page](https://data-wise.github.io/medfit/#install). Explanations are in
 the
 [articles](https://data-wise.github.io/medfit/articles/getting-started.md);
@@ -194,6 +194,10 @@ Every call returns a `BootstrapResult`: use
 | Normal approximation for the indirect effect | Prefer [`bootstrap_mediation()`](https://data-wise.github.io/medfit/reference/bootstrap_mediation.md) |
 | Two-level: the between level is not identified (`medfit_between_unidentified`), or fewer than 50 clusters (`medfit_warning_twolevel_few_clusters`) | A within-only result, or between results that are unreliable: see [Troubleshooting](https://data-wise.github.io/medfit/articles/guide-troubleshooting.html#two-level-mediation) |
 | Scaled statistic not defined (`medfit_warning_mlfamily_degenerate`) or `"MLR"` with a partial `fixed_x` set outside its scope (`medfit_warning_mlr_fixed_x`) | The statistic is reported as `NA`: see [Troubleshooting](https://data-wise.github.io/medfit/articles/guide-troubleshooting.html#native-engine) |
+| The paths are those where the covariate is 0 (`medfit_moderated_path`) | A model has a product of the treatment or the mediator with a covariate: center the covariate; see [Troubleshooting](https://data-wise.github.io/medfit/articles/guide-troubleshooting.html#extracting-from-fitted-models) |
+| The effects use only the main coefficient (`medfit_nonlinear_path`) | A model also has a transform such as `I(M^2)`: use a model without it for the effects; see [Troubleshooting](https://data-wise.github.io/medfit/articles/guide-troubleshooting.html#extracting-from-fitted-models) |
+| The mean of the mediator without treatment cannot be rebuilt (`medfit_warning_reference_mean_missing`) | Usually `@data` was removed or replaced, so the standard errors of INTref, the NDE and the total effect are `NA`: use the result as [`extract_mediation()`](https://data-wise.github.io/medfit/reference/extract_mediation.md) returned it, or extract again; see [Troubleshooting](https://data-wise.github.io/medfit/articles/guide-troubleshooting.html#extracting-from-fitted-models) |
+| The covariance matrix of the estimates is inaccurate, or too inaccurate for a standard error, which is then `NA` (`medfit_warning_vcov_inaccurate`) | Center a variable such as a year or a date before you square or multiply it, and fit again; see [Troubleshooting](https://data-wise.github.io/medfit/articles/guide-troubleshooting.html#bootstrap-and-intervals) |
 | Bounded FIML: a refusal (a `medfit_error_*` class) | Outside the validated scope; there is no fallback to listwise deletion: see [Bounded FIML refusals](https://data-wise.github.io/medfit/articles/guide-troubleshooting.html#bounded-fiml-refusals) |
 | Total effect near zero | Proportion mediated undefined |
 | Sem engine fit: the model test is not valid for this model | A product factor is a regression target or the exogenous block is restricted: [`glance()`](https://generics.r-lib.org/reference/glance.html) reports `NA`, and [`anova()`](https://rdrr.io/r/stats/anova.html) and [`mbco_sem()`](https://data-wise.github.io/medfit/reference/mbco_sem.md) refuse |

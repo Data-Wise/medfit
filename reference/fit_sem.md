@@ -485,12 +485,13 @@ results, pass `fixed_x = FALSE, meanstructure = NULL`. The 0.14.x
 Explicit `missing = "fiml"` fits a joint Gaussian random-X model under
 ignorable missingness (for example, MAR with the usual ignorability
 conditions). It evaluates observed components, without imputing values.
-It supports numeric continuous observed variables in four shapes: X -\>
+It supports numeric continuous observed variables in five shapes: X -\>
 M -\> Y (three variables), the same model with one covariate `Z`, with
-two covariates `Z1` and `Z2`, and two parallel mediators (see below).
-The X -\> Y path is free or fixed exactly at zero, intercepts are free,
-and disturbances are independent except the free mediator residual
-covariance of the parallel form. Names and labels are arbitrary.
+two covariates `Z1` and `Z2`, two parallel mediators and two serial
+mediators (see below). The X -\> Y path is free or fixed exactly at
+zero, intercepts are free, and disturbances are independent except the
+free mediator residual covariance of the parallel form. Names and labels
+are arbitrary.
 
 With covariates the regressions are `M ~ X + Z` and `Y ~ M + X + Z` (one
 covariate), or `M ~ X + Z1 + Z2` and `Y ~ M + X + Z1 + Z2` (two). Every

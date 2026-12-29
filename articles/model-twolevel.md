@@ -415,19 +415,25 @@ equated path three ways: a shared free parameter or label, an `==` row
 between the two labels, and a numeric check of the fit itself. The
 numeric check records a path as equated when the estimated difference of
 its two level estimates and the variance of that difference are both
-effectively zero: \\\|\hat\theta_w - \hat\theta_b\| \le 10^{-6} \max(1,
+effectively zero: \\\|\hat\theta_w - \hat\theta_b\| \le 10^{-5} \max(1,
 \|\hat\theta_w\|, \|\hat\theta_b\|)\\ and
-\\\operatorname{Var}(\hat\theta_w - \hat\theta_b) \le 10^{-10}
-(V\_{ww} + V\_{bb})\\. Those two defaults are the options
-`medfit.twolevel_equal_diff` and `medfit.twolevel_equal_var`. The check
-finds an algebraic equality that lavaan keeps as two parameters (for
-example `a^2 - a2^2 == 0`). A constant offset between the two levels
-(`a2 == a + 0.01`) is a constraint but not an equality, so it is not
-flagged unless it is smaller than the tolerance, where the paths are
-equal to that precision. It never uses the correlation of the two
-estimates: a correlation of \\-1\\, or of \\+1\\ between proportional
-but unequal paths, does not mean the paths are equal, and the contrast
-would silently become `NA`.
+\\\operatorname{Var}(\hat\theta_w - \hat\theta_b) \le 10^{-6} (V\_{ww} +
+V\_{bb})\\. Those two defaults are the options
+`medfit.twolevel_equal_diff` and `medfit.twolevel_equal_var`. They allow
+for lavaan 0.7.4, which meets an algebraic equality only to about
+\\10^{-6}\\ to \\10^{-5}\\, where 0.7.3 met it to \\10^{-8}\\. An
+equality of a path very close to 0 can still be missed: the object is
+then within-only, with the warning `medfit_between_unidentified`. The
+check finds an algebraic equality that lavaan keeps as two parameters
+(for example `a^2 - a2^2 == 0`). A constant offset between the two
+levels (`a2 == a + 0.01`) is a constraint but not an equality, so it is
+not flagged unless it is smaller than the tolerance, where the paths are
+equal to that precision. The same holds for two very small paths whose
+ratio is constrained to a value within 0.0014 of 1. The tolerance is
+absolute for paths below 1, so it depends on the units of the variables.
+The check never uses the correlation of the two estimates: a correlation
+of \\-1\\, or of \\+1\\ between proportional but unequal paths, does not
+mean the paths are equal, and the contrast would silently become `NA`.
 
 The contrast follows the equated paths. With **only one** of `a` or `b`
 equated, the contrast stays an estimate: with `a` equated it is \\a
@@ -585,7 +591,7 @@ ntd
 ```
 
     <TwoLevelMediationData>
-      X -> M -> Y  (clusters: id; native 0.29.0 fit; between level: latent cluster means)
+      X -> M -> Y  (clusters: id; native 0.30.0 fit; between level: latent cluster means)
       n = 500 in 100 clusters (sizes 5 to 5)   |   ICC: X 0.503, M 0.323, Y 0.400
       a_within = +0.4432   b_within = +0.5518   c_prime_within = +0.2685
       a_between = +0.5595   b_between = +0.9553   c_prime_between = +0.2289
@@ -806,8 +812,8 @@ b_par
     N bootstrap samples: 1000
 
     95% Confidence Interval:
-      Lower:   0.2980
-      Upper:   0.8209
+      Lower:   0.2816
+      Upper:   0.8267
 
 ``` r
 b_cl <- bootstrap_mediation(
@@ -1147,8 +1153,8 @@ rbind(
 ```
 
                    estimate     lower     upper
-    total_between 1.4092637 0.9201005 1.9129799
-    M1_within     0.2294339 0.1573649 0.3040551
+    total_between 1.4092637 0.9862552 1.9382928
+    M1_within     0.2294339 0.1608667 0.3033025
 
 For the cluster bootstrap, pass the `lavaan` fit with all the mediators,
 as in

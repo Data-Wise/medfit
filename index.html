@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.29.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.30.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -241,13 +241,14 @@
 </li>
 </ul>
 </div>
-<p>In this example, 61.8% of the total effect passes through the mediator. For a 95% bootstrap interval of the indirect effect, add <code>boot = TRUE, n_boot = 1000, seed = 42</code> to <code><a href="reference/med.html">med()</a></code>: here, 0.208 to 0.458. <a href="articles/guide-intervals.html">Which interval should I use?</a> If it fails: <a href="#when-something-fails">Troubleshooting</a></p>
+<p>In this example, 61.8% of the total effect passes through the mediator. For a 95% bootstrap interval of the indirect effect, add <code>boot = TRUE, n_boot = 1000, seed = 42</code> to <code><a href="reference/med.html">med()</a></code>: here, 0.214 to 0.472. <a href="articles/guide-intervals.html">Which interval should I use?</a> If it fails: <a href="#when-something-fails">Troubleshooting</a></p>
 </div>
 <div class="section level2">
 <h2 id="install">Install<a class="anchor" aria-label="anchor" href="#install"></a>
 </h2>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"medfit"</span>,</span>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span></span>
+<span>  <span class="st">"medfit"</span>,</span>
 <span>  repos <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>    <span class="st">"https://data-wise.r-universe.dev"</span>,</span>
 <span>    <span class="st">"https://cloud.r-project.org"</span></span>
@@ -276,7 +277,7 @@
 <a href="articles/model-fiml.html"><strong>Handle missing data</strong></a> bounded FIML, not statistically admitted</li>
 </ul>
 </div>
-<p><strong>Upgrading from 0.27.0 or earlier?</strong> Some models with an offset, a transform such as <code>I(M^2)</code>, a treatment-by-covariate product or the <code>regmedint</code> engine gave wrong effects. <a href="articles/guide-changes.html#numbers-that-change">See which models to refit</a>.</p>
+<p><strong>Upgrading from 0.28.0 or earlier?</strong> Some models gave wrong effects or standard errors: those with an offset, a transform such as <code>I(M^2)</code>, a treatment-by-covariate product, several mediators with a treatment-by-mediator product, a factor column named like a mediator, or the <code>regmedint</code> engine. <a href="articles/guide-changes.html#numbers-that-change">See which models to refit</a>.</p>
 <p>More cases: the <a href="articles/models.html">Models table</a>. Which engine? <a href="articles/guide-engines.html">The engine guide</a>.</p>
 </div>
 <div class="section level2">

@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.29.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.30.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -477,20 +477,25 @@
 </td>
 </tr>
 <tr class="even">
+<td><code>has a covariate column named</code></td>
+<td>a column of a model has the name of the treatment, a mediator, their product or another column, such as the column <code>M1</code> of a factor <code>M</code> next to a mediator <code>M1</code>; coefficients are read by name, so the effects could be wrong</td>
+<td>rename the variable or the levels of the factor, and refit</td>
+</tr>
+<tr class="odd">
 <td>
 <code>The mean of the mediator without treatment cannot be rebuilt</code> (a warning, class <code>medfit_warning_reference_mean_missing</code>)</td>
 <td>
 <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> or <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> of a result with a treatment-by-mediator product whose <code>@data</code>, which holds the covariate means, was removed or replaced; results pooled over imputed data sets are an example</td>
 <td>the standard errors of INTref, the NDE and the total effect are <code>NA</code>, the other effects are right; use the result as <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> or <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> returned it, or bootstrap. With several mediators only results made by medfit 0.28.0 or earlier, or without their <code>equations</code>, are affected, and <code><a href="../reference/joint_effects.html">joint_effects()</a></code> gives <code>NA</code> too: extract again</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>quick() requires a MediationData</code></td>
 <td>
 <code><a href="../reference/quick.html">quick()</a></code> got something other than a simple, serial or cluster result: a raw model, or a parallel, interaction, joint or two-level object</td>
 <td>for a raw model use <code><a href="../reference/med.html">med()</a></code>, <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> or <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> first; for the other objects use <code><a href="../reference/nie.html">nie()</a></code> and <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code>
 </td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>parm must be 'paths' or 'effects'</code></td>
 <td>
 <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> got another <code>parm</code>
@@ -549,6 +554,37 @@
 <code>has endpoints that rest on the most extreme replicates</code> (a warning, class <code>medfit_warning_bootstrap_extreme_endpoints</code>)</td>
 <td>the valid replicates are too few for the requested <code>ci_level</code> (the rule of <code>boot</code>)</td>
 <td>raise <code>n_boot</code> or lower <code>ci_level</code>
+</td>
+</tr>
+<tr class="odd">
+<td>
+<code>The covariance matrix of the estimates is inaccurate</code> (a warning, class <code>medfit_warning_vcov_inaccurate</code>)</td>
+<td>
+<code>method = "parametric"</code> with a covariate far from 0 and its square, such as a raw day number, or a raw year with <code>vcov_fun = sandwich::vcovHC</code>; the interval can be wrong, above all for an effect that uses the intercept or the covariates, such as the NDE with a treatment-by-mediator product</td>
+<td>center the variable before you square or multiply it, or remove a term, and refit; or use <code>method = "nonparametric"</code>, which does not use this matrix</td>
+</tr>
+<tr class="even">
+<td><code>The covariance matrix of the estimates cannot be used for the parametric bootstrap</code></td>
+<td>the same cause, but the matrix is much worse; or a parameter with variance 0 that has a covariance with another one</td>
+<td>the same fix; for a matrix you built yourself, correct it</td>
+</tr>
+<tr class="odd">
+<td><code>The covariance matrix of the estimates has a negative variance</code></td>
+<td>a variance in <code>@vcov</code> is negative; the message names the estimate</td>
+<td>the same fix</td>
+</tr>
+<tr class="even">
+<td><code>The estimates or their covariance matrix have missing or infinite values</code></td>
+<td>a term the model could not estimate, or a fit without standard errors</td>
+<td>remove the term, or use <code>method = "nonparametric"</code>
+</td>
+</tr>
+<tr class="odd">
+<td>
+<code>The covariance matrix of the estimates is too inaccurate for some standard errors</code> (a warning, class <code>medfit_warning_vcov_inaccurate</code>)</td>
+<td>
+<code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> or <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> of a fit with such a covariate; most often the NDE and the total effect with a treatment-by-mediator product</td>
+<td>the message names the standard errors that are <code>NA</code> and those that can be wrong; the estimates are not affected. Center the covariate before you square or multiply it, and refit. For robust standard errors use <code>fit_mediation(se_type = "sandwich")</code>, which is more accurate than <code>vcov_fun = sandwich::vcovHC</code>
 </td>
 </tr>
 </tbody>

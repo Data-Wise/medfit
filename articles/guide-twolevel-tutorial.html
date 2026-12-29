@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.29.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.30.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -312,13 +312,12 @@ Attaching package: 'generics'</code></pre>
 <tr class="odd">
 <td><code>between_identified</code></td>
 <td>the treatment and the mediator vary enough between clusters (ICC at least 0.01)</td>
-<td>only the within effects are returned; between effects and the contrast stop with class <code>medfit_between_unidentified</code>
-</td>
+<td>only the within effects are returned; between effects and the contrast are <code>NA</code> with a warning of class <code>medfit_between_unidentified</code> (<code><a href="../reference/twolevel_statistic.html">twolevel_statistic()</a></code> stops with that class)</td>
 </tr>
 <tr class="even">
 <td><code>admissible</code></td>
 <td>lavaan’s post-check passed (no negative variance)</td>
-<td>inspect the fit; standard errors on a negative variance are <code>NA</code> with a <code>medfit_warning_vcov_diagonal</code> warning</td>
+<td>extraction warns with class <code>medfit_warning_twolevel_inadmissible</code> and still returns the estimates and standard errors; inspect the fit before using them</td>
 </tr>
 <tr class="odd">
 <td><code>n_clusters</code></td>

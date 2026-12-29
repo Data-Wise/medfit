@@ -465,8 +465,8 @@ summary(boot_result)
       Upper: 0.25
 
     Bootstrap Distribution Summary:
-       Min. 1st Qu.  Median    Mean 3rd Qu.    Max.
-    0.01834 0.12280 0.14847 0.15034 0.17655 0.27958 
+         Min.   1st Qu.    Median      Mean   3rd Qu.      Max.
+    -0.005596  0.124086  0.151156  0.150451  0.176789  0.281441 
 
 ## Main Functions
 
@@ -509,7 +509,7 @@ result_boot <- med(
 quick(result_boot)
 ```
 
-    NIE = 0.333  [0.21, 0.464] | NDE = 0.206 | PM = 61.8 %
+    NIE = 0.333  [0.212, 0.471] | NDE = 0.206 | PM = 61.8 %
 
 ### Effect Extractors
 
@@ -647,7 +647,7 @@ tidy(boot_result)
     # A tibble: 1 × 5
       term     estimate std_error conf_low conf_high
       <chr>       <dbl>     <dbl>    <dbl>     <dbl>
-    1 estimate    0.333    0.0658    0.216     0.467
+    1 estimate    0.333    0.0653    0.213     0.474
 
 ``` r
 glance(boot_result)

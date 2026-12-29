@@ -116,11 +116,23 @@ est[["c_prime"]] + est[["theta3"]] * m_ref
 nde(fit)
 #> Natural Direct Effect (NDE): 0.2564
 
-# An interval from draws of all coefficients together
-draws <- MASS::mvrnorm(2000, est, fit@vcov)
-m_draws <- drop(draws[, names(ref$weights), drop = FALSE] %*% ref$weights) +
-  ref$constant
-quantile(draws[, "c_prime"] + draws[, "theta3"] * m_draws, c(0.025, 0.975))
-#>       2.5%      97.5% 
-#> 0.03137451 0.48136207 
+# An interval from draws of all coefficients together. bootstrap_mediation()
+# draws on the scale of the standard errors, which MASS::mvrnorm() on
+# `fit@vcov` itself does not: small variances can then be lost in rounding
+nde_of <- function(theta) {
+  m_ref <- sum(ref$weights * theta[names(ref$weights)]) + ref$constant
+  theta[["c_prime"]] + theta[["theta3"]] * m_ref
+}
+bootstrap_mediation(nde_of, method = "parametric", mediation_data = fit,
+                    n_boot = 2000, seed = 1)
+#> BootstrapResult object
+#> ======================
+#> 
+#> Method:   parametric
+#> Estimate:   0.2564
+#> N bootstrap samples: 2000
+#> 
+#> 95% Confidence Interval:
+#>   Lower:   0.0291
+#>   Upper:   0.5002
 ```
