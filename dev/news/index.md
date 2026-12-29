@@ -4,6 +4,26 @@
 
 Development version after 0.30.0.
 
+### Bug fixes
+
+- A covariance function of your own (`extract_mediation(vcov_fun = )`)
+  could give wrong standard errors and parametric bootstrap intervals
+  without a message, when a covariate far from 0 enters with its square,
+  such as a raw day number, or when a raw time in seconds is the
+  mediator of a product. An example is HC0 computed with the matrix of
+  `vcov(model)`: the standard error of the natural direct effect was up
+  to 378,000 times too large.
+  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) and
+  [`confint()`](https://rdrr.io/r/stats/confint.html) now name such
+  effects, and the parametric bootstrap warns (class
+  `medfit_warning_vcov_inaccurate`). The values are not corrected:
+  center the variable and fit again. **Check your results** if you used
+  such a function with such a variable. A result saved by an older
+  version gives no warning: extract it again from the models. The
+  warning can also appear when your function is right, and it does not
+  find other errors in the function. Code that reads `@vcov` directly,
+  in other packages too, gives no warning.
+
 ### Documentation
 
 - The messages about a covariance matrix that rounding made inaccurate,

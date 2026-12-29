@@ -234,7 +234,16 @@ withheld.
 
 - Fast and efficient
 
-- Assumes asymptotic normality of parameters
+- Assumes asymptotic normality of parameters, and takes `@vcov` as it
+  is: for parallel mediators it has no covariance between the mediator
+  equations, so the interval of the total indirect effect can be too
+  narrow or too wide when their errors are correlated
+
+- Holds the covariate means fixed;
+  `options(medfit.covariate_mean_variance = TRUE)` changes standard
+  errors, not the draws. For a population effect, use
+  `method = "nonparametric"` with a statistic that computes the means
+  again
 
 - Recommended for most applications with n \> 50
 

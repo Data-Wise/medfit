@@ -207,6 +207,34 @@ summary(boot_result)
 - **Appropriate when**: Parameters are approximately normal (large n)
 - **Inappropriate when**: Small samples, non-normal parameters
 
+The interval has its nominal level in large samples when:
+
+1.  the estimates are jointly normal;
+2.  `@vcov` estimates their covariance, also between the equations;
+3.  the effect is a smooth function of the estimates, and its
+    delta-method variance is not 0 (for a product of two paths it is 0
+    when both paths are 0);
+4.  what the draws hold fixed, such as the covariate means, is fixed in
+    the effect you want.
+
+A small simulation shows what happens when one fails. Each row is one
+design: linear models, a 0/1 treatment, paths of 0.4 unless stated,
+covariates and errors with standard deviation 1, and a 95% interval.
+
+| Case | Fails | Coverage |
+|----|----|----|
+| total indirect effect of two parallel mediators whose errors have a correlation of 0.5 / 0.8 / -0.5, n = 200 | 2 | 89 to 90% / 88% / 98% |
+| natural direct effect *in the population*, with a treatment-by-mediator product (0.5) and a covariate that predicts the mediator very strongly (coefficient 3; with 1: 94%), n = 200 | 4 | 89% |
+| indirect effect when both paths are 0, n = 50 to 1,000 | 3 | almost 100% |
+| indirect effect with a product (0.3), errors three times as spread in the treated group, model-based standard errors, n = 50 / 200 | 2 | 93% / 94%; 95% with `se_type = "sandwich"` |
+
+For correlated mediator errors, use the nonparametric bootstrap, or
+[`fit_sem()`](https://data-wise.github.io/medfit/dev/articles/model-sem-multi.md)
+with the covariance of the mediators in the model (`M1 ~~ M2`); without
+that line it has the same error. For a population effect, use the
+nonparametric bootstrap with a statistic that computes the covariate
+means again in each resample.
+
 ### Advantages
 
 - Very fast (no refitting)

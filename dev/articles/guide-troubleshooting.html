@@ -557,7 +557,7 @@
 <td>
 <code>The covariance matrix of the estimates is inaccurate</code> (a warning, class <code>medfit_warning_vcov_inaccurate</code>)</td>
 <td>
-<code>method = "parametric"</code> with a covariate far from 0 and its square, such as a raw day number, or a raw year with <code>vcov_fun = sandwich::vcovHC</code>; the interval can be wrong, above all for an effect that uses the intercept or the covariates, such as the NDE with a treatment-by-mediator product</td>
+<code>method = "parametric"</code> with a covariate far from 0 and its square, such as a raw day number, or a raw year with <code>vcov_fun = sandwich::vcovHC</code>; a <code>vcov_fun</code> of your own gives it whenever such a covariate is in a model, even when the function is right; the interval can be wrong, above all for an effect that uses the intercept or the covariates, such as the NDE with a treatment-by-mediator product</td>
 <td>center the variable before you square or multiply it, or <a href="#poly-for-a-date-and-its-square">use <code>poly()</code></a>, or remove a term, and refit; or use <code>method = "nonparametric"</code>, which does not use this matrix</td>
 </tr>
 <tr class="even">
@@ -580,7 +580,7 @@
 <td>
 <code>The covariance matrix of the estimates is too inaccurate for some standard errors</code> (a warning, class <code>medfit_warning_vcov_inaccurate</code>)</td>
 <td>
-<code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> or <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> of a fit with such a covariate; most often the NDE and the total effect with a treatment-by-mediator product</td>
+<code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> or <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> of a fit with such a covariate; most often the NDE and the total effect with a treatment-by-mediator product. With a <code>vcov_fun</code> of your own they can be right and still be named, because medfit cannot check your function</td>
 <td>the message names the standard errors that are <code>NA</code> and those that can be wrong; the estimates are not affected. Center the covariate before you square or multiply it, or <a href="#poly-for-a-date-and-its-square">use <code>poly()</code></a>, and refit. For robust standard errors use <code>fit_mediation(se_type = "sandwich")</code>, which is more accurate than <code>vcov_fun = sandwich::vcovHC</code>
 </td>
 </tr>

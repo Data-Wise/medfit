@@ -166,8 +166,13 @@ several mediators), the lm/glm method takes:
   [`stats::vcov()`](https://rdrr.io/r/stats/vcov.html); for example
   [`sandwich::vcovHC`](https://zeileis.codeberg.page/sandwich/reference/vcovHC.html),
   which is less accurate than `fit_mediation(se_type = "sandwich")` when
-  a covariate is far from 0 and enters with its square). Not supported
-  for
+  a covariate is far from 0 and enters with its square). medfit cannot
+  tell whether your function is right. When terms of a model are nearly
+  dependent, such as a raw day number and its square, the function may
+  hide lost digits: `tidy()` and
+  [`confint()`](https://rdrr.io/r/stats/confint.html) then name the
+  effects that can be wrong, and the parametric bootstrap warns. Not
+  supported for
   [JointMediationData](https://data-wise.github.io/medfit/dev/reference/JointMediationData.md).
 
 - `outcome`, `data`: optional; detected from the models when omitted.
