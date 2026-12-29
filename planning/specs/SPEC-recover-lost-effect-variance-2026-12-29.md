@@ -118,6 +118,10 @@ The limit is **0.01**. In these fits the estimate error was at most 0.8 times `d
 about as large as `delta` (`e25.R`). An earlier rule with `eps * kappa` in place of the design term kept `lm()` fits at n = 1e6 whose standard error was 16% off; with a factor
 `sqrt(n)` it refused sound ones. Under HC3 the first three terms are measured against the model-based standard error.
 
+An independent attack on this rule (18,981 fits, 3 to 50 columns, chains, near copies, extreme scales, weights, HC3, n up to 1e6) found no failure: the worst standard error among
+the 17,908 kept was 0.2% off and the worst estimate 0.01 standard errors. The design term cannot be small when `R` is wrong, because `X` is read independently: an error of 1% in a standard
+error gives about 0.02, so the limit has a factor of 2 to spare, not more. Not attacked: several mediators, weights spread over more than 10^6, other families.
+
 It costs nothing where recovery is wanted: in 600 ordinary raw-date fits the largest `delta` was 0.0005, also among the 168 that medfit flags today; in 160 fits with two
 mediators it was 0.0001, 63 of them flagged; a raw day with its square at offset 3e5 and n = 1e6 has 0.0011. The counterexamples with a bad fit or bad residuals are above the
 limit (0.04 to 40,000). Two kinds are not visible to `delta` and have their own checks: binary fits (next paragraph) and `m_star` (section 4.3).
@@ -420,3 +424,4 @@ the second one first, because `lm()` drops the square early.
   2e-4 standard errors (`e23.R`).
 - **Audit of the five reviews, second Claude Fable, 2026-12-29: CHANGES NEEDED.** Of 47 findings none that it ran was wrong and one was lost (now in section 4.1). It found that the
   correction made after the Fable review was itself wrong for `lm()` with n = 1e6, and that no reviewer had tried `lm()` with large n. The gate now measures the error instead of estimating it.
+  The same auditor then attacked the new gate: **PASS**.
