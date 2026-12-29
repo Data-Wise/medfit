@@ -102,7 +102,7 @@ result_boot <- med(
   boot = TRUE, n_boot = 1000, seed = 42
 )
 quick(result_boot)
-#> NIE = 0.333  [0.208, 0.458] | NDE = 0.206 | PM = 61.8 %
+#> NIE = 0.333  [0.214, 0.472] | NDE = 0.206 | PM = 61.8 %
 ```
 
 </details>
