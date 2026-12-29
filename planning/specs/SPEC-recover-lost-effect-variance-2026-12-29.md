@@ -53,7 +53,7 @@ The factor `R` alone, without the residual scale, is the same as (a) for model-b
 
 R 4.6.2 on macOS arm64, OpenBLAS 0.3.34. The reference is the same fit with the covariate centered from its stored values, or exact
 arithmetic (Rmpfr, 400 bits) where centering changes the model. Fits whose raw version drops a column are left out, because
-they are another model. Scripts `proto.R`, `bound.R`, `gate.R`, `e1.R` to `e30.R`: [planning/evidence-recover-lost-effect-variance/](../evidence-recover-lost-effect-variance/README.md);
+they are another model. Scripts `proto.R`, `bound.R`, `gate.R`, `e1.R` to `e33.R`: [planning/evidence-recover-lost-effect-variance/](../evidence-recover-lost-effect-variance/README.md);
 task 1 turns them into tests.
 
 ### 3.1 Standard errors of INTref, NDE and TE (questions 1 and 2)
@@ -98,7 +98,12 @@ What works is to **measure** the error of the stored fit, in units of the standa
 | design | `‖Q1'Q1 - I‖` | `R` is the root of the stored design: the standard errors are right |
 | score | `‖Q1' (y - o - X b)‖ / sigma`, the residual computed again | `b` solves the least-squares problem: the estimates are right |
 | signal | `eps (‖y‖ + ‖o‖ + sum_j abs(b_j) ‖x_j‖) / sigma` | strong effects and large offsets do not swamp the residuals and the sums of a contrast |
-| HC3 only | `‖dD * sqrt(h)‖ / smin(S)`, `dD_i = eps [size_i / (1 - h_i) + abs(e_i) / (1 - h_i)^2]`, `size_i` as in "signal", per row | high leverage does not blow up the rounding of a residual |
+| weights | `‖Q1' diag(w_final / w - 1) Q1‖` for `glm()` | the covariance belongs to the final coefficients and not to an earlier step |
+| HC3 only | `‖dD * sqrt(h)‖ / smin(S)`, `dD_i = [eps size_i + sqrt(h_i) sigma (signal + score)] / (1 - h_i) + eps abs(e_i) / (1 - h_i)^2`, `size_i` as in "signal", per row | the root `S` is right: a residual is off by its own rounding and by the error of the fitted value |
+
+**Under HC3 the unit is the HC3 standard error**, which can be far below the model-based one, down to `smin(S)` against `sigma`: signal and score are multiplied by `sigma / smin(S)`, design and
+weights by `smax(S) / smin(S)`. The first version of task 0a measured them against `sigma` and bounded each residual by its own row only; the independent check broke it (85 of 6,888 kept fits
+with unequal spread, one with a standard error 175% off). With this rule 906 such fits against 200-bit arithmetic gave 844 kept, none wrong, and 20 refused without need (`e31.R`).
 
 For several mediators the largest `delta` is divided by the smallest singular value of the scaled residual columns, because a contrast
 between two nearly identical mediator regressions can be far better determined than either one. All equations enter, the outcome model included.
@@ -116,7 +121,7 @@ between two nearly identical mediator regressions can be far better determined t
 
 The limit is **0.01**. In these fits the estimate error was at most 0.8 times `delta`. In 45 fits of chained predictors with `lm()` and `glm()` and n up to 1e6 it was at most
 about as large as `delta` (`e25.R`). An earlier rule with `eps * kappa` in place of the design term kept `lm()` fits at n = 1e6 whose standard error was 16% off; with a factor
-`sqrt(n)` it refused sound ones. Under HC3 the first three terms are measured against the model-based standard error.
+`sqrt(n)` it refused sound ones.
 
 An independent attack on this rule (18,981 fits, 3 to 50 columns, chains, near copies, extreme scales, weights, HC3, n up to 1e6) found no failure: the worst standard error among
 the 17,908 kept was 0.2% off and the worst estimate 0.01 standard errors. The design term cannot be small when `R` is wrong, because `X` is read independently: an error of 1% in a standard
@@ -124,12 +129,12 @@ error gives about 0.02, so the limit has a factor of 2 to spare, not more. Not a
 
 It costs nothing where recovery is wanted: in 600 ordinary raw-date fits the largest `delta` was 0.0005, also among the 168 that medfit flags today; in 160 fits with two
 mediators it was 0.0001, 63 of them flagged; a raw day with its square at offset 3e5 and n = 1e6 has 0.0011. The counterexamples with a bad fit or bad residuals are above the
-limit (0.04 to 40,000). Two kinds are not visible to `delta` and have their own checks: binary fits (next paragraph) and `m_star` (section 4.3).
+limit (0.04 to 40,000). One kind is not visible to `delta` and has its own check: `m_star` (section 4.3).
 
-A model that is **not Gaussian with the identity link** needs one check more, because its covariance can belong to an earlier step: the working weights at the final coefficients must
-agree with the ones used within 1%. With prior weights of 1e-12 `glm()` reports convergence after one step, the standard error is wrong by a
-factor of 2, and the weights differ by 78%. In 1,195 ordinary converged fits (logit, probit, cloglog) they differed by at most 0.09%. Other families
-(Poisson, Gamma, a log link) use the same formula but were not run; task 5 tests each family or leaves it out.
+**Working weights.** The covariance of a binary fit can belong to an earlier step. With prior weights of 1e-12 `glm()` reports convergence after one step and the standard error is wrong by a
+factor of 2. The first rule, the largest relative change of any row, refused an accurate fit because of one row with a leverage of 5e-11; the weights term counts a row by its leverage. In 4,604
+converged fits with four links it refused 34: 30 with a useless standard error, 4 with none off by more than about 1e-4 but a score of 0.015 to 0.02. The worst kept one was off by 0.08%. Poisson and Gamma
+with a log link: 600 fits, all kept, right within 2e-5 (`e32.R`).
 
 The condition number up to which coefficients are right is thus about 1e12 to 1e13 for effects, and about 1e14 for a path in a model
 with modest signal, which agrees with probmed. The rule uses `delta`, not `kappa`.
@@ -212,7 +217,7 @@ exactly are refused by `delta`, so nothing needs a pivot there either.
 
 It returns `NULL`, and everything stays as today, when:
 
-- **`delta` is not at most 0.01 (a missing or `NaN` value refuses as well: a residual standard deviation of 0 gives `Inf + NaN`), or the working weights of a model that is not Gaussian with the identity link are out of date** (section 3.2). One gate at extraction thus protects the standard errors and the draws alike;
+- **`delta` is not at most 0.01** (section 3.2; a missing or `NaN` value refuses as well: a residual standard deviation of 0 gives `Inf + NaN`). One gate at extraction thus protects the standard errors and the draws alike;
 - `@vcov` has a missing or infinite entry. This covers leverage 1 under HC3, where `1 - h` rounds to 1e-16 and `F` alone would look
   finite and wrong, and no residual degrees of freedom. It also covers a dropped (`NA`) term in the outcome model: such a fit is
   refused and keeps today's `NA`, although a factor over the estimated terms would be possible;
@@ -221,7 +226,8 @@ It returns `NULL`, and everything stays as today, when:
 - `vcov_fun` is neither `stats::vcov` nor `.vcov_hc3`; a model's class is not exactly `"lm"` or `c("glm", "lm")`; or the fit has no
   QR decomposition.
 
-**Cost, and what must not be saved.** The check alone took 0.1 ms at n = 100, 0.2 to 4 ms at n = 2,000 and 5 to 34 ms at n = 100,000 (3 and 30 columns), next to 0.4, 0.8 to 3 and 39 to
+**Cost, and what must not be saved.** Now, at n = 2,000 with 10 covariates: 18% of fitting and extracting with `lm()`, 15% with `glm()` (`e33.R`). A model with a contrast
+function written by the user is not checked, because the check would run it again. The first prototype alone took 0.1 ms at n = 100, 0.2 to 4 ms at n = 2,000 and 5 to 34 ms at n = 100,000 (3 and 30 columns), next to 0.4, 0.8 to 3 and 39 to
 181 ms for the `glm()` fit itself (`e28.R`). The design has to come from the model frame (`model.matrix()`), never from `qr.X()`: that rebuilds it from the decomposition under test, and a
 wrong `R` then goes unnoticed (design term 0.38 with and without a planted error of 5%, against 3e10 from the model frame). No shortcut by condition number either: it cannot see a strong signal or old
 working weights. For several mediators, a QR of the bound `Q_e` first keeps the stacked matrix at `K p` rows instead of `K n`. The result of the check is computed once per
@@ -386,7 +392,7 @@ Three releases. The first is useful alone. Sizes: S under half a day of review a
 
 | Release | | Task | Done when | Size |
 |---|---|---|---|---|
-| A: warning | 0a | `delta` and the check of the working weights as internal functions; the study of item 9 for both cutoffs; timing | the counterexamples give the listed value on the right side of the cutoff; no false alarm in the ordinary fits | L |
+| A: warning | 0a | `delta` as internal functions (`R/fit-accuracy.R`); the study of item 9 for both cutoffs; timing | the counterexamples give the listed value on the right side of the cutoff; no false alarm in the ordinary fits | L |
 | | | **Decision 1** (below) | | |
 | | 0b | The warning for unreliable **estimates**, class `medfit_warning_estimates_inaccurate`, policy below | tests of the policy, one per line | M to L |
 | | 0c | Gradients of the NDE and the total effect without `m_star`; the `NA` rule for an extreme `m_star` | `m_star = 1e18` and an ordinary `m_star`, through `tidy()`, `confint()`, `nde()`, `te()` | S to M |
@@ -402,13 +408,13 @@ Three releases. The first is useful alone. Sizes: S under half a day of review a
 | | 6b | Documentation of step 2, in the same pull request as 7 | docs tests | S |
 
 **Policy of the warning (0b).** One check per extraction in the `lm()`/`glm()` extractor, on every structure and early return; `fit_mediation()` adds none. The two regmedint routes run it on
-regmedint's own fitted models. lmer, lavaan and the sem engine do not run it. It uses the design, score and signal terms and the working weights, not the HC3 term, and says "can be
+regmedint's own fitted models. lmer, lavaan and the sem engine do not run it. It uses the design, score, signal and weights terms, not the HC3 term, and says "can be
 inaccurate", because the check protects the worst contrast and not a particular effect. A check that cannot run (no model frame, no QR) says nothing. **In refit loops:** the nonparametric bootstrap muffles only
 two advisory classes today, so the new one would appear once per resample, and the cluster bootstrap counts every other warning as a failed refit. Both have to
 collect it and report once how many resamples were affected, also with several cores and also when the original fit is clean.
 
 **Two decision points.** *Decision 1, after 0a:* stop, or change the check, if it misses a known counterexample, warns in any ordinary fit of the study, or costs more than a quarter of
-fitting and extracting at n = 2,000 with 10 covariates (measured now: 0.8 of 5.8 ms, `e29.R`). *Decision 2, before release B:* go on only if release A brought no false alarm from real use, the check needed no further correction, and
+fitting and extracting at n = 2,000 with 10 covariates (measured now: 18% and 15%, `e33.R`). *Decision 2, before release B:* go on only if release A brought no false alarm from real use, the check needed no further correction, and
 RMediation or a user still wants the recovered values. Otherwise the plan ends with release A, which stands alone.
 
 **Every pull request that touches classes or shared helpers runs tier 2.** New test files are named outside the hosted smoke subset except the structural ones; a file over about 3 s hosted, the
@@ -460,3 +466,5 @@ where TRUE/FALSE needed" when the mediator model of a fit with a product has a d
 - **Build plan, Codex (gpt-6.3-astra, medium), 2026-12-29: FIX FIRST.** Fixed in sections 4 and 7: `qr.X()` would have blinded the check (mine, added after the Fable review; confirmed by a planted error);
   no policy for the warning in refit loops; the printed check stopped on older objects; two places that pin the class layout; sizes too small; no point where the plan can end. The speculative change to
   `colMeans()` is cut.
+- **Task 0a, independent check and code review (Codex, gpt-6.3-astra), 2026-12-29:** the check for model-based standard errors passed about 16,000 fits. Changed after them: the HC3 unit and
+  the error of the residuals, the working weights, the cost with `lm()`, contrast functions of the user, three tests that could not fail.
