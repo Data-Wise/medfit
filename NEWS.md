@@ -6,9 +6,10 @@
   intervals that rounding had made wrong, often without a message. **Check your results** if you:
     - have a covariate far from 0 compared with its spread, together with its square, such as a raw year or a raw day
       number, and used `se_type = "sandwich"` (glm engine) or a treatment-by-mediator product: standard errors could be
-      wrong; fit again;
+      wrong; fit again (#848);
     - used the parametric bootstrap, and one standard error in your fit is about 10 million times another or more, or your
-      statistic uses the intercept and nearly dependent covariates: intervals could be wrong; rerun them (#846);
+      statistic uses the intercept and nearly dependent covariates, as a predicted mean does: intervals could be wrong;
+      rerun them (#846, #848);
     - used `se_type = "sandwich"` (glm engine) with weights of exactly 0: standard errors were wrong; fit again;
     - extracted a two-level fit with an algebraic equality across levels under lavaan 0.7.4: extract again (#635).
 * The estimates of the effects do not change. Other standard errors are the same as in 0.29.0, apart from rounding. Other
@@ -57,8 +58,8 @@
   inaccurate: when it is not positive semidefinite, or when rounding has lost an effect of a fit with a
   treatment-by-mediator product or a combination of the regression coefficients, as with a raw day number and its
   square. Before, an interval for a statistic of your own, such as a predicted mean, could be far off without a message.
-  The warning cannot know your statistic: an interval for the indirect effect can be right when it appears. `tidy()` and `confint()` also name the standard errors that can be wrong because of a matrix from
-  a function you gave, such as `extract_mediation(vcov_fun = sandwich::vcovHC)` with a raw year and its square.
+  The warning cannot know your statistic: an interval for the indirect effect can be right when it appears.
+  `tidy()` and `confint()` also name the standard errors that can be wrong because of a matrix from a function you gave, such as `extract_mediation(vcov_fun = sandwich::vcovHC)` with a raw year and its square.
 * The parametric bootstrap stops, and says why, when the covariance matrix is far from positive semidefinite, has a
   negative variance, has missing values, or has a covariance for a parameter with variance 0. Some of these fits ran
   without a message. When the names of the covariance matrix are those of the estimates in another order, it now goes by
