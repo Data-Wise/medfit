@@ -369,8 +369,9 @@ glance_s7_object <- function(x, ...) {
 #' the diagonal of `@vcov` (the path names, or `path_alias`, are aliases in it);
 #' effect rows get delta-method standard errors from the same helper
 #' `confint()` uses, so `tidy(conf_int = TRUE)` and `confint()` agree. An
-#' object without the alias rows gets `NA` SEs rather than an error. No
-#' warning is raised here (GRILL D3).
+#' object without the alias rows gets `NA` SEs rather than an error, without a
+#' warning (GRILL D3). The two helpers warn when the covariance matrix is too
+#' inaccurate, once for the paths and once for the effects.
 #'
 #' @param x A mediation data object with `@vcov`
 #' @param path_vec Named numeric vector of path coefficients (or `NULL`)

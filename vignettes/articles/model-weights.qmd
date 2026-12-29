@@ -24,7 +24,6 @@ collection.
 | **Structure** | any single-mediator model, fitted with weights |
 | **Class returned** | `MediationData`, or `InteractionMediationData` with a treatment-by-mediator product |
 | **Set with** | `weights = ` and `se_type = "sandwich"` in `fit_mediation()` |
-| **Needs** | the suggested `sandwich` package for `se_type = "sandwich"` |
 
 ```{r}
 #| label: setup

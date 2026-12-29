@@ -428,7 +428,7 @@ test_that("glance() output is unchanged in shape", {
 
 # A covariate `day` = `off` + 0..4 and its square; centering it (off = 0) is a change of parameters, so the fit with
 # off = 0 is the reference for every effect and path
-day_fit <- function(off, se_type = "model", product = TRUE, seed = 1, engine = "glm") {
+day_models <- function(off, product = TRUE, seed = 1) {
   d <- withr::with_seed(seed, {
     X <- stats::rnorm(200)
     c0 <- sample(0:4, 200, TRUE) - 2
@@ -436,89 +436,150 @@ day_fit <- function(off, se_type = "model", product = TRUE, seed = 1, engine = "
     data.frame(X = X, M = M, Y = 0.4 * M + 0.2 * X + 0.3 * X * M + stats::rnorm(200), day = c0 + off)
   })
   d$day2 <- d$day^2
-  y <- if (product) Y ~ X * M + day + day2 else Y ~ X + M + day + day2
-  fit_mediation(y, M ~ X + day + day2, data = d, treatment = "X", mediator = "M", engine = engine, se_type = se_type)
+  list(data = d, y = if (product) Y ~ X * M + day + day2 else Y ~ X + M + day + day2, m = M ~ X + day + day2)
+}
+day_fit <- function(off, se_type = "model", ...) {
+  m <- day_models(off, ...)
+  fit_mediation(m$y, m$m, data = m$data, treatment = "X", mediator = "M", se_type = se_type)
+}
+# the same fits with the covariance matrix of a function the user gives
+day_extract <- function(off, vcov_fun, ...) {
+  m <- day_models(off, ...)
+  extract_mediation(stats::glm(m$m, data = m$data), model_y = stats::glm(m$y, data = m$data), treatment = "X",
+                    mediator = "M", vcov_fun = vcov_fun)
 }
 day_se <- function(x, type = "all") {
   r <- generics::tidy(x, type = type)
   stats::setNames(r$std_error, r$term)
 }
+# the value and the messages of the vcov_inaccurate warnings
 vcov_inaccurate <- "medfit_warning_vcov_inaccurate"
+with_messages <- function(expr) {
+  msg <- character()
+  value <- withCallingHandlers(expr, warning = function(w) {
+    expect_s3_class(w, vcov_inaccurate)
+    msg <<- c(msg, conditionMessage(w))
+    invokeRestart("muffleWarning")
+  })
+  list(value = value, msg = msg)
+}
+mean_effects <- c("int_ref", "nde", "te")
 
-test_that("a raw year with model-based standard errors is right and silent", {
-  for (seed in 1:3) {
-    expect_no_warning(raw <- day_se(day_fit(2018, seed = seed)))
-    expect_equal(raw, day_se(day_fit(0, seed = seed)), tolerance = 0.01)
+test_that("a raw year is right and silent, with model-based and with sandwich standard errors", {
+  for (se_type in c("model", "sandwich")) for (seed in 1:3) {
+    expect_no_warning(raw <- day_se(day_fit(2018, se_type, seed = seed)))
+    expect_equal(raw, day_se(day_fit(0, se_type, seed = seed)), tolerance = 0.01)
   }
 })
 
 test_that("standard errors that rounding decides are NA, with one warning that names them", {
-  mean_effects <- c("int_ref", "nde", "te")
-  ref <- day_se(day_fit(0))
-  x <- day_fit(20000)
-  n <- 0L
-  got <- withCallingHandlers(day_se(x), warning = function(w) {
-    expect_s3_class(w, vcov_inaccurate)
-    expect_match(conditionMessage(w), "which are NA: int_ref, nde, te. ", fixed = TRUE)
-    n <<- n + 1L
-    invokeRestart("muffleWarning")
-  })
-  expect_identical(n, 1L)
-  expect_identical(names(got)[is.na(got)], names(ref)[names(ref) %in% mean_effects])
-  # the paths and the indirect effect do not use the intercept: still right
-  ok <- setdiff(names(ref), mean_effects)
-  expect_equal(got[ok], ref[ok], tolerance = 1e-4)
+  for (se_type in c("model", "sandwich")) {
+    ref <- day_se(day_fit(0, se_type))
+    x <- day_fit(20000, se_type)
+    got <- with_messages(day_se(x))
+    expect_length(got$msg, 1L)
+    expect_match(got$msg, "These are NA: int_ref, nde, te. ", fixed = TRUE)
+    expect_setequal(names(ref)[is.na(got$value)], mean_effects)
+    # the paths and the indirect effect do not use the intercept: still right
+    ok <- setdiff(names(ref), mean_effects)
+    expect_equal(got$value[ok], ref[ok], tolerance = 1e-4)
+  }
   # planted defect: without the check the values are wrong or NaN
   local({
-    local_mocked_bindings(.cancellation_limit = function(x) Inf)
+    local_mocked_bindings(.lost_in_rounding = function(...) FALSE)
     raw <- vapply(1:6, function(s) suppressWarnings(day_se(day_fit(20000, seed = s))[["nde"]]), numeric(1))
     right <- vapply(1:6, function(s) day_se(day_fit(0, seed = s))[["nde"]], numeric(1))
-    expect_true(all(is.na(raw) | abs(raw / right - 1) > 0.05))
+    expect_true(all(raw == 0 | abs(raw / right - 1) > 0.05))
   })
   expect_warning(ci <- confint(x, parm = "effects"), class = vcov_inaccurate)
   expect_true(all(is.na(ci["nde", ])))
   expect_false(anyNA(ci["nie", ]))
 })
 
-test_that("sandwich standard errors: the direct effect goes first, then every standard error", {
+test_that("a less accurate matrix from the user keeps its values with a warning, unless they are impossible", {
+  skip_if_not_installed("sandwich")
+  expect_no_warning(day_se(day_extract(0, sandwich::vcovHC)))
+  year <- with_messages(day_se(day_extract(2018, sandwich::vcovHC)))
+  expect_length(year$msg, 1L)
+  expect_match(year$msg, "nde")
   ref <- day_se(day_fit(0, "sandwich"))
-  expect_warning(year <- day_se(day_fit(2018, "sandwich")), "int_ref, nde, te", class = vcov_inaccurate)
-  expect_true(all(is.na(year[c("int_ref", "nde", "te")])))
-  expect_equal(year[c("a", "b", "c_prime", "nie")], ref[c("a", "b", "c_prime", "nie")], tolerance = 1e-3)
-  # without a product the direct effect is a path, so nothing is lost for a raw year
-  expect_no_warning(simple <- day_se(day_fit(2018, "sandwich", product = FALSE)))
-  expect_equal(simple, day_se(day_fit(0, "sandwich", product = FALSE)), tolerance = 1e-3)
-  # the matrix of a date in days is useless, for the paths too
-  for (product in c(TRUE, FALSE)) {
-    classes <- character()
-    day <- withCallingHandlers(day_se(day_fit(3e5, "sandwich", product = product)), warning = function(w) {
-      classes <<- c(classes, class(w)[1])
-      invokeRestart("muffleWarning")
-    })
-    expect_true(all(is.na(day)))
-    expect_identical(unique(classes), vcov_inaccurate)
+  expect_equal(year$value[c("a", "b", "c_prime", "nie")], ref[c("a", "b", "c_prime", "nie")], tolerance = 1e-3)
+  # without a product the direct effect is a path, so a raw year does no harm
+  expect_no_warning(day_se(day_extract(2018, sandwich::vcovHC, product = FALSE)))
+  # a raw day number: no wrong value may pass unnamed, also when the variances of the coefficients are negative next to
+  # a huge positive one of the effect (a hole found in review)
+  for (seed in 1:12) {
+    far <- with_messages(day_se(day_extract(1e5, sandwich::vcovHC, seed = seed)))
+    right <- day_se(day_fit(0, "sandwich", seed = seed))
+    wrong <- names(right)[!is.na(far$value) & abs(far$value / right - 1) > 0.05]
+    named <- sub(".*can be wrong: ([^.]*)[.].*", "\\1", grep("can be wrong", far$msg, value = TRUE))
+    named <- unlist(strsplit(named, ", "))
+    expect_identical(setdiff(wrong, named), character(), label = paste("unnamed, seed", seed))
   }
 })
 
-test_that("the cancellation limits are as documented", {
-  expect_identical(.noise_limit(0), 1e15)
-  expect_identical(.noise_limit(1e-13), 1e15)
-  expect_identical(.noise_limit(1e-11), 1e10)
-  expect_identical(.noise_limit(0.01), 1e10)
-  expect_equal(.noise_limit(0.02), 5)
-  expect_lt(.noise_limit(0.11), 1)
-  # an exact 2 x 2 case: terms of size 1 that cancel to `left`
+test_that("what counts as lost in rounding", {
+  lost <- .lost_in_rounding
+  # beyond the largest value a covariance matrix allows, or negative, in every class
+  for (product in c(TRUE, FALSE)) {
+    expect_true(lost(1.01, 1, product))
+    expect_true(lost(-0.01, 1, product))
+    expect_false(lost(1 + 1e-12, 1, product))
+    expect_false(lost(NA_real_, 1, product))
+    expect_false(lost(0, 0, product))
+  }
+  # cancellation: only with a treatment-by-mediator product, where a constraint cannot fix the effect
+  expect_true(lost(1e-15 / 1.1, 1, TRUE))
+  expect_false(lost(1e-15 * 1.1, 1, TRUE))
+  expect_true(lost(0, 1, TRUE))
+  expect_false(lost(0, 1, FALSE))
+  expect_false(lost(-1e-16, 1, FALSE))
+})
+
+test_that("an effect that a constraint fixes has the standard error 0, not NA", {
+  d <- withr::with_seed(5, {
+    X <- stats::rnorm(150)
+    M <- 0.4 * X + stats::rnorm(150)
+    data.frame(X = X, M = M, Y = 0.3 * M - 0.1 * X + stats::rnorm(150))
+  })
+  x <- extract_mediation(fit_sem("M ~ a*X\nY ~ b*M + cp*X\ncp + a*b == 0", d), treatment = "X", mediator = "M")
+  # the rounding of the variance is 0 or of either sign, so both are set here
+  for (tiny in c(-1e-16, 1e-16)) {
+    y <- x
+    v <- x@vcov
+    v["c_prime", "c_prime"] <- v["c_prime", "c_prime"] + tiny * max(diag(v))
+    attr(y, "vcov") <- v
+    expect_no_warning(se <- .effect_se(y, "te"))
+    expect_lt(se, 1e-7)
+  }
+})
+
+test_that("noise and asymmetry are measured on the scale of the standard errors", {
   V <- function(r) matrix(c(1, r, r, 1), 2, dimnames = list(c("p", "q"), c("p", "q")))
-  g <- c(p = 1, q = -1)
-  unreliable <- function(r, limit) .variance_unreliable(g, .gradient_var(g, V(r)), V(r), limit)
-  expect_true(unreliable(1 - 2^-20, 1e6))
-  expect_false(unreliable(1 - 2^-20, 1e7))
-  expect_true(unreliable(1 + 1e-6, Inf))
-  expect_false(unreliable(1, 1e10)) # exactly 0: a fixed effect
-  # noise: both triangles and the lowest eigenvalue, whatever the scale
+  k <- outer(c(1e5, 1e-5), c(1e5, 1e-5))
   expect_identical(.vcov_noise(V(0.5)), 0)
-  expect_equal(.vcov_noise(V(1.1) * outer(c(1e5, 1e-5), c(1e5, 1e-5))), 0.1)
-  lop <- V(0)
-  lop[1, 2] <- 0.3
-  expect_equal(.vcov_noise(lop), 0.3)
+  expect_equal(.vcov_noise(V(1.1) * k), 0.1)
+  three <- diag(3)
+  three[1, 2] <- 0.3
+  expect_equal(.vcov_noise(three), 0.3)
+  expect_equal(.row_asymmetry(three), c(0.3, 0.3, 0))
+  # a missing entry elsewhere does not switch the check off
+  three[3, 3] <- NA
+  expect_equal(.row_asymmetry(three)[1:2], c(0.3, 0.3))
+})
+
+test_that("one bad block does not touch the standard errors that do not use it", {
+  x <- demo_simple()
+  v <- x@vcov
+  ref <- day_se(x)
+  nm <- c("m_(Intercept)", "y_(Intercept)")
+  v[nm[1], nm[2]] <- 0.5 * sqrt(prod(diag(v)[nm]))
+  attr(x, "vcov") <- v
+  expect_no_warning(got <- day_se(x))
+  expect_identical(got, ref)
+  v["a", "b"] <- 0.5 * sqrt(v["a", "a"] * v["b", "b"])
+  attr(x, "vcov") <- v
+  got <- with_messages(day_se(x))
+  expect_match(got$msg[1], "These can be wrong: a, b.", fixed = TRUE)
+  expect_identical(got$value[c("a", "b", "c_prime")], ref[c("a", "b", "c_prime")])
 })

@@ -124,7 +124,8 @@
 #'   of the standard errors, so the scale of a variable does not matter (its distance from 0 can, see below)
 #' - Needs an accurate covariance matrix: center a variable whose values are far from 0 compared with their spread
 #'   (a year, a date) before you square it or multiply it. An inaccurate matrix gives a warning of class
-#'   `medfit_warning_vcov_inaccurate`, or an error when it is unusable
+#'   `medfit_warning_vcov_inaccurate`, or an error when it is unusable, where
+#'   this can be detected
 #' - Fast and efficient
 #' - Assumes asymptotic normality of parameters
 #' - Recommended for most applications with n > 50
@@ -387,8 +388,9 @@ bootstrap_mediation <- function(statistic_fn,
          "variance 0 has a covariance with another one (",
          paste((names(mu) %||% seq_along(mu))[fixed], collapse = ", "), ").", call. = FALSE)
   }
-  # The two triangles of a sandwich matrix differ by its rounding error. Their mean is far closer to the right matrix
-  # than either one: in 743 simulated fits with raw covariates it left 174 wrong draws of the direct effect, not 322.
+  # The two triangles of a matrix from sandwich::vcovHC() differ by its rounding error. Their mean is far closer to the
+  # right matrix than either one: in 743 simulated fits with raw covariates it left 174 wrong draws of the direct
+  # effect, not 322.
   asymmetry <- max(abs(R - t(R)))
   R <- (R + t(R)) / 2
   # A robust covariance of nearly dependent covariates can have clearly negative eigenvalues from rounding. mvrnorm()
@@ -421,11 +423,15 @@ bootstrap_mediation <- function(statistic_fn,
 }
 
 
-# Rows and columns in the order of the estimates, when both are named and have the same unique names
+# Rows and columns in the order of the estimates. The order given is kept when a side has no names, or names that are
+# not those of the estimates.
 .match_vcov_rows <- function(Sigma, nm) {
-  rows <- rownames(Sigma)
-  if (is.null(nm) || !identical(rows, colnames(Sigma)) || anyDuplicated(nm) || !setequal(rows, nm)) return(Sigma)
-  Sigma[nm, nm, drop = FALSE]
+  by_name <- function(side) {
+    if (is.null(nm) || is.null(side) || anyDuplicated(nm) || !setequal(side, nm)) seq_along(nm) else match(nm, side)
+  }
+  rows <- rownames(Sigma) %||% colnames(Sigma)
+  if (is.null(nm) || is.null(rows)) return(Sigma)
+  Sigma[by_name(rows), by_name(colnames(Sigma) %||% rows), drop = FALSE]
 }
 
 

@@ -4,13 +4,14 @@ Development version after 0.29.0.
 
 ## Behavior changes
 
-* Every result of `bootstrap_mediation(method = "parametric")`, also through `med(boot = TRUE)`, moves within
-  simulation error for a fixed `seed`, as it does with another seed. The draws are now made on the scale of the standard
-  errors (see the first bug fix). The number of random numbers used is the same, so your session's random-number stream
-  is afterwards where it was with 0.29.0. Results with `method = "nonparametric"` and `"plugin"` do not change.
-
+* Results of `bootstrap_mediation(method = "parametric")`, also through `med(boot = TRUE)`, can move within simulation
+  error for a fixed `seed`, as they do with another seed; intervals that were wrong move more. The draws are now made on
+  the scale of the standard errors (see the first bug fix). The number of random numbers used is the same, so your
+  session's random-number stream is afterwards where it was with 0.29.0. Results with `method = "nonparametric"` and
+  `"plugin"` do not change.
 * A standard error that rounding decides is now `NA`, with a warning of class `medfit_warning_vcov_inaccurate`, in
-  `tidy()`, `confint()` and `summary()`. It was a wrong number or `NaN`. See the second bug fix.
+  `tidy()`, `confint()` and `summary()`. It was a wrong number, `NaN`, or right by luck. See the second bug fix.
+* `fit_mediation(se_type = "sandwich")` with the glm engine no longer needs the sandwich package.
 
 ## Bug fixes
 
@@ -22,20 +23,29 @@ Development version after 0.29.0.
     - your statistic uses the intercept and nearly dependent covariates, such as the natural direct effect with a
       treatment-by-mediator product and a raw year with its square. These intervals could be far too wide.
 * **Standard errors of the natural direct effect and the total effect** could be wrong, without a message, in a fit with a
-  treatment-by-mediator product and a covariate far from 0 together with its square, such as a raw day number (20000).
-  In one example the standard error of the direct effect was 0.011 instead of 0.086. Rounding had destroyed the
-  covariance matrix. These standard errors, and that of INTref, are now `NA` with a warning that names them. With
-  `se_type = "sandwich"` this starts much earlier (a raw year and its square), and when the matrix is unusable the
-  standard errors of the paths and the indirect effect are `NA` too. **Check your results** if you have such a
-  covariate: center it before you square or multiply it, and fit again. The estimates of the effects were right.
-* The parametric bootstrap uses the mean of the two triangles of the covariance matrix, which differ by rounding for
-  `se_type = "sandwich"`. This gives right intervals for many fits with raw covariates that were far too wide. It warns
-  (class `medfit_warning_vcov_inaccurate`) when the matrix is still too inaccurate: when it is not positive
-  semidefinite, or when the direct or total effect of a fit with a treatment-by-mediator product is lost in rounding. The
-  warning cannot know your statistic: an interval for the indirect effect can be right when it appears.
+  treatment-by-mediator product and a covariate far from 0 together with its square. **Check your results** if you have
+  such a covariate:
+    - a raw day number (such as 20000): rounding destroys the covariance matrix. In one example the standard error of the
+      direct effect was 0.011 instead of 0.086. These standard errors, and that of INTref, are now `NA` with a warning
+      that names them. Center the covariate before you square or multiply it, and fit again;
+    - a raw year with `se_type = "sandwich"` (glm engine): these standard errors could be several times too large or too
+      small, or `NaN`. They are now right. medfit computes the same HC3 matrix in a way that keeps more digits; other fits
+      change only in the last digits. Fit again.
+
+  The estimates of the effects were right.
+* `se_type = "sandwich"` (glm engine) with weights of exactly 0 gave wrong standard errors, with a warning about object
+  lengths. Rows with weight 0 are now left out.
+* The parametric bootstrap warns (class `medfit_warning_vcov_inaccurate`) when it finds that the covariance matrix is
+  inaccurate: when it is not positive semidefinite, or when an effect of a fit with a treatment-by-mediator product is
+  lost in rounding. The warning cannot know your statistic: an interval for the indirect effect can be right when it
+  appears. `tidy()`, `confint()` and `summary()` also name the standard errors that can be wrong because of a matrix from
+  a function you gave, such as `extract_mediation(vcov_fun = sandwich::vcovHC)` with a raw year and its square.
 * The parametric bootstrap stops, and says why, when the covariance matrix is far from positive semidefinite, has a
   negative variance, has missing values, or has a covariance for a parameter with variance 0. Some of these fits ran
-  without a message. It also matches the covariance matrix to the estimates by name; it used the position before.
+  without a message. When the names of the covariance matrix are those of the estimates in another order, it now goes by
+  the names; it used the position before.
+* An effect that a constraint fixes (such as the total effect with `cp + a*b == 0`) has the standard error 0. It could be
+  `NaN`, from a variance of about -1e-20.
 * `plot()` and `autoplot()` of a `SensitivityPlotData`: the value of a guide no longer covers a marker. It moves along
   its line or contour to a free place, or to the one with the most room.
 * `autoplot()` of a `SensitivityPlotData` breaks a long title or subtitle into lines. A subtitle of 70 characters was cut

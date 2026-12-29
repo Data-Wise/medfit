@@ -68,9 +68,9 @@
 #'   inverse-probability weighting (IPW). `NULL` (default) fits unweighted.
 #' @param se_type Variance-covariance estimator for `@vcov`: `"model"` (default,
 #'   model-based `stats::vcov`; the regmedint engine with `yreg = "loglinear"` always
-#'   has regmedint's robust one) or `"sandwich"` (heteroskedasticity-consistent
-#'   `sandwich::vcovHC`, type HC3, recommended for IPW-weighted fits). The
-#'   `"sandwich"` option requires the suggested \pkg{sandwich} package. With
+#'   has regmedint's robust one) or `"sandwich"` (heteroskedasticity-consistent,
+#'   type HC3, the estimator of `sandwich::vcovHC()`, recommended for
+#'   IPW-weighted fits). With
 #'   `engine = "lmer"` only, `"kr"` uses the Kenward-Roger adjusted covariance
 #'   and stores a degrees of freedom for each path, so the path intervals are
 #'   t intervals; it needs REML fits and the suggested \pkg{pbkrtest} package.
@@ -523,20 +523,7 @@ fit_mediation <- function(formula_y,
   fit_y <- do.call(stats::glm, args_y)
 
   # Choose vcov estimator: model-based (default) or HC sandwich (for IPW).
-  # `sandwich` is an optional (Suggests) dependency reached only on this opt-in
-  # path, so guard it rather than forcing it on every medfit install.
-  vcov_fun <- if (se_type == "sandwich") {
-    if (!requireNamespace("sandwich", quietly = TRUE)) {
-      stop(
-        "se_type = \"sandwich\" requires the 'sandwich' package. ",
-        "Install it with install.packages(\"sandwich\").",
-        call. = FALSE
-      )
-    }
-    function(m) sandwich::vcovHC(m)
-  } else {
-    stats::vcov
-  }
+  vcov_fun <- if (se_type == "sandwich") .vcov_hc3 else stats::vcov
 
   # Extract mediation structure using extract_mediation. `m_star` is applied
   # here -- extraction-time -- because the four-way split is computed from the
@@ -581,4 +568,38 @@ fit_mediation <- function(formula_y,
   names(idx) <- rownames(data)
   selected <- unname(idx[subset])
   selected[!is.na(selected)]
+}
+
+
+#' HC3 Covariance Matrix From the QR Decomposition of the Fit
+#'
+#' The estimator of `sandwich::vcovHC(type = "HC3")`. That function multiplies three matrices,
+#' `(X'WX)^-1 X'DX (X'WX)^-1`, and loses about twice as many digits as `stats::vcov()`: with a raw year and its square
+#' the result is no longer symmetric or positive semidefinite. With `sqrt(W) X = QR` the same matrix is `A A'` with
+#' `A = R^-1 Q' diag(e / (1 - h))` (`e` the weighted working residuals, `h` the leverages), which is both by construction
+#' and as accurate as `stats::vcov()`. Rows with weight 0 have no part in the fit and are left out.
+#'
+#' @param model A fitted `glm`.
+#' @return Covariance matrix of the estimated coefficients; all `NaN`, with a warning, when an observation has
+#'   leverage 1.
+#' @keywords internal
+#' @noRd
+.vcov_hc3 <- function(model) {
+  k <- seq_len(model$rank)
+  used <- model$weights > 0
+  q <- qr.Q(model$qr)[, k, drop = FALSE]
+  if (nrow(q) != sum(used)) q <- q[used, , drop = FALSE]
+  leverage <- rowSums(q^2)
+  e <- (sqrt(model$weights) * model$residuals)[used]
+  a <- backsolve(qr.R(model$qr)[k, k, drop = FALSE], t(q * (e / (1 - leverage))))
+  v <- tcrossprod(a)
+  if (any(leverage > 1 - 1e-10)) {
+    warning("HC3 standard errors are undefined, because the model fits these observations exactly (leverage 1): ",
+            paste(names(e)[leverage > 1 - 1e-10], collapse = ", "), ".", call. = FALSE)
+    v[] <- NaN
+  }
+  pivot <- model$qr$pivot[k]
+  nm <- names(model$coefficients)[pivot]
+  dimnames(v) <- list(nm, nm)
+  v[order(pivot), order(pivot), drop = FALSE]
 }

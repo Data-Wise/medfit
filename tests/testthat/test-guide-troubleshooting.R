@@ -847,7 +847,7 @@ test_that("AIC() of a fit and the logLik() of a fit stops as the guide says", {
 test_that("the parametric bootstrap warns about an inaccurate covariance matrix as the guide says", {
   frags <- c("The covariance matrix of the estimates is inaccurate",
              "The estimates or their covariance matrix have missing or infinite values",
-             "The covariance matrix of the estimates is too inaccurate for these standard errors")
+             "The covariance matrix of the estimates is too inaccurate for some standard errors")
   expect_warning(boot_with_vcov(matrix(c(1, 1 + 1e-6, 1 + 1e-6, 1), 2)), frags[1], fixed = TRUE)
   expect_error(boot_with_vcov(matrix(c(1, NA, NA, 1), 2)), frags[2], fixed = TRUE)
   expect_warning(.warn_vcov_inaccurate("nde"), frags[3], fixed = TRUE)

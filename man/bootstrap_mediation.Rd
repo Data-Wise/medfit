@@ -159,7 +159,8 @@ These source intervals were added in 0.17.0 and are withheld.
 of the standard errors, so the scale of a variable does not matter (its distance from 0 can, see below)
 \item Needs an accurate covariance matrix: center a variable whose values are far from 0 compared with their spread
 (a year, a date) before you square it or multiply it. An inaccurate matrix gives a warning of class
-\code{medfit_warning_vcov_inaccurate}, or an error when it is unusable
+\code{medfit_warning_vcov_inaccurate}, or an error when it is unusable, where
+this can be detected
 \item Fast and efficient
 \item Assumes asymptotic normality of parameters
 \item Recommended for most applications with n > 50

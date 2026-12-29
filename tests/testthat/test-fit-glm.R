@@ -513,3 +513,47 @@ test_that("engine = 'regmedint' dispatches to its adapter", {
   expect_s7_class(fit, MediationData)
   expect_equal(fit@source_package, "regmedint")
 })
+
+test_that("the HC3 matrix from the QR decomposition equals sandwich::vcovHC()", {
+  skip_if_not_installed("sandwich")
+  d <- withr::with_seed(2, data.frame(X = stats::rnorm(60), C = stats::rnorm(60), g = stats::rgamma(60, 2),
+                                      G = factor(sample(letters[1:4], 60, TRUE)), w = stats::runif(60, 0.2, 3)))
+  d$M <- d$X + withr::with_seed(3, stats::rnorm(60))
+  d$b <- as.integer(d$M > 0)
+  d$C2 <- 2 * d$C
+  gaps <- d
+  gaps$C[3:5] <- NA
+  fits <- list(
+    stats::glm(M ~ X + C + G, data = d), stats::glm(M ~ X * C, data = d, weights = w), stats::glm(M ~ 0 + X, data = d),
+    stats::glm(b ~ X + C, stats::binomial(), d), stats::glm(g ~ X, stats::Gamma("log"), d, weights = w),
+    stats::glm(M ~ X + offset(C), data = d), stats::glm(M ~ X + C, data = gaps),
+    stats::glm(M ~ X + C, data = gaps, na.action = stats::na.exclude), stats::glm(M ~ C + C2 + X, data = d)
+  )
+  for (fit in fits) expect_equal(.vcov_hc3(fit), sandwich::vcovHC(fit, type = "HC3"), tolerance = 1e-12)
+})
+
+test_that("the HC3 matrix leaves out rows with weight 0 and is undefined at leverage 1", {
+  d <- withr::with_seed(2, data.frame(X = stats::rnorm(60), w = rep(c(0, 1, 2), 20)))
+  d$M <- d$X + withr::with_seed(3, stats::rnorm(60))
+  expect_equal(.vcov_hc3(stats::glm(M ~ X, data = d, weights = w)),
+               .vcov_hc3(stats::glm(M ~ X, data = d[d$w > 0, ], weights = w)), tolerance = 1e-12)
+  d$one <- as.integer(seq_len(60) == 5)
+  expect_warning(v <- .vcov_hc3(stats::glm(M ~ X + one, data = d)), "leverage 1): 5.", fixed = TRUE)
+  expect_true(all(is.nan(v)))
+  expect_identical(dim(v), c(3L, 3L))
+})
+
+test_that("the HC3 matrix keeps its digits with a raw year and its square", {
+  d <- withr::with_seed(4, data.frame(X = stats::rnorm(200), t = sample(-2:2, 200, TRUE)))
+  d$M <- 0.4 * d$X + 0.2 * d$t + withr::with_seed(5, stats::rnorm(200))
+  # the mean of M at t = 0: the intercept of the centered fit, a sum of three huge terms of the raw one
+  se <- function(year) {
+    d$y <- d$t + year
+    d$y2 <- d$y^2
+    g <- c(1, 0, year, year^2)
+    v <- .vcov_hc3(stats::glm(M ~ X + y + y2, data = d))
+    expect_identical(v, t(v))
+    sqrt(drop(t(g) %*% v %*% g))
+  }
+  expect_equal(se(year = 2018), se(year = 0), tolerance = 0.01)
+})

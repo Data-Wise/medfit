@@ -851,10 +851,17 @@ test_that("the parametric draws take the covariance matrix by name", {
   attr(swapped, "vcov") <- x@vcov[2:1, 2:1]
   expect_identical(rownames(swapped@vcov), c("p2", "p1"))
   expect_identical(param_draws(swapped, 50), param_draws(x, 50))
+  # names on one side only, or in another order on each side
+  attr(swapped, "vcov") <- `colnames<-`(x@vcov[2:1, 2:1], NULL)
+  expect_identical(param_draws(swapped, 50), param_draws(x, 50))
+  attr(swapped, "vcov") <- x@vcov[1:2, 2:1]
+  expect_identical(param_draws(swapped, 50), param_draws(x, 50))
   # without names, or with other names, the order of the estimates is used, as before
-  other <- x
-  attr(other, "vcov") <- unname(V)
-  expect_identical(param_draws(other, 50), param_draws(x, 50))
+  for (nm in list(NULL, c("p2", "q"), c("p2", "p2"))) {
+    other <- x
+    attr(other, "vcov") <- `dimnames<-`(V, if (!is.null(nm)) list(nm, nm))
+    expect_identical(param_draws(other, 50), param_draws(x, 50))
+  }
 })
 
 test_that("nearly dependent covariates: the paths are drawn right, and an inaccurate covariance matrix warns", {
@@ -864,11 +871,13 @@ test_that("nearly dependent covariates: the paths are drawn right, and an inaccu
     M <- 0.4 * X + 0.2 * (year - 2018) + 1 + stats::rnorm(200)
     data.frame(X = X, year = year, M = M, Y = 0.4 * M + 0.2 * X + 0.3 * X * M + stats::rnorm(200))
   })
-  fit <- function(shift, se_type) {
+  fit <- function(shift, vcov_fun = stats::vcov) {
     d$year <- d$year - shift
     d$year2 <- d$year^2
-    suppressWarnings(fit_mediation(Y ~ X * M + year + year2, M ~ X + year + year2, data = d, treatment = "X",
-                                   mediator = "M", se_type = se_type))
+    suppressWarnings(extract_mediation(
+      stats::glm(M ~ X + year + year2, data = d), model_y = stats::glm(Y ~ X * M + year + year2, data = d),
+      treatment = "X", mediator = "M", vcov_fun = vcov_fun
+    ))
   }
   boot_sd <- function(x, nm) {
     stats::sd(bootstrap_mediation(function(t) t[[nm]], method = "parametric", mediation_data = x, n_boot = 4000,
@@ -882,21 +891,25 @@ test_that("nearly dependent covariates: the paths are drawn right, and an inaccu
     )@boot_estimates)
   }
   # model-based: the natural direct effect needs the intercept and both year terms; centered years are the reference
-  expect_no_warning(raw <- nde_sd(fit(0, "model")))
-  expect_equal(raw, tidy_se(fit(2018, "model"), "nde"), tolerance = 0.08)
+  expect_no_warning(raw <- nde_sd(fit(0)))
+  expect_equal(raw, tidy_se(fit(2018), "nde"), tolerance = 0.08)
   # a raw day number loses the direct effect although the matrix is positive semidefinite
-  expect_warning(nde_sd(fit(-18000, "model")), "inaccurate (rounding error)", fixed = TRUE)
-  # sandwich: rounding leaves clearly negative eigenvalues; the paths are still right
-  hc3 <- fit(0, "sandwich")
-  centered <- fit(2018, "sandwich")
+  expect_warning(nde_sd(fit(-18000)), "inaccurate (rounding error)", fixed = TRUE)
+  # medfit's own HC3 matrix is as accurate as the model-based one
+  centered <- fit(2018, .vcov_hc3)
+  expect_no_warning(own <- nde_sd(fit(0, .vcov_hc3)))
+  expect_equal(own, tidy_se(centered, "nde"), tolerance = 0.08)
+  expect_no_warning(ok <- nde_sd(centered))
+  expect_equal(ok, tidy_se(centered, "nde"), tolerance = 0.08)
+  # sandwich::vcovHC(): rounding leaves clearly negative eigenvalues; the paths are still right
+  skip_if_not_installed("sandwich")
+  hc3 <- fit(0, sandwich::vcovHC)
   for (nm in c("m_X", "y_M")) {
     expect_warning(s <- boot_sd(hc3, nm), "inaccurate (not positive semidefinite)", fixed = TRUE)
     expect_equal(s, sqrt(centered@vcov[nm, nm]), tolerance = 0.08)
   }
   # far from 0 but less extreme (years 498 to 502): one triangle of the matrix gives draws of the direct effect that are
   # off by a factor of more than 100, the mean of the two gives the right ones
-  expect_no_warning(mid <- nde_sd(fit(1518, "sandwich")))
+  expect_no_warning(mid <- nde_sd(fit(1518, sandwich::vcovHC)))
   expect_equal(mid, tidy_se(centered, "nde"), tolerance = 0.08)
-  expect_no_warning(ok <- nde_sd(centered))
-  expect_equal(ok, tidy_se(centered, "nde"), tolerance = 0.08)
 })
