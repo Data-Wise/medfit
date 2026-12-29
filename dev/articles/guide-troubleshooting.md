@@ -100,11 +100,38 @@ errors](#messages-that-are-not-errors) \| [Still stuck?](#still-stuck)
 | `Too many bootstrap samples failed` | your statistic function errors on most resamples | run `statistic_fn` once on your data and fix the error it raises |
 | `bootstrap samples failed and were excluded` (a warning, class `medfit_warning_bootstrap_failed`) | a few refits failed; the message gives their share of the requested replicates; the interval uses the rest | no action if it is a small share; otherwise check the statistic and the model |
 | `has endpoints that rest on the most extreme replicates` (a warning, class `medfit_warning_bootstrap_extreme_endpoints`) | the valid replicates are too few for the requested `ci_level` (the rule of `boot`) | raise `n_boot` or lower `ci_level` |
-| `The covariance matrix of the estimates is inaccurate` (a warning, class `medfit_warning_vcov_inaccurate`) | `method = "parametric"` with a covariate far from 0 and its square, such as a raw day number, or a raw year with `vcov_fun = sandwich::vcovHC`; the interval can be wrong, above all for an effect that uses the intercept or the covariates, such as the NDE with a treatment-by-mediator product | center the variable before you square or multiply it, or remove a term, and refit; or use `method = "nonparametric"`, which does not use this matrix |
+| `The covariance matrix of the estimates is inaccurate` (a warning, class `medfit_warning_vcov_inaccurate`) | `method = "parametric"` with a covariate far from 0 and its square, such as a raw day number, or a raw year with `vcov_fun = sandwich::vcovHC`; the interval can be wrong, above all for an effect that uses the intercept or the covariates, such as the NDE with a treatment-by-mediator product | center the variable before you square or multiply it, or [use `poly()`](#poly-for-a-date-and-its-square), or remove a term, and refit; or use `method = "nonparametric"`, which does not use this matrix |
 | `The covariance matrix of the estimates cannot be used for the parametric bootstrap` | the same cause, but the matrix is much worse; or a parameter with variance 0 that has a covariance with another one | the same fix; for a matrix you built yourself, correct it |
 | `The covariance matrix of the estimates has a negative variance` | a variance in `@vcov` is negative; the message names the estimate | the same fix |
 | `The estimates or their covariance matrix have missing or infinite values` | a term the model could not estimate, or a fit without standard errors | remove the term, or use `method = "nonparametric"` |
-| `The covariance matrix of the estimates is too inaccurate for some standard errors` (a warning, class `medfit_warning_vcov_inaccurate`) | [`tidy()`](https://generics.r-lib.org/reference/tidy.html) or [`confint()`](https://rdrr.io/r/stats/confint.html) of a fit with such a covariate; most often the NDE and the total effect with a treatment-by-mediator product | the message names the standard errors that are `NA` and those that can be wrong; the estimates are not affected. Center the covariate before you square or multiply it, and refit. For robust standard errors use `fit_mediation(se_type = "sandwich")`, which is more accurate than `vcov_fun = sandwich::vcovHC` |
+| `The covariance matrix of the estimates is too inaccurate for some standard errors` (a warning, class `medfit_warning_vcov_inaccurate`) | [`tidy()`](https://generics.r-lib.org/reference/tidy.html) or [`confint()`](https://rdrr.io/r/stats/confint.html) of a fit with such a covariate; most often the NDE and the total effect with a treatment-by-mediator product | the message names the standard errors that are `NA` and those that can be wrong; the estimates are not affected. Center the covariate before you square or multiply it, or [use `poly()`](#poly-for-a-date-and-its-square), and refit. For robust standard errors use `fit_mediation(se_type = "sandwich")`, which is more accurate than `vcov_fun = sandwich::vcovHC` |
+
+### `poly()` for a date and its square
+
+For a covariate that enters a model only as `day + I(day^2)`, you can
+write `poly(day, 2)` in the formula of
+[`lm()`](https://rdrr.io/r/stats/lm.html),
+[`glm()`](https://rdrr.io/r/stats/glm.html) or
+[`fit_mediation()`](https://data-wise.github.io/medfit/dev/reference/fit_mediation.md)
+with the default engine. The model is the same one, so the effects are
+too, and their standard errors do not lose accuracy to rounding. The
+coefficients of the date itself change their meaning.
+
+Center the variable instead when:
+
+- it is multiplied by another variable, such as the treatment: the paths
+  then refer to another value of the date, and the effects change;
+- the model has no intercept: `poly(day, 2)` is then a different model;
+- it is the treatment or the mediator, which medfit finds by its name;
+- it has missing values and you call
+  [`lm()`](https://rdrr.io/r/stats/lm.html) or
+  [`glm()`](https://rdrr.io/r/stats/glm.html) yourself:
+  [`poly()`](https://rdrr.io/r/stats/poly.html) stops.
+  [`fit_mediation()`](https://data-wise.github.io/medfit/dev/reference/fit_mediation.md)
+  drops these rows first.
+
+With only two different values, a square cannot be estimated at all:
+remove it.
 
 ## Cluster engine
 

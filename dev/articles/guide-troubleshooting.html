@@ -509,11 +509,6 @@
 </table></section><section class="level2"><h2 id="bootstrap-and-intervals">Bootstrap and intervals<a class="anchor" aria-label="anchor" href="#bootstrap-and-intervals"></a>
 </h2>
 <table class="table caption-top">
-<colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
-</colgroup>
 <thead><tr class="header">
 <th>You see</th>
 <th>Cause</th>
@@ -563,7 +558,7 @@
 <code>The covariance matrix of the estimates is inaccurate</code> (a warning, class <code>medfit_warning_vcov_inaccurate</code>)</td>
 <td>
 <code>method = "parametric"</code> with a covariate far from 0 and its square, such as a raw day number, or a raw year with <code>vcov_fun = sandwich::vcovHC</code>; the interval can be wrong, above all for an effect that uses the intercept or the covariates, such as the NDE with a treatment-by-mediator product</td>
-<td>center the variable before you square or multiply it, or remove a term, and refit; or use <code>method = "nonparametric"</code>, which does not use this matrix</td>
+<td>center the variable before you square or multiply it, or <a href="#poly-for-a-date-and-its-square">use <code>poly()</code></a>, or remove a term, and refit; or use <code>method = "nonparametric"</code>, which does not use this matrix</td>
 </tr>
 <tr class="even">
 <td><code>The covariance matrix of the estimates cannot be used for the parametric bootstrap</code></td>
@@ -586,11 +581,24 @@
 <code>The covariance matrix of the estimates is too inaccurate for some standard errors</code> (a warning, class <code>medfit_warning_vcov_inaccurate</code>)</td>
 <td>
 <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> or <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> of a fit with such a covariate; most often the NDE and the total effect with a treatment-by-mediator product</td>
-<td>the message names the standard errors that are <code>NA</code> and those that can be wrong; the estimates are not affected. Center the covariate before you square or multiply it, and refit. For robust standard errors use <code>fit_mediation(se_type = "sandwich")</code>, which is more accurate than <code>vcov_fun = sandwich::vcovHC</code>
+<td>the message names the standard errors that are <code>NA</code> and those that can be wrong; the estimates are not affected. Center the covariate before you square or multiply it, or <a href="#poly-for-a-date-and-its-square">use <code>poly()</code></a>, and refit. For robust standard errors use <code>fit_mediation(se_type = "sandwich")</code>, which is more accurate than <code>vcov_fun = sandwich::vcovHC</code>
 </td>
 </tr>
 </tbody>
-</table></section><section class="level2"><h2 id="cluster-engine">Cluster engine<a class="anchor" aria-label="anchor" href="#cluster-engine"></a>
+</table>
+<section class="level3"><h3 id="poly-for-a-date-and-its-square">
+<code>poly()</code> for a date and its square<a class="anchor" aria-label="anchor" href="#poly-for-a-date-and-its-square"></a>
+</h3>
+<p>For a covariate that enters a model only as <code>day + I(day^2)</code>, you can write <code>poly(day, 2)</code> in the formula of <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>, <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> or <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> with the default engine. The model is the same one, so the effects are too, and their standard errors do not lose accuracy to rounding. The coefficients of the date itself change their meaning.</p>
+<p>Center the variable instead when:</p>
+<ul>
+<li>it is multiplied by another variable, such as the treatment: the paths then refer to another value of the date, and the effects change;</li>
+<li>the model has no intercept: <code>poly(day, 2)</code> is then a different model;</li>
+<li>it is the treatment or the mediator, which medfit finds by its name;</li>
+<li>it has missing values and you call <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> or <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> yourself: <code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code> stops. <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> drops these rows first.</li>
+</ul>
+<p>With only two different values, a square cannot be estimated at all: remove it.</p>
+</section></section><section class="level2"><h2 id="cluster-engine">Cluster engine<a class="anchor" aria-label="anchor" href="#cluster-engine"></a>
 </h2>
 <table class="table caption-top">
 <thead><tr class="header">
