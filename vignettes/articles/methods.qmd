@@ -523,8 +523,9 @@ named by the model coefficients and by path aliases (`a`, `b`, `c_prime`,
 
 **lm/glm engines.** Each equation's block is its model's `vcov()` (or, with
 `fit_mediation(se_type = "sandwich")`, the HC3 sandwich estimator
-`sandwich::vcovHC(type = "HC3")`, recommended with inverse-probability
-`weights`). For ordinary least squares fits of several equations to the same
+of `sandwich::vcovHC(type = "HC3")`, recommended with inverse-probability
+`weights`; medfit computes it from the QR decomposition of the fit, which keeps
+more digits when covariates are nearly dependent). For ordinary least squares fits of several equations to the same
 rows, the covariance between two equations' coefficients is
 
 $$

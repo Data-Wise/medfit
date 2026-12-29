@@ -802,6 +802,70 @@ test_that("a covariance matrix that is not positive semidefinite stops the param
   }
 })
 
+test_that("the limits of the covariance check hold on both sides", {
+  run <- function(V, nm = paste0("p", seq_len(nrow(V)))) {
+    x <- with_vcov(rep(1, nrow(V)), V)
+    bootstrap_mediation(function(t) t[[1]], method = "parametric", mediation_data = x, n_boot = 100, seed = 1)
+  }
+  inaccurate <- "medfit_warning_vcov_inaccurate"
+  # the lowest eigenvalue of matrix(c(1, r, r, 1), 2) is 1 - r, at any scale of the parameters
+  pair <- function(lowest) matrix(c(1, 1 - lowest, 1 - lowest, 1), 2)
+  for (k in list(c(1, 1), c(1e6, 1e-6))) {
+    expect_no_warning(run(pair(-1e-13) * outer(k, k)))
+    expect_warning(run(pair(-1e-11) * outer(k, k)), "not positive semidefinite", class = inaccurate)
+    expect_warning(run(pair(-0.009) * outer(k, k)), class = inaccurate)
+    expect_error(run(pair(-0.011) * outer(k, k)), "far from positive semidefinite")
+  }
+  # the limit does not move with the number of parameters: 100 equal ones have the eigenvalue 100
+  block <- diag(102)
+  block[1:100, 1:100] <- 1
+  block[101:102, 101:102] <- pair(-0.05)
+  expect_error(run(block), "far from positive semidefinite")
+  block[101:102, 101:102] <- pair(0.5)
+  expect_no_warning(run(block))
+})
+
+test_that("covariance matrices that are not valid are reported for what they are", {
+  run <- function(V, est = c(1, 1), stat = function(t) t[[1]]) {
+    bootstrap_mediation(stat, method = "parametric", mediation_data = with_vcov(est, V), n_boot = 4000, seed = 1)
+  }
+  # a variance of 0 with a covariance; the scale of the other parameter does not matter
+  for (k in c(1, 1e6)) {
+    expect_error(run(matrix(c(0, 1e-7 * k, 1e-7 * k, k^2), 2)), "variance 0 has a covariance with another one (p1)",
+                 fixed = TRUE)
+  }
+  # two triangles that disagree
+  expect_warning(run(matrix(c(1, 0, 0.5, 1), 2)), "not symmetric", class = "medfit_warning_vcov_inaccurate")
+  # missing values are not blamed on covariates that need centering
+  for (V in list(matrix(c(1, NA, NA, 1), 2), matrix(NA_real_, 2, 2))) {
+    e <- expect_error(run(V), "missing or infinite values")
+    expect_false(grepl("center", conditionMessage(e)))
+  }
+  expect_error(run(diag(2), est = c(1, NA)), "missing or infinite values")
+})
+
+test_that("the parametric draws take the covariance matrix by name", {
+  V <- diag(c(4, 0.01))
+  x <- with_vcov(c(1, 1), V)
+  swapped <- x
+  attr(swapped, "vcov") <- x@vcov[2:1, 2:1]
+  expect_identical(rownames(swapped@vcov), c("p2", "p1"))
+  expect_identical(param_draws(swapped, 50), param_draws(x, 50))
+  # names on one side only, or in another order on each side
+  attr(swapped, "vcov") <- `colnames<-`(x@vcov[2:1, 2:1], NULL)
+  expect_identical(param_draws(swapped, 50), param_draws(x, 50))
+  attr(swapped, "vcov") <- `rownames<-`(x@vcov[2:1, 2:1], NULL)
+  expect_identical(param_draws(swapped, 50), param_draws(x, 50))
+  attr(swapped, "vcov") <- x@vcov[1:2, 2:1]
+  expect_identical(param_draws(swapped, 50), param_draws(x, 50))
+  # without names, or with other names, the order of the estimates is used, as before
+  for (nm in list(NULL, c("p2", "q"), c("p2", "p2"))) {
+    other <- x
+    attr(other, "vcov") <- `dimnames<-`(V, if (!is.null(nm)) list(nm, nm))
+    expect_identical(param_draws(other, 50), param_draws(x, 50))
+  }
+})
+
 test_that("nearly dependent covariates: the paths are drawn right, and an inaccurate covariance matrix warns", {
   d <- withr::with_seed(12, {
     X <- stats::rnorm(200)
@@ -809,11 +873,13 @@ test_that("nearly dependent covariates: the paths are drawn right, and an inaccu
     M <- 0.4 * X + 0.2 * (year - 2018) + 1 + stats::rnorm(200)
     data.frame(X = X, year = year, M = M, Y = 0.4 * M + 0.2 * X + 0.3 * X * M + stats::rnorm(200))
   })
-  fit <- function(shift, se_type) {
+  fit <- function(shift, vcov_fun = stats::vcov) {
     d$year <- d$year - shift
     d$year2 <- d$year^2
-    suppressWarnings(fit_mediation(Y ~ X * M + year + year2, M ~ X + year + year2, data = d, treatment = "X",
-                                   mediator = "M", se_type = se_type))
+    suppressWarnings(extract_mediation(
+      stats::glm(M ~ X + year + year2, data = d), model_y = stats::glm(Y ~ X * M + year + year2, data = d),
+      treatment = "X", mediator = "M", vcov_fun = vcov_fun
+    ))
   }
   boot_sd <- function(x, nm) {
     stats::sd(bootstrap_mediation(function(t) t[[nm]], method = "parametric", mediation_data = x, n_boot = 4000,
@@ -827,17 +893,83 @@ test_that("nearly dependent covariates: the paths are drawn right, and an inaccu
     )@boot_estimates)
   }
   # model-based: the natural direct effect needs the intercept and both year terms; centered years are the reference
-  expect_no_warning(raw <- nde_sd(fit(0, "model")))
-  expect_equal(raw, tidy_se(fit(2018, "model"), "nde"), tolerance = 0.08)
-  # sandwich: rounding leaves clearly negative eigenvalues; the paths are still right
-  hc3 <- fit(0, "sandwich")
-  centered <- fit(2018, "sandwich")
+  expect_no_warning(raw <- nde_sd(fit(0)))
+  expect_equal(raw, tidy_se(fit(2018), "nde"), tolerance = 0.08)
+  # a raw day number loses the direct effect although the matrix is positive semidefinite
+  expect_warning(nde_sd(fit(-18000)), "inaccurate (nearly singular)", fixed = TRUE)
+  # medfit's own HC3 matrix is as accurate as the model-based one
+  centered <- fit(2018, .vcov_hc3)
+  expect_no_warning(own <- nde_sd(fit(0, .vcov_hc3)))
+  expect_equal(own, tidy_se(centered, "nde"), tolerance = 0.08)
+  expect_no_warning(ok <- nde_sd(centered))
+  expect_equal(ok, tidy_se(centered, "nde"), tolerance = 0.08)
+  # sandwich::vcovHC(): rounding leaves clearly negative eigenvalues; the paths are still right
+  skip_if_not_installed("sandwich")
+  hc3 <- fit(0, sandwich::vcovHC)
   for (nm in c("m_X", "y_M")) {
     expect_warning(s <- boot_sd(hc3, nm), "inaccurate (not positive semidefinite)", fixed = TRUE)
     expect_equal(s, sqrt(centered@vcov[nm, nm]), tolerance = 0.08)
   }
-  # far from 0 but less extreme: the draws of a direct effect are off here as well, so this must not be silent
-  expect_warning(nde_sd(fit(1518, "sandwich")), "inaccurate (not positive semidefinite)", fixed = TRUE)
-  expect_no_warning(ok <- nde_sd(centered))
-  expect_equal(ok, tidy_se(centered, "nde"), tolerance = 0.08)
+  # far from 0 but less extreme (years 498 to 502): one triangle of the matrix gives draws of the direct effect that are
+  # off by a factor of more than 100, the mean of the two gives the right ones
+  expect_no_warning(mid <- nde_sd(fit(1518, sandwich::vcovHC)))
+  expect_equal(mid, tidy_se(centered, "nde"), tolerance = 0.08)
+})
+
+test_that("a parametric bootstrap warns when rounding decides a statistic that is no effect of the object", {
+  # the mean of M at X = 1 and the mean covariate, in a fit without a product
+  boot <- function(off, named = TRUE) {
+    d <- withr::with_seed(1, {
+      X <- stats::rbinom(300, 1, 0.5)
+      c0 <- sample(0:4, 300, TRUE)
+      M <- 0.5 * X + 0.1 * c0 + stats::rnorm(300)
+      data.frame(X, M, day = off + c0, Y = 0.2 * X + 0.3 * M + stats::rnorm(300))
+    })
+    fit <- function(f) stats::glm(f, data = d)
+    x <- extract_mediation(fit(M ~ X + day + I(day^2)), model_y = fit(Y ~ X + M + day + I(day^2)),
+                           treatment = "X", mediator = "M")
+    if (!named) x@equations <- NULL
+    predicted <- function(t) {
+      t[["m_(Intercept)"]] + t[["m_X"]] + t[["m_day"]] * mean(d$day) + t[["m_I(day^2)"]] * mean(d$day^2)
+    }
+    bootstrap_mediation(predicted, method = "parametric", mediation_data = x, n_boot = 500, seed = 1)
+  }
+  right <- stats::sd(boot(0)@boot_estimates)
+  expect_no_warning(year <- boot(2016))
+  expect_equal(stats::sd(year@boot_estimates), right, tolerance = 0.15)
+  expect_warning(boot(100000), class = "medfit_warning_vcov_inaccurate")
+  # a linear term is enough when it is far enough from 0, such as a time in seconds
+  d <- withr::with_seed(19, {
+    X <- stats::rbinom(150, 1, 0.5)
+    sec <- 16900000 + sample(-2:2, 150, TRUE)
+    M <- 0.4 * X + stats::rnorm(150)
+    data.frame(X, sec, M, Y = 0.5 * M + stats::rnorm(150))
+  })
+  x <- extract_mediation(stats::glm(M ~ X + sec, data = d), model_y = stats::glm(Y ~ X + M + sec, data = d),
+                         treatment = "X", mediator = "M")
+  expect_warning(bootstrap_mediation(function(t) t[["a"]], method = "parametric", mediation_data = x, n_boot = 20,
+                                     seed = 1), class = "medfit_warning_vcov_inaccurate")
+  # an object made before medfit recorded its equations
+  expect_warning(boot(100000, named = FALSE), class = "medfit_warning_vcov_inaccurate")
+})
+
+test_that("what the draws accept and refuse in a covariance matrix", {
+  draw <- function(V) .draw_parameters(100, stats::setNames(rep(1, nrow(V)), letters[seq_len(nrow(V))]), V)
+  # a fixed parameter: a covariance of rounding size is none, one on either side is refused
+  expect_identical(unique(draw(matrix(c(0, 1e-9, 1e-9, 1), 2))[, 1]), 1)
+  expect_error(draw(matrix(c(0, 0.1, 0, 1), 2)), "variance 0 has a covariance")
+  expect_error(draw(matrix(c(0, 0, 0.1, 1), 2)), "variance 0 has a covariance")
+  expect_no_warning(draw(matrix(c(1, 0, 0.005, 1), 2)))
+  expect_warning(draw(matrix(c(1, 0, 0.02, 1), 2)), "not symmetric")
+})
+
+test_that("the rows and columns of a covariance matrix are matched together or not at all", {
+  named <- function(rows, cols) matrix(c(1, 0.2, 0.3, 4), 2, dimnames = list(rows, cols))
+  est <- c("a", "b")
+  expect_identical(unname(.match_vcov_rows(named(c("b", "a"), c("b", "a")), est)), matrix(c(4, 0.3, 0.2, 1), 2))
+  expect_identical(unname(.match_vcov_rows(named(c("a", "b"), c("b", "a")), est)), matrix(c(0.3, 4, 1, 0.2), 2))
+  # names of the estimates on one side only, or on neither: by position
+  other <- named(c("b", "a"), c("x", "y"))
+  expect_identical(.match_vcov_rows(other, est), other)
+  expect_identical(unname(.match_vcov_rows(named(c("p", "q"), c("q", "p")), est)), matrix(c(0.3, 4, 1, 0.2), 2))
 })

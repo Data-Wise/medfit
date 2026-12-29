@@ -407,8 +407,8 @@ S7::method(extract_mediation, glm_class) <- function(
 
   # --- Extract Variance-Covariance Matrices ---
 
-  # vcov_fun defaults to stats::vcov (model-based); pass sandwich::vcovHC for
-  # heteroskedasticity-consistent SEs (used by IPW, se_type = "sandwich").
+  # vcov_fun defaults to stats::vcov (model-based); fit_mediation(se_type =
+  # "sandwich") passes .vcov_hc3 for heteroskedasticity-consistent SEs.
   vcov_m <- vcov_fun(model_m)
   vcov_y <- vcov_fun(model_y)
 
@@ -867,6 +867,14 @@ S7::method(extract_mediation, glm_class) <- function(
   theta2 <- unname(coef_y[mediator])    # b  (M -> Y main effect)
   theta3 <- unname(coef_y[int_term])    # X x M interaction
 
+  dropped <- c(treatment, mediator, int_term)[is.na(c(theta1, theta2, theta3))]
+  if (length(dropped) > 0L) {
+    stop("The outcome model cannot estimate ", paste(dropped, collapse = ", "),
+         ", because it depends on the other terms, and the effects need it. Remove the terms it depends on and refit. ",
+         "If the values of the treatment or the mediator are far from 0 compared with their spread, center them first.",
+         call. = FALSE)
+  }
+
   if (is.null(outcome)) outcome <- .get_response_var(model_y)
   if (is.null(data)) {
     data <- tryCatch(stats::model.frame(model_m), error = function(e) NULL)
@@ -876,6 +884,12 @@ S7::method(extract_mediation, glm_class) <- function(
   # Means are over the mediator model's design columns, so factor dummies
   # (e.g. Gb, Gc) and transformed terms (e.g. log(C)) are included.
   m_covs <- setdiff(names(coef_m), c("(Intercept)", treatment))
+  if (anyNA(coef_m)) {
+    stop("The mediator model cannot estimate ", paste(names(coef_m)[is.na(coef_m)], collapse = ", "),
+         ", because it depends on the other terms, and the natural direct effect needs every term of this model. ",
+         "Remove it and refit. If it is the square of a year or a date, center the variable before you square it.",
+         call. = FALSE)
+  }
   # With case weights (frequency, survey or IPW), the means are weighted.
   mm_m <- tryCatch(stats::model.matrix(model_m), error = function(e) NULL)
   des_m <- .design_terms(model_m, treatment)
