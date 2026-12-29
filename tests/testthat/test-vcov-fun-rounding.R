@@ -28,28 +28,71 @@ vfr_se <- function(x) {
   r <- generics::tidy(x, type = "effects")
   stats::setNames(r$std_error, r$term)
 }
-vfr_mark <- function(x) attr(x@vcov, "medfit_rounding")
+vfr_mark <- function(x) !is.null(attr(x@vcov, "medfit_own_vcov"))
+# a valid matrix with no rounding at all: only the mark can cause a warning, on every platform
+vfr_plain <- function(m) {
+  nm <- names(stats::coef(m))
+  `dimnames<-`(diag(0.01, length(nm)), list(nm, nm))
+}
 vfr_class <- "medfit_warning_vcov_inaccurate"
 
 test_that("a wrong matrix that looks valid is reported where it is used, and only for the effects that need it", {
   expect_no_warning(x <- vfr_fit(1e5)) # not at extraction: a refit inside a bootstrap must not warn
-  expect_identical(vfr_mark(x), c("m", "y"))
+  expect_true(vfr_mark(x))
   expect_warning(se <- vfr_se(x), "can be wrong: nde, te.", fixed = TRUE, class = vfr_class)
   expect_no_warning(right <- vfr_se(vfr_fit(0)))
   expect_gt(se[["nde"]] / right[["nde"]], 100) # the fault itself: without it this test shows nothing
   expect_equal(se[["nie"]], right[["nie"]], tolerance = 1e-3)
-  expect_warning(.effect_se(x, "int_ref"), "can be wrong: int_ref.", fixed = TRUE, class = vfr_class)
-  expect_no_warning(.effect_se(x, c("nie", "pie", "cde")))
-  expect_warning(ci <- confint(x, parm = "effects"), "nde", class = vfr_class)
   # the values are kept
   expect_false(anyNA(se))
 })
 
+test_that("the mark alone causes the warning, for the effects that lose digits in the model's own matrix", {
+  x <- vfr_fit(1e5, vfr_plain)
+  expect_warning(vfr_se(x), "can be wrong: nde, te.", fixed = TRUE, class = vfr_class)
+  expect_warning(.effect_se(x, "int_ref"), "can be wrong: int_ref.", fixed = TRUE, class = vfr_class)
+  expect_no_warning(.effect_se(x, c("nie", "pie", "cde")))
+  expect_warning(confint(x, parm = "effects"), "can be wrong: nde, te.", fixed = TRUE, class = vfr_class)
+  expect_no_warning(vfr_se(vfr_fit(0, vfr_plain)))
+  # near-dependence in the outcome model that the effects do not use
+  y <- vfr_fit(1e5, vfr_plain, m = M ~ X, y = Y ~ X * M + day + day2)
+  expect_true(vfr_mark(y))
+  expect_no_warning(vfr_se(y))
+  # a mediator far from 0, such as a time in seconds: the outcome model alone, and only through the product
+  d <- vfr_data(0)
+  d$M <- d$M + 5e9
+  far <- extract_mediation(stats::glm(M ~ X, data = d), model_y = stats::glm(Y ~ X * M, data = d), treatment = "X",
+                           mediator = "M", m_star = 5e9, vcov_fun = vfr_plain)
+  expect_warning(.effect_se(far, c("nie", "cde", "nde", "te")), "can be wrong: cde, nde, te.", fixed = TRUE,
+                 class = vfr_class)
+  # models that a single mediator does not use change nothing
+  d <- vfr_data(1e5)
+  for (fitter in c(stats::glm, function(f, data) stats::lm(f, data = data, tol = 1e-13))) {
+    extra <- extract_mediation(fitter(M ~ X + day + day2, data = d), model_y = fitter(Y ~ X * M, data = d),
+                               treatment = "X", mediator = "M", mediator_models = list(fitter(M2 ~ X, data = d)), vcov_fun = vfr_plain)
+    expect_warning(vfr_se(extra), "can be wrong: nde, te.", fixed = TRUE, class = vfr_class)
+  }
+})
+
+test_that("the check gives no warning of its own, so that a cluster bootstrap keeps its replicates", {
+  d <- vfr_data(0)
+  d$M <- d$X + d$day # a perfect fit: summary.lm() warns
+  d$id <- rep(1:30, each = 5)
+  fit <- function(d) {
+    extract_mediation(stats::lm(M ~ X + day, data = d), model_y = stats::lm(Y ~ X + M, data = d), treatment = "X",
+                      mediator = "M", vcov_fun = vfr_plain)
+  }
+  expect_no_warning(fit(d))
+  expect_no_warning(b <- bootstrap_mediation(function(d) fit(d)@a_path, method = "nonparametric", data = d,
+                                             cluster = "id", n_boot = 50, seed = 1))
+  expect_length(b@boot_estimates, 50L)
+})
+
 test_that("the parametric bootstrap warns for any statistic of a marked result, the others do not", {
-  x <- vfr_fit(1e5)
+  x <- vfr_fit(1e5, vfr_plain)
   nie <- function(t) t[["a"]] * t[["b"]]
   expect_warning(bootstrap_mediation(nie, method = "parametric", mediation_data = x, n_boot = 50, seed = 1),
-                 "nearly dependent covariates", class = vfr_class)
+                 "terms of a model are nearly dependent", class = vfr_class)
   d <- vfr_data(1e5)
   d$id <- rep(1:30, each = 5)
   refit <- function(vcov_fun) {
@@ -70,33 +113,49 @@ test_that("the parametric bootstrap warns for any statistic of a marked result, 
   expect_no_warning(refit(vfr_hc0)(d))
 })
 
-test_that("the mark names the equation, in every structure, for lm() and glm()", {
-  expect_identical(vfr_mark(vfr_fit(1e5, y = Y ~ X * M)), "m")
-  expect_identical(vfr_mark(vfr_fit(1e5, m = M ~ X, y = Y ~ X + M + day + day2)), "y")
-  # an outcome equation alone does not touch the effects
-  expect_no_warning(vfr_se(vfr_fit(1e5, m = M ~ X, y = Y ~ X * M + day + day2)))
+test_that("every structure is marked with the matrices of its models, for lm() and glm()", {
   d <- vfr_data(1e5)
   lm_tol <- function(f, data) stats::lm(f, data = data, tol = 1e-13)
-  one <- extract_mediation(lm_tol(M ~ X + day + day2, d), model_y = lm_tol(Y ~ X * M + day + day2, d), treatment = "X",
-                           mediator = "M", vcov_fun = vfr_hc0)
-  expect_identical(vfr_mark(one), c("m", "y"))
+  boot <- function(x) {
+    bootstrap_mediation(function(t) t[["c_prime"]], method = "parametric", mediation_data = x, n_boot = 50, seed = 1)
+  }
   for (fitter in c(stats::glm, lm_tol)) {
-    several <- function(m2, structure) {
-      extract_mediation(fitter(M ~ X, data = d), model_y = fitter(Y ~ X + M + M2, data = d),
-                        mediator_models = list(fitter(m2, data = d)), treatment = "X", mediator = c("M", "M2"),
-                        structure = structure, vcov_fun = vfr_hc0)
+    m <- fitter(M ~ X + day + day2, data = d)
+    y <- fitter(Y ~ X + M + M2, data = d)
+    near <- fitter(M2 ~ X + M + day + day2, data = d)
+    one <- function(outcome) {
+      extract_mediation(m, model_y = fitter(outcome, data = d), treatment = "X", mediator = "M", vcov_fun = vfr_plain)
     }
-    expect_identical(vfr_mark(several(M2 ~ X + M + day + day2, "serial")), "m2")
-    expect_identical(vfr_mark(several(M2 ~ X + day + day2, "parallel")), "m2")
+    several <- function(m2, structure) {
+      extract_mediation(fitter(M ~ X, data = d), model_y = y, mediator_models = list(m2), treatment = "X",
+                        mediator = c("M", "M2"), structure = structure, vcov_fun = vfr_plain)
+    }
+    objects <- list(
+      one(Y ~ X + M),
+      one(Y ~ X * M),
+      several(near, "serial"),
+      several(fitter(M2 ~ X + day + day2, data = d), "parallel")
+    )
+    for (x in objects) {
+      expect_true(vfr_mark(x))
+      expect_warning(boot(x), class = vfr_class)
+      expect_named(attributes(vcov(x)), c("dim", "dimnames"))
+    }
+    # the rows of the kept matrix are those of `@vcov`, the aliases included
+    own <- attr(objects[[3]]@vcov, "medfit_own_vcov")
+    expect_identical(dimnames(own), dimnames(objects[[3]]@vcov))
+    rows <- paste0("m2_", names(stats::coef(near)))
+    expect_equal(unname(own[rows, rows]), unname(stats::vcov(near)))
+    expect_equal(own["d1", "d1"], stats::vcov(near)["M", "M"])
+    expect_equal(own["b", "c_prime"], stats::vcov(y)["M2", "X"])
   }
 })
 
 test_that("nothing changes where the design is fine or the function is medfit's own", {
-  expect_null(vfr_mark(vfr_fit(0)))
-  expect_null(vfr_mark(vfr_fit(2018, y = Y ~ X * M)))
-  for (f in list(stats::vcov, .vcov_hc3)) {
+  expect_false(vfr_mark(vfr_fit(0)))
+  expect_false(vfr_mark(vfr_fit(0, y = Y ~ X * M)))
+  for (f in list(stats::vcov, .vcov_hc3, .regmedint_model_vcov)) {
     x <- vfr_fit(1e5, f)
-    expect_null(attributes(x@vcov)[["medfit_rounding"]])
     expect_named(attributes(x@vcov), c("dim", "dimnames"))
   }
   # the function is called once per model
@@ -108,14 +167,13 @@ test_that("nothing changes where the design is fine or the function is medfit's 
   expect_identical(n, 2)
 })
 
-test_that("the mark is kept in a saved result, dropped with the matrix, and not shown by vcov()", {
-  x <- vfr_fit(1e5)
+test_that("the mark is kept in a saved result and dropped with the matrix; an older result has none", {
+  x <- vfr_fit(1e5, vfr_plain)
   f <- withr::local_tempfile(fileext = ".rds")
   saveRDS(x, f)
   expect_warning(vfr_se(readRDS(f)), "nde", class = vfr_class)
-  expect_named(attributes(vcov(x)), c("dim", "dimnames"))
   y <- x
-  y@vcov <- vcov(vfr_fit(0))
+  y@vcov <- vcov(x)
   expect_no_warning(vfr_se(y))
 })
 
@@ -137,5 +195,5 @@ test_that("the limit, and models that cannot be assessed", {
   d$day3 <- 2 * d$day
   x <- extract_mediation(stats::glm(M ~ X + day + day3 + day2, data = d), model_y = stats::glm(Y ~ X + M, data = d),
                          treatment = "X", mediator = "M", vcov_fun = function(m) stats::vcov(m))
-  expect_identical(vfr_mark(x), "m")
+  expect_true(vfr_mark(x))
 })

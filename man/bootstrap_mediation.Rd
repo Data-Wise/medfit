@@ -163,7 +163,8 @@ of the standard errors, so the scale of a variable does not matter (its distance
 this can be detected
 \item Fast and efficient
 \item Assumes asymptotic normality of parameters, and takes \verb{@vcov} as it is: for parallel mediators it has no covariance
-between the mediator equations, so the interval is too narrow or too wide when their errors are correlated
+between the mediator equations, so the interval of the total indirect effect can be too narrow or too wide when
+their errors are correlated
 \item Holds the covariate means fixed; \code{options(medfit.covariate_mean_variance = TRUE)} changes standard errors, not the
 draws. For a population effect, use \code{method = "nonparametric"} with a statistic that computes the means again
 \item Recommended for most applications with n > 50

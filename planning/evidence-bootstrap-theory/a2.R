@@ -13,4 +13,6 @@ one <- function(k){ q <- g[k,]; set.seed(q$seed); c0 <- sample(0:q$sp,q$n,TRUE)-
 r <- do.call(rbind,parallel::mclapply(seq_len(nrow(g)),function(k) tryCatch(one(k),error=function(e){message(conditionMessage(e));NULL}),mc.cores=9)); saveRDS(r,"a2.rds")
 cat("designs",nrow(r)," max Emax/(eps kap)",max(r$Emax/(eps*r$kap)),"\nvariance error * lambda/eps: matrix max",max(r$eV*r$lam/eps)," median",median(r$eV*r$lam/eps)," | draws max",max(r$eD*r$lam/eps)," median",median(r$eD*r$lam/eps),"\n")
 cat("rule 25 eps: not flagged",sum(!r$near),", worst SD factor over ALL contrasts: matrix",max(r$sdV[!r$near])," draws",max(r$sdD[!r$near]),"\n")
-b <- c(r$b1,r$b2); f <- c(r$f1,r$f2); for(L in list(c(-Inf,1e14),c(1e14,1e15),c(1e15,Inf))) { k <- (b>=L[1]&b<L[2])|(L[2]==Inf&b<=0); cat("bound/variance in [",L[1],",",L[2],"): n",sum(k)," worst SD factor of that contrast",if(any(k)) max(f[k]),"\n") }
+b <- c(r$b1,r$b2); f <- c(r$f1,r$f2); neg <- b <= 0; n <- sum(neg); cat("computed variance negative:",n,"\n")
+for(L in list(c(0,1e14),c(1e14,1e15),c(1e15,Inf))) { k <- !neg & b>=L[1] & b<L[2]; n <- n+sum(k); cat("bound/variance in [",L[1],",",L[2],"): n",sum(k)," worst SD factor of that contrast",max(f[k]),"\n") }
+stopifnot(n==length(b))

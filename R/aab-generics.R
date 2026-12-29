@@ -105,12 +105,12 @@
 #' - `m_star`: the reference mediator level for the controlled direct effect
 #'   (default 0; for [JointMediationData] a scalar or a vector named by the
 #'   interacting mediators).
-#' - `vcov_fun`: function returning each model's covariance matrix (default
-#'   [stats::vcov()]; for example `sandwich::vcovHC`, which is less accurate
-#'   than `fit_mediation(se_type = "sandwich")` when a covariate is far from 0
-#'   and enters with its square). medfit cannot tell whether your function is right. When a model has nearly dependent
-#'   covariates, `tidy()`, `confint()` and the parametric bootstrap warn that results from it can be wrong, since the
-#'   function may hide lost digits. Not supported for [JointMediationData].
+#' - `vcov_fun`: function returning each model's covariance matrix (default [stats::vcov()]; for example
+#'   `sandwich::vcovHC`, which is less accurate than `fit_mediation(se_type = "sandwich")` when a covariate is far
+#'   from 0 and enters with its square). medfit cannot tell whether your function is right. When terms of a model
+#'   are nearly dependent, such as a raw day number and its square, the function may hide lost digits: `tidy()` and
+#'   `confint()` then name the effects that can be wrong, and the parametric bootstrap warns. Not supported for
+#'   [JointMediationData].
 #' - `outcome`, `data`: optional; detected from the models when omitted.
 #'
 #' ## Arguments for lavaan models

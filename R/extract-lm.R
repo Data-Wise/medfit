@@ -157,7 +157,7 @@ S7::method(extract_mediation, lm_class) <- function(
     m_star_supplied = !missing(m_star),
     vcov_fun = vcov_fun
   )
-  .mark_vcov_fun(x, c(list(object), mediator_models, list(model_y)), vcov_fun)
+  .mark_vcov_fun(x, c(list(object), if (length(mediator) > 1L) mediator_models, list(model_y)), vcov_fun)
 }
 
 
@@ -193,7 +193,7 @@ S7::method(extract_mediation, glm_class) <- function(
     m_star_supplied = !missing(m_star),
     vcov_fun = vcov_fun
   )
-  .mark_vcov_fun(x, c(list(object), mediator_models, list(model_y)), vcov_fun)
+  .mark_vcov_fun(x, c(list(object), if (length(mediator) > 1L) mediator_models, list(model_y)), vcov_fun)
 }
 
 

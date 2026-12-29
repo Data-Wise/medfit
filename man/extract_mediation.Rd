@@ -111,12 +111,12 @@ a single mediator's outcome model has a treatment-by-mediator term;
 \item \code{m_star}: the reference mediator level for the controlled direct effect
 (default 0; for \link{JointMediationData} a scalar or a vector named by the
 interacting mediators).
-\item \code{vcov_fun}: function returning each model's covariance matrix (default
-\code{\link[stats:vcov]{stats::vcov()}}; for example \code{sandwich::vcovHC}, which is less accurate
-than \code{fit_mediation(se_type = "sandwich")} when a covariate is far from 0
-and enters with its square). medfit cannot tell whether your function is right. When a model has nearly dependent
-covariates, \code{tidy()}, \code{confint()} and the parametric bootstrap warn that results from it can be wrong, since the
-function may hide lost digits. Not supported for \link{JointMediationData}.
+\item \code{vcov_fun}: function returning each model's covariance matrix (default \code{\link[stats:vcov]{stats::vcov()}}; for example
+\code{sandwich::vcovHC}, which is less accurate than \code{fit_mediation(se_type = "sandwich")} when a covariate is far
+from 0 and enters with its square). medfit cannot tell whether your function is right. When terms of a model
+are nearly dependent, such as a raw day number and its square, the function may hide lost digits: \code{tidy()} and
+\code{confint()} then name the effects that can be wrong, and the parametric bootstrap warns. Not supported for
+\link{JointMediationData}.
 \item \code{outcome}, \code{data}: optional; detected from the models when omitted.
 }
 }

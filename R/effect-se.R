@@ -132,10 +132,8 @@
   by_row <- .row_asymmetry(vc)
   skew <- vapply(grads, function(g) max(by_row[match(names(g), rownames(vc))], 0), numeric(1))
   cancels <- regressions & bound > (if (.vcov_noise(vc) > 1e-12) 1e10 else 1e14) * v
-  # the user's covariance function can hide the same loss in the mediator equation (.mark_vcov_fun()): only the effects
-  # with the mean of the mediator use its intercept and covariates
-  hidden <- "m" %in% attr(x@vcov, "medfit_rounding") &
-    vapply(grads, function(g) any(names(g) == "b0" | startsWith(names(g), "m_")), logical(1))
+  # a function of the user can hide the same loss, see .mark_vcov_fun()
+  hidden <- vapply(grads, .hidden_loss, logical(1), own_vcov = attr(x@vcov, "medfit_own_vcov"))
   doubtful <- !lost & !is.na(v) & (skew > 0.01 | cancels | hidden)
   if (any(lost, doubtful)) .warn_vcov_inaccurate(names(grads)[lost], names(grads)[doubtful])
   v[lost] <- NA_real_
@@ -275,37 +273,61 @@
 #' symmetric and positive semidefinite however wrong `Z` is, and its error fills the smallest eigenvalue. In a fit with
 #' a raw day number and its square, HC0 computed as `tcrossprod(vcov(m) / s2 %*% t(X * e))` gave standard errors of the
 #' natural direct effect up to 378,000 times too large, without a message. The model's own matrix shows that the design
-#' is beyond double precision, so its near-dependence is recorded here, while the models are at hand. It says nothing
-#' about other errors of the function.
+#' is beyond double precision, so it is kept while the models are at hand. It says nothing about other errors of the
+#' function.
 #'
-#' The mark is the attribute `medfit_rounding` of `@vcov`: the prefixes of the equations. It is read by
-#' `.checked_variances()` and `.bootstrap_parametric()`, goes when `@vcov` is replaced, and is not returned by `vcov()`.
-#' There is no warning at extraction, which a bootstrap repeats for every resample without using `@vcov`.
+#' The mark is the attribute `medfit_own_vcov` of `@vcov`: the model-based matrix with the same rows. It is read by
+#' `.checked_variances()`, for the effects that lose digits in it, and by `.bootstrap_parametric()`; it goes when
+#' `@vcov` is replaced, and is not returned by `vcov()`. There is no warning at extraction, which a bootstrap repeats
+#' for every resample without using `@vcov`.
 #'
 #' @param x The extracted object.
-#' @param models List of the fitted models: the mediators in order, then the outcome.
+#' @param models List of the models it was extracted from: the mediators in order, then the outcome.
 #' @param vcov_fun As supplied to [extract_mediation()].
-#' @return `x`, unchanged unless an equation is marked.
+#' @return `x`, unchanged unless the coefficients of a model are nearly dependent.
 #' @keywords internal
 #' @noRd
 .mark_vcov_fun <- function(x, models, vcov_fun) {
-  if (identical(vcov_fun, stats::vcov) || identical(vcov_fun, .vcov_hc3)) return(x)
-  own <- lapply(models, function(m) tryCatch(stats::vcov(m), error = function(e) NULL))
-  hidden <- vapply(own, .nearly_dependent, logical(1))
-  if (any(hidden)) {
-    k <- length(models) - 1L
-    vc <- x@vcov
-    attr(vc, "medfit_rounding") <- c(if (k == 1L) "m" else paste0("m", seq_len(k)), "y")[hidden]
-    x@vcov <- vc
+  own_functions <- list(stats::vcov, .vcov_hc3, .regmedint_model_vcov)
+  if (any(vapply(own_functions, identical, logical(1), vcov_fun))) return(x)
+  # quiet: a warning here (a perfect fit) would make a cluster bootstrap drop the replicate
+  own <- lapply(models, function(m) suppressWarnings(tryCatch(stats::vcov(m), error = function(e) NULL)))
+  if (!any(vapply(own, .nearly_dependent, logical(1)))) return(x)
+  k <- length(models) - 1L
+  prefix <- c(if (k == 1L) "m_" else paste0("m", seq_len(k), "_"), "y_")
+  source <- unlist(Map(function(pre, m) paste0(pre, names(stats::coef(m))), prefix, models), use.names = FALSE)
+  size <- vapply(models, function(m) length(stats::coef(m)), integer(1))
+  block <- matrix(0, length(source), length(source))
+  from <- cumsum(c(0L, size))
+  for (i in seq_along(models)) {
+    rows <- from[i] + seq_len(size[i])
+    block[rows, rows] <- if (identical(dim(own[[i]]), c(size[i], size[i]))) own[[i]] else NA_real_
   }
+  vc <- x@vcov
+  # the alias rows (a, b, c_prime, ...) are copies of source rows
+  at <- match(rownames(vc), source)
+  rows <- lapply(seq_len(nrow(vc)), function(i) unname(vc[i, ]))
+  at[is.na(at)] <- at[match(rows[is.na(at)], rows)]
+  own_vcov <- block[at, at, drop = FALSE]
+  dimnames(own_vcov) <- dimnames(vc)
+  attr(vc, "medfit_own_vcov") <- own_vcov
+  x@vcov <- vc
   x
+}
+
+
+# Does the variance of an effect lose its digits in the model's own matrix? The limit is the one for a noisy matrix in
+# .checked_variances(), because the error of the user's function is not known.
+.hidden_loss <- function(g, own_vcov) {
+  if (is.null(own_vcov)) return(FALSE)
+  isTRUE(.variance_bound(g, own_vcov) > 1e10 * .gradient_var(g, own_vcov))
 }
 
 
 # `@vcov` as vcov() returns it, without the mark of .mark_vcov_fun()
 .plain_vcov <- function(x) {
   vc <- x@vcov
-  attr(vc, "medfit_rounding") <- NULL
+  attr(vc, "medfit_own_vcov") <- NULL
   vc
 }
 

@@ -128,7 +128,8 @@
 #'   this can be detected
 #' - Fast and efficient
 #' - Assumes asymptotic normality of parameters, and takes `@vcov` as it is: for parallel mediators it has no covariance
-#'   between the mediator equations, so the interval is too narrow or too wide when their errors are correlated
+#'   between the mediator equations, so the interval of the total indirect effect can be too narrow or too wide when
+#'   their errors are correlated
 #' - Holds the covariate means fixed; `options(medfit.covariate_mean_variance = TRUE)` changes standard errors, not the
 #'   draws. For a population effect, use `method = "nonparametric"` with a statistic that computes the means again
 #' - Recommended for most applications with n > 50
@@ -420,7 +421,7 @@ bootstrap_mediation <- function(statistic_fn,
              } else if (asymmetry > 0.01) {
                "not symmetric"
              } else {
-               "from `vcov_fun` and a model with nearly dependent covariates"
+               "or can be: it comes from `vcov_fun`, and terms of a model are nearly dependent"
              },
              "), so the parametric bootstrap interval can be wrong, above all for an effect that uses the intercept ",
              "or the covariates, such as the natural direct effect with a treatment-by-mediator product. ",
@@ -503,7 +504,7 @@ bootstrap_mediation <- function(statistic_fn,
   boot_params <- .draw_parameters(n_boot, mu, Sigma,
                                   rounding = .effects_lost_in_rounding(mediation_data) ||
                                     .coefficients_nearly_dependent(mediation_data),
-                                  hidden = !is.null(attr(Sigma, "medfit_rounding")))
+                                  hidden = !is.null(attr(Sigma, "medfit_own_vcov")))
 
   # One seed per task, drawn in the parent after the parameter draws (a statistic that draws cannot depend on ncores)
   task_seeds <- .task_seeds(n_boot)
