@@ -284,33 +284,19 @@
 #' @param x The extracted object.
 #' @param models List of the models it was extracted from: the mediators in order, then the outcome.
 #' @param vcov_fun As supplied to [extract_mediation()].
+#' @param extract Function that repeats the extraction with the covariance function it is given.
 #' @return `x`, unchanged unless the coefficients of a model are nearly dependent.
 #' @keywords internal
 #' @noRd
-.mark_vcov_fun <- function(x, models, vcov_fun) {
+.mark_vcov_fun <- function(x, models, vcov_fun, extract) {
   own_functions <- list(stats::vcov, .vcov_hc3, .regmedint_model_vcov)
   if (any(vapply(own_functions, identical, logical(1), vcov_fun))) return(x)
   # quiet: a warning here (a perfect fit) would make a cluster bootstrap drop the replicate
-  own <- lapply(models, function(m) suppressWarnings(tryCatch(stats::vcov(m), error = function(e) NULL)))
-  if (!any(vapply(own, .nearly_dependent, logical(1)))) return(x)
-  k <- length(models) - 1L
-  prefix <- c(if (k == 1L) "m_" else paste0("m", seq_len(k), "_"), "y_")
-  source <- unlist(Map(function(pre, m) paste0(pre, names(stats::coef(m))), prefix, models), use.names = FALSE)
-  size <- vapply(models, function(m) length(stats::coef(m)), integer(1))
-  block <- matrix(0, length(source), length(source))
-  from <- cumsum(c(0L, size))
-  for (i in seq_along(models)) {
-    rows <- from[i] + seq_len(size[i])
-    block[rows, rows] <- if (identical(dim(own[[i]]), c(size[i], size[i]))) own[[i]] else NA_real_
-  }
+  near <- function(m) .nearly_dependent(suppressWarnings(tryCatch(stats::vcov(m), error = function(e) NULL)))
+  if (!any(vapply(models, near, logical(1)))) return(x)
+  own <- suppressWarnings(extract(stats::vcov))@vcov
   vc <- x@vcov
-  # the alias rows (a, b, c_prime, ...) are copies of source rows
-  at <- match(rownames(vc), source)
-  rows <- lapply(seq_len(nrow(vc)), function(i) unname(vc[i, ]))
-  at[is.na(at)] <- at[match(rows[is.na(at)], rows)]
-  own_vcov <- block[at, at, drop = FALSE]
-  dimnames(own_vcov) <- dimnames(vc)
-  attr(vc, "medfit_own_vcov") <- own_vcov
+  attr(vc, "medfit_own_vcov") <- own
   x@vcov <- vc
   x
 }

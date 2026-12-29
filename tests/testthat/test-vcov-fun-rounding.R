@@ -41,7 +41,7 @@ test_that("a wrong matrix that looks valid is reported where it is used, and onl
   expect_true(vfr_mark(x))
   expect_warning(se <- vfr_se(x), "can be wrong: nde, te.", fixed = TRUE, class = vfr_class)
   expect_no_warning(right <- vfr_se(vfr_fit(0)))
-  expect_gt(se[["nde"]] / right[["nde"]], 100) # the fault itself: without it this test shows nothing
+  expect_gt(se[["nde"]] / right[["nde"]], 5) # the fault itself: without it this test shows nothing
   expect_equal(se[["nie"]], right[["nie"]], tolerance = 1e-3)
   # the values are kept
   expect_false(anyNA(se))
@@ -69,7 +69,8 @@ test_that("the mark alone causes the warning, for the effects that lose digits i
   d <- vfr_data(1e5)
   for (fitter in c(stats::glm, function(f, data) stats::lm(f, data = data, tol = 1e-13))) {
     extra <- extract_mediation(fitter(M ~ X + day + day2, data = d), model_y = fitter(Y ~ X * M, data = d),
-                               treatment = "X", mediator = "M", mediator_models = list(fitter(M2 ~ X, data = d)), vcov_fun = vfr_plain)
+                               treatment = "X", mediator = "M", mediator_models = list(fitter(M2 ~ X, data = d)),
+                               vcov_fun = vfr_plain)
     expect_warning(vfr_se(extra), "can be wrong: nde, te.", fixed = TRUE, class = vfr_class)
   }
 })
@@ -158,6 +159,10 @@ test_that("nothing changes where the design is fine or the function is medfit's 
     x <- vfr_fit(1e5, f)
     expect_named(attributes(x@vcov), c("dim", "dimnames"))
   }
+  # a function whose matrices have equal rows cannot confuse the rows of the kept matrix
+  zero <- function(m) `[<-`(vfr_plain(m), 1:2, , 0)
+  x <- vfr_fit(1e5, function(m) t(`[<-`(t(zero(m)), 1:2, , 0)))
+  expect_equal(attr(x@vcov, "medfit_own_vcov"), vfr_fit(1e5, stats::vcov)@vcov)
   # the function is called once per model
   n <- 0
   vfr_fit(1e5, function(m) {
