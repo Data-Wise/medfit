@@ -699,7 +699,7 @@ boot_nie <- bootstrap_mediation(
 c(boot_nie@ci_lower, boot_nie@ci_upper)
 ```
 
-    [1] 0.4376039 0.8956188
+    [1] 0.4346819 0.8928880
 
 The fit must meet these requirements; each violation errors with its
 cause:

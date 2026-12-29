@@ -591,7 +591,7 @@ ntd
 ```
 
     <TwoLevelMediationData>
-      X -> M -> Y  (clusters: id; native 0.29.0.9000 fit; between level: latent cluster means)
+      X -> M -> Y  (clusters: id; native 0.30.0 fit; between level: latent cluster means)
       n = 500 in 100 clusters (sizes 5 to 5)   |   ICC: X 0.503, M 0.323, Y 0.400
       a_within = +0.4432   b_within = +0.5518   c_prime_within = +0.2685
       a_between = +0.5595   b_between = +0.9553   c_prime_between = +0.2289
@@ -812,8 +812,8 @@ b_par
     N bootstrap samples: 1000
 
     95% Confidence Interval:
-      Lower:   0.2816
-      Upper:   0.8267
+      Lower:   0.2942
+      Upper:   0.8005
 
 ``` r
 b_cl <- bootstrap_mediation(
@@ -1153,8 +1153,8 @@ rbind(
 ```
 
                    estimate     lower     upper
-    total_between 1.4092637 0.9862552 1.9382928
-    M1_within     0.2294339 0.1608667 0.3033025
+    total_between 1.4092637 0.9984113 1.8693820
+    M1_within     0.2294339 0.1571574 0.3044403
 
 For the cluster bootstrap, pass the `lavaan` fit with all the mediators,
 as in

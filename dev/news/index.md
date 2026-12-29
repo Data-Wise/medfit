@@ -1,8 +1,35 @@
 # Changelog
 
-## medfit 0.29.0.9000
+## medfit 0.30.0
 
-Development version after 0.29.0.
+### Release summary
+
+- A minor release (GitHub only; CRAN stays on hold at 0.21.3) that
+  corrects standard errors and parametric bootstrap intervals that
+  rounding had made wrong, often without a message. **Check your
+  results** if you:
+  - have a covariate far from 0 compared with its spread, such as a raw
+    year or a raw day number, above all with its square, and used
+    `se_type = "sandwich"` (glm engine) or a treatment-by-mediator
+    product: standard errors could be wrong. Center the covariate and
+    fit again ([\#848](https://github.com/data-wise/medfit/issues/848));
+  - used the parametric bootstrap, and one standard error in your fit is
+    about 10 million times another or more, or your statistic uses the
+    intercept and nearly dependent covariates, as a predicted mean does:
+    intervals could be wrong; rerun them
+    ([\#846](https://github.com/data-wise/medfit/issues/846),
+    [\#848](https://github.com/data-wise/medfit/issues/848));
+  - used `se_type = "sandwich"` (glm engine) with weights of exactly 0:
+    standard errors and parametric bootstrap intervals were wrong; fit
+    again, and rerun the intervals;
+  - extracted a two-level fit with an algebraic equality across levels
+    under lavaan 0.7.4: extract again
+    ([\#635](https://github.com/data-wise/medfit/issues/635)).
+- The estimates of the effects do not change, apart from those two-level
+  fits. Standard errors of other fits are the same as in 0.29.0, apart
+  from rounding. With the same `seed`, parametric bootstrap intervals
+  move within simulation error; intervals that were wrong can change a
+  lot.
 
 ### Behavior changes
 
@@ -14,13 +41,17 @@ Development version after 0.29.0.
   your session’s random-number stream is afterwards where it was with
   0.29.0. Results with `method = "nonparametric"` and `"plugin"` do not
   change.
-- A standard error that rounding decides is now `NA`, with a warning of
-  class `medfit_warning_vcov_inaccurate`, in
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) and
-  [`confint()`](https://rdrr.io/r/stats/confint.html), and in
-  [`summary()`](https://rdrr.io/r/base/summary.html) where it shows
-  standard errors. It was a wrong number, `NaN`, or right by luck. See
-  the second bug fix.
+- When rounding makes a standard error too unreliable to report,
+  [`tidy()`](https://generics.r-lib.org/reference/tidy.html),
+  [`confint()`](https://rdrr.io/r/stats/confint.html) and
+  [`summary()`](https://rdrr.io/r/base/summary.html) now give `NA` and a
+  warning (class `medfit_warning_vcov_inaccurate`) that names the
+  effect. It was a wrong number or `NaN`, and near the limit it could be
+  right. See the second bug fix.
+- `se_type = "sandwich"` (glm engine) gives `NaN` for all standard
+  errors of a model that fits an observation almost exactly (leverage
+  within 1e-13 of 1), with a warning that names the observation. Some
+  were reported before.
 - `fit_mediation(se_type = "sandwich")` with the glm engine no longer
   needs the sandwich package.
 
@@ -53,9 +84,9 @@ Development version after 0.29.0.
     more digits, and these are right; other fits change only in the last
     digits;
   - several mediators with a treatment-by-mediator product: the standard
-    errors of the direct and total effects could be wrong with a raw
-    year. The covariance between the equations is now computed in the
-    same careful way;
+    errors of the indirect, direct and total effects could be wrong with
+    a raw year. The covariance between the equations is now computed in
+    the same careful way;
   - a treatment-by-mediator product and a raw day number (such as 20000
     to 20004), with any `se_type`: the standard errors of INTref, the
     direct effect and the total effect cannot be computed from the
@@ -68,7 +99,8 @@ Development version after 0.29.0.
   100 million). It is now `NA`, with the same warning.
 - `se_type = "sandwich"` (glm engine) with weights of exactly 0 gave
   wrong standard errors, with a warning about object lengths. Rows with
-  weight 0 are now left out.
+  weight 0 are now left out. Fit again, and rerun parametric bootstrap
+  intervals of such a fit.
 - The parametric bootstrap warns (class
   `medfit_warning_vcov_inaccurate`) when it finds that the covariance
   matrix is inaccurate: when it is not positive semidefinite, or when
