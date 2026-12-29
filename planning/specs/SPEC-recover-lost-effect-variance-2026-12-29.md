@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-29 | **Status:** rev 3, after three adversarial reviews (section 9). The maintainer has settled the design choices
 (section 8, [GRILL record](GRILL-recover-lost-effect-variance-2026-12-29.md)); the code has not been approved or started.
-**Base:** the pending fix, branch `fix/bootstrap-covariance-checks`, local commit `33767463` (not merged when this was written). The
+**Base:** the pending fix, branch `fix/bootstrap-covariance-checks`, local commit `02997a97` (not merged, and still under review when this was written). The
 measurements used the commit before it, `1538aa18`; the later commits do not change how `@vcov` is computed. **Release:** the one
 after the next; the next release does not wait for this.
 **Not authorized by this spec:** code, a release, a change in a dependent package, simulation gates.
@@ -53,7 +53,7 @@ The factor `R` alone, without the residual scale, is the same as (a) for model-b
 
 R 4.6.2 on macOS arm64, OpenBLAS 0.3.34. The reference is the same fit with the covariate centered from its stored values, or exact
 arithmetic (Rmpfr, 400 bits) where centering changes the model. Fits whose raw version drops a column are left out, because
-they are another model. Scripts `proto.R`, `bound.R`, `gate.R`, `e1.R` to `e21.R`: notes folder of the session group, `recover-lost-variance-scripts/`;
+they are another model. Scripts `proto.R`, `bound.R`, `gate.R`, `e1.R` to `e24.R`: notes folder of the session group, `recover-lost-variance-scripts/`;
 task 1 turns them into tests.
 
 ### 3.1 Standard errors of INTref, NDE and TE (questions 1 and 2)
@@ -145,7 +145,7 @@ adds terms `T` keeps about `eps * T / SE`. The help page should say so in one se
 At `1538aa18` the check looked at the object's own effects only. Example: raw day and its square in the outcome model,
 a centered day in the mediator model, and the statistic `E[Y | X = 1, M = 0, mean covariates]`: SD 38 times too large
 at offset 1e5, no warning, with or without a product. `.coefficients_nearly_dependent()` of `22da3881` warns for it, when the smallest
-eigenvalue below is under 2.2e-15. That limit agrees with this table, measured before it (column "Warned": `1538aa18`).
+eigenvalue below is under 5.6e-15 (`25 * .Machine$double.eps` at `02997a97`). That limit agrees with this table, measured before it (column "Warned": `1538aa18`).
 
 The smallest eigenvalue `lambda` of the correlation matrix of the source coefficients tells when the matrix has lost
 the digits of some linear combination of them. (It says nothing about rounding in the estimates; `delta` does.) It is the squared
@@ -246,8 +246,10 @@ names or values with `@estimates` or `@vcov`: `unname(x@estimates)`, renaming an
 
 **Standard errors** (`.checked_variances()`). An effect that today becomes `NA` or is named as "can be wrong" gets `|F'g|^2`, without a
 warning. With a valid factor the comparison with `bound` uses `|F'g|^2` in place of `g' V g`: rounding can also inflate the damaged value and hide
-the loss. (In 615 unflagged effects this never happened; the check is free.) An effect whose variance is truly 0 keeps the standard error 0, as
-`.lost_in_rounding(v, bound, least, product)` of `33767463` ensures. All others keep today's number, bit for bit, apart from the `m_star` change below. Alias names in `g` are mapped with the stored
+the loss. (In 615 unflagged effects this never happened; the check is free.) An effect whose HC3 variance is
+truly 0 has no factor (`smin(S)` is 0) and stays `NA`, as in the pending fix. A rule that lets such zeros through was tried there and withdrawn: it also let INTref pass with
+a standard error of 0 when `m_star` is the reference mean. The factor is right in that case (6 fits, model-based and HC3, `e24.R`), where today's value is up to 172 times
+too large. All others keep today's number, bit for bit, apart from the `m_star` change below. Alias names in `g` are mapped with the stored
 table. The gradients of the NDE and the total effect are built directly from the reference mean, for all fits. Today they are the sum of the CDE and INTref
 parts, in which an extreme `m_star` destroys the reference mean: at `m_star = 1e18` the NDE's standard error is 0.49 instead of 0.16,
 although `m_star` has no part in the NDE. With the default `m_star = 0` no number changes; otherwise the last digits can.
@@ -324,7 +326,7 @@ values are centered refits, the closed form or stored 400-bit results, never the
    standard errors and the draws. An object saved by 0.29.0 works.
 7. **Nothing else moves.** `@estimates` and `@vcov` identical to the base commit; standard errors and draws of ordinary fits identical with
    `m_star = 0`, and equal to 1e-12 with another `m_star` of ordinary size.
-8. **Limits.** An effect with variance 0 (binary X and M, Y constant at M = 1, HC3, `m_star = 1`: the CDE keeps 0). One design on each side of `delta` = 0.01 and of `lambda` = 1e-13; HC3 with leverage exactly 1; a binary fit that did not
+8. **Limits.** INTref with `m_star` equal to the reference mean (recovered). An effect with variance 0 (binary X and M, Y constant at M = 1, HC3, `m_star = 1`: the CDE is refused). One design on each side of `delta` = 0.01 and of `lambda` = 1e-13; HC3 with leverage exactly 1; a binary fit that did not
    converge; the raw day of 3.2 at n = 1e6 (recovered; local only); no residual degrees of freedom; `m_star = 1e18` with a clearly nonzero `theta3` (refused) and with `theta3` near 0 (the standard error of
    `m_star = 0`); two nearly identical mediators whose contrast is lost (refused) and the pair of `roots.R` (`delta` 1e-4, recovered); offset 2^52; one weight of 1e10 with HC3; binary with prior weights 1e-12.
    And 100 ordinary fits, flagged today, that must all be recovered.
@@ -406,4 +408,5 @@ the second one first, because `lm()` drops the square early.
 - **Rev 3, Claude Fable, fresh copy without this log, 2026-12-29: FIX FIRST, no critical finding.** The factor held against every attack. Fixed: the condition term refused large
   sound fits; two scripts did not match the construction described (all were changed and rerun); the outcome of a dropped outcome term; the order of tasks and tests; the record for
   `confint()` and `summary()`; the reference mean is now stored. Kept on purpose, as the maintainer's decisions: the band of `lambda` and the record.
-- **probmed session, answers on the interface, 2026-12-29:** worked in (sections 4.1 and 4.5). Not tested by anyone: a strong signal in a binary model.
+- **probmed session, answers on the interface, 2026-12-29:** worked in (sections 4.1 and 4.5). A strong signal in a binary outcome model was tested here afterwards: about 390 fits, estimates within
+  2e-4 standard errors (`e23.R`).
