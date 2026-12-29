@@ -429,8 +429,8 @@ where TRUE/FALSE needed" when the mediator model of a fit with a product has a d
 | D5 | Classes without a product? | yes, step 2 |
 | D6 | Who owns the method? | medfit; `covariance_factor()` exported as experimental after step 2, although the property is public from step 1; RMediation first; probmed 0.11.0 does not wait |
 | D7 | The gap of section 3.4 in the next release? | settled by the warning in `22da3881` |
-| D9 | Where can the plan end? | **proposed, not yet decided:** the two decision points of section 7 |
 | D8 | Tell the user that a value was recovered? | no message, but a record on the result (section 4.3) |
+| D9 | Where can the plan end? | at both decision points of section 7: after task 0a, and before release B |
 
 ## 9. Review log
 
