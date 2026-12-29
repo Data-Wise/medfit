@@ -135,7 +135,7 @@ lc_estimator_status <- function(evidence) {
 lp_keys <- function(fit) {
   o <- lavaan::lavInspect(fit, "options")
   scaled <- setdiff(o$test, c("standard", "browne.residual.nt.model", "browne.residual.nt"))
-  orig <- fit@Options$estimator.orig
+  orig <- o$estimator.orig
   pt <- lavaan::parTable(fit)
   list(
     estimator = if (is.null(orig) || identical(orig, "default")) "ML" else orig,

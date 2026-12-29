@@ -1,3 +1,13 @@
+# 2026-12-28 EST · lavaan 0.7.4, lavaan 2.0 and the parametric bootstrap (dev 0.29.0.9000)
+#635 merged (`67f70d44`): equal two-level paths are found again under lavaan 0.7.4, weak ones included (`medfit.twolevel_equal_diff` 1e-5,
+`medfit.twolevel_equal_var` 1e-6), and a dropped row can no longer hide an invalid covariance matrix. Tier 2 on lavaan 0.7.4: 34,937 passed, 0 failed;
+the nine known lavaan 0.7.4 failures on dev are gone. The last changes were not rerun on lavaan 0.7.3.
+#846 merged (`3b2aa817`): the parametric bootstrap draws on the scale of the standard errors. Published 0.29.0 can give wrong intervals without a
+message when standard errors differ hugely in size.
+#845: medfit reads lavaan fits through lavaan's exported functions, because lavaan 2.0 changes the slots (request and patch from lavaan's
+maintainer, who also asks for a CRAN release). A few slot reads remain in tests and one simulation script.
+Next, on the maintainer's word: a release with #846, the reply to lavaan's maintainer, the CRAN hold (still 0.21.3).
+
 # 2026-12-27 EST (late) · sensitivity plots, and tests for newer packages (dev 0.29.0.9000)
 #840: in `plot()` and `autoplot()` of a `SensitivityPlotData`, the value of a guide keeps clear of the markers; `autoplot()` breaks a long title or subtitle
 into lines; probmed's three example plots are test cases. #843: tests work with S7 1.0.1 and RMediation 1.13.0, and the RMediation page says that

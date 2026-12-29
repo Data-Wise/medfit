@@ -141,8 +141,12 @@ CRAN remains on hold. Order below is the recommended one; each line names its ti
   (about 9 min each; reuse the PR artifact), split the eight test files over 60 s.
 - [ ] Open from December 17 (#667, #622 closeout and ADR check C2 are done in the 0.25.0 candidate): ADR check C5, the `abs()` tie label, review nits, 15 local
   branches.
-- [ ] CRAN stays on hold at 0.21.3 and PR #635 stays shelved; revisit only on your word (the 0.22 to 0.24 changes are
-  GitHub-only).
+- [ ] CRAN stays on hold at 0.21.3; revisit only on your word (the releases since 0.22.0 are GitHub-only). lavaan's maintainer asked on
+  2026-12-28 for a CRAN release with #845.
+- [x] #635 (two-level equality under lavaan 0.7.4), #845 (no reads of lavaan slots, for lavaan 2.0) and #846 (parametric bootstrap draws),
+  2026-12-28. Published 0.29.0 still has the bootstrap fault: a release is the maintainer's decision.
+- [ ] Optional: replace the lavaan slot reads left in `test-twolevel-bootstrap.R`, `test-twolevel-extract.R` and
+  `tests/sim/twolevel-few-clusters-lib.R`.
 
 ---
 
