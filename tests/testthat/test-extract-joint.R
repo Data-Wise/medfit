@@ -723,3 +723,19 @@ test_that("names on mediator_models do not change a joint extraction", {
     expect_false(anyNA(tidy(named)$std_error))
   }
 })
+
+test_that("the covariance between equations with different predictors equals the matrix formula", {
+  d <- withr::with_seed(1, {
+    X <- stats::rnorm(20)
+    C <- stats::rnorm(20)
+    e <- stats::rnorm(20)
+    data.frame(X, C, M1 = X + e, M2 = X + C + e + stats::rnorm(20))
+  })
+  f <- list(stats::lm(M1 ~ X, d), stats::lm(M2 ~ X + C, d))
+  v <- unname(.stacked_ols_vcov(f, c("m1_", "m2_")))
+  A <- lapply(f, function(m) solve(crossprod(stats::model.matrix(m)), t(stats::model.matrix(m))))
+  s <- sum(stats::resid(f[[1]]) * stats::resid(f[[2]])) / sqrt(18 * 17)
+  ref <- unname(s * A[[1]] %*% t(A[[2]]))
+  expect_equal(v[1:2, 3:5], ref, tolerance = 1e-10)
+  expect_equal(v[3:5, 1:2], t(ref), tolerance = 1e-10)
+})

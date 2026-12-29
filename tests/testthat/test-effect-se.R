@@ -425,3 +425,328 @@ test_that("glance() output is unchanged in shape", {
   g <- generics::glance(demo_simple())
   expect_named(g, c("nie", "nde", "te", "pm", "nobs", "converged"))
 })
+
+# A covariate `day` = `off` + 0..4 and its square; centering it (off = 0) is a change of parameters, so the fit with
+# off = 0 is the reference for every effect and path
+day_models <- function(off, product = TRUE, seed = 1) {
+  d <- withr::with_seed(seed, {
+    X <- stats::rnorm(200)
+    c0 <- sample(0:4, 200, TRUE) - 2
+    M <- 0.4 * X + 0.2 * c0 + 1 + stats::rnorm(200)
+    data.frame(X = X, M = M, Y = 0.4 * M + 0.2 * X + 0.3 * X * M + stats::rnorm(200), day = c0 + off)
+  })
+  d$day2 <- d$day^2
+  list(data = d, y = if (product) Y ~ X * M + day + day2 else Y ~ X + M + day + day2, m = M ~ X + day + day2)
+}
+day_fit <- function(off, se_type = "model", ...) {
+  m <- day_models(off, ...)
+  fit_mediation(m$y, m$m, data = m$data, treatment = "X", mediator = "M", se_type = se_type)
+}
+# the same fits with the covariance matrix of a function the user gives
+day_extract <- function(off, vcov_fun, ...) {
+  m <- day_models(off, ...)
+  extract_mediation(stats::glm(m$m, data = m$data), model_y = stats::glm(m$y, data = m$data), treatment = "X",
+                    mediator = "M", vcov_fun = vcov_fun)
+}
+day_se <- function(x, type = "all") {
+  r <- generics::tidy(x, type = type)
+  stats::setNames(r$std_error, r$term)
+}
+# the value and the messages of the vcov_inaccurate warnings
+vcov_inaccurate <- "medfit_warning_vcov_inaccurate"
+with_messages <- function(expr) {
+  msg <- character()
+  value <- withCallingHandlers(expr, warning = function(w) {
+    testthat::expect_s3_class(w, vcov_inaccurate)
+    msg <<- c(msg, conditionMessage(w))
+    invokeRestart("muffleWarning")
+  })
+  list(value = value, msg = msg)
+}
+mean_effects <- c("int_ref", "nde", "te")
+
+test_that("a raw year is right and silent, with model-based and with sandwich standard errors", {
+  for (se_type in c("model", "sandwich")) for (seed in 1:3) {
+    expect_no_warning(raw <- day_se(day_fit(2018, se_type, seed = seed)))
+    expect_equal(raw, day_se(day_fit(0, se_type, seed = seed)), tolerance = 0.01)
+  }
+})
+
+test_that("standard errors that rounding decides are NA, with one warning that names them", {
+  for (se_type in c("model", "sandwich")) {
+    ref <- day_se(day_fit(0, se_type))
+    x <- day_fit(20000, se_type)
+    got <- with_messages(day_se(x))
+    expect_length(got$msg, 1L)
+    expect_match(got$msg, "These are NA: int_ref, nde, te. ", fixed = TRUE)
+    expect_setequal(names(ref)[is.na(got$value)], mean_effects)
+    # the paths and the indirect effect do not use the intercept: still right
+    ok <- setdiff(names(ref), mean_effects)
+    expect_equal(got$value[ok], ref[ok], tolerance = 1e-4)
+  }
+  # planted defect: without the check the values are wrong or NaN
+  local({
+    local_mocked_bindings(.lost_in_rounding = function(...) FALSE)
+    raw <- vapply(1:6, function(s) suppressWarnings(day_se(day_fit(20000, seed = s))[["nde"]]), numeric(1))
+    right <- vapply(1:6, function(s) day_se(day_fit(0, seed = s))[["nde"]], numeric(1))
+    expect_true(all(raw == 0 | abs(raw / right - 1) > 0.05))
+  })
+  expect_warning(ci <- confint(x, parm = "effects"), class = vcov_inaccurate)
+  expect_true(all(is.na(ci["nde", ])))
+  expect_false(anyNA(ci["nie", ]))
+})
+
+test_that("a less accurate matrix from the user keeps its values with a warning, unless they are impossible", {
+  skip_if_not_installed("sandwich")
+  expect_no_warning(day_se(day_extract(0, sandwich::vcovHC)))
+  year <- with_messages(day_se(day_extract(2018, sandwich::vcovHC)))
+  expect_length(year$msg, 1L)
+  expect_match(year$msg, "nde")
+  ref <- day_se(day_fit(0, "sandwich"))
+  expect_equal(year$value[c("a", "b", "c_prime", "nie")], ref[c("a", "b", "c_prime", "nie")], tolerance = 1e-3)
+  # without a product the direct effect is a path, so a raw year does no harm
+  expect_no_warning(day_se(day_extract(2018, sandwich::vcovHC, product = FALSE)))
+  # no wrong value may pass unnamed, also with a raw day number, when the variances of the coefficients are negative
+  # next to a huge positive one of the effect (a hole found in review)
+  for (off in c(1000, 2018, 1e5)) for (seed in 1:12) {
+    far <- with_messages(day_se(day_extract(off, sandwich::vcovHC, seed = seed)))
+    right <- day_se(day_fit(0, "sandwich", seed = seed))
+    wrong <- names(right)[!is.na(far$value) & abs(far$value / right - 1) > 0.05]
+    named <- sub(".*can be wrong: ([^.]*)[.].*", "\\1", grep("can be wrong", far$msg, value = TRUE))
+    named <- unlist(strsplit(named, ", "))
+    expect_identical(setdiff(wrong, named), character(), label = paste("unnamed, offset", off, "seed", seed))
+  }
+})
+
+test_that("what counts as lost in rounding", {
+  lost <- .lost_in_rounding
+  # beyond the largest value a covariance matrix allows, or negative, in every class
+  for (regressions in c(TRUE, FALSE)) {
+    expect_true(lost(1.01, 1, regressions))
+    expect_true(lost(-0.01, 1, regressions))
+    expect_false(lost(1 + 1e-12, 1, regressions))
+    expect_false(lost(NA_real_, 1, regressions))
+    expect_false(lost(0, 0, regressions))
+  }
+  expect_true(lost(-1e-11, 1, FALSE))
+  expect_false(lost(-1e-13, 1, FALSE))
+  expect_true(lost(1 + 1e-7, 1, FALSE))
+  expect_false(lost(1 + 1e-9, 1, FALSE))
+  # cancellation: only in separate regressions, where a constraint cannot fix the effect
+  expect_true(lost(1e-15 / 1.1, 1, TRUE))
+  expect_false(lost(1e-15 * 1.1, 1, TRUE))
+  expect_true(lost(0, 1, TRUE))
+  expect_false(lost(0, 1, FALSE))
+  expect_false(lost(-1e-16, 1, FALSE))
+})
+
+test_that("a standard error near the limit is kept and named", {
+  # CDE = c_prime + m_star * theta3, with a correlation that cancels all but a part of the variance
+  m <- day_models(0)
+  x <- fit_mediation(m$y, m$m, data = m$data, treatment = "X", mediator = "M", m_star = -1)
+  local_mocked_bindings(.vcov_noise = function(vc) 0) # the alias rows no longer agree with the block set here
+  near <- function(left) {
+    v <- x@vcov
+    p <- c("c_prime", "theta3")
+    v[p, p] <- matrix(c(1, 1 - left, 1 - left, 1), 2)
+    attr(x, "vcov") <- v
+    with_messages(.effect_se(x, "cde"))
+  }
+  expect_match(near(2^-47)$msg, "These can be wrong: cde.", fixed = TRUE) # bound / variance 2.8e14
+  expect_equal(unname(near(2^-47)$value), sqrt(2 * 2^-47))
+  expect_match(near(2^-50)$msg, "These are NA: cde.", fixed = TRUE)       # 2.3e15
+  expect_length(near(2^-44)$msg, 0L)                                      # 3.5e13
+})
+
+test_that("an effect that a constraint fixes has the standard error 0, not NA", {
+  d <- withr::with_seed(5, {
+    X <- stats::rnorm(150)
+    M <- 0.4 * X + stats::rnorm(150)
+    data.frame(X = X, M = M, Y = 0.3 * M - 0.1 * X + stats::rnorm(150))
+  })
+  x <- extract_mediation(fit_sem("M ~ a*X\nY ~ b*M + cp*X\ncp + a*b == 0", d), treatment = "X", mediator = "M")
+  # the rounding of the variance is 0 or of either sign, so both are set here
+  for (tiny in c(-1e-16, 1e-16)) {
+    y <- x
+    v <- x@vcov
+    v["c_prime", "c_prime"] <- v["c_prime", "c_prime"] + tiny * max(diag(v))
+    attr(y, "vcov") <- v
+    expect_no_warning(se <- .effect_se(y, "te"))
+    expect_lt(se, 1e-7)
+  }
+})
+
+test_that("noise and asymmetry are measured on the scale of the standard errors", {
+  V <- function(r) matrix(c(1, r, r, 1), 2, dimnames = list(c("p", "q"), c("p", "q")))
+  k <- outer(c(1e5, 1e-5), c(1e5, 1e-5))
+  expect_identical(.vcov_noise(V(0.5)), 0)
+  expect_equal(.vcov_noise(V(1.1) * k), 0.1)
+  three <- diag(3)
+  three[1, 2] <- 0.3
+  expect_equal(.vcov_noise(three), 0.3)
+  expect_equal(.row_asymmetry(three), c(0.3, 0.3, 0))
+  # a missing entry elsewhere does not switch the check off
+  three[3, 3] <- NA
+  expect_equal(.row_asymmetry(three)[1:2], c(0.3, 0.3))
+})
+
+test_that("one bad block does not touch the standard errors that do not use it", {
+  x <- demo_simple()
+  v <- x@vcov
+  ref <- day_se(x)
+  nm <- c("m_(Intercept)", "y_(Intercept)")
+  v[nm[1], nm[2]] <- 0.5 * sqrt(prod(diag(v)[nm]))
+  attr(x, "vcov") <- v
+  expect_no_warning(got <- day_se(x))
+  expect_identical(got, ref)
+  v["a", "b"] <- 0.5 * sqrt(v["a", "a"] * v["b", "b"])
+  attr(x, "vcov") <- v
+  got <- with_messages(day_se(x))
+  expect_match(got$msg[1], "These can be wrong: a, b.", fixed = TRUE)
+  expect_identical(got$value[c("a", "b", "c_prime")], ref[c("a", "b", "c_prime")])
+})
+
+test_that("a noisy matrix is no reason to doubt an effect that does not cancel", {
+  skip_if_not_installed("sandwich")
+  x <- day_extract(200, sandwich::vcovHC)
+  expect_gt(.vcov_noise(x@vcov), 1e-12)
+  expect_no_warning(.effect_se(x, c("nie", "cde")))
+})
+
+test_that("several mediators: a raw year gives the standard errors of the centered year", {
+  joint <- function(off, seed) {
+    d <- withr::with_seed(seed, {
+      X <- stats::rbinom(200, 1, 0.5)
+      c0 <- sample(0:4, 200, TRUE) - 2
+      M1 <- 0.4 * X + 0.2 * c0 + 1 + stats::rnorm(200)
+      M2 <- 0.3 * X + 0.2 * c0 + 0.5 * M1 + stats::rnorm(200)
+      data.frame(X, M1, M2, year = c0 + off, Y = 0.4 * M1 + 0.3 * M2 + 0.3 * X * M1 + stats::rnorm(200))
+    })
+    fit <- function(f) stats::glm(f, data = d)
+    extract_mediation(fit(M1 ~ X + year + I(year^2)), model_y = fit(Y ~ X * M1 + M2 + year + I(year^2)),
+                      treatment = "X", mediator = c("M1", "M2"), mediator_models = list(fit(M2 ~ X + year + I(year^2))))
+  }
+  for (seed in 1:3) {
+    raw <- joint(2018, seed)
+    expect_lt(.vcov_noise(raw@vcov), 1e-12)
+    expect_no_warning(se <- day_se(raw))
+    expect_equal(se, day_se(joint(0, seed)), tolerance = 0.01)
+  }
+})
+
+test_that("a covariance matrix with names on one side only, or columns in another order, gives the same results", {
+  d <- withr::with_seed(1, {
+    X <- stats::rbinom(200, 1, 0.5)
+    C <- stats::rnorm(200)
+    M <- 0.5 * X + 0.3 * C + stats::rnorm(200)
+    data.frame(X, C, M, Y = 0.2 * X + 0.3 * M + 0.2 * X * M + stats::rnorm(200))
+  })
+  boot <- function(x) {
+    bootstrap_mediation(function(t) t[["a"]] * t[["b"]], method = "parametric", mediation_data = x, n_boot = 50,
+                        seed = 1)
+  }
+  for (y in list(Y ~ X * M + C, Y ~ X + M + C)) {
+    x <- extract_mediation(stats::lm(M ~ X + C, d), model_y = stats::lm(y, d), treatment = "X", mediator = "M")
+    v <- x@vcov
+    n <- ncol(v)
+    changed <- list(
+      rows = `colnames<-`(v, NULL),
+      columns = `rownames<-`(v, NULL),
+      order = v[, c(2, 1, n, 3:(n - 1))]
+    )
+    for (vc in changed) {
+      other <- x
+      other@vcov <- vc
+      expect_no_warning(got <- tidy(other, conf_int = TRUE))
+      expect_equal(got, tidy(x, conf_int = TRUE))
+      expect_equal(suppressWarnings(confint(other, parm = "effects")), suppressWarnings(confint(x, parm = "effects")))
+      expect_equal(boot(other)@boot_estimates, boot(x)@boot_estimates)
+    }
+  }
+})
+
+test_that("INTref with a raw day number is NA at every m_star", {
+  # where m_star is the mean of the mediator without treatment, only the terms of that mean are left
+  m <- day_models(20000)
+  fit <- function(at) {
+    fit_mediation(m$y, m$m, data = m$data, treatment = "X", mediator = "M", m_star = at)
+  }
+  at <- .effect_gradients(fit(0))$int_ref[["theta3"]]
+  for (m_star in c(0, at)) {
+    expect_warning(se <- .effect_se(fit(m_star), "int_ref"), class = "medfit_warning_vcov_inaccurate")
+    expect_true(is.na(se))
+  }
+})
+
+test_that("a constraint that fixes an effect of a lavaan fit with a product gives 0 and no warning", {
+  skip_if_not_installed("lavaan")
+  d <- withr::with_seed(1, {
+    X <- stats::rnorm(300)
+    M <- 0.4 * X + stats::rnorm(300)
+    data.frame(X, M, XM = X * M, Y = 0.3 * M + 0.2 * X + 0.2 * X * M + stats::rnorm(300))
+  })
+  for (case in list(c("cp == t", "cde"), c("b + t == 0", "nie"))) {
+    fit <- lavaan::sem(paste("M ~ a*X; Y ~ b*M + cp*X + t*XM;", case[1]), d, meanstructure = TRUE)
+    x <- extract_mediation(fit, treatment = "X", mediator = "M", interaction = "XM", m_star = -1)
+    expect_no_warning(se <- .effect_se(x, case[2]))
+    expect_lt(se[[1]], 1e-6)
+    expect_no_warning(bootstrap_mediation(function(t) t[["a"]], method = "parametric", mediation_data = x, n_boot = 50,
+                                          seed = 1))
+  }
+})
+
+test_that("which matrices and fits count as inaccurate", {
+  expect_true(.effects_lost_in_rounding(day_fit(20000)))
+  expect_false(.effects_lost_in_rounding(day_fit(0)))
+  # sem engine labels that look like coefficients, with a constraint that makes the matrix singular
+  d <- withr::with_seed(5, {
+    X <- stats::rnorm(150)
+    M <- 0.4 * X + stats::rnorm(150)
+    data.frame(X, M, Y = 0.3 * M - 0.1 * X + stats::rnorm(150))
+  })
+  x <- extract_mediation(fit_sem("M ~ a*X\nY ~ b*M + cp*X\na == b", d), treatment = "X", mediator = "M")
+  expect_false(.coefficients_nearly_dependent(x))
+  # a small difference between the triangles is no reason to doubt a path or an effect
+  x <- demo_simple()
+  v <- x@vcov
+  v["a", "b"] <- v["b", "a"] + 0.004 * sqrt(v["a", "a"] * v["b", "b"])
+  attr(x, "vcov") <- v
+  expect_no_warning(.effect_se(x, "nie"))
+  expect_no_warning(.path_se(x, c("a", "b")))
+  # the limit for nearly dependent coefficients, from both sides
+  for (case in list(list(2^-48, TRUE), list(2^-47, FALSE))) {
+    nm <- c("m_(Intercept)", "m_X")
+    attr(x, "vcov") <- matrix(c(1, 1 - case[[1]], 1 - case[[1]], 1), 2, dimnames = list(nm, nm))
+    expect_identical(.coefficients_nearly_dependent(x), case[[2]])
+  }
+})
+
+test_that("the total effect of a mediator nearly equal to the treatment is NA, not 0", {
+  d <- withr::with_seed(1, {
+    X <- stats::rnorm(300)
+    M <- X + 1e-9 * stats::rnorm(300)
+    data.frame(X, M, Y = X + M + stats::rnorm(300))
+  })
+  x <- extract_mediation(stats::glm(M ~ X, data = d), model_y = stats::glm(Y ~ X + M, data = d),
+                         treatment = "X", mediator = "M")
+  expect_warning(se <- .effect_se(x, "te"), class = "medfit_warning_vcov_inaccurate")
+  expect_true(is.na(se))
+})
+
+test_that("an effect that uses a path with a negative variance is NA", {
+  x <- demo_simple()
+  v <- x@vcov
+  v["a", "a"] <- -v["a", "a"] / 5
+  attr(x, "vcov") <- v
+  expect_warning(se <- .effect_se(x, c("nie", "nde")), "These are NA: nie.", fixed = TRUE)
+  expect_true(is.na(se[["nie"]]))
+  expect_false(is.na(se[["nde"]]))
+})
+
+test_that("a term that was not estimated does not hide the noise of a covariance matrix", {
+  v <- matrix(c(1, 0.5, 0.501, 1), 2)
+  wide <- matrix(NA_real_, 3, 3)
+  wide[1:2, 1:2] <- v
+  expect_equal(.vcov_noise(wide), .vcov_noise(v))
+  expect_gt(.vcov_noise(v), 1e-4)
+})

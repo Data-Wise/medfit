@@ -1,3 +1,14 @@
+# 2026-12-29 EST · standard errors lost in rounding, and the website audit (dev 0.29.0.9000)
+Follow-up to #846, from two reviews: with a covariate far from 0 compared with its spread and its square (a year, a day number), rounding destroyed the
+covariance matrix, and standard errors could be wrong, often without a message. Published 0.29.0 has this fault. `se_type = "sandwich"` (glm engine) now
+takes its HC3 matrix from the QR decomposition (`.vcov_hc3()`, no sandwich package needed), and so does the covariance between the equations of several
+mediators: these are right with a raw year. What cannot be computed is `NA`, or named, with `medfit_warning_vcov_inaccurate`. The parametric bootstrap
+stops or warns for such a matrix. Weights of exactly 0 with `se_type = "sandwich"` gave wrong standard errors too; fixed.
+Evidence: `planning/EVIDENCE-covariance-rounding-2026-12-29.md`.
+#847 merged (`c6334ecd`): 31 findings of the website audit fixed; documentation and tests only. External links were not checked.
+Next, on the maintainer's word: a release (0.29.0 has both the bootstrap and the standard error fault), the reply to lavaan's maintainer, the CRAN hold
+(still 0.21.3).
+
 # 2026-12-28 EST · lavaan 0.7.4, lavaan 2.0 and the parametric bootstrap (dev 0.29.0.9000)
 #635 merged (`67f70d44`): equal two-level paths are found again under lavaan 0.7.4, weak ones included (`medfit.twolevel_equal_diff` 1e-5,
 `medfit.twolevel_equal_var` 1e-6), and a dropped row can no longer hide an invalid covariance matrix. Tier 2 on lavaan 0.7.4: 34,937 passed, 0 failed;

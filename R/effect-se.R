@@ -20,11 +20,7 @@
   checkmate::assert_character(terms, min.len = 1, .var.name = "terms")
   checkmate::assert_subset(terms, names(grads), .var.name = "terms")
   .warn_reference_mean_missing(grads, terms)
-  vc <- x@vcov
-  extra <- .cov_mean_variance(x)
-  vapply(terms, function(k) {
-    sqrt(.gradient_var(grads[[k]], vc) + if (k %in% c("int_ref", "nde", "te")) extra else 0)
-  }, numeric(1))
+  .effect_se_checked(x, grads, terms)
 }
 
 
@@ -87,15 +83,188 @@
   }
   checkmate::assert_subset(terms, names(grads), .var.name = "terms")
   .warn_reference_mean_missing(grads, terms)
+  present <- vapply(terms, function(k) all(names(grads[[k]]) %in% rownames(.named_vcov(x))), logical(1))
+  out <- stats::setNames(rep(NA_real_, length(terms)), terms)
+  if (any(present)) out[present] <- .effect_se_checked(x, grads, terms[present])
+  out
+}
+
+
+#' Effect Standard Errors, Checked for Rounding
+#'
+#' @param x A mediation data object.
+#' @param grads Named list of gradients, from `.effect_gradients()`.
+#' @param terms Character: effect keys whose gradients have all their rows in `@vcov`.
+#' @return Named numeric vector of standard errors, `NA` with a warning where rounding decides the value.
+#' @keywords internal
+#' @noRd
+.effect_se_checked <- function(x, grads, terms) {
+  v <- .checked_variances(x, grads[terms])
+  sqrt(v + ifelse(terms %in% c("int_ref", "nde", "te"), .cov_mean_variance(x), 0))
+}
+
+
+#' Variances of Linear Combinations of the Estimates, `NA` Where Rounding Decides Them
+#'
+#' The variance `g' V g` of an effect that uses the intercept and nearly dependent covariates (the natural direct effect
+#' with a treatment-by-mediator product and a raw date with its square) is a small difference of huge terms, at most
+#' `(sum |g_i| se_i)^2`. When that bound is more than 1e15 times the result (`.Machine$double.eps` is 2e-16), no digit
+#' of the result can be trusted. In 612 simulated effects with model-based standard errors, all 174 that were off by
+#' more than 5% from the same fit with the covariate centered were above this limit, and 28 others.
+#'
+#' From 1e14 on the value is kept, but named in the warning: 13 of 363 sandwich standard errors of INTref between 1e14.5
+#' and 1e15 were off by 5 to 15%.
+#'
+#' A matrix from a function of the user (`vcov_fun = sandwich::vcovHC`) can hold larger errors. They show in its
+#' symmetry and its eigenvalues, which do not say how far an effect is off, so its values are kept and named as well.
+#'
+#' @param x A mediation data object.
+#' @param grads Named list of gradients over the rows of `x@vcov`.
+#' @return Numeric vector of variances, named like `grads`. One warning covers them all.
+#' @keywords internal
+#' @noRd
+.checked_variances <- function(x, grads) {
+  vc <- .named_vcov(x)
+  regressions <- .from_regressions(x)
+  v <- vapply(grads, function(g) .gradient_var(g, vc), numeric(1))
+  bound <- vapply(grads, .variance_bound, numeric(1), vc = vc)
+  lost <- mapply(.lost_in_rounding, v, bound, MoreArgs = list(regressions = regressions))
+  by_row <- .row_asymmetry(vc)
+  skew <- vapply(grads, function(g) max(by_row[match(names(g), rownames(vc))], 0), numeric(1))
+  cancels <- regressions & bound > (if (.vcov_noise(vc) > 1e-12) 1e10 else 1e14) * v
+  doubtful <- !lost & !is.na(v) & (skew > 0.01 | cancels)
+  if (any(lost, doubtful)) .warn_vcov_inaccurate(names(grads)[lost], names(grads)[doubtful])
+  v[lost] <- NA_real_
+  # an effect that a constraint fixes can have a variance of -1e-20 instead of 0
+  pmax(v, 0)
+}
+
+
+#' Is a Variance Decided by Rounding?
+#'
+#' @param v `g' V g`.
+#' @param bound `(sum |g_i| se_i)^2`, the largest value `v` can have for a valid covariance matrix.
+#' @param regressions Is this an extract from separate regressions? Elsewhere a constraint can make the variance
+#'   of an effect legitimately 0, so only an impossible value counts. A true 0 from separate regressions, such as HC3
+#'   with an outcome that does not vary at one value of the mediator, cannot be told from a lost variance.
+#' @return `TRUE` or `FALSE` (also for a missing `v`).
+#' @keywords internal
+#' @noRd
+.lost_in_rounding <- function(v, bound, regressions) {
+  if (is.na(v)) return(FALSE)
+  v < -1e-12 * bound || v > bound * (1 + 1e-8) || regressions && bound > 1e15 * v
+}
+
+
+# 0, so that no positive variance is accepted, when a term of the effect has a negative variance
+.variance_bound <- function(g, vc) {
+  d <- diag(vc)[match(names(g), rownames(vc))]
+  if (any(d < 0 & g != 0, na.rm = TRUE)) return(0)
+  sum(abs(g) * sqrt(pmax(d, 0)))^2
+}
+
+
+# Was the object extracted from separate regressions? Only then can a variance close to 0 be blamed on rounding: in a
+# lavaan or sem engine fit a constraint can make a variance 0 or the covariance matrix singular.
+.from_regressions <- function(x) {
+  !is.null(.equations_of(x)) || any(grepl("^(m[0-9]*|y)_\\(Intercept\\)$", rownames(.named_vcov(x))))
+}
+
+
+# `@vcov` with the names of its rows on both sides and its columns in the order of its rows: an object can have lost the
+# names of one side, or have its columns in another order. A matrix without names is returned as it is.
+.named_vcov <- function(x) {
   vc <- x@vcov
-  extra <- .cov_mean_variance(x)
-  vapply(terms, function(k) {
-    g <- grads[[k]]
-    if (is.null(rownames(vc)) || !all(names(g) %in% rownames(vc))) {
-      return(NA_real_)
-    }
-    sqrt(.gradient_var(g, vc) + if (k %in% c("int_ref", "nde", "te")) extra else 0)
-  }, numeric(1))
+  rows <- rownames(vc) %||% colnames(vc)
+  cols <- colnames(vc) %||% rows
+  if (is.null(rows)) return(vc)
+  if (!identical(rows, cols) && !anyDuplicated(rows) && setequal(rows, cols)) {
+    vc <- vc[, match(rows, cols), drop = FALSE]
+    cols <- rows
+  }
+  dimnames(vc) <- list(rows, cols)
+  vc
+}
+
+
+# A covariance matrix on the scale of the standard errors (a correlation matrix when it is valid); a parameter with
+# variance 0, or a negative one, keeps its own scale.
+.standardize_vcov <- function(vc) {
+  s <- sqrt(pmax(diag(vc), 0))
+  s[!is.na(s) & s == 0] <- 1
+  vc / outer(s, s)
+}
+
+
+#' Rounding Noise of a Covariance Matrix
+#'
+#' Measured on the scale of the standard errors: the size of the most negative eigenvalue, or the largest difference
+#' between the two triangles. Below 1e-14 for `stats::vcov()` and the matrices of lavaan and the sem engine;
+#' `sandwich::vcovHC()` with a raw year and its square reaches 0.005.
+#'
+#' @param vc Covariance matrix.
+#' @return A non-negative scalar; 0 when `vc` has missing or infinite entries beside those of terms not estimated.
+#' @keywords internal
+#' @noRd
+.vcov_noise <- function(vc) {
+  ok <- is.finite(diag(vc)) # a term that could not be estimated has NA rows
+  vc <- vc[ok, ok, drop = FALSE]
+  if (length(vc) == 0L || !all(is.finite(vc))) return(0)
+  R <- .standardize_vcov(vc)
+  max(-min(eigen((R + t(R)) / 2, symmetric = TRUE, only.values = TRUE)$values), abs(R - t(R)), 0)
+}
+
+
+# Per row, the largest difference between the two triangles, on the same scale. In simulated sandwich matrices with a
+# raw date, 446 of 447 path standard errors were within 5% when it was below 0.01, and 9 of 105 when it was above 0.03.
+.row_asymmetry <- function(vc) {
+  R <- .standardize_vcov(vc)
+  d <- abs(R - t(R))
+  d[!is.finite(d)] <- 0
+  apply(d, 1L, max)
+}
+
+
+# TRUE when an effect of an extract from separate regressions has no usable variance: the bootstrap draws lose it in the
+# same rounding. The statistic of the user is not known, so this looks at the effects of the object.
+.effects_lost_in_rounding <- function(x) {
+  if (!.from_regressions(x)) return(FALSE)
+  vc <- .named_vcov(x)
+  grads <- tryCatch(.effect_gradients(x), error = function(e) NULL)
+  any(vapply(grads, function(g) {
+    all(names(g) %in% rownames(vc)) &&
+      .lost_in_rounding(.gradient_var(g, vc), .variance_bound(g, vc), regressions = TRUE)
+  }, logical(1)))
+}
+
+
+# TRUE when some combination of the coefficients of the regressions has a variance that `@vcov` cannot hold: the
+# smallest eigenvalue of their correlation matrix is within the rounding of eigen(). The statistic of a bootstrap can be
+# such a combination without being an effect of the object: with a raw day number and its square, the draws of a
+# predicted mean had up to 2,000 times the right standard deviation. In simulated fits with a covariate, its square or
+# its cube, all 553 above the limit were within 8%; just above 10 times eps, 37% of those with a linear term, such as a
+# time in seconds, were off by more than 10%. The matrix is singular as well when `vcov_fun` clusters by fewer groups
+# than there are coefficients; the draws are then right, but this cannot be told from the matrix.
+.coefficients_nearly_dependent <- function(x) {
+  if (!.from_regressions(x)) return(FALSE)
+  vc <- .named_vcov(x)
+  rows <- rownames(vc) %||% character(0)
+  source <- grepl("^(m[0-9]*|y)_", rows) & diag(vc) > 0
+  if (sum(source) < 2L || !all(is.finite(vc[source, source]))) return(FALSE)
+  R <- .standardize_vcov(vc[source, source])
+  min(eigen((R + t(R)) / 2, symmetric = TRUE, only.values = TRUE)$values) < 25 * .Machine$double.eps
+}
+
+
+# The warning itself, for the standard errors that are NA and those that are kept. The troubleshooting page quotes it.
+.warn_vcov_inaccurate <- function(lost = character(), doubtful = character()) {
+  rlang::warn(
+    paste0("The covariance matrix of the estimates is too inaccurate for some standard errors.",
+           if (length(lost)) paste0(" These are NA: ", paste(lost, collapse = ", "), "."),
+           if (length(doubtful)) paste0(" These can be wrong: ", paste(doubtful, collapse = ", "), "."),
+           " ", .center_advice),
+    class = "medfit_warning_vcov_inaccurate"
+  )
 }
 
 
@@ -197,7 +366,7 @@
 #' @keywords internal
 #' @noRd
 .path_se <- function(x, alias, fallback = NULL) {
-  vc <- x@vcov
+  vc <- .named_vcov(x)
   nm <- rownames(vc)
   if (is.null(nm)) nm <- names(x@estimates)
   idx <- match(alias, nm)
@@ -213,7 +382,26 @@
          ". Name the rows of @estimates/@vcov with the path aliases.",
          call. = FALSE)
   }
-  sqrt(diag(vc)[idx])
+  .path_se_checked(x, idx, alias)
+}
+
+
+#' Path Standard Errors From Rows of `@vcov`, Checked for Rounding
+#'
+#' @param x A mediation data object.
+#' @param idx Integer: row of `@vcov` of each path (`NA` when it has none).
+#' @param alias Character: the names of the paths, for the warning.
+#' @return Numeric vector of standard errors, `NA` with a warning for a negative variance.
+#' @keywords internal
+#' @noRd
+.path_se_checked <- function(x, idx, alias) {
+  vc <- .named_vcov(x)
+  v <- diag(vc)[idx]
+  lost <- !is.na(v) & v < 0
+  doubtful <- !is.na(v) & !lost & .row_asymmetry(vc)[idx] > 0.01
+  if (any(lost, doubtful)) .warn_vcov_inaccurate(alias[lost], alias[doubtful])
+  v[lost] <- NA_real_
+  sqrt(v)
 }
 
 
@@ -435,7 +623,7 @@
 #' @keywords internal
 #' @noRd
 .effect_gradients_interaction <- function(x) {
-  vc <- x@vcov
+  vc <- .named_vcov(x)
   rows <- c(cde = "cde", int_ref = "int_ref", int_med = "int_med", pie = "pie",
             nde = "nde", nie = "nie", te = "total_effect")
   if (all(rows %in% rownames(vc))) {
