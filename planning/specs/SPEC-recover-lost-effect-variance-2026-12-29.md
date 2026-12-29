@@ -240,7 +240,8 @@ NDE and the total effect keep `NA`, with the warning, when `eps * |theta3 * m_st
 as well would break the validator's `nde = cde + int_ref`.)
 
 **The record.** No message. `tidy()` puts the names of the recovered effects in an attribute of its result, `medfit_recovered`; a bootstrap whose draws came
-from the factor says so in the existing `inference` list of `BootstrapResult`, so that class does not change. Task 3 checks that dplyr verbs dropping
+from the factor says so in the existing `inference` list of `BootstrapResult`, so that class does not change. `print()` and `summary()` now read any
+nonempty `inference` as a FIML result (`method_label`, `status`), so they must first check its `schema`. Task 3 checks that dplyr verbs dropping
 the attribute is acceptable.
 
 **Draws** (`.draw_parameters()`). `estimate + F z` when `lambda < 1e-13`, or when today's code would warn or stop because of the matrix. No
