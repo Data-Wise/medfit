@@ -142,7 +142,7 @@ S7::method(coef, SerialMediationData) <- function(object, type = c("paths", "eff
 #' @seealso [MediationData]
 #' @noRd
 S7::method(vcov, MediationData) <- function(object, ...) {
-  object@vcov
+  .plain_vcov(object)
 }
 
 
@@ -154,7 +154,7 @@ S7::method(vcov, MediationData) <- function(object, ...) {
 #' @return A numeric matrix
 #' @noRd
 S7::method(vcov, SerialMediationData) <- function(object, ...) {
-  object@vcov
+  .plain_vcov(object)
 }
 
 
@@ -402,7 +402,7 @@ S7::method(coef, ParallelMediationData) <- function(object, type = c("paths", "e
 #' @return A numeric matrix
 #' @noRd
 S7::method(vcov, ParallelMediationData) <- function(object, ...) {
-  object@vcov
+  .plain_vcov(object)
 }
 
 #' Number of Observations from ParallelMediationData
@@ -515,7 +515,7 @@ S7::method(coef, InteractionMediationData) <- function(object,
 #' @return A numeric matrix
 #' @noRd
 S7::method(vcov, InteractionMediationData) <- function(object, ...) {
-  object@vcov
+  .plain_vcov(object)
 }
 
 #' Number of Observations from InteractionMediationData

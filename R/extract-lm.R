@@ -142,21 +142,26 @@ S7::method(extract_mediation, lm_class) <- function(
   m_star = 0,
   vcov_fun = stats::vcov,
   ...) {
+  m_star_supplied <- !missing(m_star)
   # Call internal extraction function
-  .extract_mediation_lm_impl(
-    model_m = object,
-    model_y = model_y,
-    treatment = treatment,
-    mediator = mediator,
-    mediator_models = mediator_models,
-    outcome = outcome,
-    data = data,
-    structure = structure,
-    decomposition = decomposition,
-    m_star = m_star,
-    m_star_supplied = !missing(m_star),
-    vcov_fun = vcov_fun
-  )
+  extract <- function(vcov_fun) {
+    .extract_mediation_lm_impl(
+      model_m = object,
+      model_y = model_y,
+      treatment = treatment,
+      mediator = mediator,
+      mediator_models = mediator_models,
+      outcome = outcome,
+      data = data,
+      structure = structure,
+      decomposition = decomposition,
+      m_star = m_star,
+      m_star_supplied = m_star_supplied,
+      vcov_fun = vcov_fun
+    )
+  }
+  models <- c(list(object), if (length(mediator) > 1L) mediator_models, list(model_y))
+  .mark_vcov_fun(extract(vcov_fun), models, vcov_fun, extract)
 }
 
 
@@ -177,21 +182,26 @@ S7::method(extract_mediation, glm_class) <- function(
   m_star = 0,
   vcov_fun = stats::vcov,
   ...) {
+  m_star_supplied <- !missing(m_star)
   # Call internal extraction function
-  .extract_mediation_lm_impl(
-    model_m = object,
-    model_y = model_y,
-    treatment = treatment,
-    mediator = mediator,
-    mediator_models = mediator_models,
-    outcome = outcome,
-    data = data,
-    structure = structure,
-    decomposition = decomposition,
-    m_star = m_star,
-    m_star_supplied = !missing(m_star),
-    vcov_fun = vcov_fun
-  )
+  extract <- function(vcov_fun) {
+    .extract_mediation_lm_impl(
+      model_m = object,
+      model_y = model_y,
+      treatment = treatment,
+      mediator = mediator,
+      mediator_models = mediator_models,
+      outcome = outcome,
+      data = data,
+      structure = structure,
+      decomposition = decomposition,
+      m_star = m_star,
+      m_star_supplied = m_star_supplied,
+      vcov_fun = vcov_fun
+    )
+  }
+  models <- c(list(object), if (length(mediator) > 1L) mediator_models, list(model_y))
+  .mark_vcov_fun(extract(vcov_fun), models, vcov_fun, extract)
 }
 
 

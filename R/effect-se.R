@@ -132,7 +132,9 @@
   by_row <- .row_asymmetry(vc)
   skew <- vapply(grads, function(g) max(by_row[match(names(g), rownames(vc))], 0), numeric(1))
   cancels <- regressions & bound > (if (.vcov_noise(vc) > 1e-12) 1e10 else 1e14) * v
-  doubtful <- !lost & !is.na(v) & (skew > 0.01 | cancels)
+  # a function of the user can hide the same loss, see .mark_vcov_fun()
+  hidden <- vapply(grads, .hidden_loss, logical(1), own_vcov = attr(x@vcov, "medfit_own_vcov"))
+  doubtful <- !lost & !is.na(v) & (skew > 0.01 | cancels | hidden)
   if (any(lost, doubtful)) .warn_vcov_inaccurate(names(grads)[lost], names(grads)[doubtful])
   v[lost] <- NA_real_
   # an effect that a constraint fixes can have a variance of -1e-20 instead of 0
@@ -248,11 +250,71 @@
 .coefficients_nearly_dependent <- function(x) {
   if (!.from_regressions(x)) return(FALSE)
   vc <- .named_vcov(x)
-  rows <- rownames(vc) %||% character(0)
-  source <- grepl("^(m[0-9]*|y)_", rows) & diag(vc) > 0
-  if (sum(source) < 2L || !all(is.finite(vc[source, source]))) return(FALSE)
-  R <- .standardize_vcov(vc[source, source])
+  source <- grepl("^(m[0-9]*|y)_", rownames(vc) %||% character(0))
+  .nearly_dependent(vc[source, source, drop = FALSE])
+}
+
+
+# The test itself, for the covariance matrix `vc` of the coefficients of regressions. Terms without a variance (not
+# estimated, or fixed) are left out.
+.nearly_dependent <- function(vc) {
+  if (!is.matrix(vc) || nrow(vc) != ncol(vc)) return(FALSE)
+  ok <- is.finite(diag(vc)) & diag(vc) > 0
+  vc <- vc[ok, ok, drop = FALSE]
+  if (nrow(vc) < 2L || !all(is.finite(vc))) return(FALSE)
+  R <- .standardize_vcov(vc)
   min(eigen((R + t(R)) / 2, symmetric = TRUE, only.values = TRUE)$values) < 25 * .Machine$double.eps
+}
+
+
+#' Mark a Result Whose Covariance Function Can Hide Lost Digits
+#'
+#' The checks of `@vcov` cannot see every error of a matrix that a function of the user made: a product `Z Z'` is
+#' symmetric and positive semidefinite however wrong `Z` is, and its error fills the smallest eigenvalue. In a fit with
+#' a raw day number and its square, HC0 computed as `tcrossprod(vcov(m) / s2 %*% t(X * e))` gave standard errors of the
+#' natural direct effect up to 378,000 times too large, without a message. The model's own matrix shows that the design
+#' is beyond double precision, so it is kept while the models are at hand. It says nothing about other errors of the
+#' function.
+#'
+#' The mark is the attribute `medfit_own_vcov` of `@vcov`: the model-based matrix with the same rows. It is read by
+#' `.checked_variances()`, for the effects that lose digits in it, and by `.bootstrap_parametric()`; it goes when
+#' `@vcov` is replaced, and is not returned by `vcov()`. There is no warning at extraction, which a bootstrap repeats
+#' for every resample without using `@vcov`.
+#'
+#' @param x The extracted object.
+#' @param models List of the models it was extracted from: the mediators in order, then the outcome.
+#' @param vcov_fun As supplied to [extract_mediation()].
+#' @param extract Function that repeats the extraction with the covariance function it is given.
+#' @return `x`, unchanged unless the coefficients of a model are nearly dependent.
+#' @keywords internal
+#' @noRd
+.mark_vcov_fun <- function(x, models, vcov_fun, extract) {
+  own_functions <- list(stats::vcov, .vcov_hc3, .regmedint_model_vcov)
+  if (any(vapply(own_functions, identical, logical(1), vcov_fun))) return(x)
+  # quiet: a warning here (a perfect fit) would make a cluster bootstrap drop the replicate
+  near <- function(m) .nearly_dependent(suppressWarnings(tryCatch(stats::vcov(m), error = function(e) NULL)))
+  if (!any(vapply(models, near, logical(1)))) return(x)
+  own <- suppressWarnings(extract(stats::vcov))@vcov
+  vc <- x@vcov
+  attr(vc, "medfit_own_vcov") <- own
+  x@vcov <- vc
+  x
+}
+
+
+# Does the variance of an effect lose its digits in the model's own matrix? The limit is the one for a noisy matrix in
+# .checked_variances(), because the error of the user's function is not known.
+.hidden_loss <- function(g, own_vcov) {
+  if (is.null(own_vcov)) return(FALSE)
+  isTRUE(.variance_bound(g, own_vcov) > 1e10 * .gradient_var(g, own_vcov))
+}
+
+
+# `@vcov` as vcov() returns it, without the mark of .mark_vcov_fun()
+.plain_vcov <- function(x) {
+  vc <- x@vcov
+  attr(vc, "medfit_own_vcov") <- NULL
+  vc
 }
 
 
