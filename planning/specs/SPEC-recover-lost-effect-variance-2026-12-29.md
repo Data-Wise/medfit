@@ -53,7 +53,7 @@ The factor `R` alone, without the residual scale, is the same as (a) for model-b
 
 R 4.6.2 on macOS arm64, OpenBLAS 0.3.34. The reference is the same fit with the covariate centered from its stored values, or exact
 arithmetic (Rmpfr, 400 bits) where centering changes the model. Fits whose raw version drops a column are left out, because
-they are another model. Scripts `proto.R`, `bound.R`, `gate.R`, `e1.R` to `e33.R`: [planning/evidence-recover-lost-effect-variance/](../evidence-recover-lost-effect-variance/README.md);
+they are another model. Scripts `proto.R`, `bound.R`, `gate.R`, `e1.R` to `e35.R`: [planning/evidence-recover-lost-effect-variance/](../evidence-recover-lost-effect-variance/README.md);
 task 1 turns them into tests.
 
 ### 3.1 Standard errors of INTref, NDE and TE (questions 1 and 2)
@@ -414,7 +414,11 @@ two advisory classes today, so the new one would appear once per resample, and t
 collect it and report once how many resamples were affected, also with several cores and also when the original fit is clean.
 
 **Two decision points.** *Decision 1, after 0a:* stop, or change the check, if it misses a known counterexample, warns in any ordinary fit of the study, or costs more than a quarter of
-fitting and extracting at n = 2,000 with 10 covariates (measured now: 18% and 15%, `e33.R`). *Decision 2, before release B:* go on only if release A brought no false alarm from real use, the check needed no further correction, and
+fitting and extracting at n = 2,000 with 10 covariates (measured now: 18% and 15%, `e33.R`). *Evidence for decision 1 (2026-12-29):* the final check
+accepted no wrong fit (4,339 kept fits with unequal spread, about 16,000 others), refused none of 91,344 ordinary raw-date fits, and costs 15 to 18%. So the check passes. **The warning, however, would almost never
+fire:** in 2,063 fits with effects of up to 1e7 residual standard deviations no estimate was off by more than 0.001 standard errors (`e34.R`), and with default settings a raw day and its square
+need an R-squared above 0.9999 before `delta` passes 0.1 (`e35.R`; usually 1 - 1e-7 or closer). The known realistic trigger is a separated binary fit, which `glm()` already warns about.
+*Decision 2, before release B:* go on only if release A brought no false alarm from real use, the check needed no further correction, and
 RMediation or a user still wants the recovered values. Otherwise the plan ends with release A, which stands alone.
 
 **Every pull request that touches classes or shared helpers runs tier 2.** New test files are named outside the hosted smoke subset except the structural ones; a file over about 3 s hosted, the

@@ -14,7 +14,7 @@ in the spec were measured at commit `1538aa18` of the branch `fix/bootstrap-cova
 | `e4.R`, `e8.R`, `e11.R`, `e18.R`, `e22.R` | bootstrap draws, the limit on `lambda`, the fixed form of the factor |
 | `e13b.R` to `e17.R`, `e23.R` to `e26.R`, `e28.R`, `e29.R`, `e30.R` (step 2) | the acceptance rule: the 776-fit table, counterexamples, cost, binary models, n up to 1e6, speed |
 | `e5.R`, `e7.R`, `e9.R` | other engines, edited and pooled matrices, the message for a dropped term (`e9.R` needs a checkout of `dev` in `../dev`) |
-| `e31.R`, `e32.R`, `e33.R` | the package version in `R/fit-accuracy.R`: HC3 with unequal spread against exact arithmetic (90 s), working weights, cost |
+| `e31.R` to `e35.R` | the package version in `R/fit-accuracy.R`: HC3 with unequal spread against exact arithmetic (90 s), working weights, cost, the cutoff of the warning, how strong a relation has to be |
 | `bound.R`, `gate-rev4.R`, `gate2.R`, `e6.R`, `e12.R`, `e13.R`, `e19.R`, `e20.R`, `e21.R` | **outdated or intermediate** versions of the rule and their tests, kept for the record |
 | `own-reviewer/`, `codex/`, `astra/`, `fable/` | the reviewers' counterexamples as they wrote them; most need their paths adjusted and an older version of `proto.R` |
 
