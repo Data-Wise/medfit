@@ -483,7 +483,7 @@ bootstrap_mediation <- function(statistic_fn,
   Sigma <- mediation_data@vcov
 
   # Generate bootstrap parameter samples
-  boot_params <- .draw_parameters(n_boot, mu, Sigma, 
+  boot_params <- .draw_parameters(n_boot, mu, Sigma,
                                   rounding = .effects_lost_in_rounding(mediation_data) ||
                                     .coefficients_nearly_dependent(mediation_data))
 
