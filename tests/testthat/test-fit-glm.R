@@ -558,6 +558,25 @@ test_that("the HC3 matrix leaves out rows with weight 0 and is undefined at leve
   expect_equal(bin(1:60), bin(2:60), tolerance = 1e-10)
 })
 
+test_that("the HC3 matrix pairs rows by position, whatever names the response has", {
+  skip_if_not_installed("sandwich")
+  d <- withr::with_seed(2, data.frame(X = stats::rnorm(60), n = 5L, w = rep(1:2, 30)))
+  s <- withr::with_seed(3, stats::rbinom(60, 5, stats::plogis(d$X)))
+  for (nm in list(NULL, as.character(60:1), rep("a", 60), paste0("id", 1:60))) {
+    d$S <- matrix(c(s, 5L - s), 60, dimnames = list(nm, NULL))
+    fit <- stats::glm(S ~ X, stats::binomial(), d)
+    expect_equal(.vcov_hc3(fit), sandwich::vcovHC(fit, type = "HC3"), tolerance = 1e-12)
+    # and when a row of weight 0 is left out
+    zero <- stats::glm(S ~ X, stats::binomial(), d, weights = replace(w, 7, 0))
+    expect_equal(.vcov_hc3(zero), .vcov_hc3(stats::glm(S ~ X, stats::binomial(), d[-7, ], weights = w)),
+                 tolerance = 1e-10)
+  }
+  # a decomposition without row names
+  names(fit$residuals) <- NULL
+  rownames(fit$qr$qr) <- NULL
+  expect_equal(.vcov_hc3(fit), sandwich::vcovHC(fit, type = "HC3"), tolerance = 1e-12)
+})
+
 test_that("a covariate that cannot be estimated does not stop a fit with sandwich standard errors", {
   d <- withr::with_seed(2, data.frame(X = stats::rnorm(60), C = stats::rnorm(60), M = stats::rnorm(60)))
   d$Y <- d$M + withr::with_seed(3, stats::rnorm(60))

@@ -587,8 +587,10 @@ fit_mediation <- function(formula_y,
   k <- seq_len(model$rank)
   q <- qr.Q(model$qr)[, k, drop = FALSE]
   rest <- 1 - rowSums(q^2)
-  # glm() leaves rows with weight 0 out of the decomposition
-  e <- (sqrt(model$weights) * model$residuals)[rownames(model$qr$qr)]
+  e <- sqrt(model$weights) * model$residuals
+  # glm() leaves rows with weight 0 out of the decomposition. Its row names are those of the model matrix; the residuals
+  # can have others, from the response.
+  if (nrow(q) != length(e)) e <- e[match(rownames(model$qr$qr), rownames(stats::model.matrix(model)))]
   v <- tcrossprod(backsolve(qr.R(model$qr)[k, k, drop = FALSE], t(q * (e / rest))))
   # rounding leaves up to about 1e-14 of an exact 0
   if (any(rest < 1e-13)) {
