@@ -2,8 +2,8 @@
 
 **Date:** 2026-12-29 | **Status:** rev 3, after three adversarial reviews (section 9). The maintainer has settled the design choices
 (section 8, [GRILL record](GRILL-recover-lost-effect-variance-2026-12-29.md)); the code has not been approved or started.
-**Base:** the pending fix, branch `fix/bootstrap-covariance-checks`, local commit `22da3881` (not merged when this was written). The
-measurements used the commit before it, `1538aa18`; its successor does not change how `@vcov` is computed. **Release:** the one
+**Base:** the pending fix, branch `fix/bootstrap-covariance-checks`, local commit `33767463` (not merged when this was written). The
+measurements used the commit before it, `1538aa18`; the later commits do not change how `@vcov` is computed. **Release:** the one
 after the next; the next release does not wait for this.
 **Not authorized by this spec:** code, a release, a change in a dependent package, simulation gates.
 
@@ -53,7 +53,7 @@ The factor `R` alone, without the residual scale, is the same as (a) for model-b
 
 R 4.6.2 on macOS arm64, OpenBLAS 0.3.34. The reference is the same fit with the covariate centered from its stored values, or exact
 arithmetic (Rmpfr, 400 bits) where centering changes the model. Fits whose raw version drops a column are left out, because
-they are another model. Scripts `proto.R`, `bound.R`, `gate.R`, `e1.R` to `e17.R`: notes folder of the session group, `recover-lost-variance-scripts/`;
+they are another model. Scripts `proto.R`, `bound.R`, `gate.R`, `e1.R` to `e18.R`: notes folder of the session group, `recover-lost-variance-scripts/`;
 task 1 turns them into tests.
 
 ### 3.1 Standard errors of INTref, NDE and TE (questions 1 and 2)
@@ -76,7 +76,7 @@ error, by `bound / variance` (the ratio that `.lost_in_rounding()` uses):
   triangular solve of the gradient to 5e-7 in every design. With case weights `Q'1/n` becomes `Q' sqrt(w) / sum(w)`; with `X:C` (there, `e_x` becomes one term per
   treatment column) it holds as well. The plain solve takes any gradient: the recursion of `JointMediationData`, a `c_cond` value, the total
   effect. The identity gives an independent check for the tests: with an intercept, model-based standard errors and no
-  `X:C` in the mediator model, `Var(m_ref) = sigma^2 / sum(w) + xbar^2 Var(a)`. It agreed with exact arithmetic to 1e-8 and
+  `X:C` in the mediator model, `Var(m_ref) = sigma^2 / sum(w) + xbar^2 Var(a)`, `xbar` the weighted mean. It agreed with exact arithmetic to 1e-8 and
   reads only one, well-determined, entry of `@vcov`.
 
 ### 3.2 When the fit itself is wrong (question 5)
@@ -147,7 +147,8 @@ eigenvalue below is under 2.2e-15. That limit agrees with this table, measured b
 
 The smallest eigenvalue `lambda` of the correlation matrix of the source coefficients tells when the matrix has lost
 the digits of some linear combination of them. (It says nothing about rounding in the estimates; `delta` does.) It is the squared
-smallest singular value of the scaled `F`.
+smallest singular value of the scaled `F`, without the rows of parameters whose variance is 0. The limit does not depend on the size of the model: with 42
+coefficients the worst direction above 1e-13 was off by 0.2%.
 
 | `lambda` | Fits (with, without product) | Off by more than 5% | Worst of this statistic | Worst direction there is | Warned |
 |---|---|---|---|---|---|
@@ -180,7 +181,8 @@ and could not warn. No fit reached that point.
 
 ### 4.1 The factor
 
-`.vcov_factor(models, prefixes, se)` returns a matrix with one row per source coefficient (`m_...`, `y_...`), or `NULL`. For each
+`.vcov_factor(models, prefixes, se)` returns a matrix with one row per source coefficient (`m_...`, `y_...`; no
+alias rows), with `F F'` equal to that block of `@vcov`, or `NULL`. For each
 model, with `R`, `Q` and the pivot from the stored QR decomposition, `F = R^-1 S`, rows put back in the order of the coefficients:
 
 - **model-based:** `S = sqrt(dispersion) * I`, the dispersion of `stats::vcov()`;
@@ -230,7 +232,9 @@ names or values with `@estimates` or `@vcov`: `unname(x@estimates)`, renaming an
 ### 4.3 When it is used
 
 **Standard errors** (`.checked_variances()`). An effect that today becomes `NA` or is named as "can be wrong" gets `|F'g|^2`, without a
-warning. All others keep today's number, bit for bit, apart from the `m_star` change below. Alias names in `g` are mapped with the stored
+warning. With a valid factor the comparison with `bound` uses `|F'g|^2` in place of `g' V g`: rounding can also inflate the damaged value and hide
+the loss. (In 615 unflagged effects this never happened; the check is free.) An effect whose variance is truly 0 keeps the standard error 0, as
+`.lost_in_rounding(v, bound, least, product)` of `33767463` ensures. All others keep today's number, bit for bit, apart from the `m_star` change below. Alias names in `g` are mapped with the stored
 table. The gradients of the NDE and the total effect are built directly from the reference mean, for all fits. Today they are the sum of the CDE and INTref
 parts, in which an extreme `m_star` destroys the reference mean: at `m_star = 1e18` the NDE's standard error is 0.49 instead of 0.16,
 although `m_star` has no part in the NDE. With the default `m_star = 0` no number changes; otherwise the last digits can.
@@ -247,7 +251,7 @@ the attribute is acceptable.
 **Draws** (`.draw_parameters()`). `estimate + F z` when `lambda < 1e-13`, or when today's code would warn or stop because of the matrix. No
 warning then. Otherwise today's draws. In the new draws an alias column is a copy of its source column
 (today the two differ in the last digits). The same number of random numbers
-is used as today (`n` times the length of `@estimates`), so the session's stream afterwards does not move. Fits between
+is used as today: `n` times the length of `@estimates` are drawn and the first `ncol(F)` columns used, so the session's stream afterwards does not move. Fits between
 `lambda` = 1e-13 and today's warning get other draws for the same seed, within
 simulation error; NEWS says so.
 
@@ -296,7 +300,7 @@ values are centered refits, the closed form or stored 300-bit results, never the
    recovery; `@data <- NULL` keeps the draws. An object saved by 0.29.0 works.
 7. **Nothing else moves.** `@estimates` and `@vcov` identical to the base commit; standard errors and draws of ordinary fits identical with
    `m_star = 0`, and equal to 1e-12 with another `m_star` of ordinary size.
-8. **Limits.** One design on each side of `delta` = 0.01 and of `lambda` = 1e-13; HC3 with leverage exactly 1; a binary fit that did not
+8. **Limits.** An effect with variance 0 (binary X and M, Y constant at M = 1, HC3, `m_star = 1`: the CDE keeps 0). One design on each side of `delta` = 0.01 and of `lambda` = 1e-13; HC3 with leverage exactly 1; a binary fit that did not
    converge; no residual degrees of freedom; `m_star = 1e18` with a clearly nonzero `theta3` (refused) and with `theta3` near 0 (the standard error of
    `m_star = 0`); two nearly identical mediators whose contrast is lost (refused) and the pair of `roots.R` (`delta` 1e-4, recovered); offset 2^52; one weight of 1e10 with HC3; binary with prior weights 1e-12.
    And 100 ordinary fits, flagged today, that must all be recovered.
@@ -366,5 +370,9 @@ the second one first, because `lm()` drops the square early.
 - **Rev 2, Codex (gpt-6.3-astra, medium), 2026-12-29: FIX FIRST.** The construction held; the gate let four extreme fits through (HC3 at a weight of 1e10, extreme
   `m_star`, binary fits with tiny weights, an offset of 2^52), and nearly identical mediators.
 - **Rev 3:** terms for the offset, the score, HC3 and several mediators; the check of the working weights; NDE gradients without `m_star`. Each case was rerun and is now
-  refused or right (`e13b.R`, `e15.R` to `e17.R`). Rev 3 itself had no further review; the review of the code covers it. A Gemini review of rev 1 was still running.
+  refused or right (`e13b.R`, `e15.R` to `e17.R`). Rev 3 itself had no further review; the review of the code covers it. 
+- **Rev 1, Gemini Neon, read-only, run by the parent session: FIX FIRST, keep the factor.** Most points were already settled in rev 2 and 3. New here: the switch judged by the
+  factor, zero rows, the weighted mean, the size of the model (`e18.R`). It also asked about the indirect effect of `ParallelMediationData` with two nearly equal mediators.
+  The part that cancels is lost there from a difference of 1e-8 on, but `@vcov` of that class leaves out Cov(a1, a2) by design, and that error dominates such fits completely.
+  This spec does not repair it; use `JointMediationData`.
 - Accepted as is: a package that overwrites the factor itself can defeat the check. It is trusted internal state, and its help says so.
