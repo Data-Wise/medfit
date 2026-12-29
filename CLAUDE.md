@@ -95,6 +95,7 @@ R/
 ├── native-defaults.R       # 0.15.0 defaults resolver, lenient fixed_x subset
 ├── generics-effects.R      # nie/nde/te/pm/paths/decompose
 ├── effect-se.R             # delta-method gradients, .effect_se(), .path_se()
+├── reference-mean.R        # mediator_reference_mean(): the mediator's mean at treatment 0 as weights on the estimates
 ├── methods-base.R          # print/summary/coef/vcov/confint/nobs
 ├── methods-tidy.R          # tidy()/glance()
 ├── methods-aic.R           # AIC()/BIC() for SEMFit (refuse likelihoods that are not comparable)
@@ -793,10 +794,10 @@ with the same inputs and stage contract.
 
 ---
 
-**Last Updated**: 2026-12-15
+**Last Updated**: 2026-12-28
 **Maintained by**: medfit development team
 
-**Current status:** GitHub 0.29.0 is published and dev is 0.29.0.9000. 0.29.0 corrects the joint NDE for differently coded covariates (#833) and the effects after `@data` is lost (#820, #828), stops on clashing column names (#837) and adds `mediator_reference_mean()`. 0.28.0 stops or warns where an offset (#798) or a transform (#807) made effects wrong and adds `SensitivityPlotData` (#811). 0.27.0 corrects wrong estimates (#793, #794, #797) and adds `equations` (#750). 0.26.0 ships a valid `anova()` test of one zero level-2 outcome variance (#774), the `mbco_sem()` warning of #748, and fixes for `a^2 == 0` (#777), zero-gradient constraints (#752) and covariance order in `anova()` (#783). 0.25.0 ships `AIC()`/`BIC()` (#744) and `anova()` (#745) of native two-level fits behind same-data and nesting checks (#708), the single-level
+**Current status:** GitHub 0.29.0 is published and dev is 0.29.0.9000. 0.29.0 corrects the joint NDE for differently coded covariates (#833) and the effects after `@data` is lost (#820, #828), stops on clashing column names (#837) and adds `mediator_reference_mean()`. Known on dev: with lavaan 0.7.4 nine two-level and `compare_lr()` tests fail until #635 is merged; #845, stacked on it, removes the reads of lavaan slots for lavaan 2.0. 0.28.0 stops or warns where an offset (#798) or a transform (#807) made effects wrong and adds `SensitivityPlotData` (#811). 0.27.0 corrects wrong estimates (#793, #794, #797) and adds `equations` (#750). 0.26.0 ships a valid `anova()` test of one zero level-2 outcome variance (#774), the `mbco_sem()` warning of #748, and fixes for `a^2 == 0` (#777), zero-gradient constraints (#752) and covariance order in `anova()` (#783). 0.25.0 ships `AIC()`/`BIC()` (#744) and `anova()` (#745) of native two-level fits behind same-data and nesting checks (#708), the single-level
 `anova()` boundary flag that changes `p_valid` (#746, #753), equality constraints compared by parameter (#747, #768), the #667 sign-feasibility margin and the #743 infinite-bound fix. 0.24.0 made a drawing
 bootstrap statistic reproducible for any `ncores`, adds bootstrap diagnostics, refused `anova()`/`AIC()`/`BIC()` of native
 two-level fits (0.25.0 lifts the refusal behind same-data checks), fixes six two-level and cluster-bootstrap defects and corrects the documentation site. Numerical-conventions
