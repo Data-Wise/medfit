@@ -4,18 +4,19 @@ Active tasks, implementation plan, and progress tracking.
 
 ---
 
-## GitHub 0.30.0 · in preparation, December 29, 2026
+## GitHub 0.30.0 · December 29, 2026
 
-Notes: [planning/releases/0.30.0/release-notes.md](releases/0.30.0/release-notes.md).
+[Released](https://github.com/Data-Wise/medfit/releases/tag/v0.30.0) from main at `9afa56bc` (#852). Notes: [planning/releases/0.30.0/release-notes.md](releases/0.30.0/release-notes.md).
 
-- [ ] **Release 0.30.0:** candidate, then on the maintainer's word: PR to `main`, tag, GitHub release, back-merge. Published 0.29.0 can give wrong parametric bootstrap intervals (#846) and wrong standard
-  errors with a raw year or day number and its square (the next item).
+- [x] **Release 0.30.0:** candidate (#850), full suite once, five simulation gates, tests with Suggests hidden, PR to `main`, tag, GitHub release, back-merge. Three
+  new tests depended on the rounding of the platform (#853, #854).
 - [x] **Standard errors lost in rounding** (#848, follow-up to the reviews of #846): HC3 and the several-mediator covariance from the QR decomposition, `NA` or a
   warning where the matrix has lost the answer, stricter checks in the parametric bootstrap ([evidence](EVIDENCE-covariance-rounding-2026-12-29.md)).
 - [x] **Website audit** (#847): 31 findings fixed in the README, home page, articles, NEWS and help pages.
 - [ ] Optional: check the links of the website to other sites, and the pages on a phone; #847 did neither.
-- [ ] Optional: compute the standard error of the natural direct effect from the decomposition of the fit, so that a raw day number gives a value and not
-  `NA`; it needs more than `@vcov`.
+- [ ] Messages for a raw date and its square advise `poly(x, 2)` (branch `feature/poly-advice`; decided 2026-12-29, after 0.30.0).
+- [ ] On hold: compute the standard error of the natural direct effect from the decomposition of the fit, so that a raw day number gives a value and not
+  `NA` (branch `claude/spec-recover-nde-b40933`). A warning for unreliable estimates is dropped (decided 2026-12-29).
 - [ ] Optional: `.tle_bootstrap()` still draws data with `MASS::mvrnorm()` on the raw covariance matrices. The fault of #846 cannot be reached there today:
   `fit_sem(cluster = )` fails first at such scales.
 
@@ -161,7 +162,7 @@ CRAN remains on hold. Order below is the recommended one; each line names its ti
 - [ ] CRAN stays on hold at 0.21.3; revisit only on your word (the releases since 0.22.0 are GitHub-only). lavaan's maintainer asked on
   2026-12-28 for a CRAN release with #845.
 - [x] #635 (two-level equality under lavaan 0.7.4), #845 (no reads of lavaan slots, for lavaan 2.0) and #846 (parametric bootstrap draws),
-  2026-12-28. Published 0.29.0 still has the bootstrap fault: a release is the maintainer's decision.
+  2026-12-28. Released in 0.30.0.
 - [ ] Optional: replace the lavaan slot reads left in `test-twolevel-bootstrap.R`, `test-twolevel-extract.R` and
   `tests/sim/twolevel-few-clusters-lib.R`.
 

@@ -119,7 +119,7 @@ quick(result_boot)
 ## More, when you need it
 
 <details>
-<summary><strong>What's new in 0.30.0</strong></summary>
+<summary><strong>What's new in 0.30.0.9000</strong></summary>
 
 * **New in 0.30.0, parametric bootstrap intervals:** with the same `seed` they move within simulation error, and wrong
   ones can change a lot. Rerun them if one standard error in your fit is about 10 million times another or more, or if your statistic uses the intercept and
