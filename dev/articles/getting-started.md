@@ -202,7 +202,7 @@ result_boot <- med(
 quick(result_boot)
 ```
 
-    NIE = 0.333  [0.21, 0.464] | NDE = 0.206 | PM = 61.8 %
+    NIE = 0.333  [0.212, 0.471] | NDE = 0.206 | PM = 61.8 %
 
 The nonparametric and plugin methods, and a custom statistic, are in
 [Bootstrap

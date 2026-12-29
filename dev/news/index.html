@@ -156,8 +156,18 @@
 <h2 class="pkg-version" data-toc-text="0.29.0.9000" id="medfit-02909000">medfit 0.29.0.9000<a class="anchor" aria-label="anchor" href="#medfit-02909000"></a></h2>
 <p>Development version after 0.29.0.</p>
 <div class="section level3">
+<h3 id="behavior-changes-0-29-0-9000">Behavior changes<a class="anchor" aria-label="anchor" href="#behavior-changes-0-29-0-9000"></a></h3>
+<ul><li>Every result of <code>bootstrap_mediation(method = "parametric")</code>, also through <code>med(boot = TRUE)</code>, moves within simulation error for a fixed <code>seed</code>, as it does with another seed. The draws are now made on the scale of the standard errors (see the first bug fix). The number of random numbers used is the same, so your session’s stream does not move. Results with <code>method = "nonparametric"</code> and <code>"plugin"</code> do not change.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="bug-fixes-0-29-0-9000">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-29-0-9000"></a></h3>
 <ul><li>
+<code>bootstrap_mediation(method = "parametric")</code> gave wrong intervals, without a message, when the standard errors differed hugely in size. The small variances were lost in rounding. In one example with a covariate divided by 1e10, the interval of the indirect effect was [-1.60, 1.90]; it is now [0.09, 0.23], as with the covariate in ordinary units. Estimates and delta-method standard errors were right. <strong>Rerun parametric intervals</strong> if:
+<ul><li>one standard error in your fit is about 10 million times another or more; or</li>
+<li>your statistic uses the intercept and nearly dependent covariates, such as the natural direct effect with a treatment-by-mediator product and a raw year with its square. These intervals could be far too wide.</li>
+</ul></li>
+<li>The parametric bootstrap now warns when the covariance matrix of the estimates is inaccurate (not positive semidefinite), as with <code>se_type = "sandwich"</code> and a raw year with its square. The interval can then be wrong, above all for an effect that uses the intercept or the covariates. Center such variables before you square or multiply them. Center them with model-based standard errors as well: a raw day number (such as 20000) and its square can still give a natural direct effect interval that is too wide, without a warning. When the matrix is much worse, or has a negative variance, the bootstrap stops and says what to do. Before, some of these fits stopped with a shorter message, and others ran without one.</li>
+<li>
 <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> and <code>autoplot()</code> of a <code>SensitivityPlotData</code>: the value of a guide no longer covers a marker. It moves along its line or contour to a free place, or to the one with the most room.</li>
 <li>
 <code>autoplot()</code> of a <code>SensitivityPlotData</code> breaks a long title or subtitle into lines. A subtitle of 70 characters was cut off in a figure 4.5 inches wide. The key now always comes before the color scale.</li>

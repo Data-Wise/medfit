@@ -333,7 +333,11 @@ These source intervals were added in 0.17.0 and are withheld.</p>
 <h3 id="bootstrap-methods">Bootstrap Methods<a class="anchor" aria-label="anchor" href="#bootstrap-methods"></a></h3>
 
 
-<p><strong>Parametric Bootstrap</strong> (<code>method = "parametric"</code>):</p><ul><li><p>Samples parameter vectors from \(N(\hat{\theta}, \hat{\Sigma})\)</p></li>
+<p><strong>Parametric Bootstrap</strong> (<code>method = "parametric"</code>):</p><ul><li><p>Samples parameter vectors from \(N(\hat{\theta}, \hat{\Sigma})\), drawn on the scale
+of the standard errors, so the units of a variable do not matter</p></li>
+<li><p>Needs an accurate covariance matrix: center a variable whose values are far from 0 compared with their spread
+(a year, a date) before you square it or multiply it. An inaccurate matrix gives a warning or an error where it
+can be detected</p></li>
 <li><p>Fast and efficient</p></li>
 <li><p>Assumes asymptotic normality of parameters</p></li>
 <li><p>Recommended for most applications with n &gt; 50</p></li>
@@ -452,8 +456,8 @@ vectors of length <code>n</code> (about <code>4 * n * n_boot</code> bytes; 800 M
 <span class="r-out co"><span class="r-pr">#&gt;</span> N bootstrap samples: 1000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 95% Confidence Interval:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Lower:   0.2163</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Upper:   0.4674</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Lower:   0.2127</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Upper:   0.4740</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Nonparametric bootstrap (slower but more robust)</span></span></span>
 <span class="r-in"><span><span class="va">refit_fn</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">boot_data</span><span class="op">)</span> <span class="op">{</span></span></span>

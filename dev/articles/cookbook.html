@@ -557,7 +557,7 @@ Attaching package: 'generics'</code></pre>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>estimate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="fu"><a href="../reference/nie.html">nie</a></span><span class="op">(</span><span class="va">xj</span><span class="op">)</span><span class="op">)</span>, lower <span class="op">=</span> <span class="va">boot_j</span><span class="op">@</span><span class="va">ci_lower</span>, upper <span class="op">=</span> <span class="va">boot_j</span><span class="op">@</span><span class="va">ci_upper</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code> estimate     lower     upper
-0.6560315 0.4349603 0.8927176 </code></pre>
+0.6560315 0.4352434 0.9037447 </code></pre>
 </div>
 </div>
 <p>To use several cores, add <code>parallel = TRUE</code> and <code>ncores</code>. A fixed <code>seed</code> gives the same replicates for any number of cores and for a sequential run:</p>
@@ -1200,8 +1200,8 @@ Estimate:   1.1512
 N bootstrap samples: 500
 
 95% Confidence Interval:
-  Lower:   0.7119
-  Upper:   1.6575</code></pre>
+  Lower:   0.7171
+  Upper:   1.6291</code></pre>
 </div>
 </div>
 <p><code><a href="../reference/twolevel_statistic.html">twolevel_statistic()</a></code> builds the callback for <code><a href="../reference/bootstrap_mediation.html">bootstrap_mediation()</a></code>: pass the object for the parametric bootstrap, or the <code>lavaan</code> fit with <code>treatment</code>, <code>mediator</code>, <code>outcome</code> and <code>cluster =</code> for the cluster bootstrap (report its percentile interval). A treatment or mediator with almost no between-cluster variance gives a within-only result and the classed warning <code>medfit_between_unidentified</code>. More: <a href="model-twolevel.html">Two-level mediation</a>.</p>
@@ -1275,8 +1275,8 @@ Estimate:   0.6174
 N bootstrap samples: 500
 
 95% Confidence Interval:
-  Lower:   0.4234
-  Upper:   0.8708</code></pre>
+  Lower:   0.4013
+  Upper:   0.8752</code></pre>
 </div>
 </div>
 <p><code><a href="../reference/nie.html">nie()</a></code> gives the total by default and one value per mediator with <code>type = "specific"</code>. In <code><a href="../reference/twolevel_statistic.html">twolevel_statistic()</a></code>, <code>effect</code> is <code>"nie"</code>, <code>"nie_j"</code> (with the mediator in <code>specific</code>), <code>"nde"</code> or <code>"te"</code>, and <code>level</code> is <code>"within"</code>, <code>"between"</code> or <code>"contrast"</code>. The between level is kept only when the treatment and every mediator have an ICC of at least 0.01. More: <a href="model-twolevel.html">Two-level mediation</a>.</p>

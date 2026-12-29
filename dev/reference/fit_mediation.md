@@ -115,7 +115,7 @@ fit_mediation(
   model-based [`stats::vcov`](https://rdrr.io/r/stats/vcov.html); the
   regmedint engine with `yreg = "loglinear"` always has regmedint's
   robust one) or `"sandwich"` (heteroskedasticity-consistent
-  [`sandwich::vcovHC`](https://zeileis.codeberg.page/sandwich/reference/vcovHC.html),
+  [`sandwich::vcovHC`](https://rdrr.io/pkg/sandwich/man/vcovHC.html),
   type HC3, recommended for IPW-weighted fits). The `"sandwich"` option
   requires the suggested sandwich package. With `engine = "lmer"` only,
   `"kr"` uses the Kenward-Roger adjusted covariance and stores a degrees
