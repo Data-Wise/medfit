@@ -2,8 +2,8 @@
 
 **Date:** 2026-12-29 | **Status:** after five adversarial reviews and an audit of them (section 9). The maintainer has settled the design choices
 (section 8, [GRILL record](GRILL-recover-lost-effect-variance-2026-12-29.md)); the code has not been approved or started.
-**Base:** the pending fix, branch `fix/bootstrap-covariance-checks`, local commit `02997a97` (not merged, and still under review when this was written). The
-measurements used the commit before it, `1538aa18`; the later commits do not change how `@vcov` is computed. **Release:** two
+**Base:** `dev` at `35560a77`, which has the rounding fix (#848). The measurements used an earlier commit of that fix, `1538aa18`; the later ones do not change how
+`@vcov` is computed. **Release:** two
 releases after the next one (section 7); the next release does not wait for this.
 **Not authorized by this spec:** code, a release, a change in a dependent package, simulation gates. The study of the cutoffs (section 5, item 9) needs its own yes.
 
@@ -21,7 +21,7 @@ number (standard errors) or its draws, except for the nearly singular fits and t
 `m_star` of section 4.3.
 
 The work also found a gap at `1538aa18`: a bootstrap statistic that is not one of the object's own effects could have a wrong
-interval without a warning (section 3.4). `22da3881` adds that warning. The factor gives the right interval instead.
+interval without a warning (section 3.4). The merged fix (#848) warns there. The factor gives the right interval instead.
 
 ## 2. Options
 
@@ -53,7 +53,7 @@ The factor `R` alone, without the residual scale, is the same as (a) for model-b
 
 R 4.6.2 on macOS arm64, OpenBLAS 0.3.34. The reference is the same fit with the covariate centered from its stored values, or exact
 arithmetic (Rmpfr, 400 bits) where centering changes the model. Fits whose raw version drops a column are left out, because
-they are another model. Scripts `proto.R`, `bound.R`, `gate.R`, `e1.R` to `e27.R`: [planning/evidence-recover-lost-effect-variance/](../evidence-recover-lost-effect-variance/README.md);
+they are another model. Scripts `proto.R`, `bound.R`, `gate.R`, `e1.R` to `e30.R`: [planning/evidence-recover-lost-effect-variance/](../evidence-recover-lost-effect-variance/README.md);
 task 1 turns them into tests.
 
 ### 3.1 Standard errors of INTref, NDE and TE (questions 1 and 2)
@@ -153,8 +153,8 @@ adds terms `T` keeps about `eps * T / SE`. The help page should say so in one se
 
 At `1538aa18` the check looked at the object's own effects only. Example: raw day and its square in the outcome model,
 a centered day in the mediator model, and the statistic `E[Y | X = 1, M = 0, mean covariates]`: SD 38 times too large
-at offset 1e5, no warning, with or without a product. `.coefficients_nearly_dependent()` of `22da3881` warns for it, when the smallest
-eigenvalue below is under 5.6e-15 (`25 * .Machine$double.eps` at `02997a97`). That limit agrees with this table, measured before it (column "Warned": `1538aa18`).
+at offset 1e5, no warning, with or without a product. `.coefficients_nearly_dependent()` of the merged fix warns for it, when the smallest
+eigenvalue below is under 5.6e-15 (`25 * .Machine$double.eps`). That limit agrees with this table, measured before it (column "Warned": `1538aa18`).
 
 The smallest eigenvalue `lambda` of the correlation matrix of the source coefficients tells when the matrix has lost
 the digits of some linear combination of them. (It says nothing about rounding in the estimates; `delta` does.) It is the squared
@@ -169,7 +169,7 @@ coefficients the worst direction above 1e-13 was off by 0.2%.
 | 1e-16 to 1e-15 | 32, 32 | 42 | 0.7 | 2 | 0 |
 | below 1e-16 | 64, 64 | 121 | 210 | 450 | 0 |
 
-For the object's own NDE the pending fix is sound: in 384 fits the largest error without a warning was 2.3%.
+For the object's own NDE the merged fix is sound: in 384 fits the largest error without a warning was 2.3%.
 
 ### 3.5 Other engines (question 4)
 
@@ -273,7 +273,7 @@ names or values with `@estimates` or `@vcov`: `unname(x@estimates)`, renaming an
 **Standard errors** (`.checked_variances()`). An effect that today becomes `NA` or is named as "can be wrong" gets `|F'g|^2`, without a
 warning. With a valid factor the comparison with `bound` uses `|F'g|^2` in place of `g' V g`: rounding can also inflate the damaged value and hide
 the loss. (In 615 unflagged effects this never happened; the check is free. Where it does happen, an unflagged number changes, because it was wrong.) An effect whose HC3 variance is
-truly 0 has no factor (`smin(S)` is 0) and stays `NA`, as in the pending fix. A rule that lets such zeros through was tried there and withdrawn: it also let INTref pass with
+truly 0 has no factor (`smin(S)` is 0) and stays `NA`, as in #848. A rule that lets such zeros through was tried there and withdrawn: it also let INTref pass with
 a standard error of 0 when `m_star` is the reference mean. The factor is right in that case (6 fits, model-based and HC3, `e24.R`), where today's value is up to 172 times
 too large. All others keep today's number, bit for bit, apart from the two cases named here. Alias names in `g` are mapped with the stored
 table. The gradients of the NDE and the total effect are built directly from the reference mean, for all fits. Today they are the sum of the CDE and INTref
@@ -303,7 +303,7 @@ simulation error; NEWS says so.
 ### 4.4 Scope in two steps
 
 1. `InteractionMediationData` and `JointMediationData`: the standard errors and the draws.
-2. The draws of `MediationData`, `SerialMediationData` and `ParallelMediationData`, binary models included. For a binary model the final
+2. The standard errors that #848 now makes `NA` in fits without a product (the total effect when the mediator nearly equals the treatment), and the draws, of `MediationData`, `SerialMediationData` and `ParallelMediationData`, binary models included. For a binary model the final
    weighted QR decomposition of `glm()` gives the factor (checked at three offsets: within 9e-9 where `vcov()` was off by up to 100 times). This closes the
    gap of section 3.4 for fits without a product. Not covered: the indirect effect of `ParallelMediationData` with two nearly equal mediators, whose `@vcov` leaves out
    Cov(a1, a2) by design.
@@ -379,7 +379,6 @@ terms in turn; the score taken from the stored residuals, which are orthogonal b
 - **Not tested here:** the classes of step 2 through `bootstrap_mediation()`; families other than Gaussian and binomial.
 - **Other platforms.** Only macOS arm64 was tested. The decomposition is LINPACK (part of R) and the triangular solve is standard, so the
   tolerances have room; the release checks on Linux and Windows will tell.
-- **The base may move.** If the pending fix changes before it is merged, the names in section 4 have to be checked again.
 
 ## 7. Tasks
 
@@ -415,7 +414,7 @@ RMediation or a user still wants the recovered values. Otherwise the plan ends w
 **Every pull request that touches classes or shared helpers runs tier 2.** New test files are named outside the hosted smoke subset except the structural ones; a file over about 3 s hosted, the
 fits at n = 1e6 and the 100 flagged fits of item 8 are local-only. Independent review of the code before the full suite.
 
-Two things found on the way are already in the pending fix: the warning for the gap of section 3.4, and a clear message in place of "missing value
+Two things found on the way are already in #848: the warning for the gap of section 3.4, and a clear message in place of "missing value
 where TRUE/FALSE needed" when the mediator model of a fit with a product has a dropped coefficient.
 
 ## 8. Decisions (maintainer, 2026-12-29)
@@ -428,7 +427,7 @@ where TRUE/FALSE needed" when the mediator model of a fit with a product has a d
 | D4 | Fits whose estimates are unreliable? | a classed warning, as task 0b, in the release before step 1, with its own cutoff; no recovery above `delta` = 0.01 |
 | D5 | Classes without a product? | yes, step 2 |
 | D6 | Who owns the method? | medfit; `covariance_factor()` exported as experimental after step 2, although the property is public from step 1; RMediation first; probmed 0.11.0 does not wait |
-| D7 | The gap of section 3.4 in the next release? | settled by the warning in `22da3881` |
+| D7 | The gap of section 3.4 in the next release? | settled by the warning in #848 |
 | D8 | Tell the user that a value was recovered? | no message, but a record on the result (section 4.3) |
 | D9 | Where can the plan end? | at both decision points of section 7: after task 0a, and before release B |
 
