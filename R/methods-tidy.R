@@ -385,7 +385,7 @@ glance_s7_object <- function(x, ...) {
 #' @noRd
 .tidy_paths_effects <- function(x, path_vec, effect_vec, conf_int, conf_level,
                                 path_alias = names(path_vec), path_df = NULL, withheld = NULL) {
-  vc <- x@vcov
+  vc <- .named_vcov(x)
   # match() gives NA (not an error) for a path name missing from @vcov
   path_se <- .path_se_checked(x, match(path_alias, rownames(vc)), names(path_vec))
   effect_se <- if (length(effect_vec)) .effect_se_or_na(x, names(effect_vec)) else NULL

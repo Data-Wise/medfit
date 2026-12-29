@@ -359,8 +359,8 @@ bootstrap_mediation <- function(statistic_fn,
 #' @param n Number of draws
 #' @param mu Named numeric vector of estimates
 #' @param Sigma Covariance matrix of the estimates
-#' @param rounding `TRUE` when the caller found an effect whose variance is lost
-#'   in rounding although `Sigma` is positive semidefinite
+#' @param rounding `TRUE` when the caller found that rounding has destroyed
+#'   information in `Sigma`, although it is positive semidefinite
 #'
 #' @return An `n` by `length(mu)` matrix with the names of `mu` as column names
 #' @keywords internal
@@ -484,7 +484,9 @@ bootstrap_mediation <- function(statistic_fn,
   Sigma <- mediation_data@vcov
 
   # Generate bootstrap parameter samples
-  boot_params <- .draw_parameters(n_boot, mu, Sigma, rounding = .effects_lost_in_rounding(mediation_data))
+  boot_params <- .draw_parameters(n_boot, mu, Sigma, 
+                                  rounding = .effects_lost_in_rounding(mediation_data) ||
+                                    .coefficients_nearly_dependent(mediation_data))
 
   # One seed per task, drawn in the parent after the parameter draws (a statistic that draws cannot depend on ncores)
   task_seeds <- .task_seeds(n_boot)

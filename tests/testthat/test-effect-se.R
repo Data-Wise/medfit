@@ -629,3 +629,34 @@ test_that("several mediators: a raw year gives the standard errors of the center
     expect_equal(se, day_se(joint(0, seed)), tolerance = 0.01)
   }
 })
+
+test_that("a covariance matrix with names on one side only, or columns in another order, gives the same results", {
+  d <- withr::with_seed(1, {
+    X <- stats::rbinom(200, 1, 0.5)
+    C <- stats::rnorm(200)
+    M <- 0.5 * X + 0.3 * C + stats::rnorm(200)
+    data.frame(X, C, M, Y = 0.2 * X + 0.3 * M + 0.2 * X * M + stats::rnorm(200))
+  })
+  boot <- function(x) {
+    bootstrap_mediation(function(t) t[["a"]] * t[["b"]], method = "parametric", mediation_data = x, n_boot = 50,
+                        seed = 1)
+  }
+  for (y in list(Y ~ X * M + C, Y ~ X + M + C)) {
+    x <- extract_mediation(stats::lm(M ~ X + C, d), model_y = stats::lm(y, d), treatment = "X", mediator = "M")
+    v <- x@vcov
+    n <- ncol(v)
+    changed <- list(
+      rows = `colnames<-`(v, NULL),
+      columns = `rownames<-`(v, NULL),
+      order = v[, c(2, 1, n, 3:(n - 1))]
+    )
+    for (vc in changed) {
+      other <- x
+      other@vcov <- vc
+      expect_no_warning(got <- tidy(other, conf_int = TRUE))
+      expect_equal(got, tidy(x, conf_int = TRUE))
+      expect_equal(suppressWarnings(confint(other, parm = "effects")), suppressWarnings(confint(x, parm = "effects")))
+      expect_equal(boot(other)@boot_estimates, boot(x)@boot_estimates)
+    }
+  }
+})

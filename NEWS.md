@@ -40,14 +40,20 @@ Development version after 0.29.0.
 * `se_type = "sandwich"` (glm engine) with weights of exactly 0 gave wrong standard errors, with a warning about object
   lengths. Rows with weight 0 are now left out.
 * The parametric bootstrap warns (class `medfit_warning_vcov_inaccurate`) when it finds that the covariance matrix is
-  inaccurate: when it is not positive semidefinite, or when an effect of a fit with a treatment-by-mediator product is
-  lost in rounding. The warning cannot know your statistic: an interval for the indirect effect can be right when it
-  appears. `tidy()` and `confint()` also name the standard errors that can be wrong because of a matrix from
+  inaccurate: when it is not positive semidefinite, or when rounding has lost an effect of a fit with a
+  treatment-by-mediator product or a combination of the regression coefficients, as with a raw day number and its
+  square. Before, an interval for a statistic of your own, such as a predicted mean, could be far off without a message.
+  The warning cannot know your statistic: an interval for the indirect effect can be right when it appears. `tidy()` and `confint()` also name the standard errors that can be wrong because of a matrix from
   a function you gave, such as `extract_mediation(vcov_fun = sandwich::vcovHC)` with a raw year and its square.
 * The parametric bootstrap stops, and says why, when the covariance matrix is far from positive semidefinite, has a
   negative variance, has missing values, or has a covariance for a parameter with variance 0. Some of these fits ran
   without a message. When the names of the covariance matrix are those of the estimates in another order, it now goes by
   the names; it used the position before.
+* `tidy()`, `confint()` and the parametric bootstrap work when `@vcov` has names on one side only or its columns in another
+  order.
+* A mediator model with a term that cannot be estimated, such as the square of a raw date that `lm()` dropped, now stops
+  with a message that names the term when the outcome model has a treatment-by-mediator product. It stopped with
+  `missing value where TRUE/FALSE needed`.
 * An effect that a constraint fixes (such as the total effect with `cp + a*b == 0`) has the standard error 0, up to
   rounding. It could be `NaN`, from a variance of about -1e-20.
 * `plot()` and `autoplot()` of a `SensitivityPlotData`: the value of a guide no longer covers a marker. It moves along

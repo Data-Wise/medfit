@@ -876,6 +876,12 @@ S7::method(extract_mediation, glm_class) <- function(
   # Means are over the mediator model's design columns, so factor dummies
   # (e.g. Gb, Gc) and transformed terms (e.g. log(C)) are included.
   m_covs <- setdiff(names(coef_m), c("(Intercept)", treatment))
+  if (anyNA(coef_m)) {
+    stop("The mediator model cannot estimate ", paste(names(coef_m)[is.na(coef_m)], collapse = ", "),
+         ", because it depends on the other terms, and the natural direct effect needs every term of this model. ",
+         "Remove it and refit. If it is the square of a year or a date, center the variable before you square it.",
+         call. = FALSE)
+  }
   # With case weights (frequency, survey or IPW), the means are weighted.
   mm_m <- tryCatch(stats::model.matrix(model_m), error = function(e) NULL)
   des_m <- .design_terms(model_m, treatment)

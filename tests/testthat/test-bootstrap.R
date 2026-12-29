@@ -915,3 +915,29 @@ test_that("nearly dependent covariates: the paths are drawn right, and an inaccu
   expect_no_warning(mid <- nde_sd(fit(1518, sandwich::vcovHC)))
   expect_equal(mid, tidy_se(centered, "nde"), tolerance = 0.08)
 })
+
+test_that("a parametric bootstrap warns when rounding decides a statistic that is no effect of the object", {
+  # the mean of M at X = 1 and the mean covariate, in a fit without a product
+  boot <- function(off, named = TRUE) {
+    d <- withr::with_seed(1, {
+      X <- stats::rbinom(300, 1, 0.5)
+      c0 <- sample(0:4, 300, TRUE)
+      M <- 0.5 * X + 0.1 * c0 + stats::rnorm(300)
+      data.frame(X, M, day = off + c0, Y = 0.2 * X + 0.3 * M + stats::rnorm(300))
+    })
+    fit <- function(f) stats::glm(f, data = d)
+    x <- extract_mediation(fit(M ~ X + day + I(day^2)), model_y = fit(Y ~ X + M + day + I(day^2)),
+                           treatment = "X", mediator = "M")
+    if (!named) x@equations <- NULL
+    predicted <- function(t) {
+      t[["m_(Intercept)"]] + t[["m_X"]] + t[["m_day"]] * mean(d$day) + t[["m_I(day^2)"]] * mean(d$day^2)
+    }
+    bootstrap_mediation(predicted, method = "parametric", mediation_data = x, n_boot = 500, seed = 1)
+  }
+  right <- stats::sd(boot(0)@boot_estimates)
+  expect_no_warning(year <- boot(2016))
+  expect_equal(stats::sd(year@boot_estimates), right, tolerance = 0.15)
+  expect_warning(boot(100000), class = "medfit_warning_vcov_inaccurate")
+  # an object made before medfit recorded its equations
+  expect_warning(boot(100000, named = FALSE), class = "medfit_warning_vcov_inaccurate")
+})

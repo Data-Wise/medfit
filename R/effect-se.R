@@ -83,9 +83,7 @@
   }
   checkmate::assert_subset(terms, names(grads), .var.name = "terms")
   .warn_reference_mean_missing(grads, terms)
-  present <- vapply(terms, function(k) {
-    !is.null(rownames(x@vcov)) && all(names(grads[[k]]) %in% rownames(x@vcov))
-  }, logical(1))
+  present <- vapply(terms, function(k) all(names(grads[[k]]) %in% rownames(.named_vcov(x))), logical(1))
   out <- stats::setNames(rep(NA_real_, length(terms)), terms)
   if (any(present)) out[present] <- .effect_se_checked(x, grads, terms[present])
   out
@@ -126,7 +124,7 @@
 #' @keywords internal
 #' @noRd
 .checked_variances <- function(x, grads) {
-  vc <- x@vcov
+  vc <- .named_vcov(x)
   product <- .has_product(x)
   v <- vapply(grads, function(g) .gradient_var(g, vc), numeric(1))
   bound <- vapply(grads, .variance_bound, numeric(1), vc = vc)
@@ -161,6 +159,22 @@
 
 
 .has_product <- function(x) S7::S7_inherits(x, InteractionMediationData) || S7::S7_inherits(x, JointMediationData)
+
+
+# `@vcov` with the names of its rows on both sides and its columns in the order of its rows: an object can have lost the
+# names of one side, or have its columns in another order. A matrix without names is returned as it is.
+.named_vcov <- function(x) {
+  vc <- x@vcov
+  rows <- rownames(vc) %||% colnames(vc)
+  cols <- colnames(vc) %||% rows
+  if (is.null(rows)) return(vc)
+  if (!identical(rows, cols) && !anyDuplicated(rows) && setequal(rows, cols)) {
+    vc <- vc[, match(rows, cols), drop = FALSE]
+    cols <- rows
+  }
+  dimnames(vc) <- list(rows, cols)
+  vc
+}
 
 
 # A covariance matrix on the scale of the standard errors (a correlation matrix when it is valid); a parameter with
@@ -203,11 +217,28 @@
 # lose it in the same rounding. The statistic of the user is not known, so this looks at the effects of the object.
 .effects_lost_in_rounding <- function(x) {
   if (!.has_product(x)) return(FALSE)
+  vc <- .named_vcov(x)
   grads <- tryCatch(.effect_gradients(x), error = function(e) NULL)
   any(vapply(grads, function(g) {
-    all(names(g) %in% rownames(x@vcov)) &&
-      .lost_in_rounding(.gradient_var(g, x@vcov), .variance_bound(g, x@vcov), product = TRUE)
+    all(names(g) %in% rownames(vc)) &&
+      .lost_in_rounding(.gradient_var(g, vc), .variance_bound(g, vc), product = TRUE)
   }, logical(1)))
+}
+
+
+# TRUE when some combination of the coefficients of the regressions has a variance that `@vcov` cannot hold: the
+# smallest eigenvalue of their correlation matrix is within the rounding of eigen(). The statistic of a bootstrap can be such a
+# combination without being an effect of the object: with a raw day number and its square, the draws of a predicted mean
+# had up to 2,000 times the right standard deviation, and none was off by more than 2% above the limit. Only for
+# extracts from separate regressions: in a lavaan or sem engine fit a constraint can make the matrix singular.
+.coefficients_nearly_dependent <- function(x) {
+  vc <- .named_vcov(x)
+  rows <- rownames(vc) %||% character(0)
+  if (is.null(.equations_of(x)) && !any(grepl("^(m[0-9]*|y)_\\(Intercept\\)$", rows))) return(FALSE)
+  source <- grepl("^(m[0-9]*|y)_", rows) & diag(vc) > 0
+  if (sum(source) < 2L || !all(is.finite(vc[source, source]))) return(FALSE)
+  R <- .standardize_vcov(vc[source, source])
+  min(eigen((R + t(R)) / 2, symmetric = TRUE, only.values = TRUE)$values) < 10 * .Machine$double.eps
 }
 
 
@@ -321,7 +352,7 @@
 #' @keywords internal
 #' @noRd
 .path_se <- function(x, alias, fallback = NULL) {
-  vc <- x@vcov
+  vc <- .named_vcov(x)
   nm <- rownames(vc)
   if (is.null(nm)) nm <- names(x@estimates)
   idx <- match(alias, nm)
@@ -350,9 +381,10 @@
 #' @keywords internal
 #' @noRd
 .path_se_checked <- function(x, idx, alias) {
-  v <- diag(x@vcov)[idx]
+  vc <- .named_vcov(x)
+  v <- diag(vc)[idx]
   lost <- !is.na(v) & v < 0
-  doubtful <- !is.na(v) & !lost & .row_asymmetry(x@vcov)[idx] > 0.03
+  doubtful <- !is.na(v) & !lost & .row_asymmetry(vc)[idx] > 0.03
   if (any(lost, doubtful)) .warn_vcov_inaccurate(alias[lost], alias[doubtful])
   v[lost] <- NA_real_
   sqrt(v)
@@ -577,7 +609,7 @@
 #' @keywords internal
 #' @noRd
 .effect_gradients_interaction <- function(x) {
-  vc <- x@vcov
+  vc <- .named_vcov(x)
   rows <- c(cde = "cde", int_ref = "int_ref", int_med = "int_med", pie = "pie",
             nde = "nde", nie = "nie", te = "total_effect")
   if (all(rows %in% rownames(vc))) {
