@@ -165,6 +165,11 @@ Review notes and documentation warnings. Record the printed evidence path
 and the separate full source test counts. Skip the standalone quick check
 when running this sequence. The quick modes below are for iteration.
 
+One harness contract is `scripts/check-planning-docs.py`. It fails when the current text of a status doc calls a merged
+pull request on hold, held, shelved or parked, or when `CLAUDE.md`, `AGENTS.md` or `planning/README.md` names a missing
+file. It prints a note for a merged feature, fix or refactoring that changed neither `NEWS.md` nor a status doc. It does
+not judge wording or priorities. The hosted lint job runs only its fixtures (`scripts/test-check-planning-docs.py`).
+
 Immediately before a `dev` merge, check the live PR body and reviewed tree locally.
 
 ```bash
