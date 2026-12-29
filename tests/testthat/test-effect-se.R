@@ -521,18 +521,18 @@ test_that("a less accurate matrix from the user keeps its values with a warning,
 test_that("what counts as lost in rounding", {
   lost <- .lost_in_rounding
   # beyond the largest value a covariance matrix allows, or negative, in every class
-  for (product in c(TRUE, FALSE)) {
-    expect_true(lost(1.01, 1, product))
-    expect_true(lost(-0.01, 1, product))
-    expect_false(lost(1 + 1e-12, 1, product))
-    expect_false(lost(NA_real_, 1, product))
-    expect_false(lost(0, 0, product))
+  for (regressions in c(TRUE, FALSE)) {
+    expect_true(lost(1.01, 1, regressions))
+    expect_true(lost(-0.01, 1, regressions))
+    expect_false(lost(1 + 1e-12, 1, regressions))
+    expect_false(lost(NA_real_, 1, regressions))
+    expect_false(lost(0, 0, regressions))
   }
   expect_true(lost(-1e-11, 1, FALSE))
   expect_false(lost(-1e-13, 1, FALSE))
   expect_true(lost(1 + 1e-7, 1, FALSE))
   expect_false(lost(1 + 1e-9, 1, FALSE))
-  # cancellation: only with a treatment-by-mediator product, where a constraint cannot fix the effect
+  # cancellation: only in separate regressions, where a constraint cannot fix the effect
   expect_true(lost(1e-15 / 1.1, 1, TRUE))
   expect_false(lost(1e-15 * 1.1, 1, TRUE))
   expect_true(lost(0, 1, TRUE))
@@ -719,4 +719,34 @@ test_that("which matrices and fits count as inaccurate", {
     attr(x, "vcov") <- matrix(c(1, 1 - case[[1]], 1 - case[[1]], 1), 2, dimnames = list(nm, nm))
     expect_identical(.coefficients_nearly_dependent(x), case[[2]])
   }
+})
+
+test_that("the total effect of a mediator nearly equal to the treatment is NA, not 0", {
+  d <- withr::with_seed(1, {
+    X <- stats::rnorm(300)
+    M <- X + 1e-9 * stats::rnorm(300)
+    data.frame(X, M, Y = X + M + stats::rnorm(300))
+  })
+  x <- extract_mediation(stats::glm(M ~ X, data = d), model_y = stats::glm(Y ~ X + M, data = d),
+                         treatment = "X", mediator = "M")
+  expect_warning(se <- .effect_se(x, "te"), class = "medfit_warning_vcov_inaccurate")
+  expect_true(is.na(se))
+})
+
+test_that("an effect that uses a path with a negative variance is NA", {
+  x <- demo_simple()
+  v <- x@vcov
+  v["a", "a"] <- -v["a", "a"] / 5
+  attr(x, "vcov") <- v
+  expect_warning(se <- .effect_se(x, c("nie", "nde")), "These are NA: nie.", fixed = TRUE)
+  expect_true(is.na(se[["nie"]]))
+  expect_false(is.na(se[["nde"]]))
+})
+
+test_that("a term that was not estimated does not hide the noise of a covariance matrix", {
+  v <- matrix(c(1, 0.5, 0.501, 1), 2)
+  wide <- matrix(NA_real_, 3, 3)
+  wide[1:2, 1:2] <- v
+  expect_equal(.vcov_noise(wide), .vcov_noise(v))
+  expect_gt(.vcov_noise(v), 1e-4)
 })

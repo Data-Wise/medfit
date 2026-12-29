@@ -422,15 +422,14 @@ bootstrap_mediation <- function(statistic_fn,
 }
 
 
-# Rows and columns in the order of the estimates. The order given is kept when a side has no names, or names that are
-# not those of the estimates.
+# Rows and columns in the order of the estimates, by name when both sides have the names of the estimates. Otherwise the
+# order of the rows is taken as the order of the estimates, and only the columns are put in the order of the rows.
 .match_vcov_rows <- function(Sigma, nm) {
-  by_name <- function(side) {
-    if (is.null(nm) || is.null(side) || anyDuplicated(nm) || !setequal(side, nm)) seq_along(nm) else match(nm, side)
-  }
   rows <- rownames(Sigma) %||% colnames(Sigma)
-  if (is.null(nm) || is.null(rows)) return(Sigma)
-  Sigma[by_name(rows), by_name(colnames(Sigma) %||% rows), drop = FALSE]
+  cols <- colnames(Sigma) %||% rows
+  if (is.null(rows) || anyDuplicated(rows) || !setequal(rows, cols)) return(Sigma)
+  if (!setequal(rows, nm)) nm <- rows
+  Sigma[match(nm, rows), match(nm, cols), drop = FALSE]
 }
 
 

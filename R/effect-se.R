@@ -125,13 +125,13 @@
 #' @noRd
 .checked_variances <- function(x, grads) {
   vc <- .named_vcov(x)
-  product <- .can_cancel(x)
+  regressions <- .from_regressions(x)
   v <- vapply(grads, function(g) .gradient_var(g, vc), numeric(1))
   bound <- vapply(grads, .variance_bound, numeric(1), vc = vc)
-  lost <- mapply(.lost_in_rounding, v, bound, MoreArgs = list(product = product))
+  lost <- mapply(.lost_in_rounding, v, bound, MoreArgs = list(regressions = regressions))
   by_row <- .row_asymmetry(vc)
   skew <- vapply(grads, function(g) max(by_row[match(names(g), rownames(vc))], 0), numeric(1))
-  cancels <- product & bound > (if (.vcov_noise(vc) > 1e-12) 1e10 else 1e14) * v
+  cancels <- regressions & bound > (if (.vcov_noise(vc) > 1e-12) 1e10 else 1e14) * v
   doubtful <- !lost & !is.na(v) & (skew > 0.01 | cancels)
   if (any(lost, doubtful)) .warn_vcov_inaccurate(names(grads)[lost], names(grads)[doubtful])
   v[lost] <- NA_real_
@@ -144,33 +144,31 @@
 #'
 #' @param v `g' V g`.
 #' @param bound `(sum |g_i| se_i)^2`, the largest value `v` can have for a valid covariance matrix.
-#' @param product Can the terms of the effect cancel (`.can_cancel()`)? Elsewhere a constraint can make the variance
+#' @param regressions Is this an extract from separate regressions? Elsewhere a constraint can make the variance
 #'   of an effect legitimately 0, so only an impossible value counts. A true 0 from separate regressions, such as HC3
 #'   with an outcome that does not vary at one value of the mediator, cannot be told from a lost variance.
 #' @return `TRUE` or `FALSE` (also for a missing `v`).
 #' @keywords internal
 #' @noRd
-.lost_in_rounding <- function(v, bound, product) {
+.lost_in_rounding <- function(v, bound, regressions) {
   if (is.na(v)) return(FALSE)
-  v < -1e-12 * bound || v > bound * (1 + 1e-8) || product && bound > 1e15 * v
+  v < -1e-12 * bound || v > bound * (1 + 1e-8) || regressions && bound > 1e15 * v
 }
 
 
-.variance_bound <- function(g, vc) sum(abs(g) * sqrt(pmax(diag(vc)[match(names(g), rownames(vc))], 0)))^2
+# 0, so that no positive variance is accepted, when a term of the effect has a negative variance
+.variance_bound <- function(g, vc) {
+  d <- diag(vc)[match(names(g), rownames(vc))]
+  if (any(d < 0 & g != 0, na.rm = TRUE)) return(0)
+  sum(abs(g) * sqrt(pmax(d, 0)))^2
+}
 
 
-.has_product <- function(x) S7::S7_inherits(x, InteractionMediationData) || S7::S7_inherits(x, JointMediationData)
-
-
-# Was the object extracted from separate regressions? In a lavaan or sem engine fit a constraint can make a variance 0
-# or the covariance matrix singular, and that is no rounding error.
+# Was the object extracted from separate regressions? Only then can a variance close to 0 be blamed on rounding: in a
+# lavaan or sem engine fit a constraint can make a variance 0 or the covariance matrix singular.
 .from_regressions <- function(x) {
   !is.null(.equations_of(x)) || any(grepl("^(m[0-9]*|y)_\\(Intercept\\)$", rownames(.named_vcov(x))))
 }
-
-
-# Can the variance of an effect be a small difference of huge terms?
-.can_cancel <- function(x) .has_product(x) && .from_regressions(x)
 
 
 # `@vcov` with the names of its rows on both sides and its columns in the order of its rows: an object can have lost the
@@ -205,10 +203,12 @@
 #' `sandwich::vcovHC()` with a raw year and its square reaches 0.005.
 #'
 #' @param vc Covariance matrix.
-#' @return A non-negative scalar; 0 when `vc` has missing or infinite entries.
+#' @return A non-negative scalar; 0 when `vc` has missing or infinite entries beside those of terms not estimated.
 #' @keywords internal
 #' @noRd
 .vcov_noise <- function(vc) {
+  ok <- is.finite(diag(vc)) # a term that could not be estimated has NA rows
+  vc <- vc[ok, ok, drop = FALSE]
   if (length(vc) == 0L || !all(is.finite(vc))) return(0)
   R <- .standardize_vcov(vc)
   max(-min(eigen((R + t(R)) / 2, symmetric = TRUE, only.values = TRUE)$values), abs(R - t(R)), 0)
@@ -225,15 +225,15 @@
 }
 
 
-# TRUE when a natural effect of a fit with a treatment-by-mediator product has no usable variance: the bootstrap draws
-# lose it in the same rounding. The statistic of the user is not known, so this looks at the effects of the object.
+# TRUE when an effect of an extract from separate regressions has no usable variance: the bootstrap draws lose it in the
+# same rounding. The statistic of the user is not known, so this looks at the effects of the object.
 .effects_lost_in_rounding <- function(x) {
-  if (!.can_cancel(x)) return(FALSE)
+  if (!.from_regressions(x)) return(FALSE)
   vc <- .named_vcov(x)
   grads <- tryCatch(.effect_gradients(x), error = function(e) NULL)
   any(vapply(grads, function(g) {
     all(names(g) %in% rownames(vc)) &&
-      .lost_in_rounding(.gradient_var(g, vc), .variance_bound(g, vc), product = TRUE)
+      .lost_in_rounding(.gradient_var(g, vc), .variance_bound(g, vc), regressions = TRUE)
   }, logical(1)))
 }
 

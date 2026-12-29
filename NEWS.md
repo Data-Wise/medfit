@@ -37,6 +37,8 @@ Development version after 0.29.0.
       errors of INTref, the direct effect and the total effect cannot be computed from the covariance matrix. In one
       example that of the direct effect was 0.011 instead of 0.086. They are now `NA`, with a warning that names them:
       center the covariate before you square or multiply it. A standard error near this limit is kept and named.
+* The standard error of a total effect could be wrong or `NaN` when the mediator is nearly equal to the treatment (they
+  differ by a part in 100 million). It is now `NA`, with the same warning.
 * `se_type = "sandwich"` (glm engine) with weights of exactly 0 gave wrong standard errors, with a warning about object
   lengths. Rows with weight 0 are now left out.
 * The parametric bootstrap warns (class `medfit_warning_vcov_inaccurate`) when it finds that the covariance matrix is

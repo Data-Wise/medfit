@@ -962,3 +962,14 @@ test_that("what the draws accept and refuse in a covariance matrix", {
   expect_no_warning(draw(matrix(c(1, 0, 0.005, 1), 2)))
   expect_warning(draw(matrix(c(1, 0, 0.02, 1), 2)), "not symmetric")
 })
+
+test_that("the rows and columns of a covariance matrix are matched together or not at all", {
+  named <- function(rows, cols) matrix(c(1, 0.2, 0.3, 4), 2, dimnames = list(rows, cols))
+  est <- c("a", "b")
+  expect_identical(unname(.match_vcov_rows(named(c("b", "a"), c("b", "a")), est)), matrix(c(4, 0.3, 0.2, 1), 2))
+  expect_identical(unname(.match_vcov_rows(named(c("a", "b"), c("b", "a")), est)), matrix(c(0.3, 4, 1, 0.2), 2))
+  # names of the estimates on one side only, or on neither: by position
+  other <- named(c("b", "a"), c("x", "y"))
+  expect_identical(.match_vcov_rows(other, est), other)
+  expect_identical(unname(.match_vcov_rows(named(c("p", "q"), c("q", "p")), est)), matrix(c(0.3, 4, 1, 0.2), 2))
+})
