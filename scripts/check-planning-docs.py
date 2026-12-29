@@ -2,14 +2,16 @@
 """Check that CLAUDE.md, AGENTS.md, .STATUS and the planning docs agree with the repository.
 
 Fails when
-  * current text calls a pull request on hold, held, shelved or parked that git shows as merged; or
+  * current text says "#N is on hold" (or shelved, or parked) or "On hold: ... #N" of a merged pull request; or
   * CLAUDE.md, AGENTS.md or planning/README.md names a file of this repository that does not exist.
 Prints a note, without failing, for a feature, fix or refactoring among the last 20 merges that changed neither NEWS.md
 nor a status doc.
 
 Current text is the newest entry and the `next:` field of .STATUS, the open items of planning/TODOS.md, the first
 section of the roadmap's current board, and CLAUDE.md without its paragraphs marked Historical. Older entries were
-right when they were written and are not read. Whether the wording is right is for the author and the reviewer.
+right when they were written and are not read. Only these plain forms are read, so that ordinary wording never fails;
+other wording is for the author and the reviewer. A pull request counts as merged when a commit subject of the first-
+parent history ends in "(#N)" or starts with "Merge pull request #N".
 
 Usage: python3 scripts/check-planning-docs.py
 Exit:  0 when nothing fails; 1 otherwise.
@@ -23,9 +25,13 @@ ROOT = Path(__file__).resolve().parents[1]
 STATUS_DOCS = (".STATUS", "CLAUDE.md", "planning/TODOS.md", "planning/medfit-roadmap.md")
 PATH_DOCS = ("CLAUDE.md", "AGENTS.md", "planning/README.md")
 TOP = r"(?:R|tests|scripts|planning|vignettes|inst|man|\.claude|\.agents|\.github)/"
-HOLD = re.compile(r"\b(?:on hold|held|shelved|parked)\b", re.IGNORECASE)
-# A sentence with one of these reports a change, or is about something else that is on hold
-OTHER = re.compile(r"\b(?:merged|shipped|released|no longer|not|until|was|were|while|see)\b", re.IGNORECASE)
+REF = r"(?<![\w/])#\d+\b"
+HOLD = r"(?:on hold|shelved|parked)\b"
+# "#1, #2 and PR #3 (a remark) still stay on hold": nothing but these words may stand between a number and the claim
+CLAIM = re.compile(rf"{REF}(?:(?:,| and| or|, and) (?:PR )?{REF})*(?: \((?![^)]*merged)[^)]*\))?"
+                   rf"(?: (?:is|are|stays?|remains?|still|also|both|currently))* {HOLD}", re.IGNORECASE)
+LIST = re.compile(rf"^\W*(?:\d+\.\s*)?\W*{HOLD}\W*: .*", re.IGNORECASE)
+OURS = r"(?:https://github\.com/Data-Wise/medfit/|(?!https?:))"
 
 
 def current(name, text):
@@ -49,24 +55,21 @@ def without_history(text):
 
 def stale_holds(text, merged):
     """(number, sentence) for each merged pull request that the text calls on hold."""
-    text = re.sub(r"\[([^\]]*#\d+)\]\([^)]*\)", r"\1", text)
+    text = re.sub(rf"\[([^\]]*#\d+)\]\({OURS}[^)]*\)", r"\1", text)
+    text = re.sub(r"\[[^\]]*\]\(https?:[^)]*\)", "", text)
     out = []
-    for block in re.split(r"\n\s*\n|\n(?=[-|#]|\d+\. )", text):
-        for sentence in re.split(r"(?<=[.;])\s+", " ".join(block.split())):
-            if OTHER.search(sentence):
-                continue
-            holds = [m.start() for m in HOLD.finditer(sentence)]
-            for m in re.finditer(r"(?<![\w/])#(\d+)\b", sentence):
-                # a long sentence can hold one thing and list others
-                if m.group(1) in merged and any(abs(m.start() - h) <= 60 for h in holds):
-                    out.append((m.group(1), sentence))
+    for block in re.split(r"\n\s*\n|\n(?=[-|]|#+ |\d+\. )", text):
+        for sentence in re.split(r"(?<=[.;])\s+(?!On hold)", " ".join(block.split())):
+            claims = [m.group() for m in CLAIM.finditer(sentence)] + LIST.findall(sentence)
+            refs = [n for c in claims for n in re.findall(REF, re.sub(r"\(.*?\)", "", c))]
+            out += [(n[1:], sentence) for n in dict.fromkeys(refs) if n[1:] in merged]
     return out
 
 
 def missing_paths(text, name, root):
     """Files named in backticks, in links or in a file tree that the repository does not have."""
     text = without_history(text)
-    named = [t for span in re.findall(r"`([^`\n]+)`", text) for t in span.split() if re.match(TOP, t)]
+    named = [t for span in re.findall(r"`([^`\n]+)`", text) for t in span.split() if re.match(r"(?:\./)?" + TOP, t)]
     here = Path(name).parent
     for target in re.findall(r"\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)", text):
         if not re.match(r"[a-z]+:|#", target):
@@ -81,8 +84,8 @@ def missing_paths(text, name, root):
             folder = None
     out = []
     for path in named:
-        path = re.sub(r"(?:[#?].*|::.*|:\d+(?:-\d+)?|[,;:.)]+)$", "", path)
-        if re.search(r"[<>{}$|]|\.\.\.|…", path) or path in out:
+        path = re.sub(r"^\./|(?:[#?].*|::.*|:\d+(?:-\d+)?|[,;:.)]+)$", "", path)
+        if re.search(r"[<>{}$|]|\.\.\.|…|YYYY", path) or path in out:
             continue
         if not (any(root.glob(path)) if "*" in path else (root / path).exists()):
             out.append(path)
@@ -104,7 +107,8 @@ def unrecorded(log):
 
 
 def git(root, *args):
-    return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=True).stdout
+    command = ["git", "-c", "log.showSignature=false", "-c", "i18n.logOutputEncoding=UTF-8", *args]
+    return subprocess.run(command, cwd=root, capture_output=True, encoding="utf-8", errors="replace", check=True).stdout
 
 
 def ignored(root, path):
@@ -122,7 +126,7 @@ def main(root=ROOT):
     if git(root, "rev-parse", "--is-shallow-repository").strip() == "true":
         print("note: shallow clone, so merged pull requests were not compared")
     else:
-        subjects = git(root, "log", "--format=%s")
+        subjects = git(root, "log", "--first-parent", "--format=%s")
         merged = set(re.findall(r"\(#(\d+)\)$", subjects, re.MULTILINE))
         merged |= set(re.findall(r"^Merge pull request #(\d+)", subjects, re.MULTILINE))
         for name in STATUS_DOCS:

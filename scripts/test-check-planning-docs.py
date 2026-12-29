@@ -24,9 +24,10 @@ class HoldClaims(unittest.TestCase):
             "Keep #635 on hold.",
             "CRAN submission and #635 remain\non hold.",
             "8. On hold: CRAN submission and [#635](https://github.com/Data-Wise/medfit/pull/635).",
-            "CRAN and #635 held.",
             "PR #635 is parked.",
-            "CRAN is on hold, and so is PR #635.",
+            "PR #635 is on hold until Friday.",
+            "PR #635 on hold (see the plan).",
+            "#846 merged, #635 stays on hold.",
             "**On hold**: #635",
             "PR #635 (lavaan 0.7.4 support) is on hold.",
             "#999 and #635 are on hold.",
@@ -47,6 +48,10 @@ class HoldClaims(unittest.TestCase):
             "#845 builds on #635 while CRAN is on hold.",
             "- a fix, #635\n- CRAN: on hold",
             "All checks are green (CRAN on hold), and this version has a new estimator, the scaled test and the fix #635.",
+            "CRAN is on hold pending tests of #635.",
+            "PR #635 held up well in testing.",
+            "Next: release with #635, CRAN stays on hold.",
+            "[#635](https://github.com/Data-Wise/probmed/pull/635) stays on hold.",
             "The probmed PR [probmed#635](https://example.org/635) stays on hold.",
         ):
             self.assertEqual(self.stale(text), [], text)
@@ -93,6 +98,7 @@ class Paths(unittest.TestCase):
     def test_missing_files_are_found(self):
         self.assertEqual(self.missing("see `R/gone.R` and `planning/PLAN-gone-*.md`"),
                          ["R/gone.R", "planning/PLAN-gone-*.md"])
+        self.assertEqual(self.missing("`./scripts/gone.py`"), ["scripts/gone.py"])
         self.assertEqual(self.missing("[x](planning/gone.md#part)"), ["planning/gone.md"])
         self.assertEqual(self.missing("[x](gone.md) and [y](specs/A.md)", "planning/README.md"), ["planning/gone.md"])
         self.assertEqual(self.missing('`python3 scripts/gone.py --site` and [x](planning/gone.md "t")'),
@@ -103,7 +109,7 @@ class Paths(unittest.TestCase):
     def test_existing_files_and_other_things_pass(self):
         for text in (
             "`R/fit-glm.R`, `R/sem-*.R`, `R/`, `planning/TODOS.md:12`, [x](planning/TODOS.md#a)",
-            "`planning/PLAN-<task>.md`, `~/projects/x/planning/gone.md`, [x](https://example.org/R/gone.R), [y](#here)",
+            "`planning/PLAN-<task>.md`, `planning/PLAN-YYYY-MM-DD.md`, `./R/fit-glm.R`, `~/projects/x/planning/gone.md`, [x](https://example.org/R/gone.R), [y](#here)",
             "`R/fit-glm.R --flag`, `docs/`, `scripts`, `R/fit-glm.R::te`, `planning/TODOS.md?plain=1`",
             "**Historical plan record:** `R/gone.R`",
         ):
@@ -130,7 +136,7 @@ class Main(unittest.TestCase):
         for name, text in self.docs.items():
             self.write(name, text)
         self.git("init", "-q")
-        self.commit("feat: first")
+        self.commit("feat: first é")
         self.write("R/a.R", "1")
         self.commit("fix: second (#635)")
 
@@ -139,11 +145,11 @@ class Main(unittest.TestCase):
 
     def write(self, name, text):
         (self.root / name).parent.mkdir(parents=True, exist_ok=True)
-        (self.root / name).write_text(text)
+        (self.root / name).write_text(text, encoding="utf-8")
 
     def git(self, *args):
         subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.org", "-c", "core.hooksPath=/dev/null",
-                        "-c", "core.excludesFile=", *args], cwd=self.root, check=True, capture_output=True)
+                        "-c", "core.excludesFile=", "-c", "commit.gpgSign=false", *args], cwd=self.root, check=True, capture_output=True)
 
     def commit(self, subject):
         self.git("add", "-A")
@@ -160,7 +166,7 @@ class Main(unittest.TestCase):
         code, out = self.run_main()
         self.assertEqual(code, 0, out)
         self.assertIn("note: changed neither NEWS.md nor a status doc: fix: second (#635)", out)
-        self.assertNotIn("feat: first", out)
+        self.assertNotIn("feat: first é", out)
 
     def test_each_defect_fails(self):
         for name, text in (("CLAUDE.md", "#635 stays on hold.\n"), ("CLAUDE.md", "`R/gone.R`\n"),
@@ -174,13 +180,19 @@ class Main(unittest.TestCase):
     def test_a_merge_commit_counts(self):
         self.write(".STATUS", "# new\n#7 stays on hold.\n")
         self.assertEqual(self.run_main()[0], 0)
-        self.commit("Merge pull request #7 from x/y")
+        self.commit("docs: hold")
+        self.git("checkout", "-q", "-b", "side")
+        self.write("R/a.R", "2")
+        self.commit("fix: on the side (#8)")
+        self.git("checkout", "-q", "-")
+        self.git("merge", "-q", "--no-ff", "-m", "Merge pull request #7 from x/y", "side")
         self.assertEqual(self.run_main()[0], 1)
 
     def test_a_shallow_clone_says_so(self):
         self.write("CLAUDE.md", "#635 stays on hold.\n")
         self.commit("docs: third")
-        self.git("clone", "-q", "--depth", "1", self.root.as_uri(), str(self.root.parent / "shallow"))
+        self.assertEqual(self.run_main()[0], 1)  # the full clone fails
+        self.git("clone", "-q", "--depth", "2", self.root.as_uri(), str(self.root.parent / "shallow"))
         code, out = self.run_main(self.root.parent / "shallow")
         self.assertEqual(code, 0, out)
         self.assertIn("shallow clone", out)
