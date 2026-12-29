@@ -143,8 +143,10 @@ CRAN remains on hold. Order below is the recommended one; each line names its ti
   branches.
 - [ ] CRAN stays on hold at 0.21.3; revisit only on your word (the releases since 0.22.0 are GitHub-only). lavaan's maintainer asked on
   2026-12-28 for a CRAN release with #845.
-- [ ] **#635** (lavaan 0.7.4, active again since 2026-12-28): tier 2, then merge into `dev`.
-- [ ] **#845** (no reads of lavaan slots, for lavaan 2.0; stacked on #635): after #635, change its base to `dev`, tier 2, merge.
+- [x] #635 (two-level equality under lavaan 0.7.4), #845 (no reads of lavaan slots, for lavaan 2.0) and #846 (parametric bootstrap draws),
+  2026-12-28. Published 0.29.0 still has the bootstrap fault: a release is the maintainer's decision.
+- [ ] Optional: replace the lavaan slot reads left in `test-twolevel-bootstrap.R`, `test-twolevel-extract.R` and
+  `tests/sim/twolevel-few-clusters-lib.R`.
 
 ---
 

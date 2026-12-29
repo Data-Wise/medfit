@@ -58,16 +58,20 @@ test_that("a fit without weights gives NULL, and a weights error of a weighted f
   expect_error(.lavaan_weights(wf$fit), "planted")
 })
 
-# Lines of R code that read a slot of a lavaan object. `@call` and `@version` count only on the names medfit gives a
-# lavaan fit in its adapters, because medfit's own classes have a `call` property.
+# Lines of R code that read a slot of a lavaan object. `@call` and `@version` count only on `fit` and `object`, the
+# names medfit gives a lavaan fit in its adapters, because medfit's own classes have a `call` property. The one such
+# read of a `SEMFit` (the native provenance record, which has no lavaan version) is left out.
 lavaan_slot_reads <- function(lines) {
   code <- sub("#.*$", "", lines)
   slots <- "@(Data|SampleStats|Model|Options|ParTable|Fit|Cache|optim|pta|loglik|implied|h1|baseline|timing)\\b"
-  code[grepl(slots, code) | grepl("\\bfit@(call|version)\\b", code)]
+  native <- grepl("lavaan_version = character(0), call = paste(deparse(object@call)", code, fixed = TRUE)
+  code[grepl(slots, code) | grepl("\\bslot\\(", code) | (grepl("\\b(fit|object)@(call|version)\\b", code) & !native)]
 }
 
 test_that("no R file reads a slot of a lavaan object", {
-  expect_length(lavaan_slot_reads(c("w <- object@Data@weights", "fit@call", "fit@version[1L]")), 3L)   # planted
+  planted <- c("w <- object@Data@weights", "call <- fit@call", "numeric_version(fit@version[1L])",
+               "call = paste(deparse(object@call), collapse = \" \"),", "slot(fit, \"Data\")")
+  expect_identical(lavaan_slot_reads(planted), planted)
   expect_length(lavaan_slot_reads(c("object@vcov", "# fit@call", "x@call")), 0L)
   src <- testthat::test_path("..", "..", "R")
   skip_if_not(dir.exists(src), "package sources not available")
