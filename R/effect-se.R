@@ -132,7 +132,11 @@
   by_row <- .row_asymmetry(vc)
   skew <- vapply(grads, function(g) max(by_row[match(names(g), rownames(vc))], 0), numeric(1))
   cancels <- regressions & bound > (if (.vcov_noise(vc) > 1e-12) 1e10 else 1e14) * v
-  doubtful <- !lost & !is.na(v) & (skew > 0.01 | cancels)
+  # the user's covariance function can hide the same loss in the mediator equation (.mark_vcov_fun()): only the effects
+  # with the mean of the mediator use its intercept and covariates
+  hidden <- "m" %in% attr(x@vcov, "medfit_rounding") &
+    vapply(grads, function(g) any(names(g) == "b0" | startsWith(names(g), "m_")), logical(1))
+  doubtful <- !lost & !is.na(v) & (skew > 0.01 | cancels | hidden)
   if (any(lost, doubtful)) .warn_vcov_inaccurate(names(grads)[lost], names(grads)[doubtful])
   v[lost] <- NA_real_
   # an effect that a constraint fixes can have a variance of -1e-20 instead of 0
@@ -248,11 +252,61 @@
 .coefficients_nearly_dependent <- function(x) {
   if (!.from_regressions(x)) return(FALSE)
   vc <- .named_vcov(x)
-  rows <- rownames(vc) %||% character(0)
-  source <- grepl("^(m[0-9]*|y)_", rows) & diag(vc) > 0
-  if (sum(source) < 2L || !all(is.finite(vc[source, source]))) return(FALSE)
-  R <- .standardize_vcov(vc[source, source])
+  source <- grepl("^(m[0-9]*|y)_", rownames(vc) %||% character(0))
+  .nearly_dependent(vc[source, source, drop = FALSE])
+}
+
+
+# The test itself, for the covariance matrix `vc` of the coefficients of regressions. Terms without a variance (not
+# estimated, or fixed) are left out.
+.nearly_dependent <- function(vc) {
+  if (!is.matrix(vc) || nrow(vc) != ncol(vc)) return(FALSE)
+  ok <- is.finite(diag(vc)) & diag(vc) > 0
+  vc <- vc[ok, ok, drop = FALSE]
+  if (nrow(vc) < 2L || !all(is.finite(vc))) return(FALSE)
+  R <- .standardize_vcov(vc)
   min(eigen((R + t(R)) / 2, symmetric = TRUE, only.values = TRUE)$values) < 25 * .Machine$double.eps
+}
+
+
+#' Mark a Result Whose Covariance Function Can Hide Lost Digits
+#'
+#' The checks of `@vcov` cannot see every error of a matrix that a function of the user made: a product `Z Z'` is
+#' symmetric and positive semidefinite however wrong `Z` is, and its error fills the smallest eigenvalue. In a fit with
+#' a raw day number and its square, HC0 computed as `tcrossprod(vcov(m) / s2 %*% t(X * e))` gave standard errors of the
+#' natural direct effect up to 378,000 times too large, without a message. The model's own matrix shows that the design
+#' is beyond double precision, so its near-dependence is recorded here, while the models are at hand. It says nothing
+#' about other errors of the function.
+#'
+#' The mark is the attribute `medfit_rounding` of `@vcov`: the prefixes of the equations. It is read by
+#' `.checked_variances()` and `.bootstrap_parametric()`, goes when `@vcov` is replaced, and is not returned by `vcov()`.
+#' There is no warning at extraction, which a bootstrap repeats for every resample without using `@vcov`.
+#'
+#' @param x The extracted object.
+#' @param models List of the fitted models: the mediators in order, then the outcome.
+#' @param vcov_fun As supplied to [extract_mediation()].
+#' @return `x`, unchanged unless an equation is marked.
+#' @keywords internal
+#' @noRd
+.mark_vcov_fun <- function(x, models, vcov_fun) {
+  if (identical(vcov_fun, stats::vcov) || identical(vcov_fun, .vcov_hc3)) return(x)
+  own <- lapply(models, function(m) tryCatch(stats::vcov(m), error = function(e) NULL))
+  hidden <- vapply(own, .nearly_dependent, logical(1))
+  if (any(hidden)) {
+    k <- length(models) - 1L
+    vc <- x@vcov
+    attr(vc, "medfit_rounding") <- c(if (k == 1L) "m" else paste0("m", seq_len(k)), "y")[hidden]
+    x@vcov <- vc
+  }
+  x
+}
+
+
+# `@vcov` as vcov() returns it, without the mark of .mark_vcov_fun()
+.plain_vcov <- function(x) {
+  vc <- x@vcov
+  attr(vc, "medfit_rounding") <- NULL
+  vc
 }
 
 

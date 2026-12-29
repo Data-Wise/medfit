@@ -162,7 +162,10 @@ of the standard errors, so the scale of a variable does not matter (its distance
 \code{medfit_warning_vcov_inaccurate}, or an error when it is unusable, where
 this can be detected
 \item Fast and efficient
-\item Assumes asymptotic normality of parameters
+\item Assumes asymptotic normality of parameters, and takes \verb{@vcov} as it is: for parallel mediators it has no covariance
+between the mediator equations, so the interval is too narrow or too wide when their errors are correlated
+\item Holds the covariate means fixed; \code{options(medfit.covariate_mean_variance = TRUE)} changes standard errors, not the
+draws. For a population effect, use \code{method = "nonparametric"} with a statistic that computes the means again
 \item Recommended for most applications with n > 50
 \item Requires \code{mediation_data} argument
 }

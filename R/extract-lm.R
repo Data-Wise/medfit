@@ -143,7 +143,7 @@ S7::method(extract_mediation, lm_class) <- function(
   vcov_fun = stats::vcov,
   ...) {
   # Call internal extraction function
-  .extract_mediation_lm_impl(
+  x <- .extract_mediation_lm_impl(
     model_m = object,
     model_y = model_y,
     treatment = treatment,
@@ -157,6 +157,7 @@ S7::method(extract_mediation, lm_class) <- function(
     m_star_supplied = !missing(m_star),
     vcov_fun = vcov_fun
   )
+  .mark_vcov_fun(x, c(list(object), mediator_models, list(model_y)), vcov_fun)
 }
 
 
@@ -178,7 +179,7 @@ S7::method(extract_mediation, glm_class) <- function(
   vcov_fun = stats::vcov,
   ...) {
   # Call internal extraction function
-  .extract_mediation_lm_impl(
+  x <- .extract_mediation_lm_impl(
     model_m = object,
     model_y = model_y,
     treatment = treatment,
@@ -192,6 +193,7 @@ S7::method(extract_mediation, glm_class) <- function(
     m_star_supplied = !missing(m_star),
     vcov_fun = vcov_fun
   )
+  .mark_vcov_fun(x, c(list(object), mediator_models, list(model_y)), vcov_fun)
 }
 
 

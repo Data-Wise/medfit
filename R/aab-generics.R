@@ -108,7 +108,9 @@
 #' - `vcov_fun`: function returning each model's covariance matrix (default
 #'   [stats::vcov()]; for example `sandwich::vcovHC`, which is less accurate
 #'   than `fit_mediation(se_type = "sandwich")` when a covariate is far from 0
-#'   and enters with its square). Not supported for [JointMediationData].
+#'   and enters with its square). medfit cannot tell whether your function is right. When a model has nearly dependent
+#'   covariates, `tidy()`, `confint()` and the parametric bootstrap warn that results from it can be wrong, since the
+#'   function may hide lost digits. Not supported for [JointMediationData].
 #' - `outcome`, `data`: optional; detected from the models when omitted.
 #'
 #' ## Arguments for lavaan models

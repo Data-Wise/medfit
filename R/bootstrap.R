@@ -127,7 +127,10 @@
 #'   `medfit_warning_vcov_inaccurate`, or an error when it is unusable, where
 #'   this can be detected
 #' - Fast and efficient
-#' - Assumes asymptotic normality of parameters
+#' - Assumes asymptotic normality of parameters, and takes `@vcov` as it is: for parallel mediators it has no covariance
+#'   between the mediator equations, so the interval is too narrow or too wide when their errors are correlated
+#' - Holds the covariate means fixed; `options(medfit.covariate_mean_variance = TRUE)` changes standard errors, not the
+#'   draws. For a population effect, use `method = "nonparametric"` with a statistic that computes the means again
 #' - Recommended for most applications with n > 50
 #' - Requires `mediation_data` argument
 #'
@@ -361,11 +364,14 @@ bootstrap_mediation <- function(statistic_fn,
 #' @param Sigma Covariance matrix of the estimates
 #' @param rounding `TRUE` when the caller found that rounding has destroyed
 #'   information in `Sigma`, although it is positive semidefinite
+#' @param hidden `TRUE` when `Sigma` comes from a function of the user and the
+#'   design can have destroyed information that `Sigma` does not show, see
+#'   `.mark_vcov_fun()`
 #'
 #' @return An `n` by `length(mu)` matrix with the names of `mu` as column names
 #' @keywords internal
 #' @noRd
-.draw_parameters <- function(n, mu, Sigma, rounding = FALSE) {
+.draw_parameters <- function(n, mu, Sigma, rounding = FALSE, hidden = FALSE) {
   Sigma <- .match_vcov_rows(Sigma, names(mu))
   if (!all(is.finite(mu)) || !all(is.finite(Sigma))) {
     stop("The estimates or their covariance matrix have missing or infinite values, so they cannot be used for the ",
@@ -393,20 +399,29 @@ bootstrap_mediation <- function(statistic_fn,
   asymmetry <- max(abs(R - t(R)))
   R <- (R + t(R)) / 2
   # A robust covariance of nearly dependent covariates can have clearly negative eigenvalues from rounding. mvrnorm()
-  # sets them to 0, which adds at most their size to a standardized variance, whatever the number of parameters: up to
-  # 0.01 is little for one coefficient. (Its own `tol` is relative to the largest eigenvalue, which grows with the
-  # number of correlated parameters.) A sum that cancels (the intercept and those covariates) can be far off well before
-  # that, so the warning starts just above the rounding of ordinary fits (about 1e-15). It caught all 174.
+  # sets them to 0, which adds at most their size to a standardized variance, whatever the number of parameters (and
+  # does not increase the Frobenius distance of R from the right one): up to 0.01 is little for one coefficient. (Its
+  # own `tol` is relative to the largest eigenvalue, which grows with the number of correlated parameters.) A sum that
+  # cancels (the intercept and those covariates) can be far off well before that, so the warning starts just above the
+  # rounding of ordinary fits (about 1e-15). It caught all 174.
   lowest <- min(eigen(R, symmetric = TRUE, only.values = TRUE)$values)
   if (lowest < -0.01) {
     stop("The covariance matrix of the estimates cannot be used for the parametric bootstrap: it is far from positive ",
          "semidefinite (its correlation matrix has the eigenvalue ", signif(lowest, 2), "). ", .draw_advice,
          call. = FALSE)
   }
-  if (rounding || lowest < -1e-12 || asymmetry > 0.01) {
+  if (rounding || hidden || lowest < -1e-12 || asymmetry > 0.01) {
     rlang::warn(
       paste0("The covariance matrix of the estimates is inaccurate (",
-             if (lowest < -1e-12) "not positive semidefinite" else if (rounding) "nearly singular" else "not symmetric",
+             if (lowest < -1e-12) {
+               "not positive semidefinite"
+             } else if (rounding) {
+               "nearly singular"
+             } else if (asymmetry > 0.01) {
+               "not symmetric"
+             } else {
+               "from `vcov_fun` and a model with nearly dependent covariates"
+             },
              "), so the parametric bootstrap interval can be wrong, above all for an effect that uses the intercept ",
              "or the covariates, such as the natural direct effect with a treatment-by-mediator product. ",
              .draw_advice),
@@ -487,7 +502,8 @@ bootstrap_mediation <- function(statistic_fn,
   # Generate bootstrap parameter samples
   boot_params <- .draw_parameters(n_boot, mu, Sigma,
                                   rounding = .effects_lost_in_rounding(mediation_data) ||
-                                    .coefficients_nearly_dependent(mediation_data))
+                                    .coefficients_nearly_dependent(mediation_data),
+                                  hidden = !is.null(attr(Sigma, "medfit_rounding")))
 
   # One seed per task, drawn in the parent after the parameter draws (a statistic that draws cannot depend on ncores)
   task_seeds <- .task_seeds(n_boot)

@@ -1,0 +1,17 @@
+b <- parse(file.path(Sys.getenv("P2"),"b.R")); for (e in b[1:which(vapply(b,function(e) grepl("^grid <- ",paste(deparse(e),collapse="")),TRUE))[1]-1]) eval(e)
+# whitened user matrix: W = R V R' / dispersion; identity for the model-based matrix, bounded by the largest squared residual for HC0
+wh <- function(m, V){ q <- m$qr; p <- m$rank; pv <- q$pivot[seq_len(p)]; R <- qr.R(q)[seq_len(p),seq_len(p),drop=FALSE]; V <- V[pv,pv]; s <- sqrt(diag(V)); A <- sweep(R,2,s,"*"); W <- A%*%((V+t(V))/2/outer(s,s))%*%t(A); ds <- if(inherits(m,"glm")) summary(m)$dispersion else summary(m)$sigma^2; range(eigen((W+t(W))/2/ds,TRUE,TRUE)$values) }
+qrhc <- function(m){ .vcov_hc3(m) }; qrcl <- function(m){ X <- model.matrix(m); u <- residuals(m,"response"); q <- qr(X); Q <- qr.Q(q); cl <- rep(1:12,length.out=nrow(X)); S <- crossprod(rowsum(Q*u,cl)); Ri <- solve(qr.R(q),diag(ncol(X)),tol=0); V <- Ri%*%S%*%t(Ri); dimnames(V) <- list(colnames(X),colnames(X)); V }
+bs <- function(m) sandwich::vcovBS(m,R=100)
+cc <- function(m){ car::hccm(lm(formula(m),data=m$data),type="hc3") }
+F <- list(model=stats::vcov, hand_chol=hh, hand_solve=hs, vcovHC3=sandwich::vcovHC, vcovHC0sym=sy, CL12=cl6, QR_HC3=qrhc, QR_CL12=qrcl, vcovBS=bs)
+grid <- expand.grid(off=c(0,300,2018,2e4,1e5,3e5), sp=c(2,4,30), n=c(80,300), deg=1:3, prod=TRUE, seed=1:3); grid <- subset(grid,!(sp==2&deg==3))
+one <- function(k){ q <- grid[k,]; d <- gen(q); d0 <- d; d0$v <- d$v-q$off; do.call(rbind,lapply(names(F),function(f) tryCatch({ set.seed(k); f1 <- F[[f]]; Vs <- list(); keep <- function(m){ V <- f1(m); Vs[[length(Vs)+1]] <<- list(m,V); V }
+  x <- ex(d,q,keep); w <- vapply(Vs,function(z) wh(z[[1]],z[[2]]),c(0,0)); set.seed(k); x0 <- ex(d0,q,f1); if(any(diag(x@vcov)<0)) return(NULL)
+  lm <- min(vapply(Vs,function(z){ R <- .standardize_vcov(stats::vcov(z[[1]])); min(eigen((R+t(R))/2,TRUE,TRUE)$values) },0))
+  R <- .standardize_vcov(x@vcov); low <- min(eigen((R+t(R))/2,TRUE,TRUE)$values); td <- .effects_lost_in_rounding(x)||.coefficients_nearly_dependent(x)||low < -1e-12||max(abs(R-t(R)))>.01
+  s1 <- stats_of(d,q); s0 <- stats_of(d0,q); do.call(rbind,lapply(names(s1),function(z) data.frame(q,fn=f,stat=z,q1=sqrt(axes(x,s1[[z]])[["v"]]/axes(x0,s0[[z]])[["v"]]),wmin=min(w[1,]),wmax=max(w[2,]),lam=lm,today=td))) },error=function(e) data.frame(q,fn=f,stat=substr(conditionMessage(e),1,30),q1=NA,wmin=NA,wmax=NA,lam=NA,today=NA)))) }
+r <- do.call(rbind,parallel::mclapply(seq_len(nrow(grid)),one,mc.cores=9)); saveRDS(r,file.path(Sys.getenv("P2"),"w.rds")); print(table(r$stat[is.na(r$q1)],r$fn[is.na(r$q1)])); r <- r[!is.na(r$q1),]; r$bad <- abs(r$q1-1)>.1; eps <- .Machine$double.eps
+cat("largest W eigenvalue\n"); for(f in names(F)) { z <- r[r$fn==f,]; cat(sprintf("%-11s right: max %.3g, 99%% %.3g | wrong n=%d min %.3g median %.3g | silent wrong today %d\n",f,max(z$wmax[!z$bad]),quantile(z$wmax[!z$bad],.99),sum(z$bad),suppressWarnings(min(z$wmax[z$bad])),median(z$wmax[z$bad]),sum(z$bad&!z$today))) }
+u <- r[r$fn!="model",]; tab <- function(n,fl) { a <- fl|u$today; cat(sprintf("%-34s silent wrong left %3d (worst %.3g) | right warned %4d (today %d) of %d\n",n,sum(u$bad&!a),max(c(1,pmax(u$q1,1/u$q1)[u$bad&!a])),sum(!u$bad&a),sum(!u$bad&u$today),sum(!u$bad))) }
+tab("today",FALSE); tab("model lambda < 25 eps",u$lam<25*eps); for(L in c(30,100,1000)) tab(paste("W >",L),u$wmax>L); for(L in c(10,30,100)) tab(paste("lambda<25eps and W >",L),u$lam<25*eps&u$wmax>L)
