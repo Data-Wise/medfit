@@ -19,8 +19,9 @@
 #'
 #' @return An S7 object whose class depends on the mediation structure (see
 #'   Details): [MediationData], [InteractionMediationData],
-#'   [SerialMediationData], [ParallelMediationData], [JointMediationData], or
-#'   [ClusterMediationData].
+#'   [SerialMediationData], [ParallelMediationData], [JointMediationData],
+#'   [ClusterMediationData], or, for a two-level fit, [TwoLevelMediationData] or
+#'   [TwoLevelParallelMediationData].
 #'   Each carries the path coefficients, the full parameter vector and its
 #'   variance-covariance matrix, residual standard deviations (for Gaussian
 #'   models), variable names, and the original data when available.
@@ -105,8 +106,9 @@
 #'   (default 0; for [JointMediationData] a scalar or a vector named by the
 #'   interacting mediators).
 #' - `vcov_fun`: function returning each model's covariance matrix (default
-#'   [stats::vcov()]; for example `sandwich::vcovHC`). Not supported for
-#'   [JointMediationData].
+#'   [stats::vcov()]; for example `sandwich::vcovHC`, which is less accurate
+#'   than `fit_mediation(se_type = "sandwich")` when a covariate is far from 0
+#'   and enters with its square). Not supported for [JointMediationData].
 #' - `outcome`, `data`: optional; detected from the models when omitted.
 #'
 #' ## Arguments for lavaan models

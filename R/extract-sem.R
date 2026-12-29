@@ -17,6 +17,24 @@
 #   nobs()                     sample size (per group)
 #   names(type)                variable names of a type ("ov", "ov.ord")
 
+# lavaan 2.0 changes the slots of a fitted object, so medfit reads a lavaan fit through lavaan's exported functions only
+# (`test-extract-lavaan-weights.R` fails on a direct read).
+
+# The case weights of a lavaan fit, one vector per group, or NULL. lavaan raises an error for a fit without weights; an
+# error from a fit whose options say that it has weights is real and is raised again, never read as "no weights".
+.lavaan_weights <- function(fit) {
+  tryCatch(lavaan::lavTech(fit, "sampling.weights"), error = function(e) {
+    if (isTRUE(lavaan::lavInspect(fit, "options")$.sampling.weights)) stop(e)
+    NULL
+  })
+}
+
+# The call that made a lavaan fit, or NULL. lavInspect() returns it as a list.
+.lavaan_call <- function(fit) {
+  call <- lavaan::lavInspect(fit, "call")
+  if (length(call) == 0L) NULL else as.call(call)
+}
+
 .sem_accessors_lavaan <- function(object) {
   if (!requireNamespace("lavaan", quietly = TRUE)) {
     stop("Package 'lavaan' is required for this method but is not installed.",
@@ -33,7 +51,7 @@
       partable = function() lavaan::parTable(object),
       data = function() lavaan::lavInspect(object, "data"),
       weights = function() {
-        w <- object@Data@weights
+        w <- .lavaan_weights(object)
         if (length(w) > 1L && !all(vapply(w, is.null, logical(1)))) {
           stop("sampling weights in a multi-group lavaan fit are not supported ",
                "by the four-way decomposition", call. = FALSE)
@@ -291,7 +309,7 @@ S7::method(extract_mediation, SEMFit) <- function(object, treatment, mediator, .
   converged <- isTRUE(object@converged)
   .twolevel_check_within(key, V6, converged)
   ident <- .twolevel_identification(NULL, treatment, mediator, outcome, converged, V6,
-                                    icc = .sem_twolevel_h1_icc(object))
+                                    icc = .sem_twolevel_h1_icc(object), key = key)
   ids <- object@internals$cluster_ids
   sizes <- as.integer(table(factor(ids, levels = unique(ids))))
   version <- as.character(utils::packageVersion("medfit"))

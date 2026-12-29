@@ -213,7 +213,7 @@ twolevel_statistic <- function(x,
   force(env)
   force(value_fn)
   force(needs_between)
-  call <- fit@call
+  call <- .lavaan_call(fit)
   if (is.null(call)) {
     .twolevel_abort("The lavaan fit has no stored call to refit.", "medfit_error_twolevel_unusable")
   }

@@ -1,3 +1,41 @@
+# 2026-12-29 EST · 0.30.0 release candidate (not tagged)
+Version 0.30.0, NEWS, README, the articles and `planning/releases/0.30.0/release-notes.md` are ready. Contents: #846 and #848 (standard errors lost in
+rounding), #635, #840, #843, #845, #847. Next, on the maintainer's word: PR to `main`, tag, GitHub release, back-merge. CRAN stays on hold at 0.21.3.
+
+# 2026-12-29 EST · standard errors lost in rounding, and the website audit (dev 0.29.0.9000)
+Follow-up to #846, from two reviews: with a covariate far from 0 compared with its spread and its square (a year, a day number), rounding destroyed the
+covariance matrix, and standard errors could be wrong, often without a message. Published 0.29.0 has this fault. `se_type = "sandwich"` (glm engine) now
+takes its HC3 matrix from the QR decomposition (`.vcov_hc3()`, no sandwich package needed), and so does the covariance between the equations of several
+mediators: these are right with a raw year. What cannot be computed is `NA`, or named, with `medfit_warning_vcov_inaccurate`. The parametric bootstrap
+stops or warns for such a matrix. Weights of exactly 0 with `se_type = "sandwich"` gave wrong standard errors too; fixed.
+Evidence: `planning/EVIDENCE-covariance-rounding-2026-12-29.md`.
+#847 merged (`c6334ecd`): 31 findings of the website audit fixed; documentation and tests only. External links were not checked.
+Next, on the maintainer's word: a release (0.29.0 has both the bootstrap and the standard error fault), the reply to lavaan's maintainer, the CRAN hold
+(still 0.21.3).
+
+# 2026-12-28 EST · lavaan 0.7.4, lavaan 2.0 and the parametric bootstrap (dev 0.29.0.9000)
+#635 merged (`67f70d44`): equal two-level paths are found again under lavaan 0.7.4, weak ones included (`medfit.twolevel_equal_diff` 1e-5,
+`medfit.twolevel_equal_var` 1e-6), and a dropped row can no longer hide an invalid covariance matrix. Tier 2 on lavaan 0.7.4: 34,937 passed, 0 failed;
+the nine known lavaan 0.7.4 failures on dev are gone. The last changes were not rerun on lavaan 0.7.3.
+#846 merged (`3b2aa817`): the parametric bootstrap draws on the scale of the standard errors. Published 0.29.0 can give wrong intervals without a
+message when standard errors differ hugely in size.
+#845: medfit reads lavaan fits through lavaan's exported functions, because lavaan 2.0 changes the slots (request and patch from lavaan's
+maintainer, who also asks for a CRAN release). A few slot reads remain in tests and one simulation script.
+Next, on the maintainer's word: a release with #846, the reply to lavaan's maintainer, the CRAN hold (still 0.21.3).
+
+# 2026-12-27 EST (late) · sensitivity plots, and tests for newer packages (dev 0.29.0.9000)
+#840: in `plot()` and `autoplot()` of a `SensitivityPlotData`, the value of a guide keeps clear of the markers; `autoplot()` breaks a long title or subtitle
+into lines; probmed's three example plots are test cases. #843: tests work with S7 1.0.1 and RMediation 1.13.0, and the RMediation page says that
+interaction fits are supported. `check-dev.py` PASS for both. missingmed 0.13.0 and RMediation 1.13.0 (released by their own sessions) build on 0.29.0.
+Known: with lavaan 0.7.4 (on the maintainer's machine since today) nine tests fail on dev: eight two-level ones and one of `compare_lr()`; PR #635 stays shelved.
+Next, on the maintainer's word: decide on #635. CRAN stays on hold at 0.21.3.
+
+# 2026-12-27 EST (night) · medfit 0.29.0 published (dev 0.29.0.9000)
+GitHub release v0.29.0 at `5102606f` (release PR #838, merge commit). Contents: #823 (#821), #825 (#822), #826 (#819), #829 and #832 (#820), #835 (#828),
+#836 (#833, #834) and #837 (clashing column names, release text). Full suite 34,804 passed, 0 failed; of the simulation gates only `four-way-kat` ran
+(PASS), by decision, so there is no GREEN receipt. Next: RMediation 1.13.0 uses `mediator_reference_mean()` (its own session); missingmed should pool the
+covariate means (ask first). CRAN stays on hold at 0.21.3 and PR #635 stays shelved.
+
 # 2026-12-27 EST (evening) · 0.29.0 release candidate on dev (not tagged)
 Version 0.29.0, NEWS, README, the articles and `planning/releases/0.29.0/release-notes.md` are ready. Contents: #823 (#821), #825 (#822), #826 (#819),
 #829 and #832 (#820), #835 (#828), #836 (#833, #834) and the stop for clashing column names. Next, on the maintainer's word: PR to `main`, tag, GitHub
@@ -955,7 +993,7 @@ priority: P1
 progress: 100
 kind: package
 cran_state: accepted
-version: 0.25.0 (release candidate on dev, not tagged). Latest GitHub release: 0.24.2, tag v0.24.2 at ccc3e1f6, release PR #734.
+version: 0.29.0.9000. Latest GitHub release: 0.29.0, tag v0.29.0 at 5102606f, release PR #838.
 next: Open work is in planning/TODOS.md (task index) and the roadmap's current board (priorities, `#current-board`). CRAN: HOLD (decided 2026-12-06, cadence); CRAN has 0.21.3 (published 2026-11-28) and later releases are GitHub-only. A CRAN upload is the maintainer's, from a detached release tag (read Version in the confirmation email), after win-builder, and only when CRAN's email about the macOS ERROR arrives, not on a date (decided 2026-12-06). After an upload, read CRAN's check page for the three macOS rows (r-release-macos-x86_64, r-oldrel-macos-arm64, r-oldrel-macos-x86_64): the 0.21.3 macOS locale ERROR was fixed in 0.22.2 and is unproven on CRAN's recheck. Open: CRAN's reply to the 2026-12-02 email.
 next_history_2026-10-29: Issue #357 first milestone is merged into dev via PR #361 (446cf12d); post-merge coverage passes, plan reconciled and merged branch/worktree removed. Global certificates and broad cross-API reporting remain deferred; no further implementation or release is authorized. 0.15.0 shipped; the obsolete `medfit.native_defaults` option is removed on dev (#351), docs refreshed (#352) and the pkgdown Articles menu updated (#353). Fixed: the `gates (rest)` mutants self-test failure on dev (native-defaults control, "the baseline itself is bad") came from #351 renaming the combo "optin" to "unset" while tests/sim/results/native-defaults-oracle-2026-10-24.csv kept 119 "optin" rows; #354 relabeled them (data only) and merged to dev, and both gates shards pass (run 40443220309). Semopy oracle PR #356 merged to dev as 469a2b53; Ubuntu OpenBLAS QC rest (149/149) and reliability (6/6) passed on PR head 296951d (run 40583565985). Session cleanup: merged worktrees removed; release-0-15-0 and feature-d4-typed-covariance retained with their local evidence. Historical evidence and session records archived in ignored _agents_workspace/historical-evidence-2026-10-27.zip and _agents_workspace/worktree-records-2026-10-27.zip (local only). D4 PR #358 is merged into dev (b9af937a); plan and status reconciled, verified evidence archived for merged-branch/worktree cleanup. Preserve release timing.csv and sem-fixed-x-gate-2026-10-26.csv. Later: the OpenMx/semopy syntax page (planning/specs/BRAINSTORM-semopy-oracle-2026-10-24.md). CRAN deferred (#83 closed 2026-10-22; GitHub-only releases continue); no patch release before the next planned one (author, 2026-10-21): #292 and #290 ride with it. #276 closed. Gates runner is OpenBLAS, see memory gates-runner-uses-openblas.
 d1_ledger_p1: 2026-10-25 - MERGED to dev, PR #336 (`c052baa`). Plan `planning/PLAN-missingmed-evidence-D1-D4-2026-10-24.md` P1; decisions ADR D-12 and the NOTE-D1 reconciliation table (field `ledger`, class `medfit_error_ledger`). Native fits, branches and `mbco_sem()` keep a versioned outcome ledger; the D-11 error carries `$ledger` and `$best_survivor`. Gates: `sem-fixed-x-gate.R` and `sem-nonlinear-gate.R` (clean and every mutant) pass on the macOS reference BLAS; not run: the OpenBLAS runner (`gates.yaml` dispatch). Next: P2/P3.

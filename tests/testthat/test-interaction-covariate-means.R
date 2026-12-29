@@ -300,3 +300,34 @@ test_that("case weights give weighted covariate means in E[M | X = 0]", {
   expect_equal(medfit:::.effect_se(drop_stored_means(o_mf), keys),
                medfit:::.effect_se(o_mf, keys), tolerance = 1e-12)
 })
+
+test_that("a mediator model with a term that cannot be estimated is refused by name", {
+  d <- withr::with_seed(1, {
+    X <- stats::rbinom(100, 1, 0.5)
+    C <- stats::rnorm(100)
+    M <- 0.5 * X + stats::rnorm(100)
+    data.frame(X, C, C2 = 2 * C, M, Y = 0.3 * M + stats::rnorm(100))
+  })
+  fit <- function(m, y, ...) {
+    fit_mediation(y, m, data = d, treatment = "X", mediator = "M", engine = "glm", ...)
+  }
+  for (se in c("model", "sandwich")) {
+    expect_error(fit(M ~ X + C + C2, Y ~ X * M + C, se_type = se), "cannot estimate C2", fixed = TRUE)
+  }
+  # the outcome model does not need the term
+  expect_equal(nde(fit(M ~ X + C, Y ~ X * M + C + C2)), nde(fit(M ~ X + C, Y ~ X * M + C)))
+})
+
+test_that("an outcome model that cannot estimate the product is refused by name", {
+  d <- withr::with_seed(1, {
+    X <- stats::rnorm(300)
+    M <- 0.5 * X + stats::rnorm(300)
+    data.frame(X = 2.46e6 + X, M = 2.46e6 + M, Y = 0.4 * M + 0.3 * X * M + stats::rnorm(300))
+  })
+  for (fit in list(stats::lm, stats::glm)) {
+    expect_error(
+      extract_mediation(fit(M ~ X, data = d), model_y = fit(Y ~ X * M, data = d), treatment = "X", mediator = "M"),
+      "cannot estimate X:M", fixed = TRUE
+    )
+  }
+})

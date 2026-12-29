@@ -4,11 +4,30 @@ Active tasks, implementation plan, and progress tracking.
 
 ---
 
-## GitHub 0.29.0 · in preparation, December 27, 2026
+## GitHub 0.30.0 · in preparation, December 29, 2026
 
-Notes: [planning/releases/0.29.0/release-notes.md](releases/0.29.0/release-notes.md).
+Notes: [planning/releases/0.30.0/release-notes.md](releases/0.30.0/release-notes.md).
 
-- [ ] **Release 0.29.0:** candidate on `dev`, then on the maintainer's word: PR to `main`, tag, GitHub release, back-merge.
+- [ ] **Release 0.30.0:** candidate, then on the maintainer's word: PR to `main`, tag, GitHub release, back-merge. Published 0.29.0 can give wrong parametric bootstrap intervals (#846) and wrong standard
+  errors with a raw year or day number and its square (the next item).
+- [x] **Standard errors lost in rounding** (#848, follow-up to the reviews of #846): HC3 and the several-mediator covariance from the QR decomposition, `NA` or a
+  warning where the matrix has lost the answer, stricter checks in the parametric bootstrap ([evidence](EVIDENCE-covariance-rounding-2026-12-29.md)).
+- [x] **Website audit** (#847): 31 findings fixed in the README, home page, articles, NEWS and help pages.
+- [ ] Optional: check the links of the website to other sites, and the pages on a phone; #847 did neither.
+- [ ] Optional: compute the standard error of the natural direct effect from the decomposition of the fit, so that a raw day number gives a value and not
+  `NA`; it needs more than `@vcov`.
+- [ ] Optional: `.tle_bootstrap()` still draws data with `MASS::mvrnorm()` on the raw covariance matrices. The fault of #846 cannot be reached there today:
+  `fit_sem(cluster = )` fails first at such scales.
+
+---
+
+## GitHub 0.29.0 · December 27, 2026
+
+[Released](https://github.com/Data-Wise/medfit/releases/tag/v0.29.0) from main at `5102606f` (#838). Notes: [planning/releases/0.29.0/release-notes.md](releases/0.29.0/release-notes.md).
+
+- [x] **Release 0.29.0:** candidate (#837), full suite once, `four-way-kat` only, tests with Suggests hidden, PR to `main`, tag, GitHub release, back-merge.
+- [x] **probmed's example plots** are test cases for `SensitivityPlotData`, and two drawing flaws are fixed: `autoplot()` breaks a long title or subtitle
+  into lines, and the value of a guide keeps clear of the markers.
 
 - [x] **#821** (#823): the cluster bootstrap of a between-level effect works for a two-level lavaan fit made with `h1 = FALSE`.
 - [x] **#822** (#825): `extract_mediation()` checks the convergence of each `lm`/`glm` model; mixed fits work, and `MASS::rlm()` is seen too.
@@ -17,7 +36,7 @@ Notes: [planning/releases/0.29.0/release-notes.md](releases/0.29.0/release-notes
 - [x] **Standard errors without the covariate means:** `NA` with a warning for INTref, NDE and total effect of an `InteractionMediationData` object whose
   `@data` was removed or replaced; includes the stricter `NULL` check of `mediator_reference_mean()`.
 - [ ] **Lost rows with `medfit.covariate_mean_variance`:** the added variance is dropped without a message (optional setting, small effect).
-- [ ] **missingmed** (its own repository; ask first): pool the means, so that pooled results keep these standard errors.
+- [x] **missingmed 0.13.0** pools the reference mean, so pooled results have these standard errors.
 - [x] **#828**: `JointMediationData` had the same problem, and `joint_effects()` a wrong NDE; the covariate means are now recorded in `equations`.
 - [x] **#833**: mediator models that code the same covariate differently gave a wrong joint NDE; each now uses the means of its own columns. A covariate column named like a mediator stops.
 - [x] **#834**: `glm()` fits with `na.action = na.exclude` and dropped rows stopped `extract_mediation()` with an unclear error.
@@ -139,8 +158,12 @@ CRAN remains on hold. Order below is the recommended one; each line names its ti
   (about 9 min each; reuse the PR artifact), split the eight test files over 60 s.
 - [ ] Open from December 17 (#667, #622 closeout and ADR check C2 are done in the 0.25.0 candidate): ADR check C5, the `abs()` tie label, review nits, 15 local
   branches.
-- [ ] CRAN stays on hold at 0.21.3 and PR #635 stays shelved; revisit only on your word (the 0.22 to 0.24 changes are
-  GitHub-only).
+- [ ] CRAN stays on hold at 0.21.3; revisit only on your word (the releases since 0.22.0 are GitHub-only). lavaan's maintainer asked on
+  2026-12-28 for a CRAN release with #845.
+- [x] #635 (two-level equality under lavaan 0.7.4), #845 (no reads of lavaan slots, for lavaan 2.0) and #846 (parametric bootstrap draws),
+  2026-12-28. Published 0.29.0 still has the bootstrap fault: a release is the maintainer's decision.
+- [ ] Optional: replace the lavaan slot reads left in `test-twolevel-bootstrap.R`, `test-twolevel-extract.R` and
+  `tests/sim/twolevel-few-clusters-lib.R`.
 
 ---
 

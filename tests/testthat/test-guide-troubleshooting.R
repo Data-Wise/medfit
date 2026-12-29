@@ -24,6 +24,13 @@ lm_y2 <- function() {
   lm(outcome ~ treatment + mediator1 + mediator2 + covariate1 + covariate2, mediation_demo)
 }
 
+# A parametric bootstrap of two estimates with the covariance matrix `V`.
+boot_with_vcov <- function(V) {
+  x <- fit_glm()
+  S7::props(x) <- list(estimates = stats::setNames(c(1, 1), c("p1", "p2")), vcov = V)
+  bootstrap_mediation(function(theta) theta[[1]], method = "parametric", mediation_data = x, n_boot = 100, seed = 1)
+}
+
 # `pkg` names a Suggests package the case needs; the case is skipped when it is absent.
 case <- function(fragment, expr, pkg = NULL) {
   list(fragment = fragment, expr = substitute(expr), pkg = pkg)
@@ -160,6 +167,13 @@ cases <- list(
     }
   ),
   case("Can't find method for", nie(lm1())),
+  case("has a covariate column named", {
+    d <- transform(mediation_demo, M = factor(as.integer(covariate1 > 0)), M1 = mediator1)
+    fit_mediation(outcome ~ treatment + M1 + M, M1 ~ treatment, data = d, treatment = "treatment", mediator = "M1")
+  }),
+  case("The covariance matrix of the estimates cannot be used for the parametric bootstrap",
+       boot_with_vcov(matrix(c(1, 2, 2, 1), 2))),
+  case("The covariance matrix of the estimates has a negative variance", boot_with_vcov(diag(c(1, -1)))),
   case("quick() requires a MediationData", quick(1:3)),
   case("parm must be 'paths' or 'effects'", confint(fit_glm(), parm = "zzz")),
   case(
@@ -828,4 +842,17 @@ test_that("AIC() of a fit and the logLik() of a fit stops as the guide says", {
   expect_true(grepl("AIC(fit_a, fit_b)", txt, fixed = TRUE))
   expect_true(grepl("AIC(fixed_fit, other_fixed_fit)", txt, fixed = TRUE))
   expect_true(grepl(cond, txt, fixed = TRUE))
+})
+
+test_that("the parametric bootstrap warns about an inaccurate covariance matrix as the guide says", {
+  frags <- c("The covariance matrix of the estimates is inaccurate",
+             "The estimates or their covariance matrix have missing or infinite values",
+             "The covariance matrix of the estimates is too inaccurate for some standard errors")
+  expect_warning(boot_with_vcov(matrix(c(1, 1 + 1e-6, 1 + 1e-6, 1), 2)), frags[1], fixed = TRUE)
+  expect_error(boot_with_vcov(matrix(c(1, NA, NA, 1), 2)), frags[2], fixed = TRUE)
+  expect_warning(.warn_vcov_inaccurate("nde"), frags[3], fixed = TRUE)
+  expect_no_warning(boot_with_vcov(diag(2)))
+  skip_if_not(file.exists(guide_path()), "vignettes are not available (installed or built package)")
+  guide <- paste(readLines(guide_path(), warn = FALSE), collapse = "\n")
+  for (frag in frags) expect_true(grepl(frag, guide, fixed = TRUE), label = frag)
 })

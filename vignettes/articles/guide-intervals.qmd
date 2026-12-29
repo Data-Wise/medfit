@@ -102,7 +102,7 @@ plug <- bootstrap_mediation(indirect, method = "plugin", mediation_data = fit)
 c(estimate = unname(plug@estimate), lower = plug@ci_lower, upper = plug@ci_upper)
 ```
 
-On this dataset the three intervals agree to within about 0.01, which is what
+On this dataset the three intervals agree to within about 0.015, which is what
 to expect when the sample is large and the model is simple. They part ways
 with small samples, skewed variables, weights or few clusters.
 

@@ -12,7 +12,7 @@
 # medfit.between_icc_warn = )` override them.
 # `equal_diff` and `equal_var` are the tolerances of the numeric equality detector (`.twolevel_pair_equal()`).
 .twolevel_defaults <- list(min_clusters = 50L, icc_error = 0.01, icc_warn = 0.05,
-                           equal_diff = 1e-6, equal_var = 1e-10)
+                           equal_diff = 1e-5, equal_var = 1e-6)
 
 .twolevel_option <- function(name) {
   opt <- c(min_clusters = "medfit.twolevel_min_clusters", icc_error = "medfit.between_icc_error",
@@ -52,10 +52,10 @@
   isTRUE(suppressWarnings(lavaan::lavInspect(fit, "post.check")))
 }
 
-# The lavaan version that made the fit, from the fit's own `@version` slot ("0.7-3" is normalized to "0.7.3");
-# the installed version only when the slot is empty or unparsable.
+# The lavaan version that made the fit, as the fit records it ("0.7-3" is normalized to "0.7.3");
+# the installed version only when the record is empty or unparsable.
 .twolevel_fit_version <- function(fit) {
-  v <- tryCatch(as.character(numeric_version(fit@version[1L])), error = function(e) character(0))
+  v <- tryCatch(as.character(numeric_version(lavaan::lavInspect(fit, "version")[1L])), error = function(e) character(0))
   if (length(v) != 1L || is.na(v)) v <- as.character(utils::packageVersion("lavaan"))
   v
 }
@@ -128,17 +128,30 @@
 # equated when the estimated difference AND the variance of the difference are both effectively zero:
 #   |d| <= equal_diff * max(1, |est|)   and   Var(d) <= equal_var * (V_ww + V_bb),   d = est_w - est_b.
 # Never the correlation: correlation -1, or +1 between proportional but unequal paths, does not imply
-# equality. Tolerances (calibrated on the oracle fits, 2026-11-11): an algebraic equality that lavaan keeps as
-# two parameters (`a^2 - a2^2 == 0`) leaves |d| near 9e-9 and Var(d)/(V_ww + V_bb) near 1e-16; an unequal pair
-# in the same model has |d| of 0.3 or more and a relative variance near 1. The 1e-6 and 1e-10 defaults sit
-# two orders and six orders from the equated cases; override with `options(medfit.twolevel_equal_diff = ,
-# medfit.twolevel_equal_var = )`.
+# equality. Tolerances: an algebraic equality that lavaan keeps as two parameters (`a^2 - a2^2 == 0`) is met only
+# to the optimizer's precision. lavaan 0.7.3 leaves |d| near 9e-9 on the oracle fits; lavaan 0.7.4 leaves 5e-7 to
+# 1e-5, more for a weaker path. The relative variance of d is then about (d / est)^2 / 2, so it also grows as the path
+# gets weaker: up to 1e-7 for paths of 0.01 to 0.1 (101 equated fits, 2026-12-28: these defaults find 100, a variance
+# limit of 1e-10 finds 57). Free pairs have a relative variance near 1, and `a2 == 1.01 * a` has 5e-5.
+# Two constrained but unequal pairs pass both limits: an offset smaller than 1e-5, and a ratio within 0.14% of 1 when
+# the paths also differ by less than 1e-5. The difference limit is absolute below 1, so it depends on the units.
+# Override with `options(medfit.twolevel_equal_diff = , medfit.twolevel_equal_var = )`.
 .twolevel_pair_equal <- function(est, V) {
   if (length(est) != 2L || !all(is.finite(est)) || !all(is.finite(V))) return(FALSE)
   d <- est[[1L]] - est[[2L]]
   var_d <- V[1L, 1L] + V[2L, 2L] - 2 * V[1L, 2L]
   abs(d) <= .twolevel_option("equal_diff") * max(1, abs(est)) &&
     var_d <= .twolevel_option("equal_var") * (V[1L, 1L] + V[2L, 2L])
+}
+
+# Row indices (in `key` order, which is the row order of V6) of the between-level paths that the numeric criterion
+# finds equated to their within-level path; `integer(0)` without a key or without such a pair.
+.twolevel_numeric_equal_rows <- function(key, V) {
+  if (is.null(key) || is.null(V)) return(integer(0))
+  equal <- .twolevel_numeric_equal(key, V)
+  # `paste0(character(0), "_between")` is "_between", not empty, and would give an NA row
+  if (length(equal) == 0L) return(integer(0))
+  match(paste0(equal, "_between"), key$path)
 }
 
 # Paths equated across the levels by the numeric criterion, among the free rows (a fixed row has no variance).
@@ -199,18 +212,33 @@
   c(icc, stats::setNames(rep(1, length(between_only)), between_only))
 }
 
-# TRUE when the symmetric matrix is positive definite after dropping fixed (zero) rows and rows repeated by
-# an equality constraint; tolerance 1e-10 scaled by the largest eigenvalue.
-.twolevel_is_pd <- function(M) {
+# TRUE when the symmetric matrix is positive definite after dropping fixed (zero) rows, rows repeated exactly by an
+# equality constraint (a shared index or label; tolerance 1e-8 of the rows' own largest entry, never the matrix's)
+# and the rows in `drop`;
+# tolerance 1e-10 scaled by the largest eigenvalue. `drop` holds the row indices of paths that the numeric criterion
+# `.twolevel_pair_equal()` found equated: lavaan 0.7.4 meets `a^2 - a2^2 == 0` only to about 1e-6 in the estimates,
+# so the two rows agree to about 1e-6, not 1e-8 (#635). Only a pair that passed that criterion is merged: a
+# tolerance on the rows alone cannot tell an equality from a near-singular covariance (mixed scales, zeros in
+# different places, a negative variance). A dropped row must not hide an invalid covariance: the matrix with that row
+# still in it is singular, but it has no negative eigenvalue beyond rounding, judged on the correlation scale.
+.twolevel_is_pd <- function(M, drop = integer(0)) {
   if (length(M) == 0L) return(TRUE)
   if (anyNA(M) || any(!is.finite(M))) return(FALSE)
   keep <- diag(M) != 0
+  if (length(drop) > 0L && any(keep)) {
+    if (any(diag(M) < 0)) return(FALSE)
+    s <- sqrt(diag(M)[keep])
+    full <- M[keep, keep, drop = FALSE] / outer(s, s)
+    if (min(eigen((full + t(full)) / 2, symmetric = TRUE, only.values = TRUE)$values) < -1e-9) return(FALSE)
+  }
+  keep[drop] <- FALSE
   M <- M[keep, keep, drop = FALSE]
   if (nrow(M) == 0L) return(TRUE)
-  scale <- max(abs(M))
   kept <- integer(0)
   for (i in seq_len(nrow(M))) {
-    dup <- any(vapply(kept, function(j) all(abs(M[i, ] - M[j, ]) <= 1e-8 * scale), logical(1)))
+    dup <- any(vapply(kept, function(j) {
+      all(abs(M[i, ] - M[j, ]) <= 1e-8 * max(abs(M[i, ]), abs(M[j, ])))
+    }, logical(1)))
     if (!dup) kept <- c(kept, i)
   }
   M <- M[kept, kept, drop = FALSE]
@@ -224,7 +252,8 @@
 # only reported (a near-zero outcome ICC shows up as a Heywood case and as `admissible`). `post.check` alone
 # is not used: a between SD of 0.05 passes it with a between SE far above 0.7.
 # `icc` defaults to the lavaan fit's h1 ICCs; the native route (`fit = NULL`) passes its own h1 ICCs.
-.twolevel_identification <- function(fit, treatment, mediator, outcome, converged, V6, icc = .twolevel_icc(fit)) {
+.twolevel_identification <- function(fit, treatment, mediator, outcome, converged, V6, icc = .twolevel_icc(fit),
+                                     key = NULL) {
   icc_error <- .twolevel_option("icc_error")
   icc_warn <- .twolevel_option("icc_warn")
   icc_x <- icc[[treatment]]
@@ -242,7 +271,7 @@
   between <- if (is.null(V6)) integer(0) else seq_len(nrow(V6))[-seq_len(nrow(V6) / 2)]
   if (is.null(V6) || any(!is.finite(V6[between, between]))) {
     reasons <- c(reasons, "a between-level covariance entry is not finite")
-  } else if (!.twolevel_is_pd(V6)) {
+  } else if (!.twolevel_is_pd(V6, drop = .twolevel_numeric_equal_rows(key, V6))) {
     reasons <- c(reasons, "the joint covariance of the paths is not positive definite")
   }
   if (!isTRUE(converged)) reasons <- c(reasons, "the fit did not converge")
@@ -392,7 +421,7 @@
   V6 <- if (is.null(V)) NULL else .twolevel_subvcov(V, key)
   converged <- .twolevel_converged(object)
   .twolevel_check_within(key, V6, converged)
-  ident <- .twolevel_identification(object, treatment, mediator, outcome, converged, V6)
+  ident <- .twolevel_identification(object, treatment, mediator, outcome, converged, V6, key = key)
   opts <- lavaan::lavInspect(object, "options")
   version <- .twolevel_fit_version(object)
   .twolevel_assemble(
@@ -411,7 +440,7 @@
       estimator = as.character(opts$estimator)[1L],
       missing = as.character(opts$missing)[1L],
       lavaan_version = version,
-      call = paste(deparse(object@call), collapse = " "),
+      call = paste(deparse(.lavaan_call(object)), collapse = " "),
       between_parameterization = "latent",
       data = NULL,
       source_package = "lavaan",

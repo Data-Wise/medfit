@@ -80,11 +80,13 @@ stales once. `pre-docs` stays light: the standalone `lintr::lint_package()`, no 
 `R CMD check`; those run once, in `final`.
 
 ## Phase 4: docs, then final gates
-If the task changes user-visible behavior, messages or defaults, spawn `medfit-docs` with the gates report (docs-only
-tasks start here, with no earlier gates report). Then run `medfit-gates` in `final` mode on the final tree: the one tier run, plus lint and the
+Every task PR has a docs stage: spawn `medfit-docs` with the gates report (docs-only tasks start here, with no earlier
+gates report). When behavior, messages and defaults did not change, it updates only the status docs. It commits and
+writes `docs.md` in both cases, so earlier gates run in `pre-docs` mode and docs applicability is `yes`. Then run `medfit-gates` in `final` mode on the final tree: the one tier run, plus lint and the
 docs-consistency tests over the docs edits; a docs-caused failure goes back to `medfit-docs`. A final-gates fix
 stales `docs.md` (see "Source revision"), so docs and final gates rerun in turn; after two such cycles stop and report
-to the user. Skip this phase only when no docs changed.
+to the user. Skip the docs stage only for a follow-up commit that leaves every doc and status fact true. Do not open a
+separate PR to record a merge.
 
 ## Review routing
 Use Sonnet High for code and tests. Use Opus for math, statistics, architecture and planning.
@@ -209,8 +211,8 @@ file the reports cite; otherwise commit or investigate first.
    empty and cannot select a tier), including any applicable site checks.
    Block downstream work on missing evidence. Report MERGE-DRIFT on parent, tree or check mismatch and never
    roll back automatically. Announce MERGED only after verification.
-4. Tick the task in the plan file only when the plan lives on the same branch or after the PR merges; otherwise note
-   it in the report.
+4. The docs stage ticks the task in the plan file, in the task's PR. When it could not, note that in the report and leave
+   the tick to the next PR.
 5. GitHub Issues: if the task or the PR names an issue, link it in the PR body (`Refs #<n>`); otherwise do not touch
    issues. The plan file stays the single owner of task state.
 6. Report to the user: PR link, evidence counts, planted defects, the review's findings and fixes, the merge outcome,

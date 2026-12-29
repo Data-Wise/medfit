@@ -1,3 +1,107 @@
+# medfit 0.30.0
+
+## Release summary
+
+* A minor release (GitHub only; CRAN stays on hold at 0.21.3) that corrects standard errors and parametric bootstrap
+  intervals that rounding had made wrong, often without a message. **Check your results** if you:
+    - have a covariate far from 0 compared with its spread, such as a raw year or a raw day number, above all with its
+      square, and used `se_type = "sandwich"` (glm engine) or a treatment-by-mediator product: standard errors could be
+      wrong. Center the covariate and fit again (#848);
+    - used the parametric bootstrap, and one standard error in your fit is about 10 million times another or more, or your
+      statistic uses the intercept and nearly dependent covariates, as a predicted mean does: intervals could be wrong;
+      rerun them (#846, #848);
+    - used `se_type = "sandwich"` (glm engine) with weights of exactly 0: standard errors and parametric bootstrap intervals were
+      wrong; fit again, and rerun the intervals;
+    - extracted a two-level fit with an algebraic equality across levels under lavaan 0.7.4: extract again (#635).
+* The estimates of the effects do not change, apart from those two-level fits. Standard errors of other fits are the same
+  as in 0.29.0, apart from rounding. With the same `seed`, parametric bootstrap intervals move within simulation error;
+  intervals that were wrong can change a lot.
+
+## Behavior changes
+
+* Results of `bootstrap_mediation(method = "parametric")`, also through `med(boot = TRUE)`, can move within simulation
+  error for a fixed `seed`, as they do with another seed; intervals that were wrong move more. The draws are now made on
+  the scale of the standard errors (see the first bug fix). The number of random numbers used is the same, so your
+  session's random-number stream is afterwards where it was with 0.29.0. Results with `method = "nonparametric"` and
+  `"plugin"` do not change.
+* When rounding makes a standard error too unreliable to report, `tidy()`, `confint()` and `summary()` now give `NA` and a
+  warning (class `medfit_warning_vcov_inaccurate`) that names the effect. It was a wrong number or `NaN`, and near the
+  limit it could be right. See the second bug fix.
+* `se_type = "sandwich"` (glm engine) gives `NaN` for all standard errors of a model that fits an observation almost exactly
+  (leverage within 1e-13 of 1), with a warning that names the observation. Some were reported before.
+* `fit_mediation(se_type = "sandwich")` with the glm engine no longer needs the sandwich package.
+
+## Bug fixes
+
+* `bootstrap_mediation(method = "parametric")` gave wrong intervals, without a message, when the standard errors differed
+  hugely in size. The small variances were lost in rounding. In one example with a covariate divided by 1e10, the interval
+  of the indirect effect was [-1.60, 1.90]; it is now [0.09, 0.23], as with the covariate in ordinary units. Estimates and
+  delta-method standard errors were right. **Rerun parametric intervals** if:
+    - one standard error in your fit is about 10 million times another or more; or
+    - your statistic uses the intercept and nearly dependent covariates, such as the natural direct effect with a
+      treatment-by-mediator product and a raw year with its square. These intervals could be far too wide.
+* **Standard errors could be wrong with a covariate far from 0 compared with its spread, together with its square**, often
+  without a message, because rounding destroyed the covariance matrix. The estimates of the effects were right. **Check
+  your results** and fit again if you have such a covariate, for example a year that spans a few years or a day number that
+  spans a few days, and:
+    - `se_type = "sandwich"` (glm engine): any standard error could be wrong or `NaN`. With a treatment-by-mediator
+      product a raw year was enough, and the direct and total effects were hit first; with a day number also the paths
+      and the indirect effect, with or without a product. medfit now computes the same HC3 matrix in a way that keeps
+      more digits, and these are right; other fits change only in the last digits;
+    - several mediators with a treatment-by-mediator product: the standard errors of the indirect, direct and total effects
+      could be wrong with a raw year. The covariance between the equations is now computed in the same careful way;
+    - a treatment-by-mediator product and a raw day number (such as 20000 to 20004), with any `se_type`: the standard
+      errors of INTref, the direct effect and the total effect cannot be computed from the covariance matrix. In one
+      example that of the direct effect was 0.011 instead of 0.086. They are now `NA`, with a warning that names them:
+      center the covariate before you square or multiply it. A standard error near this limit is kept and named.
+* The standard error of a total effect could be wrong or `NaN` when the mediator is nearly equal to the treatment (they
+  differ by a part in 100 million). It is now `NA`, with the same warning.
+* `se_type = "sandwich"` (glm engine) with weights of exactly 0 gave wrong standard errors, with a warning about object
+  lengths. Rows with weight 0 are now left out. Fit again, and rerun parametric bootstrap intervals of such a fit.
+* The parametric bootstrap warns (class `medfit_warning_vcov_inaccurate`) when it finds that the covariance matrix is
+  inaccurate: when it is not positive semidefinite, or when rounding has lost an effect of a fit with a
+  treatment-by-mediator product or a combination of the regression coefficients, as with a raw day number and its
+  square. Before, an interval for a statistic of your own, such as a predicted mean, could be far off without a message.
+  The warning cannot know your statistic: an interval for the indirect effect can be right when it appears.
+  `tidy()` and `confint()` also name the standard errors that can be wrong because of a matrix from a function you gave, such as `extract_mediation(vcov_fun = sandwich::vcovHC)` with a raw year and its square.
+* The parametric bootstrap stops, and says why, when the covariance matrix is far from positive semidefinite, has a
+  negative variance, has missing values, or has a covariance for a parameter with variance 0. Some of these fits ran
+  without a message. When the names of the covariance matrix are those of the estimates in another order, it now goes by
+  the names; it used the position before.
+* `tidy()`, `confint()` and the parametric bootstrap work when `@vcov` has names on one side only or its columns in another
+  order.
+* A mediator model with a term that cannot be estimated, such as the square of a raw date that `lm()` dropped, now stops
+  with a message that names the term when the outcome model has a treatment-by-mediator product. So does an outcome model
+  that cannot estimate the product itself, as with uncentered values around 2 million. Both stopped with
+  `missing value where TRUE/FALSE needed`.
+* An effect that a constraint fixes (such as the total effect with `cp + a*b == 0`) has the standard error 0, up to
+  rounding. It could be `NaN`, from a variance of about -1e-20.
+* `plot()` and `autoplot()` of a `SensitivityPlotData`: the value of a guide no longer covers a marker. It moves along
+  its line or contour to a free place, or to the one with the most room.
+* `autoplot()` of a `SensitivityPlotData` breaks a long title or subtitle into lines. A subtitle of 70 characters was cut
+  off in a figure 4.5 inches wide. The key now always comes before the color scale.
+* **Two-level adapter: an algebraic equality of `a` or `b` across levels is detected again under lavaan 0.7.4.** For users of
+  `extract_mediation()` on a two-level `lavaan` fit with a constraint such as `a^2 - a2^2 == 0` (lavaan keeps two
+  parameters): lavaan 0.7.4 meets the constraint only to about `6e-7` in the estimates (0.7.3: `9e-9`), so the two rows of
+  its covariance matrix agree to about `2e-6` of their size and medfit's positive-definiteness check, which dropped
+  repeated rows at `1e-8`, called the joint block singular. The fit was returned as a within-only object
+  (`medfit_between_unidentified`), `cross_level_equal` came back empty and `nie(level = "contrast")` raised
+  instead of returning the contrast (or `NA` when both `a` and `b` are equated). The positive-definiteness check now also drops the
+  row of a path that the numeric equality criterion found equated (and still drops exact repeats, now judged against
+  the rows' own scale); near-duplicate rows are never merged on their own, and the matrix is also checked with the
+  dropped row still in it, so an invalid covariance matrix is not accepted. The default `medfit.twolevel_equal_diff` is `1e-5` (was `1e-6`) and the default
+  `medfit.twolevel_equal_var` is `1e-6` (was `1e-10`): lavaan 0.7.4 leaves a larger difference for a weaker path. In 101
+  simulated fits with equal paths of 0 to 0.4, medfit now finds 100. A path very close to 0 can still be missed and gives
+  the within-only object with its warning.
+  A pair whose estimates differ by less than the first tolerance (relative above 1) and whose difference has almost no variance
+  counts as an equality. A constraint that sets the paths that close together (an offset below `1e-5`, or a ratio within
+  0.14% of 1 on a path that small) is therefore treated as one; the size depends on the units of the variables.
+
+## Internal changes
+
+* medfit reads a fitted lavaan object through lavaan's exported functions only, and no longer from its slots, which
+  change in lavaan 2.0. Results did not change. Thanks to Yves Rosseel for the patch.
+
 # medfit 0.29.0
 
 ## Release summary

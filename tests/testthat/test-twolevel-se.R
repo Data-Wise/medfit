@@ -265,6 +265,10 @@ test_that("summary() reports NA for a negative variance and signals medfit_warni
   expect_true(any(vapply(res$classes, function(k) "medfit_warning_vcov_diagonal" %in% k, logical(1))))
   expect_true(is.na(res$value$paths["b_within", "std_error"]))
   expect_false(is.na(res$value$paths["a_within", "std_error"]))
+  # confint() too, with the warning that names the path
+  expect_warning(ci <- confint(td, parm = "b_within"), "These are NA: b_within.", fixed = TRUE,
+                 class = "medfit_warning_vcov_inaccurate")
+  expect_true(all(is.na(ci)))
   # planted defect: a plain sqrt gives NaN and no medfit warning, which this test must not accept
   plain <- suppressWarnings(sqrt(diag(vc)))
   expect_true(is.nan(plain[[2]]))
@@ -282,7 +286,7 @@ test_that("the extractor reports a negative between variance with the classed wa
       V[i, i] <- -0.01
       V
     },
-    .twolevel_is_pd = function(M) TRUE,     # let the bad block reach the standard-error step
+    .twolevel_is_pd = function(M, ...) TRUE,     # let the bad block reach the standard-error step
     .package = "medfit"
   )
   res <- tl_collect_warnings(try(extract_mediation(fit, "X", "M", "Y"), silent = TRUE))

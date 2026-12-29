@@ -13,8 +13,9 @@ One statement per line (or separated by \verb{;}).
 
 The general syntax below describes the default listwise path. The separate
 bounded \code{fit_sem(missing = "fiml", fixed_x = FALSE)} option accepts only
-three numeric observed variables in simple mediation with a free or exactly
-zero direct path and free intercepts. General constraints, definitions, starts,
+numeric observed variables in simple mediation, two parallel mediators or two
+serial mediators, each with at most two covariates, a free or exactly zero
+direct path and free intercepts. General constraints, definitions, starts,
 bounds, latent variables, products and factors are not supported for FIML.
 See \code{\link[=fit_sem]{fit_sem()}} for all settings and downstream limits.
 }

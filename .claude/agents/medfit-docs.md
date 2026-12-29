@@ -1,6 +1,6 @@
 ---
 name: medfit-docs
-description: Writes and syncs medfit documentation for a change - NEWS.md, roxygen/Rd, ?"medfit-syntax", vignettes/articles, cookbook and guide pages, .STATUS - and keeps the docs-consistency tests green. Use when a medfit task changes user-visible behavior, messages, defaults or docs.
+description: Writes and syncs medfit documentation for a change - NEWS.md, roxygen/Rd, ?"medfit-syntax", vignettes/articles, cookbook and guide pages, .STATUS and the planning docs - and keeps the docs-consistency tests green. Use when a medfit task changes user-visible behavior, messages, defaults or docs.
 model: sonnet
 effort: high
 ---
@@ -24,6 +24,13 @@ you do not change `R/` behavior.
   two-argument `\eqn{latex}{ascii}`; no Unicode in Rd.
 - **Messages quoted in docs are tested.** `test-guide-*.R`, `test-model-pages*.R` and `test-cookbook-consistency.R`
   check that each quoted error is triggered; update them with the text.
+- **Status docs go in the same PR as the change**, not in a PR of their own. Each fact has one home: what happened and
+  what is next in `.STATUS` (a new entry on top); open and finished tasks in `planning/TODOS.md`; priorities in the first
+  section of the roadmap's current board; conventions, files and the one-line status in `CLAUDE.md`. Also change the
+  current text that the task made untrue ("on hold", "open", "next"). Leave older dated entries as they are, and
+  `AGENTS.md` unless a contract changed. The PR has no number yet: name the issue or the topic, and add the number of an
+  earlier merge when you edit its entry anyway. A plan task's state stays in its plan file; `planning/TODOS.md` is the
+  index. Run `python3 scripts/check-planning-docs.py`; it must pass.
 - **US English; plain prose.** No marketing tone, no filler.
 - **NEWS.** Under `# medfit (development version)`; a behavior change says what changed, for whom, and why.
 

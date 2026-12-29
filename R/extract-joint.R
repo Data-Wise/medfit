@@ -434,7 +434,10 @@
 #' \eqn{\sqrt{(n - p_e)(n - p_f)}}{sqrt((n - pe)(n - pf))}, so the formula
 #' reduces to `vcov()` on the diagonal. A block is exactly zero when one
 #' equation's residual lies in the other's column space (serial chains with
-#' shared covariates; the outcome against every mediator).
+#' shared covariates; the outcome against every mediator). The products
+#' \eqn{(X_e'X_e)^{-1} X_e'}{(Xe'Xe)^-1 Xe'} are taken from the QR decomposition
+#' of the fit: a product with the inverse loses too many digits when covariates
+#' are nearly dependent, such as a raw year and its square.
 #'
 #' @param models List of fitted lm/glm (Gaussian identity) models.
 #' @param prefixes Character prefixes for the stacked coefficient names.
@@ -451,17 +454,14 @@
       stop("the residuals and the model matrix of a joint model have different ",
            "numbers of rows (", length(r), " and ", nrow(x), ").", call. = FALSE)
     }
-    df <- m$df.residual
-    v <- stats::vcov(m)
-    list(x = x, r = r, df = df, v = v,
-         inv = v / (sum(r^2) / df))
+    list(h = backsolve(qr.R(m$qr), t(qr.Q(m$qr))), r = r, df = m$df.residual, v = stats::vcov(m))
   })
   nms <- unlist(Map(function(m, p) paste0(p, names(stats::coef(m))), models, prefixes))
   blocks <- lapply(seq_along(info), function(e) {
     lapply(seq_along(info), function(f) {
       if (e == f) return(info[[e]]$v)
       s_ef <- sum(info[[e]]$r * info[[f]]$r) / sqrt(info[[e]]$df * info[[f]]$df)
-      s_ef * info[[e]]$inv %*% crossprod(info[[e]]$x, info[[f]]$x) %*% info[[f]]$inv
+      s_ef * tcrossprod(info[[e]]$h, info[[f]]$h)
     })
   })
   out <- do.call(rbind, lapply(blocks, function(row) do.call(cbind, row)))

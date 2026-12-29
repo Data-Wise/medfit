@@ -1,4 +1,4 @@
-> [Current board · December 18](#current-board) · [Current task index](TODOS.md)
+> [Current board · December 29](#current-board) · [Current task index](TODOS.md)
 >
 > **Historical checkpoint (2026-11-01):** FI-B1/FI-B2 merged into dev through PR #379 at `0bd99134`; local numerical QA and verification passed before integration. Statistical admission is deferred. Next-release planning targets covariate, parallel and serial FIML; implementation activation, admission gates, pilots, studies and release remain deferred. Earlier local-only and blocked-status statements below are historical.
 > Earlier status statements below are historical where inconsistent with this checkpoint.
@@ -1875,9 +1875,20 @@ Integration is successful when:
 
 ## Current board
 
-### Package work · December 25, 2026
+### Package work · December 29, 2026
 
-**Release 0.29.0 candidate on `dev`** (December 27, 2026; [notes](releases/0.29.0/release-notes.md)). It corrects the joint NDE when mediator models code a covariate differently ([#833](https://github.com/Data-Wise/medfit/issues/833)), keeps the joint effects right without `@data` ([#828](https://github.com/Data-Wise/medfit/issues/828)), stops for factor columns named like a mediator, and adds `mediator_reference_mean()` ([#820](https://github.com/Data-Wise/medfit/issues/820)). The merge to `main`, the tag and the GitHub release wait for the maintainer.
+**Release 0.30.0 in preparation** ([notes](releases/0.30.0/release-notes.md)). Published 0.29.0 has the first two faults.
+
+- Parametric bootstrap intervals could be wrong without a message when standard errors differ hugely in size ([#846](https://github.com/Data-Wise/medfit/pull/846)).
+- Standard errors could be wrong with a covariate far from 0 and its square, such as a raw year with `se_type = "sandwich"` or with several mediators. They are now right, or `NA` with a warning where the covariance matrix has lost the answer ([evidence](EVIDENCE-covariance-rounding-2026-12-29.md)).
+- Two-level equality detection works under lavaan 0.7.4 ([#635](https://github.com/Data-Wise/medfit/pull/635)), and medfit no longer reads lavaan's slots, which change in lavaan 2.0 ([#845](https://github.com/Data-Wise/medfit/pull/845)).
+- Sensitivity plots keep their labels clear ([#840](https://github.com/Data-Wise/medfit/pull/840)), and the website audit is done ([#847](https://github.com/Data-Wise/medfit/pull/847)).
+
+**Next steps, each on the maintainer's word.** (1) Publishing 0.30.0. (2) The reply to lavaan's maintainer, who asked for a CRAN release with #845. (3) CRAN, on hold at 0.21.3. Smaller open items are in [TODOS.md](TODOS.md).
+
+### Package work · December 25 to 27, 2026
+
+**Release 0.29.0 published** ([GitHub release](https://github.com/Data-Wise/medfit/releases/tag/v0.29.0), tag `v0.29.0` at `5102606f`, release PR [#838](https://github.com/Data-Wise/medfit/pull/838); [notes](releases/0.29.0/release-notes.md)). It corrects the joint NDE when mediator models code a covariate differently ([#833](https://github.com/Data-Wise/medfit/issues/833)), keeps the joint effects right without `@data` ([#828](https://github.com/Data-Wise/medfit/issues/828)), stops for factor columns named like a mediator, and adds `mediator_reference_mean()` ([#820](https://github.com/Data-Wise/medfit/issues/820)).
 
 **Release 0.28.0 published** ([GitHub release](https://github.com/Data-Wise/medfit/releases/tag/v0.28.0), tag `v0.28.0` at `697327ae`, release PR [#816](https://github.com/Data-Wise/medfit/pull/816)). An offset that contains the treatment or a mediator stops the extraction ([#798](https://github.com/Data-Wise/medfit/issues/798), [#804](https://github.com/Data-Wise/medfit/pull/804)). The matching probmed test changes are in probmed `dev` ([probmed#254](https://github.com/Data-Wise/probmed/pull/254), [probmed#255](https://github.com/Data-Wise/probmed/pull/255)) and in the released [probmed 0.7.5](https://github.com/Data-Wise/probmed/releases/tag/v0.7.5). A transform of the treatment or a mediator, such as `I(M^2)`, now warns, or stops where the NDE was wrong too ([#807](https://github.com/Data-Wise/medfit/issues/807), [#809](https://github.com/Data-Wise/medfit/pull/809)). `SensitivityPlotData` holds and draws the data of a sensitivity plot, experimental ([#811](https://github.com/Data-Wise/medfit/pull/811), [spec](specs/SPEC-sensitivity-plot-class-2026-12-25.md)). CRAN and #635 stay on hold.
 
@@ -1936,7 +1947,7 @@ branches were batch-cleaned: only clean, merged items were removed. Per-PR detai
 7. Fifteen local branches hold commits that are not in `dev` (for example `claude/ci-parallel-tests-*`,
    `claude/fix-lavaan-074-*`, `claude/plan-multilevel-394-f40512`, `codex/issue360-doc-records`, `probe/ci-timeouts`).
    They are the maintainer's to keep or drop. Worktrees managed by Codex or the desktop app were not touched.
-8. On hold: CRAN submission and [#635](https://github.com/Data-Wise/medfit/pull/635).
+8. On hold: CRAN submission. ([#635](https://github.com/Data-Wise/medfit/pull/635) merged on 2026-12-28.)
 
 ### Package work · December 15, 2026
 
@@ -2009,7 +2020,7 @@ when a gate fails. Hosted verification of this fix remains pending.
   independently against `sandwich::vcovHC(type = "HC3")` and calibrate
   before considering a default change.
 
-**Deferred.** Keep #635 on hold. Revisit #512 only with a counterexample.
+**Deferred.** Revisit #512 only with a counterexample.
 Advanced multilevel work (#394, S4/S5), FIML statistical admission and
 IG4/IG6 remain deferred. K2 still needs reader feedback.
 

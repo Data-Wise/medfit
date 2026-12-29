@@ -19,8 +19,9 @@ extract_mediation(object, ...)
 \value{
 An S7 object whose class depends on the mediation structure (see
 Details): \link{MediationData}, \link{InteractionMediationData},
-\link{SerialMediationData}, \link{ParallelMediationData}, \link{JointMediationData}, or
-\link{ClusterMediationData}.
+\link{SerialMediationData}, \link{ParallelMediationData}, \link{JointMediationData},
+\link{ClusterMediationData}, or, for a two-level fit, \link{TwoLevelMediationData} or
+\link{TwoLevelParallelMediationData}.
 Each carries the path coefficients, the full parameter vector and its
 variance-covariance matrix, residual standard deviations (for Gaussian
 models), variable names, and the original data when available.
@@ -111,8 +112,9 @@ a single mediator's outcome model has a treatment-by-mediator term;
 (default 0; for \link{JointMediationData} a scalar or a vector named by the
 interacting mediators).
 \item \code{vcov_fun}: function returning each model's covariance matrix (default
-\code{\link[stats:vcov]{stats::vcov()}}; for example \code{sandwich::vcovHC}). Not supported for
-\link{JointMediationData}.
+\code{\link[stats:vcov]{stats::vcov()}}; for example \code{sandwich::vcovHC}, which is less accurate
+than \code{fit_mediation(se_type = "sandwich")} when a covariate is far from 0
+and enters with its square). Not supported for \link{JointMediationData}.
 \item \code{outcome}, \code{data}: optional; detected from the models when omitted.
 }
 }

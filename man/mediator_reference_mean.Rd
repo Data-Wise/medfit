@@ -85,11 +85,15 @@ m_ref <- sum(ref$weights * est[names(ref$weights)]) + ref$constant
 est[["c_prime"]] + est[["theta3"]] * m_ref
 nde(fit)
 
-# An interval from draws of all coefficients together
-draws <- MASS::mvrnorm(2000, est, fit@vcov)
-m_draws <- drop(draws[, names(ref$weights), drop = FALSE] \%*\% ref$weights) +
-  ref$constant
-quantile(draws[, "c_prime"] + draws[, "theta3"] * m_draws, c(0.025, 0.975))
+# An interval from draws of all coefficients together. bootstrap_mediation()
+# draws on the scale of the standard errors, which MASS::mvrnorm() on
+# `fit@vcov` itself does not: small variances can then be lost in rounding
+nde_of <- function(theta) {
+  m_ref <- sum(ref$weights * theta[names(ref$weights)]) + ref$constant
+  theta[["c_prime"]] + theta[["theta3"]] * m_ref
+}
+bootstrap_mediation(nde_of, method = "parametric", mediation_data = fit,
+                    n_boot = 2000, seed = 1)
 }
 \seealso{
 \code{\link[=nde]{nde()}}, \code{\link[=te]{te()}}, \link{InteractionMediationData}, and \code{\link[=joint_effects]{joint_effects()}}

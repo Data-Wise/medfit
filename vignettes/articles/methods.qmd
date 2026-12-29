@@ -454,8 +454,8 @@ label, an `==` constraint, or an algebraic equality found numerically) repeats a
 (correlation 1). With only $a$ or only $b$ equated the contrast gradient above still applies, with the repeated
 rows carrying the cross-level covariance, and the contrast and its SE are reported. When both $a$ and $b$ are
 equated the contrast is zero by constraint and is reported `NA`. The numeric detector flags a pair when
-$|\hat\theta_w - \hat\theta_b| \le 10^{-6}\max(1, |\hat\theta_w|, |\hat\theta_b|)$ and
-$\operatorname{Var}(\hat\theta_w - \hat\theta_b) \le 10^{-10}(V_{ww} + V_{bb})$, never from the correlation alone.
+$|\hat\theta_w - \hat\theta_b| \le 10^{-5}\max(1, |\hat\theta_w|, |\hat\theta_b|)$ and
+$\operatorname{Var}(\hat\theta_w - \hat\theta_b) \le 10^{-6}(V_{ww} + V_{bb})$, never from the correlation alone.
 
 ### Bootstrap
 
@@ -523,8 +523,9 @@ named by the model coefficients and by path aliases (`a`, `b`, `c_prime`,
 
 **lm/glm engines.** Each equation's block is its model's `vcov()` (or, with
 `fit_mediation(se_type = "sandwich")`, the HC3 sandwich estimator
-`sandwich::vcovHC(type = "HC3")`, recommended with inverse-probability
-`weights`). For ordinary least squares fits of several equations to the same
+of `sandwich::vcovHC(type = "HC3")`, recommended with inverse-probability
+`weights`; medfit computes it from the QR decomposition of the fit, which keeps
+more digits when covariates are nearly dependent). For ordinary least squares fits of several equations to the same
 rows, the covariance between two equations' coefficients is
 
 $$

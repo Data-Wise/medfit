@@ -369,8 +369,9 @@ glance_s7_object <- function(x, ...) {
 #' the diagonal of `@vcov` (the path names, or `path_alias`, are aliases in it);
 #' effect rows get delta-method standard errors from the same helper
 #' `confint()` uses, so `tidy(conf_int = TRUE)` and `confint()` agree. An
-#' object without the alias rows gets `NA` SEs rather than an error. No
-#' warning is raised here (GRILL D3).
+#' object without the alias rows gets `NA` SEs rather than an error, without a
+#' warning (GRILL D3). The two helpers warn when the covariance matrix is too
+#' inaccurate, once for the paths and once for the effects.
 #'
 #' @param x A mediation data object with `@vcov`
 #' @param path_vec Named numeric vector of path coefficients (or `NULL`)
@@ -384,9 +385,9 @@ glance_s7_object <- function(x, ...) {
 #' @noRd
 .tidy_paths_effects <- function(x, path_vec, effect_vec, conf_int, conf_level,
                                 path_alias = names(path_vec), path_df = NULL, withheld = NULL) {
-  vc <- x@vcov
+  vc <- .named_vcov(x)
   # match() gives NA (not an error) for a path name missing from @vcov
-  path_se <- sqrt(diag(vc)[match(path_alias, rownames(vc))])
+  path_se <- .path_se_checked(x, match(path_alias, rownames(vc)), names(path_vec))
   effect_se <- if (length(effect_vec)) .effect_se_or_na(x, names(effect_vec)) else NULL
   if (.sem_fiml_origin(x) && "nie" %in% names(effect_se)) effect_se["nie"] <- NA_real_
   # a serial FIML object withholds each effect by its own exact-origin rule (`withheld`, named by effect)

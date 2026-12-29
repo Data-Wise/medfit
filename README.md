@@ -22,11 +22,16 @@
 ## Install
 
 ```r
-install.packages("medfit",
-  repos = c("https://data-wise.r-universe.dev", "https://cloud.r-project.org"))
+install.packages(
+  "medfit",
+  repos = c(
+    "https://data-wise.r-universe.dev",
+    "https://cloud.r-project.org"
+  )
+)
 ```
 
-Or from GitHub: `pak::pak("data-wise/medfit")`. Releases up to 0.3.2 are too old for the examples on this site. CRAN published 0.21.3 on 2026-11-28; releases after it (0.22.0 and later) are GitHub releases unless the [CRAN page](https://cran.r-project.org/package=medfit) shows a newer one, and the `"MLF"`, `"MLM"`, `"MLMV"` and `"MLMVS"` estimators need 0.23.0 or later ([what changed](https://data-wise.github.io/medfit/articles/guide-changes.html)).
+For the `dev` branch, with changes since that release: `pak::pak("Data-Wise/medfit@dev")`. Releases up to 0.3.2 are too old for the examples on this site. CRAN published 0.21.3 on 2026-11-28; releases after it (0.22.0 and later) are GitHub releases unless the [CRAN page](https://cran.r-project.org/package=medfit) shows a newer one, and the `"MLF"`, `"MLM"`, `"MLMV"` and `"MLMVS"` estimators need 0.23.0 or later ([what changed](https://data-wise.github.io/medfit/articles/guide-changes.html)).
 
 ## Start here in 60 seconds
 
@@ -97,7 +102,7 @@ result_boot <- med(
   boot = TRUE, n_boot = 1000, seed = 42
 )
 quick(result_boot)
-#> NIE = 0.333  [0.208, 0.458] | NDE = 0.206 | PM = 61.8 %
+#> NIE = 0.333  [0.214, 0.472] | NDE = 0.206 | PM = 61.8 %
 ```
 
 </details>
@@ -114,18 +119,20 @@ quick(result_boot)
 ## More, when you need it
 
 <details>
-<summary><strong>What's new in 0.29.0</strong></summary>
+<summary><strong>What's new in 0.30.0</strong></summary>
 
+* **New in 0.30.0, parametric bootstrap intervals:** with the same `seed` they move within simulation error, and wrong
+  ones can change a lot. Rerun them if one standard error in your fit is about 10 million times another or more, or if your statistic uses the intercept and
+  nearly dependent covariates, such as a raw year with its square: these intervals could be wrong.
+* **New in 0.30.0, standard errors with a covariate far from 0 and its square,** such as a raw year or a day number:
+  they could be wrong with `se_type = "sandwich"` or a treatment-by-mediator product. Center the covariate and fit again;
+  where rounding has destroyed the answer they are now `NA` with a warning. See the
+  [upgrade guide](https://data-wise.github.io/medfit/articles/guide-changes.html).
 * **New in 0.29.0, corrected direct and total effects:** extract again if several mediators have a treatment-by-mediator
   product and their models code the same covariate differently, such as another reference level: the natural direct effect
   could be wrong. medfit now stops when a factor column has the name of a mediator, such as `M1` from a factor `M`. Standard
   errors stay right, or become `NA` with a warning, when you remove or replace `@data`. `mediator_reference_mean()` helps
   packages that draw the coefficients. See the
-  [upgrade guide](https://data-wise.github.io/medfit/articles/guide-changes.html).
-* **New in 0.28.0, wrong effects now stop or warn:** refit if an `lm()`, `glm()` or `lmer()` model has an offset that
-  contains the treatment or a mediator, such as `offset(0.5 * X)` (it stops), or also has a transform of one of them, such
-  as `I(M^2)` (it warns, or stops where the NDE was wrong too). A model that still runs gives the same estimates.
-  `SensitivityPlotData` (experimental) holds the data of a sensitivity plot, for `plot()` and `autoplot()`. See the
   [upgrade guide](https://data-wise.github.io/medfit/articles/guide-changes.html).
 
 Earlier releases: the [upgrade guide](https://data-wise.github.io/medfit/articles/guide-changes.html) lists what changed for you, and

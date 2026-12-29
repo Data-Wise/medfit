@@ -120,7 +120,12 @@
 #' ## Bootstrap Methods
 #'
 #' **Parametric Bootstrap** (`method = "parametric"`):
-#' - Samples parameter vectors from \eqn{N(\hat{\theta}, \hat{\Sigma})}{N(theta-hat, Sigma-hat)}
+#' - Samples parameter vectors from \eqn{N(\hat{\theta}, \hat{\Sigma})}{N(theta-hat, Sigma-hat)}, drawn on the scale
+#'   of the standard errors, so the scale of a variable does not matter (its distance from 0 can, see below)
+#' - Needs an accurate covariance matrix: center a variable whose values are far from 0 compared with their spread
+#'   (a year, a date) before you square it or multiply it. An inaccurate matrix gives a warning of class
+#'   `medfit_warning_vcov_inaccurate`, or an error when it is unusable, where
+#'   this can be detected
 #' - Fast and efficient
 #' - Assumes asymptotic normality of parameters
 #' - Recommended for most applications with n > 50
@@ -342,6 +347,101 @@ bootstrap_mediation <- function(statistic_fn,
 }
 
 
+#' Draw parameter vectors from N(mu, Sigma)
+#'
+#' @description
+#' `MASS::mvrnorm()` takes an eigen decomposition, whose rounding error is
+#' relative to the largest variance: on `Sigma` itself, small variances are lost
+#' next to a huge one (a covariate with tiny values), without a message. The
+#' draws are therefore made from the correlation matrix and scaled back by the
+#' standard errors. They use `n * length(mu)` normal numbers, as before.
+#'
+#' @param n Number of draws
+#' @param mu Named numeric vector of estimates
+#' @param Sigma Covariance matrix of the estimates
+#' @param rounding `TRUE` when the caller found that rounding has destroyed
+#'   information in `Sigma`, although it is positive semidefinite
+#'
+#' @return An `n` by `length(mu)` matrix with the names of `mu` as column names
+#' @keywords internal
+#' @noRd
+.draw_parameters <- function(n, mu, Sigma, rounding = FALSE) {
+  Sigma <- .match_vcov_rows(Sigma, names(mu))
+  if (!all(is.finite(mu)) || !all(is.finite(Sigma))) {
+    stop("The estimates or their covariance matrix have missing or infinite values, so they cannot be used for the ",
+         "parametric bootstrap. A term that the model could not estimate, or a fit without standard errors, can cause ",
+         "this. method = \"nonparametric\" does not use this matrix.", call. = FALSE)
+  }
+  v <- diag(Sigma)
+  if (any(v < 0)) {
+    stop("The covariance matrix of the estimates has a negative variance (",
+         paste((names(mu) %||% seq_along(mu))[v < 0], collapse = ", "),
+         "), so it cannot be used for the parametric bootstrap. ", .draw_advice, call. = FALSE)
+  }
+  # A fixed parameter (variance 0) stays at its estimate
+  s <- sqrt(v)
+  fixed <- s == 0
+  R <- .standardize_vcov(Sigma)
+  if (any(abs(R[fixed, ]) > 1e-8, abs(R[, fixed]) > 1e-8)) {
+    stop("The covariance matrix of the estimates cannot be used for the parametric bootstrap: a parameter with ",
+         "variance 0 has a covariance with another one (",
+         paste((names(mu) %||% seq_along(mu))[fixed], collapse = ", "), ").", call. = FALSE)
+  }
+  # The two triangles of a matrix from sandwich::vcovHC() differ by its rounding error. Their mean is far closer to the
+  # right matrix than either one: in 743 simulated fits with raw covariates it left 174 wrong draws of the direct
+  # effect, not 322.
+  asymmetry <- max(abs(R - t(R)))
+  R <- (R + t(R)) / 2
+  # A robust covariance of nearly dependent covariates can have clearly negative eigenvalues from rounding. mvrnorm()
+  # sets them to 0, which adds at most their size to a standardized variance, whatever the number of parameters: up to
+  # 0.01 is little for one coefficient. (Its own `tol` is relative to the largest eigenvalue, which grows with the
+  # number of correlated parameters.) A sum that cancels (the intercept and those covariates) can be far off well before
+  # that, so the warning starts just above the rounding of ordinary fits (about 1e-15). It caught all 174.
+  lowest <- min(eigen(R, symmetric = TRUE, only.values = TRUE)$values)
+  if (lowest < -0.01) {
+    stop("The covariance matrix of the estimates cannot be used for the parametric bootstrap: it is far from positive ",
+         "semidefinite (its correlation matrix has the eigenvalue ", signif(lowest, 2), "). ", .draw_advice,
+         call. = FALSE)
+  }
+  if (rounding || lowest < -1e-12 || asymmetry > 0.01) {
+    rlang::warn(
+      paste0("The covariance matrix of the estimates is inaccurate (",
+             if (lowest < -1e-12) "not positive semidefinite" else if (rounding) "nearly singular" else "not symmetric",
+             "), so the parametric bootstrap interval can be wrong, above all for an effect that uses the intercept ",
+             "or the covariates, such as the natural direct effect with a treatment-by-mediator product. ",
+             .draw_advice),
+      class = "medfit_warning_vcov_inaccurate"
+    )
+  }
+  # mvrnorm() returns a vector for a single draw
+  z <- matrix(MASS::mvrnorm(n = n, mu = rep(0, length(mu)), Sigma = R, tol = 0.01), nrow = n)
+  z[, fixed] <- 0 # exact: eigen() need not return a zero row as exactly zero
+  draws <- sweep(sweep(z, 2L, s, `*`), 2L, mu, `+`)
+  colnames(draws) <- names(mu)
+  draws
+}
+
+
+# Rows and columns in the order of the estimates, by name when both sides have the names of the estimates. Otherwise the
+# order of the rows is taken as the order of the estimates, and only the columns are put in the order of the rows.
+.match_vcov_rows <- function(Sigma, nm) {
+  rows <- rownames(Sigma) %||% colnames(Sigma)
+  cols <- colnames(Sigma) %||% rows
+  if (is.null(rows) || anyDuplicated(rows) || !setequal(rows, cols)) return(Sigma)
+  if (!setequal(rows, nm)) nm <- rows
+  Sigma[match(nm, rows), match(nm, cols), drop = FALSE]
+}
+
+
+# Also used by .warn_vcov_inaccurate()
+.center_advice <- paste(
+  "The usual cause is a variable whose values are far from 0 compared with their spread, such as a year or a date,",
+  "with its square or a product: center it before you square or multiply it, or remove a term, and fit again."
+)
+
+
+.draw_advice <- paste(.center_advice, "method = \"nonparametric\" does not use this matrix.")
+
 #' Parametric Bootstrap
 #'
 #' @description
@@ -383,15 +483,9 @@ bootstrap_mediation <- function(statistic_fn,
   Sigma <- mediation_data@vcov
 
   # Generate bootstrap parameter samples
-  boot_params <- MASS::mvrnorm(n = n_boot, mu = mu, Sigma = Sigma)
-
-  # Ensure boot_params is a matrix (even for single sample)
-  if (!is.matrix(boot_params)) {
-    boot_params <- matrix(boot_params, nrow = 1)
-  }
-
-  # Preserve column names
-  colnames(boot_params) <- names(mu)
+  boot_params <- .draw_parameters(n_boot, mu, Sigma,
+                                  rounding = .effects_lost_in_rounding(mediation_data) ||
+                                    .coefficients_nearly_dependent(mediation_data))
 
   # One seed per task, drawn in the parent after the parameter draws (a statistic that draws cannot depend on ncores)
   task_seeds <- .task_seeds(n_boot)
