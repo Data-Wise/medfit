@@ -74,3 +74,4 @@ test-lavaan-drift-live.R                      # 7 s (the gate's live probes, wro
 test-bootstrap-ncores-invariance.R     # 4 s; ncores = 4 is refused under R CMD check, so it cannot run hosted (C1, ADR N-6)
 test-twolevel-equal-indirect-allfail.R   # 7 s; the all-failed bootstrap p-value (#672)
 test-sem-optim-floor-warning.R          # 4 s; the floor and user-bound warning wording (#685)
+test-fit-accuracy-large.R               # 3 s; .fit_accuracy() at n = 1e6, both sides of the limit
