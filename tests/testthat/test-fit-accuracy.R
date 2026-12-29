@@ -222,7 +222,8 @@ test_that("the joint value divides by the smallest singular value of the residua
   d <- data.frame(m1 = c(3, 1, 2, 2), m2 = c(6, 5, 4, 5))
   for (scale in c(1, 1e-8, 1e8)) {
     fits <- list(lm(m1 ~ 1, data = d), lm(I(scale * m2) ~ 1, data = d))
-    expect_equal(.fit_accuracy_joint(fits), max(vapply(fits, delta, numeric(1))) * sqrt(2), tolerance = 1e-8)
+    # a ratio: expect_equal() compares values near 1e-15 absolutely, which cannot fail
+    expect_equal(.fit_accuracy_joint(fits) / max(vapply(fits, delta, numeric(1))), sqrt(2), tolerance = 1e-8)
   }
 })
 
@@ -415,4 +416,85 @@ test_that("a check that cannot run returns NULL", {
   mismatch <- lm(y ~ x + f, data = d)
   mismatch$coefficients <- mismatch$coefficients[1:3]
   expect_null(.fit_accuracy(mismatch))
+})
+
+# ---- hand calculations and planted values that fix single formulas ----
+
+test_that("the HC3 term uses the smallest singular value, weighs rows by their leverage and counts the offset", {
+  # groups (0, 0, 3) and (10, 16), offset 2: h = 1/3 and 1/2, D = 1.5 e and 2 e, S'S = diag(4.5, 36)
+  d <- data.frame(y = c(0, 0, 3, 10, 16), g = gl(2, 3)[-6], o = 2)
+  dd <- c(6.75, 6.75, 13.5, 58, 70) # the five values of dD, in units of eps
+  by_hand <- sqrt(sum(dd^2 * rep(c(1 / 3, 1 / 2), c(3, 2)))) / sqrt(4.5)
+  a <- lm(y ~ 0 + g, data = d, offset = o)
+  expect_equal(.fit_accuracy(a, hc3 = TRUE)[["hc3"]] / .Machine$double.eps, by_hand, tolerance = 1e-8)
+})
+
+test_that("the dispersion is 1 for binomial and poisson and estimated for the quasi families", {
+  eps <- .Machine$double.eps
+  tight <- list(epsilon = 1e-14)
+  signal <- function(m) .fit_accuracy(m)[["signal"]] / eps
+  # poisson, mean 1: b = 0, working response (-1, -1, 2) with weights 1, dispersion 3 when estimated
+  counts <- c(0, 0, 3)
+  expect_equal(signal(glm(counts ~ 1, family = poisson(), control = tight)), sqrt(6), tolerance = 1e-6)
+  expect_equal(signal(glm(counts ~ 1, family = quasipoisson(), control = tight)), sqrt(2), tolerance = 1e-6)
+  # binomial, p = 3/4: weights 3/16, working residuals -4 and 4/3 (three times)
+  binary <- c(0, 1, 1, 1)
+  b <- log(3)
+  by_hand <- sqrt(3 / 16 * ((b - 4)^2 + 3 * (b + 4 / 3)^2)) + b * sqrt(3) / 2
+  expect_equal(signal(glm(binary ~ 1, family = binomial(), control = tight)), by_hand, tolerance = 1e-6)
+})
+
+test_that("the joint value takes the worst model, wherever it stands in the list", {
+  set.seed(9)
+  d <- data.frame(x = rbinom(400, 1, 0.5), z = sample(-7:7, 400, TRUE))
+  d$u <- d$z + 1e5
+  d$lost <- 1e5 * (d$z^2 - mean(d$z^2)) + rnorm(400)
+  d$kept <- d$x + rnorm(400)
+  lost <- glm(lost ~ x + u + I(u^2), data = d)
+  kept <- glm(kept ~ x, data = d)
+  expect_gt(delta(lost), 0.01)
+  expect_lt(delta(kept), 0.01)
+  for (fits in list(list(lost, kept), list(kept, lost))) expect_gte(.fit_accuracy_joint(fits), delta(lost))
+})
+
+test_that("the weight change is the largest one in either direction, whatever the row", {
+  set.seed(45)
+  d <- data.frame(x = rep(0:1, 50), z = rnorm(100))
+  d$y <- rbinom(100, 1, plogis(d$x + d$z))
+  families <- list(binomial(), gaussian("log"))
+  for (family in families) {
+    a <- glm(y ~ x + z, data = d, family = family, mustart = rep(0.5, 100), epsilon = 1e-14, maxit = 100)
+    expect_lt(.working_weight_change(a), 1e-5)
+    for (factor in c(1.5, 0.5)) {
+      b <- a
+      b$weights[5] <- factor * b$weights[5]
+      expect_equal(.working_weight_change(b), abs(1 / factor - 1), tolerance = 1e-4)
+    }
+  }
+  # prior weights (numbers of trials) are part of the working weights
+  d$trials <- rep(c(3, 20), 50)
+  d$share <- rbinom(100, d$trials, plogis(d$x + d$z)) / d$trials
+  a <- glm(share ~ x + z, data = d, family = binomial(), weights = trials, epsilon = 1e-14)
+  expect_lt(.working_weight_change(a), 1e-5)
+})
+
+test_that("an off-diagonal error in the stored R raises the design term", {
+  a <- lm(y ~ x + z, data = example_data())
+  shear <- diag(3)
+  shear[1, 2] <- 0.05
+  wrong <- shear %*% qr.R(a$qr)
+  block <- a$qr$qr[1:3, 1:3]
+  block[upper.tri(block, TRUE)] <- wrong[upper.tri(wrong, TRUE)]
+  a$qr$qr[1:3, 1:3] <- block
+  expect_gt(.fit_accuracy(a)[["design"]], 0.04)
+})
+
+test_that("a leverage within 1e-13 of 1 gives Inf under HC3", {
+  set.seed(2)
+  d <- data.frame(x = rnorm(30), w = c(1e15, rep(1, 29)))
+  d$y <- d$x + rnorm(30)
+  a <- lm(y ~ x, data = d, weights = w)
+  gap <- 1 - sum(qr.Q(a$qr)[1, ]^2)
+  expect_true(gap > 0 && gap < 1e-13)
+  expect_identical(.fit_accuracy(a, hc3 = TRUE)[["hc3"]], Inf)
 })
