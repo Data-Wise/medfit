@@ -436,7 +436,9 @@ bootstrap_mediation <- function(statistic_fn,
 # Also used by .warn_vcov_inaccurate()
 .center_advice <- paste(
   "The usual cause is a variable whose values are far from 0 compared with their spread, such as a year or a date,",
-  "with its square or a product: center it before you square or multiply it, or remove a term, and fit again."
+  "with its square or a product: center it before you square or multiply it, or remove a term, and fit again.",
+  "For a covariate used only as day + I(day^2), poly(day, 2) in an lm() or glm() formula with an intercept",
+  "also works."
 )
 
 
