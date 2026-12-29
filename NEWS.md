@@ -1,6 +1,18 @@
-# medfit 0.29.0.9000
+# medfit 0.30.0
 
-Development version after 0.29.0.
+## Release summary
+
+* A minor release (GitHub only; CRAN stays on hold at 0.21.3) that corrects standard errors and parametric bootstrap
+  intervals that rounding had made wrong, often without a message. **Check your results** if you:
+    - have a covariate far from 0 compared with its spread, together with its square, such as a raw year or a raw day
+      number, and used `se_type = "sandwich"` (glm engine) or a treatment-by-mediator product: standard errors could be
+      wrong; fit again;
+    - used the parametric bootstrap, and one standard error in your fit is about 10 million times another or more, or your
+      statistic uses the intercept and nearly dependent covariates: intervals could be wrong; rerun them (#846);
+    - used `se_type = "sandwich"` (glm engine) with weights of exactly 0: standard errors were wrong; fit again;
+    - extracted a two-level fit with an algebraic equality across levels under lavaan 0.7.4: extract again (#635).
+* The estimates of the effects do not change. Other standard errors are the same as in 0.29.0, apart from rounding. Other
+  parametric bootstrap intervals move within simulation error for a fixed `seed`.
 
 ## Behavior changes
 

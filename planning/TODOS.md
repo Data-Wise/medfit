@@ -4,9 +4,11 @@ Active tasks, implementation plan, and progress tracking.
 
 ---
 
-## On dev after 0.29.0 · December 29, 2026
+## GitHub 0.30.0 · in preparation, December 29, 2026
 
-- [ ] **Release** (the maintainer's decision; recommended soon): published 0.29.0 can give wrong parametric bootstrap intervals (#846) and wrong standard
+Notes: [planning/releases/0.30.0/release-notes.md](releases/0.30.0/release-notes.md).
+
+- [ ] **Release 0.30.0:** candidate, then on the maintainer's word: PR to `main`, tag, GitHub release, back-merge. Published 0.29.0 can give wrong parametric bootstrap intervals (#846) and wrong standard
   errors with a raw year or day number and its square (the next item).
 - [x] **Standard errors lost in rounding** (follow-up to the reviews of #846): HC3 and the several-mediator covariance from the QR decomposition, `NA` or a
   warning where the matrix has lost the answer, stricter checks in the parametric bootstrap ([evidence](EVIDENCE-covariance-rounding-2026-12-29.md)).
