@@ -50,12 +50,12 @@ that were wrong can change a lot.
 ## Known limitations
 
 - With a treatment-by-mediator product and a raw day number, the standard errors of INTref, the direct effect and the total
-  effect are `NA`, or reported as doubtful: center the covariate and refit. A plan to compute them is being written.
+  effect are `NA`, or reported as doubtful: center the covariate and refit.
 - medfit checks for lost digits in extracts from `lm()` and `glm()` fits and the glm engine. For lavaan and sem engine fits it
   finds only a covariance matrix that is impossible: center dates there too.
 - The estimates themselves can be wrong, without a message, when a raw covariate far from 0 predicts the mediator or the
   outcome almost perfectly. In one constructed example (a coefficient of 100,000 on the square) the direct effect was off by
-  1.2 standard errors. Center such a covariate. A warning is planned.
+  1.2 standard errors. Center such a covariate.
 - `medfit_warning_vcov_inaccurate` can appear although the result is right: with a year that covers only three values and its
   square, or with a cluster-robust matrix from fewer clusters than coefficients. A sandwich variance that is truly 0 is
   reported as `NA`.
