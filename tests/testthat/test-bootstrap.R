@@ -910,9 +910,10 @@ test_that("nearly dependent covariates: the paths are drawn right, and an inaccu
     expect_warning(s <- boot_sd(hc3, nm), "inaccurate (not positive semidefinite)", fixed = TRUE)
     expect_equal(s, sqrt(centered@vcov[nm, nm]), tolerance = 0.08)
   }
-  # far from 0 but less extreme (years 498 to 502): one triangle of the matrix gives draws of the direct effect that are
-  # off by a factor of more than 100, the mean of the two gives the right ones
-  expect_no_warning(mid <- nde_sd(fit(1518, sandwich::vcovHC)))
+  # far from 0 but less extreme (years 298 to 302): one triangle of the matrix gives draws of the direct effect that are
+  # off by a factor of 3 or more, the mean of the two gives the right ones. Not larger years: at 498 to 502 the rounding
+  # of the platform, or the order of the rows, decides whether the (correct) warning appears
+  expect_no_warning(mid <- nde_sd(fit(1718, sandwich::vcovHC)))
   expect_equal(mid, tidy_se(centered, "nde"), tolerance = 0.08)
 })
 
