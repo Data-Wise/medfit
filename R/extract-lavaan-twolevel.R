@@ -12,7 +12,7 @@
 # medfit.between_icc_warn = )` override them.
 # `equal_diff` and `equal_var` are the tolerances of the numeric equality detector (`.twolevel_pair_equal()`).
 .twolevel_defaults <- list(min_clusters = 50L, icc_error = 0.01, icc_warn = 0.05,
-                           equal_diff = 1e-5, equal_var = 1e-10)
+                           equal_diff = 1e-5, equal_var = 1e-6)
 
 .twolevel_option <- function(name) {
   opt <- c(min_clusters = "medfit.twolevel_min_clusters", icc_error = "medfit.between_icc_error",
@@ -128,14 +128,13 @@
 # equated when the estimated difference AND the variance of the difference are both effectively zero:
 #   |d| <= equal_diff * max(1, |est|)   and   Var(d) <= equal_var * (V_ww + V_bb),   d = est_w - est_b.
 # Never the correlation: correlation -1, or +1 between proportional but unequal paths, does not imply
-# equality. Tolerances (calibrated on the oracle fits, 2026-11-11): an algebraic equality that lavaan keeps as
-# two parameters (`a^2 - a2^2 == 0`) leaves |d| near 9e-9 and Var(d)/(V_ww + V_bb) near 1e-16; an unequal pair
-# in the same model has |d| of 0.3 or more and a relative variance near 1. The 1e-5 and 1e-10 defaults sit
-# two orders and six orders from the equated cases. lavaan 0.7.4 meets the same equality only to |d| of 6e-7 to
-# 1.2e-6 on the QA fits (0.7.3: 9e-9), so the difference default is 1e-5: eight times the largest 0.7.4 value and
-# 100 times below the smallest unequal difference the tests plant (1e-3). An offset constraint smaller than 1e-5
-# (relative, above 1) is equal to that precision and is flagged. Override with
-# `options(medfit.twolevel_equal_diff = , medfit.twolevel_equal_var = )`.
+# equality. Tolerances: an algebraic equality that lavaan keeps as two parameters (`a^2 - a2^2 == 0`) is met only
+# to the optimizer's precision. lavaan 0.7.3 leaves |d| near 9e-9 on the oracle fits; lavaan 0.7.4 leaves 5e-7 to
+# 1e-5, more for a weaker path. The relative variance of d is then about (d / est)^2 / 2, so it also grows as the path
+# gets weaker: up to 1e-7 for paths of 0.01 to 0.1 (101 equated fits, 2026-12-28: these defaults find 100, a variance
+# limit of 1e-10 finds 57). Free pairs have a relative variance near 1, and `a2 == 1.01 * a` has 5e-5. The
+# difference limit is absolute below 1, so it depends on the units: an offset constraint smaller than 1e-5 is flagged
+# as an equality. Override with `options(medfit.twolevel_equal_diff = , medfit.twolevel_equal_var = )`.
 .twolevel_pair_equal <- function(est, V) {
   if (length(est) != 2L || !all(is.finite(est)) || !all(is.finite(V))) return(FALSE)
   d <- est[[1L]] - est[[2L]]
@@ -219,11 +218,18 @@
 # `.twolevel_pair_equal()` found equated: lavaan 0.7.4 meets `a^2 - a2^2 == 0` only to about 1e-6 in the estimates,
 # so the two rows agree to about 1e-6, not 1e-8 (#635). Only a pair that passed that criterion is merged: a
 # tolerance on the rows alone cannot tell an equality from a near-singular covariance (mixed scales, zeros in
-# different places, a negative variance).
+# different places, a negative variance). A dropped row must not hide an invalid covariance: the matrix with that row
+# still in it is singular, but it has no negative eigenvalue beyond rounding, judged on the correlation scale.
 .twolevel_is_pd <- function(M, drop = integer(0)) {
   if (length(M) == 0L) return(TRUE)
   if (anyNA(M) || any(!is.finite(M))) return(FALSE)
   keep <- diag(M) != 0
+  if (length(drop) > 0L) {
+    if (any(diag(M) < 0)) return(FALSE)
+    s <- sqrt(diag(M)[keep])
+    full <- M[keep, keep, drop = FALSE] / outer(s, s)
+    if (min(eigen((full + t(full)) / 2, symmetric = TRUE, only.values = TRUE)$values) < -1e-9) return(FALSE)
+  }
   keep[drop] <- FALSE
   M <- M[keep, keep, drop = FALSE]
   if (nrow(M) == 0L) return(TRUE)
