@@ -576,8 +576,8 @@ fit_mediation <- function(formula_y,
 #' The estimator of `sandwich::vcovHC(type = "HC3")`. That function multiplies three matrices,
 #' `(X'WX)^-1 X'DX (X'WX)^-1`, and loses about twice as many digits as `stats::vcov()`: with a raw year and its square
 #' the result is no longer symmetric or positive semidefinite. With `sqrt(W) X = QR` the same matrix is `A A'` with
-#' `A = R^-1 Q' diag(e / (1 - h))` (`e` the weighted working residuals, `h` the leverages), which is both by construction
-#' and as accurate as `stats::vcov()`. Rows with weight 0 have no part in the fit and are left out.
+#' `A = R^-1 Q' diag(e / (1 - h))` (`e` the weighted working residuals, `h` the leverages), which is both by
+#' construction and as accurate as `stats::vcov()`. Rows with weight 0 have no part in the fit and are left out.
 #'
 #' @param model A fitted `glm`.
 #' @return Covariance matrix of the estimated coefficients; all `NaN`, with a warning, when an observation has
@@ -598,8 +598,8 @@ fit_mediation <- function(formula_y,
             paste(names(e)[leverage > 1 - 1e-10], collapse = ", "), ".", call. = FALSE)
     v[] <- NaN
   }
-  pivot <- model$qr$pivot[k]
-  nm <- names(model$coefficients)[pivot]
+  # terms that could not be estimated come last in the decomposition; the order of the others is kept
+  nm <- names(model$coefficients)[model$qr$pivot[k]]
   dimnames(v) <- list(nm, nm)
-  v[order(pivot), order(pivot), drop = FALSE]
+  v
 }

@@ -854,6 +854,8 @@ test_that("the parametric draws take the covariance matrix by name", {
   # names on one side only, or in another order on each side
   attr(swapped, "vcov") <- `colnames<-`(x@vcov[2:1, 2:1], NULL)
   expect_identical(param_draws(swapped, 50), param_draws(x, 50))
+  attr(swapped, "vcov") <- `rownames<-`(x@vcov[2:1, 2:1], NULL)
+  expect_identical(param_draws(swapped, 50), param_draws(x, 50))
   attr(swapped, "vcov") <- x@vcov[1:2, 2:1]
   expect_identical(param_draws(swapped, 50), param_draws(x, 50))
   # without names, or with other names, the order of the estimates is used, as before

@@ -506,15 +506,15 @@ test_that("a less accurate matrix from the user keeps its values with a warning,
   expect_equal(year$value[c("a", "b", "c_prime", "nie")], ref[c("a", "b", "c_prime", "nie")], tolerance = 1e-3)
   # without a product the direct effect is a path, so a raw year does no harm
   expect_no_warning(day_se(day_extract(2018, sandwich::vcovHC, product = FALSE)))
-  # a raw day number: no wrong value may pass unnamed, also when the variances of the coefficients are negative next to
-  # a huge positive one of the effect (a hole found in review)
-  for (seed in 1:12) {
-    far <- with_messages(day_se(day_extract(1e5, sandwich::vcovHC, seed = seed)))
+  # no wrong value may pass unnamed, also with a raw day number, when the variances of the coefficients are negative
+  # next to a huge positive one of the effect (a hole found in review)
+  for (off in c(1000, 2018, 1e5)) for (seed in 1:12) {
+    far <- with_messages(day_se(day_extract(off, sandwich::vcovHC, seed = seed)))
     right <- day_se(day_fit(0, "sandwich", seed = seed))
     wrong <- names(right)[!is.na(far$value) & abs(far$value / right - 1) > 0.05]
     named <- sub(".*can be wrong: ([^.]*)[.].*", "\\1", grep("can be wrong", far$msg, value = TRUE))
     named <- unlist(strsplit(named, ", "))
-    expect_identical(setdiff(wrong, named), character(), label = paste("unnamed, seed", seed))
+    expect_identical(setdiff(wrong, named), character(), label = paste("unnamed, offset", off, "seed", seed))
   }
 })
 
