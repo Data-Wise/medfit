@@ -1,0 +1,1 @@
+source("proto.R"); source("gate-rev4.R"); set.seed(5); n <- 1e6; c0 <- sample(0:4, n, TRUE); v <- 3e5 + c0; cc <- c0 - 2; X <- rbinom(n, 1, .5); M <- 1 + X + .5 * cc + rnorm(n); a <- suppressWarnings(glm(M ~ X + v + I(v^2))); g <- gate1(a); print(signif(c(g, delta = sum(g), without = sum(g) - g[[2]] * (1 - 1 / sqrt(a$df.residual))), 3))

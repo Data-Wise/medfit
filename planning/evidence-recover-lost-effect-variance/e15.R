@@ -1,0 +1,15 @@
+source("proto.R"); source("gate.R"); quiet <- suppressWarnings
+cat("1 HC3, weight 1e10\n"); set.seed(24); n <- 200; X <- rep(0:1, each = 100); z <- sample(-2:2, n, TRUE); e <- rnorm(n); f <- rnorm(n); w <- rep(1, n)
+for (j in c(0, 4, 6, 8, 10)) { w[1] <- 10^j; M <- 1e7 + X + e; a <- glm(M ~ X, weights = w); b <- glm(I(M - M[1]) ~ X, weights = w); cat(j, "SE ratio", sqrt(sum(fac1(a, TRUE)[1, ]^2) / .vcov_hc3(b)[1, 1]), "gate", signif(gate1(a, TRUE), 3), "\n") }
+cat("3 binary, tiny weights\n"); set.seed(45); X <- rep(0:1, each = 100); z <- rnorm(n); M <- rbinom(n, 1, plogis(-3 + 5 * X + z)); v <- z + 10000
+for (w0 in c(1, 1e-2, 1e-4, 1e-12)) { a <- quiet(glm(M ~ X + v, weights = rep(w0, n), family = binomial())); b <- glm(M ~ X + z, family = binomial()); cat(w0, "coef", coef(a)[2], coef(b)[2], "gate", signif(gate1(a), 3), "\n") }
+cat("4 offset\n"); for (j in c(30, 40, 52)) { O <- rep(2^j, n); M <- O + 2 * (1:n %% 4 == 0) + 2 * X; a <- glm(M ~ X + offset(O)); b <- glm(I(M - O) ~ X); cat(j, "SE ratio", sqrt(vcov(a)[2, 2] / vcov(b)[2, 2]), "gate", signif(gate1(a), 3), "\n") }
+cat("5 near-identical mediators\n"); set.seed(24); X <- rep(0:1, each = 100); z <- sample(-2:2, n, TRUE); e <- rnorm(n)
+for (j in c(5, 32, 36, 39)) { L <- 2^j; M1 <- L + X + z + e; M2 <- M1; M2[1] <- M2[1] + if (j == 5) 1 else 2^(j - 51); a <- glm(M1 ~ X + z); b <- glm(M2 ~ X + z); d <- glm(I(M2 - M1) ~ X + z); cat(j, "miss in SE", (coef(b)[2] - coef(a)[2] - coef(d)[2]) / sqrt(vcov(d)[2, 2]), "gate", gateJ(list(a, b)), "\n") }
+cat("cost: ordinary raw-date fits, model and HC3\n"); set.seed(15); G <- NULL
+for (i in 1:600) { n <- sample(c(60, 300, 1000), 1); off <- 10^runif(1, 0, 5.5); sp <- sample(c(4, 30), 1); hc <- i %% 2 == 0; v <- off + sample(0:sp, n, TRUE); cc <- v - round(off + sp / 2); X <- rbinom(n, 1, .5); w <- if (i %% 3) rep(1, n) else rlnorm(n, 0, 1.5); M <- X + cc / sp + (cc / sp)^2 + rnorm(n); Y <- X + M + X * M + cc / sp + rnorm(n) * (1 + X); d <- data.frame(X, M, Y, v, cc, w)
+  a <- quiet(list(glm(M ~ X + v + I(v^2), data = d, weights = w), glm(Y ~ X * M + v + I(v^2), data = d, weights = w))); if (anyNA(unlist(lapply(a, coef)))) next
+  b <- list(glm(M ~ X + cc + I(cc^2), data = d, weights = w), glm(Y ~ X * M + cc + I(cc^2), data = d, weights = w)); ex <- function(m) quiet(extract_mediation(m[[1]], model_y = m[[2]], treatment = "X", mediator = "M", vcov_fun = if (hc) .vcov_hc3 else stats::vcov))
+  xa <- ex(a); r <- ratio(xa, "nde"); G <- rbind(G, data.frame(hc, flagged = r > 1e14 | r < 0, gate = max(sum(gate1(a[[1]], hc)), sum(gate1(a[[2]], hc))), err = max(abs(se_fac(xa, facS(a[[1]], a[[2]], hc), T3) / se_v(ex(b), T3) - 1)))) }
+print(aggregate(cbind(gate, err) ~ hc + flagged, G, function(z) c(n = length(z), max = max(z), above = sum(z > .01))), digits = 2)
+cat("binary, ordinary converged fits\n"); set.seed(16); g <- sapply(1:300, function(i) { n <- 200; v <- 10^runif(1, 0, 5) + sample(0:4, n, TRUE); X <- rbinom(n, 1, .5); a <- quiet(glm(rbinom(n, 1, plogis(X - .5)) ~ X + v, family = binomial())); if (a$converged && !anyNA(coef(a))) sum(gate1(a)) else NA }); print(quantile(g, c(.5, .99, 1), na.rm = TRUE))

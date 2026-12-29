@@ -10,9 +10,13 @@ They approve design choices, not the start of the code.
 | 3 | Fits whose NDE estimate itself is wrong, without a message | A classed warning, as a small task before step 1 | the same |
 | 4 | Which seeded intervals may change? | Fits flagged today and those with a smallest eigenvalue below 1e-13 | the same |
 | 5 | Who owns the method? | medfit, exported after step 2; RMediation first, probmed 0.11.0 does not wait | the same |
+| 6 | Build order, now that `poly(day, 2)` is known to avoid the problem | The warning and the `poly()` advice first, in their own release; then step 1, then step 2 | the same |
+| 7 | Where is the factor stored? | A new public property | a property marked internal |
+| 8 | How firm is the promise? | Experimental until RMediation has used it; the help page points to the check | the same |
+| 9 | The function that makes the check comes after step 2, the public property in step 1: which moves? | Neither; the help page of step 1 tells readers how to check for edits themselves | export the function with step 1 |
+| 10 | Where are the scripts kept? | All in `planning/` | a selection |
 
 ## Open questions
 
-- D2, the place of the factor and its check: technical, recommended answer in the spec.
 - probmed answered on the proposed interface on 2026-12-29: it fits, with conditions (spec, section 4.5).
 - When the code may start.

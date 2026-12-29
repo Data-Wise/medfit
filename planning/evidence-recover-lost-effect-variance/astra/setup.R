@@ -1,0 +1,5 @@
+pkgload::load_all("medfit",quiet=TRUE)
+eval(parse(text=readLines("exp/proto.R")[-1]))
+source("exp/bound.R")
+delta=function(m) sum(fit_error(m)[1:2])
+eval(parse(text=readLines("exp/e14.R")[2:6]))

@@ -3,8 +3,8 @@
 **Date:** 2026-12-29 | **Status:** after five adversarial reviews and an audit of them (section 9). The maintainer has settled the design choices
 (section 8, [GRILL record](GRILL-recover-lost-effect-variance-2026-12-29.md)); the code has not been approved or started.
 **Base:** the pending fix, branch `fix/bootstrap-covariance-checks`, local commit `02997a97` (not merged, and still under review when this was written). The
-measurements used the commit before it, `1538aa18`; the later commits do not change how `@vcov` is computed. **Release:** the one
-after the next; the next release does not wait for this.
+measurements used the commit before it, `1538aa18`; the later commits do not change how `@vcov` is computed. **Release:** two
+releases after the next one (section 7); the next release does not wait for this.
 **Not authorized by this spec:** code, a release, a change in a dependent package, simulation gates. The study of the cutoffs (section 5, item 9) needs its own yes.
 
 ## 1. Recommendation
@@ -53,7 +53,7 @@ The factor `R` alone, without the residual scale, is the same as (a) for model-b
 
 R 4.6.2 on macOS arm64, OpenBLAS 0.3.34. The reference is the same fit with the covariate centered from its stored values, or exact
 arithmetic (Rmpfr, 400 bits) where centering changes the model. Fits whose raw version drops a column are left out, because
-they are another model. Scripts `proto.R`, `bound.R`, `gate.R`, `e1.R` to `e27.R`: notes folder of the session group, `recover-lost-variance-scripts/`;
+they are another model. Scripts `proto.R`, `bound.R`, `gate.R`, `e1.R` to `e27.R`: [planning/evidence-recover-lost-effect-variance/](../evidence-recover-lost-effect-variance/README.md);
 task 1 turns them into tests.
 
 ### 3.1 Standard errors of INTref, NDE and TE (questions 1 and 2)
@@ -249,6 +249,11 @@ huge in these fits. So the recovery also works after `@data` was removed.
 Rejected places: an attribute on `@vcov` (arithmetic keeps it, subsetting drops it, and it prints); a field of `equations`
 (one record per equation cannot hold the check, and other packages set `equations` to `NULL` for other reasons).
 
+**The property is public and experimental** (decided by the maintainer). Its help page lists the fields, says that the layout may still change, and gives the check that
+a direct reader must make, because reading the property skips it:
+`identical(x@vcov, x@vcov_factor$vcov) && identical(x@estimates, x@vcov_factor$estimates)`. Until `covariance_factor()` is exported (task 7), this text is the only
+protection for a direct reader; a test runs it as printed.
+
 The validator checks the shape of the property only: `NULL`, or a list with these fields and a finite matrix. It must not compare
 names or values with `@estimates` or `@vcov`: `unname(x@estimates)`, renaming and dropping rows work today and must go on working.
 `print()`, `tidy()` and `summary()` do not show the property. The internal FIML subclasses inherit it as `NULL`.
@@ -367,35 +372,38 @@ terms in turn; the score taken from the stored residuals, which are orthogonal b
 
 ## 7. Tasks
 
-| | Task | Size |
-|---|---|---|
-| 0a | `delta` as an internal function, with tests 0 and 8 on the function; the study of item 9 for both cutoffs | M |
-| 0b | A classed warning when the **estimates** are unreliable. It uses only the signal, condition and score terms, and a cutoff of its own, higher than 0.01, where the error is still only 0.03 SE | S |
-| 0c | The gradients of the NDE and the total effect without `m_star`, the `NA` rule for an extreme `m_star`, and `mean()` in place of `colMeans()` for the means of several mediators (up to 180 times less rounding on this Mac; no visible effect so far) | S |
-| 1 | `.vcov_factor()` with tests 1 to 4 on the function alone, from the scripts | M (about 80 lines of code, 200 of tests) |
-| 2 | Property, accessor, validator, contract test; test 6 on the accessor | S |
-| 3 | Standard errors and their record; tests 0, 1, 2, 6, 7, 8 through `tidy()`, `confint()` and `summary()` | M |
-| 4 | Draws and their record; tests 5, 6, 7 through `bootstrap_mediation()` | M |
-| 5 | Step 2: the other three classes, binary models | S to M |
-| 6 | Documentation: NEWS, `bootstrap_mediation()`, troubleshooting page, methods article | S |
-| 7 | Export `covariance_factor()`, experimental | S, plus work in RMediation with its own permission |
+Three releases, one pull request each unless stated. The first is useful alone; its check gets real use before recovered numbers rely on it.
 
-0a to 0c are the first pull request; 1 to 4 and 6 are one; 5 and 7 one each. Independent review before the full suite.
+| Release | | Task | Size |
+|---|---|---|---|
+| A: warning | 0a | `delta` and the check of the working weights as internal functions, with tests 0 and 8 on the functions; the study of item 9 for both cutoffs | M |
+| | 0b | A classed warning when the **estimates** are unreliable. It uses the design, score and signal terms and the working weights, and a cutoff of its own, higher than 0.01, where the error is still only 0.03 SE | S |
+| | 0c | The gradients of the NDE and the total effect without `m_star`, the `NA` rule for an extreme `m_star`, and `mean()` in place of `colMeans()` for the means of several mediators (up to 180 times less rounding on this Mac; no visible effect so far) | S |
+| | 0d | The advice `poly(day, 2)` next to "center" in the messages and help pages; NEWS | S |
+| B: step 1 | 1 | `.vcov_factor()` with tests 1 to 4 on the function alone, from the scripts | M (about 80 lines of code, 200 of tests) |
+| | 2 | Property, accessor, validator, contract test, help page with the printed check; test 6 on the accessor | M |
+| | 3 | Standard errors and their record; tests 0, 1, 2, 6, 7, 8 through `tidy()`, `confint()` and `summary()` | M |
+| | 4 | Draws and their record; tests 5, 6, 7 through `bootstrap_mediation()` | M |
+| | 6a | Documentation of step 1: NEWS, `bootstrap_mediation()`, troubleshooting page, methods article | S |
+| C: step 2 | 5 | The other three classes, binary models | S to M |
+| | 7 | Export `covariance_factor()`, experimental (own pull request) | S, plus work in RMediation with its own permission |
+| | 6b | Documentation of step 2 | S |
 
-Two things found on the way are already in `22da3881`: the warning for the gap of section 3.4, and a clear message in place of "missing value
-where TRUE/FALSE needed" when the mediator model of a fit with a product has a dropped coefficient. Many users with a raw date meet
-the second one first, because `lm()` drops the square early.
+Independent review of the code before the full suite, in each release.
+
+Two things found on the way are already in the pending fix: the warning for the gap of section 3.4, and a clear message in place of "missing value
+where TRUE/FALSE needed" when the mediator model of a fit with a product has a dropped coefficient.
 
 ## 8. Decisions (maintainer, 2026-12-29)
 
 | | Question | Decision |
 |---|---|---|
-| D1 | Build it? | yes: the covariance factor, step 1 and step 2 |
-| D2 | Where does it live? | **to confirm before task 2:** a new property `vcov_factor` with exact copies of `@vcov` and `@estimates` as its check (recommended) |
+| D1 | Build it? | yes: the covariance factor, step 1 and step 2; first a release with the warning and the `poly()` advice |
+| D2 | Where does it live? | a new **public, experimental** property `vcov_factor`, with exact copies of `@vcov` and `@estimates` as its check |
 | D3 | When is it used? | flagged fits, and draws below `lambda` = 1e-13; every other seeded result stays |
-| D4 | Fits whose estimates are unreliable? | a classed warning, as task 0b before step 1, with its own cutoff; no recovery above `delta` = 0.01 |
+| D4 | Fits whose estimates are unreliable? | a classed warning, as task 0b, in the release before step 1, with its own cutoff; no recovery above `delta` = 0.01 |
 | D5 | Classes without a product? | yes, step 2 |
-| D6 | Who owns the method? | medfit; `covariance_factor()` exported as experimental after step 2; RMediation first; probmed 0.11.0 does not wait |
+| D6 | Who owns the method? | medfit; `covariance_factor()` exported as experimental after step 2, although the property is public from step 1; RMediation first; probmed 0.11.0 does not wait |
 | D7 | The gap of section 3.4 in the next release? | settled by the warning in `22da3881` |
 | D8 | Tell the user that a value was recovered? | no message, but a record on the result (section 4.3) |
 
