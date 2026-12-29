@@ -374,5 +374,6 @@ the second one first, because `lm()` drops the square early.
 - **Rev 1, Gemini Neon, read-only, run by the parent session: FIX FIRST, keep the factor.** Most points were already settled in rev 2 and 3. New here: the switch judged by the
   factor, zero rows, the weighted mean, the size of the model (`e18.R`). It also asked about the indirect effect of `ParallelMediationData` with two nearly equal mediators.
   The part that cancels is lost there from a difference of 1e-8 on, but `@vcov` of that class leaves out Cov(a1, a2) by design, and that error dominates such fits completely.
-  This spec does not repair it; use `JointMediationData`.
+  This spec does not repair it; a nonparametric bootstrap avoids the matrix. (`JointMediationData` stores
+  that covariance, but it needs a product.)
 - Accepted as is: a package that overwrites the factor itself can defeat the check. It is trusted internal state, and its help says so.
