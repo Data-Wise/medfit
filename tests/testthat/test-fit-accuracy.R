@@ -498,3 +498,9 @@ test_that("a leverage within 1e-13 of 1 gives Inf under HC3", {
   expect_true(gap > 0 && gap < 1e-13)
   expect_identical(.fit_accuracy(a, hc3 = TRUE)[["hc3"]], Inf)
 })
+
+test_that("a zero on the diagonal of the stored R is never accepted", {
+  a <- lm(y ~ x + z, data = example_data())
+  a$qr$qr[2, 2] <- 0
+  expect_false(isTRUE(delta(a) <= 0.01))
+})
