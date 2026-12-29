@@ -78,6 +78,12 @@ Development version after 0.29.0.
   on a path that small) is therefore treated as one; the size depends on
   the units of the variables.
 
+### Internal changes
+
+- medfit reads a fitted lavaan object through lavaan’s exported
+  functions only, and no longer from its slots, which change in lavaan
+  2.0. Results did not change. Thanks to Yves Rosseel for the patch.
+
 ## medfit 0.29.0
 
 ### Release summary
