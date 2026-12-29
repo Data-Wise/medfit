@@ -217,6 +217,15 @@ summary(boot_result)
 
 - Assumes multivariate normality of parameters
 - May underestimate uncertainty in small samples
+- Needs an accurate covariance matrix. Center a variable whose values
+  are far from 0 compared with their spread (a year, a date) before you
+  square or multiply it. Otherwise the interval of an effect that uses
+  the intercept or the covariates, such as the natural direct effect
+  with a treatment-by-mediator product, can be far too wide. The
+  bootstrap warns or stops when it detects this, but it cannot detect
+  every case, and the delta-method standard error can be wrong as well;
+  see
+  [Troubleshooting](https://data-wise.github.io/medfit/dev/articles/guide-troubleshooting.html#bootstrap-and-intervals)
 
 ## Nonparametric Bootstrap
 
@@ -436,7 +445,9 @@ abline(v = boot_result@ci_upper, col = "red", lwd = 2)
 abline(v = boot_result@estimate, col = "blue", lwd = 2)
 ```
 
-![](bootstrap_files/figure-html/distribution-1.png)
+![Histogram of the bootstrap indirect effects, with lines at the
+estimate and the interval
+ends.](bootstrap_files/figure-html/distribution-1.png)
 
 ``` r
 # Check for normality
@@ -444,7 +455,8 @@ qqnorm(boot_estimates)
 qqline(boot_estimates)
 ```
 
-![](bootstrap_files/figure-html/distribution-2.png)
+![Normal quantile-quantile plot of the same bootstrap
+estimates.](bootstrap_files/figure-html/distribution-2.png)
 
 ### Confidence Interval
 
@@ -510,7 +522,7 @@ fewer than 10 valid replicates the call stops.
 
 **Too few valid replicates for the level.** The percentile endpoints sit
 at the tail probabilities \\p = (1 - \text{level})/2\\ and \\1 - p\\.
-With \\R\\ non-missing replicates an endpoint is rests on interior
+With \\R\\ non-missing replicates an endpoint rests on interior
 replicates only when \\1 \< (R + 1)\\p \< R\\, the rule of
 `boot::norm.inter()`. The interval is always the type-7 quantile of the
 replicates; when the rule fails, that quantile is computed from the one
@@ -672,13 +684,15 @@ identical(run_seq@boot_estimates, run_par@boot_estimates)
 > `ncores` guarantee: its replicates could differ with the number of
 > workers. A seeded run of such a statistic now gives different
 > replicates from 0.23.x, sequential runs included. A statistic that
-> does not draw keeps its replicates exactly. The parametric,
-> nonparametric and cluster methods also draw one seed per task in the
-> parent, and each task restores your random number state when it ends,
-> so a statistic’s own draws no longer reach it. The state after the
-> call therefore differs from 0.23.x for every statistic, and a second
-> call without `seed =` gives different results than before.
-> `method = "plugin"` draws nothing and is unchanged. See the [upgrade
+> does not draw kept its replicates exactly in 0.24.0; after 0.29.0
+> every seeded `method = "parametric"` result moves within simulation
+> error. The parametric, nonparametric and cluster methods also draw one
+> seed per task in the parent, and each task restores your random number
+> state when it ends, so a statistic’s own draws no longer reach it. The
+> state after the call therefore differs from 0.23.x for every
+> statistic, and a second call without `seed =` gives different results
+> than before. `method = "plugin"` draws nothing and is unchanged. See
+> the [upgrade
 > guide](https://data-wise.github.io/medfit/dev/articles/guide-changes.md).
 
 A seeded run is repeatable, and a different seed gives different draws:

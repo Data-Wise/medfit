@@ -479,20 +479,25 @@
 </td>
 </tr>
 <tr class="even">
+<td><code>has a covariate column named</code></td>
+<td>a column of a model has the name of the treatment, a mediator, their product or another column, such as the column <code>M1</code> of a factor <code>M</code> next to a mediator <code>M1</code>; coefficients are read by name, so the effects could be wrong</td>
+<td>rename the variable or the levels of the factor, and refit</td>
+</tr>
+<tr class="odd">
 <td>
 <code>The mean of the mediator without treatment cannot be rebuilt</code> (a warning, class <code>medfit_warning_reference_mean_missing</code>)</td>
 <td>
 <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> or <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> of a result with a treatment-by-mediator product whose <code>@data</code>, which holds the covariate means, was removed or replaced; results pooled over imputed data sets are an example</td>
 <td>the standard errors of INTref, the NDE and the total effect are <code>NA</code>, the other effects are right; use the result as <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> or <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> returned it, or bootstrap. With several mediators only results made by medfit 0.28.0 or earlier, or without their <code>equations</code>, are affected, and <code><a href="../reference/joint_effects.html">joint_effects()</a></code> gives <code>NA</code> too: extract again</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>quick() requires a MediationData</code></td>
 <td>
 <code><a href="../reference/quick.html">quick()</a></code> got something other than a simple, serial or cluster result: a raw model, or a parallel, interaction, joint or two-level object</td>
 <td>for a raw model use <code><a href="../reference/med.html">med()</a></code>, <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> or <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> first; for the other objects use <code><a href="../reference/nie.html">nie()</a></code> and <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code>
 </td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>parm must be 'paths' or 'effects'</code></td>
 <td>
 <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> got another <code>parm</code>
@@ -552,6 +557,28 @@
 <td>the valid replicates are too few for the requested <code>ci_level</code> (the rule of <code>boot</code>)</td>
 <td>raise <code>n_boot</code> or lower <code>ci_level</code>
 </td>
+</tr>
+<tr class="odd">
+<td>
+<code>The covariance matrix of the estimates is inaccurate (not positive semidefinite)</code> (a warning)</td>
+<td>
+<code>method = "parametric"</code> with nearly dependent terms, such as a raw year and its square with <code>se_type = "sandwich"</code>; the interval can be wrong, above all for an effect that uses the intercept or the covariates, such as the NDE with a treatment-by-mediator product</td>
+<td>center the variable before you square or multiply it, or remove a term, and refit; or use <code>method = "nonparametric"</code>, which does not use this matrix</td>
+</tr>
+<tr class="even">
+<td><code>The covariance matrix of the estimates cannot be used for the parametric bootstrap</code></td>
+<td>the same cause, but the matrix is much worse</td>
+<td>the same fix</td>
+</tr>
+<tr class="odd">
+<td><code>The covariance matrix of the estimates has a negative variance</code></td>
+<td>a variance in <code>@vcov</code> is negative; the message names the estimate</td>
+<td>the same fix</td>
+</tr>
+<tr class="even">
+<td>the standard error of the NDE or the total effect is <code>NaN</code>, or changes when you center a covariate</td>
+<td>a covariate far from 0 with its square, such as a raw day number, together with a treatment-by-mediator product; the covariance matrix has lost its precision, and no message says so</td>
+<td>center the covariate before you square it, and refit</td>
 </tr>
 </tbody>
 </table></section><section class="level2"><h2 id="cluster-engine">Cluster engine<a class="anchor" aria-label="anchor" href="#cluster-engine"></a>

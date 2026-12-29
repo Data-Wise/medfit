@@ -9,8 +9,9 @@
 > the [CRAN page](https://cran.r-project.org/package=medfit) shows a
 > newer one. The `"MLF"`, `"MLM"`, `"MLMV"` and `"MLMVS"` estimators and
 > the corrected MLR statistic for a partial `fixed_x` subset need 0.23.0
-> or later, so install from GitHub to run the estimator examples (see
-> the [home page](https://data-wise.github.io/medfit/#install) and [what
+> or later, so install from r-universe or GitHub to run the estimator
+> examples (see the [home
+> page](https://data-wise.github.io/medfit/#install) and [what
 > changed](https://data-wise.github.io/medfit/dev/articles/guide-changes.md)
 > for the version that added each feature).
 

@@ -55,7 +55,7 @@ nie(x)
   If one mediator affects another, use [serial
   mediation](https://data-wise.github.io/medfit/dev/articles/model-serial.md).
 
-**Next:** Add products between mediators: [Joint
+**Next:** Add treatment-by-mediator products: [Joint
 mediation](https://data-wise.github.io/medfit/dev/articles/model-joint.md)
 
 ## Related

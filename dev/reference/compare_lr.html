@@ -11,7 +11,8 @@ Runs the likelihood-ratio test of a product null (\(a b = 0\)) in
 an external SEM engine and compares it with medfit's own mbco_sem()
 statistic. A general-purpose optimizer handed the nonlinear constraint
 \(a b = 0\) can drop it (OpenMx at a zero start) or stop at the
-wrong branch (lavaan from either start, OpenMx from its default start),
+wrong branch (lavaan from its default start, and in version 0.7.3 also from
+the zero start; OpenMx from its default start),
 which reports a statistic above the true minimum.
 compare_lr() flags exactly those cases and nothing else.
 A warning is raised only on observed evidence, never because an LR is zero:
@@ -47,17 +48,20 @@ the warning as undiagnosed until both line minima are computed: if the
 engine's statistic equals the other line's minimum, the engine chose the
 wrong line and medfit's reference stands; otherwise it may be an optimizer
 failure in the engine. On the pinned design (15 seeds by 4 cells, 60 runs
-per engine) the warning fires in 18 of 60 lavaan runs (either start) and 13
-of 60 OpenMx default-start runs; in that design each of those runs was
+per engine; lavaan 0.7.3 and OpenMx 2.22.11) the warning fired in 18 of 60
+lavaan runs (either start) and 13 of 60 OpenMx default-start runs; in that design each of those runs was
 checked and equals the other line's minimum, and the smaller of lavaan's two
 runs equals medfit's reference in all 60. The counts are unchanged by the
-0.15.0 flip of the fit_sem() defaults, and no run is mislabeled."><meta property="og:description" content="Bounded FIML fits are refused before an external-engine comparison or refit;
+0.15.0 flip of the fit_sem() defaults, and no run is mislabeled.
+The counts depend on the engine version: lavaan 0.7.4 reaches the smaller
+minimum in some of these runs, but not in all."><meta property="og:description" content="Bounded FIML fits are refused before an external-engine comparison or refit;
 this function does not extend their supported inference. See fit_sem().
 Runs the likelihood-ratio test of a product null (\(a b = 0\)) in
 an external SEM engine and compares it with medfit's own mbco_sem()
 statistic. A general-purpose optimizer handed the nonlinear constraint
 \(a b = 0\) can drop it (OpenMx at a zero start) or stop at the
-wrong branch (lavaan from either start, OpenMx from its default start),
+wrong branch (lavaan from its default start, and in version 0.7.3 also from
+the zero start; OpenMx from its default start),
 which reports a statistic above the true minimum.
 compare_lr() flags exactly those cases and nothing else.
 A warning is raised only on observed evidence, never because an LR is zero:
@@ -93,11 +97,13 @@ the warning as undiagnosed until both line minima are computed: if the
 engine's statistic equals the other line's minimum, the engine chose the
 wrong line and medfit's reference stands; otherwise it may be an optimizer
 failure in the engine. On the pinned design (15 seeds by 4 cells, 60 runs
-per engine) the warning fires in 18 of 60 lavaan runs (either start) and 13
-of 60 OpenMx default-start runs; in that design each of those runs was
+per engine; lavaan 0.7.3 and OpenMx 2.22.11) the warning fired in 18 of 60
+lavaan runs (either start) and 13 of 60 OpenMx default-start runs; in that design each of those runs was
 checked and equals the other line's minimum, and the smaller of lavaan's two
 runs equals medfit's reference in all 60. The counts are unchanged by the
-0.15.0 flip of the fit_sem() defaults, and no run is mislabeled."><meta property="og:image" content="https://data-wise.github.io/medfit/logo.png"><meta name="robots" content="noindex"></head><body>
+0.15.0 flip of the fit_sem() defaults, and no run is mislabeled.
+The counts depend on the engine version: lavaan 0.7.4 reaches the smaller
+minimum in some of these runs, but not in all."><meta property="og:image" content="https://data-wise.github.io/medfit/logo.png"><meta name="robots" content="noindex"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
     <div class="medfit-dev-banner">You are reading the development documentation (0.29.0.9000). The released version is at <a href="https://data-wise.github.io/medfit/">data-wise.github.io/medfit</a>.</div>
 
@@ -252,7 +258,8 @@ this function does not extend their supported inference. See <code><a href="fit_
 an external SEM engine and compares it with medfit's own <code><a href="mbco_sem.html">mbco_sem()</a></code>
 statistic. A general-purpose optimizer handed the nonlinear constraint
 \(a b = 0\) can drop it (OpenMx at a zero start) or stop at the
-wrong branch (lavaan from either start, OpenMx from its default start),
+wrong branch (lavaan from its default start, and in version 0.7.3 also from
+the zero start; OpenMx from its default start),
 which reports a statistic above the true minimum.
 <code>compare_lr()</code> flags exactly those cases and nothing else.</p>
 <p>A warning is raised only on observed evidence, never because an LR is zero:
@@ -288,11 +295,13 @@ the warning as undiagnosed until both line minima are computed: if the
 engine's statistic equals the other line's minimum, the engine chose the
 wrong line and medfit's reference stands; otherwise it may be an optimizer
 failure in the engine. On the pinned design (15 seeds by 4 cells, 60 runs
-per engine) the warning fires in 18 of 60 lavaan runs (either start) and 13
-of 60 OpenMx default-start runs; in that design each of those runs was
+per engine; lavaan 0.7.3 and OpenMx 2.22.11) the warning fired in 18 of 60
+lavaan runs (either start) and 13 of 60 OpenMx default-start runs; in that design each of those runs was
 checked and equals the other line's minimum, and the smaller of lavaan's two
 runs equals medfit's reference in all 60. The counts are unchanged by the
-0.15.0 flip of the <code><a href="fit_sem.html">fit_sem()</a></code> defaults, and no run is mislabeled.</p>
+0.15.0 flip of the <code><a href="fit_sem.html">fit_sem()</a></code> defaults, and no run is mislabeled.
+The counts depend on the engine version: lavaan 0.7.4 reaches the smaller
+minimum in some of these runs, but not in all.</p>
     </div>
 
     <div class="section level2">

@@ -518,9 +518,9 @@ gradient above still applies, with the repeated rows carrying the
 cross-level covariance, and the contrast and its SE are reported. When
 both \\a\\ and \\b\\ are equated the contrast is zero by constraint and
 is reported `NA`. The numeric detector flags a pair when
-\\\|\hat\theta_w - \hat\theta_b\| \le 10^{-6}\max(1, \|\hat\theta_w\|,
+\\\|\hat\theta_w - \hat\theta_b\| \le 10^{-5}\max(1, \|\hat\theta_w\|,
 \|\hat\theta_b\|)\\ and \\\operatorname{Var}(\hat\theta_w -
-\hat\theta_b) \le 10^{-10}(V\_{ww} + V\_{bb})\\, never from the
+\hat\theta_b) \le 10^{-6}(V\_{ww} + V\_{bb})\\, never from the
 correlation alone.
 
 ### Bootstrap

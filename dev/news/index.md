@@ -36,10 +36,11 @@ Development version after 0.29.0.
   the covariates. Center such variables before you square or multiply
   them. Center them with model-based standard errors as well: a raw day
   number (such as 20000) and its square can still give a natural direct
-  effect interval that is too wide, without a warning. When the matrix
-  is much worse, or has a negative variance, the bootstrap stops and
-  says what to do. Before, some of these fits stopped with a shorter
-  message, and others ran without one.
+  effect interval that is too wide, without a warning. The delta-method
+  standard error of that effect can be wrong or `NaN` for the same fits.
+  When the matrix is much worse, or has a negative variance, the
+  bootstrap stops and says what to do. Before, some of these fits
+  stopped with a shorter message, and others ran without one.
 - [`plot()`](https://rdrr.io/r/graphics/plot.default.html) and
   `autoplot()` of a `SensitivityPlotData`: the value of a guide no
   longer covers a marker. It moves along its line or contour to a free

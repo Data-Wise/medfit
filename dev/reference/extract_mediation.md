@@ -39,8 +39,11 @@ Details):
 [SerialMediationData](https://data-wise.github.io/medfit/dev/reference/SerialMediationData.md),
 [ParallelMediationData](https://data-wise.github.io/medfit/dev/reference/ParallelMediationData.md),
 [JointMediationData](https://data-wise.github.io/medfit/dev/reference/JointMediationData.md),
+[ClusterMediationData](https://data-wise.github.io/medfit/dev/reference/ClusterMediationData.md),
+or, for a two-level fit,
+[TwoLevelMediationData](https://data-wise.github.io/medfit/dev/reference/TwoLevelMediationData.md)
 or
-[ClusterMediationData](https://data-wise.github.io/medfit/dev/reference/ClusterMediationData.md).
+[TwoLevelParallelMediationData](https://data-wise.github.io/medfit/dev/reference/TwoLevelParallelMediationData.md).
 Each carries the path coefficients, the full parameter vector and its
 variance-covariance matrix, residual standard deviations (for Gaussian
 models), variable names, and the original data when available.

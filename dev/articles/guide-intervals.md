@@ -128,8 +128,8 @@ c(estimate = unname(plug@estimate), lower = plug@ci_lower, upper = plug@ci_upper
      estimate     lower     upper
     0.3327695        NA        NA 
 
-On this dataset the three intervals agree to within about 0.01, which is
-what to expect when the sample is large and the model is simple. They
+On this dataset the three intervals agree to within about 0.015, which
+is what to expect when the sample is large and the model is simple. They
 part ways with small samples, skewed variables, weights or few clusters.
 
 ## What each one assumes

@@ -11,7 +11,7 @@ until it works.
 > **You get:** one first page and one next page for your situation.  
 > **Reading time:** 2 min
 
-## Before anything else: install the GitHub version
+## Before anything else: install the latest release
 
 Releases up to 0.3.2 do not run the examples on this site: they lack
 `mediation_demo`,
@@ -19,8 +19,8 @@ Releases up to 0.3.2 do not run the examples on this site: they lack
 and most model classes. CRAN published 0.21.3 on 2026-11-28; later
 releases are GitHub releases unless the [CRAN
 page](https://cran.r-project.org/package=medfit) shows a newer one, so
-check which version you have. Install from GitHub to get the newest
-changes (see
+check which version you have. Install from r-universe or GitHub to get
+the newest changes (see
 [Install](https://data-wise.github.io/medfit/dev/index.html#install)).
 
 ``` r

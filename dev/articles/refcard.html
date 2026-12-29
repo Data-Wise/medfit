@@ -742,6 +742,26 @@ Residual SDs:
 </td>
 </tr>
 <tr class="odd">
+<td>The paths are those where the covariate is 0 (<code>medfit_moderated_path</code>)</td>
+<td>A model has a product of the treatment or the mediator with a covariate: center the covariate; see <a href="guide-troubleshooting.html#extracting-from-fitted-models">Troubleshooting</a>
+</td>
+</tr>
+<tr class="even">
+<td>The effects use only the main coefficient (<code>medfit_nonlinear_path</code>)</td>
+<td>A model also has a transform such as <code>I(M^2)</code>: use a model without it for the effects; see <a href="guide-troubleshooting.html#extracting-from-fitted-models">Troubleshooting</a>
+</td>
+</tr>
+<tr class="odd">
+<td>The mean of the mediator without treatment cannot be rebuilt (<code>medfit_warning_reference_mean_missing</code>)</td>
+<td>Usually <code>@data</code> was removed or replaced, so the standard errors of INTref, the NDE and the total effect are <code>NA</code>: use the result as <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> returned it, or extract again; see <a href="guide-troubleshooting.html#extracting-from-fitted-models">Troubleshooting</a>
+</td>
+</tr>
+<tr class="even">
+<td>Parametric bootstrap: the covariance matrix of the estimates is inaccurate</td>
+<td>Center a variable such as a year before you square or multiply it, or use <code>method = "nonparametric"</code>
+</td>
+</tr>
+<tr class="odd">
 <td>Bounded FIML: a refusal (a <code>medfit_error_*</code> class)</td>
 <td>Outside the validated scope; there is no fallback to listwise deletion: see <a href="guide-troubleshooting.html#bounded-fiml-refusals">Bounded FIML refusals</a>
 </td>

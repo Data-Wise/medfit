@@ -409,6 +409,8 @@ Bootstrap Distribution Summary:
 <ul>
 <li>Assumes multivariate normality of parameters</li>
 <li>May underestimate uncertainty in small samples</li>
+<li>Needs an accurate covariance matrix. Center a variable whose values are far from 0 compared with their spread (a year, a date) before you square or multiply it. Otherwise the interval of an effect that uses the intercept or the covariates, such as the natural direct effect with a treatment-by-mediator product, can be far too wide. The bootstrap warns or stops when it detects this, but it cannot detect every case, and the delta-method standard error can be wrong as well; see <a href="guide-troubleshooting.html#bootstrap-and-intervals">Troubleshooting</a>
+</li>
 </ul></section></section><section class="level2"><h2 id="nonparametric-bootstrap">Nonparametric Bootstrap<a class="anchor" aria-label="anchor" href="#nonparametric-bootstrap"></a>
 </h2>
 <p>Resamples data and refits models:</p>
@@ -612,7 +614,7 @@ Estimate:   0.3328
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/abline.html" class="external-link">abline</a></span><span class="op">(</span>v <span class="op">=</span> <span class="va">boot_result</span><span class="op">@</span><span class="va">estimate</span>, col <span class="op">=</span> <span class="st">"blue"</span>, lwd <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre>
 <div class="cell-output-display">
 <div>
-<figure><p><img src="bootstrap_files/figure-html/distribution-1.png" width="672"></p>
+<figure><p><img src="bootstrap_files/figure-html/distribution-1.png" alt="Histogram of the bootstrap indirect effects, with lines at the estimate and the interval ends." width="672"></p>
 </figure>
 </div>
 </div>
@@ -621,7 +623,7 @@ Estimate:   0.3328
 <span><span class="fu"><a href="https://rdrr.io/r/stats/qqnorm.html" class="external-link">qqline</a></span><span class="op">(</span><span class="va">boot_estimates</span><span class="op">)</span></span></code></pre>
 <div class="cell-output-display">
 <div>
-<figure><p><img src="bootstrap_files/figure-html/distribution-2.png" width="672"></p>
+<figure><p><img src="bootstrap_files/figure-html/distribution-2.png" alt="Normal quantile-quantile plot of the same bootstrap estimates." width="672"></p>
 </figure>
 </div>
 </div>
@@ -671,7 +673,7 @@ Estimate:   0.3328
 </h3>
 <p>Two warnings say that the interval rests on less than you asked for. Since 0.24.0 the first gained its class and the failed share, and the second is new; the interval itself is the same with or without them.</p>
 <p><strong>Failed replicates.</strong> A refit can fail on a resample, for example when a resample has no treated units. The replicate is dropped, and the warning <code>bootstrap samples failed and were excluded</code> (class <code>medfit_warning_bootstrap_failed</code>) gives the share of the requested replicates, such as <code>(10 of 100 replicates, 10%)</code>. A cluster bootstrap adds how many of them were singular or non-convergent refits. A small share does no harm. A large share, or one that depends on the data (many failures when a group is small), means the interval describes only the resamples that survived, so check the statistic and the model. With fewer than 10 valid replicates the call stops.</p>
-<p><strong>Too few valid replicates for the level.</strong> The percentile endpoints sit at the tail probabilities <span class="math inline">\(p = (1 - \text{level})/2\)</span> and <span class="math inline">\(1 - p\)</span>. With <span class="math inline">\(R\)</span> non-missing replicates an endpoint is rests on interior replicates only when <span class="math inline">\(1 &lt; (R + 1)\,p &lt; R\)</span>, the rule of <code>boot::norm.inter()</code>. The interval is always the type-7 quantile of the replicates; when the rule fails, that quantile is computed from the one or two most extreme replicates. A 95% interval needs at least 40 valid replicates and a 99% interval 200. When the rule fails, <code><a href="../reference/bootstrap_mediation.html">bootstrap_mediation()</a></code> warns with class <code>medfit_warning_bootstrap_extreme_endpoints</code>:</p>
+<p><strong>Too few valid replicates for the level.</strong> The percentile endpoints sit at the tail probabilities <span class="math inline">\(p = (1 - \text{level})/2\)</span> and <span class="math inline">\(1 - p\)</span>. With <span class="math inline">\(R\)</span> non-missing replicates an endpoint rests on interior replicates only when <span class="math inline">\(1 &lt; (R + 1)\,p &lt; R\)</span>, the rule of <code>boot::norm.inter()</code>. The interval is always the type-7 quantile of the replicates; when the rule fails, that quantile is computed from the one or two most extreme replicates. A 95% interval needs at least 40 valid replicates and a 99% interval 200. When the rule fails, <code><a href="../reference/bootstrap_mediation.html">bootstrap_mediation()</a></code> warns with class <code>medfit_warning_bootstrap_extreme_endpoints</code>:</p>
 <div class="cell">
 <pre class="r cell-code"><code><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">withCallingHandlers</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/bootstrap_mediation.html">bootstrap_mediation</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">d</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">d</span><span class="op">$</span><span class="va">mediator1</span><span class="op">)</span>, method <span class="op">=</span> <span class="st">"nonparametric"</span>,</span>
@@ -786,7 +788,7 @@ N bootstrap samples: 1000
 <div>
 <blockquote>
 <p><strong>Changed in 0.24.0</strong></p>
-<p>Before 0.24.0 a statistic that drew random numbers was outside the <code>ncores</code> guarantee: its replicates could differ with the number of workers. A seeded run of such a statistic now gives different replicates from 0.23.x, sequential runs included. A statistic that does not draw keeps its replicates exactly. The parametric, nonparametric and cluster methods also draw one seed per task in the parent, and each task restores your random number state when it ends, so a statistic’s own draws no longer reach it. The state after the call therefore differs from 0.23.x for every statistic, and a second call without <code>seed =</code> gives different results than before. <code>method = "plugin"</code> draws nothing and is unchanged. See the <a href="guide-changes.html">upgrade guide</a>.</p>
+<p>Before 0.24.0 a statistic that drew random numbers was outside the <code>ncores</code> guarantee: its replicates could differ with the number of workers. A seeded run of such a statistic now gives different replicates from 0.23.x, sequential runs included. A statistic that does not draw kept its replicates exactly in 0.24.0; after 0.29.0 every seeded <code>method = "parametric"</code> result moves within simulation error. The parametric, nonparametric and cluster methods also draw one seed per task in the parent, and each task restores your random number state when it ends, so a statistic’s own draws no longer reach it. The state after the call therefore differs from 0.23.x for every statistic, and a second call without <code>seed =</code> gives different results than before. <code>method = "plugin"</code> draws nothing and is unchanged. See the <a href="guide-changes.html">upgrade guide</a>.</p>
 </blockquote>
 </div>
 <p>A seeded run is repeatable, and a different seed gives different draws:</p>

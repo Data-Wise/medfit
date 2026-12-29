@@ -9,14 +9,20 @@ Card](https://data-wise.github.io/medfit/dev/articles/refcard.md).
 These recipes need medfit 0.8.0 or later (recipe 11 needs 0.18.0 for
 `engine = "sem"`; on an older release write `engine = "native"`; recipes
 18 and 19 need 0.15.0 for the defaults they show, recipe 20 and the
-native route in recipe 7 need 0.10.0, recipe 21 needs 0.11.0, recipe 22
-needs 0.16.0, recipe 23 needs 0.17.0, recipe 24 needs 0.19.0, recipe 25
-needs 0.21.0 (its `"MLF"`, `"MLM"`, `"MLMV"` and `"MLMVS"` variants need
-0.23.0), and recipe 26 needs 0.20.0). CRAN has 0.21.3, which lacks the
-changes of 0.22.0 and later (the ML-family estimators of recipe 25 among
-them), and CRAN’s older 0.3.2 also lacks `mediation_demo` and the
-native, joint and cluster functions; install from GitHub or r-universe
-(see the [home page](https://data-wise.github.io/medfit/#install)).
+native route in recipe 7 need 0.10.0,
+[`mediator_reference_mean()`](https://data-wise.github.io/medfit/dev/reference/mediator_reference_mean.md)
+in recipe 7 needs 0.29.0, recipe 21 needs 0.11.0, recipe 22 needs
+0.16.0, recipe 23 needs 0.17.0, recipe 24 needs 0.19.0, recipe 25 needs
+0.21.0 (its `"MLF"`, `"MLM"`, `"MLMV"` and `"MLMVS"` variants need
+0.23.0), and recipe 26 needs 0.20.0
+([`anova()`](https://rdrr.io/r/stats/anova.html),
+[`AIC()`](https://rdrr.io/r/stats/AIC.html) and
+[`BIC()`](https://rdrr.io/r/stats/AIC.html) of several two-level fits
+need 0.25.0)). CRAN has 0.21.3, which lacks the changes of 0.22.0 and
+later (the ML-family estimators of recipe 25 among them), and CRAN’s
+older 0.3.2 also lacks `mediation_demo` and the native, joint and
+cluster functions; install from GitHub or r-universe (see the [home
+page](https://data-wise.github.io/medfit/#install)).
 
 > **At a glance**
 >
@@ -641,7 +647,7 @@ effect) against an independent fit in lavaan or OpenMx, use
 It needs one of those packages and refits the null from two starts, so
 this chunk is not run here; the [lavaan
 comparison](https://data-wise.github.io/medfit/dev/articles/lavaan-comparison.html#checking-a-constrained-lr-against-lavaan-or-openmx)
-article runs it live.
+article explains how to read the result and its warnings.
 
 ``` r
 compare_lr(full, paths = c("a", "b"), engine = "lavaan")
@@ -1235,13 +1241,16 @@ classed warning `medfit_between_unidentified`. More: [Two-level
 mediation](https://data-wise.github.io/medfit/dev/articles/model-twolevel.md).
 
 To test whether the within and the between indirect effects are equal,
-pass the `fit_sem(cluster = )` fit to `twolevel_equal_indirect(fit)`: a
-likelihood-ratio test of `a_w*b_w == a_b*b_b` against chi-square(1),
-experimental. `n_boot = 200` adds a parametric bootstrap p-value for few
-clusters, conditional on admissible refits (`boot$n_dropped` counts the
-rest). An inadmissible or non-converged constrained refit gives an
-unresolved result (statistic `NA`) with a warning, and the descriptive
-contrast of `nie(level = "contrast")` carries no p-value.
+fit the model with `fit_sem(cluster = )` and the paths labeled `a_w`,
+`b_w`, `a_b` and `b_b`, as in [recipe
+26](#a-native-two-level-fit-and-tests-at-one-level), and pass that fit
+to `twolevel_equal_indirect(fit)`: a likelihood-ratio test of
+`a_w*b_w == a_b*b_b` against chi-square(1), experimental. `n_boot = 200`
+adds a parametric bootstrap p-value for few clusters, conditional on
+admissible refits (`boot$n_dropped` counts the rest). An inadmissible or
+non-converged constrained refit gives an unresolved result (statistic
+`NA`) with a warning, and the descriptive contrast of
+`nie(level = "contrast")` carries no p-value.
 
 ## 24. Two parallel mediators in a two-level lavaan fit
 

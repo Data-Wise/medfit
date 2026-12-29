@@ -251,6 +251,8 @@
 <strong>Effects that were wrong now stop or warn</strong> in 0.28.0: an offset that contains the treatment or a mediator, and a transform of one of them such as <code>I(M^2)</code>. See the 0.28.0 rows of the tables below, and refit.</li>
 <li>
 <strong>Direct and total effects corrected</strong> in 0.29.0: several mediators with a treatment-by-mediator product whose models code the same covariate differently, and factor columns named like a mediator. Standard errors change for <code>engine = "regmedint"</code> with <code>yreg = "loglinear"</code> and for results whose <code>@data</code> you removed or replaced. See the 0.29.0 rows of the tables below, and extract or refit.</li>
+<li>
+<strong>Parametric bootstrap intervals move</strong> after 0.29.0, within simulation error for a fixed <code>seed</code>. A few were wrong: rerun them if your standard errors differ hugely in size, or if your statistic uses the intercept and nearly dependent covariates. See the 0.29.0.9000 rows of the tables below.</li>
 </ul>
 </blockquote>
 </div>
@@ -450,6 +452,20 @@
 <code>TRUE</code> when the <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> or <code>rlm()</code> fit had not converged</td>
 <td>
 <code>FALSE</code>; the estimates are the same</td>
+</tr>
+<tr class="even">
+<td>0.29.0.9000</td>
+<td>intervals from <code>bootstrap_mediation(method = "parametric")</code> and <code>med(boot = TRUE)</code>
+</td>
+<td>drawn on the raw covariance matrix: small variances were lost in rounding when the standard errors differed hugely in size, so an interval could be wrong without a message ([-1.60, 1.90] instead of [0.09, 0.23] in one example)</td>
+<td>drawn on the scale of the standard errors. Every parametric interval moves within simulation error for a fixed <code>seed</code>. <strong>Rerun</strong> if one standard error is about 10 million times another or more, or if your statistic uses the intercept and nearly dependent covariates, such as the NDE with a treatment-by-mediator product and a raw year with its square. Estimates, delta-method standard errors and the other bootstrap methods do not change</td>
+</tr>
+<tr class="odd">
+<td>0.29.0.9000</td>
+<td>
+<code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> on a two-level <code>lavaan</code> fit (experimental) with an algebraic equality across levels, such as <code>a^2 - a2^2 == 0</code>, under lavaan 0.7.4</td>
+<td>the equality could be missed, and the object was then within-only (<code>medfit_between_unidentified</code>)</td>
+<td>the equality is found. The defaults of <code>options(medfit.twolevel_equal_diff)</code> and <code>options(medfit.twolevel_equal_var)</code> are <code>1e-5</code> and <code>1e-6</code> (they were <code>1e-6</code> and <code>1e-10</code>); a path very close to 0 can still be missed (<a href="model-twolevel.html#paths-equated-across-levels">page</a>)</td>
 </tr>
 </tbody>
 </table>
@@ -694,6 +710,14 @@
 <td><code>has a covariate column named</code></td>
 <td>a path could be read from the wrong column; rename a variable or the levels of the factor, and refit</td>
 </tr>
+<tr class="even">
+<td>0.29.0.9000</td>
+<td>
+<code>bootstrap_mediation(method = "parametric")</code> when the covariance matrix of the estimates has a negative variance or is far from positive semidefinite</td>
+<td><code>cannot be used for the parametric bootstrap</code></td>
+<td>some of these fits ran without a message; center a variable such as a year before you square or multiply it, or use <code>method = "nonparametric"</code>
+</td>
+</tr>
 </tbody>
 </table>
 <p>Two more stop in situations 0.3.2 could not reach: two <code>lmer</code> fits that kept different individuals within the same clusters (0.6.0), and a lavaan label that reuses one of medfit’s alias names for a different path (0.5.0).</p>
@@ -898,6 +922,10 @@
 <tr class="odd">
 <td>0.29.0</td>
 <td>New: <code><a href="../reference/mediator_reference_mean.html">mediator_reference_mean()</a></code> gives the mean of the mediator at treatment 0 of a linear four-way fit, as weights on the estimates, for packages that draw the coefficients (<a href="../reference/mediator_reference_mean.html">help page</a>). A warning of class <code>medfit_warning_reference_mean_missing</code> when a result no longer holds the covariate means of its fit: the standard errors of the NDE and the total effect are then <code>NA</code>, and so are those effects in <code><a href="../reference/joint_effects.html">joint_effects()</a></code>.</td>
+</tr>
+<tr class="even">
+<td>0.29.0.9000</td>
+<td>The parametric bootstrap warns <code>The covariance matrix of the estimates is inaccurate (not positive semidefinite)</code>, as with <code>se_type = "sandwich"</code> and a raw year with its square: the interval can be wrong, above all for an effect that uses the intercept or the covariates. Center such variables before you square or multiply them. Center them with model-based standard errors as well: with a raw day number and its square, the NDE interval and the delta-method standard error of the NDE can be wrong without a warning.</td>
 </tr>
 </tbody>
 </table></section><section class="level2"><h2 id="dependencies">Dependencies<a class="anchor" aria-label="anchor" href="#dependencies"></a>
