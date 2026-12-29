@@ -660,3 +660,14 @@ test_that("a covariance matrix with names on one side only, or columns in anothe
     }
   }
 })
+
+test_that("an effect without variance has the standard error 0, not NA", {
+  # the outcome does not vary at M = 1, so the CDE there is known exactly
+  d <- expand.grid(r = 1:10, X = 0:1, M = 0:1)
+  d$Y <- ifelse(d$M == 1, 0, withr::with_seed(1, stats::rnorm(40)))
+  x <- fit_mediation(Y ~ X * M, M ~ X, data = d, treatment = "X", mediator = "M", engine = "glm",
+                     se_type = "sandwich", m_star = 1)
+  expect_no_warning(se <- .effect_se(x, c("cde", "nde")))
+  expect_lt(se[["cde"]], 1e-7)
+  expect_gt(se[["nde"]], 0.1)
+})

@@ -128,10 +128,11 @@
   product <- .has_product(x)
   v <- vapply(grads, function(g) .gradient_var(g, vc), numeric(1))
   bound <- vapply(grads, .variance_bound, numeric(1), vc = vc)
-  lost <- mapply(.lost_in_rounding, v, bound, MoreArgs = list(product = product))
+  least <- vapply(grads, .least_part, numeric(1), vc = vc)
+  lost <- mapply(.lost_in_rounding, v, bound, least, MoreArgs = list(product = product))
   by_row <- .row_asymmetry(vc)
   skew <- vapply(grads, function(g) max(by_row[match(names(g), rownames(vc))], 0), numeric(1))
-  cancels <- product & bound > (if (.vcov_noise(vc) > 1e-12) 1e10 else 1e14) * v
+  cancels <- product & 1e-11 * bound > least & bound > (if (.vcov_noise(vc) > 1e-12) 1e10 else 1e14) * v
   doubtful <- !lost & !is.na(v) & (skew > 0.03 | cancels)
   if (any(lost, doubtful)) .warn_vcov_inaccurate(names(grads)[lost], names(grads)[doubtful])
   v[lost] <- NA_real_
@@ -144,18 +145,27 @@
 #'
 #' @param v `g' V g`.
 #' @param bound `(sum |g_i| se_i)^2`, the largest value `v` can have for a valid covariance matrix.
+#' @param least `min (g_i se_i)^2` over the terms of the effect. Rounding moves `v` by about 1e-15 `bound`. When that is
+#'   far below the smallest term, a variance of 0 is a real one: in a fit with HC3 standard errors and an outcome that is
+#'   constant at one value of the mediator, the CDE there has none.
 #' @param product Does the fit have a treatment-by-mediator product? Without one a constraint can make the variance of
 #'   an effect legitimately 0, so only an impossible value counts.
 #' @return `TRUE` or `FALSE` (also for a missing `v`).
 #' @keywords internal
 #' @noRd
-.lost_in_rounding <- function(v, bound, product) {
+.lost_in_rounding <- function(v, bound, least, product) {
   if (is.na(v)) return(FALSE)
-  v < -1e-12 * bound || v > bound * (1 + 1e-8) || product && bound > 1e15 * v
+  v < -1e-12 * bound || v > bound * (1 + 1e-8) || product && bound > 1e15 * v && 1e-11 * bound > least
 }
 
 
 .variance_bound <- function(g, vc) sum(abs(g) * sqrt(pmax(diag(vc)[match(names(g), rownames(vc))], 0)))^2
+
+
+.least_part <- function(g, vc) {
+  part <- (g * sqrt(pmax(diag(vc)[match(names(g), rownames(vc))], 0)))^2
+  min(part[part > 0 | is.na(part)], Inf)
+}
 
 
 .has_product <- function(x) S7::S7_inherits(x, InteractionMediationData) || S7::S7_inherits(x, JointMediationData)
@@ -221,7 +231,7 @@
   grads <- tryCatch(.effect_gradients(x), error = function(e) NULL)
   any(vapply(grads, function(g) {
     all(names(g) %in% rownames(vc)) &&
-      .lost_in_rounding(.gradient_var(g, vc), .variance_bound(g, vc), product = TRUE)
+      .lost_in_rounding(.gradient_var(g, vc), .variance_bound(g, vc), .least_part(g, vc), product = TRUE)
   }, logical(1)))
 }
 
