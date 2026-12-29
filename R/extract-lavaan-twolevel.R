@@ -132,9 +132,10 @@
 # to the optimizer's precision. lavaan 0.7.3 leaves |d| near 9e-9 on the oracle fits; lavaan 0.7.4 leaves 5e-7 to
 # 1e-5, more for a weaker path. The relative variance of d is then about (d / est)^2 / 2, so it also grows as the path
 # gets weaker: up to 1e-7 for paths of 0.01 to 0.1 (101 equated fits, 2026-12-28: these defaults find 100, a variance
-# limit of 1e-10 finds 57). Free pairs have a relative variance near 1, and `a2 == 1.01 * a` has 5e-5. The
-# difference limit is absolute below 1, so it depends on the units: an offset constraint smaller than 1e-5 is flagged
-# as an equality. Override with `options(medfit.twolevel_equal_diff = , medfit.twolevel_equal_var = )`.
+# limit of 1e-10 finds 57). Free pairs have a relative variance near 1, and `a2 == 1.01 * a` has 5e-5.
+# Two constrained but unequal pairs pass both limits: an offset smaller than 1e-5, and a ratio within 0.14% of 1 when
+# the paths also differ by less than 1e-5. The difference limit is absolute below 1, so it depends on the units.
+# Override with `options(medfit.twolevel_equal_diff = , medfit.twolevel_equal_var = )`.
 .twolevel_pair_equal <- function(est, V) {
   if (length(est) != 2L || !all(is.finite(est)) || !all(is.finite(V))) return(FALSE)
   d <- est[[1L]] - est[[2L]]
@@ -224,7 +225,7 @@
   if (length(M) == 0L) return(TRUE)
   if (anyNA(M) || any(!is.finite(M))) return(FALSE)
   keep <- diag(M) != 0
-  if (length(drop) > 0L) {
+  if (length(drop) > 0L && any(keep)) {
     if (any(diag(M) < 0)) return(FALSE)
     s <- sqrt(diag(M)[keep])
     full <- M[keep, keep, drop = FALSE] / outer(s, s)

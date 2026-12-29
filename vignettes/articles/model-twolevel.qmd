@@ -273,7 +273,8 @@ options `medfit.twolevel_equal_diff` and `medfit.twolevel_equal_var`. They allow
 algebraic equality only to about $10^{-6}$ to $10^{-5}$, where 0.7.3 met it to $10^{-8}$. An equality of a path very close to 0 can still
 be missed: the object is then within-only, with the warning `medfit_between_unidentified`. The check finds an algebraic equality that
 lavaan keeps as two parameters (for example `a^2 - a2^2 == 0`). A constant offset between the two levels (`a2 == a + 0.01`) is a constraint but not an equality, so it is not
-flagged unless it is smaller than the tolerance, where the paths are equal to that precision. The tolerance is absolute
+flagged unless it is smaller than the tolerance, where the paths are equal to that precision. The same holds for
+two very small paths whose ratio is constrained to a value within 0.0014 of 1. The tolerance is absolute
 for paths below 1, so it depends on the units of the variables. The check never uses the correlation of the two
 estimates: a correlation of $-1$, or of $+1$ between proportional but unequal paths, does not mean the paths
 are equal, and the contrast would silently become `NA`.

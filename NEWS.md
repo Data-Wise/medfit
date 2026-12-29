@@ -16,14 +16,14 @@ Development version after 0.29.0.
   (`medfit_between_unidentified`), `cross_level_equal` came back empty and `nie(level = "contrast")` raised
   instead of returning the contrast (or `NA` when both `a` and `b` are equated). The positive-definiteness check now also drops the
   row of a path that the numeric equality criterion found equated (and still drops exact repeats, now judged against
-  the rows' own scale); near-duplicate rows are never merged on their own, and a dropped row cannot hide an invalid
-  covariance matrix. The default `medfit.twolevel_equal_diff` is `1e-5` (was `1e-6`) and the default
+  the rows' own scale); near-duplicate rows are never merged on their own, and the matrix is also checked with the
+  dropped row still in it, so an invalid covariance matrix is not accepted. The default `medfit.twolevel_equal_diff` is `1e-5` (was `1e-6`) and the default
   `medfit.twolevel_equal_var` is `1e-6` (was `1e-10`): lavaan 0.7.4 leaves a larger difference for a weaker path. In 101
   simulated fits with equal paths of 0 to 0.4, medfit now finds 100. A path very close to 0 can still be missed and gives
   the within-only object with its warning.
-  A pair whose estimates differ by less than the first tolerance (relative above 1) and whose difference has no variance
-  counts as an equality, so an offset constraint that small is treated as one (the size depends on the units of the
-  variables); the unequal pairs in the tests differ by 1e-3 or more.
+  A pair whose estimates differ by less than the first tolerance (relative above 1) and whose difference has almost no variance
+  counts as an equality. A constraint that sets the paths that close together (an offset below `1e-5`, or a ratio within
+  0.14% of 1 on a path that small) is therefore treated as one; the size depends on the units of the variables.
 
 # medfit 0.29.0
 

@@ -359,6 +359,7 @@ test_that("a dropped row does not hide an invalid covariance matrix", {
   s <- c(1, 0.01, 10, 0.01)
   expect_true(.twolevel_is_pd(tl_dup_cov(0), drop = 4L))
   expect_true(.twolevel_is_pd(tl_dup_cov(4e-4) * outer(s, s), drop = 4L))
+  expect_true(.twolevel_is_pd(matrix(0, 2, 2), drop = 2L))              # every path fixed: nothing to check
 })
 
 test_that("an algebraic equality of a weak path is detected", {
