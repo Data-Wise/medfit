@@ -221,9 +221,11 @@ It returns `NULL`, and everything stays as today, when:
 - `vcov_fun` is neither `stats::vcov` nor `.vcov_hc3`; a model's class is not exactly `"lm"` or `c("glm", "lm")`; or the fit has no
   QR decomposition.
 
-**Cost.** With an earlier gate, factor and check took 0.05 s at n = 2,000 with 11 coefficients, against 0.10 s for the extraction. Task 1 therefore starts with the condition number of
-`R` alone and skips the rest when nothing can be lost, and reads the design with `qr.X()`. For several mediators, a QR of the bound `Q_e` first keeps the stacked matrix
-at `K p` rows instead of `K n`.
+**Cost, and what must not be saved.** The check alone took 0.1 ms at n = 100, 0.2 to 4 ms at n = 2,000 and 5 to 34 ms at n = 100,000 (3 and 30 columns), next to 0.4, 0.8 to 3 and 39 to
+181 ms for the `glm()` fit itself (`e28.R`). The design has to come from the model frame (`model.matrix()`), never from `qr.X()`: that rebuilds it from the decomposition under test, and a
+wrong `R` then goes unnoticed (design term 0.38 with and without a planted error of 5%, against 3e10 from the model frame). No shortcut by condition number either: it cannot see a strong signal or old
+working weights. For several mediators, a QR of the bound `Q_e` first keeps the stacked matrix at `K p` rows instead of `K n`. The result of the check is computed once per
+extraction and used by the warning and by the factor.
 
 ### 4.2 Where it lives, and when it is trusted
 
@@ -251,7 +253,15 @@ Rejected places: an attribute on `@vcov` (arithmetic keeps it, subsetting drops 
 
 **The property is public and experimental** (decided by the maintainer). Its help page lists the fields, says that the layout may still change, and gives the check that
 a direct reader must make, because reading the property skips it:
-`identical(x@vcov, x@vcov_factor$vcov) && identical(x@estimates, x@vcov_factor$estimates)`. Until `covariance_factor()` is exported (task 7), this text is the only
+
+```r
+S7::prop_exists(x, "vcov_factor") && !is.null(x@vcov_factor) &&
+  identical(x@vcov, x@vcov_factor$vcov) && identical(x@estimates, x@vcov_factor$estimates)
+```
+
+It cannot see a change of the factor itself, so the page says that the property is written by medfit only, and that alias names need the `alias` table. missingmed copies the
+property into pooled objects; the check refuses it there, but a direct reader who skips the check does not, so its one-line change (setting the property to `NULL`) is asked for
+before release B. Until `covariance_factor()` is exported (task 7), this text is the only
 protection for a direct reader; a test runs it as printed.
 
 The validator checks the shape of the property only: `NULL`, or a list with these fields and a finite matrix. It must not compare
@@ -270,13 +280,14 @@ table. The gradients of the NDE and the total effect are built directly from the
 parts, in which an extreme `m_star` destroys the reference mean: at `m_star = 1e18` the NDE's standard error is 0.49 instead of 0.16,
 although `m_star` has no part in the NDE. With the default `m_star = 0` no number changes; otherwise the last digits can.
 
-The direct gradient repairs the standard error only. The **estimate** is still computed as CDE + INTref, and `m_star = 1e18` turned an NDE of 3.18 into 0. So the
-NDE and the total effect become `NA`, with the warning, when `eps * |theta3 * m_star|` is above 0.01 standard errors. (Computing the NDE without `m_star`
-as well would break the validator's `nde = cde + int_ref`.)
+The direct gradient repairs the standard error only. The **estimate** is still computed as CDE + INTref, and `m_star = 1e18` turned an NDE of 3.18 into 0. So their
+standard errors become `NA`, with the warning, when `eps * |theta3 * m_star|` is above 0.01 standard errors, and the warning of task 0b says that the estimate itself is unreliable. The estimates stay as
+they are: the validator compares `nde` with `cde + int_ref`, and `NA` there would be an error; `nde()`, `te()`, `pm()` and `decompose()` compute them again from the parts.
+`JointMediationData` computes its NDE without `m_star` and needs none of this.
 
 **The record.** No message. `.checked_variances()` returns the names of the recovered effects in an attribute `recovered`; `.effect_se()` and
 `.effect_se_or_na()` have to pass it on (the second assigns into a vector, which drops attributes). `tidy()` and `confint()` put it on their result as
-the attribute `medfit_recovered`, and `summary()` stores it as an element. A bootstrap whose draws came from the factor says so in the existing
+the attribute `medfit_recovered`, and `summary()` of a `JointMediationData` stores it as an element (`InteractionMediationData` has no summary method). A bootstrap whose draws came from the factor says so in the existing
 `inference` list of `BootstrapResult`, so that class does not change. `print()` and `summary()` now read any nonempty `inference` as a FIML result
 (`method_label`, `status`), so they must first check its `schema`.
 
@@ -346,7 +357,7 @@ values are centered refits, the closed form or stored 400-bit results, never the
 8. **Limits.** INTref with `m_star` equal to the reference mean (recovered). An effect with variance 0 (binary X and M, Y constant at M = 1, HC3, `m_star = 1`: the CDE is refused). One design on each side of `delta` = 0.01 and of `lambda` = 1e-13; HC3 with leverage exactly 1; a binary fit that did not
    converge; the raw day of 3.2 at n = 1e6 (recovered) and the chained `lm()` fit at n = 1e6 (refused), both local only; no residual degrees of freedom; `m_star = 1e18` with a clearly nonzero `theta3` (refused) and with `theta3` near 0 (the standard error of
    `m_star = 0`); two nearly identical mediators whose contrast is lost (refused) and the pair of `roots.R` (`delta` 1e-4, recovered); offset 2^52; one weight of 1e10 with HC3; binary with prior weights 1e-12.
-   And 100 ordinary fits, flagged today, that must all be recovered.
+   And 100 ordinary fits, flagged today, that must all be recovered. (In release A only the value of the check is tested; recovery and refusal come with tasks 1, 3 and 4.)
 9. **Study of the two cutoffs**, not a unit test: 5,000 fits with `lm()` and `glm()`, n from 20 to 1e6, about ten minutes on the Mac.
 
 **Hopper:** no study here is large enough. The largest above took seconds. A coverage study is not needed, because the reference is exact.
@@ -372,24 +383,37 @@ terms in turn; the score taken from the stored residuals, which are orthogonal b
 
 ## 7. Tasks
 
-Three releases, one pull request each unless stated. The first is useful alone; its check gets real use before recovered numbers rely on it.
+Three releases. The first is useful alone. Sizes: S under half a day of review and build, M about one, L several.
 
-| Release | | Task | Size |
-|---|---|---|---|
-| A: warning | 0a | `delta` and the check of the working weights as internal functions, with tests 0 and 8 on the functions; the study of item 9 for both cutoffs | M |
-| | 0b | A classed warning when the **estimates** are unreliable. It uses the design, score and signal terms and the working weights, and a cutoff of its own, higher than 0.01, where the error is still only 0.03 SE | S |
-| | 0c | The gradients of the NDE and the total effect without `m_star`, the `NA` rule for an extreme `m_star`, and `mean()` in place of `colMeans()` for the means of several mediators (up to 180 times less rounding on this Mac; no visible effect so far) | S |
-| | 0d | The advice `poly(day, 2)` next to "center" in the messages and help pages; NEWS | S |
-| B: step 1 | 1 | `.vcov_factor()` with tests 1 to 4 on the function alone, from the scripts | M (about 80 lines of code, 200 of tests) |
-| | 2 | Property, accessor, validator, contract test, help page with the printed check; test 6 on the accessor | M |
-| | 3 | Standard errors and their record; tests 0, 1, 2, 6, 7, 8 through `tidy()`, `confint()` and `summary()` | M |
-| | 4 | Draws and their record; tests 5, 6, 7 through `bootstrap_mediation()` | M |
-| | 6a | Documentation of step 1: NEWS, `bootstrap_mediation()`, troubleshooting page, methods article | S |
-| C: step 2 | 5 | The other three classes, binary models | S to M |
-| | 7 | Export `covariance_factor()`, experimental (own pull request) | S, plus work in RMediation with its own permission |
-| | 6b | Documentation of step 2 | S |
+| Release | | Task | Done when | Size |
+|---|---|---|---|---|
+| A: warning | 0a | `delta` and the check of the working weights as internal functions; the study of item 9 for both cutoffs; timing | the counterexamples give the listed value on the right side of the cutoff; no false alarm in the ordinary fits | L |
+| | | **Decision 1** (below) | | |
+| | 0b | The warning for unreliable **estimates**, class `medfit_warning_estimates_inaccurate`, policy below | tests of the policy, one per line | M to L |
+| | 0c | Gradients of the NDE and the total effect without `m_star`; the `NA` rule for an extreme `m_star` | `m_star = 1e18` and an ordinary `m_star`, through `tidy()`, `confint()`, `nde()`, `te()` | S to M |
+| | 0d | `poly(day, 2)` next to "center" in messages, `bootstrap.qmd`, the troubleshooting page (its "the estimates are not affected" is then wrong), `guide-changes.qmd`; NEWS | docs tests | S |
+| | | **Decision 2** (below) | | |
+| B: step 1 | 1 | `.vcov_factor()` alone | tests 1 to 4; a fixed `z` gives pinned draws (equal covariances cannot catch a wrong sign) | L |
+| | 2 | Property, accessor, validator, help page. Also: `test-equation-provenance.R` pins `equations` as the last property; both tables of `test-dependents-contract.R`; an object saved by 0.29.0 | test 6 on the accessor; the printed check run on old, edited and pooled objects | M |
+| | 3 | Standard errors and their record | tests 0, 1, 2, 6, 7, 8 through `tidy()`, `confint()`, joint `summary()` | L |
+| | 4 | Draws and their record; both print methods of `BootstrapResult`. Existing fallback tests (`test-effect-se.R`, `test-bootstrap.R`) keep the old path by clearing the property | tests 5, 6, 7 through `bootstrap_mediation()` | L |
+| | 6a | NEWS, methods article, refcard, `bootstrap_mediation()`, troubleshooting, `_pkgdown.yml` | docs tests | S |
+| C: step 2 | 5 | The other three classes; each model family tested or left out | test 5 with the statistic of 3.4, without a product, and a binary model, through `bootstrap_mediation()` | L |
+| | 7 | Export `covariance_factor()`, experimental (own pull request) | returns rows of `@estimates` with aliases; stops with its class when there is no valid factor; a subset of rows works | M, plus work in RMediation with its own permission |
+| | 6b | Documentation of step 2, in the same pull request as 7 | docs tests | S |
 
-Independent review of the code before the full suite, in each release.
+**Policy of the warning (0b).** One check per extraction in the `lm()`/`glm()` extractor, on every structure and early return; `fit_mediation()` adds none. The two regmedint routes run it on
+regmedint's own fitted models. lmer, lavaan and the sem engine do not run it. It uses the design, score and signal terms and the working weights, not the HC3 term, and says "can be
+inaccurate", because the check protects the worst contrast and not a particular effect. A check that cannot run (no model frame, no QR) says nothing. **In refit loops:** the nonparametric bootstrap muffles only
+two advisory classes today, so the new one would appear once per resample, and the cluster bootstrap counts every other warning as a failed refit. Both have to
+collect it and report once how many resamples were affected, also with several cores and also when the original fit is clean.
+
+**Two decision points.** *Decision 1, after 0a:* stop, or change the check, if it misses a known counterexample, warns in any ordinary fit of the study, or costs more than a quarter of the
+fit it checks at n = 2,000 with 10 columns. *Decision 2, before release B:* go on only if release A brought no false alarm from real use, the check needed no further correction, and
+RMediation or a user still wants the recovered values. Otherwise the plan ends with release A, which stands alone.
+
+**Every pull request that touches classes or shared helpers runs tier 2.** New test files are named outside the hosted smoke subset except the structural ones; a file over about 3 s hosted, the
+fits at n = 1e6 and the 100 flagged fits of item 8 are local-only. Independent review of the code before the full suite.
 
 Two things found on the way are already in the pending fix: the warning for the gap of section 3.4, and a clear message in place of "missing value
 where TRUE/FALSE needed" when the mediator model of a fit with a product has a dropped coefficient.
@@ -405,6 +429,7 @@ where TRUE/FALSE needed" when the mediator model of a fit with a product has a d
 | D5 | Classes without a product? | yes, step 2 |
 | D6 | Who owns the method? | medfit; `covariance_factor()` exported as experimental after step 2, although the property is public from step 1; RMediation first; probmed 0.11.0 does not wait |
 | D7 | The gap of section 3.4 in the next release? | settled by the warning in `22da3881` |
+| D9 | Where can the plan end? | **proposed, not yet decided:** the two decision points of section 7 |
 | D8 | Tell the user that a value was recovered? | no message, but a record on the result (section 4.3) |
 
 ## 9. Review log
@@ -433,3 +458,6 @@ where TRUE/FALSE needed" when the mediator model of a fit with a product has a d
 - **Audit of the five reviews, second Claude Fable, 2026-12-29: CHANGES NEEDED.** Of 47 findings none that it ran was wrong and one was lost (now in section 4.1). It found that the
   correction made after the Fable review was itself wrong for `lm()` with n = 1e6, and that no reviewer had tried `lm()` with large n. The gate now measures the error instead of estimating it.
   The same auditor then attacked the new gate: **PASS**.
+- **Build plan, Codex (gpt-6.3-astra, medium), 2026-12-29: FIX FIRST.** Fixed in sections 4 and 7: `qr.X()` would have blinded the check (mine, added after the Fable review; confirmed by a planted error);
+  no policy for the warning in refit loops; the printed check stopped on older objects; two places that pin the class layout; sizes too small; no point where the plan can end. The speculative change to
+  `colMeans()` is cut.
