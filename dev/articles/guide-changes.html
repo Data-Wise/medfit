@@ -458,7 +458,21 @@
 <td>intervals from <code>bootstrap_mediation(method = "parametric")</code> and <code>med(boot = TRUE)</code>
 </td>
 <td>drawn on the raw covariance matrix: small variances were lost in rounding when the standard errors differed hugely in size, so an interval could be wrong without a message ([-1.60, 1.90] instead of [0.09, 0.23] in one example)</td>
-<td>drawn on the scale of the standard errors. Every parametric interval moves within simulation error for a fixed <code>seed</code>. <strong>Rerun</strong> if one standard error is about 10 million times another or more, or if your statistic uses the intercept and nearly dependent covariates, such as the NDE with a treatment-by-mediator product and a raw year with its square. Estimates, delta-method standard errors and the other bootstrap methods do not change</td>
+<td>drawn on the scale of the standard errors. A parametric interval can move within simulation error for a fixed <code>seed</code>, a wrong one more. <strong>Rerun</strong> if one standard error is about 10 million times another or more, or if your statistic uses the intercept and nearly dependent covariates, such as the NDE with a treatment-by-mediator product and a raw year with its square. Estimates and the other bootstrap methods do not change</td>
+</tr>
+<tr class="odd">
+<td>0.29.0.9000</td>
+<td>standard errors with a covariate far from 0 compared with its spread, together with its square (a year that spans a few years, a day number that spans a few days): any of them with <code>se_type = "sandwich"</code> (glm engine); the NDE and TE of several mediators with a treatment-by-mediator product; INTref, the NDE and the TE with such a product and a day number</td>
+<td>could be a wrong number or <code>NaN</code>: rounding had destroyed the covariance matrix</td>
+<td>right for the first two, because the matrix is computed with more digits. <strong>Refit.</strong> For the last one <code>NA</code>, with a warning of class <code>medfit_warning_vcov_inaccurate</code>: <strong>center the covariate</strong> before you square or multiply it, and refit. The estimates do not change</td>
+</tr>
+<tr class="even">
+<td>0.29.0.9000</td>
+<td>
+<code>se_type = "sandwich"</code> (glm engine) with some weights of exactly 0</td>
+<td>wrong standard errors, with a warning about object lengths</td>
+<td>right: rows with weight 0 are left out. <strong>Refit</strong>
+</td>
 </tr>
 <tr class="odd">
 <td>0.29.0.9000</td>
@@ -713,8 +727,9 @@
 <tr class="even">
 <td>0.29.0.9000</td>
 <td>
-<code>bootstrap_mediation(method = "parametric")</code> when the covariance matrix of the estimates has a negative variance or is far from positive semidefinite</td>
-<td><code>cannot be used for the parametric bootstrap</code></td>
+<code>bootstrap_mediation(method = "parametric")</code> when the covariance matrix of the estimates has a negative variance, missing values or a covariance for a parameter with variance 0, or is far from positive semidefinite</td>
+<td>
+<code>cannot be used for the parametric bootstrap</code>, with the reason</td>
 <td>some of these fits ran without a message; center a variable such as a year before you square or multiply it, or use <code>method = "nonparametric"</code>
 </td>
 </tr>
@@ -925,7 +940,7 @@
 </tr>
 <tr class="even">
 <td>0.29.0.9000</td>
-<td>The parametric bootstrap warns <code>The covariance matrix of the estimates is inaccurate (not positive semidefinite)</code>, as with <code>se_type = "sandwich"</code> and a raw year with its square: the interval can be wrong, above all for an effect that uses the intercept or the covariates. Center such variables before you square or multiply them. Center them with model-based standard errors as well: with a raw day number and its square, the NDE interval and the delta-method standard error of the NDE can be wrong without a warning.</td>
+<td>A warning of class <code>medfit_warning_vcov_inaccurate</code> when the covariance matrix of the estimates is found to be too inaccurate, as with a raw day number and its square, or with <code>vcov_fun = sandwich::vcovHC</code> and a raw year with its square: <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> and <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> name the standard errors that are <code>NA</code> or can be wrong, and an interval from <code>bootstrap_mediation(method = "parametric")</code> can be wrong, above all for an effect that uses the intercept or the covariates. Center such variables before you square or multiply them.</td>
 </tr>
 </tbody>
 </table></section><section class="level2"><h2 id="dependencies">Dependencies<a class="anchor" aria-label="anchor" href="#dependencies"></a>

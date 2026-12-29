@@ -271,8 +271,9 @@ a single mediator's outcome model has a treatment-by-mediator term;
 (default 0; for <a href="JointMediationData.html">JointMediationData</a> a scalar or a vector named by the
 interacting mediators).</p></li>
 <li><p><code>vcov_fun</code>: function returning each model's covariance matrix (default
-<code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">stats::vcov()</a></code>; for example <code><a href="https://rdrr.io/pkg/sandwich/man/vcovHC.html" class="external-link">sandwich::vcovHC</a></code>). Not supported for
-<a href="JointMediationData.html">JointMediationData</a>.</p></li>
+<code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">stats::vcov()</a></code>; for example <code><a href="https://zeileis.codeberg.page/sandwich/reference/vcovHC.html" class="external-link">sandwich::vcovHC</a></code>, which is less accurate
+than <code>fit_mediation(se_type = "sandwich")</code> when a covariate is far from 0
+and enters with its square). Not supported for <a href="JointMediationData.html">JointMediationData</a>.</p></li>
 <li><p><code>outcome</code>, <code>data</code>: optional; detected from the models when omitted.</p></li>
 </ul></div>
 

@@ -941,8 +941,8 @@ constraint. The within and between effects are still reported.</code></pre>
 <span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code>               estimate     lower     upper
-total_between 1.4092637 1.0295649 1.8925690
-M1_within     0.2294339 0.1539355 0.2926661</code></pre>
+total_between 1.4092637 0.9862552 1.9382928
+M1_within     0.2294339 0.1608667 0.3033025</code></pre>
 </div>
 </div>
 <p>For the cluster bootstrap, pass the <code>lavaan</code> fit with all the mediators, as in <code>twolevel_statistic(fit_k, "nie", level = "between", treatment = "X", mediator = c("M1", "M2"), outcome = "Y")</code>, and give <code><a href="../reference/bootstrap_mediation.html">bootstrap_mediation()</a></code> the data and <code>cluster =</code>, as for one mediator. A refit’s between level counts as identified only when the treatment and every mediator pass the ICC check. An invalid <code>level</code>, or a contrast asked of <code>"nde"</code> or <code>"te"</code>, stops with class <code>medfit_error_twolevel_level</code>; an unknown effect or a missing or unknown <code>specific</code> stops with class <code>medfit_error_twolevel_unsupported</code>.</p>

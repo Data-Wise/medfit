@@ -164,8 +164,10 @@ several mediators), the lm/glm method takes:
 
 - `vcov_fun`: function returning each model's covariance matrix (default
   [`stats::vcov()`](https://rdrr.io/r/stats/vcov.html); for example
-  [`sandwich::vcovHC`](https://rdrr.io/pkg/sandwich/man/vcovHC.html)).
-  Not supported for
+  [`sandwich::vcovHC`](https://zeileis.codeberg.page/sandwich/reference/vcovHC.html),
+  which is less accurate than `fit_mediation(se_type = "sandwich")` when
+  a covariate is far from 0 and enters with its square). Not supported
+  for
   [JointMediationData](https://data-wise.github.io/medfit/dev/reference/JointMediationData.md).
 
 - `outcome`, `data`: optional; detected from the models when omitted.

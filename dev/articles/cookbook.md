@@ -328,7 +328,7 @@ c(estimate = unname(nie(xj)), lower = boot_j@ci_lower, upper = boot_j@ci_upper)
 ```
 
      estimate     lower     upper
-    0.6560315 0.4352434 0.9037447 
+    0.6560315 0.4339115 0.8992940 
 
 To use several cores, add `parallel = TRUE` and `ncores`. A fixed `seed`
 gives the same replicates for any number of cores and for a sequential
@@ -1334,8 +1334,8 @@ bootstrap_mediation(
     N bootstrap samples: 500
 
     95% Confidence Interval:
-      Lower:   0.4013
-      Upper:   0.8752
+      Lower:   0.3993
+      Upper:   0.8739
 
 [`nie()`](https://data-wise.github.io/medfit/dev/reference/nie.md) gives
 the total by default and one value per mediator with

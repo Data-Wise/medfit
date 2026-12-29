@@ -114,10 +114,10 @@ fit_mediation(
   Variance-covariance estimator for `@vcov`: `"model"` (default,
   model-based [`stats::vcov`](https://rdrr.io/r/stats/vcov.html); the
   regmedint engine with `yreg = "loglinear"` always has regmedint's
-  robust one) or `"sandwich"` (heteroskedasticity-consistent
-  [`sandwich::vcovHC`](https://rdrr.io/pkg/sandwich/man/vcovHC.html),
-  type HC3, recommended for IPW-weighted fits). The `"sandwich"` option
-  requires the suggested sandwich package. With `engine = "lmer"` only,
+  robust one) or `"sandwich"` (heteroskedasticity-consistent, type HC3,
+  the estimator of
+  [`sandwich::vcovHC()`](https://zeileis.codeberg.page/sandwich/reference/vcovHC.html),
+  recommended for IPW-weighted fits). With `engine = "lmer"` only,
   `"kr"` uses the Kenward-Roger adjusted covariance and stores a degrees
   of freedom for each path, so the path intervals are t intervals; it
   needs REML fits and the suggested pbkrtest package. With

@@ -560,15 +560,15 @@
 </tr>
 <tr class="odd">
 <td>
-<code>The covariance matrix of the estimates is inaccurate (not positive semidefinite)</code> (a warning)</td>
+<code>The covariance matrix of the estimates is inaccurate</code> (a warning, class <code>medfit_warning_vcov_inaccurate</code>)</td>
 <td>
-<code>method = "parametric"</code> with nearly dependent terms, such as a raw year and its square with <code>se_type = "sandwich"</code>; the interval can be wrong, above all for an effect that uses the intercept or the covariates, such as the NDE with a treatment-by-mediator product</td>
+<code>method = "parametric"</code> with a covariate far from 0 and its square, such as a raw day number, or a raw year with <code>vcov_fun = sandwich::vcovHC</code>; the interval can be wrong, above all for an effect that uses the intercept or the covariates, such as the NDE with a treatment-by-mediator product</td>
 <td>center the variable before you square or multiply it, or remove a term, and refit; or use <code>method = "nonparametric"</code>, which does not use this matrix</td>
 </tr>
 <tr class="even">
 <td><code>The covariance matrix of the estimates cannot be used for the parametric bootstrap</code></td>
-<td>the same cause, but the matrix is much worse</td>
-<td>the same fix</td>
+<td>the same cause, but the matrix is much worse; or a parameter with variance 0 that has a covariance with another one</td>
+<td>the same fix; for a matrix you built yourself, correct it</td>
 </tr>
 <tr class="odd">
 <td><code>The covariance matrix of the estimates has a negative variance</code></td>
@@ -576,9 +576,18 @@
 <td>the same fix</td>
 </tr>
 <tr class="even">
-<td>the standard error of the NDE or the total effect is <code>NaN</code>, or changes when you center a covariate</td>
-<td>a covariate far from 0 with its square, such as a raw day number, together with a treatment-by-mediator product; the covariance matrix has lost its precision, and no message says so</td>
-<td>center the covariate before you square it, and refit</td>
+<td><code>The estimates or their covariance matrix have missing or infinite values</code></td>
+<td>a term the model could not estimate, or a fit without standard errors</td>
+<td>remove the term, or use <code>method = "nonparametric"</code>
+</td>
+</tr>
+<tr class="odd">
+<td>
+<code>The covariance matrix of the estimates is too inaccurate for some standard errors</code> (a warning, class <code>medfit_warning_vcov_inaccurate</code>)</td>
+<td>
+<code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> or <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> of a fit with such a covariate; most often the NDE and the total effect with a treatment-by-mediator product</td>
+<td>the message names the standard errors that are <code>NA</code> and those that can be wrong; the estimates are not affected. Center the covariate before you square or multiply it, and refit. For robust standard errors use <code>fit_mediation(se_type = "sandwich")</code>, which is more accurate than <code>vcov_fun = sandwich::vcovHC</code>
+</td>
 </tr>
 </tbody>
 </table></section><section class="level2"><h2 id="cluster-engine">Cluster engine<a class="anchor" aria-label="anchor" href="#cluster-engine"></a>

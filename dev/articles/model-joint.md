@@ -59,7 +59,7 @@ c(estimate = unname(nie(x)), lower = boot@ci_lower, upper = boot@ci_upper)
 ```
 
      estimate     lower     upper
-    0.6560315 0.4133851 0.8987666 
+    0.6560315 0.4210525 0.8773054 
 
 ## Requirements
 

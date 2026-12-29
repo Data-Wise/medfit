@@ -757,8 +757,8 @@ Residual SDs:
 </td>
 </tr>
 <tr class="even">
-<td>Parametric bootstrap: the covariance matrix of the estimates is inaccurate</td>
-<td>Center a variable such as a year before you square or multiply it, or use <code>method = "nonparametric"</code>
+<td>The covariance matrix of the estimates is inaccurate, or too inaccurate for a standard error, which is then <code>NA</code> (<code>medfit_warning_vcov_inaccurate</code>)</td>
+<td>Center a variable such as a year or a date before you square or multiply it, and fit again; see <a href="guide-troubleshooting.html#bootstrap-and-intervals">Troubleshooting</a>
 </td>
 </tr>
 <tr class="odd">

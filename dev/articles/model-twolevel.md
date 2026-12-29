@@ -1153,8 +1153,8 @@ rbind(
 ```
 
                    estimate     lower     upper
-    total_between 1.4092637 1.0295649 1.8925690
-    M1_within     0.2294339 0.1539355 0.2926661
+    total_between 1.4092637 0.9862552 1.9382928
+    M1_within     0.2294339 0.1608667 0.3033025
 
 For the cluster bootstrap, pass the `lavaan` fit with all the mediators,
 as in
