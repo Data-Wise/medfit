@@ -381,8 +381,7 @@ bootstrap_mediation <- function(statistic_fn,
   # A fixed parameter (variance 0) stays at its estimate
   s <- sqrt(v)
   fixed <- s == 0
-  s[fixed] <- 1
-  R <- Sigma / outer(s, s)
+  R <- .standardize_vcov(Sigma)
   if (any(abs(R[fixed, ]) > 1e-8, abs(R[, fixed]) > 1e-8)) {
     stop("The covariance matrix of the estimates cannot be used for the parametric bootstrap: a parameter with ",
          "variance 0 has a covariance with another one (",
@@ -435,7 +434,7 @@ bootstrap_mediation <- function(statistic_fn,
 }
 
 
-# Also used by .warn_vcov_inaccurate(); this file is loaded first
+# Also used by .warn_vcov_inaccurate()
 .center_advice <- paste(
   "The usual cause is a variable whose values are far from 0 compared with their spread, such as a year or a date,",
   "with its square or a product: center it before you square or multiply it, or remove a term, and fit again."

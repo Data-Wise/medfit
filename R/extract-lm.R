@@ -407,8 +407,8 @@ S7::method(extract_mediation, glm_class) <- function(
 
   # --- Extract Variance-Covariance Matrices ---
 
-  # vcov_fun defaults to stats::vcov (model-based); pass sandwich::vcovHC for
-  # heteroskedasticity-consistent SEs (used by IPW, se_type = "sandwich").
+  # vcov_fun defaults to stats::vcov (model-based); fit_mediation(se_type =
+  # "sandwich") passes .vcov_hc3 for heteroskedasticity-consistent SEs.
   vcov_m <- vcov_fun(model_m)
   vcov_y <- vcov_fun(model_y)
 

@@ -536,6 +536,24 @@ test_that("what counts as lost in rounding", {
   expect_false(lost(-1e-16, 1, FALSE))
 })
 
+test_that("a standard error near the limit is kept and named", {
+  # CDE = c_prime + m_star * theta3, with a correlation that cancels all but a part of the variance
+  m <- day_models(0)
+  x <- fit_mediation(m$y, m$m, data = m$data, treatment = "X", mediator = "M", m_star = -1)
+  local_mocked_bindings(.vcov_noise = function(vc) 0) # the alias rows no longer agree with the block set here
+  near <- function(left) {
+    v <- x@vcov
+    p <- c("c_prime", "theta3")
+    v[p, p] <- matrix(c(1, 1 - left, 1 - left, 1), 2)
+    attr(x, "vcov") <- v
+    with_messages(.effect_se(x, "cde"))
+  }
+  expect_match(near(2^-47)$msg, "These can be wrong: cde.", fixed = TRUE) # bound / variance 2.8e14
+  expect_equal(unname(near(2^-47)$value), sqrt(2 * 2^-47))
+  expect_match(near(2^-50)$msg, "These are NA: cde.", fixed = TRUE)       # 2.3e15
+  expect_length(near(2^-44)$msg, 0L)                                      # 3.5e13
+})
+
 test_that("an effect that a constraint fixes has the standard error 0, not NA", {
   d <- withr::with_seed(5, {
     X <- stats::rnorm(150)
@@ -582,4 +600,32 @@ test_that("one bad block does not touch the standard errors that do not use it",
   got <- with_messages(day_se(x))
   expect_match(got$msg[1], "These can be wrong: a, b.", fixed = TRUE)
   expect_identical(got$value[c("a", "b", "c_prime")], ref[c("a", "b", "c_prime")])
+})
+
+test_that("a noisy matrix is no reason to doubt an effect that does not cancel", {
+  skip_if_not_installed("sandwich")
+  x <- day_extract(200, sandwich::vcovHC)
+  expect_gt(.vcov_noise(x@vcov), 1e-12)
+  expect_no_warning(.effect_se(x, c("nie", "cde")))
+})
+
+test_that("several mediators: a raw year gives the standard errors of the centered year", {
+  joint <- function(off, seed) {
+    d <- withr::with_seed(seed, {
+      X <- stats::rbinom(200, 1, 0.5)
+      c0 <- sample(0:4, 200, TRUE) - 2
+      M1 <- 0.4 * X + 0.2 * c0 + 1 + stats::rnorm(200)
+      M2 <- 0.3 * X + 0.2 * c0 + 0.5 * M1 + stats::rnorm(200)
+      data.frame(X, M1, M2, year = c0 + off, Y = 0.4 * M1 + 0.3 * M2 + 0.3 * X * M1 + stats::rnorm(200))
+    })
+    fit <- function(f) stats::glm(f, data = d)
+    extract_mediation(fit(M1 ~ X + year + I(year^2)), model_y = fit(Y ~ X * M1 + M2 + year + I(year^2)),
+                      treatment = "X", mediator = c("M1", "M2"), mediator_models = list(fit(M2 ~ X + year + I(year^2))))
+  }
+  for (seed in 1:3) {
+    raw <- joint(2018, seed)
+    expect_lt(.vcov_noise(raw@vcov), 1e-12)
+    expect_no_warning(se <- day_se(raw))
+    expect_equal(se, day_se(joint(0, seed)), tolerance = 0.01)
+  }
 })

@@ -114,8 +114,11 @@
 #' of the result can be trusted. In 612 simulated effects with model-based standard errors, all 174 that were off by
 #' more than 5% from the same fit with the covariate centered were above this limit, and 28 others.
 #'
-#' A matrix that comes from the user (`vcov_fun = sandwich::vcovHC`) can hold larger errors. They show in its symmetry
-#' and its eigenvalues, which do not say how far an effect is off, so the value is kept with a warning.
+#' From 1e14 on the value is kept, but named in the warning: 13 of 363 sandwich standard errors of INTref between 1e14.5
+#' and 1e15 were off by 5 to 15%.
+#'
+#' A matrix from a function of the user (`vcov_fun = sandwich::vcovHC`) can hold larger errors. They show in its
+#' symmetry and its eigenvalues, which do not say how far an effect is off, so its values are kept and named as well.
 #'
 #' @param x A mediation data object.
 #' @param grads Named list of gradients over the rows of `x@vcov`.
@@ -128,8 +131,10 @@
   v <- vapply(grads, function(g) .gradient_var(g, vc), numeric(1))
   bound <- vapply(grads, .variance_bound, numeric(1), vc = vc)
   lost <- mapply(.lost_in_rounding, v, bound, MoreArgs = list(product = product))
-  skew <- vapply(grads, function(g) max(.row_asymmetry(vc)[match(names(g), rownames(vc))], 0), numeric(1))
-  doubtful <- !lost & !is.na(v) & (skew > 0.01 | product & bound > 1e10 * v & .vcov_noise(vc) > 1e-12)
+  by_row <- .row_asymmetry(vc)
+  skew <- vapply(grads, function(g) max(by_row[match(names(g), rownames(vc))], 0), numeric(1))
+  cancels <- product & bound > (if (.vcov_noise(vc) > 1e-12) 1e10 else 1e14) * v
+  doubtful <- !lost & !is.na(v) & (skew > 0.03 | cancels)
   if (any(lost, doubtful)) .warn_vcov_inaccurate(names(grads)[lost], names(grads)[doubtful])
   v[lost] <- NA_real_
   # an effect that a constraint fixes can have a variance of -1e-20 instead of 0
@@ -158,11 +163,20 @@
 .has_product <- function(x) S7::S7_inherits(x, InteractionMediationData) || S7::S7_inherits(x, JointMediationData)
 
 
+# A covariance matrix on the scale of the standard errors (a correlation matrix when it is valid); a parameter with
+# variance 0, or a negative one, keeps its own scale.
+.standardize_vcov <- function(vc) {
+  s <- sqrt(pmax(diag(vc), 0))
+  s[!is.na(s) & s == 0] <- 1
+  vc / outer(s, s)
+}
+
+
 #' Rounding Noise of a Covariance Matrix
 #'
-#' Measured on the scale of the standard errors: the size of the most negative eigenvalue of the correlation matrix, or
-#' the largest difference between its two triangles. Below 1e-14 for the matrices that medfit, lavaan and
-#' `stats::vcov()` compute; `sandwich::vcovHC()` with a raw year and its square reaches 0.005.
+#' Measured on the scale of the standard errors: the size of the most negative eigenvalue, or the largest difference
+#' between the two triangles. Below 1e-14 for `stats::vcov()` and the matrices of lavaan and the sem engine;
+#' `sandwich::vcovHC()` with a raw year and its square reaches 0.005.
 #'
 #' @param vc Covariance matrix.
 #' @return A non-negative scalar; 0 when `vc` has missing or infinite entries.
@@ -170,20 +184,16 @@
 #' @noRd
 .vcov_noise <- function(vc) {
   if (length(vc) == 0L || !all(is.finite(vc))) return(0)
-  s <- sqrt(pmax(diag(vc), 0))
-  s[s == 0] <- 1
-  R <- vc / outer(s, s)
-  ev <- eigen((R + t(R)) / 2, symmetric = TRUE, only.values = TRUE)$values
-  max(-min(ev), abs(R - t(R)), 0)
+  R <- .standardize_vcov(vc)
+  max(-min(eigen((R + t(R)) / 2, symmetric = TRUE, only.values = TRUE)$values), abs(R - t(R)), 0)
 }
 
 
-# Per row, the largest difference between the two triangles of the correlation matrix. In simulated sandwich matrices
-# with a raw date, 446 of 447 path standard errors were within 5% when it was below 0.01, and 9 of 105 above 0.03.
+# Per row, the largest difference between the two triangles, on the same scale. In simulated sandwich matrices with a
+# raw date, 446 of 447 path standard errors were within 5% when it was below 0.01, and 9 of 105 when it was above 0.03.
 .row_asymmetry <- function(vc) {
-  s <- sqrt(pmax(diag(vc), 0))
-  s[s == 0] <- 1
-  d <- abs(vc - t(vc)) / outer(s, s)
+  R <- .standardize_vcov(vc)
+  d <- abs(R - t(R))
   d[!is.finite(d)] <- 0
   apply(d, 1L, max)
 }
@@ -342,7 +352,7 @@
 .path_se_checked <- function(x, idx, alias) {
   v <- diag(x@vcov)[idx]
   lost <- !is.na(v) & v < 0
-  doubtful <- !is.na(v) & !lost & .row_asymmetry(x@vcov)[idx] > 0.01
+  doubtful <- !is.na(v) & !lost & .row_asymmetry(x@vcov)[idx] > 0.03
   if (any(lost, doubtful)) .warn_vcov_inaccurate(alias[lost], alias[doubtful])
   v[lost] <- NA_real_
   sqrt(v)

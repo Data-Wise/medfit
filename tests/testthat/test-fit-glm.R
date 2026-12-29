@@ -529,7 +529,13 @@ test_that("the HC3 matrix from the QR decomposition equals sandwich::vcovHC()", 
     stats::glm(M ~ X + offset(C), data = d), stats::glm(M ~ X + C, data = gaps),
     stats::glm(M ~ X + C, data = gaps, na.action = stats::na.exclude), stats::glm(M ~ C + C2 + X, data = d)
   )
-  for (fit in fits) expect_equal(.vcov_hc3(fit), sandwich::vcovHC(fit, type = "HC3"), tolerance = 1e-12)
+  for (fit in fits) {
+    v <- .vcov_hc3(fit)
+    # as stats::vcov(), a term that could not be estimated has NA; sandwich leaves it out
+    expect_identical(is.na(v), is.na(stats::vcov(fit)))
+    ok <- !is.na(stats::coef(fit))
+    expect_equal(v[ok, ok, drop = FALSE], sandwich::vcovHC(fit, type = "HC3"), tolerance = 1e-12)
+  }
 })
 
 test_that("the HC3 matrix leaves out rows with weight 0 and is undefined at leverage 1", {
@@ -541,6 +547,25 @@ test_that("the HC3 matrix leaves out rows with weight 0 and is undefined at leve
   expect_warning(v <- .vcov_hc3(stats::glm(M ~ X + one, data = d)), "leverage 1): 5.", fixed = TRUE)
   expect_true(all(is.nan(v)))
   expect_identical(dim(v), c(3L, 3L))
+  # close to 1 is not 1: the value of an exact calculation, kept with a warning
+  d$far <- replace(numeric(60), 5, 1e6) + d$X
+  expect_warning(v <- .vcov_hc3(stats::glm(M ~ far, data = d)), "numerically unstable", fixed = TRUE)
+  expect_true(all(is.finite(v)))
+  # a weight so small that it becomes 0 in rounding is a weight of 0
+  d$w[1] <- 5e-324
+  d$b <- as.integer(d$M > 0)
+  bin <- function(rows) .vcov_hc3(suppressWarnings(stats::glm(b ~ X, stats::binomial(), d[rows, ], weights = w)))
+  expect_equal(bin(1:60), bin(2:60), tolerance = 1e-10)
+})
+
+test_that("a covariate that cannot be estimated does not stop a fit with sandwich standard errors", {
+  d <- withr::with_seed(2, data.frame(X = stats::rnorm(60), C = stats::rnorm(60), M = stats::rnorm(60)))
+  d$Y <- d$M + withr::with_seed(3, stats::rnorm(60))
+  fit <- function(y, m) {
+    x <- fit_mediation(y, m, data = d, treatment = "X", mediator = "M", se_type = "sandwich")
+    generics::tidy(x)$std_error
+  }
+  expect_equal(fit(Y ~ X + M + C + I(2 * C), M ~ X + C + I(2 * C)), fit(Y ~ X + M + C, M ~ X + C), tolerance = 1e-10)
 })
 
 test_that("the HC3 matrix keeps its digits with a raw year and its square", {

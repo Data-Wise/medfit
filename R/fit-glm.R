@@ -580,26 +580,28 @@ fit_mediation <- function(formula_y,
 #' construction and as accurate as `stats::vcov()`. Rows with weight 0 have no part in the fit and are left out.
 #'
 #' @param model A fitted `glm`.
-#' @return Covariance matrix of the estimated coefficients; all `NaN`, with a warning, when an observation has
-#'   leverage 1.
+#' @return Covariance matrix of the coefficients; all `NaN`, with a warning, when an observation has leverage 1.
 #' @keywords internal
 #' @noRd
 .vcov_hc3 <- function(model) {
   k <- seq_len(model$rank)
-  used <- model$weights > 0
   q <- qr.Q(model$qr)[, k, drop = FALSE]
-  if (nrow(q) != sum(used)) q <- q[used, , drop = FALSE]
-  leverage <- rowSums(q^2)
-  e <- (sqrt(model$weights) * model$residuals)[used]
-  a <- backsolve(qr.R(model$qr)[k, k, drop = FALSE], t(q * (e / (1 - leverage))))
-  v <- tcrossprod(a)
-  if (any(leverage > 1 - 1e-10)) {
+  rest <- 1 - rowSums(q^2)
+  # glm() leaves rows with weight 0 out of the decomposition
+  e <- (sqrt(model$weights) * model$residuals)[rownames(model$qr$qr)]
+  v <- tcrossprod(backsolve(qr.R(model$qr)[k, k, drop = FALSE], t(q * (e / rest))))
+  # rounding leaves up to about 1e-14 of an exact 0
+  if (any(rest < 1e-13)) {
     warning("HC3 standard errors are undefined, because the model fits these observations exactly (leverage 1): ",
-            paste(names(e)[leverage > 1 - 1e-10], collapse = ", "), ".", call. = FALSE)
+            paste(names(e)[rest < 1e-13], collapse = ", "), ".", call. = FALSE)
     v[] <- NaN
+  } else if (any(rest < 1e-10)) {
+    warning("HC3 standard errors are numerically unstable, because the leverage of these observations is close to 1: ",
+            paste(names(e)[rest < 1e-10], collapse = ", "), ".", call. = FALSE)
   }
-  # terms that could not be estimated come last in the decomposition; the order of the others is kept
-  nm <- names(model$coefficients)[model$qr$pivot[k]]
-  dimnames(v) <- list(nm, nm)
-  v
+  # as stats::vcov(): NA for a term that could not be estimated
+  nm <- names(model$coefficients)
+  out <- matrix(NA_real_, length(nm), length(nm), dimnames = list(nm, nm))
+  out[model$qr$pivot[k], model$qr$pivot[k]] <- v
+  out
 }
