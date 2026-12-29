@@ -291,7 +291,8 @@
 #' an external SEM engine and compares it with medfit's own [mbco_sem()]
 #' statistic. A general-purpose optimizer handed the nonlinear constraint
 #' \eqn{a b = 0}{a*b = 0} can drop it (OpenMx at a zero start) or stop at the
-#' wrong branch (lavaan from either start, OpenMx from its default start),
+#' wrong branch (lavaan from its default start, and in version 0.7.3 also from
+#' the zero start; OpenMx from its default start),
 #' which reports a statistic above the true minimum.
 #' `compare_lr()` flags exactly those cases and nothing else.
 #'
@@ -330,11 +331,13 @@
 #' engine's statistic equals the other line's minimum, the engine chose the
 #' wrong line and medfit's reference stands; otherwise it may be an optimizer
 #' failure in the engine. On the pinned design (15 seeds by 4 cells, 60 runs
-#' per engine) the warning fires in 18 of 60 lavaan runs (either start) and 13
-#' of 60 OpenMx default-start runs; in that design each of those runs was
+#' per engine; lavaan 0.7.3 and OpenMx 2.22.11) the warning fired in 18 of 60
+#' lavaan runs (either start) and 13 of 60 OpenMx default-start runs; in that design each of those runs was
 #' checked and equals the other line's minimum, and the smaller of lavaan's two
 #' runs equals medfit's reference in all 60. The counts are unchanged by the
 #' 0.15.0 flip of the `fit_sem()` defaults, and no run is mislabeled.
+#' The counts depend on the engine version: lavaan 0.7.4 reaches the smaller
+#' minimum in some of these runs, but not in all.
 #'
 #' @param object A [SEMFit] from [fit_sem()].
 #' @param paths Character vector: the labels of the regression paths whose

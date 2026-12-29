@@ -17,23 +17,24 @@ probmed builds on medfit: it reads a medfit mediation object and reports the pro
 shift (P_med), a standardized effect size, for one mediator, with or without a treatment-by-mediator
 interaction, or for parallel mediators. medfit supplies the fit and extracts its mediation paths and covariance.
 probmed computes P_med and its intervals. This page runs both on one fit and lists which medfit objects probmed
-0.7.6 accepts.
+0.10.0 accepts.
 
 ::: {.callout-note title="At a glance"}
 **Use this when:** you are deciding whether you need P_med from probmed on top of a medfit fit.\
-**You get:** one fit analyzed two ways and a compatibility table tested against tagged probmed 0.7.6.\
+**You get:** one fit analyzed two ways and a compatibility table tested against tagged probmed 0.10.0.\
 **Reading time:** 3 min
 :::
 
 | | |
 |---|---|
 | **Use medfit when** | you want the indirect, direct and total effects with delta-method or bootstrap intervals, or any model class medfit supports |
-| **Use probmed when** | you want P_med and its interval for one mediator or for parallel mediators |
+| **Use probmed when** | you want P_med and its interval for one mediator or for parallel mediators, or the natural indirect effect of a binary outcome as a risk difference |
 | **Both** | share one object: probmed calls `extract_mediation()` and reads the properties of the medfit object, so a medfit fit is the input to either |
 
-The comparison uses the [probmed 0.7.6 GitHub release](https://github.com/Data-Wise/probmed/releases/tag/v0.7.6).
+The comparison describes the [probmed 0.10.0 GitHub release](https://github.com/Data-Wise/probmed/releases/tag/v0.10.0).
 probmed is not a dependency of medfit, so the example runs when version 0.7.3 or later is installed. Other builds show
-the code and the results recorded with 0.7.6.
+the code and the results quoted below. Since 0.9.0 probmed computes P_med exactly for one mediator; earlier versions
+simulated it, so their intervals differ, more in large samples.
 
 ```{r}
 #| label: setup
@@ -55,13 +56,16 @@ c(p_med = p@estimate, lower = p@ci_lower, upper = p@ci_upper)
 ```
 
 On `mediation_demo` the indirect effect is 0.325 and the direct effect 0.041. P_med is 0.569 with a 95% interval
-of about 0.536 to 0.608 (500 parametric bootstrap draws, seed 1). The indirect effect is on the outcome's own scale.
+of about 0.536 to 0.607 (500 parametric bootstrap draws, seed 1). The indirect effect is on the outcome's own scale.
 P_med holds treatment fixed at the treated level and compares outcomes using independent mediator draws under
 treatment and control. It gives the probability of a higher outcome in the treated-mediator scenario, plus half
 the probability of a tie.
 
-The result is a `PmedResult` that also carries an indirect effect that probmed computes itself (`p@ie_estimate`, 0.329 here). It need not equal
-the `nie(fit)` of medfit (0.325); read effects from medfit and P_med from probmed.
+The result is a `PmedResult` that also carries the product of paths (`p@ie_estimate`, 0.329 here) and, from probmed 0.8.0, the
+natural indirect effect with its interval (`p@nie_estimate`, `confint(p)`). In a linear model like this one they estimate
+the same effect as medfit's `nie(fit)` (0.325); the values differ because probmed reports the mean of its bootstrap draws.
+With a binary outcome they do not: `nie()` of a `glm` fit is on the link scale, while probmed's natural indirect effect is
+a difference in risk.
 
 ## Which medfit objects probmed accepts
 
@@ -78,13 +82,13 @@ the `nie(fit)` of medfit (0.325); read effects from medfit and P_med from probme
   computes P_med and warns that weights were not checked. An extract with a treatment-by-mediator product is not
   accepted: fit that model with `fit_mediation()`.
 - **Weighted fits** are not a valid input, because probmed has no weighted P_med. medfit 0.27.0 and later record the
-  weights and the offset of an `lm()` or `glm()` fit, and probmed 0.7.6 stops when it finds one (weights that are all 1 are
+  weights and the offset of an `lm()` or `glm()` fit, and probmed 0.7.6 and later stop when they find one (weights that are all 1 are
   accepted). It also stops when an unweighted refit of the stored data does not reproduce the fit, the usual result of a `subset`.
   A weighted `fit_sem()` extract has no such record and gives only a warning. See [Weighted fits](model-weights.html) for the effects medfit reports.
 
 ## Feature table
 
-Status describes probmed 0.7.6 acting on the medfit object in the first column.
+Status describes probmed 0.10.0 acting on the medfit object in the first column.
 
 | Feature | medfit | probmed | Status |
 |---|---|---|---|
@@ -109,7 +113,7 @@ here.
 - **medfit** supplies fitting and outcome-scale effects in the example above. probmed uses medfit
   to extract mediation paths and covariance.
 - **Contract:** medfit's cross-package tests pin the properties of `MediationData` and `ParallelMediationData` in
-  `test-dependents-contract.R`. The compatibility table above describes the methods in probmed 0.7.6.
+  `test-dependents-contract.R`. The compatibility table above describes the methods in probmed 0.10.0.
 - **More detail:** probmed's article
   [Using probmed with medfit](https://data-wise.github.io/probmed/articles/medfit-integration.html) describes the refit
   check and its limits.

@@ -57,7 +57,8 @@ All three methods return an estimate; the first two also return percentile
 intervals from the replicate statistics. `plugin` computes only $T(\hat\theta)$.
 
 ```text
-parametric:    draw B vectors theta* from Normal(theta-hat, V)
+parametric:    let s be the standard errors and R the correlation matrix of V
+               draw B vectors z from Normal(0, R); set theta* = theta-hat + s * z
                evaluate T(theta*) for each vector
 nonparametric: draw B row-index vectors, each of length n, with replacement
                for each vector, form D*, refit inside T(D*)
@@ -67,7 +68,10 @@ cluster:       draw B vectors of J cluster IDs, each of length J
 ```
 
 Here $n$ is the row count and $J$ is the number of distinct clusters. The
-parametric method assumes an approximately normal parameter distribution.
+parametric method assumes an approximately normal parameter distribution. Its
+draws have the distribution Normal(theta-hat, V); drawing on the scale of the
+standard errors keeps small variances from being lost in rounding next to very
+large ones.
 The row method refits and therefore can capture features the parameter-normal
 approximation misses. The cluster method preserves within-cluster rows and
 keeps repeated draws separate. The resamples and parametric vectors are drawn

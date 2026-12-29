@@ -65,7 +65,7 @@ nie(x)
   mediator affects another, use [serial mediation](model-serial.html).
 
 ::: {.next-action}
-**Next:** Add products between mediators: [Joint mediation](model-joint.html)
+**Next:** Add treatment-by-mediator products: [Joint mediation](model-joint.html)
 :::
 
 ## Related

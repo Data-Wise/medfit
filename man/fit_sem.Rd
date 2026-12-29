@@ -313,9 +313,9 @@ The 0.14.x \code{options(medfit.native_defaults)} opt-in no longer has any effec
 Explicit \code{missing = "fiml"} fits a joint Gaussian random-X model under ignorable
 missingness (for example, MAR with the usual ignorability conditions). It evaluates
 observed components, without imputing values. It supports numeric continuous
-observed variables in four shapes: X -> M -> Y (three variables), the
-same model with one covariate \code{Z}, with two covariates \code{Z1} and \code{Z2}, and two
-parallel mediators (see below). The
+observed variables in five shapes: X -> M -> Y (three variables), the
+same model with one covariate \code{Z}, with two covariates \code{Z1} and \code{Z2}, two
+parallel mediators and two serial mediators (see below). The
 X -> Y path is free or fixed exactly at zero, intercepts are free, and
 disturbances are independent except the free mediator residual covariance of the
 parallel form. Names and labels are arbitrary.

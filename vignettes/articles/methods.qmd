@@ -454,8 +454,8 @@ label, an `==` constraint, or an algebraic equality found numerically) repeats a
 (correlation 1). With only $a$ or only $b$ equated the contrast gradient above still applies, with the repeated
 rows carrying the cross-level covariance, and the contrast and its SE are reported. When both $a$ and $b$ are
 equated the contrast is zero by constraint and is reported `NA`. The numeric detector flags a pair when
-$|\hat\theta_w - \hat\theta_b| \le 10^{-6}\max(1, |\hat\theta_w|, |\hat\theta_b|)$ and
-$\operatorname{Var}(\hat\theta_w - \hat\theta_b) \le 10^{-10}(V_{ww} + V_{bb})$, never from the correlation alone.
+$|\hat\theta_w - \hat\theta_b| \le 10^{-5}\max(1, |\hat\theta_w|, |\hat\theta_b|)$ and
+$\operatorname{Var}(\hat\theta_w - \hat\theta_b) \le 10^{-6}(V_{ww} + V_{bb})$, never from the correlation alone.
 
 ### Bootstrap
 
