@@ -1,3 +1,7 @@
+# 2026-12-29 EST · 0.30.0 release candidate (not tagged)
+Version 0.30.0, NEWS, README, the articles and `planning/releases/0.30.0/release-notes.md` are ready. Contents: #846 and #848 (standard errors lost in
+rounding), #635, #840, #843, #845, #847. Next, on the maintainer's word: PR to `main`, tag, GitHub release, back-merge. CRAN stays on hold at 0.21.3.
+
 # 2026-12-29 EST · standard errors lost in rounding, and the website audit (dev 0.29.0.9000)
 Follow-up to #846, from two reviews: with a covariate far from 0 compared with its spread and its square (a year, a day number), rounding destroyed the
 covariance matrix, and standard errors could be wrong, often without a message. Published 0.29.0 has this fault. `se_type = "sandwich"` (glm engine) now

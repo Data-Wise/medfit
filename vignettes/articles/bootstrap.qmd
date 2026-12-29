@@ -537,7 +537,7 @@ identical(run_seq@boot_estimates, run_par@boot_estimates)
 Before 0.24.0 a statistic that drew random numbers was outside the `ncores`
 guarantee: its replicates could differ with the number of workers. A seeded run of such a
 statistic now gives different replicates from 0.23.x, sequential runs included. A statistic that does not draw
-kept its replicates exactly in 0.24.0; after 0.29.0 every seeded `method = "parametric"` result moves within simulation error. The parametric, nonparametric and cluster methods also draw one
+kept its replicates exactly in 0.24.0; since 0.30.0 every seeded `method = "parametric"` result moves within simulation error. The parametric, nonparametric and cluster methods also draw one
 seed per task in the parent, and each task restores your random number state when it ends, so
 a statistic's own draws no longer reach it. The state after the call therefore differs from
 0.23.x for every statistic, and a second call without `seed =` gives different results than
