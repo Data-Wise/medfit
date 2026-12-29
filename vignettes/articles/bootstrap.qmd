@@ -342,7 +342,7 @@ The bootstrap distribution shows the sampling variability:
 ```{r}
 #| label: distribution
 #| fig-alt:
-#|   - "Histogram of the bootstrap estimates of the indirect effect, with vertical lines at the estimate and at both ends of the percentile interval."
+#|   - "Histogram of the bootstrap indirect effects, with lines at the estimate and the interval ends."
 #|   - "Normal quantile-quantile plot of the same bootstrap estimates."
 # Access bootstrap estimates (parametric bootstrap from above)
 boot_estimates <- boot_result@boot_estimates
