@@ -2,8 +2,29 @@
 
 Development version after 0.29.0.
 
+## Behavior changes
+
+* Every result of `bootstrap_mediation(method = "parametric")`, also through `med(boot = TRUE)`, moves within
+  simulation error for a fixed `seed`, as it does with another seed. The draws are now made on the scale of the standard
+  errors (see the first bug fix). The number of random numbers used is the same, so your session's stream does not
+  move. Results with `method = "nonparametric"` and `"plugin"` do not change.
+
 ## Bug fixes
 
+* `bootstrap_mediation(method = "parametric")` gave wrong intervals, without a message, when the standard errors differed
+  hugely in size. The small variances were lost in rounding. In one example with a covariate divided by 1e10, the interval
+  of the indirect effect was [-1.60, 1.90]; it is now [0.09, 0.23], as with the covariate in ordinary units. Estimates and
+  delta-method standard errors were right. **Rerun parametric intervals** if:
+    - one standard error in your fit is about 10 million times another or more; or
+    - your statistic uses the intercept and nearly dependent covariates, such as the natural direct effect with a
+      treatment-by-mediator product and a raw year with its square. These intervals could be far too wide.
+* The parametric bootstrap now warns when the covariance matrix of the estimates is inaccurate (not positive
+  semidefinite), as with `se_type = "sandwich"` and a raw year with its square. The interval can then be wrong, above all
+  for an effect that uses the intercept or the covariates. Center such variables before you square or multiply them.
+  Center them with model-based standard errors as well: a raw day number (such as 20000) and its square can still give a
+  natural direct effect interval that is too wide, without a warning.
+  When the matrix is much worse, or has a negative variance, the bootstrap stops and says what to do. Before, some of
+  these fits stopped with a shorter message, and others ran without one.
 * `plot()` and `autoplot()` of a `SensitivityPlotData`: the value of a guide no longer covers a marker. It moves along
   its line or contour to a free place, or to the one with the most room.
 * `autoplot()` of a `SensitivityPlotData` breaks a long title or subtitle into lines. A subtitle of 70 characters was cut

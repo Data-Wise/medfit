@@ -60,11 +60,13 @@ test_that(".with_task_seed() restores the caller's RNG state, and its absence", 
 
 # Pre-#686 values (computed on origin/dev a6ab9716, ncores 1 and 2): a statistic that does not draw must keep its
 # results, so the task seeds must stay drawn after the resamples. Comparing runs only with each other cannot see that.
-test_that("a non-drawing statistic keeps its pre-#686 replicates", {
+# The parametric pin was recomputed when the draws moved to the scale of the standard errors (after 0.29.0): with the
+# former draws put back the run still gave the old pin, and mean, SD and limits moved within simulation error.
+test_that("a non-drawing statistic keeps its pinned replicates", {
   skip_on_os("windows")
   skip_on_cran() # pins computed on macOS; MASS::mvrnorm() eigen output is not guaranteed to 1e-8 across BLAS
   pinned <- list(
-    parametric = list(run = nc_run_parametric, first = c(0.083466425639, 0.0781368756147, 0.067321361272)),
+    parametric = list(run = nc_run_parametric, first = c(0.0872572882924, 0.1129536366557, 0.0915218508626)),
     nonparametric = list(run = nc_run_nonparametric, first = c(0.0016846719357, 0.0404824270947, 0.0918173398633)),
     cluster = list(run = nc_run_cluster, first = c(0.131311612546, 0.0507853844901, -0.226598923571))
   )
