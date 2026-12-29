@@ -243,8 +243,8 @@
 # such a combination without being an effect of the object: with a raw day number and its square, the draws of a
 # predicted mean had up to 2,000 times the right standard deviation. In simulated fits with a covariate, its square or
 # its cube, all 553 above the limit were within 8%; just above 10 times eps, 37% of those with a linear term, such as a
-# time in seconds, were off by more than 10%. The matrix is singular as well when `vcov_fun` clusters by fewer groups than there are
-# coefficients; the draws are then right, but this cannot be told from the matrix.
+# time in seconds, were off by more than 10%. The matrix is singular as well when `vcov_fun` clusters by fewer groups
+# than there are coefficients; the draws are then right, but this cannot be told from the matrix.
 .coefficients_nearly_dependent <- function(x) {
   if (!.from_regressions(x)) return(FALSE)
   vc <- .named_vcov(x)
