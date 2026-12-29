@@ -384,11 +384,11 @@ bootstrap_mediation <- function(statistic_fn,
   R <- Sigma / outer(s, s)
   if (any(abs(R[fixed, ]) > 1e-8, abs(R[, fixed]) > 1e-8)) {
     stop("The covariance matrix of the estimates cannot be used for the parametric bootstrap: a parameter with ",
-         "variance 0 has a covariance with another one (", paste((names(mu) %||% seq_along(mu))[fixed], collapse = ", "),
-         ").", call. = FALSE)
+         "variance 0 has a covariance with another one (",
+         paste((names(mu) %||% seq_along(mu))[fixed], collapse = ", "), ").", call. = FALSE)
   }
   # The two triangles of a sandwich matrix differ by its rounding error. Their mean is far closer to the right matrix
-  # than either one: in 743 simulated fits with raw covariates it left 174 wrong intervals of the direct effect, not 322.
+  # than either one: in 743 simulated fits with raw covariates it left 174 wrong draws of the direct effect, not 322.
   asymmetry <- max(abs(R - t(R)))
   R <- (R + t(R)) / 2
   # A robust covariance of nearly dependent covariates can have clearly negative eigenvalues from rounding. mvrnorm()
@@ -399,14 +399,16 @@ bootstrap_mediation <- function(statistic_fn,
   lowest <- min(eigen(R, symmetric = TRUE, only.values = TRUE)$values)
   if (lowest < -0.01) {
     stop("The covariance matrix of the estimates cannot be used for the parametric bootstrap: it is far from positive ",
-         "semidefinite (its correlation matrix has the eigenvalue ", signif(lowest, 2), "). ", .draw_advice, call. = FALSE)
+         "semidefinite (its correlation matrix has the eigenvalue ", signif(lowest, 2), "). ", .draw_advice,
+         call. = FALSE)
   }
   if (rounding || lowest < -1e-12 || asymmetry > 0.01) {
     rlang::warn(
       paste0("The covariance matrix of the estimates is inaccurate (",
              if (lowest < -1e-12) "not positive semidefinite" else if (rounding) "rounding error" else "not symmetric",
-             "), so the parametric bootstrap interval can be wrong, above all for an effect that uses the intercept or ",
-             "the covariates, such as the natural direct effect with a treatment-by-mediator product. ", .draw_advice),
+             "), so the parametric bootstrap interval can be wrong, above all for an effect that uses the intercept ",
+             "or the covariates, such as the natural direct effect with a treatment-by-mediator product. ",
+             .draw_advice),
       class = "medfit_warning_vcov_inaccurate"
     )
   }
@@ -429,8 +431,8 @@ bootstrap_mediation <- function(statistic_fn,
 
 # Also used by .warn_vcov_inaccurate(); this file is loaded first
 .center_advice <- paste(
-  "The usual cause is a variable whose values are far from 0 compared with their spread, such as a year or a date, with",
-  "its square or a product: center it before you square or multiply it, or remove a term, and fit again."
+  "The usual cause is a variable whose values are far from 0 compared with their spread, such as a year or a date,",
+  "with its square or a product: center it before you square or multiply it, or remove a term, and fit again."
 )
 
 

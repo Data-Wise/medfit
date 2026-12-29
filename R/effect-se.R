@@ -198,9 +198,9 @@
 
 
 # The warning itself; `what` has no usable standard error. The troubleshooting page quotes its first words.
-.warn_vcov_inaccurate <- function(what, value = "NA") {
+.warn_vcov_inaccurate <- function(what) {
   rlang::warn(
-    paste0("The covariance matrix of the estimates is too inaccurate for these standard errors, which are ", value, ": ",
+    paste0("The covariance matrix of the estimates is too inaccurate for these standard errors, which are NA: ",
            paste(what, collapse = ", "), ". ", .center_advice),
     class = "medfit_warning_vcov_inaccurate"
   )
