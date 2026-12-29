@@ -1,0 +1,8 @@
+source("setup.R")
+set.seed(13); out=list()
+a13=readLines("exp/e13.R")
+eval(parse(text=sub('saveRDS.*?; cat','cat',a13[-1])))
+print(aggregate(cbind(err,est)~cut(bound,c(0,1e-4,.001,.01,.1,1,Inf)),o,function(v)c(length(v),max(v))))
+print(max(subset(o,tag=="grid"&flagged)$bound))
+eval(parse(text=readLines("exp/e14.R")[-1]))
+print(summary(res[res$conv,]))
