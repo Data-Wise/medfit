@@ -34,14 +34,14 @@
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
-    <div class="medfit-dev-banner">You are reading the development documentation (0.30.0). The released version is at <a href="https://data-wise.github.io/medfit/">data-wise.github.io/medfit</a>.</div>
+    <div class="medfit-dev-banner">You are reading the development documentation (0.30.0.9000). The released version is at <a href="https://data-wise.github.io/medfit/">data-wise.github.io/medfit</a>.</div>
 
 
     <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.30.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.30.0.9000</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -578,8 +578,8 @@ N bootstrap samples: 1000
   Upper: 0.25
 
 Bootstrap Distribution Summary:
-    Min.  1st Qu.   Median     Mean  3rd Qu.     Max.
-0.001156 0.120781 0.146058 0.146698 0.173074 0.278469 </code></pre>
+   Min. 1st Qu.  Median    Mean 3rd Qu.    Max.
+0.01666 0.12141 0.14912 0.14935 0.17585 0.27037 </code></pre>
 </div>
 </div>
 </section></section><section class="level2"><h2 id="main-functions">Main Functions<a class="anchor" aria-label="anchor" href="#main-functions"></a>
@@ -619,7 +619,7 @@ Bootstrap Distribution Summary:
 <span></span>
 <span><span class="fu"><a href="../reference/quick.html">quick</a></span><span class="op">(</span><span class="va">result_boot</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
-<pre><code>NIE = 0.333  [0.213, 0.472] | NDE = 0.206 | PM = 61.8 %</code></pre>
+<pre><code>NIE = 0.333  [0.212, 0.471] | NDE = 0.206 | PM = 61.8 %</code></pre>
 </div>
 </div>
 </section><section class="level3"><h3 id="effect-extractors">Effect Extractors<a class="anchor" aria-label="anchor" href="#effect-extractors"></a>
@@ -733,7 +733,7 @@ Bootstrap Distribution Summary:
 <pre><code># A tibble: 1 × 5
   term     estimate std_error conf_low conf_high
   &lt;chr&gt;       &lt;dbl&gt;     &lt;dbl&gt;    &lt;dbl&gt;     &lt;dbl&gt;
-1 estimate    0.333    0.0651    0.217     0.473</code></pre>
+1 estimate    0.333    0.0653    0.213     0.474</code></pre>
 </div>
 <pre class="r cell-code"><code><span><span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">boot_result</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">

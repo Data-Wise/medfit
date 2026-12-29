@@ -101,7 +101,7 @@ c(lower = par_boot@ci_lower, upper = par_boot@ci_upper)
 ```
 
         lower     upper
-    0.2130296 0.4730123 
+    0.2087969 0.4708631 
 
 **Nonparametric bootstrap** (resamples rows and refits):
 

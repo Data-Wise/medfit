@@ -88,7 +88,7 @@ result <- med(
 quick(result)
 ```
 
-    NIE = 0.333  [0.212, 0.468] | NDE = 0.206 | PM = 61.8 %
+    NIE = 0.333  [0.212, 0.455] | NDE = 0.206 | PM = 61.8 %
 
 ``` r
 # The BootstrapResult is attached as an attribute (not an S7 property)
@@ -103,8 +103,8 @@ attr(result, "bootstrap")
     N bootstrap samples: 1000
 
     95% Confidence Interval:
-      Lower:   0.2117
-      Upper:   0.4680
+      Lower:   0.2118
+      Upper:   0.4554
 
 For more control over bootstrap methods, use
 [`bootstrap_mediation()`](https://data-wise.github.io/medfit/dev/reference/bootstrap_mediation.md)
@@ -169,8 +169,8 @@ print(boot_result)
     N bootstrap samples: 1000
 
     95% Confidence Interval:
-      Lower:   0.2122
-      Upper:   0.4624
+      Lower:   0.2118
+      Upper:   0.4554
 
 ``` r
 summary(boot_result)
@@ -184,12 +184,12 @@ summary(boot_result)
     N bootstrap samples: 1000
 
     95% Confidence Interval:
-      Lower: 0.2121975
-      Upper: 0.4623539
+      Lower: 0.2118
+      Upper: 0.4554262
 
     Bootstrap Distribution Summary:
        Min. 1st Qu.  Median    Mean 3rd Qu.    Max.
-     0.1342  0.2874  0.3272  0.3311  0.3722  0.5635 
+     0.1316  0.2835  0.3293  0.3304  0.3740  0.5408 
 
 ### How It Works
 
@@ -470,7 +470,7 @@ The percentile bootstrap CI is computed as:
 c(boot_result@ci_lower, boot_result@ci_upper)
 ```
 
-    [1] 0.2121975 0.4623539
+    [1] 0.2118000 0.4554262
 
 ``` r
 # Change confidence level
@@ -485,7 +485,7 @@ boot_90 <- bootstrap_mediation(
 c(boot_90@ci_lower, boot_90@ci_upper) # Narrower
 ```
 
-    [1] 0.2290436 0.4368061
+    [1] 0.2291026 0.4416535
 
 ### Statistical Significance
 
@@ -618,8 +618,8 @@ print(boot_serial_param)
     N bootstrap samples: 1000
 
     95% Confidence Interval:
-      Lower:   0.0402
-      Upper:   0.1215
+      Lower:   0.0390
+      Upper:   0.1219
 
 The lm chain above estimates each equation separately, so its covariance
 matrix sets the covariances between equations to zero (see the Model
@@ -777,9 +777,9 @@ rbind(
 ```
 
              [,1]      [,2]
-    1K  0.2121975 0.4623539
-    5K  0.2106257 0.4645371
-    10K 0.2124876 0.4640904
+    1K  0.2118000 0.4554262
+    5K  0.2144177 0.4681426
+    10K 0.2125189 0.4644943
 
 If CIs are similar, n_boot is sufficient.
 
@@ -819,7 +819,7 @@ rbind(delta = ci_delta, bootstrap = ci_boot)
 
                   2.5 %    97.5 %
     delta     0.2063564 0.4591826
-    bootstrap 0.2121975 0.4623539
+    bootstrap 0.2118000 0.4554262
 
 Bootstrap is generally preferred because it: - Doesn’t assume normality
 of indirect effect - Handles skewness correctly - Provides better
@@ -881,7 +881,7 @@ tidy(boot_result)
     # A tibble: 1 × 5
       term     estimate std_error conf_low conf_high
       <chr>       <dbl>     <dbl>    <dbl>     <dbl>
-    1 estimate    0.333    0.0637    0.212     0.462
+    1 estimate    0.333    0.0648    0.212     0.455
 
 ``` r
 # One-row summary
@@ -919,15 +919,15 @@ boot_result@estimate
 confint(boot_result)
 ```
 
-                 2.5 %    97.5 %
-    estimate 0.2121975 0.4623539
+              2.5 %    97.5 %
+    estimate 0.2118 0.4554262
 
 ``` r
 c(lower = boot_result@ci_lower, upper = boot_result@ci_upper)
 ```
 
         lower     upper
-    0.2121975 0.4623539 
+    0.2118000 0.4554262 
 
 ``` r
 # A different level is recomputed from the stored bootstrap draws
@@ -935,7 +935,7 @@ confint(boot_result, level = 0.90)
 ```
 
                    5 %      95 %
-    estimate 0.2290436 0.4368061
+    estimate 0.2291026 0.4416535
 
 Computing a level other than the stored one warns (class
 `medfit_warning_bootstrap_extreme_endpoints`) when the stored replicates
