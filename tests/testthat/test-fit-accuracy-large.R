@@ -12,7 +12,9 @@ test_that("a chained lm() fit at h = 2^-22 and n = 1e6 is above the limit", {
   d <- data.frame(x = x, u = 1 + h * z, v = z + h * q, m = rnorm(n))
   a <- lm(m ~ x + u + v, data = d)
   expect_identical(a$rank, 4L)
-  expect_gt(sum(.fit_accuracy(a)), 0.01)
+  acc <- .fit_accuracy(a)
+  expect_length(acc, 5L)
+  expect_gt(sum(acc), 0.01)
 })
 
 test_that("a raw day at offset 3e5 and its square at n = 1e6 is below the limit", {
@@ -24,6 +26,8 @@ test_that("a raw day at offset 3e5 and its square at n = 1e6 is below the limit"
   d$y <- d$x + d$m + 0.3 * d$x * d$m + 0.2 * (c0 - 2) + rnorm(n)
   for (a in list(glm(m ~ x + v + I(v^2), data = d), glm(y ~ x * m + v + I(v^2), data = d))) {
     expect_false(anyNA(coef(a)))
-    expect_lt(sum(.fit_accuracy(a)), 0.01)
+    acc <- .fit_accuracy(a)
+    expect_length(acc, 5L)
+    expect_lt(sum(acc), 0.01)
   }
 })

@@ -1,14 +1,14 @@
-# Internal check of the accuracy of a stored lm()/glm() fit (.fit_accuracy(), .fit_accuracy_joint(),
-# .working_weight_change()). Spec: planning/specs/SPEC-recover-lost-effect-variance-2026-12-29.md, 3.2 and 5.
+# Internal check of the accuracy of a stored lm()/glm() fit (.fit_accuracy(), .fit_accuracy_joint()).
+# Spec: planning/specs/SPEC-recover-lost-effect-variance-2026-12-29.md, 3.2 and 5.
 # Expected values come from centered fits and exact reparametrizations, never from the functions under test.
 
-# The sum of the four terms; never 0 for a check that did not run
+# The sum of the five terms; never 0 for a check that did not run
 delta <- function(model, hc3 = FALSE) {
   acc <- .fit_accuracy(model, hc3)
   stopifnot(!is.null(acc))
   sum(acc)
 }
-terms_of <- c("signal", "design", "score", "hc3")
+terms_of <- c("signal", "design", "score", "weights", "hc3")
 
 # Standard error of g'b from the stored R factor of a full-rank fit: sigma * ||R^-T g||
 se_from_r <- function(m, g) {
@@ -61,25 +61,30 @@ example_data <- function(n = 80, seed = 1) {
   d
 }
 
-test_that("the value is a named sum of four terms and hc3 is zero unless asked for", {
+test_that("the value is a named sum of five terms and hc3 is zero unless asked for", {
   a <- glm(y ~ x + z, data = example_data())
   acc <- .fit_accuracy(a)
   expect_named(acc, terms_of)
   expect_true(all(is.finite(acc)) && all(acc >= 0))
   expect_identical(acc[["hc3"]], 0)
+  expect_identical(acc[["weights"]], 0)
   expect_gt(.fit_accuracy(a, hc3 = TRUE)[["hc3"]], 0)
   expect_lt(delta(a, hc3 = TRUE), 1e-8)
 })
 
 test_that("signal and HC3 terms agree with the hand calculation for an intercept-only fit", {
-  # y = (0, 0, 3): b = 1, e = (-1, -1, 2), sigma = sqrt(3), h = 1/3, D = 1.5 e, dD / eps = (3.75, 3.75, 10.5)
+  # y = (0, 0, 3): b = 1, e = (-1, -1, 2), sigma = sqrt(3), h = 1/3, D = 1.5 e, S = sqrt(4.5)
+  # sizes (1, 1, 4); a fitted value is off by sqrt(h) sigma signal = signal; all in units of eps
   d <- data.frame(y = c(0, 0, 3), w = 4, o = 2)
   eps <- .Machine$double.eps
-  hc3_by_hand <- sqrt((2 * 3.75^2 + 10.5^2) / 3) / sqrt((2 * 1.5^2 + 3^2) / 3)
+  signal <- sqrt(3) + 1
   for (a in list(lm(y ~ 1, data = d), glm(y ~ 1, data = d), lm(y ~ 1, data = d, weights = w))) {
+    expect_equal(.fit_accuracy(a)[["signal"]] / eps, signal, tolerance = 1e-8)
+    # the score is rounding here, about one eps
+    dd <- 1.5 * (c(1, 1, 4) + signal + .fit_accuracy(a)[["score"]] / eps) + 2.25 * c(1, 1, 2)
     acc <- .fit_accuracy(a, hc3 = TRUE)
-    expect_equal(acc[["signal"]] / eps, sqrt(3) + 1, tolerance = 1e-8)
-    expect_equal(acc[["hc3"]] / eps, hc3_by_hand, tolerance = 1e-8)
+    expect_equal(acc[["signal"]] / eps, signal * sqrt(3 / 4.5), tolerance = 1e-8)
+    expect_equal(acc[["hc3"]] / eps, sqrt(sum(dd^2) / 3 / 4.5), tolerance = 1e-8)
   }
   # offset 2: b = -1, so ||o|| = 2 sqrt(3) and |b| ||1|| = sqrt(3) join ||y|| = 3
   a <- lm(y ~ 1, data = d, offset = o)
@@ -256,16 +261,14 @@ test_that("working weights are current in ordinary binary fits and out of date w
   d$v <- d$z + 10000
   d$tiny <- 1e-12
   stale <- suppressWarnings(glm(m ~ x + v, data = d, weights = tiny, family = binomial()))
-  expect_gt(.working_weight_change(stale), 0.01)
+  expect_gt(.fit_accuracy(stale)[["weights"]], 0.01)
   for (link in c("logit", "probit", "cloglog")) {
     a <- suppressWarnings(glm(m ~ x + v, data = d, family = binomial(link)))
-    expect_lt(.working_weight_change(a), 0.01)
     expect_lt(delta(a), 0.01)
   }
   counts <- glm(rpois(n, exp(0.2 + 0.3 * d$x)) ~ d$x, family = poisson())
-  expect_lt(.working_weight_change(counts), 0.01)
-  expect_identical(.working_weight_change(lm(z ~ x, data = d)), 0)
-  expect_identical(.working_weight_change(glm(z ~ x, data = d)), 0)
+  expect_gt(.fit_accuracy(counts)[["weights"]], 0)
+  expect_lt(delta(counts), 0.01)
 })
 
 # ---- the value covers the true error ----
@@ -411,8 +414,12 @@ test_that("a check that cannot run returns NULL", {
     aov(y ~ f, data = d), structure(glm(y ~ x, data = d), class = c("negbin", "glm", "lm")), 1:3
   )
   for (m in cannot) expect_null(.fit_accuracy(m))
-  expect_null(.working_weight_change(cannot[[6]]))
-  expect_null(.working_weight_change(cannot[[7]]))
+  # a contrast function of the user is not run again
+  own_contrasts <- function(n, ...) stop("run again")
+  coded <- lm(y ~ f, data = d, contrasts = list(f = "contr.sum"))
+  expect_false(is.null(.fit_accuracy(coded)))
+  coded$contrasts$f <- "own_contrasts"
+  expect_null(.fit_accuracy(coded))
   mismatch <- lm(y ~ x + f, data = d)
   mismatch$coefficients <- mismatch$coefficients[1:3]
   expect_null(.fit_accuracy(mismatch))
@@ -423,9 +430,14 @@ test_that("a check that cannot run returns NULL", {
 test_that("the HC3 term uses the smallest singular value, weighs rows by their leverage and counts the offset", {
   # groups (0, 0, 3) and (10, 16), offset 2: h = 1/3 and 1/2, D = 1.5 e and 2 e, S'S = diag(4.5, 36)
   d <- data.frame(y = c(0, 0, 3, 10, 16), g = gl(2, 3)[-6], o = 2)
-  dd <- c(6.75, 6.75, 13.5, 58, 70) # the five values of dD, in units of eps
-  by_hand <- sqrt(sum(dd^2 * rep(c(1 / 3, 1 / 2), c(3, 2)))) / sqrt(4.5)
+  # b = (-1, 11), sizes |y| + |o| + |b|, sigma = sqrt(8); a fitted value is off by sqrt(h) times
+  # ||y|| + ||o|| + sum |b_j| ||x_j|| and sigma times the score, which is rounding here
   a <- lm(y ~ 0 + g, data = d, offset = o)
+  h <- rep(c(1 / 3, 1 / 2), c(3, 2))
+  score <- .fit_accuracy(a)[["score"]] / .Machine$double.eps
+  fitted <- sqrt(h) * (sqrt(365) + 2 * sqrt(5) + sqrt(3) + 11 * sqrt(2) + sqrt(8) * score)
+  dd <- (c(3, 3, 6, 23, 29) + fitted) / (1 - h) + c(1, 1, 2, 3, 3) / (1 - h)^2
+  by_hand <- sqrt(sum(dd^2 * h)) / sqrt(4.5)
   expect_equal(.fit_accuracy(a, hc3 = TRUE)[["hc3"]] / .Machine$double.eps, by_hand, tolerance = 1e-8)
 })
 
@@ -457,25 +469,46 @@ test_that("the joint value takes the worst model, wherever it stands in the list
   for (fits in list(list(lost, kept), list(kept, lost))) expect_gte(.fit_accuracy_joint(fits), delta(lost))
 })
 
-test_that("the weight change is the largest one in either direction, whatever the row", {
+test_that("an outdated working weight counts by the leverage of its row", {
   set.seed(45)
   d <- data.frame(x = rep(0:1, 50), z = rnorm(100))
   d$y <- rbinom(100, 1, plogis(d$x + d$z))
-  families <- list(binomial(), gaussian("log"))
-  for (family in families) {
+  weights_term <- function(m) .fit_accuracy(m)[["weights"]]
+  for (family in list(binomial(), gaussian("log"))) {
     a <- glm(y ~ x + z, data = d, family = family, mustart = rep(0.5, 100), epsilon = 1e-14, maxit = 100)
-    expect_lt(.working_weight_change(a), 1e-5)
-    for (factor in c(1.5, 0.5)) {
+    expect_lt(weights_term(a), 1e-5)
+    # Q1' diag(change) Q1 has one term, (1 / factor - 1) factor h q q'
+    for (row in c(5, which.min(hatvalues(a)))) for (factor in c(1.5, 0.5)) {
       b <- a
-      b$weights[5] <- factor * b$weights[5]
-      expect_equal(.working_weight_change(b), abs(1 / factor - 1), tolerance = 1e-4)
+      b$weights[row] <- factor * b$weights[row]
+      expect_equal(weights_term(b), abs(1 - factor) * hatvalues(a)[[row]], tolerance = 1e-3)
     }
   }
   # prior weights (numbers of trials) are part of the working weights
   d$trials <- rep(c(3, 20), 50)
   d$share <- rbinom(100, d$trials, plogis(d$x + d$z)) / d$trials
   a <- glm(share ~ x + z, data = d, family = binomial(), weights = trials, epsilon = 1e-14)
-  expect_lt(.working_weight_change(a), 1e-5)
+  expect_lt(weights_term(a), 1e-5)
+})
+
+test_that("a robust standard error far below the model-based one is not accepted with a lost residual", {
+  # Three rows with x = 1 and a residual SD of 1e-3 next to an effect of 1e5: the HC3 standard error of their slope is
+  # 175% off. The model is saturated in x, so those rows alone give the right one.
+  set.seed(1)
+  n <- 1000
+  d <- data.frame(x = rep(c(1, 0), c(3, n - 3)))
+  d$v <- rnorm(n) * ifelse(d$x == 1, 1, 1e5)
+  d$y <- d$x + d$v * 1e5 * (1 - d$x) + rnorm(n) * ifelse(d$x == 1, 1e-3, 1)
+  a <- glm(y ~ x * v, data = d)
+  alone <- glm(y ~ v, data = d, subset = x == 1)
+  slope <- c(0, 0, 1, 1)
+  wrong <- sqrt(drop(slope %*% .vcov_hc3(a) %*% slope) / .vcov_hc3(alone)["v", "v"])
+  expect_gt(abs(wrong - 1), 0.5)
+  expect_gt(delta(a, hc3 = TRUE), 1)
+  expect_lt(delta(a), 0.01)
+  # Unequal spread alone is no reason to refuse
+  d$y <- d$x + d$v / 1e5 + rnorm(n) * ifelse(d$x == 1, 0.1, 1)
+  expect_lt(delta(glm(y ~ x * v, data = d), hc3 = TRUE), 0.01)
 })
 
 test_that("an off-diagonal error in the stored R raises the design term", {
