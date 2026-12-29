@@ -386,7 +386,7 @@ glance_s7_object <- function(x, ...) {
                                 path_alias = names(path_vec), path_df = NULL, withheld = NULL) {
   vc <- x@vcov
   # match() gives NA (not an error) for a path name missing from @vcov
-  path_se <- sqrt(diag(vc)[match(path_alias, rownames(vc))])
+  path_se <- .path_se_checked(x, match(path_alias, rownames(vc)), names(path_vec))
   effect_se <- if (length(effect_vec)) .effect_se_or_na(x, names(effect_vec)) else NULL
   if (.sem_fiml_origin(x) && "nie" %in% names(effect_se)) effect_se["nie"] <- NA_real_
   # a serial FIML object withholds each effect by its own exact-origin rule (`withheld`, named by effect)

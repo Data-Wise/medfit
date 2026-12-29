@@ -123,7 +123,9 @@ quick(result_boot)
 
 * **New after 0.29.0, parametric bootstrap intervals:** they move within simulation error for a fixed `seed`. Rerun them if
   one standard error in your fit is about 10 million times another or more, or if your statistic uses the intercept and
-  nearly dependent covariates, such as a raw year with its square: these intervals could be wrong. See the
+  nearly dependent covariates, such as a raw year with its square: these intervals could be wrong. With such a covariate
+  and a treatment-by-mediator product, the standard error of the direct effect could be wrong too; it is now `NA` with a
+  warning, so center the covariate. See the
   [upgrade guide](https://data-wise.github.io/medfit/articles/guide-changes.html).
 * **New in 0.29.0, corrected direct and total effects:** extract again if several mediators have a treatment-by-mediator
   product and their models code the same covariate differently, such as another reference level: the natural direct effect

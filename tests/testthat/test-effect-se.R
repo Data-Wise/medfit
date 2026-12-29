@@ -425,3 +425,100 @@ test_that("glance() output is unchanged in shape", {
   g <- generics::glance(demo_simple())
   expect_named(g, c("nie", "nde", "te", "pm", "nobs", "converged"))
 })
+
+# A covariate `day` = `off` + 0..4 and its square; centering it (off = 0) is a change of parameters, so the fit with
+# off = 0 is the reference for every effect and path
+day_fit <- function(off, se_type = "model", product = TRUE, seed = 1, engine = "glm") {
+  d <- withr::with_seed(seed, {
+    X <- stats::rnorm(200)
+    c0 <- sample(0:4, 200, TRUE) - 2
+    M <- 0.4 * X + 0.2 * c0 + 1 + stats::rnorm(200)
+    data.frame(X = X, M = M, Y = 0.4 * M + 0.2 * X + 0.3 * X * M + stats::rnorm(200), day = c0 + off)
+  })
+  d$day2 <- d$day^2
+  y <- if (product) Y ~ X * M + day + day2 else Y ~ X + M + day + day2
+  fit_mediation(y, M ~ X + day + day2, data = d, treatment = "X", mediator = "M", engine = engine, se_type = se_type)
+}
+day_se <- function(x, type = "all") {
+  r <- generics::tidy(x, type = type)
+  stats::setNames(r$std_error, r$term)
+}
+vcov_inaccurate <- "medfit_warning_vcov_inaccurate"
+
+test_that("a raw year with model-based standard errors is right and silent", {
+  for (seed in 1:3) {
+    expect_no_warning(raw <- day_se(day_fit(2018, seed = seed)))
+    expect_equal(raw, day_se(day_fit(0, seed = seed)), tolerance = 0.01)
+  }
+})
+
+test_that("standard errors that rounding decides are NA, with one warning that names them", {
+  mean_effects <- c("int_ref", "nde", "te")
+  ref <- day_se(day_fit(0))
+  x <- day_fit(20000)
+  n <- 0L
+  got <- withCallingHandlers(day_se(x), warning = function(w) {
+    expect_s3_class(w, vcov_inaccurate)
+    expect_match(conditionMessage(w), "which are NA: int_ref, nde, te. ", fixed = TRUE)
+    n <<- n + 1L
+    invokeRestart("muffleWarning")
+  })
+  expect_identical(n, 1L)
+  expect_identical(names(got)[is.na(got)], names(ref)[names(ref) %in% mean_effects])
+  # the paths and the indirect effect do not use the intercept: still right
+  ok <- setdiff(names(ref), mean_effects)
+  expect_equal(got[ok], ref[ok], tolerance = 1e-4)
+  # planted defect: without the check the values are wrong or NaN
+  local({
+    local_mocked_bindings(.cancellation_limit = function(x) Inf)
+    raw <- vapply(1:6, function(s) suppressWarnings(day_se(day_fit(20000, seed = s))[["nde"]]), numeric(1))
+    right <- vapply(1:6, function(s) day_se(day_fit(0, seed = s))[["nde"]], numeric(1))
+    expect_true(all(is.na(raw) | abs(raw / right - 1) > 0.05))
+  })
+  expect_warning(ci <- confint(x, parm = "effects"), class = vcov_inaccurate)
+  expect_true(all(is.na(ci["nde", ])))
+  expect_false(anyNA(ci["nie", ]))
+})
+
+test_that("sandwich standard errors: the direct effect goes first, then every standard error", {
+  ref <- day_se(day_fit(0, "sandwich"))
+  expect_warning(year <- day_se(day_fit(2018, "sandwich")), "int_ref, nde, te", class = vcov_inaccurate)
+  expect_true(all(is.na(year[c("int_ref", "nde", "te")])))
+  expect_equal(year[c("a", "b", "c_prime", "nie")], ref[c("a", "b", "c_prime", "nie")], tolerance = 1e-3)
+  # without a product the direct effect is a path, so nothing is lost for a raw year
+  expect_no_warning(simple <- day_se(day_fit(2018, "sandwich", product = FALSE)))
+  expect_equal(simple, day_se(day_fit(0, "sandwich", product = FALSE)), tolerance = 1e-3)
+  # the matrix of a date in days is useless, for the paths too
+  for (product in c(TRUE, FALSE)) {
+    classes <- character()
+    day <- withCallingHandlers(day_se(day_fit(3e5, "sandwich", product = product)), warning = function(w) {
+      classes <<- c(classes, class(w)[1])
+      invokeRestart("muffleWarning")
+    })
+    expect_true(all(is.na(day)))
+    expect_identical(unique(classes), vcov_inaccurate)
+  }
+})
+
+test_that("the cancellation limits are as documented", {
+  expect_identical(.noise_limit(0), 1e15)
+  expect_identical(.noise_limit(1e-13), 1e15)
+  expect_identical(.noise_limit(1e-11), 1e10)
+  expect_identical(.noise_limit(0.01), 1e10)
+  expect_equal(.noise_limit(0.02), 5)
+  expect_lt(.noise_limit(0.11), 1)
+  # an exact 2 x 2 case: terms of size 1 that cancel to `left`
+  V <- function(r) matrix(c(1, r, r, 1), 2, dimnames = list(c("p", "q"), c("p", "q")))
+  g <- c(p = 1, q = -1)
+  unreliable <- function(r, limit) .variance_unreliable(g, .gradient_var(g, V(r)), V(r), limit)
+  expect_true(unreliable(1 - 2^-20, 1e6))
+  expect_false(unreliable(1 - 2^-20, 1e7))
+  expect_true(unreliable(1 + 1e-6, Inf))
+  expect_false(unreliable(1, 1e10)) # exactly 0: a fixed effect
+  # noise: both triangles and the lowest eigenvalue, whatever the scale
+  expect_identical(.vcov_noise(V(0.5)), 0)
+  expect_equal(.vcov_noise(V(1.1) * outer(c(1e5, 1e-5), c(1e5, 1e-5))), 0.1)
+  lop <- V(0)
+  lop[1, 2] <- 0.3
+  expect_equal(.vcov_noise(lop), 0.3)
+})

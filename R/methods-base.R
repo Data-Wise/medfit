@@ -842,7 +842,7 @@ S7::method(confint, TwoLevelMediationData) <- function(object, parm = "paths", l
   est <- c(paths(object), .twolevel_effect_vec(object))[terms]
   se <- numeric(length(terms))
   vc <- object@vcov
-  se[is_path] <- sqrt(diag(vc)[match(terms[is_path], rownames(vc))])
+  se[is_path] <- .path_se_checked(object, match(terms[is_path], rownames(vc)), terms[is_path])
   if (any(!is_path)) se[!is_path] <- .effect_se_or_na(object, terms[!is_path])
   .twolevel_signal_na(object, terms[!is_path])
   z <- stats::qnorm(1 - (1 - level) / 2)
@@ -928,7 +928,7 @@ S7::method(confint, TwoLevelParallelMediationData) <- function(object, parm = "p
   est <- c(paths(object), .twolevel_parallel_effect_vec(object))[terms]
   se <- numeric(length(terms))
   vc <- object@vcov
-  se[is_path] <- sqrt(diag(vc)[match(terms[is_path], rownames(vc))])
+  se[is_path] <- .path_se_checked(object, match(terms[is_path], rownames(vc)), terms[is_path])
   if (any(!is_path)) se[!is_path] <- .effect_se_or_na(object, terms[!is_path])
   .twolevel_parallel_signal_na(object, terms[!is_path])
   z <- stats::qnorm(1 - (1 - level) / 2)

@@ -6,8 +6,11 @@ Development version after 0.29.0.
 
 * Every result of `bootstrap_mediation(method = "parametric")`, also through `med(boot = TRUE)`, moves within
   simulation error for a fixed `seed`, as it does with another seed. The draws are now made on the scale of the standard
-  errors (see the first bug fix). The number of random numbers used is the same, so your session's stream does not
-  move. Results with `method = "nonparametric"` and `"plugin"` do not change.
+  errors (see the first bug fix). The number of random numbers used is the same, so your session's random-number stream
+  is afterwards where it was with 0.29.0. Results with `method = "nonparametric"` and `"plugin"` do not change.
+
+* A standard error that rounding decides is now `NA`, with a warning of class `medfit_warning_vcov_inaccurate`, in
+  `tidy()`, `confint()` and `summary()`. It was a wrong number or `NaN`. See the second bug fix.
 
 ## Bug fixes
 
@@ -18,14 +21,21 @@ Development version after 0.29.0.
     - one standard error in your fit is about 10 million times another or more; or
     - your statistic uses the intercept and nearly dependent covariates, such as the natural direct effect with a
       treatment-by-mediator product and a raw year with its square. These intervals could be far too wide.
-* The parametric bootstrap now warns when the covariance matrix of the estimates is inaccurate (not positive
-  semidefinite), as with `se_type = "sandwich"` and a raw year with its square. The interval can then be wrong, above all
-  for an effect that uses the intercept or the covariates. Center such variables before you square or multiply them.
-  Center them with model-based standard errors as well: a raw day number (such as 20000) and its square can still give a
-  natural direct effect interval that is too wide, without a warning. The delta-method standard error of that effect can
-  be wrong or `NaN` for the same fits.
-  When the matrix is much worse, or has a negative variance, the bootstrap stops and says what to do. Before, some of
-  these fits stopped with a shorter message, and others ran without one.
+* **Standard errors of the natural direct effect and the total effect** could be wrong, without a message, in a fit with a
+  treatment-by-mediator product and a covariate far from 0 together with its square, such as a raw day number (20000).
+  In one example the standard error of the direct effect was 0.011 instead of 0.086. Rounding had destroyed the
+  covariance matrix. These standard errors, and that of INTref, are now `NA` with a warning that names them. With
+  `se_type = "sandwich"` this starts much earlier (a raw year and its square), and when the matrix is unusable the
+  standard errors of the paths and the indirect effect are `NA` too. **Check your results** if you have such a
+  covariate: center it before you square or multiply it, and fit again. The estimates of the effects were right.
+* The parametric bootstrap uses the mean of the two triangles of the covariance matrix, which differ by rounding for
+  `se_type = "sandwich"`. This gives right intervals for many fits with raw covariates that were far too wide. It warns
+  (class `medfit_warning_vcov_inaccurate`) when the matrix is still too inaccurate: when it is not positive
+  semidefinite, or when the direct or total effect of a fit with a treatment-by-mediator product is lost in rounding. The
+  warning cannot know your statistic: an interval for the indirect effect can be right when it appears.
+* The parametric bootstrap stops, and says why, when the covariance matrix is far from positive semidefinite, has a
+  negative variance, has missing values, or has a covariance for a parameter with variance 0. Some of these fits ran
+  without a message. It also matches the covariance matrix to the estimates by name; it used the position before.
 * `plot()` and `autoplot()` of a `SensitivityPlotData`: the value of a guide no longer covers a marker. It moves along
   its line or contour to a free place, or to the one with the most room.
 * `autoplot()` of a `SensitivityPlotData` breaks a long title or subtitle into lines. A subtitle of 70 characters was cut

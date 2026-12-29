@@ -802,6 +802,61 @@ test_that("a covariance matrix that is not positive semidefinite stops the param
   }
 })
 
+test_that("the limits of the covariance check hold on both sides", {
+  run <- function(V, nm = paste0("p", seq_len(nrow(V)))) {
+    x <- with_vcov(rep(1, nrow(V)), V)
+    bootstrap_mediation(function(t) t[[1]], method = "parametric", mediation_data = x, n_boot = 100, seed = 1)
+  }
+  inaccurate <- "medfit_warning_vcov_inaccurate"
+  # the lowest eigenvalue of matrix(c(1, r, r, 1), 2) is 1 - r, at any scale of the parameters
+  pair <- function(lowest) matrix(c(1, 1 - lowest, 1 - lowest, 1), 2)
+  for (k in list(c(1, 1), c(1e6, 1e-6))) {
+    expect_no_warning(run(pair(-1e-13) * outer(k, k)))
+    expect_warning(run(pair(-1e-11) * outer(k, k)), "not positive semidefinite", class = inaccurate)
+    expect_warning(run(pair(-0.009) * outer(k, k)), class = inaccurate)
+    expect_error(run(pair(-0.011) * outer(k, k)), "far from positive semidefinite")
+  }
+  # the limit does not move with the number of parameters: 100 equal ones have the eigenvalue 100
+  block <- diag(102)
+  block[1:100, 1:100] <- 1
+  block[101:102, 101:102] <- pair(-0.05)
+  expect_error(run(block), "far from positive semidefinite")
+  block[101:102, 101:102] <- pair(0.5)
+  expect_no_warning(run(block))
+})
+
+test_that("covariance matrices that are not valid are reported for what they are", {
+  run <- function(V, est = c(1, 1), stat = function(t) t[[1]]) {
+    bootstrap_mediation(stat, method = "parametric", mediation_data = with_vcov(est, V), n_boot = 4000, seed = 1)
+  }
+  # a variance of 0 with a covariance; the scale of the other parameter does not matter
+  for (k in c(1, 1e6)) {
+    expect_error(run(matrix(c(0, 1e-7 * k, 1e-7 * k, k^2), 2)), "variance 0 has a covariance with another one (p1)",
+                 fixed = TRUE)
+  }
+  # two triangles that disagree
+  expect_warning(run(matrix(c(1, 0, 0.5, 1), 2)), "not symmetric", class = "medfit_warning_vcov_inaccurate")
+  # missing values are not blamed on covariates that need centering
+  for (V in list(matrix(c(1, NA, NA, 1), 2), matrix(NA_real_, 2, 2))) {
+    e <- expect_error(run(V), "missing or infinite values")
+    expect_false(grepl("center", conditionMessage(e)))
+  }
+  expect_error(run(diag(2), est = c(1, NA)), "missing or infinite values")
+})
+
+test_that("the parametric draws take the covariance matrix by name", {
+  V <- diag(c(4, 0.01))
+  x <- with_vcov(c(1, 1), V)
+  swapped <- x
+  attr(swapped, "vcov") <- x@vcov[2:1, 2:1]
+  expect_identical(rownames(swapped@vcov), c("p2", "p1"))
+  expect_identical(param_draws(swapped, 50), param_draws(x, 50))
+  # without names, or with other names, the order of the estimates is used, as before
+  other <- x
+  attr(other, "vcov") <- unname(V)
+  expect_identical(param_draws(other, 50), param_draws(x, 50))
+})
+
 test_that("nearly dependent covariates: the paths are drawn right, and an inaccurate covariance matrix warns", {
   d <- withr::with_seed(12, {
     X <- stats::rnorm(200)
@@ -829,6 +884,8 @@ test_that("nearly dependent covariates: the paths are drawn right, and an inaccu
   # model-based: the natural direct effect needs the intercept and both year terms; centered years are the reference
   expect_no_warning(raw <- nde_sd(fit(0, "model")))
   expect_equal(raw, tidy_se(fit(2018, "model"), "nde"), tolerance = 0.08)
+  # a raw day number loses the direct effect although the matrix is positive semidefinite
+  expect_warning(nde_sd(fit(-18000, "model")), "inaccurate (rounding error)", fixed = TRUE)
   # sandwich: rounding leaves clearly negative eigenvalues; the paths are still right
   hc3 <- fit(0, "sandwich")
   centered <- fit(2018, "sandwich")
@@ -836,8 +893,10 @@ test_that("nearly dependent covariates: the paths are drawn right, and an inaccu
     expect_warning(s <- boot_sd(hc3, nm), "inaccurate (not positive semidefinite)", fixed = TRUE)
     expect_equal(s, sqrt(centered@vcov[nm, nm]), tolerance = 0.08)
   }
-  # far from 0 but less extreme: the draws of a direct effect are off here as well, so this must not be silent
-  expect_warning(nde_sd(fit(1518, "sandwich")), "inaccurate (not positive semidefinite)", fixed = TRUE)
+  # far from 0 but less extreme (years 498 to 502): one triangle of the matrix gives draws of the direct effect that are
+  # off by a factor of more than 100, the mean of the two gives the right ones
+  expect_no_warning(mid <- nde_sd(fit(1518, "sandwich")))
+  expect_equal(mid, tidy_se(centered, "nde"), tolerance = 0.08)
   expect_no_warning(ok <- nde_sd(centered))
   expect_equal(ok, tidy_se(centered, "nde"), tolerance = 0.08)
 })

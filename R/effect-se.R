@@ -20,11 +20,7 @@
   checkmate::assert_character(terms, min.len = 1, .var.name = "terms")
   checkmate::assert_subset(terms, names(grads), .var.name = "terms")
   .warn_reference_mean_missing(grads, terms)
-  vc <- x@vcov
-  extra <- .cov_mean_variance(x)
-  vapply(terms, function(k) {
-    sqrt(.gradient_var(grads[[k]], vc) + if (k %in% c("int_ref", "nde", "te")) extra else 0)
-  }, numeric(1))
+  .effect_se_checked(x, grads, terms)
 }
 
 
@@ -87,15 +83,127 @@
   }
   checkmate::assert_subset(terms, names(grads), .var.name = "terms")
   .warn_reference_mean_missing(grads, terms)
+  present <- vapply(terms, function(k) {
+    !is.null(rownames(x@vcov)) && all(names(grads[[k]]) %in% rownames(x@vcov))
+  }, logical(1))
+  out <- stats::setNames(rep(NA_real_, length(terms)), terms)
+  if (any(present)) out[present] <- .effect_se_checked(x, grads, terms[present])
+  out
+}
+
+
+#' Effect Standard Errors, NA With One Warning Where Rounding Decides the Value
+#'
+#' @param x A mediation data object.
+#' @param grads Named list of gradients, from `.effect_gradients()`.
+#' @param terms Character: effect keys whose gradients have all their rows in `@vcov`.
+#' @return Named numeric vector of standard errors.
+#' @keywords internal
+#' @noRd
+.effect_se_checked <- function(x, grads, terms) {
   vc <- x@vcov
-  extra <- .cov_mean_variance(x)
-  vapply(terms, function(k) {
-    g <- grads[[k]]
-    if (is.null(rownames(vc)) || !all(names(g) %in% rownames(vc))) {
-      return(NA_real_)
-    }
-    sqrt(.gradient_var(g, vc) + if (k %in% c("int_ref", "nde", "te")) extra else 0)
-  }, numeric(1))
+  v <- vapply(terms, function(k) .gradient_var(grads[[k]], vc), numeric(1))
+  limit <- .cancellation_limit(x)
+  bad <- vapply(terms, function(k) .variance_unreliable(grads[[k]], v[[k]], vc, limit), logical(1))
+  if (any(bad)) .warn_vcov_inaccurate(terms[bad])
+  v[bad] <- NA_real_
+  sqrt(v + ifelse(terms %in% c("int_ref", "nde", "te"), .cov_mean_variance(x), 0))
+}
+
+
+#' Rounding Noise of a Covariance Matrix
+#'
+#' Measured on the scale of the standard errors: the size of the most negative eigenvalue of the correlation matrix, or
+#' of the largest difference between the two triangles. Both are 0 for an exact covariance matrix. For lm and glm fits
+#' with model-based standard errors they stay near 1e-15. A sandwich matrix is a product of three matrices and loses
+#' far more digits when covariates are nearly dependent (a raw year and its square).
+#'
+#' The bootstrap averages the two triangles; the standard error of an effect does too (`g' V g`), but the error left in
+#' it follows the difference better than the eigenvalues, so both count here.
+#'
+#' @param vc Covariance matrix.
+#' @return A non-negative scalar; 0 when `vc` has missing or infinite entries, which are reported elsewhere.
+#' @keywords internal
+#' @noRd
+.vcov_noise <- function(vc) {
+  if (length(vc) == 0L || !all(is.finite(vc))) return(0)
+  s <- sqrt(pmax(diag(vc), 0))
+  s[s == 0] <- 1
+  R <- vc / outer(s, s)
+  ev <- eigen((R + t(R)) / 2, symmetric = TRUE, only.values = TRUE)$values
+  max(-min(ev), abs(R - t(R)), 0)
+}
+
+
+#' How Much Cancellation a Covariance Matrix Can Bear
+#'
+#' The variance `g' V g` of an effect that uses the intercept and nearly dependent covariates (the natural direct effect
+#' with a treatment-by-mediator product and a raw date with its square) is a small difference of huge terms. The ratio
+#' `(sum |g_i| se_i)^2 / g' V g` says how many times larger the terms are; for a single coefficient it is 1. Above the
+#' limit returned here, rounding decides the value. The limits were set on 1,100 simulated fits, each compared with the
+#' same fit after centering: below them no standard error was off by more than 5%.
+#' * exact matrix (noise up to 1e-12): 1e15, as `.Machine$double.eps` is 2e-16;
+#' * noisy matrix: 1e10. The noise hardly lines up with the gradient, so this is far above 1 / noise;
+#' * noise above 0.01: 0.1 / noise. With noise above 0.1 not even the standard error of a path can be used.
+#'
+#' Without a treatment-by-mediator product only the last limit applies: a constraint can make the variance of an effect
+#' legitimately 0 there. The classes for clustered data have checks of their own.
+#'
+#' @param x A mediation data object.
+#' @return A positive scalar, `Inf` for no limit.
+#' @keywords internal
+#' @noRd
+.cancellation_limit <- function(x) {
+  product <- S7::S7_inherits(x, InteractionMediationData) || S7::S7_inherits(x, JointMediationData)
+  if (!product && !S7::S7_inherits(x, MediationData) && !S7::S7_inherits(x, SerialMediationData) &&
+        !S7::S7_inherits(x, ParallelMediationData)) {
+    return(Inf)
+  }
+  noise <- .vcov_noise(x@vcov)
+  if (product || noise > 0.01) .noise_limit(noise) else Inf
+}
+
+
+.noise_limit <- function(noise) {
+  if (noise > 0.01) 0.1 / noise else if (noise > 1e-12) 1e10 else 1e15
+}
+
+
+#' Is the Variance of a Linear Combination Decided by Rounding?
+#'
+#' @param g Named numeric gradient.
+#' @param v Its variance, `g' vc g`.
+#' @param vc Covariance matrix.
+#' @param limit Result of `.cancellation_limit()` or `.noise_limit()`.
+#' @return `TRUE` or `FALSE`; `FALSE` for a missing variance and one of exactly 0 (a fixed effect).
+#' @keywords internal
+#' @noRd
+.variance_unreliable <- function(g, v, vc, limit) {
+  if (is.na(v) || v >= 0 && is.infinite(limit)) return(FALSE)
+  v < 0 || v > 0 && isTRUE(sum(abs(g) * sqrt(pmax(diag(vc)[match(names(g), rownames(vc))], 0)))^2 > limit * v)
+}
+
+
+# TRUE when a natural effect of a fit with a treatment-by-mediator product has no usable variance: the bootstrap draws
+# lose it in the same rounding. The statistic of the user is not known, so this looks at the effects of the object.
+.effects_lost_in_rounding <- function(x) {
+  if (!S7::S7_inherits(x, InteractionMediationData) && !S7::S7_inherits(x, JointMediationData)) return(FALSE)
+  grads <- tryCatch(.effect_gradients(x), error = function(e) NULL)
+  vc <- x@vcov
+  # the limit of an exact matrix: noise shows in the eigenvalues, which .draw_parameters() checks
+  any(vapply(grads, function(g) {
+    all(names(g) %in% rownames(vc)) && .variance_unreliable(g, .gradient_var(g, vc), vc, .noise_limit(0))
+  }, logical(1)))
+}
+
+
+# The warning itself; `what` has no usable standard error. The troubleshooting page quotes its first words.
+.warn_vcov_inaccurate <- function(what, value = "NA") {
+  rlang::warn(
+    paste0("The covariance matrix of the estimates is too inaccurate for these standard errors, which are ", value, ": ",
+           paste(what, collapse = ", "), ". ", .center_advice),
+    class = "medfit_warning_vcov_inaccurate"
+  )
 }
 
 
@@ -213,7 +321,24 @@
          ". Name the rows of @estimates/@vcov with the path aliases.",
          call. = FALSE)
   }
-  sqrt(diag(vc)[idx])
+  .path_se_checked(x, idx, alias)
+}
+
+
+#' Path Standard Errors From Rows of `@vcov`, NA With One Warning Where the Matrix Is Unusable
+#'
+#' @param x A mediation data object.
+#' @param idx Integer: row of `@vcov` of each path (`NA` when it has none).
+#' @param alias Character: the names of the paths, for the warning.
+#' @return Numeric vector of standard errors, named by the rows of `@vcov`.
+#' @keywords internal
+#' @noRd
+.path_se_checked <- function(x, idx, alias) {
+  v <- diag(x@vcov)[idx]
+  bad <- !is.na(v) & (v < 0 | v > 0 & .cancellation_limit(x) < 1)
+  if (any(bad)) .warn_vcov_inaccurate(alias[bad])
+  v[bad] <- NA_real_
+  sqrt(v)
 }
 
 
