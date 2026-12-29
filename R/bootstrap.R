@@ -436,7 +436,8 @@ bootstrap_mediation <- function(statistic_fn,
 # Also used by .warn_vcov_inaccurate()
 .center_advice <- paste(
   "The usual cause is a variable whose values are far from 0 compared with their spread, such as a year or a date,",
-  "with its square or a product: center it before you square or multiply it, or remove a term, and fit again."
+  "with its square or a product: center it before you square or multiply it, or remove a term, and fit again.",
+  "In an lm() or glm() formula, poly(x, 2) in place of x + I(x^2) does this for powers."
 )
 
 
