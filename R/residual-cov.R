@@ -195,7 +195,8 @@
 #' names. The outcome model has both mediators: put side by side, their rows must be those of the outcome model, in any
 #' order. Rows that only one side has are no problem; when both sides have some, the row names must match the others.
 #' Either way the outcome model must have more than half of the rows of the mediator models. A different order cannot be
-#' seen among rows that the outcome model lacks, or that look alike there, when the row names are lost as well.
+#' seen among rows that the outcome model lacks; nor, when the row names are lost as well, among rows that have the same
+#' variables there (terms computed from them, such as I(C > 0), are not compared).
 #'
 #' @param one,two Results of `.variable_keys()` for the mediator models.
 #' @param y The same for the outcome model, or `NULL`.
