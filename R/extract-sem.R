@@ -117,7 +117,7 @@
 }
 
 # The standardized estimates of a lavaan fit with their own covariance (lavaan's delta method, from the one the fit
-# has: robust standard errors carry over; with bootstrap ones lavaan's own table differs a little, for it uses the draws). A label of several paths is dropped: they are equal
+# has: robust standard errors carry over; with bootstrap ones lavaan's own table differs a little: it uses the draws). A label of several paths is dropped: they are equal
 # unstandardized, not standardized. A path fixed at a number other than 0 has a standardized estimate that varies, but
 # lavaan gives no covariance for it: NA. So are all of them without standard errors, or when lavaan holds paths with one
 # label as one parameter (`ceq.simple = TRUE`), with a warning.

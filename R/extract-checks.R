@@ -28,7 +28,7 @@
 
 # The treatment and the mediators are different variables
 .stop_on_same_role <- function(treatment, mediator) {
-  if (is.character(treatment) && any(mediator %in% treatment)) {
+  if (is.character(treatment) && any(mediator %in% treatment[!is.na(treatment)])) {
     stop(sprintf("`treatment` and `mediator` both name '%s'; they must be different variables.", treatment[1L]),
          call. = FALSE)
   }
@@ -41,8 +41,8 @@
 #' `a` must be the effect on the variable that has `b`: with `lm(M2 ~ X)` as the model for `M1`, or `lm(log(M) ~ X)`
 #' next to `M` in the outcome model, `a * b` is no indirect effect. Accepted are the term of the coefficient itself, the
 #' plain variable it is made of (for categories, coded the same way in both models), and any response with the values of
-#' the coefficient's column, such as `cbind(M, 1 - M)`. A constant difference (a centered mediator) leaves `a` as it is
-#' in a linear model with an intercept.
+#' the coefficient's column, such as `cbind(M, 1 - M)`. A constant difference (a centered mediator, or 1 and 2 for 0 and
+#' 1) leaves `a` as it is in a linear model with an intercept and in a binomial one.
 #'
 #' @param model_m Fitted mediator model.
 #' @param model_y Fitted model with the mediator as a predictor.
@@ -57,7 +57,9 @@
   if (is.null(response) || !is.character(mediator) || !mediator %in% names(stats::coef(model_y))) {
     return(invisible(NULL))
   }
-  shift <- shift && attr(stats::terms(model_m), "intercept") == 1L && stats::family(model_m)$link == "identity"
+  # A binomial fit counts successes, whatever numbers stand for the two categories
+  shift <- shift && (stats::family(model_m)$family %in% c("binomial", "quasibinomial") ||
+                       (attr(stats::terms(model_m), "intercept") == 1L && stats::family(model_m)$link == "identity"))
   if (.response_is_term(model_m, model_y, mediator, response) ||
         .response_is_column(model_m, model_y, mediator, shift)) {
     return(invisible(NULL))

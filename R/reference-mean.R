@@ -113,8 +113,6 @@
 #'   checked:
 #'   - the mediator or outcome model is not linear, such as a logistic outcome
 #'     with `engine = "regmedint"` or an ordered outcome in lavaan;
-#'   - the object was extracted with `standardized = TRUE`, where `@vcov` is the
-#'     covariance of the unstandardized estimates;
 #'   - a name would occur twice, such as a lavaan label `b0` shared by the
 #'     mediator intercept and another parameter;
 #'   - the object does not hold the values: `@data` was removed or replaced,

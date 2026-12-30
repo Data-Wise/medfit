@@ -2043,8 +2043,11 @@ S7::method(extract_mediation, glm_class) <- function(
   names[again] <- match(sub("[.][0-9]+$", "", rownames(frame)[again]), rownames(data))
   if (length(plain) > 0L && holds(names)) return(names)
   if (nrow(frame) + length(omitted) != nrow(data)) return(if (length(plain) == 0L && !anyNA(names)) names)
-  # Fitted to a changed copy of `data`, perhaps, but the counts agree
-  if (length(omitted)) seq_len(nrow(data))[-omitted] else seq_len(nrow(data))
+  rows <- if (length(omitted)) seq_len(nrow(data))[-omitted] else seq_len(nrow(data))
+  # A changed copy of `data` (a recoded variable) still has the counts. When no variable agrees, the dropped rows are
+  # those of other data.
+  agree <- vapply(plain, function(v) .same_values(data[[v]][rows], frame[[v]], exact = TRUE), logical(1))
+  if (length(omitted) == 0L || length(plain) == 0L || any(agree)) rows
 }
 
 

@@ -73,6 +73,12 @@ test_that("categories count only when both models code them the same way", {
   expect_error(ex(logit(F ~ X), lm(Y ~ X + F, back), "Fno"), other)
   expect_error(ex(logit(F ~ X), lm(Y ~ X + F, d, contrasts = list(F = "contr.sum")), "F1"), other)
   expect_error(ex(logit(G ~ X), lm(Y ~ X + G, d), "Gb"), other)
+  # 1 and 2 for the two categories
+  d$S <- as.numeric(d$F)
+  expect_equal(nie(ex(logit(F ~ X), lm(Y ~ X + S, d), "S"))[[1L]],
+               nie(ex(logit(F ~ X), lm(Y ~ X + F, d), "Fyes"))[[1L]])
+  d$S <- -d$S
+  expect_error(ex(logit(F ~ X), lm(Y ~ X + S, d), "S"), other)
   # weights of 0, no stored response, and two samples
   expect_no_error(ex(glm(I(F == "yes") ~ X, binomial(), d, weights = w), lm(Y ~ X + F, d, weights = w), "Fyes"))
   expect_no_error(ex(glm(cbind(M1 > 0, M1 <= 0) ~ X, binomial(), d, y = FALSE), lm(Y ~ X + F, d), "Fyes"))
@@ -269,6 +275,12 @@ test_that("`@n_obs` and `@data` are the rows of the fits, also after `subset`", 
   x <- expect_no_warning(extract_mediation(f(M1 ~ X + I(C - mean(C))), model_y = f(Y ~ X + M1), treatment = "X",
                                            mediator = "M1", data = d))
   expect_identical(x@data, d[setdiff(use, 120L), ])
+  # a sorted copy without row names: the dropped rows are not those of `data`
+  gap <- replace(ec_data(), 4L, replace(ec_data()$M2, 4L, NA))
+  copy <- gap[order(gap$Y), ]
+  rownames(copy) <- NULL
+  expect_warning(extract_mediation(lm(M1 ~ X + M2, copy), model_y = lm(Y ~ X + M1 + M2, copy), treatment = "X",
+                                   mediator = "M1", data = gap), "could not be found in `data`")
   # data of other people cannot be tied to the fits
   expect_warning(x <- extract_mediation(f(M1 ~ X), model_y = f(Y ~ X + M1), treatment = "X", mediator = "M1",
                                         data = ec_data(seed = 12L)), "could not be found in `data`")

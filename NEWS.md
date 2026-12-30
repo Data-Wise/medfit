@@ -2,8 +2,29 @@
 
 Development version after 0.30.0.
 
+## Behavior changes
+
+* `extract_mediation()` stops in cases where it returned wrong or meaningless effects without a message:
+    - the mediator model has another variable, or a transform of the mediator, on its left side, as in `log(M) ~ X` with
+      `M` in the outcome model. `fit_mediation()` did not compare `formula_m` with `mediator` either. A category must be
+      coded the same way in both models;
+    - the arrows do not fit the structure: `structure = "parallel"` with a mediator that predicts another one, two
+      mediators that predict each other, or the outcome as a predictor of a mediator;
+    - `standardized = TRUE` with a treatment-by-mediator product, whose standardized coefficients have different scales;
+    - an argument the method does not use, such as a misspelled one. Arguments of another kind of model stop too, such as
+      `interaction` for `lm()` fits;
+    - `treatment` and `mediator` name the same variable.
+
 ## Bug fixes
 
+* `extract_mediation(<lavaan fit>, standardized = TRUE)` gave standardized estimates with unstandardized standard errors:
+  in one example the direct effect was .185 with a standard error of .294, where lavaan has .042. The standard errors and
+  the parametric bootstrap now use the covariance of the standardized estimates. **Check your results** if you used
+  `standardized = TRUE`. `@estimates` and `@vcov` now hold the standardized values of all parameters.
+* `extract_mediation()` for `lm()` and `glm()` fits made with `subset =` counted all rows of `data`: `@n_obs` was 400 for
+  models fitted to 200 rows. `@n_obs` and `@data` are now the rows of the fits. Models fitted to different subsets of the
+  same size now give the warning about different samples.
+* `fit_mediation()` says that a formula without a left side needs one, instead of `object 'fit' not found`.
 * A covariance function of your own (`extract_mediation(vcov_fun = )`) could give wrong standard errors and parametric
   bootstrap intervals without a message, when a covariate far from 0 enters with its square, such as a raw day number,
   or when a raw time in seconds is the mediator of a product. An example is HC0 computed with the matrix of
