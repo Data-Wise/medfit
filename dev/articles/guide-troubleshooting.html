@@ -425,6 +425,39 @@
 <td>put each model in the order of the <code>mediator</code> vector</td>
 </tr>
 <tr class="even">
+<td><code>The mediator model has the response</code></td>
+<td>the left side of the mediator model is another variable, a transform of the mediator, or a category coded in another way than in the outcome model; <code>a * b</code> would not be the indirect effect</td>
+<td>put the same variable on the left side as in the outcome model, for example <code>log(M)</code> in both</td>
+</tr>
+<tr class="odd">
+<td><code>The mediators are not parallel</code></td>
+<td>
+<code>structure = "parallel"</code>, but a mediator model uses another mediator, also as <code>log(M1)</code>
+</td>
+<td>use <code>structure = "serial"</code> with the mediators in causal order, or remove the term</td>
+</tr>
+<tr class="even">
+<td><code>The mediators do not form a chain</code></td>
+<td>a mediator model uses a later mediator, or two mediators predict each other</td>
+<td>list the mediators in causal order; two that predict each other are not supported</td>
+</tr>
+<tr class="odd">
+<td><code>as a predictor. The effects would be wrong: a mediator comes before the outcome</code></td>
+<td>a mediator model has the outcome on its right side, often through <code>M ~ .</code>
+</td>
+<td>remove the outcome from that model</td>
+</tr>
+<tr class="even">
+<td><code>extract_mediation() does not use</code></td>
+<td>an argument is misspelled or belongs to another kind of model</td>
+<td>use the suggested name, or remove the argument</td>
+</tr>
+<tr class="odd">
+<td><code>standardized = TRUE is not supported with a treatment-by-mediator product</code></td>
+<td>standardized coefficients of a product have different scales and do not combine</td>
+<td>standardize the variables before you form the product, or use the unstandardized paths</td>
+</tr>
+<tr class="even">
 <td><code>applies only when the outcome model has a treatment-by-mediator</code></td>
 <td>
 <code>m_star</code> was given but the outcome model has no <code>treatment * mediator</code> term</td>

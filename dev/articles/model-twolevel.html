@@ -713,8 +713,8 @@ Estimate:   0.5344
 N bootstrap samples: 1000
 
 95% Confidence Interval:
-  Lower:   0.2816
-  Upper:   0.8267</code></pre>
+  Lower:   0.2942
+  Upper:   0.8005</code></pre>
 </div>
 <pre class="r cell-code"><code><span><span class="va">b_cl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bootstrap_mediation.html">bootstrap_mediation</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/twolevel_statistic.html">twolevel_statistic</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"nie_between"</span>, treatment <span class="op">=</span> <span class="st">"X"</span>, mediator <span class="op">=</span> <span class="st">"M"</span>, outcome <span class="op">=</span> <span class="st">"Y"</span><span class="op">)</span>,</span>
@@ -941,8 +941,8 @@ constraint. The within and between effects are still reported.</code></pre>
 <span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code>               estimate     lower     upper
-total_between 1.4092637 0.9862552 1.9382928
-M1_within     0.2294339 0.1608667 0.3033025</code></pre>
+total_between 1.4092637 0.9984113 1.8693820
+M1_within     0.2294339 0.1571574 0.3044403</code></pre>
 </div>
 </div>
 <p>For the cluster bootstrap, pass the <code>lavaan</code> fit with all the mediators, as in <code>twolevel_statistic(fit_k, "nie", level = "between", treatment = "X", mediator = c("M1", "M2"), outcome = "Y")</code>, and give <code><a href="../reference/bootstrap_mediation.html">bootstrap_mediation()</a></code> the data and <code>cluster =</code>, as for one mediator. A refit’s between level counts as identified only when the treatment and every mediator pass the ICC check. An invalid <code>level</code>, or a contrast asked of <code>"nde"</code> or <code>"te"</code>, stops with class <code>medfit_error_twolevel_level</code>; an unknown effect or a missing or unknown <code>specific</code> stops with class <code>medfit_error_twolevel_unsupported</code>.</p>

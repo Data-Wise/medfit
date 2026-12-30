@@ -61,7 +61,7 @@ boot <- bootstrap_mediation(
   method = "parametric", mediation_data = fit, n_boot = 500, seed = 1
 )
 boot@ci_lower
-#> [1] 0.4210525
+#> [1] 0.4229691
 boot@ci_upper
-#> [1] 0.8773054
+#> [1] 0.8751376
 ```

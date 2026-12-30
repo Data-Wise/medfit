@@ -201,8 +201,6 @@ an offset).</p></li>
 </ul><p>Or <code>NULL</code>, never a guess, when the formulas above do not hold or cannot be
 checked:</p><ul><li><p>the mediator or outcome model is not linear, such as a logistic outcome
 with <code>engine = "regmedint"</code> or an ordered outcome in lavaan;</p></li>
-<li><p>the object was extracted with <code>standardized = TRUE</code>, where <code>@vcov</code> is the
-covariance of the unstandardized estimates;</p></li>
 <li><p>a name would occur twice, such as a lavaan label <code>b0</code> shared by the
 mediator intercept and another parameter;</p></li>
 <li><p>the object does not hold the values: <code>@data</code> was removed or replaced,
@@ -280,8 +278,8 @@ for several mediators.</p></div>
 <span class="r-out co"><span class="r-pr">#&gt;</span> N bootstrap samples: 2000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 95% Confidence Interval:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Lower:   0.0291</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Upper:   0.5002</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Lower:   0.0346</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Upper:   0.4919</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

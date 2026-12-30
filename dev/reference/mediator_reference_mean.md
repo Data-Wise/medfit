@@ -41,9 +41,6 @@ be checked:
 - the mediator or outcome model is not linear, such as a logistic
   outcome with `engine = "regmedint"` or an ordered outcome in lavaan;
 
-- the object was extracted with `standardized = TRUE`, where `@vcov` is
-  the covariance of the unstandardized estimates;
-
 - a name would occur twice, such as a lavaan label `b0` shared by the
   mediator intercept and another parameter;
 
@@ -133,6 +130,6 @@ bootstrap_mediation(nde_of, method = "parametric", mediation_data = fit,
 #> N bootstrap samples: 2000
 #> 
 #> 95% Confidence Interval:
-#>   Lower:   0.0291
-#>   Upper:   0.5002
+#>   Lower:   0.0346
+#>   Upper:   0.4919
 ```
