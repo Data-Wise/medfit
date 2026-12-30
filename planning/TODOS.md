@@ -22,8 +22,10 @@ Active tasks, implementation plan, and progress tracking.
   lost arguments (found by the reviews of the residual covariance spec, 2026-12-30).
 - [ ] **Parallel mediators with correlated errors.** `@vcov` has no covariance between the mediator equations; 95% intervals of the total indirect effect covered
   88 to 90% (same evidence). Spec version 4 is on the branch `plan/parallel-covariance` (local); the feature waits for the maintainer.
-- [ ] `fit_sem()` fails for valid models (same reviews): `NA` standard errors when a variable is very large or small (`R/sem-se.R`, `R/sem-mlr.R`), fixed covariances
-  above the start variances, the help on lavaan's default for the parallel FIML model; separately, with the reliability gates, mediators correlated about .99.
+- [x] `fit_sem()` failed for valid models (same reviews): `NA` standard errors when a variable is very large or small, fixed covariances above the start
+  variances, the help on lavaan's default for the parallel FIML model.
+- [ ] `fit_sem()` refuses identified models whose mediators correlate about .99, or with a covariate nearly equal to the treatment ("nearly singular"): the
+  acceptance limit `.sem_singular_tol`. Needs the reliability gates.
 - [ ] `fit_mediation(engine = "regmedint")` fails with a raw day number and its square.
 - [ ] A lavaan fit whose labels `a`, `b`, `cp` are on other paths than `treatment` and `mediator` name is read by the labels, without a message.
 - [ ] Optional: `.tle_bootstrap()` still draws data with `MASS::mvrnorm()` on the raw covariance matrices. The fault of #846 cannot be reached there today:

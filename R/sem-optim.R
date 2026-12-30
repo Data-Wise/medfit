@@ -697,7 +697,10 @@
 # Moment-based start in the parameters' own units: paths 0.1 * sd(to) / sd(from),
 # variances half the variable's variance (a latent variable's variance is half the
 # mean observed variance), covariances zero. Equivariant: rescaling the data
-# rescales the start exactly as it rescales the parameters.
+# rescales the start exactly as it rescales the parameters. Next to a covariance
+# fixed in the model these variances can be too small for a covariance matrix;
+# the free ones of its variables are then doubled until they are not. When that
+# never happens the plain start is kept, and the fit fails as it should.
 .sem_default_start <- function(ram, smp) {
   if (isTRUE(ram$twolevel)) {
     return(stats::setNames(.sem_ml2_per_level(ram, smp, .sem_default_start, 0), ram$par_names))
@@ -708,6 +711,7 @@
   var_k <- ram$k_s[ram$s_weight == 1]
   start[ram$k_s[ram$s_weight == 2]] <- 0
   start[var_k] <- 0.5 * u[var_k]
+  start <- .sem_start_above_fixed(start, ram)
   if (ram$has_mean && length(ram$k_m)) {
     # intercept starts match the sample means: m_v = xbar_v - (A xbar)_v with the start paths
     a <- ram$a0
@@ -718,4 +722,23 @@
     start[ram$k_m] <- mv[ram$pos_m]
   }
   stats::setNames(start, ram$par_names)
+}
+
+.sem_start_above_fixed <- function(start, ram) {
+  fixed <- ram$s0
+  diag(fixed) <- 0
+  tied <- which(rowSums(fixed != 0) > 0)
+  at <- ram$k_s[ram$pos_s %in% ((tied - 1L) * ram$nv + tied)]
+  s_of <- function(x) {
+    s <- ram$s0
+    s[ram$pos_s] <- x[ram$k_s]
+    s[tied, tied, drop = FALSE]
+  }
+  if (length(at) == 0L || .sem_sigma_pd(s_of(start))) return(start)
+  raised <- start
+  for (i in seq_len(60L)) {
+    raised[at] <- 2 * raised[at]
+    if (.sem_sigma_pd(s_of(raised))) return(raised)
+  }
+  start
 }

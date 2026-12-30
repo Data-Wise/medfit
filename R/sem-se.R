@@ -120,11 +120,13 @@
 }
 
 # Inverse of an information matrix, or NULL when it is not finite or singular
-# (Jacobi-scaled reciprocal condition number at or below `.sem_info_singular_tol`).
+# (Jacobi-scaled reciprocal condition number at or below `.sem_info_singular_tol`). The scaled matrix is the one
+# inverted: with variables of very different units solve() calls the unscaled one singular.
 .sem_invert_info <- function(info) {
   d <- if (all(is.finite(info))) 1 / sqrt(diag(info)) else NA_real_
-  if (all(is.finite(d)) && rcond(info * outer(d, d)) > .sem_info_singular_tol) {
-    tryCatch(solve(info), error = function(e) NULL)
+  unit <- outer(d, d)
+  if (all(is.finite(unit)) && rcond(info * unit) > .sem_info_singular_tol) {
+    tryCatch(solve(info * unit) * unit, error = function(e) NULL)
   }
 }
 
