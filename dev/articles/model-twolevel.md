@@ -812,8 +812,8 @@ b_par
     N bootstrap samples: 1000
 
     95% Confidence Interval:
-      Lower:   0.2816
-      Upper:   0.8267
+      Lower:   0.2942
+      Upper:   0.8005
 
 ``` r
 b_cl <- bootstrap_mediation(
@@ -1153,8 +1153,8 @@ rbind(
 ```
 
                    estimate     lower     upper
-    total_between 1.4092637 0.9862552 1.9382928
-    M1_within     0.2294339 0.1608667 0.3033025
+    total_between 1.4092637 0.9984113 1.8693820
+    M1_within     0.2294339 0.1571574 0.3044403
 
 For the cluster bootstrap, pass the `lavaan` fit with all the mediators,
 as in

@@ -130,6 +130,6 @@ bootstrap_mediation(nde_of, method = "parametric", mediation_data = fit,
 #> N bootstrap samples: 2000
 #> 
 #> 95% Confidence Interval:
-#>   Lower:   0.0291
-#>   Upper:   0.5002
+#>   Lower:   0.0346
+#>   Upper:   0.4919
 ```
