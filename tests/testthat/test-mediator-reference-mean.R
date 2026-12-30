@@ -194,13 +194,12 @@ test_that("regmedint with a linear outcome, also at given covariate values", {
   expect_identical(mediator_reference_mean(x)$weights, c(b0 = 1, m_C = 0.5))
 })
 
-test_that("NULL for a nonlinear model or standardized estimates", {
+test_that("NULL for a nonlinear model; standardized four-way effects stop", {
   d <- ref_data()
   d$B <- as.integer(d$Y > median(d$Y))
   skip_if_not_installed("lavaan")
   model <- "M ~ X + C\nY ~ X + M + XM + C"
-  x <- extract_sem_xm(lavaan::sem(model, d, meanstructure = TRUE), standardized = TRUE)
-  expect_null(mediator_reference_mean(x))
+  expect_error(extract_sem_xm(lavaan::sem(model, d, meanstructure = TRUE), standardized = TRUE), "not supported")
   ordered_fit <- lavaan::sem("M ~ X + C\nB ~ X + M + XM + C", d, ordered = "B", meanstructure = TRUE)
   x <- extract_mediation(ordered_fit, treatment = "X", mediator = "M", outcome = "B", interaction = "XM")
   expect_null(mediator_reference_mean(x))

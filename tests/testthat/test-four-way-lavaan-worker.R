@@ -177,7 +177,7 @@ test_that("F5: weighted INTref matches the lm route and the hand value", {
   lm_m <- stats::lm(m ~ x + c1, d, weights = w)
   lm_y <- stats::lm(y ~ x + m + x:m + c1, d, weights = w)
   ref <- extract_mediation(lm_m, model_y = lm_y, treatment = "x",
-                           mediator = "m", interaction = "xm")
+                           mediator = "m")
   expect_equal(o@a_path, ref@a_path, tolerance = 1e-6)
   expect_equal(o@int_ref, ref@int_ref, tolerance = 1e-6)
   expect_equal(o@nde, ref@nde, tolerance = 1e-6)

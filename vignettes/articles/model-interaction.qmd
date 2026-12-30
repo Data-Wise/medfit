@@ -94,9 +94,8 @@ m0 <- sum(ref$weights * est[names(ref$weights)]) + ref$constant
 c(formula = est[["c_prime"]] + est[["theta3"]] * m0, nde = as.numeric(nde(fit)))
 ```
 
-The function needs medfit 0.29.0 or later. It returns `NULL` when the models are not both linear, when the paths were
-extracted with `standardized = TRUE`, or when the object no longer holds the values of its fit, for example because
-`@data` was removed or replaced. The help page of `mediator_reference_mean()` lists every case.
+The function needs medfit 0.29.0 or later. It returns `NULL` when the models are not both linear or when the object no
+longer holds the values of its fit, for example because `@data` was removed or replaced. The help page of `mediator_reference_mean()` lists every case.
 
 ## Same result from the closed-form engine
 

@@ -18,7 +18,14 @@ Active tasks, implementation plan, and progress tracking.
 - [ ] On hold: compute the standard error of the natural direct effect from the decomposition of the fit, so that a raw day number gives a value and not
   `NA` (`specs/SPEC-recover-lost-effect-variance-2026-12-29.md`; the check it needs is on the branch `claude/spec-recover-nde-b40933`). A warning for unreliable estimates is dropped (decided 2026-12-29).
 - [x] **A covariance function of the user can hide lost digits:** `tidy()`, `confint()` and the parametric bootstrap warn ([evidence](EVIDENCE-bootstrap-theory-2026-12-29.md)).
-- [ ] **Decide: parallel mediators with correlated errors.** `@vcov` has no covariance between the mediator equations; 95% intervals of the total indirect effect covered 88 to 90% (same evidence).
+- [x] **Silent wrong results of `extract_mediation()`:** standardized lavaan errors, the wrong mediator model, arrows against the structure, rows of `subset` fits,
+  lost arguments (found by the reviews of the residual covariance spec, 2026-12-30).
+- [ ] **Parallel mediators with correlated errors.** `@vcov` has no covariance between the mediator equations; 95% intervals of the total indirect effect covered
+  88 to 90% (same evidence). Spec version 4 is on the branch `plan/parallel-covariance` (local); the feature waits for the maintainer.
+- [ ] `fit_sem()` fails for valid models (same reviews): `NA` standard errors when a variable is very large or small (`R/sem-se.R`, `R/sem-mlr.R`), fixed covariances
+  above the start variances, the help on lavaan's default for the parallel FIML model; separately, with the reliability gates, mediators correlated about .99.
+- [ ] `fit_mediation(engine = "regmedint")` fails with a raw day number and its square.
+- [ ] A lavaan fit whose labels `a`, `b`, `cp` are on other paths than `treatment` and `mediator` name is read by the labels, without a message.
 - [ ] Optional: `.tle_bootstrap()` still draws data with `MASS::mvrnorm()` on the raw covariance matrices. The fault of #846 cannot be reached there today:
   `fit_sem(cluster = )` fails first at such scales.
 

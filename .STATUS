@@ -1,3 +1,11 @@
+# 2026-12-30 EST · extract_mediation() stops where it was silently wrong (dev 0.30.0.9000)
+Found by the reviews of the spec for the residual covariance of parallel mediators. Published 0.30.0 has these faults: standardized lavaan estimates with
+unstandardized standard errors; a mediator model for another variable, or for a transform of the mediator; arrows against the structure; `@n_obs` and
+`@data` of fits made with `subset`; ignored arguments. The first now has the right covariance, `subset` fits have their own rows, the others stop with a
+message. Reviewed by Codex, Gemini and Fable (`R/extract-checks.R`, `tests/testthat/test-extract-checks.R`).
+Next, on the maintainer's word: the `fit_sem()` defects (`planning/TODOS.md`), then the covariance feature (spec version 4, branch
+`plan/parallel-covariance`, local). CRAN stays on hold at 0.21.3.
+
 # 2026-12-29 EST · medfit 0.30.0 published (dev 0.30.0.9000)
 GitHub release v0.30.0 at `9afa56bc` (release PR #852, merge commit). Contents: #846 and #848 (standard errors lost in rounding), #635, #840, #843, #845,
 #847, #849. Full suite 35,310 passed, 0 failed; five simulation gates ran (PASS), so there is no GREEN receipt. The hosted checks failed twice on three

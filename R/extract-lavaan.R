@@ -45,7 +45,7 @@
 #'   `treatment:mediator` and `mediator:treatment` are tried.
 #' @param m_star Numeric scalar: reference mediator level for the controlled
 #'   direct effect in the four-way decomposition (default 0).
-#' @param ... Additional arguments (ignored)
+#' @param ... Must be empty: an unknown argument is an error
 #'
 #' @return A [MediationData] object; an [InteractionMediationData] object when
 #'   a single mediator's outcome equation has a treatment-by-mediator product;
@@ -143,6 +143,7 @@ extract_mediation_lavaan <- function(object,
                                      interaction = NULL,
                                      m_star = 0,
                                      ...) {
+  .stop_on_unused_args(as.list(substitute(list(...)))[-1L], setdiff(names(formals()), "..."))
 
   # --- Accessors: every read of the fitted model goes through this list ---
   # A lavaan fit is wrapped (and lavaan's availability checked) by the lavaan
@@ -153,7 +154,6 @@ extract_mediation_lavaan <- function(object,
   if (inherits(object, "lavaan")) {
     if (isTRUE(.lavaan_nlevels(object) == 2L)) {
       .assert_lavaan_single_group(object)
-      rlang::check_dots_used()
       return(.extract_lavaan_twolevel(
         object,
         treatment = treatment, mediator = mediator, outcome = outcome,
@@ -170,6 +170,7 @@ extract_mediation_lavaan <- function(object,
     .assert_lavaan_single_group(object)
   }
   acc <- .sem_as_accessors(object)
+  .stop_on_same_role(treatment, mediator)
 
   # --- Input Validation (using checkmate for fail-fast defensive programming) ---
 
@@ -184,6 +185,7 @@ extract_mediation_lavaan <- function(object,
   checkmate::assert_flag(standardized, .var.name = "standardized")
   structure <- match.arg(structure)
   decomposition <- match.arg(decomposition)
+  if (standardized) acc <- .sem_standardized_accessors(acc, c(treatment, mediator))
 
   # --- Multi-mediator: dispatch on mediator arity AND structure -------------
   # The lavaan S7 method dispatches on object class only, so the simple-vs-
@@ -205,8 +207,7 @@ extract_mediation_lavaan <- function(object,
         treatment    = treatment,
         mediators    = mediator,
         outcome      = outcome,
-        standardized = standardized,
-        ...
+        standardized = standardized
       ))
     }
     return(.extract_parallel_mediation_lavaan(
@@ -214,8 +215,7 @@ extract_mediation_lavaan <- function(object,
       treatment    = treatment,
       mediators    = mediator,
       outcome      = outcome,
-      standardized = standardized,
-      ...
+      standardized = standardized
     ))
   }
 
@@ -236,6 +236,11 @@ extract_mediation_lavaan <- function(object,
     )
   }
   if (decomposition != "two_way" && !is.na(int_term)) {
+    if (standardized) {
+      stop("standardized = TRUE is not supported with a treatment-by-mediator product: each standardized coefficient ",
+           "has its own scale, so they do not combine to the four-way effects. Standardize the variables before you ",
+           "form the product, or use the unstandardized paths.", call. = FALSE)
+    }
     return(.extract_interaction_mediation_lavaan(
       acc,
       treatment    = treatment,
@@ -341,6 +346,8 @@ extract_mediation_lavaan <- function(object,
       c_prime <- cp_row[[est_col]][1]
     }
   }
+
+  .stop_on_wrong_sem_arrows(param_table, mediator, outcome)
 
   # --- Extract All Parameters and Variance-Covariance Matrix ---
 
@@ -549,8 +556,7 @@ extract_mediation_lavaan <- function(object,
   treatment,
   mediators,
   outcome = NULL,
-  standardized = FALSE,
-  ...) {
+  standardized = FALSE) {
 
   # --- Input validation ---
   checkmate::assert_character(mediators, min.len = 2, unique = TRUE,
@@ -616,6 +622,8 @@ extract_mediation_lavaan <- function(object,
     outcome <- last_med_effects$lhs[1]
   }
   checkmate::assert_string(outcome, .var.name = "outcome")
+
+  .stop_on_wrong_sem_arrows(param_table, mediators, outcome, "serial")
 
   # b path: last mediator predicts the outcome.
   b_path <- get_path(outcome, mediators[k])
@@ -801,7 +809,6 @@ extract_mediation_lavaan <- function(object,
 #' @param outcome Character scalar, or `NULL` to auto-detect (the common
 #'   non-mediator variable predicted by the mediators).
 #' @param standardized Logical: extract standardized coefficients?
-#' @param ... Additional arguments (ignored).
 #'
 #' @return A `ParallelMediationData` object.
 #'
@@ -823,8 +830,7 @@ extract_mediation_lavaan <- function(object,
   treatment,
   mediators,
   outcome = NULL,
-  standardized = FALSE,
-  ...) {
+  standardized = FALSE) {
 
   # --- Input validation ---
   checkmate::assert_character(mediators, min.len = 2, unique = TRUE,
@@ -877,6 +883,8 @@ extract_mediation_lavaan <- function(object,
     outcome <- med_effects$lhs[1]
   }
   checkmate::assert_string(outcome, .var.name = "outcome")
+
+  .stop_on_wrong_sem_arrows(param_table, mediators, outcome, "parallel")
 
   # --- b paths: outcome regressed on each mediator ---
   b_paths <- vapply(seq_len(k), function(j) {
@@ -1167,6 +1175,7 @@ extract_mediation_lavaan <- function(object,
     outcome <- cand[1]
   }
 
+  .stop_on_wrong_sem_arrows(param_table, mediator, outcome)
   beta1  <- get_path(mediator, treatment)   # a path, treatment on mediator
   if (is.na(beta1)) {
     stop(sprintf("Could not find a path (%s ~ %s).", mediator, treatment), call. = FALSE)
@@ -1234,8 +1243,8 @@ extract_mediation_lavaan <- function(object,
   }
   ref <- .reference_mean(TRUE, c_bar)
   m_ref <- .reference_mean_value(ref, c(b0 = beta0, cov_est))
-  # An ordered variable has a probit equation; standardized estimates come with the unstandardized covariance.
-  linear <- !standardized && !any(c(mediator, outcome) %in% acc$names("ov.ord"))
+  # An ordered variable has a probit equation.
+  linear <- !any(c(mediator, outcome) %in% acc$names("ov.ord"))
   data <- .store_reference_mean(data, if (linear) ref)
 
   cde     <- theta1 + theta3 * m_star
@@ -1330,9 +1339,8 @@ extract_mediation_lavaan <- function(object,
 # "c_prime"). Only an observed, continuous treatment, mediator and outcome
 # get them: a latent variable has no column for a probmed bootstrap to
 # simulate, and an ordered one is not Gaussian, so those fits return
-# character(0) and stay plugin-only. So do standardized extractions: their
-# estimates are standardized but @vcov is lavaan's unstandardized covariance,
-# and a bootstrap drawing from that pair would mix scales.
+# character(0) and stay plugin-only. So do standardized extractions: probmed
+# simulates the variables of @data, which are not on the standardized scale.
 .lavaan_probmed_alias_names <- function(acc, treatment, mediator, outcome,
                                         standardized = FALSE) {
   checkmate::assert_class(acc, "sem_accessors", .var.name = "acc")

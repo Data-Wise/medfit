@@ -152,11 +152,13 @@ test_that("data_rows follows subset, missing values and row order", {
   d <- eq_data()
   n <- nrow(d)
   s <- eq_extract(lm(M ~ X, d, subset = 11:40), lm(Y ~ X + M, d, subset = 11:40), data = d)
-  expect_identical(s@equations$y$data_rows, 11:40)
+  expect_identical(s@data, d[11:40, ])
+  expect_identical(s@equations$y$data_rows, 1:30)
   expect_identical(s@equations$y$row_names, as.character(11:40))
 
   r <- eq_extract(lm(M ~ X, d, subset = c(1, 1, 2:20)), lm(Y ~ X + M, d, subset = c(1, 1, 2:20)), data = d)
-  expect_identical(r@equations$y$data_rows, c(1L, NA, 2:20))
+  expect_identical(r@data, d[c(1, 1, 2:20), ])
+  expect_identical(r@equations$y$data_rows, c(1L, NA, 3:21))
 
   # The equations lose different rows: @data keeps the rows both used
   dm <- d

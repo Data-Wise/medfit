@@ -10,6 +10,8 @@
 #   param_table(standardized)  parameter table: lhs, op, rhs, label, est, se
 #                              (est.std when standardized = TRUE)
 #   coef(), vcov()             free-parameter estimates and their covariance
+#   standardized(from)         the standardized solution: coef, vcov (one row per free parameter, with those of the
+#                              fixed paths from the variables `from`) and partable, named as in coef()
 #   partable()                 parameter table with the label column
 #   data()                     the model's data (matrix or data.frame)
 #   weights()                  case weights over the rows of data(), or NULL
@@ -48,6 +50,7 @@
       },
       coef = function() lavaan::coef(object),
       vcov = function() lavaan::vcov(object),
+      standardized = function(from) .lavaan_standardized(object, from),
       partable = function() lavaan::parTable(object),
       data = function() lavaan::lavInspect(object, "data"),
       weights = function() {
@@ -111,6 +114,48 @@
       call = NULL
     )
   ))
+}
+
+# The standardized estimates of a lavaan fit with their own covariance: lavaan's delta method, from the covariance the
+# fit has. Robust standard errors carry over; with bootstrap ones lavaan's own table differs a little, because it uses
+# the draws. A label of several paths is dropped: they are equal unstandardized, not standardized. A path fixed at a
+# number other than 0 has a standardized estimate that varies, but lavaan gives no covariance for it: NA. So are all of
+# them without standard errors, or when lavaan holds paths with one label as one parameter (`ceq.simple = TRUE`), with a
+# warning.
+.lavaan_standardized <- function(object, from) {
+  pt <- lavaan::parTable(object)
+  std <- lavaan::standardizedSolution(object, se = FALSE)
+  key <- function(x) paste0(x$lhs, x$op, x$rhs)
+  free <- pt[pt$free > 0L, ]
+  free <- free[order(free$free), ]
+  fixed <- pt[pt$free == 0L & pt$op == "~" & pt$rhs %in% from, ]
+  fixed <- fixed[std$est.std[match(key(fixed), key(std))] != 0, ]
+  v_free <- tryCatch(unclass(lavaan::lavInspect(object, "vcov.std.all")), error = function(e) NULL)
+  shared <- pt$label %in% pt$label[duplicated(pt$label) & pt$op != ":="]
+  pt$label[shared] <- ""
+  rows <- match(c(free$id, fixed$id), pt$id)
+  names <- ifelse(nzchar(pt$label[rows]), pt$label[rows], key(pt)[rows])
+  v <- matrix(NA_real_, length(names), length(names), dimnames = list(names, names))
+  at <- seq_len(nrow(free))
+  if (identical(dim(v_free), rep(nrow(free), 2L)) && !anyDuplicated(free$free)) {
+    v[at, at] <- v_free
+  } else {
+    warning("lavaan gives no covariance of the standardized estimates for this fit, so their standard errors are NA. ",
+            "Refit with standard errors", if (anyDuplicated(free$free)) " and without `ceq.simple = TRUE`", ".",
+            call. = FALSE)
+  }
+  list(coef = stats::setNames(std$est.std[match(key(pt)[rows], key(std))], names), vcov = v, partable = pt)
+}
+
+# Accessors whose coefficients and covariance are the standardized ones
+.sem_standardized_accessors <- function(acc, from) {
+  # A native fit has none and says so when its table is asked for
+  if (is.null(acc$standardized)) acc$param_table(standardized = TRUE)
+  std <- acc$standardized(from)
+  acc$coef <- function() std$coef
+  acc$vcov <- function() std$vcov
+  acc$partable <- function() std$partable
+  acc
 }
 
 # An accessor list passes through; anything else is taken to be a lavaan fit.
@@ -216,13 +261,24 @@
   NULL
 }
 
+# Names for the unnamed arguments in `args`: those of `known` not given by name, in order; `""` for one too many
+.name_args <- function(args, known) {
+  given <- names(args) %||% rep("", length(args))
+  open <- which(!nzchar(given))
+  given[open] <- c(setdiff(known, c("object", "treatment", "mediator", given)), rep("", length(open)))[seq_along(open)]
+  stats::setNames(args, given)
+}
+
 # `extract_mediation()` for a native fit: the shared lavaan-route workers read the
 # fit through the native accessor list, so the structures, aliases and name
 # conventions cannot drift from the lavaan route. Registered at source time (the
 # class lives in this package).
 S7::method(extract_mediation, SEMFit) <- function(object, treatment, mediator, ...) {
-  args <- list(...)
+  known <- setdiff(names(formals(extract_mediation_lavaan)), "...")
+  args <- .name_args(list(...), known)
   if (.sem_fiml_is(object)) return(.sem_fiml_extract(object, treatment, mediator, args))
+  unknown <- setdiff(names(args), known)
+  if (length(unknown)) .abort_unused_args(unknown, known)
   if (isTRUE(object@internals$ram$twolevel)) return(.sem_extract_twolevel(object, treatment, mediator, args))
   # a factor was expanded to dummies, so the effects have no single column to read (D9)
   as_factor <- intersect(c(treatment, mediator), names(object@internals$factors))

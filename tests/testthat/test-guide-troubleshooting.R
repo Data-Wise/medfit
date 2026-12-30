@@ -167,6 +167,34 @@ cases <- list(
     }
   ),
   case("Can't find method for", nie(lm1())),
+  case("The mediator model has the response", {
+    extract_mediation(lm(mediator2 ~ treatment, mediation_demo), model_y = lm_y1(), treatment = "treatment",
+                      mediator = "mediator1")
+  }),
+  case("The mediators are not parallel", {
+    extract_mediation(lm1(), model_y = lm_y2(), treatment = "treatment", mediator = c("mediator1", "mediator2"),
+                      mediator_models = list(lm(mediator2 ~ treatment + mediator1, mediation_demo)),
+                      structure = "parallel")
+  }),
+  case("The mediators do not form a chain", {
+    extract_mediation(lm(mediator1 ~ treatment + mediator2, mediation_demo), model_y = lm_y2(),
+                      treatment = "treatment", mediator = c("mediator1", "mediator2"),
+                      mediator_models = list(lm(mediator2 ~ treatment + mediator1, mediation_demo)))
+  }),
+  case("as a predictor. The effects would be wrong: a mediator comes before the outcome", {
+    extract_mediation(lm(mediator1 ~ treatment + outcome, mediation_demo), model_y = lm_y1(),
+                      treatment = "treatment", mediator = "mediator1")
+  }),
+  case("extract_mediation() does not use", {
+    extract_mediation(lm1(), model_y = lm_y1(), treatment = "treatment", mediator = "mediator1",
+                      covariance = vcov)
+  }),
+  case("standardized = TRUE is not supported with a treatment-by-mediator product", {
+    d <- transform(mediation_demo, tm = treatment * mediator1)
+    fit <- lavaan::sem("mediator1 ~ treatment\noutcome ~ mediator1 + treatment + tm", d, meanstructure = TRUE)
+    extract_mediation(fit, treatment = "treatment", mediator = "mediator1", outcome = "outcome", interaction = "tm",
+                      standardized = TRUE)
+  }, pkg = "lavaan"),
   case("has a covariate column named", {
     d <- transform(mediation_demo, M = factor(as.integer(covariate1 > 0)), M1 = mediator1)
     fit_mediation(outcome ~ treatment + M1 + M, M1 ~ treatment, data = d, treatment = "treatment", mediator = "M1")

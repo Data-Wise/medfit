@@ -24,8 +24,6 @@ checked:
 \itemize{
 \item the mediator or outcome model is not linear, such as a logistic outcome
 with \code{engine = "regmedint"} or an ordered outcome in lavaan;
-\item the object was extracted with \code{standardized = TRUE}, where \verb{@vcov} is the
-covariance of the unstandardized estimates;
 \item a name would occur twice, such as a lavaan label \code{b0} shared by the
 mediator intercept and another parameter;
 \item the object does not hold the values: \verb{@data} was removed or replaced,
