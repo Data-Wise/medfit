@@ -84,6 +84,7 @@ R/
 ├── extract-lm.R            # lm/glm extraction (simple, four-way, serial, parallel)
 ├── extract-joint.R         # JointMediationData worker, stacked-OLS vcov
 ├── extract-checks.R        # checks on what is given to extract_mediation(): unused arguments, the mediator model's response, arrows against the structure
+├── residual-cov.R          # covariance between parallel mediator equations (internal, switched off): divisor tr(P_j P_l), groups with the same rows
 ├── equation-record.R       # `equations` records: weights, offset, rows (checked by a rebuild), terms; validator
 ├── extract-lavaan.R        # lavaan extraction
 ├── extract-lmer.R          # ClusterMediationData from lme4 fits (term detection by value, KR)
