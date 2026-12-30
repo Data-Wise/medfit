@@ -748,8 +748,11 @@
   tied <- which(rowSums(fixed != 0) > 0)
   at <- setdiff(ram$k_s[ram$pos_s %in% ((tied - 1L) * ram$nv + tied)], keep)
   is_cov <- function(x) .sem_sigma_pd(.sem_ram_mats(ram, x)$s[tied, tied, drop = FALSE])
-  if (length(at) == 0L || is_cov(start)) return(start)
-  raised <- pmin(start, ub)
+  if (length(at) == 0L) return(start)
+  # the default start is raised without the bounds, so a capped variance goes back under its bound first
+  start <- pmin(start, ub)
+  if (is_cov(start)) return(start)
+  raised <- start
   double <- function(x) {
     x[at] <- pmin(2 * x[at], ub[at])
     x

@@ -109,8 +109,7 @@ test_that("user starts, user bounds and shared labels do not undo the raised sta
   chisq <- function(line, ...) glance(expect_no_warning(fit_sem(uf_two(paste0("M1 ~~ 2*M2\n", line)), d, ...)))$chisq
   free <- chisq("")
   expect_equal(chisq("M1 ~~ start(0.5)*M1"), free, tolerance = 1e-6)
-  # with a capped variance the start is a covariance matrix; the solver itself may need another start
-  bounded <- glance(suppressWarnings(fit_sem(uf_two("M1 ~~ 2*M2\nM1 ~~ upper(0.5)*M1"), d)))$chisq
+  bounded <- chisq("M1 ~~ upper(0.5)*M1")
   expect_equal(bounded, chisq("M1 ~~ upper(0.5)*M1\nM2 ~~ start(12)*M2"), tolerance = 1e-6)
   expect_gt(bounded, free)
   # one start is enough on either side of a doubling
@@ -182,4 +181,34 @@ test_that("an impossible covariance matrix still fails, and other starts do not 
   raised <- smp_start(uf_two("M1 ~~ 2*M2"))
   expect_identical(names(raised)[raised != 0.5], c("M1~~M1", "M2~~M2"))
   expect_true(all(raised[raised != 0.5] > 2))
+})
+
+test_that("the start is raised within the user's bounds, without touching the user's starts, at each level", {
+  d <- uf_data()
+  spy <- function(expr) {
+    seen <- NULL
+    optimize <- .sem_optimize
+    local_mocked_bindings(.sem_optimize = function(ram, smp, start, ...) {
+      if (is.null(seen)) seen <<- stats::setNames(start, ram$par_names)
+      optimize(ram, smp, start, ...)
+    })
+    suppressWarnings(force(expr))
+    seen
+  }
+  own <- spy(fit_sem(uf_two("M1 ~~ 2*M2\nM1 ~~ start(0.05)*M1"), d))
+  expect_identical(own[["M1~~M1"]], 0.05)
+  expect_gt(own[["M1~~M1"]] * own[["M2~~M2"]], 4)
+  capped <- spy(fit_sem(uf_two("M1 ~~ 2*M2\nM1 ~~ upper(0.5)*M1"), d))
+  expect_lte(capped[["M1~~M1"]], 0.5)
+  expect_gt(capped[["M1~~M1"]] * capped[["M2~~M2"]], 4)
+  # two levels: the user's start for a level-1 variance is kept, the other variance of that level goes up
+  d$g <- rep(1:30, each = 10L)
+  two <- spy(try(suppressMessages(fit_sem(
+    "level: 1\nM1 ~ X\nM2 ~ X\nM1 ~~ 2*M2\nM1 ~~ start(0.05)*M1\nlevel: 2\nM1 ~ X\nM2 ~ X", d, cluster = "g"
+  )), silent = TRUE))
+  expect_identical(two[["M1~~M1"]], 0.05)
+  expect_gt(two[["M1~~M1"]] * two[["M2~~M2"]], 4)
+  # a start that is valid already stays as it is
+  expect_identical(spy(fit_sem(uf_two("M1 ~~ 0.01*M2"), d))[["M1~~M1"]],
+                   spy(fit_sem(uf_two("M1 ~~ 0*M2"), d))[["M1~~M1"]])
 })

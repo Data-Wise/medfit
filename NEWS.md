@@ -20,8 +20,9 @@ Development version after 0.30.0.
 * `fit_sem()` gave `NA` for all standard errors, with the warning "the model may not be identified", when a variable had very
   large or very small values, such as an outcome multiplied by 10,000 or a mediator divided by 1,000. The estimates were
   right. The standard errors no longer depend on the units, also for two-level fits, every `se_type` and `estimator`,
-  and fits with constraints. With a predictor extremely far from 0 compared with its spread, sandwich standard errors
-  were a few percent off without a message; these are right now.
+  and fits with constraints. With a predictor extremely far from 0 compared with its spread (a mean 10 million times the
+  standard deviation), sandwich standard errors were a few percent off without a message; these are right now for models
+  without constraints. With constraints, center such a predictor.
 * `fit_sem()` stopped with "no start converged" when a covariance was fixed at a value above the start variances, as in
   `M1 ~~ 2*M2`, or gave a warning about the first start. It now fits these models. With residual correlations above about
   .96 a fixed value can have more than one solution, in lavaan too.
