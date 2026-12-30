@@ -142,7 +142,7 @@ S7::method(extract_mediation, lm_class) <- function(
   m_star = 0,
   vcov_fun = stats::vcov,
   ...) {
-  .stop_on_unused_args(..., known = .lm_extract_args)
+  .stop_on_unused_args(as.list(substitute(list(...)))[-1L], .lm_extract_args)
   m_star_supplied <- !missing(m_star)
   # Call internal extraction function
   extract <- function(vcov_fun) {
@@ -183,7 +183,7 @@ S7::method(extract_mediation, glm_class) <- function(
   m_star = 0,
   vcov_fun = stats::vcov,
   ...) {
-  .stop_on_unused_args(..., known = .lm_extract_args)
+  .stop_on_unused_args(as.list(substitute(list(...)))[-1L], .lm_extract_args)
   m_star_supplied <- !missing(m_star)
   # Call internal extraction function
   extract <- function(vcov_fun) {
@@ -1382,12 +1382,18 @@ S7::method(extract_mediation, glm_class) <- function(
   if (column %in% vars) return(column)
   vars <- setdiff(vars, .second_operands(expr))
   if (length(vars) < 2L) return(vars)
+  constant <- vars %in% .constants(vars, model)
+  if (all(constant)) vars else vars[!constant]
+}
+
+#' Variables of a formula that hold one value, as `k` in `I(M / k)`
+#' @noRd
+.constants <- function(vars, model) {
   env <- environment(stats::formula(model))
   data <- tryCatch(eval(stats::getCall(model)$data, env), error = function(e) NULL)
-  constant <- vapply(vars, function(v) {
+  vars[vapply(vars, function(v) {
     tryCatch(length(eval(as.name(v), data, env)) == 1L, error = function(e) FALSE)
-  }, logical(1))
-  if (all(constant)) vars else vars[!constant]
+  }, logical(1))]
 }
 
 #' Variables that only divide or are subtracted, as `pop` does in `P / pop` and `P - pop`
@@ -1979,11 +1985,10 @@ S7::method(extract_mediation, glm_class) <- function(
 #' the rows every model kept, as `n_obs` and as the matching `@data`.
 #'
 #' With `data = NULL`, `@data` is the first model's model frame. With `data`
-#' supplied, rows any model did not use are removed from it: by position when each
-#' model's kept plus dropped rows add up to `nrow(data)`, else (a `subset`) by row
-#' name. When neither ties `data` to the models, it warns and gives the first
-#' model's model frame. Models that used different rows fit different samples, so
-#' that warns.
+#' supplied, rows any model did not use are removed from it (see
+#' `.rows_in_data()`). When the rows of a model cannot be found in `data`, it warns
+#' and gives the first model's model frame. Models that used different rows fit
+#' different samples, so that warns.
 #'
 #' @param models List of fitted lm/glm models.
 #' @param data Data frame supplied by the caller, or `NULL`.
@@ -1996,9 +2001,12 @@ S7::method(extract_mediation, glm_class) <- function(
   # padded back to the full length under na.action = na.exclude.
   frames <- lapply(models, stats::model.frame)
   kept <- vapply(frames, nrow, integer(1))
-  omitted <- lapply(models, function(m) as.integer(stats::na.action(m)))
+  omitted <- lapply(models, function(m) sort(as.integer(stats::na.action(m))))
+  at <- if (!is.null(data)) Map(.rows_in_data, frames, omitted, MoreArgs = list(data = data))
+  mapped <- !is.null(data) && !any(vapply(at, is.null, logical(1)))
+  differs <- function(x) length(unique(x)) > 1L
 
-  if (length(unique(kept)) > 1L || length(unique(lapply(omitted, sort))) > 1L) {
+  if (differs(kept) || differs(omitted) || (mapped && differs(lapply(at, sort)))) {
     warning(
       "The mediator and outcome models were fitted to different sets of rows ",
       "(missing values on variables that appear in only some of the formulas, or different subsets). ",
@@ -2008,31 +2016,35 @@ S7::method(extract_mediation, glm_class) <- function(
     )
   }
 
-  fitted <- function() list(data = frames[[1L]], n_obs = kept[[1L]], rows = seq_len(kept[[1L]]))
-  if (is.null(data)) return(fitted())
-
-  if (all(kept + lengths(omitted) == nrow(data))) {
-    drop <- sort(unique(unlist(omitted)))
-    rows <- if (length(drop)) seq_len(nrow(data))[-drop] else seq_len(nrow(data))
-  } else {
-    # A `subset`: the row names lead to the rows (`3.1` is a second use of row `3`), and each model must then give its
-    # own values back
-    at <- lapply(frames, function(f) {
-      row <- match(rownames(f), rownames(data))
-      ifelse(is.na(row), match(sub("[.][0-9]+$", "", rownames(f)), rownames(data)), row)
-    })
-    found <- vapply(seq_along(models), function(i) {
-      !anyNA(at[[i]]) && .rebuilds_frame(models[[i]], frames[[i]], data, at[[i]])
-    }, logical(1))
-    rows <- if (all(found)) if (length(unique(at)) == 1L) at[[1L]] else sort(Reduce(intersect, at))
-    if (length(rows) == 0L) {
-      warning("The models were not fitted to the rows of `data` (", nrow(data), " rows; the mediator model used ",
+  # The rows all models used, each as often as the models did when they agree
+  rows <- if (mapped) if (differs(lapply(at, sort))) sort(Reduce(intersect, at)) else sort(at[[1L]])
+  if (length(rows) == 0L) {
+    if (!is.null(data) && !mapped) {
+      warning("The rows of the models could not be found in `data` (", nrow(data), " rows; the mediator model used ",
               kept[[1L]], "), so the data of the mediator model are stored instead.", call. = FALSE)
-      return(fitted())
     }
+    return(list(data = frames[[1L]], n_obs = kept[[1L]], rows = seq_len(kept[[1L]])))
   }
-  if (length(rows) < nrow(data)) data <- data[rows, , drop = FALSE]
+  if (!identical(rows, seq_len(nrow(data)))) data <- data[rows, , drop = FALSE]
   list(data = data, n_obs = nrow(data), rows = rows)
+}
+
+
+# Positions in `data` of the rows of a fit's model frame, or NULL. By row name (`3.1` is a second use of row `3`), else
+# by position when the kept and the dropped rows add up. The plain variables of the frame must have the values of `data`
+# there; computed ones, such as `poly(C, 2)`, depend on the rows they were computed from and are not compared.
+.rows_in_data <- function(frame, omitted, data) {
+  plain <- intersect(names(frame), names(data))
+  holds <- function(rows) {
+    !anyNA(rows) && all(vapply(plain, function(v) .same_values(data[[v]][rows], frame[[v]], exact = TRUE), logical(1)))
+  }
+  names <- match(rownames(frame), rownames(data))
+  again <- is.na(names)
+  names[again] <- match(sub("[.][0-9]+$", "", rownames(frame)[again]), rownames(data))
+  if (length(plain) > 0L && holds(names)) return(names)
+  if (nrow(frame) + length(omitted) != nrow(data)) return(if (length(plain) == 0L && !anyNA(names)) names)
+  # Fitted to a changed copy of `data`, perhaps, but the counts agree
+  if (length(omitted)) seq_len(nrow(data))[-omitted] else seq_len(nrow(data))
 }
 
 

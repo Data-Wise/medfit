@@ -143,7 +143,7 @@ extract_mediation_lavaan <- function(object,
                                      interaction = NULL,
                                      m_star = 0,
                                      ...) {
-  .stop_on_unused_args(..., known = setdiff(names(formals()), "..."))
+  .stop_on_unused_args(as.list(substitute(list(...)))[-1L], setdiff(names(formals()), "..."))
 
   # --- Accessors: every read of the fitted model goes through this list ---
   # A lavaan fit is wrapped (and lavaan's availability checked) by the lavaan
@@ -185,7 +185,7 @@ extract_mediation_lavaan <- function(object,
   checkmate::assert_flag(standardized, .var.name = "standardized")
   structure <- match.arg(structure)
   decomposition <- match.arg(decomposition)
-  if (standardized) acc <- .sem_standardized_accessors(acc)
+  if (standardized) acc <- .sem_standardized_accessors(acc, c(treatment, mediator))
 
   # --- Multi-mediator: dispatch on mediator arity AND structure -------------
   # The lavaan S7 method dispatches on object class only, so the simple-vs-

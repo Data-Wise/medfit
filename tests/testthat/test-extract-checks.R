@@ -61,6 +61,48 @@ test_that("every way to write the mediator itself still works", {
   expect_error(nie_of(M1 ~ X, Y ~ X * centered, mediator = "centered"), "The mediator model has the response")
 })
 
+test_that("categories count only when both models code them the same way", {
+  d <- ec_data()
+  d$F <- factor(ifelse(d$M1 > 0, "yes", "no"))
+  d$G <- cut(d$M1, c(-Inf, -0.5, 0.5, Inf), c("a", "b", "c"))
+  d$w <- rep(c(1, 1, 0), length.out = nrow(d))
+  other <- "The mediator model has the response"
+  logit <- function(f) glm(f, binomial(), d)
+  ex <- function(m, y, mediator) extract_mediation(m, model_y = y, treatment = "X", mediator = mediator)
+  back <- transform(d, F = relevel(F, "yes"))
+  expect_error(ex(logit(F ~ X), lm(Y ~ X + F, back), "Fno"), other)
+  expect_error(ex(logit(F ~ X), lm(Y ~ X + F, d, contrasts = list(F = "contr.sum")), "F1"), other)
+  expect_error(ex(logit(G ~ X), lm(Y ~ X + G, d), "Gb"), other)
+  # weights of 0, no stored response, and two samples
+  expect_no_error(ex(glm(I(F == "yes") ~ X, binomial(), d, weights = w), lm(Y ~ X + F, d, weights = w), "Fyes"))
+  expect_no_error(ex(glm(cbind(M1 > 0, M1 <= 0) ~ X, binomial(), d, y = FALSE), lm(Y ~ X + F, d), "Fyes"))
+  halves <- split(d, rep(1:2, each = nrow(d) / 2))
+  expect_no_error(suppressWarnings(ex(glm(factor(F) ~ X, binomial(), halves[[1L]]), lm(Y ~ X + F, halves[[2L]]),
+                                      "Fyes")))
+})
+
+test_that("a constant difference is allowed only where it leaves the a path as it is", {
+  d <- ec_data()
+  d$P <- exp(d$M1)
+  d$X1 <- d$X + 1
+  other <- "The mediator model has the response"
+  ex <- function(m, y, mediator, treatment = "X") extract_mediation(m, model_y = y, treatment = treatment,
+                                                                    mediator = mediator)
+  expect_error(ex(lm(I(M1 - 3) ~ X1 - 1, d), lm(Y ~ X1 + M1, d), "M1", "X1"), other)
+  expect_error(ex(glm(I(P + 1) ~ X, Gamma("log"), d), lm(Y ~ X + P, d), "P"), other)
+  # rounding of a large mean is no difference, another variable is
+  d$big <- 1e9 + d$M1
+  d$c_big <- d$big - mean(d$big)
+  expect_no_error(ex(lm(big ~ X, d), lm(Y ~ X + c_big, d), "c_big"))
+  d$other <- d$c_big + rnorm(nrow(d))
+  expect_error(ex(lm(big ~ X, d), lm(Y ~ X + other, d), "other"), other)
+  # rows in another order, and another column of a matrix
+  expect_error(ex(lm(M1[300:1] ~ X, d), lm(Y ~ X + M1, d), "M1"), other)
+  d$Z <- cbind(one = d$M1, two = d$M2)
+  expect_error(ex(lm(Z[, 1] ~ X, d), lm(Y ~ X + Z, d), "Ztwo"), other)
+  expect_no_error(ex(lm(Z[, 1] ~ X, d), lm(Y ~ X + Z, d), "Zone"))
+})
+
 test_that("the same variable cannot be treatment and mediator, and a formula needs a left side", {
   d <- ec_data()
   expect_error(fit_mediation(Y ~ X + M1, M1 ~ X, d, "X", "X"), "must be different variables")
@@ -111,10 +153,24 @@ test_that("the outcome as a predictor of a mediator stops", {
   expect_error(ec_two(M1 ~ X + Y, M2 ~ X + Y, Y ~ X * M1 + M2, d = transform(d, X = B)), "the same covariates")
   expect_error(ec_one(M1 ~ X + Y), uses_y)
   expect_error(fit_mediation(Y ~ X + M1, M1 ~ X + ., d, "X", "M1"), uses_y)
+  if (requireNamespace("lme4", quietly = TRUE)) {
+    d$g <- rep(1:30, each = 10)
+    d$X <- rep(rep(0:1, 15), each = 10)
+    d$M_bar <- ave(d$M1, d$g)
+    d$M_w <- d$M1 - d$M_bar
+    mixed <- function(f) suppressMessages(lme4::lmer(f, d))
+    expect_error(extract_mediation(mixed(M1 ~ X + Y + (1 | g)), model_y = mixed(Y ~ X + M_w + M_bar + (1 | g)),
+                                   treatment = "X", mediator = "M1"), uses_y)
+  }
   loop <- "M1 ~ X + Y + C\nY ~ X + M1"
   skip_if_not_installed("lavaan")
   expect_error(extract_mediation(suppressWarnings(lavaan::sem(loop, d)), treatment = "X", mediator = "M1",
                                  outcome = "Y"), uses_y)
+  expect_error(ec_one(M1 ~ X + offset(Y)), uses_y)
+  expect_error(extract_mediation(lm(M1 ~ X, d, offset = Y), model_y = lm(Y ~ X + M1, d), treatment = "X",
+                                 mediator = "M1"), uses_y)
+  expect_error(ec_one(M1 ~ X + Y, I(Y - mean(C)) ~ X + M1), uses_y)
+  expect_error(ec_one(M1 ~ X + Y, I(Y - C) ~ X + M1 + C), uses_y)
   # the baseline of a change score is a covariate
   d$Y0 <- d$C
   expect_no_error(ec_one(M1 ~ X + Y0, I(Y - Y0) ~ X + M1 + Y0, d = d))
@@ -161,6 +217,25 @@ test_that("paths with one label keep their own standardized errors, and a fixed 
   expect_equal(x@a_path, lavaan::standardizedSolution(fixed)$est.std[1L])
 })
 
+test_that("one parameter for two paths, or no standard errors, gives NA with a warning", {
+  skip_if_not_installed("lavaan")
+  d <- ec_data()
+  none <- "lavaan gives no covariance of the standardized estimates"
+  one <- lavaan::sem("M1 ~ a*X\nY ~ X + a*M1", d, ceq.simple = TRUE)
+  expect_warning(x <- extract_mediation(one, treatment = "X", mediator = "M1", standardized = TRUE), none)
+  expect_equal(x@b_path, lavaan::standardizedSolution(one)$est.std[3L])
+  # the usual form of the same model, with the shared label on paths that are not next to each other
+  two <- lavaan::sem("M1 ~ a*X\nY ~ X + a*M1", d)
+  std <- lavaan::standardizedSolution(two)
+  x <- extract_mediation(two, treatment = "X", mediator = "M1", standardized = TRUE)
+  expect_equal(unname(sqrt(diag(x@vcov)[c("a", "c_prime", "b")])), std$se[1:3], tolerance = 1e-6)
+  # user labels of one path stay
+  own <- lavaan::sem("M1 ~ aa*X\nY ~ bb*M1 + 0.1*C + X", d)
+  x <- extract_mediation(own, treatment = "X", mediator = "M1", standardized = TRUE)
+  expect_true(all(c("aa", "bb") %in% names(x@estimates)))
+  expect_false(anyNA(x@vcov))
+})
+
 test_that("standardized four-way effects stop, for the scales of the product do not combine", {
   skip_if_not_installed("lavaan")
   d <- transform(ec_data(), XM = X * M1)
@@ -186,9 +261,17 @@ test_that("`@n_obs` and `@data` are the rows of the fits, also after `subset`", 
   # different subsets fit different samples
   expect_warning(extract_mediation(f(M1 ~ X), model_y = f(Y ~ X + M1, 1:100), treatment = "X", mediator = "M1",
                                    data = d), "different sets of rows")
+  expect_warning(x <- extract_mediation(f(M1 ~ X, 1:200), model_y = f(Y ~ X + M1, 101:300), treatment = "X",
+                                        mediator = "M1", data = ec_data()), "different sets of rows")
+  # reversed rows, and a term computed before the subset was taken
+  x <- extract_mediation(f(M1 ~ X, 300:1), model_y = f(Y ~ X + M1, 300:1), treatment = "X", mediator = "M1", data = d)
+  expect_identical(x@data, d[-c(3L, 120L), ])
+  x <- expect_no_warning(extract_mediation(f(M1 ~ X + I(C - mean(C))), model_y = f(Y ~ X + M1), treatment = "X",
+                                           mediator = "M1", data = d))
+  expect_identical(x@data, d[setdiff(use, 120L), ])
   # data of other people cannot be tied to the fits
   expect_warning(x <- extract_mediation(f(M1 ~ X), model_y = f(Y ~ X + M1), treatment = "X", mediator = "M1",
-                                        data = ec_data(seed = 12L)), "were not fitted to the rows of `data`")
+                                        data = ec_data(seed = 12L)), "could not be found in `data`")
   expect_identical(x@n_obs, 159L)
 })
 
@@ -199,6 +282,8 @@ test_that("an argument the method does not use stops, with the name it may have 
   expect_error(ec_one(M1 ~ X, fit = function(f, d) glm(f, data = d), standardized = TRUE), "not use `standardized`")
   native <- fit_sem("M1 ~ X\nY ~ X + M1", d)
   expect_error(extract_mediation(native, "X", "M1", outcom = "Y"), "Did you mean `outcome`")
+  expect_identical(extract_mediation(native, "X", "M1", "Y"), extract_mediation(native, "X", "M1", outcome = "Y"))
+  expect_error(ec_one(M1 ~ X, known = 1), "does not use `known`")
   skip_if_not_installed("lavaan")
   fit <- lavaan::sem("M1 ~ X\nY ~ X + M1", d)
   expect_error(extract_mediation(fit, treatment = "X", mediator = "M1", standardised = TRUE),

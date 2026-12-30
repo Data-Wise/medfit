@@ -28,6 +28,7 @@
   terms <- .lmer_terms(object, model_y, ctx)
   path <- unique(c(treatment, mediator, terms$within_term, terms$raw_term, terms$mean_term))
   .stop_on_path_offset(list(object, model_y), path)
+  .stop_on_outcome_predictor(list(object), model_y, mediator)
   .stop_on_transformed_product(model_y, path, "use lm() or glm() fits, where a plain product is supported.")
   .warn_nonlinear_paths(list(object, model_y), path)
   out <- .lmer_assemble(object, model_y, ctx, terms)
@@ -564,7 +565,8 @@
         se_type = c("model", "kr"),
         vcov_fun = NULL,
         ...) {
-        .stop_on_unused_args(..., known = c("model_y", "treatment", "mediator", "cluster", "se_type", "vcov_fun"))
+        .stop_on_unused_args(as.list(substitute(list(...)))[-1L],
+                             c("model_y", "treatment", "mediator", "cluster", "se_type", "vcov_fun"))
         .extract_mediation_lmer(
           object = object, model_y = model_y, treatment = treatment,
           mediator = mediator, cluster = cluster, se_type = match.arg(se_type),

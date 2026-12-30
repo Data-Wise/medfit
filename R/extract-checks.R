@@ -3,18 +3,12 @@
 # no message (planning/specs/SPEC-parallel-residual-covariance-2026-12-30.md, defects 2, 3 and 5).
 
 
-#' Refuse arguments an extraction method would ignore
-#'
-#' @param ... The `...` of the method; never evaluated.
-#' @param known Argument names of the method, for the suggestion.
-#' @return `NULL`, invisibly.
-#' @noRd
-.stop_on_unused_args <- function(..., known) {
-  args <- as.list(substitute(list(...)))[-1L]
-  if (length(args) == 0L) return(invisible(NULL))
-  labels <- names(args)
-  if (is.null(labels)) labels <- rep("", length(args))
-  .abort_unused_args(labels, known)
+# Refuse arguments an extraction method would ignore. `dots` is the method's `as.list(substitute(list(...)))[-1L]`: not
+# evaluated, and not passed on as `...`, where a name could match an argument of this function.
+.stop_on_unused_args <- function(dots, known) {
+  if (length(dots) == 0L) return(invisible(NULL))
+  labels <- names(dots)
+  .abort_unused_args(if (is.null(labels)) rep("", length(dots)) else labels, known)
 }
 
 
@@ -45,9 +39,10 @@
 #' Refuse a mediator model whose response is not the mediator
 #'
 #' `a` must be the effect on the variable that has `b`: with `lm(M2 ~ X)` as the model for `M1`, or `lm(log(M) ~ X)`
-#' next to `M` in the outcome model, `a * b` is no indirect effect. Accepted: the mediator as named, the plain variable
-#' behind its coefficient (`M` for `Myes`), and any response with the values of the mediator's column, such as
-#' `as.numeric(M == "yes")` or `cbind(M, 1 - M)`; a constant difference (a centered mediator) leaves `a` as it is.
+#' next to `M` in the outcome model, `a * b` is no indirect effect. Accepted are the term of the coefficient itself, the
+#' plain variable it is made of (for categories, coded the same way in both models), and any response with the values of
+#' the coefficient's column, such as `cbind(M, 1 - M)`. A constant difference (a centered mediator) leaves `a` as it is
+#' in a linear model with an intercept.
 #'
 #' @param model_m Fitted mediator model.
 #' @param model_y Fitted model with the mediator as a predictor.
@@ -62,17 +57,15 @@
   if (is.null(response) || !is.character(mediator) || !mediator %in% names(stats::coef(model_y))) {
     return(invisible(NULL))
   }
-  label <- .plain_label(response)
-  if (identical(label, .plain_label(mediator))) return(invisible(NULL))
-  variable <- .single_variable(response)
-  if (length(variable) == 1L && variable %in% .variables_behind(model_y, mediator) &&
-        .is_single_variable_term(model_y, mediator)) {
+  shift <- shift && attr(stats::terms(model_m), "intercept") == 1L && stats::family(model_m)$link == "identity"
+  if (.response_is_term(model_m, model_y, mediator, response) ||
+        .response_is_column(model_m, model_y, mediator, shift)) {
     return(invisible(NULL))
   }
-  if (.response_is_column(model_m, model_y, mediator, shift)) return(invisible(NULL))
   stop(sprintf(paste0(
     "The mediator model has the response `%s`, but the mediator is '%s'. The indirect effect needs the effect of the ",
-    "treatment on the same variable that is in the outcome model. Fit the mediator model with '%s' on its left side."
+    "treatment on the same variable, coded the same way, that is in the outcome model. Fit the mediator model with ",
+    "'%s' on its left side."
   ), paste(deparse(response), collapse = " "), mediator, mediator), call. = FALSE)
 }
 
@@ -97,57 +90,98 @@
 }
 
 
-# An expression or a name as text, spaces and backticks aside
-.plain_label <- function(x) {
-  if (!is.character(x)) x <- paste(deparse(x, width.cutoff = 500L), collapse = "")
-  gsub("[[:space:]`]", "", x)
-}
-
-
-# The variable of `M`, `d$M` and `d[["M"]]`; NULL for `log(M)` and other computed terms
+# The variable of `M`, `d$M`, `d[["M"]]` and `factor(M)`; NULL for `log(M)`, `M[n:1]` and other computed terms
 .single_variable <- function(expr) {
-  while (is.call(expr) && identical(expr[[1L]], quote(`(`))) expr <- expr[[2L]]
-  index <- is.call(expr) && is.name(expr[[1L]]) && as.character(expr[[1L]]) %in% c("$", "[[", "[")
-  if (is.name(expr) || index) .named_variables(expr, index = FALSE)
+  if (is.name(expr)) return(as.character(expr))
+  if (!is.call(expr) || !is.name(expr[[1L]]) || length(expr) < 2L) return(NULL)
+  op <- as.character(expr[[1L]])
+  if (op %in% c("(", "factor", "as.factor") && length(expr) == 2L) return(.single_variable(expr[[2L]]))
+  if (op == "$" || (op == "[[" && length(expr) == 3L && is.character(expr[[3L]]))) as.character(expr[[3L]])
 }
 
 
-# Is the coefficient that of a variable itself, or of a level of one (`M`, `Myes`, `factor(M)1`), not of `log(M)`?
-.is_single_variable_term <- function(model, coef) {
-  mm <- tryCatch(stats::model.matrix(model), error = function(e) NULL)
-  at <- match(coef, colnames(mm))
-  if (is.na(at)) return(FALSE)
-  term <- attr(mm, "assign")[at]
-  if (is.na(term) || term == 0L) return(FALSE)
-  expr <- str2lang(attr(stats::terms(model), "term.labels")[term])
-  if (is.call(expr) && as.character(expr[[1L]])[1L] %in% c("factor", "as.factor")) expr <- expr[[2L]]
-  length(.single_variable(expr)) == 1L
-}
-
-
-# Do the fitted responses equal the mediator's column of the outcome model, row by row?
-.response_is_column <- function(model_m, model_y, mediator, shift) {
+# Is the response the term of the mediator's coefficient, by name? The rows need not be the same: `a` and `b` may come
+# from two samples. A categorical variable must also give each category the same number in both models.
+.response_is_term <- function(model_m, model_y, mediator, response) {
   tryCatch({
-    y <- if (inherits(model_m, "glm")) model_m[["y"]] else stats::model.response(stats::model.frame(model_m))
-    x <- stats::model.matrix(model_y)[, mediator]
-    if (!is.numeric(y) || !is.null(dim(y))) return(FALSE)
-    if (!is.null(names(y)) && !is.null(names(x))) {
-      rows <- intersect(names(y), names(x))
-      y <- y[rows]
-      x <- x[rows]
-    }
-    if (length(y) != length(x) || length(y) < 2L) return(FALSE)
-    gap <- unname(y) - unname(x)
-    if (shift) gap <- gap - gap[1L]
-    all(abs(gap) <= 1e-8 * max(abs(x)))
+    mm <- stats::model.matrix(model_y)
+    label <- attr(stats::terms(model_y), "term.labels")[attr(mm, "assign")[match(mediator, colnames(mm))]]
+    term <- str2lang(label)
+    # A coefficient named like its term is that of a numeric variable
+    if (identical(response, term) && mediator == label) return(TRUE)
+    variable <- .single_variable(response)
+    if (is.null(variable) || !identical(variable, .single_variable(term))) return(FALSE)
+    raw_m <- stats::model.response(stats::model.frame(model_m))
+    raw_y <- stats::model.frame(model_y)[[label]]
+    if (!is.null(dim(raw_m)) || !is.null(dim(raw_y))) return(FALSE)
+    if (is.numeric(raw_m) && is.numeric(raw_y)) return(TRUE)
+    codes_m <- unique(data.frame(value = as.character(raw_m), code = .numeric_response(model_m)))
+    codes_y <- unique(data.frame(value = as.character(raw_y), code = unname(mm[, mediator])))
+    both <- merge(codes_m, codes_y, by = "value")
+    nrow(both) == nrow(codes_m) && nrow(both) > 1L && all(both$code.x == both$code.y)
   }, error = function(e) FALSE)
 }
 
 
-# Variables that the right side of a fitted model uses, removed terms aside
+# The response as the fit counted it: 1 for a success, successes over trials for `cbind(M, 1 - M)`
+.numeric_response <- function(model) {
+  y <- stats::model.response(stats::model.frame(model))
+  binomial <- stats::family(model)$family %in% c("binomial", "quasibinomial")
+  if (binomial && is.factor(y)) return(as.numeric(y != levels(y)[1L]))
+  if (binomial && is.matrix(y) && ncol(y) == 2L) return(unname(y[, 1L] / rowSums(y)))
+  if (is.matrix(y) || !(is.numeric(y) || is.logical(y))) return(rep(NA_real_, NROW(y)))
+  as.numeric(y)
+}
+
+
+# Do the fitted responses equal the mediator's column of the other model, row by row? Rows without weight do not count.
+.response_is_column <- function(model_m, model_y, mediator, shift) {
+  tryCatch({
+    frame <- stats::model.frame(model_m)
+    y <- stats::setNames(.numeric_response(model_m), rownames(frame))
+    w <- stats::model.weights(frame)
+    y <- y[!is.na(y) & (if (is.null(w)) TRUE else w > 0)]
+    x <- stats::model.matrix(model_y)[, mediator]
+    at <- match(names(y), names(x))
+    y <- unname(y)[!is.na(at)]
+    x <- unname(x)[at[!is.na(at)]]
+    if (length(y) < 2L) return(FALSE)
+    gap <- y - x
+    if (shift) gap <- gap - gap[1L]
+    all(abs(gap) <= 1e-8 * max(abs(x)) + 8 * .Machine$double.eps * max(abs(y)))
+  }, error = function(e) FALSE)
+}
+
+
+# Variables that the right side of a fitted model uses, offsets included and removed terms aside
 .used_variables <- function(model) {
-  labels <- attr(stats::terms(model), "term.labels")
-  unique(unlist(lapply(labels, function(l) .named_variables(str2lang(l)))))
+  tt <- stats::terms(model)
+  offsets <- as.list(attr(tt, "variables"))[-1L][attr(tt, "offset")]
+  exprs <- c(lapply(attr(tt, "term.labels"), str2lang), offsets, stats::getCall(model)$offset)
+  unique(unlist(lapply(exprs, .named_variables)))
+}
+
+
+# The variables that make up the outcome: `Y` for `Y`, `log(Y + 1)`, `Y - Y0` and `cbind(Y, n - Y)`. A baseline, a
+# number of trials or a constant is no part of it.
+.outcome_variables <- function(model_y) {
+  expr <- .response_expr(model_y)
+  if (is.null(expr)) return(NULL)
+  if (is.call(expr) && identical(expr[[1L]], quote(cbind))) expr <- expr[[2L]]
+  vars <- setdiff(.named_variables(expr, index = FALSE), .second_operands(expr))
+  if (length(vars) < 2L) return(vars)
+  setdiff(vars, .constants(vars, model_y))
+}
+
+
+# Refuse a mediator model with the outcome among its predictors. An outcome such as `Y1 + Y2` needs all its variables.
+.stop_on_outcome_predictor <- function(med_models, model_y, mediators) {
+  outcome <- .outcome_variables(model_y)
+  if (length(outcome) == 0L) return(invisible(NULL))
+  for (j in seq_along(med_models)) {
+    if (all(outcome %in% .used_variables(med_models[[j]]))) .abort_outcome_predictor(mediators[j], outcome)
+  }
+  invisible(NULL)
 }
 
 
@@ -168,18 +202,18 @@
   if (length(med_models) != length(mediators) || !all(vapply(models, inherits, logical(1), "lm"))) {
     return(invisible(NULL))
   }
+  .stop_on_outcome_predictor(med_models, model_y, mediators)
+  if (length(mediators) == 1L) return(invisible(NULL))
+  # A model for another mediator: the workers say which one is out of place
+  if (!identical(vapply(med_models, .get_response_var, ""), mediators)) return(invisible(NULL))
   used <- lapply(med_models, .used_variables)
-  # Named like a coefficient; all variables of `Y - Y0` are needed, for the baseline alone is a covariate
-  outcome <- .response_expr(model_y)
-  outcome_vars <- if (!is.null(outcome)) .named_variables(outcome, index = FALSE)
-  sets <- .path_sets(models, mediators)
+  # The coefficient can be that of a copy (a centered mediator), so the response counts as well
+  sets <- Map(function(set, model) c(set, list(.single_variable(.response_expr(model)))),
+              .path_sets(models, mediators), med_models)
   for (j in seq_along(mediators)) {
-    if (length(outcome_vars) && all(outcome_vars %in% used[[j]])) {
-      .abort_outcome_predictor(mediators[j], .plain_label(outcome))
-    }
     others <- if (structure == "parallel") setdiff(seq_along(mediators), j) else which(seq_along(mediators) > j)
     hit <- others[vapply(others, function(i) {
-      any(vapply(sets[[i]], function(v) all(v %in% used[[j]]), logical(1)))
+      any(vapply(sets[[i]], function(v) length(v) > 0L && all(v %in% used[[j]]), logical(1)))
     }, logical(1))]
     if (length(hit)) .abort_mediator_predictor(mediators[j], mediators[hit], structure)
   }
@@ -203,6 +237,7 @@
 
 
 .abort_outcome_predictor <- function(mediator, outcome) {
+  outcome <- paste(outcome, collapse = "', '")
   stop(sprintf(paste0(
     "The model for the mediator '%s' uses the outcome '%s' as a predictor. The effects would be wrong: a mediator ",
     "comes before the outcome. Remove '%s' from that model."
