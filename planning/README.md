@@ -14,6 +14,7 @@ current board of `medfit-roadmap.md`; ecosystem-wide planning is in the hub,
 | `EXTENSIONS-PLAN-2026-06-03.md` | Extension design reference (A-E, D8); historical, the roadmap board owns priorities |
 | `EVIDENCE-bootstrap-theory-2026-12-29.md` | Why the rounding limits hold, what a user's covariance function can hide, when the parametric interval is valid; scripts in `evidence-bootstrap-theory/` |
 | `specs/SPEC-recover-lost-effect-variance-2026-12-29.md` | On hold: standard errors and bootstrap intervals where rounding now gives `NA`; its scripts are in `evidence-recover-lost-effect-variance/` |
+| `PLAN-bootstrap-examination-2026-12-29.md` | Examination of the bootstrap fixes: parts 1 and 2 done, draws with the symmetric square root still open |
 | `EVIDENCE-covariance-rounding-2026-12-29.md` | Simulations behind the limits for standard errors and bootstrap draws that rounding decides |
 | `CRAN-FLAVOR-COVERAGE-2026-12-02.md` | CRAN's 13 check flavors and which of them we can test locally, on GitHub or through CRAN-side services |
 | `PLAN-FIML-next-release-model-expansion-2026-11-01.md` | Covariate, parallel and serial FIML expansion; implemented on `dev` (#382 to #392) |

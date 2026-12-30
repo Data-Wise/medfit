@@ -301,6 +301,68 @@ test_that("rows in another order are found, with and without row names", {
   expect_null(rc_reason(m1, lm(M2 ~ X, d), lm(Y ~ X + M1 + M2, d[rev(seq_len(nrow(d))), ])))
 })
 
+test_that("an outcome model of few rows is no evidence for the order of the others", {
+  d <- rc_data()
+  d <- d[order(d$X), ]
+  rownames(d) <- NULL
+  wrong <- d
+  late <- 20:60
+  wrong$M2[late] <- ave(d$M2[late], d$X[late], FUN = rev)
+  m1 <- lm(M1 ~ X, d)
+  few <- lm(Y ~ X + M1 + M2, d[1:12, ])
+  expect_match(rc_reason(m1, lm(M2 ~ X, wrong), few), "same rows")
+  expect_match(rc_reason(m1, lm(M2 ~ X, d), few), "same rows")
+  most <- lm(Y ~ X + M1 + M2, d[1:40, ])
+  expect_match(rc_reason(m1, lm(M2 ~ X, wrong), most), "same rows")
+  expect_null(rc_reason(m1, lm(M2 ~ X, d), most))
+  # rows of its own on both sides: the same limit for the row names
+  other <- transform(d[1:20, ], M1 = M1 + 100)
+  rownames(other) <- 101:120
+  mixed <- function(n) lm(Y ~ X + M1 + M2, rbind(d[seq_len(n), ], other))
+  expect_match(rc_reason(m1, lm(M2 ~ X, d), mixed(15)), "same rows")
+  expect_null(rc_reason(m1, lm(M2 ~ X, d), mixed(35)))
+})
+
+test_that("rows are compared by every digit and as often as they occur", {
+  d <- rc_data()
+  y <- lm(Y ~ X + M1 + M2, d)
+  m1 <- lm(M1 ~ X, d)
+  # another value in the 12th digit is another value; 0 and -0 are the same
+  near <- transform(d, M2 = M2 * (1 + 1e-12))
+  expect_match(rc_reason(m1, lm(M2 ~ X, near), y), "same rows")
+  minus <- transform(d, X = ifelse(X == 0, -0, X))
+  expect_null(rc_reason(m1, lm(M2 ~ X, minus), y))
+  # all rows of one kind, but one of the two kinds more often in the outcome model
+  two <- data.frame(X = rep(0:1, 10), M1 = rep(0:1, 10), M2 = rep(0:1, 10), Y = d$Y[1:20])
+  more <- rbind(two[c(1, 3, 5, 7, 9, 11, 13, 15, 17, 19), ], two[c(1, 3, 5, 7, 9, 2), ])
+  rownames(more) <- paste0("r", 1:16)
+  two$M1[1] <- 1
+  expect_match(rc_reason(lm(M1 ~ 1, two), lm(M2 ~ 1, two), lm(Y ~ M1 + M2, more)), "same rows")
+  # mediator models of different lengths with no variable in common
+  expect_match(rc_reason(lm(M1 ~ 1, d), lm(M2 ~ 1, d[-60, ]), y), "same rows")
+  expect_match(rc_reason(lm(M1 ~ 1, d), lm(M2 ~ 1, d[-60, ]), lm(Y ~ M1 + M2, d[-60, ])), "same rows")
+})
+
+test_that("large samples with five mediators do not take long", {
+  skip_on_ci()
+  n <- 1e5
+  set.seed(9)
+  d <- data.frame(X = rbinom(n, 1, 0.5), matrix(rnorm(5 * n), n, dimnames = list(NULL, paste0("M", 1:5))), Y = rnorm(n))
+  meds <- lapply(paste0("M", 1:5), function(m) lm(reformulate("X", m), d))
+  y <- lm(Y ~ ., d)
+  time <- system.time(pairs <- .mediator_residual_cov(meds, y))[["user.self"]]
+  expect_true(all(vapply(pairs, function(p) is.null(p$reason), NA)))
+  expect_lt(time, 10)
+})
+
+test_that("extract_mediation() refuses two treatment coefficients of one name before this", {
+  d <- rc_data()
+  d$Gb <- d$X
+  meds <- list(lm(M1 ~ G + Gb, d), lm(M2 ~ Gb, d))
+  expect_error(extract_mediation(meds[[1L]], treatment = "Gb", mediator = c("M1", "M2"), mediator_models = meds[-1L],
+                                 model_y = lm(Y ~ Gb + M1 + M2, d)), "Gb")
+})
+
 test_that("what cannot be computed gives its reason and leaves a zero", {
   d <- rc_data()
   d$w <- rep(1:2, length.out = nrow(d))

@@ -21,12 +21,22 @@ Active tasks, implementation plan, and progress tracking.
 - [x] **Silent wrong results of `extract_mediation()`:** standardized lavaan errors, the wrong mediator model, arrows against the structure, rows of `subset` fits,
   lost arguments (found by the reviews of the residual covariance spec, 2026-12-30).
 - [ ] **Parallel mediators with correlated errors.** `@vcov` has no covariance between the mediator equations; 95% intervals of the total indirect effect covered
-  88 to 90% (same evidence). The covariance is computed and tested but switched off (`R/residual-cov.R`); next are the argument
-  `residual_cov`, the notes and the lavaan side in one release. Spec version 4 is on the branch `plan/parallel-covariance` (local).
+  88 to 90% (same evidence). Started 2026-12-30.
+  - [x] Faults found on the way: `extract_mediation()` (#859) and `fit_sem()` (#860).
+  - [ ] Part 1, the calculation: branch `feature/parallel-covariance-core`, switched off. Fable's findings are fixed: the outcome model must have
+    more than half of the rows of the mediator models, 100,000 rows with 5 mediators take 3 s (21 s before), and the missing tests are there. Two coefficients
+    with the name of the treatment are refused by `extract_mediation()` before this code. For part 2: print the correlation that is used, or say that
+    `correlation` is the raw one; it differs when the covariates differ.
+  - [ ] Part 2, one release: the argument `residual_cov`, notes and warnings, `print()` and `summary()`, and the lavaan and `fit_sem()` side.
+  - [ ] Coverage simulation: ask the maintainer first.
+  - The spec (version 4) and its evidence are on the branch `plan/parallel-covariance`. probmed 0.13.0 uses the same formula: tell that session about changes.
 - [x] `fit_sem()` failed for valid models (same reviews): `NA` standard errors when a variable is very large or small, fixed covariances above the start
   variances, the help on lavaan's default for the parallel FIML model.
 - [ ] `fit_sem()` refuses identified models whose mediators correlate about .99, or with a covariate nearly equal to the treatment ("nearly singular"): the
   acceptance limit `.sem_singular_tol`. Needs the reliability gates.
+- [ ] **`tidy()` part B** (approved 2026-12-29, not started; waits for the maintainer's word): export `tidy()`, and let the method for a `BootstrapResult` use
+  its arguments. The spec is in the probmed repository, `tasks/SPEC-tidy-generics-2026-12-29.md`. Not on CRAN before RMediation 1.13.1.
+- [ ] Asked by probmed, not decided: SEM extracts record how the fit was made (estimator, standard errors, information, missing data, weights, clusters).
 - [ ] `fit_mediation(engine = "regmedint")` fails with a raw day number and its square.
 - [ ] A lavaan fit whose labels `a`, `b`, `cp` are on other paths than `treatment` and `mediator` name is read by the labels, without a message.
 - [ ] Optional: `.tle_bootstrap()` still draws data with `MASS::mvrnorm()` on the raw covariance matrices. The fault of #846 cannot be reached there today:

@@ -29,6 +29,7 @@
 #' @noRd
 .mediator_residual_cov <- function(med_models, model_y, vcov_fun = stats::vcov) {
   k <- length(med_models)
+  if (k < 2L) return(list())
   reasons <- lapply(med_models, function(m) {
     if (identical(vcov_fun, stats::vcov)) return(.no_cross_term(m))
     "the standard errors come from a covariance function other than vcov(), which gives each model alone"
@@ -190,8 +191,9 @@
 #'
 #' What they share must agree. The outcome model has both mediators, so it can show a different order that the mediator
 #' models do not: put side by side, their rows must be those of the outcome model, in any order. Rows that only one side
-#' has are no problem; when both sides have some, the row names must match most of the others. A different order among
-#' rows that the outcome model lacks, and that agree in every shared variable, cannot be seen.
+#' has are no problem; when both sides have some, the row names must match the others. Either way the outcome model must
+#' have more than half of the rows of the mediator models. A different order among the rows that it lacks, and that
+#' agree in every shared variable, cannot be seen.
 #'
 #' @param one,two Results of `.variable_keys()` for the mediator models.
 #' @param y The same for the outcome model, or `NULL`.
@@ -208,13 +210,14 @@
   if (!all(c(one$response, two$response) %in% columns)) return(FALSE)
   a <- do.call(paste, c(unname(both[columns]), sep = "\r"))
   b <- do.call(paste, c(unname(y$keys[columns]), sep = "\r"))
-  smaller <- min(length(a), length(b))
-  # Rows can repeat: the second copy of a row needs a second copy on the other side
-  numbered <- function(x) paste(x, stats::ave(seq_along(x), x, FUN = seq_along), sep = "\r")
-  if (length(intersect(numbered(a), numbered(b))) == smaller) return(TRUE)
+  # Rows can repeat, so they are counted: how many rows of the one side does the other have, each as often?
+  kinds <- unique(a)
+  shared_rows <- sum(pmin(tabulate(match(a, kinds), length(kinds)), tabulate(match(b, kinds), length(kinds))))
+  most <- length(a) / 2
+  if (shared_rows == min(length(a), length(b))) return(shared_rows > most)
   at <- match(y$rows, one$rows)
   hit <- !is.na(at)
-  identical(one$rows, two$rows) && sum(hit) > smaller / 2 && all(a[at[hit]] == b[hit])
+  identical(one$rows, two$rows) && sum(hit) > most && all(a[at[hit]] == b[hit])
 }
 
 
