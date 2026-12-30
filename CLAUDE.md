@@ -83,6 +83,7 @@ R/
 ├── fit-lmer.R              # lmer engine: cluster means, rewritten formulas, REML fits
 ├── extract-lm.R            # lm/glm extraction (simple, four-way, serial, parallel)
 ├── extract-joint.R         # JointMediationData worker, stacked-OLS vcov
+├── extract-checks.R        # checks on what is given to extract_mediation(): unused arguments, the mediator model's response, arrows against the structure
 ├── equation-record.R       # `equations` records: weights, offset, rows (checked by a rebuild), terms; validator
 ├── extract-lavaan.R        # lavaan extraction
 ├── extract-lmer.R          # ClusterMediationData from lme4 fits (term detection by value, KR)
