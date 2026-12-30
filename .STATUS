@@ -1,3 +1,13 @@
+# 2026-12-30 EST (session end) · covariance of parallel mediators, part 1 (dev 0.30.0.9000)
+RESTART HERE. The calculation of the covariance between the equations of parallel mediators is written and switched off: branch
+`feature/parallel-covariance-core` (pushed, no PR), files `R/residual-cov.R` and `tests/testthat/test-parallel-residual-cov.R`. Two rounds of Codex and one of
+Gemini are worked in. Fable's verdict on `88361cd9`: merge after fixes, listed in
+`planning/TODOS.md`; not started.
+Then: full checks, PR to `dev`, and part 2 of the spec.
+The spec is on the branch `plan/parallel-covariance` (pushed). Its divisor changed today: tr(P_j P_l) in place of sqrt((n - p_j)(n - p_l)), which was too small
+with different covariates and few cases. probmed 0.13.0 uses the same formula.
+Merged today: #859 and #860. Waiting for the maintainer's word: `tidy()` part B, a release, the reply to lavaan's maintainer, CRAN (on hold at 0.21.3).
+
 # 2026-12-30 EST (later) · fit_sem(): units, fixed covariances (dev 0.30.0.9000)
 Standard errors no longer depend on the units of the variables, also with constraints; a covariance fixed above the start variances fits; a latent model
 with an impossible residual covariance matrix warns; the help text on lavaan's default is right. Reviewed by Codex, Gemini and Fable

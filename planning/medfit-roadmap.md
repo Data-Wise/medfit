@@ -1,4 +1,4 @@
-> [Current board · December 29](#current-board) · [Current task index](TODOS.md)
+> [Current board · December 30](#current-board) · [Current task index](TODOS.md)
 >
 > **Historical checkpoint (2026-11-01):** FI-B1/FI-B2 merged into dev through PR #379 at `0bd99134`; local numerical QA and verification passed before integration. Statistical admission is deferred. Next-release planning targets covariate, parallel and serial FIML; implementation activation, admission gates, pilots, studies and release remain deferred. Earlier local-only and blocked-status statements below are historical.
 > Earlier status statements below are historical where inconsistent with this checkpoint.
@@ -1874,6 +1874,17 @@ Integration is successful when:
 ---
 
 ## Current board
+
+### Package work · December 30, 2026
+
+**Merged into `dev`, not released; 0.30.0 has these faults.**
+
+- `extract_mediation()` stops, or gives the right values, where it was wrong without a message: standardized lavaan errors, the wrong mediator model, arrows against the structure, rows of `subset` fits, ignored arguments ([#859](https://github.com/Data-Wise/medfit/pull/859)).
+- `fit_sem()` gives standard errors in any units, fits large fixed covariances, and warns about an impossible residual covariance matrix ([#860](https://github.com/Data-Wise/medfit/pull/860)).
+
+**In progress: the residual covariance of parallel mediators.** Intervals of the total indirect effect are too narrow when the mediators' errors are correlated. The calculation is written and switched off, on the branch `feature/parallel-covariance-core`.
+
+**Next steps.** (1) Finish that branch: last review, full checks, PR to `dev`. (2) The user side, in one release: the argument `residual_cov`, the notes, and the lavaan and `fit_sem()` side. (3) On the maintainer's word: `tidy()` part B, a release, the reply to lavaan's maintainer, CRAN (on hold at 0.21.3). Tasks are in [TODOS.md](TODOS.md).
 
 ### Package work · December 29, 2026
 
