@@ -23,13 +23,10 @@ Active tasks, implementation plan, and progress tracking.
 - [ ] **Parallel mediators with correlated errors.** `@vcov` has no covariance between the mediator equations; 95% intervals of the total indirect effect covered
   88 to 90% (same evidence). Started 2026-12-30.
   - [x] Faults found on the way: `extract_mediation()` (#859) and `fit_sem()` (#860).
-  - [ ] Part 1, the calculation: branch `feature/parallel-covariance-core`, switched off. Left: the full checks, a PR to `dev`, and what
-    Fable found in `88361cd9`:
-    (a) `.same_rows()` accepts too little evidence: an outcome model with 5 of 60 rows hides a wrong order (0.31 for 0.65). Ask for a minimum share of the rows.
-    (b) Slow for large data: 100,000 rows and 5 mediators take 21 s, most of it in `stats::ave()`.
-    (c) Two coefficients with one name (`Gb` from a factor `G`, and a variable `Gb` as the treatment): the paths take the first one. An older fault of the worker;
-    check whether `extract_mediation()` already stops there.
-    (d) Tests that miss a planted fault: numbering of repeated rows, -0, all digits of a number, different numbers of rows.
+  - [ ] Part 1, the calculation: branch `feature/parallel-covariance-core`, switched off. Fable's findings are fixed: the outcome model must have
+    more than half of the rows of the mediator models, 100,000 rows with 5 mediators take 3 s (21 s before), and the missing tests are there. Two coefficients
+    with the name of the treatment are refused by `extract_mediation()` before this code. For part 2: print the correlation that is used, or say that
+    `correlation` is the raw one; it differs when the covariates differ.
   - [ ] Part 2, one release: the argument `residual_cov`, notes and warnings, `print()` and `summary()`, and the lavaan and `fit_sem()` side.
   - [ ] Coverage simulation: ask the maintainer first.
   - The spec (version 4) and its evidence are on the branch `plan/parallel-covariance`. probmed 0.13.0 uses the same formula: tell that session about changes.
