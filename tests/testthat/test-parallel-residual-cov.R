@@ -315,11 +315,14 @@ test_that("an outcome model of few rows is no evidence for the order of the othe
   most <- lm(Y ~ X + M1 + M2, d[1:40, ])
   expect_match(rc_reason(m1, lm(M2 ~ X, wrong), most), "same rows")
   expect_null(rc_reason(m1, lm(M2 ~ X, d), most))
+  half <- lm(Y ~ X + M1 + M2, d[1:30, ])
+  expect_match(rc_reason(m1, lm(M2 ~ X, d), half), "same rows")
   # rows of its own on both sides: the same limit for the row names
   other <- transform(d[1:20, ], M1 = M1 + 100)
   rownames(other) <- 101:120
   mixed <- function(n) lm(Y ~ X + M1 + M2, rbind(d[seq_len(n), ], other))
   expect_match(rc_reason(m1, lm(M2 ~ X, d), mixed(15)), "same rows")
+  expect_match(rc_reason(m1, lm(M2 ~ X, d), mixed(30)), "same rows")
   expect_null(rc_reason(m1, lm(M2 ~ X, d), mixed(35)))
 })
 
@@ -338,6 +341,14 @@ test_that("rows are compared by every digit and as often as they occur", {
   rownames(more) <- paste0("r", 1:16)
   two$M1[1] <- 1
   expect_match(rc_reason(lm(M1 ~ 1, two), lm(M2 ~ 1, two), lm(Y ~ M1 + M2, more)), "same rows")
+  # rows that look the same to the outcome model, in an order that their names show to be another one
+  same <- data.frame(X = rep(0:1, each = 4), M1 = rep(c(0, 0, 1, 1), 2), C = 1:8, M2 = c(1, 3, 2, 5, 4, 6, 5, 8),
+                     Y = c(2, 4, 3, 6, 2, 5, 8, 3))
+  swapped <- same[c(2, 1, 4, 3, 6, 5, 8, 7), ]
+  y_same <- lm(Y ~ X + M1 + M2, same)
+  expect_match(rc_reason(lm(M1 ~ X + C, same), lm(M2 ~ X, swapped), y_same), "same rows")
+  expect_null(rc_reason(lm(M1 ~ X + C, same), lm(M2 ~ X, same), y_same))
+  expect_null(rc_reason(lm(M1 ~ X + C, swapped), lm(M2 ~ X, swapped), y_same))
   # mediator models of different lengths with no variable in common
   expect_match(rc_reason(lm(M1 ~ 1, d), lm(M2 ~ 1, d[-60, ]), y), "same rows")
   expect_match(rc_reason(lm(M1 ~ 1, d), lm(M2 ~ 1, d[-60, ]), lm(Y ~ M1 + M2, d[-60, ])), "same rows")

@@ -193,7 +193,9 @@
 #' models do not: put side by side, their rows must be those of the outcome model, in any order. Rows that only one side
 #' has are no problem; when both sides have some, the row names must match the others. Either way the outcome model must
 #' have more than half of the rows of the mediator models. A different order among the rows that it lacks, and that
-#' agree in every shared variable, cannot be seen.
+#' agree in every shared variable, cannot be seen; nor can one among rows that look alike there, when the row names are
+#' lost. A covariate computed from all rows, such as I(C - mean(C)), is refused when one model used `subset` and the
+#' other a filtered table.
 #'
 #' @param one,two Results of `.variable_keys()` for the mediator models.
 #' @param y The same for the outcome model, or `NULL`.
@@ -204,6 +206,8 @@
   if (is.null(y) || length(one$rows) != length(two$rows) || !identical(one$keys[shared], two$keys[shared])) {
     return(FALSE)
   }
+  # The same row names in another order
+  if (!identical(one$rows, two$rows) && setequal(one$rows, two$rows)) return(FALSE)
   both <- c(one$keys, two$keys[setdiff(names(two$keys), shared)])
   # Another computed term, such as I(C - mean(C)), can depend on the rows as well
   columns <- intersect(intersect(names(both), names(y$keys)), c(y$plain, one$response, two$response))
