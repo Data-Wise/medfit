@@ -21,7 +21,8 @@ Active tasks, implementation plan, and progress tracking.
 - [x] **Silent wrong results of `extract_mediation()`:** standardized lavaan errors, the wrong mediator model, arrows against the structure, rows of `subset` fits,
   lost arguments (found by the reviews of the residual covariance spec, 2026-12-30).
 - [ ] **Parallel mediators with correlated errors.** `@vcov` has no covariance between the mediator equations; 95% intervals of the total indirect effect covered
-  88 to 90% (same evidence). Spec version 4 is on the branch `plan/parallel-covariance` (local); the feature waits for the maintainer.
+  88 to 90% (same evidence). The covariance is computed and tested but switched off (`R/residual-cov.R`); next are the argument
+  `residual_cov`, the notes and the lavaan side in one release. Spec version 4 is on the branch `plan/parallel-covariance` (local).
 - [x] `fit_sem()` failed for valid models (same reviews): `NA` standard errors when a variable is very large or small, fixed covariances above the start
   variances, the help on lavaan's default for the parallel FIML model.
 - [ ] `fit_sem()` refuses identified models whose mediators correlate about .99, or with a covariate nearly equal to the treatment ("nearly singular"): the

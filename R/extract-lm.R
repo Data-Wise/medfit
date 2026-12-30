@@ -1783,6 +1783,8 @@ S7::method(extract_mediation, glm_class) <- function(
 #'   order (each `mediators[j] ~ treatment (+ C)`).
 #' @param model_y Outcome model (`Y ~ treatment + M1 + ... + Mk (+ C)`).
 #' @param treatment,mediators,outcome,data See `.extract_serial_mediation_lm()`.
+#' @param mediator_cov Compute the covariance between the mediator equations? Internal and off until the result says
+#'   what is assumed about the residuals (`R/residual-cov.R`).
 #' @return A `ParallelMediationData` object.
 #' @noRd
 .extract_parallel_mediation_lm <- function( # nolint: object_length_linter.
@@ -1793,7 +1795,8 @@ S7::method(extract_mediation, glm_class) <- function(
   mediators,
   outcome = NULL,
   data = NULL,
-  vcov_fun = stats::vcov) {
+  vcov_fun = stats::vcov,
+  mediator_cov = FALSE) {
 
   # --- Input validation ---
   checkmate::assert_string(treatment, .var.name = "treatment")
@@ -1904,9 +1907,13 @@ S7::method(extract_mediation, glm_class) <- function(
     vcov_src[idx, idx] <- v
     pos <- pos + nrow(v)
   }
+  # Before the aliases, which are copies of these rows
+  if (mediator_cov) {
+    vcov_src <- .add_mediator_blocks(vcov_src, .mediator_residual_cov(med_models, model_y, vcov_fun), prefixes)
+  }
 
   # --- Map aliases to source rows; expand with full row/column copies ---
-  # a_j -> m{j}_<treatment> (separate mediator equations: cov(a_j, a_j') = 0);
+  # a_j -> m{j}_<treatment> (separate mediator equations: cov(a_j, a_j') = 0 unless `mediator_cov`);
   # b_j -> y_<mediators[j]> and c_prime -> y_<treatment> (one outcome equation:
   # cov(b_j, b_j') and cov(b_j, c') survive). cov(a_j, b_*) = 0 (cross-equation).
   alias_src_name <- character(0)

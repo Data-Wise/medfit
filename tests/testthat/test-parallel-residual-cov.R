@@ -1,0 +1,203 @@
+# The covariance between the equations of parallel mediators (spec rules R8 and R9). It is computed here and still
+# switched off in extract_mediation(): `mediator_cov` is an argument of the internal worker only.
+
+rc_data <- function(n = 60, seed = 41) {
+  set.seed(seed)
+  u <- rnorm(n)
+  d <- data.frame(X = rbinom(n, 1, 0.5), C = rnorm(n, 3), G = factor(sample(c("a", "b", "c"), n, TRUE)))
+  d$M1 <- 0.5 * d$X + 0.3 * d$C + u + rnorm(n, sd = 0.5)
+  d$M2 <- 0.4 * d$X - 0.2 * d$C + u + rnorm(n, sd = 0.7)
+  d$M3 <- -0.3 * d$X - 0.8 * u + rnorm(n)
+  d$Y <- 0.2 * d$X + 0.6 * d$M1 + 0.5 * d$M2 - 0.4 * d$M3 + 0.1 * d$C + rnorm(n)
+  d
+}
+
+rc_extract <- function(meds, y, mediator_cov = TRUE, ...) {
+  .extract_parallel_mediation_lm(meds[[1L]], meds[-1L], y, "X", vapply(meds, .get_response_var, ""), ...,
+                                 mediator_cov = mediator_cov)
+}
+
+rc_reason <- function(m1, m2, y, vcov_fun = stats::vcov) {
+  .mediator_residual_cov(list(m1, m2), y, vcov_fun)[[1L]]$reason
+}
+
+test_that("the block is that of the multivariate regression, for lm() and glm() fits", {
+  d <- rc_data()
+  joint <- vcov(lm(cbind(M1, M2, M3) ~ X + C + G, d))
+  for (fit in list(lm, glm)) {
+    meds <- lapply(c("M1", "M2", "M3"), function(m) fit(reformulate(c("X", "C", "G"), m), data = d))
+    v <- rc_extract(meds, fit(Y ~ X + M1 + M2 + M3 + C + G, data = d))@vcov
+    rows <- unlist(lapply(1:3, function(j) paste0("m", j, "_", names(coef(meds[[j]])))))
+    expect_equal(unname(v[rows, rows]), unname(joint), tolerance = 1e-10)
+    # the aliases are copies of their rows, and the outcome equation has no covariance with the mediators
+    expect_equal(v["a1", "a3"], joint["M1:X", "M3:X"], tolerance = 1e-10)
+    expect_identical(v["a2", "m1_C"], v["m2_X", "m1_C"])
+    y_rows <- c(grep("^y_", rownames(v), value = TRUE), "b1", "b2", "b3", "c_prime")
+    expect_true(all(v[y_rows, c(rows, "a1", "a2", "a3")] == 0))
+    expect_true(isSymmetric(v, tol = 0))
+  }
+})
+
+test_that("the total effect has the variance that the two regressions give", {
+  d <- rc_data()
+  mods <- list(lm(M1 ~ X + C, d), lm(M2 ~ X + C, d))
+  y <- lm(Y ~ X + M1 + M2 + C, d)
+  x <- rc_extract(mods, y)
+  b <- coef(y)[c("M1", "M2")]
+  gradient <- c(a1 = b[[1L]], a2 = b[[2L]], b1 = coef(mods[[1L]])[["X"]], b2 = coef(mods[[2L]])[["X"]], c_prime = 1)
+  got <- drop(gradient %*% x@vcov[names(gradient), names(gradient)] %*% gradient)
+  # c' + sum(a b) is the X coefficient of Y ~ X + C; with e the mediator residuals its variance has two parts
+  e <- sapply(mods, residuals) %*% b
+  v_xx <- solve(crossprod(model.matrix(mods[[1L]])))["X", "X"]
+  right <- (sum(residuals(y)^2) / y$df.residual + sum(e^2) / mods[[1L]]$df.residual) * v_xx
+  expect_equal(got, right, tolerance = 1e-10)
+  expect_equal(sum(x@a_paths * x@b_paths) + x@c_prime, coef(lm(Y ~ X + C, d))[["X"]], tolerance = 1e-10)
+  # without the term the variance is far too small here
+  zero <- rc_extract(mods, y, mediator_cov = FALSE)@vcov
+  expect_lt(drop(gradient %*% zero[names(gradient), names(gradient)] %*% gradient), 0.9 * right)
+})
+
+test_that("it agrees with fit_sem() after the change of divisor", {
+  d <- rc_data()
+  meds <- list(lm(M1 ~ X + C, d), lm(M2 ~ X + C, d))
+  v <- rc_extract(meds, lm(Y ~ X + M1 + M2 + C, d))@vcov
+  sem <- fit_sem("M1 ~ X + C\nM2 ~ X + C\nY ~ X + M1 + M2 + C\nM1 ~~ M2", d, information = "observed")
+  rows <- c("M1~X", "M1~C", "M2~X", "M2~C")
+  expect_equal(unname(v[c("m1_X", "m1_C", "m2_X", "m2_C"), c("m1_X", "m1_C", "m2_X", "m2_C")]) * 57 / 60,
+               unname(vcov(sem)[rows, rows]), tolerance = 1e-6)
+})
+
+test_that("different covariates follow the formula, and the matrix stays a covariance matrix", {
+  d <- rc_data()
+  m1 <- lm(M1 ~ X, d)
+  m2 <- lm(M2 ~ X + C + G, d)
+  v <- rc_extract(list(m1, m2), lm(Y ~ X + M1 + M2, d))@vcov
+  d1 <- model.matrix(m1)
+  d2 <- model.matrix(m2)
+  right <- sum(residuals(m1) * residuals(m2)) / sqrt(58 * 55) * solve(crossprod(d1), t(d1)) %*% d2 %*%
+    solve(crossprod(d2))
+  expect_equal(v[paste0("m1_", colnames(d1)), paste0("m2_", colnames(d2))], right, tolerance = 1e-10,
+               ignore_attr = TRUE)
+  for (k in 2:5) {
+    names_k <- paste0("Z", seq_len(k))
+    for (seed in 1:10) {
+      set.seed(100 * k + seed)
+      e <- matrix(rnorm(12 * k), 12) %*% chol(diag(0.05, k) + 0.95)
+      z <- data.frame(X = rep(0:1, 6), A = rnorm(12), B = rnorm(12), Y = rnorm(12), setNames(data.frame(e), names_k))
+      covs <- rep(list("X", c("X", "A"), c("X", "A", "B")), length.out = k)
+      meds <- Map(function(m, co) lm(reformulate(co, m), z), names_k, covs)
+      v <- rc_extract(unname(meds), lm(reformulate(c("X", names_k), "Y"), z))@vcov
+      src <- grep("^m[0-9]_", rownames(v))
+      expect_gt(min(eigen(cov2cor(v[src, src]), symmetric = TRUE, only.values = TRUE)$values), -1e-12)
+    }
+  }
+})
+
+test_that("units, a raw year and its square, a constant weight and an offset do not disturb it", {
+  d <- rc_data()
+  d$year <- 2000 + round(d$C, 2)
+  d$z <- d$year - 2000
+  y <- lm(Y ~ X + M1 + M2, d)
+  far <- .mediator_residual_cov(list(lm(M1 ~ X + year + I(year^2), d), lm(M2 ~ X + year + I(year^2), d)), y)[[1L]]
+  near <- .mediator_residual_cov(list(lm(M1 ~ X + z + I(z^2), d), lm(M2 ~ X + z + I(z^2), d)), y)[[1L]]
+  expect_equal(far$block["X", "X"], near$block["X", "X"], tolerance = 1e-7)
+  expect_equal(far$correlation, near$correlation, tolerance = 1e-7)
+
+  plain <- .mediator_residual_cov(list(lm(M1 ~ X, d), lm(M2 ~ X, d)), y)[[1L]]
+  d$w <- 3
+  for (fit in list(lm, glm)) {
+    three <- fit(M1 ~ X, data = d, weights = w)
+    expect_equal(.mediator_residual_cov(list(three, lm(M2 ~ X, d)), y)[[1L]], plain, tolerance = 1e-10)
+  }
+  moved <- transform(d, M1 = M1 + 2 * C)
+  got <- .mediator_residual_cov(list(lm(M1 ~ X + offset(2 * C), moved), lm(M2 ~ X, moved)),
+                                lm(Y ~ X + M1 + M2, moved))[[1L]]
+  expect_equal(got, plain, tolerance = 1e-10)
+  expect_equal(plain$correlation, cor(residuals(lm(M1 ~ X, d)), residuals(lm(M2 ~ X, d))), tolerance = 1e-12)
+  expect_equal(plain$covariance, sum(residuals(lm(M1 ~ X, d)) * residuals(lm(M2 ~ X, d))) / 58, tolerance = 1e-12)
+})
+
+test_that("dropped columns have no covariance, and the others are as without them", {
+  d <- rc_data()
+  d$C2 <- 2 * d$C
+  y <- lm(Y ~ X + M1 + M2, d)
+  got <- .mediator_residual_cov(list(lm(M1 ~ C + C2 + X, d), lm(M2 ~ X, d)), y)[[1L]]$block
+  ref <- .mediator_residual_cov(list(lm(M1 ~ C + X, d), lm(M2 ~ X, d)), y)[[1L]]$block
+  expect_true(all(is.na(got["C2", ])))
+  expect_equal(got[rownames(ref), ], ref, tolerance = 1e-10)
+})
+
+test_that("missing values: the same rows are needed in the two mediator models only", {
+  d <- rc_data()
+  d$M1[3] <- NA
+  d$M2[3] <- NA
+  d$Y[7] <- NA
+  plain <- .mediator_residual_cov(list(lm(M1 ~ X, d), lm(M2 ~ X, d)), lm(Y ~ X + M1 + M2, d))[[1L]]
+  expect_null(plain$reason)
+  full <- d[-3, ]
+  expect_equal(plain$block, .mediator_residual_cov(list(lm(M1 ~ X, full), lm(M2 ~ X, full)),
+                                                   lm(Y ~ X + M1 + M2, full))[[1L]]$block)
+  kept <- lapply(c("M1", "M2"), function(m) lm(reformulate("X", m), d, na.action = na.exclude))
+  expect_equal(.mediator_residual_cov(kept, lm(Y ~ X + M1 + M2, d))[[1L]], plain)
+  # a computed covariate has other values where the outcome model has fewer rows
+  curved <- lapply(c("M1", "M2"), function(m) lm(reformulate(c("X", "poly(C, 2)", "scale(C)"), m), d))
+  expect_null(rc_reason(curved[[1L]], curved[[2L]], lm(Y ~ X + M1 + M2 + poly(C, 2) + scale(C), d[-(7:20), ])))
+  d$M2[9] <- NA
+  expect_match(rc_reason(lm(M1 ~ X, d), lm(M2 ~ X, d), lm(Y ~ X + M1 + M2, d)), "different rows")
+})
+
+test_that("rows in another order are found, with and without row names", {
+  d <- rc_data()
+  y <- lm(Y ~ X + M1 + M2, d)
+  m1 <- lm(M1 ~ X, d)
+  back <- d[rev(seq_len(nrow(d))), ]
+  expect_match(rc_reason(m1, lm(M2 ~ X, back), y), "different rows")
+  rownames(back) <- NULL
+  expect_match(rc_reason(m1, lm(M2 ~ X, back), y), "different rows")
+  # nothing shared by the mediator models betrays the order here; the outcome model does
+  shuffled <- back
+  shuffled$X <- d$X
+  expect_match(rc_reason(m1, lm(M2 ~ X, shuffled), y), "different rows")
+  # other row names, same rows
+  renamed <- d
+  rownames(renamed) <- paste0("id", seq_len(nrow(d)))
+  expect_null(rc_reason(m1, lm(M2 ~ X, renamed), y))
+  # an outcome model on the same rows in another order, with their names, does not matter
+  expect_null(rc_reason(m1, lm(M2 ~ X, d), lm(Y ~ X + M1 + M2, d[rev(seq_len(nrow(d))), ])))
+})
+
+test_that("what cannot be computed gives its reason and leaves a zero", {
+  d <- rc_data()
+  d$w <- rep(1:2, length.out = nrow(d))
+  d$B <- as.integer(d$M2 > 0)
+  d$P <- exp(d$M2 / 3)
+  m1 <- lm(M1 ~ X, d)
+  m2 <- lm(M2 ~ X, d)
+  y <- lm(Y ~ X + M1 + M2, d)
+  expect_match(rc_reason(m1, lm(M2 ~ X, d, weights = w), y), "weights")
+  expect_match(rc_reason(m1, m2, y, vcov_fun = .vcov_hc3), "covariance function")
+  logit <- glm(B ~ X, binomial, d)
+  expect_match(rc_reason(m1, logit, lm(Y ~ X + M1 + B, d)), "not a linear regression")
+  expect_match(rc_reason(m1, glm(P ~ X, gaussian("log"), d), lm(Y ~ X + M1 + P, d)), "not a linear regression")
+  expect_match(rc_reason(m1, MASS::rlm(M2 ~ X, d), y), "not a linear regression")
+  tiny <- d[1:2, ]
+  tiny$X <- 0:1
+  expect_match(rc_reason(lm(M1 ~ X, tiny), lm(M2 ~ X, tiny), lm(Y ~ X, tiny)), "no residual degrees of freedom")
+
+  # one pair of three can be missing
+  meds <- list(m1, lm(M3 ~ X, d), logit)
+  y3 <- lm(Y ~ X + M1 + M3 + B, d)
+  pairs <- .mediator_residual_cov(meds, y3)
+  expect_identical(vapply(pairs, function(p) is.null(p$reason), NA), c("1,2" = TRUE, "1,3" = FALSE, "2,3" = FALSE))
+  x <- rc_extract(meds, y3)
+  expect_true(x@vcov["a1", "a2"] != 0)
+  expect_identical(unname(x@vcov["a3", c("a1", "a2")]), c(0, 0))
+})
+
+test_that("nothing changes for users yet", {
+  d <- rc_data()
+  meds <- list(lm(M1 ~ X, d), lm(M2 ~ X, d))
+  x <- extract_mediation(meds[[1L]], treatment = "X", mediator = c("M1", "M2"), mediator_models = meds[-1L],
+                         model_y = lm(Y ~ X + M1 + M2, d))
+  expect_identical(x@vcov["a1", "a2"], 0)
+})
