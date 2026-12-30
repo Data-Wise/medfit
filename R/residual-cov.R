@@ -10,10 +10,9 @@
 #' For the design matrices \eqn{D_j}{Dj}, the residuals \eqn{e_j}{ej} and the residual projections
 #' \eqn{P_j}{Pj}, the residual covariance is \eqn{S_{jl} = e_j'e_l / tr(P_j P_l)}{S = ej'el / tr(Pj Pl)}, which is
 #' unbiased, and the block of the coefficients is \eqn{S_{jl} (D_j'D_j)^{-1} D_j'D_l (D_l'D_l)^{-1}}{S (Dj'Dj)^-1 Dj'Dl
-#' (Dl'Dl)^-1}. With equal designs the divisor is n - p, and with j = l the block is `vcov()` of the model. When the
-#' residual covariances of the mediators would not make a covariance matrix, the divisor
-#' \eqn{\sqrt{(n - p_j)(n - p_l)}}{sqrt((n - pj)(n - pl))} is used, which always does; it is too large when the
-#' covariates differ and the cases are few.
+#' (Dl'Dl)^-1}. With equal designs the divisor is n - p, and with j = l the block is `vcov()` of the model. With few
+#' cases and different designs these covariances need not make a covariance matrix. Then the negative eigenvalues of their
+#' correlation matrix are set to 0 and its diagonal to 1, so that two mediators have a correlation of at most 1.
 #'
 #' Weights that vary, other covariance functions, models that are not linear regressions, and models of different rows
 #' have no such block: `reason` says why. Mediators are computed in groups that share their rows: a zero for one pair of
@@ -122,11 +121,17 @@
       ratio[j, l] <- ratio[l, j] <- (length(parts[[j]]$unit) + overlap) / (sqrt(df[j]) * sqrt(df[l]))
     }
   }
-  unbiased <- r / ratio
-  smallest <- if (all(is.finite(unbiased))) min(eigen(unbiased, symmetric = TRUE, only.values = TRUE)$values) else -1
+  # Residual spaces that do not overlap say nothing about the covariance
+  r <- ifelse(ratio > 1e-8, r / ratio, 0)
+  spectrum <- eigen(r, symmetric = TRUE)
+  if (min(spectrum$values) < 0) {
+    r <- tcrossprod(sweep(spectrum$vectors, 2L, sqrt(pmax(spectrum$values, 0)), "*"))
+    size <- sqrt(diag(r))
+    size[size == 0] <- 1 # a mediator without residual variance
+    r <- r / tcrossprod(size)
+  }
   sd <- vapply(parts, function(p) p$size, 1) / sqrt(df)
-  # Rounding: exact copies have a smallest eigenvalue of 0
-  t(sd * (if (smallest >= -1e-12) unbiased else r)) * sd
+  t(sd * r) * sd
 }
 
 

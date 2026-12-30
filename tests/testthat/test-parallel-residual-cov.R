@@ -112,6 +112,20 @@ test_that("with few cases and many covariates the covariance is not too small on
   expect_gt(0.8 - 4 * sd(got) / 20, 0.7)
 })
 
+test_that("covariates that a model leaves out do not bias the covariance", {
+  set.seed(4)
+  n <- 5000
+  d <- data.frame(X = rnorm(n), A = rnorm(n), B = rnorm(n), D = rnorm(n))
+  e <- matrix(rnorm(3 * n), n) %*% chol(0.8 + diag(0.2, 3))
+  # D matters to the first two mediators, whose models lack it, and is in the model of the third
+  d <- transform(d, M1 = e[, 1L] + D, M2 = e[, 2L] + A + D, M3 = e[, 3L] + D)
+  d$Y <- rnorm(n)
+  got <- .mediator_residual_cov(list(lm(M1 ~ X + A, d), lm(M2 ~ X + B, d), lm(M3 ~ X + D, d)),
+                                lm(Y ~ X + M1 + M2 + M3, d))
+  expect_equal(got[["1,2"]]$covariance, 1.8, tolerance = 0.06)
+  expect_equal(got[["1,3"]]$covariance, 0.8, tolerance = 0.06)
+})
+
 test_that("a matrix that is no covariance matrix is not returned", {
   # two residuals that are nearly the same, from different designs
   set.seed(6)
@@ -124,7 +138,14 @@ test_that("a matrix that is no covariance matrix is not returned", {
   src <- grep("^m[0-9]_", rownames(v))
   expect_gt(min(eigen(cov2cor(v[src, src]), symmetric = TRUE, only.values = TRUE)$values), -1e-12)
   got <- .mediator_residual_cov(meds, lm(Y ~ X + M1 + M2, d))[[1L]]
-  expect_equal(got$covariance, got$correlation * sigma(meds[[1L]]) * sigma(meds[[2L]]), tolerance = 1e-10)
+  expect_equal(got$covariance, sigma(meds[[1L]]) * sigma(meds[[2L]]), tolerance = 1e-10)
+
+  # with a third mediator that its model fits exactly
+  d$M3 <- as.numeric(2 * d$X)
+  exact <- .residual_cov_matrix(c(lapply(meds, .ols_parts), list(replace(.ols_parts(lm(M3 ~ X, d)), "size", 0) |>
+                                                                   replace("unit", list(numeric(12))))))
+  expect_true(all(exact[3L, ] == 0))
+  expect_equal(exact[1L, 2L], got$covariance, tolerance = 1e-10)
 
   # models 1 and 3 disagree on C, and each agrees with model 2: no pair is computed
   d <- rc_data()
