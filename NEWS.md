@@ -82,12 +82,6 @@ Development version after 0.30.0.
 
 ## Bug fixes
 
-* `fit_sem()` gave `NA` for all standard errors, with the warning "the model may not be identified", when a variable had very
-  large or very small values, such as an outcome multiplied by 10,000 or a mediator divided by 1,000. The estimates were
-  right. The standard errors no longer depend on the units, also for two-level fits and every `se_type` and `estimator`.
-* `fit_sem()` stopped with "no start converged" when a covariance was fixed at a value above the start variances, as in
-  `M1 ~~ 2*M2`, or gave a warning about the first start. It now fits these models. With residual correlations above about
-  .96 a fixed value can have more than one solution, in lavaan too.
 * `bootstrap_mediation(method = "parametric")` gave wrong intervals, without a message, when the standard errors differed
   hugely in size. The small variances were lost in rounding. In one example with a covariate divided by 1e10, the interval
   of the indirect effect was [-1.60, 1.90]; it is now [0.09, 0.23], as with the covariate in ordinary units. Estimates and
@@ -183,12 +177,6 @@ Development version after 0.30.0.
 
 ## Bug fixes
 
-* `fit_sem()` gave `NA` for all standard errors, with the warning "the model may not be identified", when a variable had very
-  large or very small values, such as an outcome multiplied by 10,000 or a mediator divided by 1,000. The estimates were
-  right. The standard errors no longer depend on the units, also for two-level fits and every `se_type` and `estimator`.
-* `fit_sem()` stopped with "no start converged" when a covariance was fixed at a value above the start variances, as in
-  `M1 ~~ 2*M2`, or gave a warning about the first start. It now fits these models. With residual correlations above about
-  .96 a fixed value can have more than one solution, in lavaan too.
 * Standard errors and intervals of INTref, the NDE and the total effect were wrong, without a message, when `@data` had
   been removed from a result with a treatment-by-mediator product and covariates (found with #820). In one example the
   standard error of the NDE was 0.182 instead of 0.143. They are now `NA`, with a warning of class
@@ -251,12 +239,6 @@ Development version after 0.30.0.
 
 ## Bug fixes
 
-* `fit_sem()` gave `NA` for all standard errors, with the warning "the model may not be identified", when a variable had very
-  large or very small values, such as an outcome multiplied by 10,000 or a mediator divided by 1,000. The estimates were
-  right. The standard errors no longer depend on the units, also for two-level fits and every `se_type` and `estimator`.
-* `fit_sem()` stopped with "no start converged" when a covariance was fixed at a value above the start variances, as in
-  `M1 ~~ 2*M2`, or gave a warning about the first start. It now fits these models. With residual correlations above about
-  .96 a fixed value can have more than one solution, in lavaan too.
 * `extract_mediation()` on `lm()`, `glm()` and `lmer()` fits and the `glm` engine now stop when an offset contains the
   treatment or a mediator, such as `offset(0.5 * X)` in the mediator model, `offset(0.3 * M)` in the outcome model, or an
   offset that picks a row or element by one of them, such as `offset(rates[X + 1, "rate"])` (#798). That part of the path
@@ -302,12 +284,6 @@ Development version after 0.30.0.
 
 ## Bug fixes
 
-* `fit_sem()` gave `NA` for all standard errors, with the warning "the model may not be identified", when a variable had very
-  large or very small values, such as an outcome multiplied by 10,000 or a mediator divided by 1,000. The estimates were
-  right. The standard errors no longer depend on the units, also for two-level fits and every `se_type` and `estimator`.
-* `fit_sem()` stopped with "no start converged" when a covariance was fixed at a value above the start variances, as in
-  `M1 ~~ 2*M2`, or gave a warning about the first start. It now fits these models. With residual correlations above about
-  .96 a fixed value can have more than one solution, in lavaan too.
 * `fit_mediation(engine = "regmedint")` now stops for models that it silently replaced with another one (#793):
     - a transformed response, such as `log(Y)` or `log(M)` (the variable itself was fitted);
     - an `offset()` or a removed intercept (both were ignored);
@@ -375,12 +351,6 @@ Development version after 0.30.0.
 
 ## Bug fixes
 
-* `fit_sem()` gave `NA` for all standard errors, with the warning "the model may not be identified", when a variable had very
-  large or very small values, such as an outcome multiplied by 10,000 or a mediator divided by 1,000. The estimates were
-  right. The standard errors no longer depend on the units, also for two-level fits and every `se_type` and `estimator`.
-* `fit_sem()` stopped with "no start converged" when a covariance was fixed at a value above the start variances, as in
-  `M1 ~~ 2*M2`, or gave a warning about the first start. It now fits these models. With residual correlations above about
-  .96 a fixed value can have more than one solution, in lavaan too.
 * `anova()` of two sem engine fits no longer refuses a nested pair because the models write a covariance in the other
   order (`X ~~ C` and `C ~~ X`) or list the predictors in another order (`X + C` and `C + X`). Single-level and two-level
   fits. No statistic or p-value changes.
@@ -463,12 +433,6 @@ Development version after 0.30.0.
 
 ## Bug fixes
 
-* `fit_sem()` gave `NA` for all standard errors, with the warning "the model may not be identified", when a variable had very
-  large or very small values, such as an outcome multiplied by 10,000 or a mediator divided by 1,000. The estimates were
-  right. The standard errors no longer depend on the units, also for two-level fits and every `se_type` and `estimator`.
-* `fit_sem()` stopped with "no start converged" when a covariance was fixed at a value above the start variances, as in
-  `M1 ~~ 2*M2`, or gave a warning about the first start. It now fits these models. With residual correlations above about
-  .96 a fixed value can have more than one solution, in lavaan too.
 * `anova()` of two sem engine fits now compares equality constraints by the parameters they constrain, not by label name
   (#747). Before, a restricted fit that used the same label on another path (`a == 0.3` after swapping the labels `a` and
   `b`) passed as nested and got a p-value. Such a pair now stops as not nested, and so does a nonlinear equality or a
@@ -551,12 +515,6 @@ Development version after 0.30.0.
 
 ## Bug fixes
 
-* `fit_sem()` gave `NA` for all standard errors, with the warning "the model may not be identified", when a variable had very
-  large or very small values, such as an outcome multiplied by 10,000 or a mediator divided by 1,000. The estimates were
-  right. The standard errors no longer depend on the units, also for two-level fits and every `se_type` and `estimator`.
-* `fit_sem()` stopped with "no start converged" when a covariance was fixed at a value above the start variances, as in
-  `M1 ~~ 2*M2`, or gave a warning about the first start. It now fits these models. With residual correlations above about
-  .96 a fixed value can have more than one solution, in lavaan too.
 * `bootstrap_mediation()` review follow-ups (#711). A cluster bootstrap with a single numeric cluster id (for example
   `7`) resampled from `1:7`; it now resamples that one cluster. A named scalar statistic (`coef(fit)["x"]`) no longer
   fails the cluster route (the extraction of `"estimate"` found `estimate.x`). `boot_estimates` no longer keeps the
@@ -668,12 +626,6 @@ site in line with the code. See "Behavior change" for the results that differ fr
 
 ## Bug fixes
 
-* `fit_sem()` gave `NA` for all standard errors, with the warning "the model may not be identified", when a variable had very
-  large or very small values, such as an outcome multiplied by 10,000 or a mediator divided by 1,000. The estimates were
-  right. The standard errors no longer depend on the units, also for two-level fits and every `se_type` and `estimator`.
-* `fit_sem()` stopped with "no start converged" when a covariance was fixed at a value above the start variances, as in
-  `M1 ~~ 2*M2`, or gave a warning about the first start. It now fits these models. With residual correlations above about
-  .96 a fixed value can have more than one solution, in lavaan too.
 * The native SEM optimizer no longer calls a user bound the solver floor. A variance at a user upper bound, or at a
   user lower bound at least as strict as the solver floor, now warns "variance <name> is at the user's upper bound"
   (or "lower bound"; "variances <names> are" for several); `solver floor` is kept for a variance active at the floor
@@ -1249,12 +1201,6 @@ No change to the package code: every function returns what it returned in 0.21.0
 
 ## Bug fixes
 
-* `fit_sem()` gave `NA` for all standard errors, with the warning "the model may not be identified", when a variable had very
-  large or very small values, such as an outcome multiplied by 10,000 or a mediator divided by 1,000. The estimates were
-  right. The standard errors no longer depend on the units, also for two-level fits and every `se_type` and `estimator`.
-* `fit_sem()` stopped with "no start converged" when a covariance was fixed at a value above the start variances, as in
-  `M1 ~~ 2*M2`, or gave a warning about the first start. It now fits these models. With residual correlations above about
-  .96 a fixed value can have more than one solution, in lavaan too.
 * **S7 1.0.0 compatibility for `@call`.** Under S7 1.0.0, `new_object()` captured a property passed as `call = call`,
   so `TwoLevelMediationData` and `TwoLevelParallelMediationData` failed validation ("@call must be <character>") and
   `SEMFit` and `BootstrapResult` lost their `@call` silently (it became `NULL`). These four classes now use a
@@ -1954,12 +1900,6 @@ defaults together. `FALSE` and `NULL` stay valid values in every release.
 
 ## Bug fixes
 
-* `fit_sem()` gave `NA` for all standard errors, with the warning "the model may not be identified", when a variable had very
-  large or very small values, such as an outcome multiplied by 10,000 or a mediator divided by 1,000. The estimates were
-  right. The standard errors no longer depend on the units, also for two-level fits and every `se_type` and `estimator`.
-* `fit_sem()` stopped with "no start converged" when a covariance was fixed at a value above the start variances, as in
-  `M1 ~~ 2*M2`, or gave a warning about the first start. It now fits these models. With residual correlations above about
-  .96 a fixed value can have more than one solution, in lavaan too.
 * **Behavior change.** A parameter pinned by the active set (an equality such as `b == 0`, or an active bound) in a
   native fit with a mean structure now has a standard error of exactly 0, as it already had without one. The
   covariance was projected in centered coordinates and mapped back, which left roundoff (about 5.6e-18) on the
@@ -1978,12 +1918,6 @@ defaults together. `FALSE` and `NULL` stay valid values in every release.
   resolving the undeclared-import R CMD check warning.
 ## Bug fixes
 
-* `fit_sem()` gave `NA` for all standard errors, with the warning "the model may not be identified", when a variable had very
-  large or very small values, such as an outcome multiplied by 10,000 or a mediator divided by 1,000. The estimates were
-  right. The standard errors no longer depend on the units, also for two-level fits and every `se_type` and `estimator`.
-* `fit_sem()` stopped with "no start converged" when a covariance was fixed at a value above the start variances, as in
-  `M1 ~~ 2*M2`, or gave a warning about the first start. It now fits these models. With residual correlations above about
-  .96 a fixed value can have more than one solution, in lavaan too.
 * Repair pkgdown 2.2.1's invalid `/NA` script URL on generated 404 pages,
   preserving the inline MathJax configuration.
 
@@ -2034,12 +1968,6 @@ defaults together. `FALSE` and `NULL` stay valid values in every release.
 
 ## Bug fixes
 
-* `fit_sem()` gave `NA` for all standard errors, with the warning "the model may not be identified", when a variable had very
-  large or very small values, such as an outcome multiplied by 10,000 or a mediator divided by 1,000. The estimates were
-  right. The standard errors no longer depend on the units, also for two-level fits and every `se_type` and `estimator`.
-* `fit_sem()` stopped with "no start converged" when a covariance was fixed at a value above the start variances, as in
-  `M1 ~~ 2*M2`, or gave a warning about the first start. It now fits these models. With residual correlations above about
-  .96 a fixed value can have more than one solution, in lavaan too.
 * The native acceptance gate no longer rejects a correct fit at an active bound because of roundoff (#238). The
   multiplier slope of a bound is now compared with a floor that scales with the natural-unit gradient norm
   (`1e-10` of it, never below `1e-12`), not with the fixed `1e-12`. On the reference BLAS (the GitHub Linux runner)
@@ -2062,12 +1990,6 @@ defaults together. `FALSE` and `NULL` stay valid values in every release.
 
 ## Bug fixes
 
-* `fit_sem()` gave `NA` for all standard errors, with the warning "the model may not be identified", when a variable had very
-  large or very small values, such as an outcome multiplied by 10,000 or a mediator divided by 1,000. The estimates were
-  right. The standard errors no longer depend on the units, also for two-level fits and every `se_type` and `estimator`.
-* `fit_sem()` stopped with "no start converged" when a covariance was fixed at a value above the start variances, as in
-  `M1 ~~ 2*M2`, or gave a warning about the first start. It now fits these models. With residual correlations above about
-  .96 a fixed value can have more than one solution, in lavaan too.
 * `anova()` on `SEMFit` refuses a pair where a nonzero fixed parameter (for example `M1 ~~ 0.5*M2`) is in one fit and
   absent from the other. Parameter-table inclusion alone let such a pair through, with a chi-square p-value for two
   models that are not nested. A parameter fixed at a value in one fit and free in the other is still a valid
@@ -2105,12 +2027,6 @@ defaults together. `FALSE` and `NULL` stay valid values in every release.
 
 ## Bug fixes
 
-* `fit_sem()` gave `NA` for all standard errors, with the warning "the model may not be identified", when a variable had very
-  large or very small values, such as an outcome multiplied by 10,000 or a mediator divided by 1,000. The estimates were
-  right. The standard errors no longer depend on the units, also for two-level fits and every `se_type` and `estimator`.
-* `fit_sem()` stopped with "no start converged" when a covariance was fixed at a value above the start variances, as in
-  `M1 ~~ 2*M2`, or gave a warning about the first start. It now fits these models. With residual correlations above about
-  .96 a fixed value can have more than one solution, in lavaan too.
 * `fit_sem()` no longer fails when a supplied start sits in a bad basin. The retries are perturbations of that start, so
   every attempt could stall; with `n_starts >= 3` the last attempt is now the model's own moment-based start. Found by
   the reliability gate (latent structure, n = 50, one replicate: 4 of 9600 shipped-configuration fits ended with `no start
@@ -2408,12 +2324,6 @@ feature and says it is not yet supported with products. A model without a produc
 
 ## Bug fixes
 
-* `fit_sem()` gave `NA` for all standard errors, with the warning "the model may not be identified", when a variable had very
-  large or very small values, such as an outcome multiplied by 10,000 or a mediator divided by 1,000. The estimates were
-  right. The standard errors no longer depend on the units, also for two-level fits and every `se_type` and `estimator`.
-* `fit_sem()` stopped with "no start converged" when a covariance was fixed at a value above the start variances, as in
-  `M1 ~~ 2*M2`, or gave a warning about the first start. It now fits these models. With residual correlations above about
-  .96 a fixed value can have more than one solution, in lavaan too.
 * Native SEM fits with an active nonlinear constraint (`cp == a*b`, `a*b > k`,
   `a*b + cp == 0`) are polished after the solver is accepted. SLSQP stops along a
   flat constraint tangent, so estimates could sit up to 4e-5 from the exact
@@ -2610,12 +2520,6 @@ submitted to CRAN.
 
 ## Bug fixes
 
-* `fit_sem()` gave `NA` for all standard errors, with the warning "the model may not be identified", when a variable had very
-  large or very small values, such as an outcome multiplied by 10,000 or a mediator divided by 1,000. The estimates were
-  right. The standard errors no longer depend on the units, also for two-level fits and every `se_type` and `estimator`.
-* `fit_sem()` stopped with "no start converged" when a covariance was fixed at a value above the start variances, as in
-  `M1 ~~ 2*M2`, or gave a warning about the first start. It now fits these models. With residual correlations above about
-  .96 a fixed value can have more than one solution, in lavaan too.
 * `bootstrap_mediation(cluster = )` no longer discards every replicate when the
   statistic refits through `fit_mediation(engine = "lmer")` with fewer than 25
   clusters. The few-cluster warning (fewer than 25 clusters with model-based
@@ -2840,12 +2744,6 @@ bugs are present in CRAN 0.3.2; see #83 for workarounds.
 
 ## Bug fixes
 
-* `fit_sem()` gave `NA` for all standard errors, with the warning "the model may not be identified", when a variable had very
-  large or very small values, such as an outcome multiplied by 10,000 or a mediator divided by 1,000. The estimates were
-  right. The standard errors no longer depend on the units, also for two-level fits and every `se_type` and `estimator`.
-* `fit_sem()` stopped with "no start converged" when a covariance was fixed at a value above the start variances, as in
-  `M1 ~~ 2*M2`, or gave a warning about the first start. It now fits these models. With residual correlations above about
-  .96 a fixed value can have more than one solution, in lavaan too.
 * `extract_mediation()` on a lavaan fit with sampling weights no longer fails
   with "Number of rows in data must match n_obs". lavaan normalizes the weights
   to sum to N, so its `nobs` can read N - 1e-13 (355.99999999999994 for
@@ -3130,12 +3028,6 @@ bugs are present in CRAN 0.3.2; see #83 for workarounds.
 
 ## Bug fixes
 
-* `fit_sem()` gave `NA` for all standard errors, with the warning "the model may not be identified", when a variable had very
-  large or very small values, such as an outcome multiplied by 10,000 or a mediator divided by 1,000. The estimates were
-  right. The standard errors no longer depend on the units, also for two-level fits and every `se_type` and `estimator`.
-* `fit_sem()` stopped with "no start converged" when a covariance was fixed at a value above the start variances, as in
-  `M1 ~~ 2*M2`, or gave a warning about the first start. It now fits these models. With residual correlations above about
-  .96 a fixed value can have more than one solution, in lavaan too.
 * `BootstrapResult()`'s validator checked `method` for length *after* three
   `self@method != "plugin"` branches had already used it. A non-scalar `method`
   therefore raised R's `the condition has length > 1` instead of the intended

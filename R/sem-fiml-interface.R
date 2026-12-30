@@ -138,8 +138,8 @@
 # Two parallel mediators (FI-G2): M1 ~ X, M2 ~ X and Y ~ M1 + M2 [+ X], independent disturbances. The independence of
 # the two mediator disturbances must be WRITTEN as `M1 ~~ 0*M2` (either order): an omitted statement is refused, so that
 # the zero is a stated choice (lavaan::sem() fixes it at 0 with the Y equation and frees it only without one).
-# Slice 2 also admits the free, label-less statement `M1 ~~ M2` (either order); a labeled, bounded, tied or fixed nonzero
-# one is refused.
+# Slice 2 also admits the free, label-less statement `M1 ~~ M2` (either order); a labeled, bounded, tied or fixed
+# nonzero one is refused.
 # The direct path may be free, fixed at exactly zero, or omitted. Mediators are `M1`, `M2` in order of appearance.
 # Slices 3 and 4 add one or two observed covariates with the FI-G1 rules: every exogenous variable has a free path to
 # both mediators and a written path to Y (free, or one fixed at exactly zero, which makes that variable the treatment
