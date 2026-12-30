@@ -1909,7 +1909,8 @@ S7::method(extract_mediation, glm_class) <- function(
   }
   # Before the aliases, which are copies of these rows
   if (mediator_cov) {
-    vcov_src <- .add_mediator_blocks(vcov_src, .mediator_residual_cov(med_models, model_y, vcov_fun), prefixes)
+    pairs <- .mediator_residual_cov(med_models, model_y, vcov_fun)
+    vcov_src <- .add_mediator_blocks(vcov_src, pairs, vapply(vcov_list, nrow, 1L))
   }
 
   # --- Map aliases to source rows; expand with full row/column copies ---

@@ -74,8 +74,10 @@ test_that("different covariates follow the formula, and the matrix stays a covar
   v <- rc_extract(list(m1, m2), lm(Y ~ X + M1 + M2, d))@vcov
   d1 <- model.matrix(m1)
   d2 <- model.matrix(m2)
-  right <- sum(residuals(m1) * residuals(m2)) / sqrt(58 * 55) * solve(crossprod(d1), t(d1)) %*% d2 %*%
-    solve(crossprod(d2))
+  outside <- function(x) diag(nrow(x)) - x %*% solve(crossprod(x), t(x))
+  divisor <- sum(diag(outside(d1) %*% outside(d2)))
+  expect_false(isTRUE(all.equal(divisor, sqrt(58 * 55), tolerance = 1e-3)))
+  right <- sum(residuals(m1) * residuals(m2)) / divisor * solve(crossprod(d1), t(d1)) %*% d2 %*% solve(crossprod(d2))
   expect_equal(v[paste0("m1_", colnames(d1)), paste0("m2_", colnames(d2))], right, tolerance = 1e-10,
                ignore_attr = TRUE)
   for (k in 2:5) {
@@ -89,8 +91,71 @@ test_that("different covariates follow the formula, and the matrix stays a covar
       v <- rc_extract(unname(meds), lm(reformulate(c("X", names_k), "Y"), z))@vcov
       src <- grep("^m[0-9]_", rownames(v))
       expect_gt(min(eigen(cov2cor(v[src, src]), symmetric = TRUE, only.values = TRUE)$values), -1e-12)
+      expect_true(all(v[paste0("a", seq_len(k)), paste0("a", seq_len(k))] != 0))
     }
   }
+})
+
+test_that("with few cases and many covariates the covariance is not too small on average", {
+  set.seed(3)
+  n <- 40
+  got <- replicate(400, {
+    d <- data.frame(X = rnorm(n), A = I(matrix(rnorm(n * 8), n)), B = I(matrix(rnorm(n * 8), n)))
+    e <- matrix(rnorm(2 * n), n) %*% chol(matrix(c(1, 0.8, 0.8, 1), 2))
+    d$M1 <- e[, 1L]
+    d$M2 <- e[, 2L]
+    d$Y <- rnorm(n)
+    .mediator_residual_cov(list(lm(M1 ~ X + A, d), lm(M2 ~ X + B, d)), lm(Y ~ X + M1 + M2, d))[[1L]]$covariance
+  })
+  # four standard errors; the divisor sqrt((n - p1)(n - p2)) gives .64
+  expect_lt(abs(mean(got) - 0.8), 4 * sd(got) / 20)
+  expect_gt(0.8 - 4 * sd(got) / 20, 0.7)
+})
+
+test_that("a matrix that is no covariance matrix is not returned", {
+  # two residuals that are nearly the same, from different designs
+  set.seed(6)
+  d <- data.frame(X = rnorm(12), A = I(matrix(rnorm(48), 12)), B = I(matrix(rnorm(48), 12)), u = rnorm(12))
+  d$M1 <- lm(u ~ X + A + B, d)$residuals
+  d$M2 <- d$M1 + 1e-6 * rnorm(12)
+  d$Y <- rnorm(12)
+  meds <- list(lm(M1 ~ X + A, d), lm(M2 ~ X + B, d))
+  v <- rc_extract(meds, lm(Y ~ X + M1 + M2, d))@vcov
+  src <- grep("^m[0-9]_", rownames(v))
+  expect_gt(min(eigen(cov2cor(v[src, src]), symmetric = TRUE, only.values = TRUE)$values), -1e-12)
+  got <- .mediator_residual_cov(meds, lm(Y ~ X + M1 + M2, d))[[1L]]
+  expect_equal(got$covariance, got$correlation * sigma(meds[[1L]]) * sigma(meds[[2L]]), tolerance = 1e-10)
+
+  # models 1 and 3 disagree on C, and each agrees with model 2: no pair is computed
+  d <- rc_data()
+  d$M2 <- d$M1 + 0.01 * d$M2
+  d$M3 <- d$M1 + 0.01 * d$M3
+  flipped <- transform(d, C = -C)
+  meds <- list(lm(M1 ~ X + C, d), lm(M2 ~ X, d), lm(M3 ~ X + C, flipped))
+  v <- rc_extract(meds, lm(Y ~ X + M1 + M2 + M3, d))@vcov[c("a1", "a2", "a3"), c("a1", "a2", "a3")]
+  expect_true(all(v[upper.tri(v)] == 0))
+})
+
+test_that("large samples and extreme units do not overflow", {
+  d <- rc_data(50000)
+  y <- lm(Y ~ X + M1 + M2, d)
+  got <- expect_no_warning(.mediator_residual_cov(list(lm(M1 ~ X, d), lm(M2 ~ X, d)), y))[[1L]]
+  expect_equal(got$block["X", "X"], vcov(lm(cbind(M1, M2) ~ X, d))["M1:X", "M2:X"], tolerance = 1e-10)
+  d <- rc_data()
+  r <- .mediator_residual_cov(list(lm(M1 ~ X, d), lm(M2 ~ X, d)), lm(Y ~ X + M1 + M2, d))[[1L]]$correlation
+  for (k in c(1e80, 1e-85)) {
+    z <- transform(d, M1 = k * M1, M2 = k * M2)
+    got <- .mediator_residual_cov(list(lm(M1 ~ X, z), lm(M2 ~ X, z)), lm(Y ~ X + M1 + M2, z))[[1L]]
+    expect_equal(got$correlation, r, tolerance = 1e-10)
+  }
+})
+
+test_that("two coefficients with one name keep their own covariances", {
+  d <- rc_data()
+  d$Gb <- d$C
+  meds <- lapply(c("M1", "M2"), function(m) lm(reformulate(c("X", "G", "Gb"), m), d))
+  v <- rc_extract(meds, lm(Y ~ X + M1 + M2, d))@vcov
+  expect_equal(unname(v[1:10, 1:10]), unname(vcov(lm(cbind(M1, M2) ~ X + G + Gb, d))), tolerance = 1e-10)
 })
 
 test_that("units, a raw year and its square, a constant weight and an offset do not disturb it", {
@@ -142,8 +207,19 @@ test_that("missing values: the same rows are needed in the two mediator models o
   # a computed covariate has other values where the outcome model has fewer rows
   curved <- lapply(c("M1", "M2"), function(m) lm(reformulate(c("X", "poly(C, 2)", "scale(C)"), m), d))
   expect_null(rc_reason(curved[[1L]], curved[[2L]], lm(Y ~ X + M1 + M2 + poly(C, 2) + scale(C), d[-(7:20), ])))
+  part <- lm(M1 ~ X + scale(C), d, subset = 1:50)
+  expect_null(rc_reason(part, lm(M2 ~ X + scale(C), d[1:50, ]), lm(Y ~ X + M1 + M2, d)))
+  # the outcome model lost a row, and the row names with it
+  lost <- d[-1, ]
+  rownames(lost) <- NULL
+  expect_null(rc_reason(lm(M1 ~ X, d), lm(M2 ~ X, d), lm(Y ~ X + M1 + M2, lost)))
+  # each side has a row of its own: the row names decide
+  own <- d
+  own$C[20] <- NA
+  meds <- lapply(c("M1", "M2"), function(m) lm(reformulate(c("X", "C"), m), own))
+  expect_null(rc_reason(meds[[1L]], meds[[2L]], lm(Y ~ X + M1 + M2, own)))
   d$M2[9] <- NA
-  expect_match(rc_reason(lm(M1 ~ X, d), lm(M2 ~ X, d), lm(Y ~ X + M1 + M2, d)), "different rows")
+  expect_match(rc_reason(lm(M1 ~ X, d), lm(M2 ~ X, d), lm(Y ~ X + M1 + M2, d)), "same rows")
 })
 
 test_that("rows in another order are found, with and without row names", {
@@ -151,13 +227,34 @@ test_that("rows in another order are found, with and without row names", {
   y <- lm(Y ~ X + M1 + M2, d)
   m1 <- lm(M1 ~ X, d)
   back <- d[rev(seq_len(nrow(d))), ]
-  expect_match(rc_reason(m1, lm(M2 ~ X, back), y), "different rows")
+  expect_match(rc_reason(m1, lm(M2 ~ X, back), y), "same rows")
   rownames(back) <- NULL
-  expect_match(rc_reason(m1, lm(M2 ~ X, back), y), "different rows")
+  expect_match(rc_reason(m1, lm(M2 ~ X, back), y), "same rows")
   # nothing shared by the mediator models betrays the order here; the outcome model does
   shuffled <- back
   shuffled$X <- d$X
-  expect_match(rc_reason(m1, lm(M2 ~ X, shuffled), y), "different rows")
+  expect_match(rc_reason(m1, lm(M2 ~ X, shuffled), y), "same rows")
+  # by position for one model and by name for the other is no order
+  i <- ave(seq_len(60), d$X, FUN = rev)
+  mixed <- d[i, ]
+  reset <- mixed
+  rownames(reset) <- NULL
+  expect_match(rc_reason(m1, lm(M2 ~ X, reset), lm(Y ~ X + M1 + M2, mixed)), "same rows")
+  # a computed response cannot be compared
+  expect_match(rc_reason(m1, lm(I(M2) ~ X, reset), y), "same rows")
+  # repeated values: every row of the shuffled mediator exists, but not as often
+  few <- transform(d, M1 = as.numeric(M1 > 1), M2 = as.numeric(M2 > 0))
+  few_shuffled <- few[i, ]
+  rownames(few_shuffled) <- NULL
+  y_few <- lm(Y ~ X + M1 + M2, few)
+  expect_null(rc_reason(lm(M1 ~ X, few), lm(M2 ~ X, few), y_few))
+  expect_match(rc_reason(lm(M1 ~ X, few), lm(M2 ~ X, few_shuffled), y_few), "same rows")
+  # model = FALSE reads the data again, and they can have changed
+  changing <- reset
+  gone <- lm(M2 ~ X, changing, model = FALSE)
+  changing <- d
+  expect_match(rc_reason(m1, gone, y), "same rows")
+  expect_null(rc_reason(m1, lm(M2 ~ X, changing, model = FALSE), y))
   # other row names, same rows
   renamed <- d
   rownames(renamed) <- paste0("id", seq_len(nrow(d)))
@@ -183,6 +280,14 @@ test_that("what cannot be computed gives its reason and leaves a zero", {
   tiny <- d[1:2, ]
   tiny$X <- 0:1
   expect_match(rc_reason(lm(M1 ~ X, tiny), lm(M2 ~ X, tiny), lm(Y ~ X, tiny)), "no residual degrees of freedom")
+
+  # refused before anything is read from the decomposition
+  no_qr <- lm(M1 ~ X, d, qr = FALSE)
+  expect_match(rc_reason(no_qr, m2, y, vcov_fun = function(m) vcov(update(m, qr = TRUE))), "covariance function")
+  expect_match(rc_reason(no_qr, m2, y), "without its `qr`")
+  empty <- transform(d, X = 0)
+  nothing <- lapply(c("M1", "M2"), function(m) lm(reformulate("X - 1", m), empty))
+  expect_true(is.na(.mediator_residual_cov(nothing, lm(Y ~ X + M1 + M2, empty))[[1L]]$block))
 
   # one pair of three can be missing
   meds <- list(m1, lm(M3 ~ X, d), logit)
