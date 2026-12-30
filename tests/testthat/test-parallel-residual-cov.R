@@ -360,7 +360,7 @@ test_that("rows are compared by every digit and as often as they occur", {
   expect_null(rc_reason(upper, lm(M2 ~ X, blocks, subset = 1:16), y_blocks))
   # every kind of row is there in both orders, but not as often
   kinds <- data.frame(M1 = rep(c(0, 1, 0, 1), c(15, 15, 5, 5)), M2 = rep(c(0, 1, 1, 0), c(15, 15, 5, 5)), Y = 1:40)
-  mixed_up <- transform(kinds, M2 = M2[c(6:40, 1:5)])
+  mixed_up <- transform(kinds, M2 = M2[c(20:1, 21:40)])
   expect_setequal(paste(kinds$M1, kinds$M2), paste(mixed_up$M1, mixed_up$M2))
   expect_match(rc_reason(lm(M1 ~ 1, kinds), lm(M2 ~ 1, mixed_up), lm(Y ~ M1 + M2, kinds)), "same rows")
   # a factor made in the formula counts as well
