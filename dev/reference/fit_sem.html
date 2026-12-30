@@ -522,9 +522,10 @@ Input checks and local numerical gates do not establish global identification,
 a global optimum or inference coverage.</p>
 <p>Two parallel mediators (<code>M1 ~ X</code>, <code>M2 ~ X</code>, <code>Y ~ M1 + M2</code>, with or without
 <code>Y ~ X</code>) are fitted in two forms. Independent residuals require
-the statement <code>M1 ~~ 0*M2</code> (either order): an omitted statement is refused
-because lavaan's default would free it. A free, label-less <code>M1 ~~ M2</code> fits the
-mediator residual covariance. A labeled, fixed nonzero, bounded, tied or
+the statement <code>M1 ~~ 0*M2</code> (either order): an omitted statement is refused,
+so that the zero is a stated choice (<code><a href="https://rdrr.io/pkg/lavaan/man/sem.html" class="external-link">lavaan::sem()</a></code> fixes it at 0 without a
+message, and frees it only in a model without the <code>Y</code> equation). A free,
+label-less <code>M1 ~~ M2</code> fits the mediator residual covariance. A labeled, fixed nonzero, bounded, tied or
 otherwise constrained covariance is refused. The free-parameter count is 12 or
 13 (independent residuals) and 13 or 14 (free covariance), without or with the
 direct path. <code><a href="extract_mediation.html">extract_mediation()</a></code> needs both mediators named and returns a

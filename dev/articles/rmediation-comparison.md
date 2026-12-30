@@ -72,7 +72,7 @@ rbind(dop = dop$CI, monte_carlo = mc$CI, delta = unname(delta))
 
                      [,1]      [,2]
     dop         0.1715377 0.4876354
-    monte_carlo 0.1720806 0.4871039
+    monte_carlo 0.1725170 0.4873161
     delta       0.1677920 0.4828494
 
 The indirect effect is 0.325. The exact-distribution interval is 0.172
