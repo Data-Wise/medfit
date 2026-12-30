@@ -10,6 +10,8 @@
 #   param_table(standardized)  parameter table: lhs, op, rhs, label, est, se
 #                              (est.std when standardized = TRUE)
 #   coef(), vcov()             free-parameter estimates and their covariance
+#   standardized()             the standardized solution: est, vcov (one row per free parameter, with those of the
+#                              regression paths that are fixed) and partable, named as in coef()
 #   partable()                 parameter table with the label column
 #   data()                     the model's data (matrix or data.frame)
 #   weights()                  case weights over the rows of data(), or NULL
@@ -48,6 +50,7 @@
       },
       coef = function() lavaan::coef(object),
       vcov = function() lavaan::vcov(object),
+      standardized = function() .lavaan_standardized(object),
       partable = function() lavaan::parTable(object),
       data = function() lavaan::lavInspect(object, "data"),
       weights = function() {
@@ -111,6 +114,40 @@
       call = NULL
     )
   ))
+}
+
+# The standardized estimates of a lavaan fit with their own covariance (lavaan's delta method, from the one the fit
+# has: robust or bootstrap standard errors carry over). A label of several paths is dropped: they are equal
+# unstandardized, not standardized. A path fixed at a number other than 0 has a standardized estimate that varies, but
+# lavaan gives no covariance for it: NA.
+.lavaan_standardized <- function(object) {
+  pt <- lavaan::parTable(object)
+  std <- lavaan::standardizedSolution(object, se = FALSE)
+  key <- function(x) paste0(x$lhs, x$op, x$rhs)
+  free <- pt[pt$free > 0L, ]
+  free <- free[order(free$free), ]
+  fixed <- pt[pt$free == 0L & pt$op == "~", ]
+  fixed <- fixed[std$est.std[match(key(fixed), key(std))] != 0, ]
+  v_free <- unclass(lavaan::lavInspect(object, "vcov.std.all"))
+  shared <- pt$label %in% pt$label[duplicated(pt$label) & pt$op != ":="]
+  pt$label[shared] <- ""
+  rows <- match(c(free$id, fixed$id), pt$id)
+  names <- ifelse(nzchar(pt$label[rows]), pt$label[rows], key(pt)[rows])
+  v <- matrix(NA_real_, length(names), length(names), dimnames = list(names, names))
+  at <- seq_len(nrow(free))
+  if (identical(dim(v_free), rep(nrow(free), 2L))) v[at, at] <- v_free
+  list(coef = stats::setNames(std$est.std[match(key(pt)[rows], key(std))], names), vcov = v, partable = pt)
+}
+
+# Accessors whose coefficients and covariance are the standardized ones
+.sem_standardized_accessors <- function(acc) {
+  # A native fit has none and says so when its table is asked for
+  if (is.null(acc$standardized)) acc$param_table(standardized = TRUE)
+  std <- acc$standardized()
+  acc$coef <- function() std$coef
+  acc$vcov <- function() std$vcov
+  acc$partable <- function() std$partable
+  acc
 }
 
 # An accessor list passes through; anything else is taken to be a lavaan fit.
@@ -223,6 +260,9 @@
 S7::method(extract_mediation, SEMFit) <- function(object, treatment, mediator, ...) {
   args <- list(...)
   if (.sem_fiml_is(object)) return(.sem_fiml_extract(object, treatment, mediator, args))
+  known <- setdiff(names(formals(extract_mediation_lavaan)), "...")
+  unknown <- setdiff(if (length(args)) names(args) %||% "", known)
+  if (length(unknown)) .abort_unused_args(unknown, known)
   if (isTRUE(object@internals$ram$twolevel)) return(.sem_extract_twolevel(object, treatment, mediator, args))
   # a factor was expanded to dummies, so the effects have no single column to read (D9)
   as_factor <- intersect(c(treatment, mediator), names(object@internals$factors))

@@ -564,6 +564,7 @@
         se_type = c("model", "kr"),
         vcov_fun = NULL,
         ...) {
+        .stop_on_unused_args(..., known = c("model_y", "treatment", "mediator", "cluster", "se_type", "vcov_fun"))
         .extract_mediation_lmer(
           object = object, model_y = model_y, treatment = treatment,
           mediator = mediator, cluster = cluster, se_type = match.arg(se_type),

@@ -24,10 +24,6 @@ fixtures <- list(
     fit = function() lavaan::sem(lab_simple, data = demo),
     args = list(treatment = "treatment", mediator = "mediator1", outcome = "outcome")
   ),
-  labeled_std = list(
-    fit = function() lavaan::sem(lab_simple, data = demo),
-    args = list(treatment = "treatment", mediator = "mediator1", outcome = "outcome", standardized = TRUE)
-  ),
   unlabeled = list(
     fit = function() lavaan::sem(plain_simple, data = demo),
     args = list(treatment = "treatment", mediator = "mediator1")

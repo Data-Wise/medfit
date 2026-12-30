@@ -1,0 +1,207 @@
+# extract_mediation() must not return wrong numbers in silence: the wrong mediator model, arrows against the structure,
+# standardized estimates with unstandardized errors, a wrong number of rows and lost arguments (0.30.0 did all of them).
+
+ec_data <- function(n = 300L, seed = 11L) {
+  set.seed(seed)
+  C <- rnorm(n)
+  X <- rnorm(n)
+  U <- rnorm(n)
+  M1 <- 0.5 * X + 0.3 * C + U + 0.5 * rnorm(n)
+  M2 <- 0.4 * X + 0.2 * C + U + 0.5 * rnorm(n)
+  data.frame(X, C, M1, M2, Y = 0.2 * X + 0.3 * M1 + 0.3 * M2 + rnorm(n), B = rep(0:1, length.out = n))
+}
+
+ec_two <- function(f1 = M1 ~ X + C, f2 = M2 ~ X + C, fy = Y ~ X + M1 + M2 + C, d = ec_data(), ...) {
+  extract_mediation(lm(f1, d), model_y = lm(fy, d), treatment = "X", mediator = c("M1", "M2"),
+                    mediator_models = list(lm(f2, d)), ...)
+}
+
+ec_one <- function(fm, fy = Y ~ X + M1, d = ec_data(), mediator = "M1", fit = lm, ...) {
+  extract_mediation(fit(fm, d), model_y = lm(fy, d), treatment = "X", mediator = mediator, ...)
+}
+
+test_that("a mediator model for another variable, or for a transform, stops", {
+  d <- ec_data()
+  other <- "The mediator model has the response"
+  expect_error(ec_one(M2 ~ X), other)
+  expect_error(ec_one(log(M1 + 20) ~ X), other)
+  expect_error(ec_one(I(2 * M1) ~ X), other)
+  expect_error(ec_one(M2 ~ X, Y ~ X * M1), other)
+  expect_error(fit_mediation(Y ~ X + M1, M2 ~ X, d, "X", "M1"), other)
+  expect_error(fit_mediation(Y ~ X + M1, log(M1 + 20) ~ X, d, "X", "M1"), other)
+  # several mediators, parallel, serial and joint
+  expect_error(ec_two(f1 = log(M1 + 20) ~ X + C), other)
+  expect_error(ec_two(f2 = I(M2 / 2) ~ X + C), other)
+  expect_error(ec_two(f1 = log(M1 + 20) ~ X, f2 = M2 ~ X + M1, fy = Y ~ X + M2), other)
+  expect_error(ec_two(f1 = log(M1 + 20) ~ X, f2 = M2 ~ X, fy = Y ~ X * M1 + M2), other)
+})
+
+test_that("every way to write the mediator itself still works", {
+  d <- ec_data()
+  d$M <- as.integer(d$M1 > 0)
+  d$F <- factor(ifelse(d$M == 1L, "yes", "no"))
+  d$centered <- d$M1 - mean(d$M1)
+  nie_of <- function(...) nie(ec_one(..., d = d))[[1L]]
+  linear <- unname(coef(lm(M1 ~ X, d))["X"] * coef(lm(Y ~ X + M1, d))["M1"])
+  expect_equal(nie_of(M1 ~ X), linear)
+  expect_equal(nie_of(d[["M1"]] ~ X), linear)
+  expect_equal(nie_of(d$M1 ~ X), linear)
+  expect_equal(nie_of(M1 ~ X, Y ~ X + centered, mediator = "centered"), linear)
+  expect_equal(nie_of(log(M1 + 20) ~ X, Y ~ X + log(M1 + 20), mediator = "log(M1 + 20)"),
+               unname(coef(lm(log(M1 + 20) ~ X, d))["X"] * coef(lm(Y ~ X + log(M1 + 20), d))[3L]))
+  logit <- function(f, data) glm(f, binomial(), data)
+  binary <- unname(coef(logit(M ~ X, d))["X"] * coef(lm(Y ~ X + M, d))["M"])
+  for (f in c(M ~ X, factor(M) ~ X, I(M == 1) ~ X, cbind(M, 1 - M) ~ X)) {
+    expect_equal(nie_of(f, Y ~ X + M, mediator = "M", fit = logit), binary)
+  }
+  expect_equal(nie_of(F ~ X, Y ~ X + F, mediator = "Fyes", fit = logit), binary)
+  expect_equal(nie_of(as.numeric(F == "yes") ~ X, Y ~ X + F, mediator = "Fyes"),
+               unname(coef(lm(M ~ X, d))["X"] * coef(lm(Y ~ X + M, d))["M"]))
+  # a shifted mediator moves E[M | X = 0], which the four-way effects use
+  expect_error(nie_of(M1 ~ X, Y ~ X * centered, mediator = "centered"), "The mediator model has the response")
+})
+
+test_that("the same variable cannot be treatment and mediator, and a formula needs a left side", {
+  d <- ec_data()
+  expect_error(fit_mediation(Y ~ X + M1, M1 ~ X, d, "X", "X"), "must be different variables")
+  expect_error(ec_one(M1 ~ X, mediator = "X"), "must be different variables")
+  expect_error(fit_mediation(Y ~ X + M1, ~X, d, "X", "M1"), "`formula_m` needs a variable on its left side")
+  expect_error(fit_mediation(~ X + M1, M1 ~ X, d, "X", "M1"), "`formula_y` needs a variable on its left side")
+})
+
+test_that("a forced parallel structure stops on a chain, for every kind of fit", {
+  d <- ec_data()
+  not_parallel <- "The mediators are not parallel: the model for 'M2' uses 'M1'"
+  expect_error(ec_two(f2 = M2 ~ X + M1, structure = "parallel"), not_parallel)
+  chain <- "M1 ~ X\nM2 ~ X + M1\nY ~ X + M1 + M2"
+  native <- fit_sem(chain, d)
+  expect_error(extract_mediation(native, "X", c("M1", "M2"), structure = "parallel"), not_parallel)
+  expect_s7_class(extract_mediation(native, "X", c("M1", "M2")), SerialMediationData)
+  skip_if_not_installed("lavaan")
+  fit <- lavaan::sem(chain, d)
+  expect_error(extract_mediation(fit, treatment = "X", mediator = c("M1", "M2"), structure = "parallel"), not_parallel)
+  # a path fixed at 0 is no arrow
+  none <- lavaan::sem(sub("X + M1\nY", "X + 0*M1\nY", chain, fixed = TRUE), d)
+  x <- extract_mediation(none, treatment = "X", mediator = c("M1", "M2"), structure = "parallel")
+  expect_equal(te(x)[[1L]], unname(coef(lm(Y ~ X, d))["X"]), tolerance = 1e-6)
+})
+
+test_that("a transform of a mediator is an arrow too, and a removed term is not", {
+  for (f in c(M2 ~ X + log(M1 + 20), M2 ~ X + I(M1^2), M2 ~ X + poly(M1, 2))) {
+    expect_error(suppressWarnings(ec_two(f2 = f)), "not parallel")
+  }
+  expect_s7_class(ec_two(f2 = M2 ~ X + C + M1 - M1), ParallelMediationData)
+})
+
+test_that("mediators that predict each other, or a wrong order, stop", {
+  d <- ec_data()
+  no_chain <- "The mediators do not form a chain: the model for 'M1' uses 'M2'"
+  expect_error(ec_two(f1 = M1 ~ X + M2, f2 = M2 ~ X + M1), no_chain)
+  skip_if_not_installed("lavaan")
+  both <- suppressWarnings(lavaan::sem("M1 ~ X + M2 + C\nM2 ~ X + M1\nY ~ X + M1 + M2\nC ~~ X", d))
+  expect_error(extract_mediation(both, treatment = "X", mediator = c("M1", "M2")), no_chain)
+})
+
+test_that("the outcome as a predictor of a mediator stops", {
+  d <- ec_data()
+  uses_y <- "uses the outcome 'Y' as a predictor"
+  expect_error(ec_two(f1 = M1 ~ X + C + Y), uses_y)
+  expect_error(ec_two(f1 = M1 ~ X + C + I(Y^2)), uses_y)
+  expect_error(ec_two(f2 = M2 ~ .), uses_y)
+  expect_error(ec_two(M1 ~ X + Y, M2 ~ X + Y, Y ~ X * M1 + M2, d = transform(d, X = B)), "the same covariates")
+  expect_error(ec_one(M1 ~ X + Y), uses_y)
+  expect_error(fit_mediation(Y ~ X + M1, M1 ~ X + ., d, "X", "M1"), uses_y)
+  loop <- "M1 ~ X + Y + C\nY ~ X + M1"
+  skip_if_not_installed("lavaan")
+  expect_error(extract_mediation(suppressWarnings(lavaan::sem(loop, d)), treatment = "X", mediator = "M1",
+                                 outcome = "Y"), uses_y)
+  # the baseline of a change score is a covariate
+  d$Y0 <- d$C
+  expect_no_error(ec_one(M1 ~ X + Y0, I(Y - Y0) ~ X + M1 + Y0, d = d))
+})
+
+test_that("standardized lavaan estimates come with their own covariance", {
+  skip_if_not_installed("lavaan")
+  d <- ec_data()
+  d$M2 <- 5 * d$M2
+  # medfit's delta method on standardized paths against lavaan's own, for effects defined with `:=`
+  one <- "M1 ~ a*X\nY ~ cp*X + b*M1\nind := a*b\ntot := cp + a*b"
+  two <- "M1 ~ a1*X\nM2 ~ a2*X\nY ~ cp*X + b1*M1 + b2*M2\nM1 ~~ M2\nind := a1*b1 + a2*b2\ntot := cp + a1*b1 + a2*b2"
+  chain <- "M1 ~ X\nM2 ~ d*M1\nY ~ cp*X + b*M2\nM1 ~ a*X\nind := a*d*b\ntot := cp + a*d*b"
+  for (se in c("standard", "robust.sem")) {
+    for (case in list(list(one, "M1"), list(two, c("M1", "M2")), list(chain, c("M1", "M2")))) {
+      fit <- lavaan::sem(case[[1L]], d, se = se)
+      std <- lavaan::standardizedSolution(fit)
+      x <- extract_mediation(fit, treatment = "X", mediator = case[[2L]], outcome = "Y", standardized = TRUE)
+      got <- as.data.frame(tidy(x))
+      pick <- function(term, column) got[got$term == term, column]
+      expect_equal(pick("nie", "estimate"), std$est.std[std$lhs == "ind"], tolerance = 1e-6)
+      expect_equal(pick("nie", "std_error"), std$se[std$lhs == "ind"], tolerance = 1e-5)
+      expect_equal(pick("te", "std_error"), std$se[std$lhs == "tot"], tolerance = 1e-5)
+      expect_equal(pick("c_prime", "std_error"), std$se[std$label == "cp"], tolerance = 1e-5)
+      # the planted defect: the unstandardized errors are far from these
+      raw <- as.data.frame(tidy(extract_mediation(fit, treatment = "X", mediator = case[[2L]], outcome = "Y")))
+      expect_gt(abs(raw$std_error[raw$term == "nie"] / pick("nie", "std_error") - 1), 0.05)
+    }
+  }
+})
+
+test_that("paths with one label keep their own standardized errors, and a fixed path has none", {
+  skip_if_not_installed("lavaan")
+  d <- ec_data()
+  d$M2 <- 5 * d$M2
+  fit <- lavaan::sem("M1 ~ X\nM2 ~ X\nY ~ X + b*M1 + b*M2\nM1 ~~ M2", d)
+  std <- lavaan::standardizedSolution(fit)
+  x <- extract_mediation(fit, treatment = "X", mediator = c("M1", "M2"), standardized = TRUE)
+  expect_equal(unname(x@b_paths), std$est.std[std$label == "b"], tolerance = 1e-8)
+  expect_equal(unname(sqrt(diag(x@vcov)[c("b1", "b2")])), std$se[std$label == "b"], tolerance = 1e-6)
+  fixed <- lavaan::sem("M1 ~ 0.5*X\nY ~ X + M1", d)
+  x <- extract_mediation(fixed, treatment = "X", mediator = "M1", standardized = TRUE)
+  expect_true(is.na(x@vcov["a", "a"]))
+  expect_equal(x@a_path, lavaan::standardizedSolution(fixed)$est.std[1L])
+})
+
+test_that("standardized four-way effects stop, for the scales of the product do not combine", {
+  skip_if_not_installed("lavaan")
+  d <- transform(ec_data(), XM = X * M1)
+  fit <- lavaan::sem("M1 ~ X\nY ~ X + M1 + XM", d, meanstructure = TRUE)
+  expect_error(extract_mediation(fit, treatment = "X", mediator = "M1", outcome = "Y", interaction = "XM",
+                                 standardized = TRUE), "not supported with a treatment-by-mediator product")
+})
+
+test_that("`@n_obs` and `@data` are the rows of the fits, also after `subset`", {
+  d <- ec_data()
+  d$M1[c(3L, 120L)] <- NA
+  use <- 21:180
+  f <- function(formula, rows = use) eval(bquote(lm(.(formula), d, subset = .(rows))))
+  x <- extract_mediation(f(M1 ~ X), model_y = f(Y ~ X + M1), treatment = "X", mediator = "M1", data = d)
+  expect_identical(x@n_obs, 159L)
+  expect_identical(x@data, d[setdiff(use, 120L), ])
+  expect_equal(unname(coef(lm(M1 ~ X, x@data))["X"]), x@a_path)
+  expect_identical(x@equations$m$data_rows, seq_len(159L))
+  whole <- setdiff(use, 120L)
+  two <- extract_mediation(f(M1 ~ X, whole), model_y = f(Y ~ X + M1 + M2, whole), treatment = "X",
+                           mediator = c("M1", "M2"), mediator_models = list(f(M2 ~ X, whole)), data = d)
+  expect_identical(two@n_obs, 159L)
+  # different subsets fit different samples
+  expect_warning(extract_mediation(f(M1 ~ X), model_y = f(Y ~ X + M1, 1:100), treatment = "X", mediator = "M1",
+                                   data = d), "different sets of rows")
+  # data of other people cannot be tied to the fits
+  expect_warning(x <- extract_mediation(f(M1 ~ X), model_y = f(Y ~ X + M1), treatment = "X", mediator = "M1",
+                                        data = ec_data(seed = 12L)), "were not fitted to the rows of `data`")
+  expect_identical(x@n_obs, 159L)
+})
+
+test_that("an argument the method does not use stops, with the name it may have meant", {
+  d <- ec_data()
+  expect_error(ec_two(structures = "parallel"), "does not use `structures`.*Did you mean `structure`")
+  expect_error(ec_one(M1 ~ X, engine = "sem"), "`engine` belongs to fit_mediation")
+  expect_error(ec_one(M1 ~ X, fit = function(f, d) glm(f, data = d), standardized = TRUE), "not use `standardized`")
+  native <- fit_sem("M1 ~ X\nY ~ X + M1", d)
+  expect_error(extract_mediation(native, "X", "M1", outcom = "Y"), "Did you mean `outcome`")
+  skip_if_not_installed("lavaan")
+  fit <- lavaan::sem("M1 ~ X\nY ~ X + M1", d)
+  expect_error(extract_mediation(fit, treatment = "X", mediator = "M1", standardised = TRUE),
+               "Did you mean `standardized`")
+  expect_error(extract_mediation(fit, treatment = "X", mediator = "M1", vcov_fun = vcov), "does not use `vcov_fun`")
+})

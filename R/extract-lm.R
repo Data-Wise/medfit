@@ -142,6 +142,7 @@ S7::method(extract_mediation, lm_class) <- function(
   m_star = 0,
   vcov_fun = stats::vcov,
   ...) {
+  .stop_on_unused_args(..., known = .lm_extract_args)
   m_star_supplied <- !missing(m_star)
   # Call internal extraction function
   extract <- function(vcov_fun) {
@@ -182,6 +183,7 @@ S7::method(extract_mediation, glm_class) <- function(
   m_star = 0,
   vcov_fun = stats::vcov,
   ...) {
+  .stop_on_unused_args(..., known = .lm_extract_args)
   m_star_supplied <- !missing(m_star)
   # Call internal extraction function
   extract <- function(vcov_fun) {
@@ -240,6 +242,7 @@ S7::method(extract_mediation, glm_class) <- function(
 
   structure <- match.arg(structure)
   decomposition <- match.arg(decomposition)
+  .stop_on_same_role(treatment, mediator)
   .stop_on_path_offset(c(list(model_m), mediator_models, list(model_y)), c(treatment, mediator))
   .stop_on_column_clash(c(list(model_m), mediator_models, list(model_y)), c(treatment, mediator))
 
@@ -258,6 +261,7 @@ S7::method(extract_mediation, glm_class) <- function(
       split <- .partition_joint_products(hits, model_y, treatment, mediator)
       .stop_on_unsupported_joint_products(split$unsupported)
       med_models <- c(list(model_m), mediator_models)
+      .stop_on_transformed_responses(med_models, model_y, mediator, shift = FALSE)
       .stop_on_untreated_transform(med_models, c(treatment, mediator))
       .warn_nonlinear_paths(list(model_y), c(treatment, mediator))
       structure <- .check_joint_fit(med_models, model_y, treatment, mediator,
@@ -288,7 +292,10 @@ S7::method(extract_mediation, glm_class) <- function(
       med_models <- c(list(model_m), mediator_models)
       structure <- .classify_multimediator_structure(med_models, mediator, treatment, model_y)
     }
-    .warn_nonlinear_paths(c(list(model_m), mediator_models, list(model_y)), c(treatment, mediator))
+    med_models <- c(list(model_m), mediator_models)
+    .stop_on_transformed_responses(med_models, model_y, mediator)
+    .stop_on_wrong_arrows(med_models, model_y, mediator, structure)
+    .warn_nonlinear_paths(c(med_models, list(model_y)), c(treatment, mediator))
     if (structure == "serial") {
       return(.extract_serial_mediation_lm(
         object          = model_m,
@@ -332,6 +339,8 @@ S7::method(extract_mediation, glm_class) <- function(
 
   .stop_on_transformed_product(model_y, c(treatment, mediator), paste0("write it as ", treatment, ":", mediator, "."))
   int_term <- .find_interaction_term(model_y, treatment, mediator)
+  .stop_on_other_response(model_m, model_y, mediator, shift = decomposition == "two_way" || is.na(int_term))
+  .stop_on_wrong_arrows(list(model_m), model_y, mediator)
   if (decomposition != "two_way" && !is.na(int_term)) .stop_on_untreated_transform(list(model_m), treatment)
   .warn_moderated_paths(list(model_m, model_y), treatment, mediator)
   .warn_nonlinear_paths(list(model_m, model_y), c(treatment, mediator))
@@ -1970,11 +1979,11 @@ S7::method(extract_mediation, glm_class) <- function(
 #' the rows every model kept, as `n_obs` and as the matching `@data`.
 #'
 #' With `data = NULL`, `@data` is the first model's model frame. With `data`
-#' supplied, rows any model dropped are removed from it, provided each model's
-#' kept plus dropped rows add up to `nrow(data)`; otherwise `data` cannot be
-#' tied to the models (a `subset`, or data other than the fitted data) and is
-#' kept as given with `n_obs = nrow(data)`. Models that dropped different rows
-#' fit different samples, so that warns.
+#' supplied, rows any model did not use are removed from it: by position when each
+#' model's kept plus dropped rows add up to `nrow(data)`, else (a `subset`) by row
+#' name. When neither ties `data` to the models, it warns and gives the first
+#' model's model frame. Models that used different rows fit different samples, so
+#' that warns.
 #'
 #' @param models List of fitted lm/glm models.
 #' @param data Data frame supplied by the caller, or `NULL`.
@@ -1985,31 +1994,44 @@ S7::method(extract_mediation, glm_class) <- function(
 .used_rows <- function(models, data) {
   # nrow(model.frame()) is the rows the fit kept; length(residuals()) would be
   # padded back to the full length under na.action = na.exclude.
-  kept <- vapply(models, function(m) nrow(stats::model.frame(m)), integer(1))
+  frames <- lapply(models, stats::model.frame)
+  kept <- vapply(frames, nrow, integer(1))
   omitted <- lapply(models, function(m) as.integer(stats::na.action(m)))
 
-  if (length(unique(lapply(omitted, sort))) > 1L) {
+  if (length(unique(kept)) > 1L || length(unique(lapply(omitted, sort))) > 1L) {
     warning(
       "The mediator and outcome models were fitted to different sets of rows ",
-      "(missing values on variables that appear in only some of the formulas). ",
+      "(missing values on variables that appear in only some of the formulas, or different subsets). ",
       "The estimates combine different samples; drop the incomplete rows ",
       "before fitting so every model uses the same rows.",
       call. = FALSE
     )
   }
 
-  if (is.null(data)) {
-    data <- tryCatch(stats::model.frame(models[[1L]]), error = function(e) NULL)
-    return(list(data = data, n_obs = if (is.null(data)) kept[[1L]] else nrow(data), rows = seq_len(NROW(data))))
-  }
+  fitted <- function() list(data = frames[[1L]], n_obs = kept[[1L]], rows = seq_len(kept[[1L]]))
+  if (is.null(data)) return(fitted())
 
-  aligned <- all(kept + lengths(omitted) == nrow(data))
-  drop <- sort(unique(unlist(omitted)))
-  rows <- seq_len(nrow(data))
-  if (aligned && length(drop)) {
-    rows <- rows[-drop]
-    data <- data[-drop, , drop = FALSE]
+  if (all(kept + lengths(omitted) == nrow(data))) {
+    drop <- sort(unique(unlist(omitted)))
+    rows <- if (length(drop)) seq_len(nrow(data))[-drop] else seq_len(nrow(data))
+  } else {
+    # A `subset`: the row names lead to the rows (`3.1` is a second use of row `3`), and each model must then give its
+    # own values back
+    at <- lapply(frames, function(f) {
+      row <- match(rownames(f), rownames(data))
+      ifelse(is.na(row), match(sub("[.][0-9]+$", "", rownames(f)), rownames(data)), row)
+    })
+    found <- vapply(seq_along(models), function(i) {
+      !anyNA(at[[i]]) && .rebuilds_frame(models[[i]], frames[[i]], data, at[[i]])
+    }, logical(1))
+    rows <- if (all(found)) if (length(unique(at)) == 1L) at[[1L]] else sort(Reduce(intersect, at))
+    if (length(rows) == 0L) {
+      warning("The models were not fitted to the rows of `data` (", nrow(data), " rows; the mediator model used ",
+              kept[[1L]], "), so the data of the mediator model are stored instead.", call. = FALSE)
+      return(fitted())
+    }
   }
+  if (length(rows) < nrow(data)) data <- data[rows, , drop = FALSE]
   list(data = data, n_obs = nrow(data), rows = rows)
 }
 
