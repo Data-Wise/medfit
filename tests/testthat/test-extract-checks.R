@@ -69,7 +69,7 @@ test_that("categories count only when both models code them the same way", {
   other <- "The mediator model has the response"
   logit <- function(f) glm(f, binomial(), d)
   ex <- function(m, y, mediator) extract_mediation(m, model_y = y, treatment = "X", mediator = mediator)
-  back <- transform(d, F = relevel(F, "yes"))
+  back <- transform(d, F = relevel(d$F, "yes"))
   expect_error(ex(logit(F ~ X), lm(Y ~ X + F, back), "Fno"), other)
   expect_error(ex(logit(F ~ X), lm(Y ~ X + F, d, contrasts = list(F = "contr.sum")), "F1"), other)
   expect_error(ex(logit(G ~ X), lm(Y ~ X + G, d), "Gb"), other)
@@ -92,8 +92,9 @@ test_that("a constant difference is allowed only where it leaves the a path as i
   d$P <- exp(d$M1)
   d$X1 <- d$X + 1
   other <- "The mediator model has the response"
-  ex <- function(m, y, mediator, treatment = "X") extract_mediation(m, model_y = y, treatment = treatment,
-                                                                    mediator = mediator)
+  ex <- function(m, y, mediator, treatment = "X") {
+    extract_mediation(m, model_y = y, treatment = treatment, mediator = mediator)
+  }
   expect_error(ex(lm(I(M1 - 3) ~ X1 - 1, d), lm(Y ~ X1 + M1, d), "M1", "X1"), other)
   expect_error(ex(glm(I(P + 1) ~ X, Gamma("log"), d), lm(Y ~ X + P, d), "P"), other)
   # rounding of a large mean is no difference, another variable is
