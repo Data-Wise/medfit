@@ -293,10 +293,11 @@ test_that("rows in another order are found, with and without row names", {
   expect_match(rc_reason(lm(M1 ~ I(C) + G, d), lm(M2 ~ I(C) + G, other), y), "same rows")
   expect_match(rc_reason(lm(M1 ~ log(C + 9) + G, d), lm(M2 ~ log(C + 9) + G, other), y), "same rows")
   expect_match(rc_reason(lm(d$M1 ~ d$X), lm(other$M2 ~ other$X), y), "same rows")
-  # other row names, same rows
+  # other row names: the mediator models must have the same ones, the outcome model need not
   renamed <- d
   rownames(renamed) <- paste0("id", seq_len(nrow(d)))
-  expect_null(rc_reason(m1, lm(M2 ~ X, renamed), y))
+  expect_match(rc_reason(m1, lm(M2 ~ X, renamed), y), "same rows")
+  expect_null(rc_reason(m1, lm(M2 ~ X, d), lm(Y ~ X + M1 + M2, renamed)))
   # an outcome model on the same rows in another order, with their names, does not matter
   expect_null(rc_reason(m1, lm(M2 ~ X, d), lm(Y ~ X + M1 + M2, d[rev(seq_len(nrow(d))), ])))
 })
@@ -349,6 +350,21 @@ test_that("rows are compared by every digit and as often as they occur", {
   expect_match(rc_reason(lm(M1 ~ X + C, same), lm(M2 ~ X, swapped), y_same), "same rows")
   expect_null(rc_reason(lm(M1 ~ X + C, same), lm(M2 ~ X, same), y_same))
   expect_null(rc_reason(lm(M1 ~ X + C, swapped), lm(M2 ~ X, swapped), y_same))
+  # different rows with the same values, all of them in the outcome model, also when the row names are lost
+  blocks <- data.frame(X = rep(0:1, 16), M1 = rep(c(0, 0, 1, 1), 8), Y = 1:32,
+                       M2 = c(rep(c(0, 0, 1, 1), 4), rep(c(1, 1, 0, 0), 4)))
+  y_blocks <- lm(Y ~ X + M1 + M2, blocks)
+  upper <- lm(M1 ~ X, blocks, subset = 1:16)
+  expect_match(rc_reason(upper, lm(M2 ~ X, blocks, subset = 17:32), y_blocks), "same rows")
+  expect_match(rc_reason(upper, lm(M2 ~ X, data.frame(blocks[17:32, ], row.names = NULL)), y_blocks), "same rows")
+  expect_null(rc_reason(upper, lm(M2 ~ X, blocks, subset = 1:16), y_blocks))
+  # a factor made in the formula counts as well
+  halves <- data.frame(X = rep(0:1, 8), C = rep(0:1, each = 8), M1 = c(0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1),
+                       M2 = c(0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1), Y = 1:16)
+  turned <- data.frame(halves[c(9:16, 1:8), ], row.names = NULL)
+  y_halves <- lm(Y ~ X + M1 + M2 + factor(C), halves)
+  expect_match(rc_reason(lm(M1 ~ X + factor(C), halves), lm(M2 ~ X, turned), y_halves), "same rows")
+  expect_null(rc_reason(lm(M1 ~ (factor(X)) + factor(C), halves), lm(M2 ~ X, halves), y_halves))
   # mediator models of different lengths with no variable in common
   expect_match(rc_reason(lm(M1 ~ 1, d), lm(M2 ~ 1, d[-60, ]), y), "same rows")
   expect_match(rc_reason(lm(M1 ~ 1, d), lm(M2 ~ 1, d[-60, ]), lm(Y ~ M1 + M2, d[-60, ])), "same rows")
@@ -405,8 +421,10 @@ test_that("what cannot be computed gives its reason and leaves a zero", {
   # a mediator without residual variance has no correlation, and a covariance of 0
   d$flat <- 0
   exact <- .mediator_residual_cov(list(m1, lm(flat ~ X, d)), lm(Y ~ X + M1 + flat, d))[[1L]]
+  expect_null(exact$reason)
   expect_identical(exact$correlation, NA_real_)
-  expect_true(all(exact$block == 0))
+  expect_identical(exact$covariance, 0)
+  expect_identical(unname(exact$block), matrix(0, 2L, 2L))
 
   # refused before anything is read from the decomposition
   no_qr <- lm(M1 ~ X, d, qr = FALSE)

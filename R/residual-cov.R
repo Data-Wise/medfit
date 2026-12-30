@@ -172,8 +172,10 @@
   for (i in seq_along(exprs)) {
     e <- exprs[[i]]
     if (is.call(e) && identical(e[[1L]], quote(I))) e <- e[[2L]]
-    variable <- if (!is.call(e) || !as.character(e[[1L]])[1L] %in% c("factor", "as.factor")) .single_variable(e)
-    labels[i] <- if (is.null(variable)) paste(deparse(e, width.cutoff = 500L), collapse = " ") else variable
+    variable <- .single_variable(e)
+    # The text of factor(X) is no number, so it keeps a name of its own
+    own <- is.null(variable) || (is.call(e) && as.character(e[[1L]])[1L] %in% c("factor", "as.factor"))
+    labels[i] <- if (own) paste(deparse(e, width.cutoff = 500L), collapse = " ") else variable
     if (i > 1L && !identical(exprs[[i]], fixed[[i]])) next
     x <- if (is.factor(frame[[i]])) as.character(frame[[i]]) else unclass(frame[[i]])
     x <- as.matrix(x)
@@ -189,13 +191,11 @@
 
 #' Do two mediator models have the same rows, in the same order?
 #'
-#' What they share must agree. The outcome model has both mediators, so it can show a different order that the mediator
-#' models do not: put side by side, their rows must be those of the outcome model, in any order. Rows that only one side
-#' has are no problem; when both sides have some, the row names must match the others. Either way the outcome model must
-#' have more than half of the rows of the mediator models. A different order among the rows that it lacks, and that
-#' agree in every shared variable, cannot be seen; nor can one among rows that look alike there, when the row names are
-#' lost. A covariate computed from all rows, such as I(C - mean(C)), is refused when one model used `subset` and the
-#' other a filtered table.
+#' They must have the same row names, and what they share must agree. That is not enough when a table has lost its
+#' names. The outcome model has both mediators: put side by side, their rows must be those of the outcome model, in any
+#' order. Rows that only one side has are no problem; when both sides have some, the row names must match the others.
+#' Either way the outcome model must have more than half of the rows of the mediator models. A different order cannot be
+#' seen among rows that the outcome model lacks, or that look alike there, when the row names are lost as well.
 #'
 #' @param one,two Results of `.variable_keys()` for the mediator models.
 #' @param y The same for the outcome model, or `NULL`.
@@ -203,11 +203,8 @@
 #' @noRd
 .same_rows <- function(one, two, y) {
   shared <- intersect(names(one$keys), names(two$keys))
-  if (is.null(y) || length(one$rows) != length(two$rows) || !identical(one$keys[shared], two$keys[shared])) {
-    return(FALSE)
-  }
-  # The same row names in another order
-  if (!identical(one$rows, two$rows) && setequal(one$rows, two$rows)) return(FALSE)
+  same <- identical(one$rows, two$rows) && identical(one$keys[shared], two$keys[shared])
+  if (is.null(y) || !same) return(FALSE)
   both <- c(one$keys, two$keys[setdiff(names(two$keys), shared)])
   # Another computed term, such as I(C - mean(C)), can depend on the rows as well
   columns <- intersect(intersect(names(both), names(y$keys)), c(y$plain, one$response, two$response))
@@ -218,10 +215,12 @@
   kinds <- unique(a)
   shared_rows <- sum(pmin(tabulate(match(a, kinds), length(kinds)), tabulate(match(b, kinds), length(kinds))))
   most <- length(a) / 2
-  if (shared_rows == min(length(a), length(b))) return(shared_rows > most)
+  # When the outcome model has more rows, those with the same values can be others
+  distinct <- length(a) >= length(b) || length(kinds) == length(a)
+  if (distinct && shared_rows == min(length(a), length(b))) return(shared_rows > most)
   at <- match(y$rows, one$rows)
   hit <- !is.na(at)
-  identical(one$rows, two$rows) && sum(hit) > most && all(a[at[hit]] == b[hit])
+  sum(hit) > most && all(a[at[hit]] == b[hit])
 }
 
 
