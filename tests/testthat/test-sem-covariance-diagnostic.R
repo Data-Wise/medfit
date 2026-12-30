@@ -94,12 +94,9 @@ test_that("a negative variance in the final covariance raises negative_variance:
   data <- diag_data()
   full <- fit_sem(diag_model, data, n_starts = 1L, information = "expected")
   baseline <- mbco_sem(full, a = "a1", b = "b1")
-  # the real information and the real check; only the inverse handed back is planted with a negative variance
-  local_mocked_bindings(.sem_invert_info = function(info) {
-    v <- solve(info)
-    v[1L, 1L] <- -abs(v[1L, 1L])
-    v
-  })
+  # the real information and the real check; only the inverse handed back is planted with negative variances (all of
+  # them, for the inverse of a constrained fit is in a basis of its own)
+  local_mocked_bindings(.sem_invert_info = function(info) -solve(info))
   err <- diag_run(fit_sem(diag_model, data, n_starts = 1L, information = "expected"))$error
   expect_s3_class(err, "medfit_sem_covariance_error")
   expect_identical(err$ledger$post_fit$condition$kind, "negative_variance")

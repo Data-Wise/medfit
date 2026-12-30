@@ -59,38 +59,37 @@
     NULL
   } else if (is.null(meat)) {
     if (se_type == "mlm") stop("se_type = \"mlm\" needs its `meat` (.sem_mlm_meat())", call. = FALSE)
-    crossprod(.sem_scores(theta, ram, smp))
-  } else {
+    scores <- .sem_scores(theta, ram, smp)
+    # centered before they are squared: with a mean far from 0 the squares lose the digits that the centering needs
+    crossprod(if (is.null(tmat)) scores else scores %*% tmat)
+  } else if (is.null(tmat)) {
     meat
+  } else {
+    crossprod(tmat, meat %*% tmat)
   }
   vc <- if (is.null(z)) {
     bread <- .sem_checked_invert_info(info)
-    if (!is.null(bread) && !is.null(tmat)) bread <- tmat %*% bread %*% t(tmat)
-    if (is.null(bread) || is.null(meat)) bread else bread %*% meat %*% bread
+    if (!is.null(bread) && !is.null(meat)) bread <- bread %*% meat %*% bread
+    if (is.null(bread) || is.null(tmat)) bread else tmat %*% bread %*% t(tmat)
   } else if (ncol(z) == 0L) {
     matrix(0, ram$q, ram$q)
   } else {
-    zc <- z
-    if (!is.null(tmat)) {
-      # an orthonormal basis of the same subspace in the centered coordinates: the basis from the active set is in
-      # theta units, where a tangent along a path also moves its intercept by the mean, and that inflates the
-      # condition number of Z' I Z by the square of mean/sd
-      pinned_rows <- rowSums(z != 0) == 0
-      zc <- qr.Q(qr(solve(tmat, z)))[, seq_len(ncol(z)), drop = FALSE]
-      z <- tmat %*% zc
-      # a coordinate the active set pins has an exactly zero row; the round trip leaves roundoff there (a 1e-18 SE
-      # and a z-statistic in `tidy()`), so restore the exact zero. Only structural zeros: a tiny nonzero share of a
-      # free direction is real variance and stays.
-      z[pinned_rows, ] <- 0
-    }
+    # An orthonormal basis of the same subspace in the centered coordinates and in units of the standard errors. In
+    # theta units a tangent along a path also moves its intercept by the mean, and parameters of different size mix;
+    # both inflate the condition number of Z' I Z.
+    pinned_rows <- rowSums(z != 0) == 0
+    if (!is.null(tmat)) z <- z - ctr$c %*% z # the inverse of `I + C` is `I - C`, since C^2 = 0
+    size <- 1 / sqrt(abs(diag(info)))
+    size[!is.finite(size)] <- 1
+    zc <- size * qr.Q(qr(z / size))[, seq_len(ncol(z)), drop = FALSE]
+    z <- if (is.null(tmat)) zc else tmat %*% zc
+    # a coordinate the active set pins has an exactly zero row; the round trip leaves roundoff there (a 1e-18 SE
+    # and a z-statistic in `tidy()`), so restore the exact zero. Only structural zeros: a tiny nonzero share of a
+    # free direction is real variance and stays.
+    z[pinned_rows, ] <- 0
     bread <- .sem_checked_invert_info(crossprod(zc, info %*% zc))
-    if (is.null(bread)) {
-      NULL
-    } else if (is.null(meat)) {
-      z %*% bread %*% t(z)
-    } else {
-      z %*% bread %*% crossprod(z, meat %*% z) %*% bread %*% t(z)
-    }
+    if (!is.null(bread) && !is.null(meat)) bread <- bread %*% crossprod(zc, meat %*% zc) %*% bread
+    if (is.null(bread)) NULL else z %*% bread %*% t(z)
   }
   if (is.null(vc)) {
     warning("information matrix is singular; the model may not be identified", call. = FALSE)
@@ -120,11 +119,13 @@
 }
 
 # Inverse of an information matrix, or NULL when it is not finite or singular
-# (Jacobi-scaled reciprocal condition number at or below `.sem_info_singular_tol`).
+# (Jacobi-scaled reciprocal condition number at or below `.sem_info_singular_tol`). The scaled matrix is the one
+# inverted: with variables of very different units solve() calls the unscaled one singular.
 .sem_invert_info <- function(info) {
   d <- if (all(is.finite(info))) 1 / sqrt(diag(info)) else NA_real_
-  if (all(is.finite(d)) && rcond(info * outer(d, d)) > .sem_info_singular_tol) {
-    tryCatch(solve(info), error = function(e) NULL)
+  unit <- outer(d, d)
+  if (all(is.finite(unit)) && rcond(info * unit) > .sem_info_singular_tol) {
+    tryCatch(solve(info * unit) * unit, error = function(e) NULL)
   }
 }
 

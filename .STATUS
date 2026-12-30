@@ -1,3 +1,9 @@
+# 2026-12-30 EST (later) · fit_sem(): units, fixed covariances (dev 0.30.0.9000)
+Standard errors no longer depend on the units of the variables, also with constraints; a covariance fixed above the start variances fits; a latent model
+with an impossible residual covariance matrix warns; the help text on lavaan's default is right. Reviewed by Codex, Gemini and Fable
+(`tests/testthat/test-sem-units-and-fixed-cov.R`). Known and open: residual correlations near .99 are refused (`planning/TODOS.md`).
+Next, on the maintainer's word: the covariance feature (spec version 4, branch `plan/parallel-covariance`, local). CRAN stays on hold at 0.21.3.
+
 # 2026-12-30 EST · extract_mediation() stops where it was silently wrong (dev 0.30.0.9000)
 Found by the reviews of the spec for the residual covariance of parallel mediators. Published 0.30.0 has these faults: standardized lavaan estimates with
 unstandardized standard errors; a mediator model for another variable, or for a transform of the mediator; arrows against the structure; `@n_obs` and

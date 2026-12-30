@@ -23,13 +23,12 @@ edge_grid <- local({
   }
   add <- function(extra, data = edge_data(), args = list()) base(data, paste(edge_base, extra, sep = "\n"), args)
   list(
-    # BUG? The coefficient matches OLS, but model information is reported singular at this scale.
     edge_case("units 1e-6 / 1e6", function() {
       d <- edge_data()
       d$X <- d$X * 1e-6
       d$C <- d$C * 1e6
       base(d)
-    }, "warn", edge_ols, "information matrix is singular"),
+    }, "accept", edge_ols, "OLS a"),
     # BUG? The full-rank sample is refused by the reduced-Hessian gate near collinearity.
     edge_case("predictor r=.9999", function() {
       d <- edge_data()

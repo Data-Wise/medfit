@@ -49,7 +49,10 @@
     keep <- keep_cov
   }
   b <- crossprod(scores) / n
-  sum(solve(a[keep, keep, drop = FALSE]) * b[keep, keep, drop = FALSE])
+  a <- a[keep, keep, drop = FALSE]
+  # inverted on the scale of its diagonal, so that the units of the variables do not matter
+  unit <- outer(1 / sqrt(diag(a)), 1 / sqrt(diag(a)))
+  sum(solve(a * unit) * unit * b[keep, keep, drop = FALSE])
 }
 
 # The classed refusal of an MLR request this engine does not define (the reason is in the message).

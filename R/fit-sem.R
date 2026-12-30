@@ -303,9 +303,10 @@
 #'
 #' Two parallel mediators (`M1 ~ X`, `M2 ~ X`, `Y ~ M1 + M2`, with or without
 #' `Y ~ X`) are fitted in two forms. Independent residuals require
-#' the statement `M1 ~~ 0*M2` (either order): an omitted statement is refused
-#' because lavaan's default would free it. A free, label-less `M1 ~~ M2` fits the
-#' mediator residual covariance. A labeled, fixed nonzero, bounded, tied or
+#' the statement `M1 ~~ 0*M2` (either order): an omitted statement is refused,
+#' so that the zero is a stated choice (`lavaan::sem()` fixes it at 0 without a
+#' message, and frees it only in a model without the `Y` equation). A free,
+#' label-less `M1 ~~ M2` fits the mediator residual covariance. A labeled, fixed nonzero, bounded, tied or
 #' otherwise constrained covariance is refused. The free-parameter count is 12 or
 #' 13 (independent residuals) and 13 or 14 (free covariance), without or with the
 #' direct path. [extract_mediation()] needs both mediators named and returns a

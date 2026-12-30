@@ -312,6 +312,13 @@
       msgs <- c(msgs, "latent covariance matrix is not positive definite")
     }
   }
+  # With latent variables the implied covariance can be valid when that of the residuals is not
+  if (length(latent)) {
+    blk <- .sem_ram_mats(ram, theta)$s[ram$obs_idx, ram$obs_idx, drop = FALSE]
+    if (min(eigen(blk, symmetric = TRUE, only.values = TRUE)$values) < -1e-8 * max(abs(blk))) {
+      msgs <- c(msgs, "residual covariance matrix of the observed variables is not positive definite")
+    }
+  }
   msgs
 }
 
@@ -522,7 +529,9 @@
   # Where the budget allows (n_starts >= 3) the last attempt is the model's own default start instead of one more
   # perturbation; it is reached only after every earlier attempt failed, and a model that tries every start
   # (nonlinear rows) keeps its starts as they were.
-  dflt <- if (!best_of && n_starts >= 3L) .sem_clamp(.sem_default_start(ram, smp), lb, ub) else NULL
+  dflt <- if (!best_of && n_starts >= 3L) {
+    .sem_start_above_fixed(.sem_clamp(.sem_default_start(ram, smp), lb, ub), ram, ub)
+  }
   if (!is.null(dflt) && (!.sem_start_valid(dflt, ram, smp) || isTRUE(all.equal(dflt, start0, tolerance = 0)))) {
     dflt <- NULL
   }
@@ -697,7 +706,10 @@
 # Moment-based start in the parameters' own units: paths 0.1 * sd(to) / sd(from),
 # variances half the variable's variance (a latent variable's variance is half the
 # mean observed variance), covariances zero. Equivariant: rescaling the data
-# rescales the start exactly as it rescales the parameters.
+# rescales the start exactly as it rescales the parameters. Next to a covariance
+# fixed in the model these variances can be too small for a covariance matrix;
+# the free ones of its variables are then doubled until they are not. When that
+# never happens the plain start is kept, and the fit fails as it should.
 .sem_default_start <- function(ram, smp) {
   if (isTRUE(ram$twolevel)) {
     return(stats::setNames(.sem_ml2_per_level(ram, smp, .sem_default_start, 0), ram$par_names))
@@ -708,6 +720,7 @@
   var_k <- ram$k_s[ram$s_weight == 1]
   start[ram$k_s[ram$s_weight == 2]] <- 0
   start[var_k] <- 0.5 * u[var_k]
+  start <- .sem_start_above_fixed(start, ram)
   if (ram$has_mean && length(ram$k_m)) {
     # intercept starts match the sample means: m_v = xbar_v - (A xbar)_v with the start paths
     a <- ram$a0
@@ -718,4 +731,38 @@
     start[ram$k_m] <- mv[ram$pos_m]
   }
   stats::setNames(start, ram$par_names)
+}
+
+# The same for a start with the user's values and bounds in it: `keep` holds the parameters the user gave a start,
+# `ub` the upper bounds. A start that already gives a covariance matrix is returned as it is.
+.sem_start_above_fixed <- function(start, ram, ub = rep(Inf, ram$q), keep = integer()) {
+  if (isTRUE(ram$twolevel)) {
+    for (l in 1:2) {
+      k <- ram[[c("k1", "k2")[l]]]
+      start[k] <- .sem_start_above_fixed(start[k], ram[[c("ram1", "ram2")[l]]], ub[k], which(k %in% keep))
+    }
+    return(start)
+  }
+  fixed <- ram$s0
+  diag(fixed) <- 0
+  tied <- which(rowSums(fixed != 0) > 0)
+  at <- setdiff(ram$k_s[ram$pos_s %in% ((tied - 1L) * ram$nv + tied)], keep)
+  is_cov <- function(x) .sem_sigma_pd(.sem_ram_mats(ram, x)$s[tied, tied, drop = FALSE])
+  if (length(at) == 0L) return(start)
+  # the default start is raised without the bounds, so a capped variance goes back under its bound first
+  start <- pmin(start, ub)
+  if (is_cov(start)) return(start)
+  raised <- start
+  double <- function(x) {
+    x[at] <- pmin(2 * x[at], ub[at])
+    x
+  }
+  for (i in seq_len(60L)) {
+    raised <- double(raised)
+    if (is_cov(raised)) {
+      # once more, for the first valid point can be next to a singular one
+      return(if (is_cov(double(raised))) double(raised) else raised)
+    }
+  }
+  start
 }
