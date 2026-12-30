@@ -35,18 +35,40 @@ test_that("standard errors follow the units, for every kind and with constraints
       ends <- strsplit(paths, "~", fixed = TRUE)
       ratio <- vapply(ends, function(e) k[[e[1L]]] / k[[e[2L]]], numeric(1))
       expect_equal(uf_se(now)[paths], uf_se(ref)[paths] * ratio, tolerance = 1e-5, info = paste(nm, names(u)[1L]))
-      if (nm == "MLR") {
-        expect_equal(glance(now)$scaling_factor, glance(ref)$scaling_factor, tolerance = 1e-6)
-      }
     }
   }
+  # the scaled chi-square needs a model with degrees of freedom
+  model <- "M1 ~ X\nM2 ~ X\nY ~ M1 + M2\nM1 ~~ M2"
+  factor_of <- function(data) glance(fit_sem(model, data, estimator = "MLR"))$scaling_factor
+  expect_gt(factor_of(d), 0)
+  expect_equal(factor_of(transform(d, Y = 1e6 * Y)), factor_of(d), tolerance = 1e-6)
   # an active equality goes through the projected covariance
-  equal <- "M1 ~ a*X\nM2 ~ a*X\nY ~ X + M1 + M2\nM1 ~~ M2"
-  big <- transform(d, Y = Y * 1e5)
+  equal <- "M1 ~ a1*X\nM2 ~ a2*X\nY ~ X + M1 + M2\nM1 ~~ M2\na1 == a2"
+  far <- transform(d, X = X + 1e5)
   ref <- uf_se(fit_sem(equal, d))
-  now <- uf_se(fit_sem(equal, big))
-  expect_equal(now[["a"]], ref[["a"]], tolerance = 1e-5)
-  expect_equal(now[["Y~X"]], 1e5 * ref[["Y~X"]], tolerance = 1e-5)
+  for (kind in c("model", "sandwich")) {
+    ref <- uf_se(fit_sem(equal, d, se_type = kind))
+    now <- uf_se(fit_sem(equal, transform(d, Y = Y * 1e5), se_type = kind))
+    expect_equal(now[["a1"]], ref[["a1"]], tolerance = 1e-5)
+    expect_equal(now[["Y~X"]], 1e5 * ref[["Y~X"]], tolerance = 1e-5)
+    # a mean far from 0, in several units
+    for (k in c(1, 1e-5, 1e4)) {
+      now <- uf_se(fit_sem(equal, transform(far, X = X * k), se_type = kind))
+      expect_equal(now[["a1"]] * k, ref[["a1"]], tolerance = 1e-4, info = paste(kind, k))
+    }
+  }
+})
+
+test_that("robust standard errors keep their digits when a predictor is far from 0", {
+  d <- uf_data()
+  hc0 <- function(data) {
+    x <- data$X - mean(data$X)
+    sqrt(sum((x * resid(lm(data$M1 ~ x)))^2)) / sum(x^2)
+  }
+  for (k in c(1, 1e4)) {
+    far <- transform(d, X = X + 1e7, Y = Y * k)
+    expect_equal(uf_se(fit_sem(uf_two("M1 ~~ M2"), far, se_type = "sandwich"))[["M1~X"]], hc0(far), tolerance = 1e-4)
+  }
 })
 
 test_that("a model that is not identified is still refused in every unit", {
@@ -80,6 +102,33 @@ test_that("a covariance fixed above the start variances is fitted, and equals la
     expect_equal(glance(fit_sem(model, d, fixed_x = FALSE))$chisq, unname(lavaan::fitMeasures(ref, "chisq")),
                  tolerance = 1e-6)
   }
+})
+
+test_that("user starts, user bounds and shared labels do not undo the raised start", {
+  d <- uf_data()
+  chisq <- function(line, ...) glance(expect_no_warning(fit_sem(uf_two(paste0("M1 ~~ 2*M2\n", line)), d, ...)))$chisq
+  free <- chisq("")
+  expect_equal(chisq("M1 ~~ start(0.5)*M1"), free, tolerance = 1e-6)
+  # with a capped variance the start is a covariance matrix; the solver itself may need another start
+  bounded <- glance(suppressWarnings(fit_sem(uf_two("M1 ~~ 2*M2\nM1 ~~ upper(0.5)*M1"), d)))$chisq
+  expect_equal(bounded, chisq("M1 ~~ upper(0.5)*M1\nM2 ~~ start(12)*M2"), tolerance = 1e-6)
+  expect_gt(bounded, free)
+  # one start is enough on either side of a doubling
+  half <- sqrt(prod(diag(cov(d[, c("M1", "M2")])))) * 299 / 300
+  for (cov in half * c(1 - 1e-8, 1, 1 + 1e-8)) {
+    expect_no_warning(fit_sem(uf_two(sprintf("M1 ~~ %.16f*M2", cov)), d, n_starts = 1L))
+  }
+  # a label shared by a variance and a covariance, written in either order
+  label <- "M1 ~ X\nM2 ~ X\nM3 ~ X\nM1 ~~ v*M1\nM1 ~~ 2*M2\nM2 ~~ -2*M3\n"
+  a <- expect_no_warning(fit_sem(paste0(label, "M1 ~~ v*M3"), transform(d, M3 = 1.1 * M3)))
+  b <- expect_no_warning(fit_sem(paste0(label, "M3 ~~ v*M1"), transform(d, M3 = 1.1 * M3)))
+  expect_equal(glance(a)$chisq, glance(b)$chisq, tolerance = 1e-6)
+})
+
+test_that("a latent variable does not hide an impossible residual covariance", {
+  model <- paste("F =~ 1*M1 + -1*M2 + 0.1*M3", "F ~~ 0.64*F", "M1 ~~ 2*M2", "M1 ~~ upper(1.6)*M1",
+                 "M2 ~~ upper(1.6)*M2", sep = "\n")
+  expect_warning(fit_sem(model, uf_data()), "residual covariance matrix of the observed variables is not positive")
 })
 
 test_that("three mediators with large fixed covariances reach a point where lavaan stays", {

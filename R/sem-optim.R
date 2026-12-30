@@ -312,6 +312,13 @@
       msgs <- c(msgs, "latent covariance matrix is not positive definite")
     }
   }
+  # With latent variables the implied covariance can be valid when that of the residuals is not
+  if (length(latent)) {
+    blk <- .sem_ram_mats(ram, theta)$s[ram$obs_idx, ram$obs_idx, drop = FALSE]
+    if (min(eigen(blk, symmetric = TRUE, only.values = TRUE)$values) < -1e-8 * max(abs(blk))) {
+      msgs <- c(msgs, "residual covariance matrix of the observed variables is not positive definite")
+    }
+  }
   msgs
 }
 
@@ -522,7 +529,9 @@
   # Where the budget allows (n_starts >= 3) the last attempt is the model's own default start instead of one more
   # perturbation; it is reached only after every earlier attempt failed, and a model that tries every start
   # (nonlinear rows) keeps its starts as they were.
-  dflt <- if (!best_of && n_starts >= 3L) .sem_clamp(.sem_default_start(ram, smp), lb, ub) else NULL
+  dflt <- if (!best_of && n_starts >= 3L) {
+    .sem_start_above_fixed(.sem_clamp(.sem_default_start(ram, smp), lb, ub), ram, ub)
+  }
   if (!is.null(dflt) && (!.sem_start_valid(dflt, ram, smp) || isTRUE(all.equal(dflt, start0, tolerance = 0)))) {
     dflt <- NULL
   }
@@ -724,21 +733,33 @@
   stats::setNames(start, ram$par_names)
 }
 
-.sem_start_above_fixed <- function(start, ram) {
+# The same for a start with the user's values and bounds in it: `keep` holds the parameters the user gave a start,
+# `ub` the upper bounds. A start that already gives a covariance matrix is returned as it is.
+.sem_start_above_fixed <- function(start, ram, ub = rep(Inf, ram$q), keep = integer()) {
+  if (isTRUE(ram$twolevel)) {
+    for (l in 1:2) {
+      k <- ram[[c("k1", "k2")[l]]]
+      start[k] <- .sem_start_above_fixed(start[k], ram[[c("ram1", "ram2")[l]]], ub[k], which(k %in% keep))
+    }
+    return(start)
+  }
   fixed <- ram$s0
   diag(fixed) <- 0
   tied <- which(rowSums(fixed != 0) > 0)
-  at <- ram$k_s[ram$pos_s %in% ((tied - 1L) * ram$nv + tied)]
-  s_of <- function(x) {
-    s <- ram$s0
-    s[ram$pos_s] <- x[ram$k_s]
-    s[tied, tied, drop = FALSE]
+  at <- setdiff(ram$k_s[ram$pos_s %in% ((tied - 1L) * ram$nv + tied)], keep)
+  is_cov <- function(x) .sem_sigma_pd(.sem_ram_mats(ram, x)$s[tied, tied, drop = FALSE])
+  if (length(at) == 0L || is_cov(start)) return(start)
+  raised <- pmin(start, ub)
+  double <- function(x) {
+    x[at] <- pmin(2 * x[at], ub[at])
+    x
   }
-  if (length(at) == 0L || .sem_sigma_pd(s_of(start))) return(start)
-  raised <- start
   for (i in seq_len(60L)) {
-    raised[at] <- 2 * raised[at]
-    if (.sem_sigma_pd(s_of(raised))) return(raised)
+    raised <- double(raised)
+    if (is_cov(raised)) {
+      # once more, for the first valid point can be next to a singular one
+      return(if (is_cov(double(raised))) double(raised) else raised)
+    }
   }
   start
 }
