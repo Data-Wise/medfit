@@ -245,6 +245,8 @@ S7::method(extract_mediation, glm_class) <- function(
   treatment <- .plain_role(treatment)
   mediator <- .plain_role(mediator)
   outcome <- .plain_role(outcome)
+  # Names of a list of models would end up in the result. A model given without a list has its own error later.
+  if (!is.object(mediator_models)) mediator_models <- unname(mediator_models)
   .stop_on_same_role(treatment, mediator)
   .stop_on_path_offset(c(list(model_m), mediator_models, list(model_y)), c(treatment, mediator),
                        med_models = c(list(model_m), mediator_models))
@@ -270,7 +272,7 @@ S7::method(extract_mediation, glm_class) <- function(
       .warn_nonlinear_paths(list(model_y), c(treatment, mediator))
       structure <- .check_joint_fit(med_models, model_y, treatment, mediator,
                                     structure, decomposition, vcov_fun)
-      # .check_joint_fit() reads the term labels; an offset() of the outcome or of a mediator is found here
+      # .check_joint_fit() reads the term labels; an offset with the outcome is found here
       .stop_on_wrong_arrows(med_models, model_y, mediator, structure)
       .stop_on_product_clash(med_models, model_y, treatment, split$interactions)
       m_star <- .normalize_joint_m_star(m_star, split$interactions, m_star_supplied)

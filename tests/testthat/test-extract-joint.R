@@ -751,8 +751,14 @@ test_that("a joint fit refuses arrows against the structure that only an offset 
     extract_mediation(stats::lm(M1 ~ X, d), model_y = stats::lm(fy, d), treatment = "X", mediator = c("M1", "M2"),
                       mediator_models = list(stats::lm(f2, d)))
   }
-  expect_error(run(M2 ~ X + offset(Y)), "uses the outcome 'Y' as a predictor")
+  uses_y <- "uses the outcome 'Y' as a predictor"
+  expect_error(run(M2 ~ X + offset(Y)), uses_y)
+  expect_error(extract_mediation(stats::lm(M1 ~ X, d), model_y = stats::lm(Y ~ X * M1 + M2, d), treatment = "X",
+                                 mediator = c("M1", "M2"), mediator_models = list(stats::lm(M2 ~ X, d, offset = Y))),
+               uses_y)
   # valid fits still run: parallel, serial and two products
+  d$C <- rev(d$M1)
+  expect_identical(run(M2 ~ X + offset(C))@structure, "parallel")
   expect_identical(run(M2 ~ X)@structure, "parallel")
   expect_identical(run(M2 ~ X + M1)@structure, "serial")
   expect_identical(run(M2 ~ X, Y ~ X * M1 + X * M2)@interactions, c("M1", "M2"))

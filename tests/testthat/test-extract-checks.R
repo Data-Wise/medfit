@@ -408,6 +408,25 @@ test_that("names of the roles do not matter for two-level, mixed and regmedint f
   expect_identical(lev(c(t = "X"), c(a = "M1", b = "M2"), c(y = "Y"))@estimates, lev("X", c("M1", "M2"), "Y")@estimates)
 })
 
+test_that("names of the list of models do not end up in the result", {
+  d <- ec_data()
+  run <- function(f2, fy, names = NULL) {
+    models <- stats::setNames(list(lm(f2, d)), names)
+    extract_mediation(lm(M1 ~ X, d), model_y = lm(fy, d), treatment = "X", mediator = c("M1", "M2"),
+                      mediator_models = models)
+  }
+  for (f2 in list(M2 ~ X, M2 ~ X + M1)) {
+    got <- run(f2, Y ~ X + M1 + M2, "second")
+    want <- run(f2, Y ~ X + M1 + M2)
+    # the terms in `data` and `equations` hold the environment of the formula, which has the names
+    for (p in setdiff(S7::prop_names(want), c("data", "equations"))) {
+      expect_identical(S7::prop(got, p), S7::prop(want, p))
+    }
+    expect_equal(got@data, want@data, ignore_attr = TRUE)
+    expect_named(got@equations, names(want@equations))
+  }
+})
+
 test_that("attributes on `mediator` do not hide a chain", {
   d <- ec_data()
   run <- function(mediator) {

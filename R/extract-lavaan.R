@@ -147,6 +147,7 @@ extract_mediation_lavaan <- function(object,
   treatment <- .plain_role(treatment)
   mediator <- .plain_role(mediator)
   outcome <- .plain_role(outcome)
+  interaction <- .plain_role(interaction)
 
   # --- Accessors: every read of the fitted model goes through this list ---
   # A lavaan fit is wrapped (and lavaan's availability checked) by the lavaan
