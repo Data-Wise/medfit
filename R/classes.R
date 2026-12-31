@@ -1343,7 +1343,8 @@ S7::method(summary, ParallelMediationData) <- function(object, level = 0.95, ...
       residual_cov = record,
       pairs = record$pairs[c("m1", "m2", "status", "stated", "covariance", "correlation", "sample_correlation")],
       mediators = object@mediators,
-      variables = c(treatment = object@treatment, outcome = object@outcome),
+      # unname(): a name, as in c(t = "X"), would make the label "treatment.t"
+      variables = c(treatment = unname(object@treatment), outcome = unname(object@outcome)),
       n_obs = object@n_obs,
       converged = object@converged,
       source_package = object@source_package
@@ -1935,7 +1936,8 @@ S7::method(summary, JointMediationData) <- function(object, level = 0.95, ...) {
       mediators = object@mediators,
       interactions = object@interactions,
       m_star = object@m_star,
-      variables = c(treatment = object@treatment, outcome = object@outcome),
+      variables = c(treatment = unname(object@treatment), outcome = unname(object@outcome)),
+      residual_cov = .residual_cov_of(object),
       n_obs = object@n_obs,
       converged = object@converged,
       source_package = object@source_package
@@ -1978,6 +1980,11 @@ print_summary_joint_mediation_data <- function(x, ...) {
   print(round(x$a_total, 4))
   cat("\nPath coefficients:\n")
   print(round(x$paths, 4))
+  # a chain has no pairs of parallel mediators
+  if (x$structure == "parallel") {
+    cat("\n")
+    .cat_residual_cov(x$residual_cov, indent = "")
+  }
   cat("\nSample Size:", x$n_obs, "\n")
   cat("Converged:  ", ifelse(x$converged, "Yes", "No"), "\n")
   cat("Source:     ", x$source_package, "\n")

@@ -174,4 +174,28 @@ test_that("summary() warns once for all its effects, and gives NA for a missing 
   expect_identical(is.na(got$std_error), c(TRUE, TRUE, TRUE, FALSE, TRUE))
 })
 
+test_that("summary() of a joint fit of parallel mediators has the residual covariance lines of print()", {
+  d <- rcx_data()
+  x <- rcxp_joint(d)
+  shown <- utils::capture.output(print(summary(x)))
+  for (line in c(rcxp_line(x), rcxp_line(x, "  Fitted"))) {
+    expect_true(trimws(line) %in% shown, info = line)
+  }
+  chain <- suppressMessages(extract_mediation(
+    lm(M1 ~ X + C, d), model_y = lm(Y ~ X * M1 + M2 + C, d), treatment = "X", mediator = c("M1", "M2"),
+    mediator_models = list(lm(M2 ~ X + M1 + C, d))
+  ))
+  expect_false(any(grepl("Residual covariance", utils::capture.output(print(summary(chain))))))
+})
+
+test_that("summary() names the treatment and the outcome when the roles have names", {
+  d <- rcx_data()
+  for (x in list(rcxp(d), rcxp_joint(d))) {
+    x@treatment <- c(t = "X")
+    x@outcome <- c(y = "Y")
+    shown <- utils::capture.output(print(summary(x)))
+    expect_true("Parallel mediators: X -> {M1, M2} -> Y" %in% shown)
+  }
+})
+
 # nolint end
