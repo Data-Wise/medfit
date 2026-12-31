@@ -17,7 +17,14 @@ Development version after 0.30.0.
     be coded the same way in both models;
   - the arrows do not fit the structure: `structure = "parallel"` with a
     mediator that predicts another one, two mediators that predict each
-    other, or the outcome as a predictor of a mediator;
+    other, or the outcome as a predictor of a mediator. With a
+    treatment-by-mediator product this includes the outcome in an
+    [`offset()`](https://rdrr.io/r/stats/offset.html) of a mediator
+    model;
+  - an [`offset()`](https://rdrr.io/r/stats/offset.html) has the
+    mediator while the outcome model has a copy of it, such as a
+    centered one. In one example the indirect effect was -.08 instead of
+    .74;
   - `standardized = TRUE` with a treatment-by-mediator product, whose
     standardized coefficients have different scales;
   - an argument the method does not use, such as a misspelled one.
@@ -62,6 +69,19 @@ Development version after 0.30.0.
   rows. `@n_obs` and `@data` are now the rows of the fits. Models fitted
   to different subsets of the same size now give the warning about
   different samples.
+- [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
+  accepted a chain as `structure = "parallel"`, and left the path
+  between the mediators out of the effects, when the list
+  `mediator_models` had names or `mediator` had attributes such as a
+  label. It now stops. **Check your results** if you used
+  `structure = "parallel"` with a named list.
+- Names on `treatment`, `mediator` or `outcome`, as in
+  `mediator = c(a = "M1", b = "M2")`, stopped valid calls of
+  [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
+  and of `fit_mediation(engine = "regmedint")`. They are now ignored.
+- Models with several mediators and a treatment-by-mediator product had
+  `NA` in `@vcov`, with the warning “NAs produced by integer overflow”,
+  from about 46,000 rows on.
 - [`fit_mediation()`](https://data-wise.github.io/medfit/dev/reference/fit_mediation.md)
   says that a formula without a left side needs one, instead of
   `object 'fit' not found`.
