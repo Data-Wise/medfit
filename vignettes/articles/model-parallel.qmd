@@ -92,7 +92,7 @@ the standard errors of medfit 0.31.0 and earlier:
 
 ```{r}
 #| label: residual-cov-zero
-p0 <- fit_both(residual_cov = M1 ~~ 0*M2)
+p0 <- fit_both(residual_cov = M1 ~~ 0 * M2)
 effects <- tidy(p, type = "effects")
 data.frame(term = effects$term, estimate = effects$estimate,
            se_estimated = effects$std_error,
