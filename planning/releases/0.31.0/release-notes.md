@@ -8,30 +8,39 @@ two-level API stays experimental.
 
 | Result | What was wrong | What to do |
 |---|---|---|
-| `extract_mediation(<lavaan fit>, standardized = TRUE)` (#859) | the estimates were standardized and the standard errors were not: .294 for .042 in one example. Parametric bootstrap intervals too | extract again, and rerun the intervals |
-| a mediator model for another variable, or for a transform such as `log(M) ~ X` with `M` in the outcome model (#859) | the indirect and the total effect | medfit now stops: fit the mediator itself |
-| `structure = "parallel"` for mediators that predict each other, also with a named list of models (#859, #864) | the path between the mediators was left out | medfit now stops: use `structure = "serial"` for a chain |
+| `extract_mediation(<lavaan fit>, standardized = TRUE)` (#859) | the estimates were standardized and the standard errors were not: .294 for .042 in one example. Parametric bootstrap intervals used the same wrong covariance matrix | extract again, and rerun the intervals |
+| a mediator model for another variable, for a transform such as `log(M) ~ X` with `M` in the outcome model, or with the two categories of the mediator the other way round (#859) | the indirect and the total effect | medfit now stops: use the same variable and coding in both models |
+| parallel mediators of which one predicts another, also through a transform such as `I(M1^2)` (#859, #864) | the path between the mediators was left out | medfit now stops: for a chain use `structure = "serial"`, with the mediators in causal order. Mediators that predict each other are not supported |
 | a mediator model with the outcome as a predictor, or in an `offset()` (#859, #864) | all effects | medfit now stops: remove the outcome |
-| a copy of the mediator in the outcome model, such as a centered one, next to an `offset()` with the original (#864) | the indirect effect: -.08 for .74 in one example | medfit now stops: put the offset in the formula as a predictor |
-| `lm()` or `glm()` fits made with `subset =`, given with `data` (#859) | `@n_obs` and `@data` had all rows. The effects and their standard errors were right | extract again if you use the sample size or the data |
-| your own covariance function (`vcov_fun =`) with a raw day number and its square, or with a raw time in seconds as the mediator of a product (#858) | the standard errors, up to 378,000 times too large in one example. Not corrected: medfit now warns when it finds it | center the variable, and fit again |
+| an `offset()` with a copy of the treatment, a mediator or the outcome under another name, such as a centered one (#864) | the effects: -.08 for .74 in one example | medfit now stops in one case, `Y ~ X + Mc + offset(M1)` with `Mc` a centered `M1`. **It finds no other copy, so check yours.** Remove the offset, and keep one version of the variable as a predictor |
+| `lm()` or `glm()` fits made with `subset =`, given with `data` (#859) | `@n_obs` counted all rows of `data`, and `@data` had them | extract again, with `data`. If the models used different rows, medfit warns when it can match them: refit them on the same rows |
+| your own covariance function (`vcov_fun =`) with a covariate far from 0 and its square, such as a raw day number, or with a raw time in seconds as the mediator of a product (#858) | the standard errors, up to 378,000 times too large in one example. Not corrected | center the variable, and fit again. `tidy()`, `confint()` and the parametric bootstrap now warn when they find it, but they do not find every case |
+| `fit_sem(se_type = "sandwich")` with a predictor extremely far from 0 compared with its spread, such as a mean 10 million times the standard deviation (#860) | the standard errors, by a few percent | fit again; with constraints, center the predictor first |
 
 Estimates and standard errors of other `lm()`, `glm()`, `lmer()` and lavaan extracts do not change.
 
 ## Calls that now stop
 
-- The models in the table above.
-- Arguments that `extract_mediation()` does not use for the kind of model, such as a misspelled one, or `interaction` for
+- The mediator models, structures and offsets named in the table above.
+- An argument that `extract_mediation()` does not use for the kind of model, such as a misspelled one, or `interaction` for
   `lm()` fits.
-- `standardized = TRUE` with a treatment-by-mediator product: the standardized coefficients have different scales.
+- `standardized = TRUE` with the four-way decomposition of a treatment-by-mediator product: the standardized coefficients
+  have different scales. Use the unstandardized paths, or standardize the variables before you form the product.
 - `treatment` and `mediator` that name the same variable.
+
+## Standardized lavaan extracts
+
+- A path fixed at a number other than 0 can have no standardized standard error. It is then `NA`, and so are those of the
+  effects that depend on it. If lavaan gives no standardized covariance matrix, as with `ceq.simple = TRUE`, all are `NA`:
+  refit without that option.
+- The parametric bootstrap stops when the covariance matrix has missing values.
 
 ## `fit_sem()` (#860)
 
-- Standard errors no longer depend on the units. They were `NA` when a variable was very large or very small, such as an
-  outcome multiplied by 10,000. The estimates were right. Sandwich standard errors with a predictor extremely far from 0
-  compared with its spread (a mean 10 million times the standard deviation) were a few percent off, and are right now for
-  models without constraints.
+- Models with variables of very different size now have standard errors. They were `NA`, with the warning "the model may not
+  be identified", for example when the outcome was multiplied by 10,000. The estimates were right. With `estimator = "MLR"`
+  such models stopped with an error about a singular matrix, and now have their scaled test. Extreme sizes, such as a factor
+  of 10 billion, can still prevent a solution.
 - A covariance fixed at a large value, as in `M1 ~~ 2*M2`, fits. It stopped with "no start converged".
 - A model with latent variables whose residual covariances are impossible gives a warning.
 
@@ -45,20 +54,22 @@ Estimates and standard errors of other `lm()`, `glm()`, `lmer()` and lavaan extr
 
 ## Known limitations
 
-- Intervals of the total indirect effect are too narrow for parallel mediators whose errors are correlated, when each model is
-  fitted alone (`lm()`, `glm()`, `fit_mediation()`): 95% intervals covered 88 to 90% in a simulation. The calculation that
-  corrects this is in the package but not in use, so no result changes. Until then use `method = "nonparametric"`, or fit the
-  model with `fit_sem()` and state `M1 ~~ M2`.
-- An `offset()` with a copy of a variable under another name is found in one case only (the table above). Otherwise the effects
-  can be wrong without a message.
-- `fit_sem()` refuses models whose mediators correlate about .99 ("nearly singular").
+- For parallel mediators from separate `lm()` or `glm()` fits, the covariance matrix has 0 between the mediator models. When
+  the mediators' residuals are correlated, intervals of the total indirect effect are too narrow or too wide: in one
+  simulation nominal 95% intervals covered 89.3%, 87.5% and 98.0% at residual correlations of .5, .8 and -.5. Use
+  `bootstrap_mediation(method = "nonparametric")` with a statistic that refits all models, or fit the model with `fit_sem()`
+  and state `M1 ~~ M2`.
+- An `offset()` with a copy of a variable under another name is found in one case only (the table above).
+- `fit_sem()` can refuse a model as "nearly singular" when the mediators are very highly correlated, or a covariate is nearly
+  equal to the treatment.
 - The limitations of [0.30.0](../0.30.0/release-notes.md) still hold.
 
 ## Dependents
 
-No property or class changed. `@estimates` and `@vcov` of `standardized = TRUE` extracts now hold standardized values for all
-parameters.
+No property or class changed. `@estimates` and `@vcov` of `standardized = TRUE` extracts now hold standardized values only, and
+`@vcov` can have `NA`. probmed 0.12.0 gives no wrong result with this version in our tests; 17 of its own tests expect the
+old behavior.
 
 ## Release record
 
-Written after the release.
+Pending.

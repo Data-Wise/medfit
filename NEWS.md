@@ -5,12 +5,15 @@
 * A minor release (GitHub only; CRAN stays on hold at 0.21.3) that corrects results that were wrong without a message. **Check
   your results** if you:
     - used `extract_mediation(<lavaan fit>, standardized = TRUE)`: the standard errors were not standardized;
-    - gave `extract_mediation()` a mediator model for another variable or for a transform of the mediator, mediators that
-      predict each other with `structure = "parallel"`, or a mediator model with the outcome in it: medfit now stops;
-    - used an `offset()` with a mediator that the outcome model has in a centered copy: medfit now stops;
-    - used your own covariance function with a covariate far from 0 and its square: medfit now warns.
-* `fit_sem()` gives standard errors for variables of any size. Sandwich standard errors with a predictor extremely far from 0
-  were a few percent off, and are corrected. Results of other calls do not change.
+    - gave `extract_mediation()` a mediator model for another variable, for a transform of the mediator, or with the outcome in
+      it, or extracted mediators as parallel although one predicts another: medfit now stops;
+    - used an `offset()` with a copy of the treatment, a mediator or the outcome under another name, such as a centered one.
+      medfit stops in one case only: check yours;
+    - used your own covariance function with a covariate far from 0 and its square: center the covariate. medfit now warns when
+      it finds this, but not in every case;
+    - used `fit_sem(se_type = "sandwich")` with a predictor extremely far from 0 compared with its spread: fit again.
+* `fit_sem()` gives standard errors in many models with variables of very different size, where they were `NA`. Other results do
+  not change.
 
 ## Behavior changes
 
@@ -23,19 +26,21 @@
       product this includes the outcome in an `offset()` of a mediator model;
     - an `offset()` has the mediator while the outcome model has a copy of it, such as a centered one. In one example the
       indirect effect was -.08 instead of .74;
-    - `standardized = TRUE` with a treatment-by-mediator product, whose standardized coefficients have different scales;
-    - an argument the method does not use, such as a misspelled one. Arguments of another kind of model stop too, such as
-      `interaction` for `lm()` fits;
+    - `standardized = TRUE` with the four-way decomposition of a treatment-by-mediator product, whose standardized coefficients
+      have different scales;
+    - an argument the method does not use, such as a misspelled one or one for another kind of model, such as `interaction`
+      for `lm()` fits;
     - `treatment` and `mediator` name the same variable.
 
 ## Bug fixes
 
-* `fit_sem()` gave `NA` for all standard errors, with the warning "the model may not be identified", when a variable had very
-  large or very small values, such as an outcome multiplied by 10,000 or a mediator divided by 1,000. The estimates were
-  right. The standard errors no longer depend on the units, also for two-level fits, every `se_type` and `estimator`,
-  and fits with constraints. With a predictor extremely far from 0 compared with its spread (a mean 10 million times the
-  standard deviation), sandwich standard errors were a few percent off without a message; these are right now for models
-  without constraints. With constraints, center such a predictor.
+* `fit_sem()` gave `NA` for all standard errors, with the warning "the model may not be identified", when a variable had
+  very large or very small values, such as an outcome multiplied by 10,000 or a mediator divided by 1,000. The estimates
+  were right. Such models now have standard errors, also two-level fits, every `se_type` and `estimator`, and fits with
+  constraints; with `estimator = "MLR"` they stopped with an error. Extreme sizes can still prevent a solution. With a
+  predictor extremely far from 0 compared with its spread (a mean 10 million times the standard deviation), sandwich
+  standard errors were a few percent off without a message; these are right now for models without constraints. With
+  constraints, center such a predictor.
 * `fit_sem()` stopped with "no start converged" when a covariance was fixed at a value above the start variances, as in
   `M1 ~~ 2*M2`, or gave a warning about the first start. It now fits these models. With residual correlations above about
   .96 a fixed value can have more than one solution, in lavaan too.
@@ -44,7 +49,8 @@
 * `extract_mediation(<lavaan fit>, standardized = TRUE)` gave standardized estimates with unstandardized standard errors:
   in one example the direct effect was .185 with a standard error of .294, where lavaan has .042. The standard errors and
   the parametric bootstrap now use the covariance of the standardized estimates. **Check your results** if you used
-  `standardized = TRUE`. `@estimates` and `@vcov` now hold the standardized values of all parameters.
+  `standardized = TRUE`. `@estimates` and `@vcov` now hold standardized values. A path fixed at a number other than 0 can
+  have the standard error `NA`, and so can the effects that depend on it.
 * `extract_mediation()` for `lm()` and `glm()` fits made with `subset =` counted all rows of `data`: `@n_obs` was 400 for
   models fitted to 200 rows. `@n_obs` and `@data` are now the rows of the fits. Models fitted to different subsets of the
   same size now give the warning about different samples.

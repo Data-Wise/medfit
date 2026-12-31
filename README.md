@@ -125,8 +125,8 @@ quick(result_boot)
   transform of the mediator, when the paths do not fit the structure, and for arguments it does not use. `standardized = TRUE`
   for lavaan fits now has standardized standard errors: check your results if you used it. See the
   [upgrade guide](https://data-wise.github.io/medfit/articles/guide-changes.html).
-* **New in 0.31.0, `fit_sem()`** gives standard errors for variables of any size, and fits covariances fixed at large values,
-  as in `M1 ~~ 2*M2`.
+* **New in 0.31.0, `fit_sem()`** gives standard errors in many models with variables of very different size, where they were
+  `NA`, and fits covariances fixed at large values, as in `M1 ~~ 2*M2`.
 * **New in 0.30.0, parametric bootstrap intervals:** with the same `seed` they move within simulation error, and wrong
   ones can change a lot. Rerun them if one standard error in your fit is about 10 million times another or more, or if your statistic uses the intercept and
   nearly dependent covariates, such as a raw year with its square: these intervals could be wrong.
