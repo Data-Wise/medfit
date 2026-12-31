@@ -739,3 +739,21 @@ test_that("the covariance between equations with different predictors equals the
   expect_equal(v[1:2, 3:5], ref, tolerance = 1e-10)
   expect_equal(v[3:5, 1:2], t(ref), tolerance = 1e-10)
 })
+
+test_that("a joint fit refuses arrows against the structure that only an offset shows", {
+  d <- withr::with_seed(5, {
+    X <- rep(0:1, 100)
+    M1 <- 0.5 * X + stats::rnorm(200)
+    M2 <- 0.4 * X + stats::rnorm(200)
+    data.frame(X, M1, M2, Y = 0.2 * X + 0.3 * M1 + 0.3 * M2 + stats::rnorm(200))
+  })
+  run <- function(f2, fy = Y ~ X * M1 + M2) {
+    extract_mediation(stats::lm(M1 ~ X, d), model_y = stats::lm(fy, d), treatment = "X", mediator = c("M1", "M2"),
+                      mediator_models = list(stats::lm(f2, d)))
+  }
+  expect_error(run(M2 ~ X + offset(Y)), "uses the outcome 'Y' as a predictor")
+  # valid fits still run: parallel, serial and two products
+  expect_identical(run(M2 ~ X)@structure, "parallel")
+  expect_identical(run(M2 ~ X + M1)@structure, "serial")
+  expect_identical(run(M2 ~ X, Y ~ X * M1 + X * M2)@interactions, c("M1", "M2"))
+})

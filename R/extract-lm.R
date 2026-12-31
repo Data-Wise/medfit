@@ -268,6 +268,8 @@ S7::method(extract_mediation, glm_class) <- function(
       .warn_nonlinear_paths(list(model_y), c(treatment, mediator))
       structure <- .check_joint_fit(med_models, model_y, treatment, mediator,
                                     structure, decomposition, vcov_fun)
+      # .check_joint_fit() reads the term labels; an offset() of the outcome or of a mediator is found here
+      .stop_on_wrong_arrows(med_models, model_y, mediator, structure)
       .stop_on_product_clash(med_models, model_y, treatment, split$interactions)
       m_star <- .normalize_joint_m_star(m_star, split$interactions, m_star_supplied)
       return(.extract_joint_mediation_lm(
