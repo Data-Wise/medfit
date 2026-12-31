@@ -611,8 +611,9 @@ Limits:
   the effects.
 
 **lavaan engine.** A single `sem()` fit estimates all equations jointly, so
-$\hat\Sigma$ carries every covariance. For the same data its intervals can
-differ from the lm/glm ones.
+$\hat\Sigma$ carries every covariance of the model as written. A mediator
+residual covariance that the model leaves out is fixed at 0. For the same data
+its intervals can differ from the lm/glm ones.
 
 ## Delta-method standard errors
 
