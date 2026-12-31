@@ -38,7 +38,9 @@ with a missing value on any variable in either formula are dropped before
 fitting, so both models share one sample; \code{nobs()} and \verb{@n_obs} count the
 rows kept. Row-level arguments (\code{weights} and, in \code{...}, \code{subset}, \code{offset},
 \code{etastart} and \code{mustart}) refer to the rows of \code{data} as passed: they are
-applied to those rows first, then incomplete rows are dropped.}
+applied to those rows first, then incomplete rows are dropped. A formula
+variable that is not a column of \code{data}, with one value per row, follows the
+same rows; a value that cannot, such as \code{lst$z} from a list, stops.}
 
 \item{treatment}{Character string: name of treatment variable}
 
@@ -147,7 +149,9 @@ mediator or another engine; with \code{engine = "sem"} the line, such as
 \code{etastart} and \code{mustart} describe the rows of \code{data} as passed, so a vector
 must have length \code{nrow(data)}; incomplete rows are dropped after they are
 applied. Each is evaluated in the calling frame, not inside \code{data}, and is
-passed to both the mediator and outcome models.}
+passed to both the mediator and outcome models. Write these names in full:
+an abbreviation of a row-dependent \code{\link[stats:glm]{stats::glm()}} argument, such as \code{off},
+stops. \code{offset} may not depend on the treatment, a mediator or the outcome.}
 }
 \value{
 A \link{MediationData} object containing the fitted mediation structure,

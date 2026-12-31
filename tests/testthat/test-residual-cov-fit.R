@@ -327,4 +327,19 @@ test_that("`subset`, `etastart` and `mustart` reach every glm() call on the same
   }
 })
 
+test_that("an `offset` with the outcome stops; a baseline or a number of trials that the outcome uses does not", {
+  d <- rcx_data()
+  d$Y0 <- d$B
+  one <- function(formula_y, ...) fit_mediation(formula_y, M1 ~ X + C, d, "X", "M1", ...)
+  expect_error(one(Y ~ X + M1 + C, offset = d$Y), "outcome 'Y'", class = "medfit_error_path_offset")
+  expect_error(rcxf(d, offset = d$Y, residual_cov = M1 ~~ M2), "outcome 'Y'", class = "medfit_error_path_offset")
+  expect_error(rcxf(d, offset = log(abs(d$Y))), "outcome 'Y'", class = "medfit_error_path_offset")
+  expect_no_error(suppressWarnings(one(Y - Y0 ~ X + M1 + C, offset = d$Y0)))
+  expect_no_error(rcxf_quiet(d, Y - Y0 ~ X + M1 + M2 + C, offset = d$Y0))
+  d$trials <- rep(10, 80)
+  d$s <- rep(1:8, 10)
+  expect_no_error(suppressWarnings(one(cbind(s, trials - s) ~ X + M1 + C, family_y = binomial(),
+                                       offset = log(d$trials))))
+})
+
 # nolint end

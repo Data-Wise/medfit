@@ -174,10 +174,16 @@
 .outcome_variables <- function(model_y) {
   expr <- .response_expr(model_y)
   if (is.null(expr)) return(NULL)
-  if (is.call(expr) && identical(expr[[1L]], quote(cbind))) expr <- expr[[2L]]
-  vars <- setdiff(.named_variables(expr, index = FALSE), .second_operands(expr))
+  vars <- .response_variables(expr)
   if (length(vars) < 2L) return(vars)
   setdiff(vars, .constants(vars, model_y))
+}
+
+
+# The same from a response expression, constants included
+.response_variables <- function(expr) {
+  if (is.call(expr) && identical(expr[[1L]], quote(cbind))) expr <- expr[[2L]]
+  setdiff(.named_variables(expr, index = FALSE), .second_operands(expr))
 }
 
 

@@ -123,7 +123,9 @@
 #'   `etastart` and `mustart` describe the rows of `data` as passed, so a vector
 #'   must have length `nrow(data)`; incomplete rows are dropped after they are
 #'   applied. Each is evaluated in the calling frame, not inside `data`, and is
-#'   passed to both the mediator and outcome models.
+#'   passed to both the mediator and outcome models. Write these names in full:
+#'   an abbreviation of a row-dependent [stats::glm()] argument, such as `off`,
+#'   stops. `offset` may not depend on the treatment, a mediator or the outcome.
 #'
 #' @return A [MediationData] object containing the fitted mediation structure,
 #'   or an [InteractionMediationData] object when `formula_y` (or the outcome equation of `model`) contains a
@@ -419,9 +421,7 @@ fit_mediation <- function(formula_y,
     }
   }
 
-  # The engines pass the value of `offset` on, so its variables can be read only here (#798).
-  in_offset <- intersect(c(treatment, mediator), .named_variables(substitute(list(...))[["offset"]]))
-  if (length(in_offset) > 0L) .abort_path_offset("`offset`", in_offset)
+  .stop_on_offset_variables(substitute(list(...))[["offset"]], treatment, mediator, formula_y, data)
 
   # Dispatch to engine-specific function
   switch(engine,
@@ -554,6 +554,38 @@ fit_mediation <- function(formula_y,
     m_star = m_star,
     vcov_fun = vcov_fun
   )
+}
+
+
+#' Refuse an `offset` argument that depends on a variable of the paths
+#'
+#' The engines pass the value of `offset` on, so its variables can be read only from the unevaluated argument (#798).
+#' Refused are the treatment, a mediator and the outcome. As in `.outcome_variables()`, the outcome is `Y` for
+#' `log(Y)`, `Y - Y0` and `cbind(Y, n - Y)`, and one such as `Y1 + Y2` needs all its variables.
+#'
+#' @param offset_expr The unevaluated `offset`, or `NULL`.
+#' @inheritParams .fit_mediation_glm
+#' @return `NULL`, invisibly.
+#' @keywords internal
+#' @noRd
+.stop_on_offset_variables <- function(offset_expr, treatment, mediator, formula_y, data) {
+  named <- .named_variables(offset_expr)
+  in_offset <- intersect(c(treatment, mediator), named)
+  if (length(in_offset) > 0L) .abort_path_offset("`offset`", in_offset)
+  if (length(formula_y) != 3L) return(invisible(NULL))
+  outcome <- .response_variables(formula_y[[2L]])
+  if (length(outcome) > 1L) {
+    # a constant, as `k` in I(Y + k), is no part of the outcome
+    env <- environment(formula_y)
+    outcome <- outcome[outcome %in% names(data) | vapply(outcome, function(v) length(get0(v, envir = env)) != 1L, NA)]
+  }
+  if (length(outcome) > 0L && all(outcome %in% named)) {
+    stop(errorCondition(sprintf(paste0(
+      "`offset` depends on the outcome '%s'. The outcome comes after the treatment and the mediators, so it cannot be ",
+      "part of their models. Remove it from `offset`."
+    ), paste(outcome, collapse = "', '")), class = "medfit_error_path_offset"))
+  }
+  invisible(NULL)
 }
 
 
@@ -770,8 +802,7 @@ fit_mediation <- function(formula_y,
   if (length(missing_from_y)) {
     stop(sprintf("Variable '%s' must be in formula_y", missing_from_y[1L]), call. = FALSE)
   }
-  in_offset <- intersect(c(treatment, mediator), .named_variables(offset_expr))
-  if (length(in_offset) > 0L) .abort_path_offset("`offset`", in_offset)
+  .stop_on_offset_variables(offset_expr, treatment, mediator, formula_y, data)
   if (!is.null(weights) && se_type == "model") {
     .notify_ipw_model_se()
   }
