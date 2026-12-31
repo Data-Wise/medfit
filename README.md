@@ -119,7 +119,7 @@ quick(result_boot)
 ## More, when you need it
 
 <details>
-<summary><strong>What's new in 0.31.0</strong></summary>
+<summary><strong>What's new in 0.31.0.9000</strong></summary>
 
 * **New in 0.31.0, `extract_mediation()` checks its models:** it stops when a mediator model is for another variable or a
   transform of the mediator, when the paths do not fit the structure, and for arguments it does not use. `standardized = TRUE`
