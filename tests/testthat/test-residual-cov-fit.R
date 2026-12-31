@@ -113,7 +113,20 @@ test_that("all equations are fitted to the rows complete on the variables of eve
 test_that("a term that drops a row from one model only stops", {
   d <- rcx_data()
   d$B[4] <- -100
-  expect_error(suppressWarnings(rcxf(d, formula_m = list(M1 ~ X + C, M2 ~ X + log(B + 10)))), "same rows")
+  formulas <- list(M1 ~ X + C, M2 ~ X + log(B + 10))
+  expect_error(suppressWarnings(rcxf(d, formula_m = formulas)), "same rows")
+  # what the message advises
+  expect_identical(rcxf_quiet(d[-4, ], formula_m = formulas)@n_obs, nrow(d) - 1L)
+})
+
+test_that("binary mediators are fitted with `family_m`, and their covariance is not computed", {
+  d <- rcx_data()
+  d$M1 <- as.integer(d$M1 > median(d$M1))
+  d$M2 <- as.integer(d$M2 > median(d$M2))
+  got <- rcx_signals(rcxf(d, family_m = binomial()))
+  expect_identical(c(length(got$warnings), got$count), c(1L, 1L))
+  expect_identical(got$value@residual_cov$se_label, "model-based")
+  expect_identical(got$value@residual_cov$pairs$status, "not_computed")
 })
 
 test_that("a chain or the outcome in a mediator formula stops, and the route the message gives runs", {

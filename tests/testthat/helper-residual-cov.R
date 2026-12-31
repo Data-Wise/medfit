@@ -21,16 +21,17 @@ rcx_glm <- function(formula, data) glm(formula, data = data)
 
 # The value of a call with the residual covariance signals it raises
 rcx_signals <- function(expr) {
-  seen <- list()
+  seen <- new.env()
+  seen$all <- list()
   keep <- function(condition, restart) {
-    seen[[length(seen) + 1L]] <<- condition
+    seen$all <- c(seen$all, list(condition))
     invokeRestart(restart)
   }
   value <- withCallingHandlers(expr, message = function(m) keep(m, "muffleMessage"),
                                warning = function(w) keep(w, "muffleWarning"))
-  of <- function(class) vapply(Filter(function(s) inherits(s, class), seen), conditionMessage, "")
+  of <- function(class) vapply(Filter(function(s) inherits(s, class), seen$all), conditionMessage, "")
   list(value = value, notes = of("medfit_message_residual_cov_estimated"),
-       warnings = of("medfit_warning_residual_cov_not_computed"), count = length(seen))
+       warnings = of("medfit_warning_residual_cov_not_computed"), count = length(seen$all))
 }
 
 # The `residual_cov` values that a message advises, evaluated, in the order they appear
