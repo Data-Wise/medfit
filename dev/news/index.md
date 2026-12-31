@@ -1,8 +1,31 @@
 # Changelog
 
-## medfit 0.30.0.9000
+## medfit 0.31.0
 
-Development version after 0.30.0.
+### Release summary
+
+- A minor release (GitHub only; CRAN stays on hold at 0.21.3) that
+  corrects results that were wrong without a message. **Check your
+  results** if you:
+  - used `extract_mediation(<lavaan fit>, standardized = TRUE)`: the
+    standard errors were not standardized;
+  - gave
+    [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
+    a mediator model for another variable, for a transform of the
+    mediator, or with the outcome in it, or extracted mediators as
+    parallel although one predicts another: medfit now stops;
+  - used an [`offset()`](https://rdrr.io/r/stats/offset.html) with a
+    copy of the treatment, a mediator or the outcome under another name,
+    such as a centered one. medfit stops in one case only: check yours;
+  - used your own covariance function with a covariate far from 0 and
+    its square: center the covariate. medfit now warns when it finds
+    this, but not in every case;
+  - used `fit_sem(se_type = "sandwich")` with a predictor extremely far
+    from 0 compared with its spread: fit again.
+- [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)
+  gives standard errors in many models with variables of very different
+  size, where they were `NA`. Other estimates and standard errors do not
+  change, except as listed under bug fixes.
 
 ### Behavior changes
 
@@ -25,11 +48,12 @@ Development version after 0.30.0.
     mediator while the outcome model has a copy of it, such as a
     centered one. In one example the indirect effect was -.08 instead of
     .74;
-  - `standardized = TRUE` with a treatment-by-mediator product, whose
-    standardized coefficients have different scales;
-  - an argument the method does not use, such as a misspelled one.
-    Arguments of another kind of model stop too, such as `interaction`
-    for [`lm()`](https://rdrr.io/r/stats/lm.html) fits;
+  - `standardized = TRUE` with the four-way decomposition of a
+    treatment-by-mediator product, whose standardized coefficients have
+    different scales;
+  - an argument the method does not use, such as a misspelled one or one
+    for another kind of model, such as `interaction` for
+    [`lm()`](https://rdrr.io/r/stats/lm.html) fits;
   - `treatment` and `mediator` name the same variable.
 
 ### Bug fixes
@@ -38,13 +62,14 @@ Development version after 0.30.0.
   gave `NA` for all standard errors, with the warning “the model may not
   be identified”, when a variable had very large or very small values,
   such as an outcome multiplied by 10,000 or a mediator divided by
-  1,000. The estimates were right. The standard errors no longer depend
-  on the units, also for two-level fits, every `se_type` and
-  `estimator`, and fits with constraints. With a predictor extremely far
-  from 0 compared with its spread (a mean 10 million times the standard
-  deviation), sandwich standard errors were a few percent off without a
-  message; these are right now for models without constraints. With
-  constraints, center such a predictor.
+  1,000. The estimates were right. Such models now have standard errors,
+  also two-level fits, every `se_type` and `estimator`, and fits with
+  constraints; with `estimator = "MLR"` they stopped with an error.
+  Extreme sizes can still prevent a solution. With a predictor extremely
+  far from 0 compared with its spread (a mean 10 million times the
+  standard deviation), sandwich standard errors were a few percent off
+  without a message; these are right now for models without constraints.
+  With constraints, center such a predictor.
 - [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)
   stopped with “no start converged” when a covariance was fixed at a
   value above the start variances, as in `M1 ~~ 2*M2`, or gave a warning
@@ -61,7 +86,9 @@ Development version after 0.30.0.
   where lavaan has .042. The standard errors and the parametric
   bootstrap now use the covariance of the standardized estimates.
   **Check your results** if you used `standardized = TRUE`. `@estimates`
-  and `@vcov` now hold the standardized values of all parameters.
+  and `@vcov` now hold standardized values. A path fixed at a number
+  other than 0 can have the standard error `NA`, and so can the effects
+  that depend on it.
 - [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
   for [`lm()`](https://rdrr.io/r/stats/lm.html) and
   [`glm()`](https://rdrr.io/r/stats/glm.html) fits made with `subset =`
@@ -69,19 +96,13 @@ Development version after 0.30.0.
   rows. `@n_obs` and `@data` are now the rows of the fits. Models fitted
   to different subsets of the same size now give the warning about
   different samples.
-- [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
-  accepted a chain as `structure = "parallel"`, and left the path
-  between the mediators out of the effects, when the list
-  `mediator_models` had names or `mediator` had attributes such as a
-  label. It now stops. **Check your results** if you used
-  `structure = "parallel"` with a named list.
 - Names on `treatment`, `mediator` or `outcome`, as in
   `mediator = c(a = "M1", b = "M2")`, stopped valid calls of
   [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
   and of `fit_mediation(engine = "regmedint")`. They are now ignored.
 - Models with several mediators and a treatment-by-mediator product had
   `NA` in `@vcov`, with the warning “NAs produced by integer overflow”,
-  from about 46,000 rows on.
+  from about 46,000 rows on. Their covariance matrix is now complete.
 - [`fit_mediation()`](https://data-wise.github.io/medfit/dev/reference/fit_mediation.md)
   says that a formula without a left side needs one, instead of
   `object 'fit' not found`.

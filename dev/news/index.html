@@ -7,14 +7,14 @@
   };
 </script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Inter-0.5.0/font.css" rel="stylesheet"><link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet"><link href="../deps/Montserrat-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><script src="../extra.js"></script><meta property="og:title" content="Changelog"><meta property="og:image" content="https://data-wise.github.io/medfit/logo.png"><meta name="robots" content="noindex"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
-    <div class="medfit-dev-banner">You are reading the development documentation (0.30.0.9000). The released version is at <a href="https://data-wise.github.io/medfit/">data-wise.github.io/medfit</a>.</div>
+    <div class="medfit-dev-banner">You are reading the development documentation (0.31.0). The released version is at <a href="https://data-wise.github.io/medfit/">data-wise.github.io/medfit</a>.</div>
 
 
     <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.30.0.9000</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">0.31.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -153,44 +153,53 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="0.30.0.9000" id="medfit-03009000">medfit 0.30.0.9000<a class="anchor" aria-label="anchor" href="#medfit-03009000"></a></h2>
-<p>Development version after 0.30.0.</p>
+<h2 class="pkg-version" data-toc-text="0.31.0" id="medfit-0310">medfit 0.31.0<a class="anchor" aria-label="anchor" href="#medfit-0310"></a></h2>
 <div class="section level3">
-<h3 id="behavior-changes-0-30-0-9000">Behavior changes<a class="anchor" aria-label="anchor" href="#behavior-changes-0-30-0-9000"></a></h3>
+<h3 id="release-summary-0-31-0">Release summary<a class="anchor" aria-label="anchor" href="#release-summary-0-31-0"></a></h3>
+<ul><li>A minor release (GitHub only; CRAN stays on hold at 0.21.3) that corrects results that were wrong without a message. <strong>Check your results</strong> if you:
+<ul><li>used <code>extract_mediation(&lt;lavaan fit&gt;, standardized = TRUE)</code>: the standard errors were not standardized;</li>
+<li>gave <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> a mediator model for another variable, for a transform of the mediator, or with the outcome in it, or extracted mediators as parallel although one predicts another: medfit now stops;</li>
+<li>used an <code><a href="https://rdrr.io/r/stats/offset.html" class="external-link">offset()</a></code> with a copy of the treatment, a mediator or the outcome under another name, such as a centered one. medfit stops in one case only: check yours;</li>
+<li>used your own covariance function with a covariate far from 0 and its square: center the covariate. medfit now warns when it finds this, but not in every case;</li>
+<li>used <code>fit_sem(se_type = "sandwich")</code> with a predictor extremely far from 0 compared with its spread: fit again.</li>
+</ul></li>
+<li>
+<code><a href="../reference/fit_sem.html">fit_sem()</a></code> gives standard errors in many models with variables of very different size, where they were <code>NA</code>. Other estimates and standard errors do not change, except as listed under bug fixes.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="behavior-changes-0-31-0">Behavior changes<a class="anchor" aria-label="anchor" href="#behavior-changes-0-31-0"></a></h3>
 <ul><li>
 <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> stops in cases where it returned wrong or meaningless effects without a message:
 <ul><li>the mediator model has another variable, or a transform of the mediator, on its left side, as in <code>log(M) ~ X</code> with <code>M</code> in the outcome model. <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> did not compare <code>formula_m</code> with <code>mediator</code> either. A category must be coded the same way in both models;</li>
 <li>the arrows do not fit the structure: <code>structure = "parallel"</code> with a mediator that predicts another one, two mediators that predict each other, or the outcome as a predictor of a mediator. With a treatment-by-mediator product this includes the outcome in an <code><a href="https://rdrr.io/r/stats/offset.html" class="external-link">offset()</a></code> of a mediator model;</li>
 <li>an <code><a href="https://rdrr.io/r/stats/offset.html" class="external-link">offset()</a></code> has the mediator while the outcome model has a copy of it, such as a centered one. In one example the indirect effect was -.08 instead of .74;</li>
 <li>
-<code>standardized = TRUE</code> with a treatment-by-mediator product, whose standardized coefficients have different scales;</li>
-<li>an argument the method does not use, such as a misspelled one. Arguments of another kind of model stop too, such as <code>interaction</code> for <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> fits;</li>
+<code>standardized = TRUE</code> with the four-way decomposition of a treatment-by-mediator product, whose standardized coefficients have different scales;</li>
+<li>an argument the method does not use, such as a misspelled one or one for another kind of model, such as <code>interaction</code> for <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> fits;</li>
 <li>
 <code>treatment</code> and <code>mediator</code> name the same variable.</li>
 </ul></li>
 </ul></div>
 <div class="section level3">
-<h3 id="bug-fixes-0-30-0-9000">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-30-0-9000"></a></h3>
+<h3 id="bug-fixes-0-31-0">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-31-0"></a></h3>
 <ul><li>
-<code><a href="../reference/fit_sem.html">fit_sem()</a></code> gave <code>NA</code> for all standard errors, with the warning “the model may not be identified”, when a variable had very large or very small values, such as an outcome multiplied by 10,000 or a mediator divided by 1,000. The estimates were right. The standard errors no longer depend on the units, also for two-level fits, every <code>se_type</code> and <code>estimator</code>, and fits with constraints. With a predictor extremely far from 0 compared with its spread (a mean 10 million times the standard deviation), sandwich standard errors were a few percent off without a message; these are right now for models without constraints. With constraints, center such a predictor.</li>
+<code><a href="../reference/fit_sem.html">fit_sem()</a></code> gave <code>NA</code> for all standard errors, with the warning “the model may not be identified”, when a variable had very large or very small values, such as an outcome multiplied by 10,000 or a mediator divided by 1,000. The estimates were right. Such models now have standard errors, also two-level fits, every <code>se_type</code> and <code>estimator</code>, and fits with constraints; with <code>estimator = "MLR"</code> they stopped with an error. Extreme sizes can still prevent a solution. With a predictor extremely far from 0 compared with its spread (a mean 10 million times the standard deviation), sandwich standard errors were a few percent off without a message; these are right now for models without constraints. With constraints, center such a predictor.</li>
 <li>
 <code><a href="../reference/fit_sem.html">fit_sem()</a></code> stopped with “no start converged” when a covariance was fixed at a value above the start variances, as in <code>M1 ~~ 2*M2</code>, or gave a warning about the first start. It now fits these models. With residual correlations above about .96 a fixed value can have more than one solution, in lavaan too.</li>
 <li>
 <code><a href="../reference/fit_sem.html">fit_sem()</a></code> accepted a model with latent variables whose estimated residual covariances are impossible, without a message. It now warns that the residual covariance matrix is not positive definite.</li>
 <li>
-<code>extract_mediation(&lt;lavaan fit&gt;, standardized = TRUE)</code> gave standardized estimates with unstandardized standard errors: in one example the direct effect was .185 with a standard error of .294, where lavaan has .042. The standard errors and the parametric bootstrap now use the covariance of the standardized estimates. <strong>Check your results</strong> if you used <code>standardized = TRUE</code>. <code>@estimates</code> and <code>@vcov</code> now hold the standardized values of all parameters.</li>
+<code>extract_mediation(&lt;lavaan fit&gt;, standardized = TRUE)</code> gave standardized estimates with unstandardized standard errors: in one example the direct effect was .185 with a standard error of .294, where lavaan has .042. The standard errors and the parametric bootstrap now use the covariance of the standardized estimates. <strong>Check your results</strong> if you used <code>standardized = TRUE</code>. <code>@estimates</code> and <code>@vcov</code> now hold standardized values. A path fixed at a number other than 0 can have the standard error <code>NA</code>, and so can the effects that depend on it.</li>
 <li>
 <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> for <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits made with <code>subset =</code> counted all rows of <code>data</code>: <code>@n_obs</code> was 400 for models fitted to 200 rows. <code>@n_obs</code> and <code>@data</code> are now the rows of the fits. Models fitted to different subsets of the same size now give the warning about different samples.</li>
-<li>
-<code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> accepted a chain as <code>structure = "parallel"</code>, and left the path between the mediators out of the effects, when the list <code>mediator_models</code> had names or <code>mediator</code> had attributes such as a label. It now stops. <strong>Check your results</strong> if you used <code>structure = "parallel"</code> with a named list.</li>
 <li>Names on <code>treatment</code>, <code>mediator</code> or <code>outcome</code>, as in <code>mediator = c(a = "M1", b = "M2")</code>, stopped valid calls of <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> and of <code>fit_mediation(engine = "regmedint")</code>. They are now ignored.</li>
-<li>Models with several mediators and a treatment-by-mediator product had <code>NA</code> in <code>@vcov</code>, with the warning “NAs produced by integer overflow”, from about 46,000 rows on.</li>
+<li>Models with several mediators and a treatment-by-mediator product had <code>NA</code> in <code>@vcov</code>, with the warning “NAs produced by integer overflow”, from about 46,000 rows on. Their covariance matrix is now complete.</li>
 <li>
 <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> says that a formula without a left side needs one, instead of <code>object 'fit' not found</code>.</li>
 <li>A covariance function of your own (<code>extract_mediation(vcov_fun = )</code>) could give wrong standard errors and parametric bootstrap intervals without a message, when a covariate far from 0 enters with its square, such as a raw day number, or when a raw time in seconds is the mediator of a product. An example is HC0 computed with the matrix of <code>vcov(model)</code>: the standard error of the natural direct effect was up to 378,000 times too large. <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> and <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> now name such effects, and the parametric bootstrap warns (class <code>medfit_warning_vcov_inaccurate</code>). The values are not corrected: center the variable and fit again. <strong>Check your results</strong> if you used such a function with such a variable. A result saved by an older version gives no warning: extract it again from the models. The warning can also appear when your function is right, and it does not find other errors in the function. Code that reads <code>@vcov</code> directly, in other packages too, gives no warning.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="documentation-0-30-0-9000">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-30-0-9000"></a></h3>
+<h3 id="documentation-0-31-0">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-31-0"></a></h3>
 <ul><li>The messages about a covariance matrix that rounding made inaccurate, and about a term that the mediator model cannot estimate, now also name <code>poly(day, 2)</code>, for a covariate used only as <code>day + I(day^2)</code> in an <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> or <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> formula with an intercept. The troubleshooting guide says when to center the variable instead.</li>
 </ul></div>
 </div>
