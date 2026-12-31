@@ -70,7 +70,8 @@
   }
   text <- sprintf(
     paste0("%s not stated and not computed: set to 0, because %s. Standard errors of the total indirect effect, the ",
-           "total effect and contrasts depend on %s."),
+           "total effect and contrasts depend on %s. bootstrap_mediation(method = \"nonparametric\") with a statistic ",
+           "that fits all models again needs no such covariance."),
     what, paste(unique(pairs$reason[open]), collapse = "; "), if (one) "this zero" else "these zeros"
   )
   zero <- .residual_cov_value(pairs, "zero")

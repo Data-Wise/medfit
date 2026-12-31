@@ -213,4 +213,30 @@ test_that("a chain and a single mediator say nothing", {
   ))$count, 0L)
 })
 
+
+test_that("the warning names the bootstrap that needs no covariance, and that bootstrap runs", {
+  d <- rcx_data()
+  got <- rcx_signals(fit_mediation(Y ~ X + M1 + M2 + C, list(M1 ~ X + C, M2 ~ X + C), d, "X", c("M1", "M2"),
+                                   se_type = "sandwich"))
+  expect_match(got$warnings, 'bootstrap_mediation(method = "nonparametric")', fixed = TRUE)
+  refit <- function(z) {
+    nie(fit_mediation(Y ~ X + M1 + M2 + C, list(M1 ~ X + C, M2 ~ X + C), z, "X", c("M1", "M2"),
+                      residual_cov = M1 ~~ M2))
+  }
+  boot <- bootstrap_mediation(refit, method = "nonparametric", data = d, n_boot = 20, seed = 1)
+  expect_equal(boot@estimate, nie(got$value), ignore_attr = TRUE)
+  expect_true(boot@ci_lower < boot@ci_upper)
+})
+
+test_that("names on the mediators do not reach the record", {
+  d <- rcx_data()
+  run <- function(m) {
+    extract_mediation(lm(M1 ~ X, d), model_y = lm(Y ~ X + M1 + M2, d), treatment = "X", mediator = m,
+                      mediator_models = list(b = lm(M2 ~ X, d)), residual_cov = M1 ~~ M2)
+  }
+  expect_identical(run(c(a = "M1", b = "M2"))@residual_cov, run(c("M1", "M2"))@residual_cov)
+  fit <- function(m, f) fit_mediation(Y ~ X + M1 + M2, f, d, "X", m, residual_cov = M1 ~~ M2)
+  expect_identical(fit(c(a = "M1", b = "M2"), list(p = M1 ~ X, q = M2 ~ X))@residual_cov,
+                   fit(c("M1", "M2"), list(M1 ~ X, M2 ~ X))@residual_cov)
+})
 # nolint end
