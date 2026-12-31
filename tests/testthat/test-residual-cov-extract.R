@@ -245,6 +245,25 @@ test_that("one mediator, a chain and the other methods take \"auto\" only, and n
   expect_error(extract_mediation(native, "X", "M1", residual_cov = M1 ~~ M2), "model syntax", class = invalid)
 })
 
+test_that("sem engine fits by FIML and with two levels take \"auto\" only", {
+  invalid <- "medfit_error_residual_cov_invalid"
+  d <- rcx_data()
+  d$M1[c(3, 9)] <- NA
+  d$Y[c(5, 9)] <- NA
+  two <- tl_sim(J = 60L, n = 5L, seed = 11L)
+  fits <- list(
+    fiml = list(fit_sem("M1 ~ X\nY ~ M1 + X", d, missing = "fiml", fixed_x = FALSE), "M1"),
+    twolevel = list(fit_sem("level: 1\n  M ~ X\n  Y ~ M + X\nlevel: 2\n  M ~ X\n  Y ~ M + X\n", two,
+                            cluster = "id"), "M")
+  )
+  for (case in fits) {
+    plain <- extract_mediation(case[[1L]], "X", case[[2L]])
+    expect_identical(extract_mediation(case[[1L]], "X", case[[2L]], residual_cov = "auto"), plain)
+    expect_error(extract_mediation(case[[1L]], "X", case[[2L]], residual_cov = M1 ~~ M2), "model syntax",
+                 class = invalid)
+  }
+})
+
 test_that("a lavaan fit takes \"auto\" only", {
   skip_if_not_installed("lavaan")
   d <- rcx_data()
