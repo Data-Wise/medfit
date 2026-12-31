@@ -245,7 +245,7 @@ S7::method(extract_mediation, glm_class) <- function(
   treatment <- .plain_role(treatment)
   mediator <- .plain_role(mediator)
   outcome <- .plain_role(outcome)
-  # Names of a list of models would end up in the result. A model given without a list has its own error later.
+  # Names of a list of models would end up in the result. A single model is no list: its names are its parts.
   if (!is.object(mediator_models)) mediator_models <- unname(mediator_models)
   .stop_on_same_role(treatment, mediator)
   .stop_on_path_offset(c(list(model_m), mediator_models, list(model_y)), c(treatment, mediator),

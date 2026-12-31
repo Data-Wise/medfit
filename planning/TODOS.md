@@ -37,12 +37,13 @@ Active tasks, implementation plan, and progress tracking.
 - [ ] Asked by probmed, not decided: SEM extracts record how the fit was made (estimator, standard errors, information, missing data, weights, clusters).
 - [ ] `fit_mediation(engine = "regmedint")` fails with a raw day number and its square.
 - [x] **Faults found by the reviews of the plan for `residual_cov`** (2026-12-31, all in 0.30.0): a chain accepted as parallel with a named list of models, the outcome or a copied
-  mediator in an offset, named roles refused, integer overflow with many rows. Fixed before 0.31.0, reviewed by Codex, Gemini and Fable.
-- [ ] Left out of the fix for names and offsets (review by Codex, 2026-12-31; both reproduced):
-  - [ ] `offset(prior$Y)` in a mediator model stops with "uses the outcome 'Y'", although `prior` is another data set. Only the column name is read. Models
-    without a product stopped before; product models do since this fix. Renaming the column avoids it.
-  - [ ] `offset(get("Y"))` or `offset(d[, 4])` in a mediator model hides the outcome or another mediator: the extraction runs without a message and the effects
-    can be wrong. Following every way to name a column is out of scope; literal `get()` and column numbers would be possible.
+  mediator in an offset, named roles refused, integer overflow with many rows. Fixed before 0.31.0; reviewed by Codex, Gemini Neon and Fable.
+- [ ] Known limits of the offset checks, all older than 0.31.0 (reviews by Codex and Fable, 2026-12-31; run in R). The checks read variable names, not values:
+  - [ ] **A copy under another name is not seen, and the effects can be wrong without a message** (one indirect effect was -.08 instead of .74). Only one case is caught: `lm()`/`glm()` with
+    the copy as the mediator's coefficient and the original in the offset. Open: the reverse, `Y ~ X + M1 + offset(Mc)`; a copy of another mediator or of the outcome in a mediator model; a copy of
+    the treatment, `M1 ~ Xc + offset(X)`; the same in `lmer()` fits; `offset(get("Y"))` and `offset(d[, 4])`. Comparing values would find them, but would also refuse a valid offset
+    that differs only between the arms, such as a log exposure time fixed by design. Decide between a warning and a stop first.
+  - [ ] `offset(prior$Y)` or `offset(pre$M1)` stops as if it were the variable of the model, although `prior` is another data set. Renaming the column avoids it.
 - [ ] A lavaan fit whose labels `a`, `b`, `cp` are on other paths than `treatment` and `mediator` name is read by the labels, without a message.
 - [ ] Optional: `.tle_bootstrap()` still draws data with `MASS::mvrnorm()` on the raw covariance matrices. The fault of #846 cannot be reached there today:
   `fit_sem(cluster = )` fails first at such scales.
