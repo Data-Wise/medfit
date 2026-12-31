@@ -670,7 +670,7 @@ fit_mediation <- function(formula_y,
 #' of `data` as passed. When rows are dropped, reordered or repeated it can be paired with other rows. Each term that
 #' uses such a value is judged by its values, not by their number: computed on the rows used, it must be the term on
 #' all rows, taken at the rows used. So a table looked up by a column of `data` (`tab$score[match(id, tab$id)]`) runs.
-#' Of scale(), poly(), cut() and splines the argument `x` is judged (`.judged_value()`). A function written in the
+#' Of scale(), poly(), cut() and splines each argument is judged (`.judged_values()`). A function written in the
 #' formula, or called there, is not looked into.
 #'
 #' @param formula A formula.
@@ -695,7 +695,7 @@ fit_mediation <- function(formula_y,
   # compared without names; NROW() tells a matrix from its values
   as_values <- function(x) list(NROW(x), as.vector(x))
   variables <- as.list(attr(stats::terms(formula, data = data), "variables"))[-1L]
-  for (term in Filter(outside, lapply(variables, .judged_value))) {
+  for (term in Filter(outside, unlist(lapply(variables, .judged_values), recursive = FALSE))) {
     all_rows <- value_of(term, data)
     needed <- if (is.null(dim(all_rows))) all_rows[rows] else all_rows[rows, , drop = FALSE]
     if (!identical(as_values(value_of(term, used)), as_values(needed))) {
@@ -710,13 +710,13 @@ fit_mediation <- function(formula_y,
 
 
 # scale(), poly(), cut() and splines give other values on fewer rows by themselves, also for a column of `data`: what
-# has to follow the rows is their `x`
-.judged_value <- function(e) {
-  if (!is.call(e) || length(e) < 2L) return(e)
+# has to follow the rows is each of their arguments: the data can be in any place, also after `center = FALSE`
+.judged_values <- function(e) {
+  if (!is.call(e) || length(e) < 2L) return(list(e))
   called <- e[[1L]]
   if (is.call(called) && length(called) == 3L) called <- called[[3L]] # stats::poly
-  if (!is.name(called) || !as.character(called) %in% c("scale", "poly", "cut", "bs", "ns")) return(e)
-  .judged_value(if (is.null(e[["x"]])) e[[2L]] else e[["x"]])
+  if (!is.name(called) || !as.character(called) %in% c("scale", "poly", "cut", "bs", "ns")) return(list(e))
+  unlist(lapply(.call_parts(e), .judged_values), recursive = FALSE)
 }
 
 

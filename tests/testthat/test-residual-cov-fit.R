@@ -249,7 +249,10 @@ test_that("a value per row that cannot follow the rows stops, and the column the
   dropped <- d
   dropped$M1[5] <- NA
   refused <- list(M1 ~ X + z, M1 ~ X + wide, M1 ~ X + wide[, 2], M1 ~ X + poly(z, 2), M1 ~ X + lst$z, M1 ~ X + env$z,
-                  M1 ~ X + getz(), M1 ~ X + I(C - lst$z), M1 ~ X + z[idx])
+                  M1 ~ X + getz(), M1 ~ X + I(C - lst$z), M1 ~ X + z[idx],
+                  # data that is not the first argument
+                  M1 ~ X + scale(center = FALSE, z), M1 ~ X + stats::poly(degree = 2, z),
+                  M1 ~ X + splines::bs(df = 3, z), M1 ~ X + poly(C, z, degree = 2))
   for (formula_m in refused) {
     for (case in list(list(d, 80:1), list(d, d$C > 2.5), list(d, c(80:1, 1:4)), list(dropped, NULL))) {
       expect_error(rcxf(case[[1L]], formula_m = list(formula_m, M2 ~ X), subset = case[[2L]]), "cannot follow the rows")

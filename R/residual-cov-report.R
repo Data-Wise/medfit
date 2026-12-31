@@ -5,8 +5,8 @@
 
 
 # After an extraction: at most one message about the pairs estimated without being stated, and at most one warning
-# about those set to 0 because they cannot be computed. A stated pair is mentioned only when a residual variance is 0, so
-# that the estimate asked for is 0.
+# about those set to 0 because they cannot be computed. A stated pair is mentioned only when a residual variance is 0,
+# so that the estimate asked for is 0.
 .signal_residual_cov <- function(x) {
   record <- .residual_cov_of(x)
   if (is.null(record)) return(invisible(NULL))
