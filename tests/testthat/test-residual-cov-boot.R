@@ -82,12 +82,10 @@ test_that("refits of parallel mediators signal once, and no draw fails for it, a
   )
   user <- function(m) stats::vcov(m)
   cases <- list(
-    note = list(loud = rcxb_total(), quiet = rcxb_total(residual_cov = M1 ~~ M2), class = "notes"),
+    note = list(loud = rcxb_total(), quiet = rcxb_total(residual_cov = singular ~~ M2), class = "notes"),
     warning = list(loud = rcxb_total(vcov_fun = user), class = "warnings",
-                   quiet = rcxb_total(vcov_fun = user, residual_cov = M1 ~~ 0*M2))
+                   quiet = rcxb_total(vcov_fun = user, residual_cov = singular ~~ 0*M2))
   )
-  cases$note$quiet <- rcxb_total(residual_cov = singular ~~ M2)
-  cases$warning$quiet <- rcxb_total(vcov_fun = user, residual_cov = singular ~~ 0*M2)
   for (route in names(routes)) {
     for (case in names(cases)) {
       for (warn in c(0, 2)) {
@@ -98,12 +96,14 @@ test_that("refits of parallel mediators signal once, and no draw fails for it, a
         old <- options(warn = warn)
         # warn = 2 makes the one warning of the point estimate the user's error, after the draws
         if (warn == 2 && case == "warning") {
-          expect_error(do.call(bootstrap_mediation, c(list(cases[[case]]$loud), args)), "not computed", info = info)
-          options(old)
+          tryCatch(
+            expect_error(do.call(bootstrap_mediation, c(list(cases[[case]]$loud), args)), "not computed", info = info),
+            finally = options(old)
+          )
           next
         }
-        got <- rcx_signals(do.call(bootstrap_mediation, c(list(cases[[case]]$loud), args)))
-        options(old)
+        got <- tryCatch(rcx_signals(do.call(bootstrap_mediation, c(list(cases[[case]]$loud), args))),
+                        finally = options(old))
         expect_identical(got$value@n_boot, 40L, info = info)
         expect_identical(got$value@boot_estimates, want$value@boot_estimates, info = info)
         expect_identical(got$count, 1L, info = info)
@@ -129,6 +129,22 @@ test_that("the draws of the warning case complete under warn = 2", {
     expect_error(bootstrap_mediation(counting, method = "nonparametric", data = d, cluster = cluster, n_boot = 40,
                                      seed = 8), "not computed")
     expect_identical(done, 40L)
+  }
+})
+
+test_that("parallel draws complete under warn = 2 when only the draws raise the condition", {
+  d <- rcxb_data()
+  drawn <- function(data) {
+    if (!identical(data, d)) rlang::warn("not computed", class = "medfit_warning_residual_cov_not_computed")
+    mean(data$M2)
+  }
+  old <- options(warn = 2)
+  on.exit(options(old))
+  for (cluster in list(NULL, "id")) {
+    got <- bootstrap_mediation(drawn, method = "nonparametric", data = d, cluster = cluster, n_boot = 40, seed = 8,
+                               parallel = TRUE, ncores = 2)
+    expect_identical(got@n_boot, 40L)
+    expect_false(anyNA(got@boot_estimates))
   }
 })
 

@@ -149,9 +149,12 @@ test_that("the second extraction of a user's covariance function has no blocks b
   d$day2 <- d$day^2
   d$Y <- 0.2 * X + d$M1 - d$M2 + 0.1 * c0 + rnorm(n)
   # glm(): lm() drops day2, and then there is no second extraction
-  x <- extract_mediation(glm(M1 ~ X, data = d), model_y = glm(Y ~ X + M1 + M2 + day + day2, data = d),
-                         treatment = "X", mediator = c("M1", "M2"), mediator_models = list(glm(M2 ~ X, data = d)),
-                         vcov_fun = function(m) stats::vcov(m))
+  expect_warning(
+    x <- extract_mediation(glm(M1 ~ X, data = d), model_y = glm(Y ~ X + M1 + M2 + day + day2, data = d),
+                           treatment = "X", mediator = c("M1", "M2"), mediator_models = list(glm(M2 ~ X, data = d)),
+                           vcov_fun = function(m) stats::vcov(m)),
+    class = "medfit_warning_residual_cov_not_computed"
+  )
   own <- attr(x@vcov, "medfit_own_vcov")
   expect_false(is.null(own))
   expect_identical(own["m1_X", "m2_X"], 0)
@@ -167,7 +170,8 @@ test_that("the second extraction of a user's covariance function has no blocks b
 
 test_that("what cannot be computed is 0, or stops when it was stated as estimated", {
   d <- rcx_data()
-  x <- rcx(d, vcov_fun = function(m) stats::vcov(m))
+  expect_warning(x <- rcx(d, vcov_fun = function(m) stats::vcov(m)),
+                 class = "medfit_warning_residual_cov_not_computed")
   expect_identical(x@residual_cov$pairs$status, "not_computed")
   expect_identical(x@residual_cov$se_label, "custom vcov_fun")
   expect_identical(x@vcov["a1", "a2"], 0)
