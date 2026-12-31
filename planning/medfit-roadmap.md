@@ -1877,7 +1877,7 @@ Integration is successful when:
 
 ### Package work · December 30 and 31, 2026
 
-**Release 0.31.0 in preparation** ([notes](releases/0.31.0/release-notes.md)); 0.30.0 has these faults.
+**Release 0.31.0 published** ([GitHub release](https://github.com/Data-Wise/medfit/releases/tag/v0.31.0), tag `v0.31.0` at `d188d6f4`, release PR [#866](https://github.com/Data-Wise/medfit/pull/866); [notes](releases/0.31.0/release-notes.md)). 0.30.0 has these faults.
 
 - `extract_mediation()` stops, or gives the right values, where it was wrong without a message: standardized lavaan errors, the wrong mediator model, arrows against the structure, rows of `subset` fits, ignored arguments ([#859](https://github.com/Data-Wise/medfit/pull/859)).
 - `fit_sem()` gives standard errors in any units, fits large fixed covariances, and warns about an impossible residual covariance matrix ([#860](https://github.com/Data-Wise/medfit/pull/860)).
@@ -1885,7 +1885,7 @@ Integration is successful when:
 
 **In progress: the residual covariance of parallel mediators.** Intervals of the total indirect effect are too narrow when the mediators' errors are correlated. The calculation is merged and switched off ([#862](https://github.com/Data-Wise/medfit/pull/862)); users see no change yet.
 
-**Next steps.** (1) The user side, in one release: the argument `residual_cov`, the notes, and the lavaan and `fit_sem()` side. (2) On the maintainer's word: `tidy()` part B, a release, the reply to lavaan's maintainer, CRAN (on hold at 0.21.3). Tasks are in [TODOS.md](TODOS.md).
+**Next steps.** (1) The user side, in one release: the argument `residual_cov`, the notes, and the lavaan and `fit_sem()` side. (2) On the maintainer's word: `tidy()` part B, the reply to lavaan's maintainer, CRAN (on hold at 0.21.3). Tasks are in [TODOS.md](TODOS.md).
 
 ### Package work · December 29, 2026
 
