@@ -220,6 +220,16 @@ Set \code{parallel = TRUE} to use multiple cores:
 }
 }
 
+\subsection{Residual covariances of parallel mediators}{
+
+A \code{statistic_fn} that extracts or fits parallel mediators can raise the note or
+warnings about residual covariances that were not stated (classes
+\code{medfit_message_residual_cov_estimated},
+\code{medfit_warning_residual_cov_not_computed} and
+\code{medfit_warning_residual_cov_fixed_unstated}). They are raised once, at the
+point estimate, and silenced in every draw, also under \code{options(warn = 2)}.
+}
+
 \subsection{Reproducibility}{
 
 Always set a seed for reproducible results:

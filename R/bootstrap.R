@@ -173,6 +173,15 @@
 #' - Falls back to sequential on Windows
 #' - Automatically detects available cores
 #'
+#' ## Residual covariances of parallel mediators
+#'
+#' A `statistic_fn` that extracts or fits parallel mediators can raise the note or
+#' warnings about residual covariances that were not stated (classes
+#' `medfit_message_residual_cov_estimated`,
+#' `medfit_warning_residual_cov_not_computed` and
+#' `medfit_warning_residual_cov_fixed_unstated`). They are raised once, at the
+#' point estimate, and silenced in every draw, also under `options(warn = 2)`.
+#'
 #' ## Reproducibility
 #'
 #' Always set a seed for reproducible results:
@@ -516,7 +525,7 @@ bootstrap_mediation <- function(statistic_fn,
 
     boot_estimates <- unlist(parallel::mclapply(
       seq_len(n_boot),
-      function(i) .with_task_seed(task_seeds[i], statistic_fn(boot_params[i, ])),
+      function(i) .with_task_seed(task_seeds[i], .muffle_residual_cov(statistic_fn(boot_params[i, ]))),
       mc.cores = n_cores,
       mc.set.seed = FALSE
     ), use.names = FALSE)
@@ -525,7 +534,7 @@ bootstrap_mediation <- function(statistic_fn,
     # Sequential processing
     boot_estimates <- vapply(
       seq_len(n_boot),
-      function(i) .with_task_seed(task_seeds[i], statistic_fn(boot_params[i, ])),
+      function(i) .with_task_seed(task_seeds[i], .muffle_residual_cov(statistic_fn(boot_params[i, ]))),
       numeric(1)
     )
   }
@@ -610,7 +619,7 @@ bootstrap_mediation <- function(statistic_fn,
     # The point estimate below repeats the covariate advisory (`.warn_moderated_paths()`) once.
     withCallingHandlers(
       tryCatch(
-        .with_task_seed(task_seeds[i], statistic_fn(boot_data)),
+        .with_task_seed(task_seeds[i], .muffle_residual_cov(statistic_fn(boot_data))),
         error = function(e) NA_real_
       ),
       medfit_moderated_path = function(w) invokeRestart("muffleWarning"),
@@ -788,6 +797,25 @@ bootstrap_mediation <- function(statistic_fn,
 }
 
 
+#' Silence the Residual Covariance Signals of a Draw
+#'
+#' The point estimate, computed outside, tells the user once what was assumed about the residual covariances of
+#' parallel mediators; the draws repeat nothing, and none counts as failed for it, also under `options(warn = 2)`.
+#'
+#' @param expr Expression to evaluate.
+#' @return The value of `expr`.
+#' @keywords internal
+#' @noRd
+.muffle_residual_cov <- function(expr) {
+  withCallingHandlers(
+    expr,
+    medfit_message_residual_cov_estimated = function(m) invokeRestart("muffleMessage"),
+    medfit_warning_residual_cov_not_computed = function(w) invokeRestart("muffleWarning"),
+    medfit_warning_residual_cov_fixed_unstated = function(w) invokeRestart("muffleWarning")
+  )
+}
+
+
 #' Give Each Drawn Cluster a Fresh Id
 #'
 #' @description
@@ -849,8 +877,10 @@ bootstrap_mediation <- function(statistic_fn,
     ids <- draws[[i]]
     boot_data <- .relabel_clusters(data, cluster, ids)
     flagged <- FALSE
+    # muffled inside these handlers, which would count a note that names a mediator "singular" as a singular fit
     est <- withCallingHandlers(
-      tryCatch(.with_task_seed(task_seeds[i], statistic_fn(boot_data)), error = function(e) NA_real_),
+      tryCatch(.with_task_seed(task_seeds[i], .muffle_residual_cov(statistic_fn(boot_data))),
+               error = function(e) NA_real_),
       warning = function(w) {
         # The few-cluster advisory (extract-lmer.R) is not a failed refit: a cluster bootstrap exists
         # because of it, and counting it would discard every replicate below 25 clusters. Nor is the

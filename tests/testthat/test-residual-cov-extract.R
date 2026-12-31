@@ -40,25 +40,6 @@ test_that("objects saved by 0.30.0 have no record, and still print, tidy and boo
   }
 })
 
-rcx_data <- function(n = 80, seed = 41) {
-  set.seed(seed)
-  u <- rnorm(n)
-  d <- data.frame(X = rep(0:1, length.out = n), C = rnorm(n, 3), A = rnorm(n), B = rnorm(n))
-  for (j in 1:5) d[[paste0("M", j)]] <- 0.2 * j * d$X + 0.3 * d$C + u + rnorm(n, sd = 0.7)
-  d$Y <- 0.2 * d$X + 0.6 * d$M1 + 0.5 * d$M2 + 0.1 * d$C + rnorm(n)
-  d
-}
-
-# extract_mediation() on parallel fits; `covariates` holds one vector of covariates per mediator
-rcx <- function(d, covariates = list("C", "C"), fit = lm, outcome = "C", ...) {
-  mediators <- paste0("M", seq_along(covariates))
-  meds <- Map(function(m, co) fit(reformulate(c("X", co), m), data = d), mediators, covariates)
-  extract_mediation(meds[[1L]], model_y = fit(reformulate(c("X", mediators, outcome), "Y"), data = d),
-                    treatment = "X", mediator = mediators, mediator_models = unname(meds[-1L]), ...)
-}
-
-rcx_glm <- function(formula, data) glm(formula, data = data)
-
 test_that("with equal covariates the total effect and its variance are those of the regression without mediators", {
   d <- rcx_data()
   x <- rcx(d)
