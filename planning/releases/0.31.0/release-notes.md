@@ -9,7 +9,7 @@ two-level API stays experimental.
 | Result | What was wrong | What to do |
 |---|---|---|
 | `extract_mediation(<lavaan fit>, standardized = TRUE)` (#859) | the estimates were standardized and the standard errors were not: .294 for .042 in one example. Parametric bootstrap intervals used the same wrong covariance matrix | extract again, and rerun the intervals |
-| a mediator model for another variable, for a transform such as `log(M) ~ X` with `M` in the outcome model, or with the two categories of the mediator the other way round (#859) | the indirect and the total effect | medfit now stops: use the same variable and coding in both models |
+| a mediator model for another variable, for a transform such as `log(M) ~ X` with `M` in the outcome model, or with the two categories of the mediator the other way round (#859) | the indirect and the total effect; with a treatment-by-mediator product the direct effect too | medfit now stops: use the same variable and coding in both models |
 | parallel mediators of which one predicts another, also through a transform such as `I(M1^2)` (#859, #864) | the path between the mediators was left out | medfit now stops: for a chain use `structure = "serial"`, with the mediators in causal order. Mediators that predict each other are not supported |
 | a mediator model with the outcome as a predictor, or in an `offset()` (#859, #864) | all effects | medfit now stops: remove the outcome |
 | an `offset()` with a copy of the treatment, a mediator or the outcome under another name, such as a centered one (#864) | the effects: -.08 for .74 in one example | medfit now stops in one case, `Y ~ X + Mc + offset(M1)` with `Mc` a centered `M1`. **It finds no other copy, so check yours.** Remove the offset, and keep one version of the variable as a predictor |
@@ -17,7 +17,7 @@ two-level API stays experimental.
 | your own covariance function (`vcov_fun =`) with a covariate far from 0 and its square, such as a raw day number, or with a raw time in seconds as the mediator of a product (#858) | the standard errors, up to 378,000 times too large in one example. Not corrected | center the variable, and fit again. `tidy()`, `confint()` and the parametric bootstrap now warn when they find it, but they do not find every case |
 | `fit_sem(se_type = "sandwich")` with a predictor extremely far from 0 compared with its spread, such as a mean 10 million times the standard deviation (#860) | the standard errors, by a few percent | fit again; with constraints, center the predictor first |
 
-Estimates and standard errors of other `lm()`, `glm()`, `lmer()` and lavaan extracts do not change.
+Other estimates do not change, nor do other standard errors, except those that were `NA` (below).
 
 ## Calls that now stop
 
@@ -34,6 +34,7 @@ Estimates and standard errors of other `lm()`, `glm()`, `lmer()` and lavaan extr
   effects that depend on it. If lavaan gives no standardized covariance matrix, as with `ceq.simple = TRUE`, all are `NA`:
   refit without that option.
 - The parametric bootstrap stops when the covariance matrix has missing values.
+- Parameters that share a label are named by their path, such as `Y~X`: they are equal only before they are standardized.
 
 ## `fit_sem()` (#860)
 
@@ -67,7 +68,7 @@ Estimates and standard errors of other `lm()`, `glm()`, `lmer()` and lavaan extr
 ## Dependents
 
 No property or class changed. `@estimates` and `@vcov` of `standardized = TRUE` extracts now hold standardized values only, and
-`@vcov` can have `NA`. probmed 0.12.0 gives no wrong result with this version in our tests; 17 of its own tests expect the
+`@vcov` can have `NA`. `extract_mediation()` stops on arguments it does not use, so do not pass `data` with a lavaan fit. probmed 0.12.0 gives no wrong result with this version in our tests; 17 of its own tests expect the
 old behavior.
 
 ## Release record

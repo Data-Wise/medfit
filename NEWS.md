@@ -12,8 +12,8 @@
     - used your own covariance function with a covariate far from 0 and its square: center the covariate. medfit now warns when
       it finds this, but not in every case;
     - used `fit_sem(se_type = "sandwich")` with a predictor extremely far from 0 compared with its spread: fit again.
-* `fit_sem()` gives standard errors in many models with variables of very different size, where they were `NA`. Other results do
-  not change.
+* `fit_sem()` gives standard errors in many models with variables of very different size, where they were `NA`. Other estimates
+  and standard errors do not change, except as listed under bug fixes.
 
 ## Behavior changes
 
@@ -54,13 +54,10 @@
 * `extract_mediation()` for `lm()` and `glm()` fits made with `subset =` counted all rows of `data`: `@n_obs` was 400 for
   models fitted to 200 rows. `@n_obs` and `@data` are now the rows of the fits. Models fitted to different subsets of the
   same size now give the warning about different samples.
-* `extract_mediation()` accepted a chain as `structure = "parallel"`, and left the path between the mediators out of the
-  effects, when the list `mediator_models` had names or `mediator` had attributes such as a label. It now stops. **Check
-  your results** if you used `structure = "parallel"` with a named list.
 * Names on `treatment`, `mediator` or `outcome`, as in `mediator = c(a = "M1", b = "M2")`, stopped valid calls of
   `extract_mediation()` and of `fit_mediation(engine = "regmedint")`. They are now ignored.
 * Models with several mediators and a treatment-by-mediator product had `NA` in `@vcov`, with the warning "NAs produced by
-  integer overflow", from about 46,000 rows on.
+  integer overflow", from about 46,000 rows on. Their covariance matrix is now complete.
 * `fit_mediation()` says that a formula without a left side needs one, instead of `object 'fit' not found`.
 * A covariance function of your own (`extract_mediation(vcov_fun = )`) could give wrong standard errors and parametric
   bootstrap intervals without a message, when a covariate far from 0 enters with its square, such as a raw day number,

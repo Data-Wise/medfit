@@ -72,7 +72,7 @@ The rows dated 0.22.0 or later are the ones you have not seen:
   covariates. See the 0.30.0 rows of the tables below.
 - **Models that do not fit together now stop** in 0.31.0: a mediator model for another variable or a transform of it, parallel
   mediators of which one predicts another, and the outcome in a mediator model. Standard errors of
-  `standardized = TRUE` extracts from lavaan are corrected. See the 0.31.0 rows of the tables below, and extract again.
+  `standardized = TRUE` extracts from lavaan are corrected. See the 0.31.0 rows of the tables below.
 :::
 
 ## Numbers that change
@@ -110,10 +110,11 @@ The rows dated 0.22.0 or later are the ones you have not seen:
 | 0.30.0 | standard errors with a covariate far from 0 compared with its spread, together with its square (a year that spans a few years, a day number that spans a few days): any of them with `se_type = "sandwich"` (glm engine); the NIE, NDE and TE of several mediators with a treatment-by-mediator product; INTref, the NDE and the TE with such a product and a day number | could be a wrong number or `NaN`: rounding had destroyed the covariance matrix | right for the first two with a year, because the matrix is computed with more digits. **Refit.** With a product and a day number `NA`, or a number that the warning calls doubtful, with a warning of class `medfit_warning_vcov_inaccurate`: **center the covariate** before you square or multiply it, and refit. The estimates do not change |
 | 0.30.0 | `se_type = "sandwich"` (glm engine) with some weights of exactly 0 | wrong standard errors, with a warning about object lengths | right: rows with weight 0 are left out. **Refit**, and rerun parametric bootstrap intervals |
 | 0.30.0 | `extract_mediation()` on a two-level `lavaan` fit (experimental) with an algebraic equality across levels, such as `a^2 - a2^2 == 0`, under lavaan 0.7.4 | the equality could be missed, and the object was then within-only (`medfit_between_unidentified`) | the equality is found. The defaults of `options(medfit.twolevel_equal_diff)` and `options(medfit.twolevel_equal_var)` are `1e-5` and `1e-6` (they were `1e-6` and `1e-10`); a path very close to 0 can still be missed ([page](model-twolevel.html#paths-equated-across-levels)) |
-| 0.31.0 | standard errors, and parametric bootstrap intervals, of `extract_mediation(<lavaan fit>, standardized = TRUE)` | those of the unstandardized estimates: .294 for .042 in one example | those of the standardized estimates; `NA` for a path fixed at a number other than 0 and the effects that depend on it. **Extract again** |
+| 0.31.0 | standard errors, and parametric bootstrap intervals, of `extract_mediation(<lavaan fit>, standardized = TRUE)` | those of the unstandardized estimates: .294 for .042 in one example | those of the standardized estimates; `NA` for a path fixed at a number other than 0 and the effects that depend on it. **Extract again**, and rerun the intervals |
 | 0.31.0 | `@n_obs` and `@data` of `lm()` and `glm()` fits made with `subset =` | all rows of `data` | the rows of the fits |
 | 0.31.0 | standard errors of `fit_sem()` with very large or very small variables, such as an outcome multiplied by 10,000 | `NA`, with a warning that the model may not be identified | right. Refit |
 | 0.31.0 | `fit_sem(se_type = "sandwich")` with a predictor extremely far from 0 compared with its spread (a mean 10 million times the standard deviation) | a few percent off | right for models without constraints; with constraints, center the predictor. **Refit** |
+| 0.31.0 | `@vcov` and standard errors of several mediators with a treatment-by-mediator product and more than about 46,000 rows | `NA`, with the warning `NAs produced by integer overflow` | complete |
 
 What did **not** change: `nie()` for serial objects still returns the chain
 effect by default. The new `nie(x, type = "total")` returns the total indirect
