@@ -276,6 +276,9 @@
 S7::method(extract_mediation, SEMFit) <- function(object, treatment, mediator, ...) {
   known <- setdiff(names(formals(extract_mediation_lavaan)), "...")
   args <- .name_args(list(...), known)
+  treatment <- .plain_role(treatment)
+  mediator <- .plain_role(mediator)
+  if (!is.null(args$outcome)) args$outcome <- .plain_role(args$outcome)
   if (.sem_fiml_is(object)) return(.sem_fiml_extract(object, treatment, mediator, args))
   unknown <- setdiff(names(args), known)
   if (length(unknown)) .abort_unused_args(unknown, known)

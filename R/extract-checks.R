@@ -26,6 +26,11 @@
 }
 
 
+# The name of a variable without its attributes. A name, as in `mediator = c(a = "M1")`, or a label would make
+# identical() fail in the checks, which then stop a valid call or let a wrong one pass.
+.plain_role <- function(x) if (is.character(x)) as.vector(x) else x
+
+
 # The treatment and the mediators are different variables
 .stop_on_same_role <- function(treatment, mediator) {
   if (is.character(treatment) && any(mediator %in% treatment[!is.na(treatment)])) {
@@ -207,7 +212,8 @@
   .stop_on_outcome_predictor(med_models, model_y, mediators)
   if (length(mediators) == 1L) return(invisible(NULL))
   # A model for another mediator: the workers say which one is out of place
-  if (!identical(vapply(med_models, .get_response_var, ""), mediators)) return(invisible(NULL))
+  # unname(): a named list of models names the result of vapply()
+  if (!identical(unname(vapply(med_models, .get_response_var, "")), mediators)) return(invisible(NULL))
   used <- lapply(med_models, .used_variables)
   # The coefficient can be that of a copy (a centered mediator), so the response counts as well
   sets <- Map(function(set, model) c(set, list(.single_variable(.response_expr(model)))),

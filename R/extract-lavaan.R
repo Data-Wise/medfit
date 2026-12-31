@@ -144,6 +144,10 @@ extract_mediation_lavaan <- function(object,
                                      m_star = 0,
                                      ...) {
   .stop_on_unused_args(as.list(substitute(list(...)))[-1L], setdiff(names(formals()), "..."))
+  treatment <- .plain_role(treatment)
+  mediator <- .plain_role(mediator)
+  outcome <- .plain_role(outcome)
+  interaction <- .plain_role(interaction)
 
   # --- Accessors: every read of the fitted model goes through this list ---
   # A lavaan fit is wrapped (and lavaan's availability checked) by the lavaan

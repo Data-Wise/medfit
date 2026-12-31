@@ -739,3 +739,41 @@ test_that("the covariance between equations with different predictors equals the
   expect_equal(v[1:2, 3:5], ref, tolerance = 1e-10)
   expect_equal(v[3:5, 1:2], t(ref), tolerance = 1e-10)
 })
+
+test_that("a joint fit refuses arrows against the structure that only an offset shows", {
+  d <- withr::with_seed(5, {
+    X <- rep(0:1, 100)
+    M1 <- 0.5 * X + stats::rnorm(200)
+    M2 <- 0.4 * X + stats::rnorm(200)
+    data.frame(X, M1, M2, Y = 0.2 * X + 0.3 * M1 + 0.3 * M2 + stats::rnorm(200))
+  })
+  run <- function(f2, fy = Y ~ X * M1 + M2) {
+    extract_mediation(stats::lm(M1 ~ X, d), model_y = stats::lm(fy, d), treatment = "X", mediator = c("M1", "M2"),
+                      mediator_models = list(stats::lm(f2, d)))
+  }
+  uses_y <- "uses the outcome 'Y' as a predictor"
+  expect_error(run(M2 ~ X + offset(Y)), uses_y)
+  expect_error(extract_mediation(stats::lm(M1 ~ X, d), model_y = stats::lm(Y ~ X * M1 + M2, d), treatment = "X",
+                                 mediator = c("M1", "M2"), mediator_models = list(stats::lm(M2 ~ X, d, offset = Y))),
+               uses_y)
+  # valid fits still run: parallel, serial and two products
+  d$C <- rev(d$M1)
+  expect_identical(run(M2 ~ X + offset(C))@structure, "parallel")
+  expect_identical(run(M2 ~ X)@structure, "parallel")
+  expect_identical(run(M2 ~ X + M1)@structure, "serial")
+  expect_identical(run(M2 ~ X, Y ~ X * M1 + X * M2)@interactions, c("M1", "M2"))
+})
+
+test_that("the covariance between equations does not overflow with 50,000 rows", {
+  d <- withr::with_seed(7, {
+    X <- rep(0:1, 25000)
+    M1 <- 0.5 * X + stats::rnorm(50000)
+    M2 <- 0.4 * X + stats::rnorm(50000)
+    data.frame(X, M1, M2, Y = 0.2 * X + 0.3 * M1 + 0.3 * M2 + stats::rnorm(50000))
+  })
+  f <- list(stats::lm(M1 ~ X, d), stats::lm(M2 ~ X, d), stats::lm(Y ~ X * M1 + M2, d))
+  x <- expect_no_warning(extract_mediation(f[[1]], model_y = f[[3]], treatment = "X", mediator = c("M1", "M2"),
+                                           mediator_models = list(f[[2]])))
+  expect_true(all(is.finite(x@vcov)))
+  expect_equal(x@vcov["a1", "a2"], stats::vcov(stats::lm(cbind(M1, M2) ~ X, d))["M1:X", "M2:X"], tolerance = 1e-10)
+})

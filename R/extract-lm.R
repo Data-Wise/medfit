@@ -242,8 +242,14 @@ S7::method(extract_mediation, glm_class) <- function(
 
   structure <- match.arg(structure)
   decomposition <- match.arg(decomposition)
+  treatment <- .plain_role(treatment)
+  mediator <- .plain_role(mediator)
+  outcome <- .plain_role(outcome)
+  # Names of a list of models would end up in the result. A single model is no list: its names are its parts.
+  if (!is.object(mediator_models)) mediator_models <- unname(mediator_models)
   .stop_on_same_role(treatment, mediator)
-  .stop_on_path_offset(c(list(model_m), mediator_models, list(model_y)), c(treatment, mediator))
+  .stop_on_path_offset(c(list(model_m), mediator_models, list(model_y)), c(treatment, mediator),
+                       med_models = c(list(model_m), mediator_models))
   .stop_on_column_clash(c(list(model_m), mediator_models, list(model_y)), c(treatment, mediator))
 
   # --- Multi-mediator: dispatch on mediator arity AND structure ---
@@ -266,6 +272,8 @@ S7::method(extract_mediation, glm_class) <- function(
       .warn_nonlinear_paths(list(model_y), c(treatment, mediator))
       structure <- .check_joint_fit(med_models, model_y, treatment, mediator,
                                     structure, decomposition, vcov_fun)
+      # .check_joint_fit() reads the term labels; an offset with the outcome is found here
+      .stop_on_wrong_arrows(med_models, model_y, mediator, structure)
       .stop_on_product_clash(med_models, model_y, treatment, split$interactions)
       m_star <- .normalize_joint_m_star(m_star, split$interactions, m_star_supplied)
       return(.extract_joint_mediation_lm(
@@ -1148,9 +1156,12 @@ S7::method(extract_mediation, glm_class) <- function(
 #' @param models List of the fitted mediator and outcome models (`NULL` or
 #'   another class is left to the later checks).
 #' @param variables Coefficient names of the treatment and the mediators.
+#' @param med_models Models of the mediators, in the order of `variables` after
+#'   the treatment. The outcome model can have a copy of a mediator, such as a
+#'   centered one, so the response counts as the mediator too.
 #' @return `NULL`, invisibly.
 #' @noRd
-.stop_on_path_offset <- function(models, variables) {
+.stop_on_path_offset <- function(models, variables, med_models = NULL) {
   models <- Filter(function(model) inherits(model, c("lm", "merMod")), models)
   used <- lapply(models, function(model) {
     tt <- stats::terms(model)
@@ -1159,6 +1170,10 @@ S7::method(extract_mediation, glm_class) <- function(
   })
   if (!any(lengths(used) > 0L)) return(invisible(NULL))
   behind <- .path_sets(models, variables)
+  for (j in seq_len(min(length(med_models), length(variables) - 1L))) {
+    response <- if (inherits(med_models[[j]], "lm")) .single_variable(.response_expr(med_models[[j]]))
+    if (!is.null(response)) behind[[j + 1L]] <- c(behind[[j + 1L]], list(response))
+  }
   for (i in seq_along(models)) {
     bad <- variables[vapply(behind, function(sets) {
       any(vapply(sets, function(v) all(v %in% used[[i]]), logical(1)))

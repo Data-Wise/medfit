@@ -23,6 +23,8 @@
 .extract_mediation_lmer <- function(object, model_y, treatment, mediator,
                                     cluster = NULL, se_type = "model",
                                     vcov_fun = NULL, ...) {
+  treatment <- .plain_role(treatment)
+  mediator <- .plain_role(mediator)
   ctx <- .lmer_guard(object, model_y, treatment, mediator, cluster, se_type,
                      vcov_fun)
   terms <- .lmer_terms(object, model_y, ctx)
