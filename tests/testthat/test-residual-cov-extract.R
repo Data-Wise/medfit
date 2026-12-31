@@ -308,4 +308,24 @@ test_that("the record lists each pair of mediators once, in their order", {
   }
 })
 
+test_that("a stated estimate that is 0 for want of residual variance says so, and an outcome model without data", {
+  set.seed(4)
+  d <- data.frame(X = rnorm(40))
+  d$C <- rnorm(40)
+  d$M1 <- 2 * d$X + d$C
+  d$M2 <- d$X + rnorm(40)
+  d$Y <- d$X + d$M2 + rnorm(40)
+  m1 <- lm(M1 ~ X + C, d)
+  m2 <- lm(M2 ~ X, d)
+  extract <- function(m1, y, ...) {
+    extract_mediation(m1, model_y = y, treatment = "X", mediator = c("M1", "M2"), mediator_models = list(m2), ...)
+  }
+  y <- lm(Y ~ X + M1 + M2, d)
+  expect_message(suppressWarnings(x <- extract(m1, y, residual_cov = M1 ~~ M2)), "is stated as estimated and is 0",
+                 class = "medfit_message_residual_cov_estimated")
+  expect_identical(x@residual_cov$pairs$status, "estimated")
+  expect_warning(extract(lm(M1 ~ X, d), lm(Y ~ X + M1 + M2, d, model = FALSE)), "stored without its data",
+                 class = "medfit_warning_residual_cov_not_computed")
+})
+
 # nolint end

@@ -129,7 +129,7 @@
         Joint NIE (all paths through M1, M2) = +0.3233
         Total = +0.6868   |   n = 400
         Residual covariance: estimated (r = -0.03), not stated
-        Fitted: each equation separately (engine "glm"); n - p
+        Fitted: each equation separately; n - p
 
 ---
 

@@ -5,7 +5,8 @@
 
 
 # After an extraction: at most one message about the pairs estimated without being stated, and at most one warning
-# about those set to 0 because they cannot be computed. A fully stated fit says nothing.
+# about those set to 0 because they cannot be computed. A stated pair is mentioned only when a residual variance is 0, so
+# that the estimate asked for is 0.
 .signal_residual_cov <- function(x) {
   record <- .residual_cov_of(x)
   if (is.null(record)) return(invisible(NULL))
@@ -18,6 +19,11 @@
   }
   if (any(refused)) {
     rlang::warn(.residual_cov_warning(record, refused), class = "medfit_warning_residual_cov_not_computed")
+  }
+  empty <- pairs$stated & pairs$status == "estimated" & is.na(pairs$correlation)
+  if (any(empty)) {
+    rlang::inform(sprintf("The residual covariance of %s is stated as estimated and is 0: a residual variance is 0.",
+                          .pair_names(pairs[empty, ])), class = "medfit_message_residual_cov_estimated")
   }
   invisible(NULL)
 }
@@ -115,9 +121,14 @@
     cat(indent, "Residual covariance: not recorded\n", sep = "")
     return(invisible(NULL))
   }
-  how <- if (record$fitted == "separate") "each equation separately" else "all equations together"
+  # the engine tells joint fits apart; separate fits can be the user's own lm() models
+  how <- if (record$fitted == "separate") {
+    "each equation separately"
+  } else {
+    sprintf("all equations together (engine \"%s\")", record$engine)
+  }
   cat(indent, "Residual covariance: ", .residual_cov_summary_line(record$pairs), "\n", sep = "")
-  cat(indent, "Fitted: ", how, " (engine \"", record$engine, "\"); ", record$se_label, "\n", sep = "")
+  cat(indent, "Fitted: ", how, "; ", record$se_label, "\n", sep = "")
   invisible(NULL)
 }
 

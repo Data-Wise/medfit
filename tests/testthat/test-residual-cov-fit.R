@@ -238,39 +238,6 @@ test_that("the formulas must match the mediators", {
   expect_error(rcxf(d, formula_m = M1 ~ X), "mediator")
 })
 
-test_that("a formula variable that is not a column of `data` follows the rows that are used", {
-  d <- rcx_data()
-  d$G <- as.integer(d$A > 0) + 1L
-  z <- d$A
-  other <- data.frame(z = d$A)
-  wide <- cbind(d$A, d$B)
-  shift <- c(5, 7) # a table looked up by a column
-  k <- 2
-  dropped <- d
-  dropped$M1[5] <- NA
-  pairs <- list(
-    vector = list(M1 ~ X + z, M1 ~ X + A),
-    `data frame` = list(M1 ~ X + other$z, M1 ~ X + A),
-    matrix = list(M1 ~ X + wide, M1 ~ X + A + B),
-    `matrix column` = list(M1 ~ X + wide[, 2], M1 ~ X + B),
-    table = list(M1 ~ X + I(C * k + shift[G]), M1 ~ X + I(C * 2 + c(5, 7)[G]))
-  )
-  for (data in list(d, dropped)) {
-    for (rows in list(80:1, c(80:1, 1:4), d$C > 2.5, seq_len(80))) {
-      for (case in names(pairs)) {
-        got <- rcxf_quiet(data, formula_m = list(pairs[[case]][[1L]], M2 ~ X + C), subset = rows)
-        want <- rcxf_quiet(data, formula_m = list(pairs[[case]][[2L]], M2 ~ X + C), subset = rows)
-        expect_equal(unname(got@estimates), unname(want@estimates), info = case)
-        expect_equal(unname(got@vcov), unname(want@vcov), info = case)
-        expect_identical(got@n_obs, want@n_obs, info = case)
-      }
-      one <- fit_mediation(Y ~ X + M1 + C, M1 ~ X + z, data, "X", "M1", subset = rows)
-      want <- fit_mediation(Y ~ X + M1 + C, M1 ~ X + A, data, "X", "M1", subset = rows)
-      expect_equal(unname(one@estimates), unname(want@estimates))
-    }
-  }
-})
-
 test_that("a value per row that cannot follow the rows stops, and the column the message asks for runs", {
   d <- rcx_data()
   lst <- list(z = d$A)
@@ -278,11 +245,22 @@ test_that("a value per row that cannot follow the rows stops, and the column the
   idx <- 80:1
   z <- d$A
   getz <- function() d$A
-  refused <- list(M1 ~ X + lst$z, M1 ~ X + env$z, M1 ~ X + getz(), M1 ~ X + I(C - lst$z), M1 ~ X + z[idx])
+  wide <- cbind(d$A, d$B)
+  dropped <- d
+  dropped$M1[5] <- NA
+  refused <- list(M1 ~ X + z, M1 ~ X + wide, M1 ~ X + wide[, 2], M1 ~ X + poly(z, 2), M1 ~ X + lst$z, M1 ~ X + env$z,
+                  M1 ~ X + getz(), M1 ~ X + I(C - lst$z), M1 ~ X + z[idx])
   for (formula_m in refused) {
-    expect_error(rcxf(d, formula_m = list(formula_m, M2 ~ X), subset = 80:1), "cannot follow the rows")
-    expect_error(fit_mediation(Y ~ X + M1 + C, formula_m, d, "X", "M1", subset = 80:1), "cannot follow the rows")
+    for (case in list(list(d, 80:1), list(d, d$C > 2.5), list(d, c(80:1, 1:4)), list(dropped, NULL))) {
+      expect_error(rcxf(case[[1L]], formula_m = list(formula_m, M2 ~ X), subset = case[[2L]]), "cannot follow the rows")
+      expect_error(fit_mediation(Y ~ X + M1 + C, formula_m, case[[1L]], "X", "M1", subset = case[[2L]]),
+                   "cannot follow the rows")
+    }
   }
+  # all rows, in their order: nothing to follow
+  want <- fit_mediation(Y ~ X + M1 + C, M1 ~ X + A, d, "X", "M1")
+  got <- fit_mediation(Y ~ X + M1 + C, M1 ~ X + z, d, "X", "M1", subset = seq_len(80))
+  expect_equal(unname(got@estimates), unname(want@estimates))
   inside <- transform(d, z = d$A)
   expect_identical(rcxf_quiet(inside, formula_m = list(M1 ~ X + z, M2 ~ X), subset = 80:1)@n_obs, 80L)
   # values that are not one per row stay as they are
@@ -423,14 +401,13 @@ test_that("a transform that depends on the rows keeps working on a value from ou
   key <- sample(80)
   score <- rnorm(80)
   d$M1[5] <- NA
-  columns <- transform(d, matched = score[match(id, key)], z = A)
-  z <- d$A
+  columns <- transform(d, matched = score[match(id, key)])
   pairs <- list(
     list(M1 ~ X + scale(score[match(id, key)]), M1 ~ X + scale(matched)),
     list(M1 ~ X + poly(score[match(id, key)], 2), M1 ~ X + poly(matched, 2)),
-    list(M1 ~ X + stats::poly(z, degree = 2), M1 ~ X + stats::poly(z, degree = 2)),
-    list(M1 ~ X + cut(x = z, breaks = 3), M1 ~ X + cut(x = z, breaks = 3)),
-    list(M1 ~ X + scale(splines::ns(z, df = 3)), M1 ~ X + scale(splines::ns(z, df = 3)))
+    list(M1 ~ X + stats::poly(score[match(id, key)], degree = 2), M1 ~ X + stats::poly(matched, degree = 2)),
+    list(M1 ~ X + cut(x = score[match(id, key)], breaks = 3), M1 ~ X + cut(x = matched, breaks = 3)),
+    list(M1 ~ X + scale(splines::ns(score[match(id, key)], df = 3)), M1 ~ X + scale(splines::ns(matched, df = 3)))
   )
   for (pair in pairs) {
     for (rows in list(NULL, 80:1)) {

@@ -597,7 +597,7 @@ fit_mediation <- function(formula_y,
 #' and applied to the data and to each of these arguments. `subset` is consumed here (not forwarded): glm() then sees
 #' the final data and aligned vectors.
 #'
-#' Variables of a formula that are not columns of `data` follow the rows as well (`.select_formula_variables()`).
+#' A variable of a formula that is not a column of `data` cannot follow the rows (`.stop_on_outside_values()`).
 #'
 #' @param data Data frame.
 #' @param vars The variables of all formulas.
@@ -640,7 +640,7 @@ fit_mediation <- function(formula_y,
   for (arg in intersect(c("offset", "etastart", "mustart"), names(dots))) {
     if (!is.null(dots[[arg]])) dots[[arg]] <- dots[[arg]][rows]
   }
-  if (!identical(rows, seq_len(n_all))) formulas <- lapply(formulas, .select_formula_variables, data, rows)
+  if (!identical(rows, seq_len(n_all))) lapply(formulas, .stop_on_outside_values, data, rows)
   if (has_subset || length(rows) < n_all) {
     data <- data[rows, , drop = FALSE]
     if (!is.null(weights)) weights <- weights[rows]
@@ -664,59 +664,48 @@ fit_mediation <- function(formula_y,
 }
 
 
-#' A formula whose variables outside `data` follow the rows used
+#' Refuse a value outside `data` that does not follow the rows used
 #'
 #' glm() takes a variable that is not a column of `data` from the environment of the formula, with one value per row
 #' of `data` as passed. When rows are dropped, reordered or repeated it can be paired with other rows. Each term that
-#' uses such a value is judged by its values: the term computed on all rows, then taken at the rows used, is what the
-#' models need. A term that gives this on the rows used as it stands, such as a table looked up by a column of `data`
-#' (`tab$score[match(id, tab$id)]`), is left alone. Otherwise its vectors, matrices and data frames with one value per
-#' row are selected into a child of the environment, and every such term must then give what is needed, or the call
-#' stops. Of scale(), poly(), cut() and splines the argument `x` is judged (`.judged_value()`). A function written in
-#' the formula is not looked into.
+#' uses such a value is judged by its values, not by their number: computed on the rows used, it must be the term on
+#' all rows, taken at the rows used. So a table looked up by a column of `data` (`tab$score[match(id, tab$id)]`) runs.
+#' Of scale(), poly(), cut() and splines the argument `x` is judged (`.judged_value()`). A function written in the
+#' formula, or called there, is not looked into.
 #'
 #' @param formula A formula.
 #' @param data Data frame as passed.
 #' @param rows Row numbers of `data` that the models use.
-#' @return `formula`; with a new environment when something was selected.
+#' @return `NULL`, invisibly.
 #' @keywords internal
 #' @noRd
-.select_formula_variables <- function(formula, data, rows) {
+.stop_on_outside_values <- function(formula, data, rows) {
   env <- environment(formula)
   n <- nrow(data)
-  cut <- function(x) if (is.null(dim(x))) x[rows] else x[rows, , drop = FALSE]
-  per_row <- function(value) !is.function(value) && n > 1L && NROW(value) == n
-  value_of <- function(e, data, env) tryCatch(suppressWarnings(eval(e, data, env)), error = function(err) NULL)
+  used <- data[rows, , drop = FALSE]
+  value_of <- function(e, data) tryCatch(suppressWarnings(eval(e, data, env)), error = function(err) NULL)
   # does a part of `e` that names no column of `data` give one value per row?
   outside <- function(e) {
-    if (!any(.value_names(e) %in% names(data))) return(per_row(value_of(e, data, env)))
+    if (!any(.value_names(e) %in% names(data))) {
+      value <- value_of(e, data)
+      return(!is.function(value) && n > 1L && NROW(value) == n)
+    }
     is.call(e) && any(vapply(.call_parts(e), outside, NA))
   }
-  variables <- as.list(attr(stats::terms(formula, data = data), "variables"))[-1L]
-  terms <- Filter(outside, lapply(variables, .judged_value))
-  if (!length(terms)) return(formula)
   # compared without names; NROW() tells a matrix from its values
   as_values <- function(x) list(NROW(x), as.vector(x))
-  needed <- lapply(terms, function(e) as_values(cut(value_of(e, data, env))))
-  used <- data[rows, , drop = FALSE]
-  follows <- function(i, env) identical(as_values(value_of(terms[[i]], used, env)), needed[[i]])
-  failing <- which(!vapply(seq_along(terms), follows, NA, env = env))
-  if (!length(failing)) return(formula)
-  picked <- new.env(parent = env)
-  for (name in setdiff(unlist(lapply(terms[failing], .value_names)), names(data))) {
-    value <- get0(name, envir = env)
-    if ((is.atomic(value) || is.data.frame(value)) && per_row(value)) assign(name, cut(value), envir = picked)
-  }
-  for (i in seq_along(terms)) {
-    if (!follows(i, picked)) {
+  variables <- as.list(attr(stats::terms(formula, data = data), "variables"))[-1L]
+  for (term in Filter(outside, lapply(variables, .judged_value))) {
+    all_rows <- value_of(term, data)
+    needed <- if (is.null(dim(all_rows))) all_rows[rows] else all_rows[rows, , drop = FALSE]
+    if (!identical(as_values(value_of(term, used)), as_values(needed))) {
       stop(sprintf(paste0(
         "`%s` uses a value outside `data` that cannot follow the rows that are dropped, reordered or repeated. Put it ",
         "in `data` as a column and name the column in the formula."
-      ), paste(deparse(terms[[i]]), collapse = " ")), call. = FALSE)
+      ), paste(deparse(term), collapse = " ")), call. = FALSE)
     }
   }
-  environment(formula) <- picked
-  formula
+  invisible(NULL)
 }
 
 

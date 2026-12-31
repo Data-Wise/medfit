@@ -51,7 +51,11 @@
     reason <- c(reasons[[p[1L]]], reasons[[p[2L]]])[1L]
     if (is.null(reason) && !isTRUE(group[p[1L]] == group[p[2L]])) {
       reason <- paste0("the mediator models cannot be shown to use the same rows in the same order (the outcome model ",
-                       "must have more than half of those rows to show it)")
+                       if (is.null(model_y[["model"]])) {
+                         "was stored without its data, `model = FALSE`)"
+                       } else {
+                         "must have more than half of those rows to show it)"
+                       })
     } else if (is.null(reason) && is.na(r[p[1L], p[2L]])) {
       reason <- "the mediator models have too few cases for their different covariates"
     }

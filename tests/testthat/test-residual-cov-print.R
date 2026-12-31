@@ -24,14 +24,14 @@ test_that("print() has one line for the residual covariance and one for the fit"
   x <- rcxp(d)
   r <- sprintf("%.2f", x@residual_cov$pairs$correlation)
   expect_identical(rcxp_line(x), sprintf("  Residual covariance: estimated (r = %s), not stated", r))
-  expect_identical(rcxp_line(x, "  Fitted"), "  Fitted: each equation separately (engine \"glm\"); n - p")
+  expect_identical(rcxp_line(x, "  Fitted"), "  Fitted: each equation separately; n - p")
   expect_identical(rcxp_line(rcxp(d, residual_cov = M1 ~~ M2)),
                    sprintf("  Residual covariance: estimated (r = %s), stated", r))
   expect_identical(rcxp_line(rcxp(d, residual_cov = M1 ~~ 0*M2)), "  Residual covariance: zero, stated")
   user <- rcxp(d, vcov_fun = function(m) stats::vcov(m))
   expect_identical(rcxp_line(user), "  Residual covariance: not computed (set to 0), not stated")
   expect_identical(rcxp_line(user, "  Fitted"),
-                   "  Fitted: each equation separately (engine \"glm\"); custom vcov_fun")
+                   "  Fitted: each equation separately; custom vcov_fun")
   exact <- d
   exact$M1 <- 2 * d$X + d$C
   expect_identical(rcxp_line(rcxp(exact)), "  Residual covariance: estimated (r not defined), not stated")
@@ -63,19 +63,19 @@ test_that("print() counts the pairs of three or more mediators", {
     "  Residual covariance: 3 pairs: 1 estimated (r = %.2f), 2 not computed (set to 0), not stated"
   ), mixed@residual_cov$pairs$correlation[1L]))
   expect_identical(rcxp_line(mixed, "  Fitted"),
-                   "  Fitted: each equation separately (engine \"glm\"); model-based")
+                   "  Fitted: each equation separately; model-based")
 })
 
 test_that("standard errors that are robust or of another model are never called n - p", {
   d <- rcx_data()
   robust <- suppressWarnings(fit_mediation(Y ~ X + M1 + M2, list(M1 ~ X, M2 ~ X), data = d, treatment = "X",
                                            mediator = c("M1", "M2"), se_type = "sandwich"))
-  expect_identical(rcxp_line(robust, "  Fitted"), "  Fitted: each equation separately (engine \"glm\"); HC3")
+  expect_identical(rcxp_line(robust, "  Fitted"), "  Fitted: each equation separately; HC3")
   d$Yb <- as.integer(d$Y > median(d$Y))
   binary <- suppressMessages(fit_mediation(Yb ~ X + M1 + M2, list(M1 ~ X, M2 ~ X), data = d, treatment = "X",
                                            mediator = c("M1", "M2"), family_y = binomial()))
   expect_identical(rcxp_line(binary, "  Fitted"),
-                   "  Fitted: each equation separately (engine \"glm\"); model-based")
+                   "  Fitted: each equation separately; model-based")
 })
 
 test_that("objects without a record say so: saved by 0.30.0, lavaan", {
@@ -120,7 +120,7 @@ test_that("a joint fit of parallel mediators has the same lines, one of a chain 
   x <- rcxp_joint(d)
   r <- x@residual_cov$pairs$correlation
   expect_identical(rcxp_line(x), sprintf("  Residual covariance: estimated (r = %.2f), not stated", r))
-  expect_identical(rcxp_line(x, "  Fitted"), "  Fitted: each equation separately (engine \"glm\"); n - p")
+  expect_identical(rcxp_line(x, "  Fitted"), "  Fitted: each equation separately; n - p")
   chain <- extract_mediation(lm(M1 ~ X, d), model_y = lm(Y ~ X * M1 + M2, d), treatment = "X",
                              mediator = c("M1", "M2"), mediator_models = list(lm(M2 ~ X + M1, d)))
   expect_identical(chain@structure, "serial")
@@ -155,7 +155,7 @@ test_that("summary() gives the paths, each effect with its delta-method interval
   expect_identical(returned, s)
   expect_identical(shown[1L], "Summary of ParallelMediationData")
   expect_true(any(grepl("90% normal-approximation intervals", shown, fixed = TRUE)))
-  expect_true(any(grepl("Fitted: each equation separately (engine \"glm\"); n - p", shown, fixed = TRUE)))
+  expect_true(any(grepl("Fitted: each equation separately; n - p", shown, fixed = TRUE)))
   expect_error(summary(x, level = 2), "level")
 })
 
