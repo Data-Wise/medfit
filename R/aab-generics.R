@@ -200,8 +200,9 @@
 #' numbers are written out, and a pair that is not stated is estimated. Fitting
 #' each equation separately can estimate every covariance or set every one to 0;
 #' a fixed number or a mixture stops
-#' (`medfit_error_residual_cov_needs_joint_fit`), so `M1 ~~ 0*M2` with two
-#' mediators gives the standard errors of medfit 0.30.0.
+#' (`medfit_error_residual_cov_needs_joint_fit`). Every pair stated as zero, such
+#' as `M1 ~~ 0*M2` with two mediators, gives the standard errors of medfit 0.31.0
+#' and earlier.
 #'
 #' The covariance is computed for ordinary linear regressions ([stats::lm()], or
 #' [stats::glm()] with the Gaussian family and the identity link) without
@@ -216,8 +217,10 @@
 #' A call says at most once which pairs were estimated without being stated (a
 #' message, class `medfit_message_residual_cov_estimated`) and at most once
 #' which were set to 0 because they cannot be computed (a warning, class
-#' `medfit_warning_residual_cov_not_computed`). Both give the values of
-#' `residual_cov` that run. A fully stated call says nothing.
+#' `medfit_warning_residual_cov_not_computed`). A value of `residual_cov` that
+#' these offer is one that runs with the call. A fully stated call says nothing,
+#' except that a pair stated as estimated gives a message when it is 0 because a
+#' mediator model has no residual variance.
 #'
 #' The `residual_cov` property of the result says what was used: `fitted`,
 #' `engine`, `se_label`, `same_design` (have the mediator models the same design

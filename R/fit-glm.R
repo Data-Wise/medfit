@@ -25,9 +25,13 @@
 #'   fitting, so both models share one sample; `nobs()` and `@n_obs` count the
 #'   rows kept. Row-level arguments (`weights` and, in `...`, `subset`, `offset`,
 #'   `etastart` and `mustart`) refer to the rows of `data` as passed: they are
-#'   applied to those rows first, then incomplete rows are dropped. A formula
-#'   variable that is not a column of `data`, with one value per row, follows the
-#'   same rows; a value that cannot, such as `lst$z` from a list, stops.
+#'   applied to those rows first, then incomplete rows are dropped. Put every
+#'   formula variable in `data`: when rows are dropped, reordered or repeated, a
+#'   value from outside `data` with one entry per row, such as a vector `z` in
+#'   your workspace, cannot follow them, and the call stops. A value that already
+#'   gives the right rows runs, such as a table looked up by a column of `data`
+#'   (`tab$score[match(id, tab$id)]`). Combined with something computed from the
+#'   rows, as in `I(s - mean(s))` with that lookup for `s`, it stops too.
 #' @param treatment Character string: name of treatment variable
 #' @param mediator Character string: name of mediator variable. With a list in
 #'   `formula_m`, a character vector with the name of each mediator.

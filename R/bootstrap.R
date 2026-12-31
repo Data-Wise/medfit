@@ -127,9 +127,11 @@
 #'   `medfit_warning_vcov_inaccurate`, or an error when it is unusable, where
 #'   this can be detected
 #' - Fast and efficient
-#' - Assumes asymptotic normality of parameters, and takes `@vcov` as it is: for parallel mediators it has no covariance
-#'   between the mediator equations, so the interval of the total indirect effect can be too narrow or too wide when
-#'   their errors are correlated
+#' - Assumes asymptotic normality of parameters, and takes `@vcov` as it is. For parallel mediators from `lm()`/`glm()`
+#'   fits, `@vcov` holds the covariance between the mediator equations where it is estimated (see
+#'   [extract_mediation()]). Where it is 0 (stated as zero, or not computed, as with sandwich standard errors or weights
+#'   that differ) and the mediators' errors are correlated, the interval of the total indirect effect can be too narrow
+#'   or too wide
 #' - Holds the covariate means fixed; `options(medfit.covariate_mean_variance = TRUE)` changes standard errors, not the
 #'   draws. For a population effect, use `method = "nonparametric"` with a statistic that computes the means again
 #' - Recommended for most applications with n > 50
@@ -176,11 +178,12 @@
 #' ## Residual covariances of parallel mediators
 #'
 #' A `statistic_fn` that extracts or fits parallel mediators can raise the note or
-#' warnings about residual covariances that were not stated (classes
-#' `medfit_message_residual_cov_estimated`,
-#' `medfit_warning_residual_cov_not_computed` and
-#' `medfit_warning_residual_cov_fixed_unstated`). They are raised once, at the
-#' point estimate, and silenced in every draw, also under `options(warn = 2)`.
+#' warning about residual covariances that were not stated (classes
+#' `medfit_message_residual_cov_estimated` and
+#' `medfit_warning_residual_cov_not_computed`). The point estimate raises them
+#' once, and every draw silences them, also under `options(warn = 2)`. The draws
+#' also silence `medfit_warning_residual_cov_fixed_unstated`, a class that no
+#' function raises yet.
 #'
 #' ## Reproducibility
 #'

@@ -38,9 +38,13 @@ with a missing value on any variable in either formula are dropped before
 fitting, so both models share one sample; \code{nobs()} and \verb{@n_obs} count the
 rows kept. Row-level arguments (\code{weights} and, in \code{...}, \code{subset}, \code{offset},
 \code{etastart} and \code{mustart}) refer to the rows of \code{data} as passed: they are
-applied to those rows first, then incomplete rows are dropped. A formula
-variable that is not a column of \code{data}, with one value per row, follows the
-same rows; a value that cannot, such as \code{lst$z} from a list, stops.}
+applied to those rows first, then incomplete rows are dropped. Put every
+formula variable in \code{data}: when rows are dropped, reordered or repeated, a
+value from outside \code{data} with one entry per row, such as a vector \code{z} in
+your workspace, cannot follow them, and the call stops. A value that already
+gives the right rows runs, such as a table looked up by a column of \code{data}
+(\code{tab$score[match(id, tab$id)]}). Combined with something computed from the
+rows, as in \code{I(s - mean(s))} with that lookup for \code{s}, it stops too.}
 
 \item{treatment}{Character string: name of treatment variable}
 

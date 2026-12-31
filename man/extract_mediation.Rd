@@ -211,8 +211,9 @@ name several mediators, as in \code{M1 ~~ M2 + 0*M3}. Nothing is evaluated, so
 numbers are written out, and a pair that is not stated is estimated. Fitting
 each equation separately can estimate every covariance or set every one to 0;
 a fixed number or a mixture stops
-(\code{medfit_error_residual_cov_needs_joint_fit}), so \code{M1 ~~ 0*M2} with two
-mediators gives the standard errors of medfit 0.30.0.
+(\code{medfit_error_residual_cov_needs_joint_fit}). Every pair stated as zero, such
+as \code{M1 ~~ 0*M2} with two mediators, gives the standard errors of medfit 0.31.0
+and earlier.
 
 The covariance is computed for ordinary linear regressions (\code{\link[stats:lm]{stats::lm()}}, or
 \code{\link[stats:glm]{stats::glm()}} with the Gaussian family and the identity link) without
@@ -227,8 +228,10 @@ mediator, a chain, or a lavaan, sem engine or lmer fit, stops with
 A call says at most once which pairs were estimated without being stated (a
 message, class \code{medfit_message_residual_cov_estimated}) and at most once
 which were set to 0 because they cannot be computed (a warning, class
-\code{medfit_warning_residual_cov_not_computed}). Both give the values of
-\code{residual_cov} that run. A fully stated call says nothing.
+\code{medfit_warning_residual_cov_not_computed}). A value of \code{residual_cov} that
+these offer is one that runs with the call. A fully stated call says nothing,
+except that a pair stated as estimated gives a message when it is 0 because a
+mediator model has no residual variance.
 
 The \code{residual_cov} property of the result says what was used: \code{fitted},
 \code{engine}, \code{se_label}, \code{same_design} (have the mediator models the same design
