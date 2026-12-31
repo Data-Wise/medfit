@@ -31,7 +31,10 @@
 #'   your workspace, cannot follow them, and the call stops. A value that already
 #'   gives the right rows runs, such as a table looked up by a column of `data`
 #'   (`tab$score[match(id, tab$id)]`). Combined with something computed from the
-#'   rows, as in `I(s - mean(s))` with that lookup for `s`, it stops too.
+#'   rows, as in `I(s - mean(s))` with that lookup for `s`, it stops too. A value
+#'   read inside a function that the formula calls, such as `g(C)` with
+#'   `g <- function(u) u + z`, is not checked and can be paired with the wrong
+#'   rows without a message: pass it as a column of `data`.
 #' @param treatment Character string: name of treatment variable
 #' @param mediator Character string: name of mediator variable. With a list in
 #'   `formula_m`, a character vector with the name of each mediator.

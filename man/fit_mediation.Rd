@@ -44,7 +44,10 @@ value from outside \code{data} with one entry per row, such as a vector \code{z}
 your workspace, cannot follow them, and the call stops. A value that already
 gives the right rows runs, such as a table looked up by a column of \code{data}
 (\code{tab$score[match(id, tab$id)]}). Combined with something computed from the
-rows, as in \code{I(s - mean(s))} with that lookup for \code{s}, it stops too.}
+rows, as in \code{I(s - mean(s))} with that lookup for \code{s}, it stops too. A value
+read inside a function that the formula calls, such as \code{g(C)} with
+\code{g <- function(u) u + z}, is not checked and can be paired with the wrong
+rows without a message: pass it as a column of \code{data}.}
 
 \item{treatment}{Character string: name of treatment variable}
 

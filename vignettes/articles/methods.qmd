@@ -566,8 +566,8 @@ $$
 When the two designs span the same space, $\operatorname{tr}(P_j P_l) = n - p$,
 and the block equals the one between the two mediators in
 `vcov(lm(cbind(M1, M2) ~ X + C))`. When they differ,
-$\sqrt{(n - p_j)(n - p_l)}$ is too small a divisor in small samples, so medfit
-does not use it here.
+$\sqrt{(n - p_j)(n - p_l)}$ is too large a divisor when cases are few, so the
+covariance would come out too small. medfit does not use it here.
 
 The record holds two correlations. The one that `@vcov` uses divides the
 estimated covariance by the two residual standard deviations:

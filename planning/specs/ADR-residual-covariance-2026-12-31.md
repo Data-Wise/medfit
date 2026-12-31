@@ -70,7 +70,7 @@ probmed's reviews ended on 2026-12-31: probmed does not need the record for 0.13
 
 | Decision | In the formula PR |
 |---|---|
-| RC-1 | yes for `glm`: a list of mediator formulas fits each equation separately; `engine = "sem"` does not take formulas lists |
+| RC-1 | yes for `glm`: a list of mediator formulas fits each equation separately; `engine = "sem"` does not take formula lists |
 | RC-2 | formulas and `lm()`/`glm()` fits: yes. SEM text: no warning yet |
 | RC-3 to RC-9 | yes |
 | RC-10 | a release rule; nothing to build |

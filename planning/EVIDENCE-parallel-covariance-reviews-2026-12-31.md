@@ -2,7 +2,7 @@
 
 Three reviews of the implementation plan before any code: Codex (NO-GO, ran R), Gemini Neon xhigh (go after fixes, read only), Fable on the plan and both reviews (go after
 fixes, ran R). "Run" means reproduced in R on dev `787173a3`. Decisions: [ADR](specs/ADR-residual-covariance-2026-12-31.md).
-The first four sections are about the plan; the last three about the code.
+The first five sections come from planning; the last three from the code reviews and checks.
 
 ## Faults in the released package
 
