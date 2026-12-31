@@ -494,11 +494,13 @@
 #' @param interactions Mediators carrying a treatment product, in order.
 #' @param m_star Numeric vector named by `interactions`.
 #' @param data Optional data frame; defaults to the outcome model frame.
+#' @param statement For parallel mediators, from `.parse_residual_cov()`: the object then records what its stacked
+#'   covariance estimates for each pair. NULL: no record.
 #' @return A `JointMediationData` object.
 #' @noRd
 .extract_joint_mediation_lm <- function(med_models, model_y, treatment,
                                         mediators, structure, interactions,
-                                        m_star, outcome = NULL, data = NULL) {
+                                        m_star, outcome = NULL, data = NULL, statement = NULL) {
   k <- length(mediators)
   # list(M2 = fit) must not put its name into the coefficient names below
   all_models <- unname(c(med_models, list(model_y)))
@@ -596,6 +598,7 @@
     data = data, n_obs = as.integer(stats::nobs(model_y)),
     converged = converged,
     source_package = if (any(is_glm)) "stats::glm" else "stats::lm",
-    equations = equations
+    equations = equations,
+    residual_cov = if (!is.null(statement)) .joint_residual_cov_record(statement, med_models)
   )
 }

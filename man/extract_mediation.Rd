@@ -123,6 +123,9 @@ are nearly dependent, such as a raw day number and its square, the function may 
 \link{JointMediationData}.
 \item \code{outcome}, \code{data}: optional; detected from the models when omitted. \verb{@data}
 keeps the rows of \code{data} that the models used.
+\item \code{residual_cov}: what is assumed about the residual covariances of parallel
+mediators (default \code{"auto"}: nothing is stated); see \emph{Residual covariances
+of parallel mediators}.
 }
 
 Every method stops on an argument it does not use.
@@ -185,11 +188,49 @@ would otherwise return the first group's paths with the total sample size.
 For lm/glm fits, each equation's block of \verb{@vcov} is that model's own
 covariance. The blocks for different equations are stored as zero. This is
 exact for simple mediation, serial chains, and the four-way model, whose
-later equations contain every regressor of the earlier ones, but for
-parallel mediators it leaves out the covariance between their \code{a} paths.
+later equations contain every regressor of the earlier ones. For parallel
+mediators the blocks between the mediator equations are estimated, see below.
 \link{JointMediationData} stores the full stacked least-squares covariance, and a
 lavaan fit estimates all equations jointly, so for the same data the
 intervals can differ between engines.
+}
+
+\subsection{Residual covariances of parallel mediators}{
+
+Mediators with correlated residuals have correlated \code{a} paths, also when each
+equation is fitted alone. For parallel mediators the lm/glm method therefore
+estimates the covariance between the mediator equations and writes it into
+\verb{@vcov}; the blocks between a mediator equation and the outcome equation are
+0. The point estimates do not change; the standard errors of the total
+indirect effect, the total effect and contrasts do.
+
+\code{residual_cov} states a pair of mediators as \code{M1 ~~ M2} (estimated),
+\code{M1 ~~ 0*M2} (zero) or \code{M1 ~~ 0.3*M2} (fixed; a covariance, not a
+correlation): one formula or a \code{list()} of formulas, where the right side may
+name several mediators, as in \code{M1 ~~ M2 + 0*M3}. Nothing is evaluated, so
+numbers are written out, and a pair that is not stated is estimated. Fitting
+each equation separately can estimate every covariance or set every one to 0;
+a fixed number or a mixture stops
+(\code{medfit_error_residual_cov_needs_joint_fit}), so \code{M1 ~~ 0*M2} with two
+mediators gives the standard errors of medfit 0.30.0.
+
+The covariance is computed for ordinary linear regressions (\code{\link[stats:lm]{stats::lm()}}, or
+\code{\link[stats:glm]{stats::glm()}} with the Gaussian family and the identity link) without
+varying weights, on the same rows (the outcome model must have more than half
+of them), with the default \code{vcov_fun}. Otherwise a pair that is not stated is
+set to 0, a pair stated as estimated stops
+(\code{medfit_error_residual_cov_not_computed}), and a stated zero is taken as it
+is. Any other value of \code{residual_cov}, and any value but \code{"auto"} for one
+mediator, a chain, or a lavaan, sem engine or lmer fit, stops with
+\code{medfit_error_residual_cov_invalid}.
+
+The \code{residual_cov} property of the result says what was used: \code{fitted},
+\code{engine}, \code{se_label}, \code{same_design} (have the mediator models the same design
+space?) and \code{pairs}, with one row per pair: \code{m1}, \code{m2}, \code{stated}, \code{status}
+(\code{"estimated"}, \code{"zero"} or \code{"not_computed"}), \code{covariance} and \code{correlation}
+as used in \verb{@vcov}, \code{sample_correlation} and, when not computed, \code{reason}.
+With a treatment-by-mediator product (\link{JointMediationData}) every pair is
+estimated, and a stated zero or number stops.
 
 The four-way effects that contain a covariate mean (\code{int_ref}, the NDE and
 the total effect) treat that mean as a fixed constant, so their standard

@@ -315,7 +315,7 @@
                    vapply(computed[refused], function(p) p$reason, ""))
     .abort_residual_cov(
       "`residual_cov` states a covariance as estimated that cannot be computed from these fits: ",
-      paste(why, collapse = "; "), ". With residual_cov = \"auto\" it is set to 0.", kind = "not_computed"
+      paste(why, collapse = "; "), ". With residual_cov = \"auto\" it is set to 0.", class = "medfit_error_residual_cov_not_computed"
     )
   }
   status <- ifelse(statement$status == "estimated" & !able, "not_computed", statement$status)
@@ -336,7 +336,7 @@
   if (any(statement$status != "estimated")) {
     .abort_residual_cov(
       "With a treatment-by-mediator product in the outcome model the residual covariances of the mediators are ",
-      "always estimated; a zero or a fixed value is not supported there yet.", kind = "needs_joint_fit"
+      "always estimated; a zero or a fixed value is not supported there yet.", class = "medfit_error_residual_cov_needs_joint_fit"
     )
   }
   parts <- lapply(med_models, .ols_parts)
@@ -397,7 +397,7 @@
     paste0(" In a fit_sem() model these lines say it:\n",
            paste(.format_residual_cov(statement, "sem"), collapse = "\n"))
   }
-  .abort_residual_cov(why, way, kind = "needs_joint_fit")
+  .abort_residual_cov(why, way, class = "medfit_error_residual_cov_needs_joint_fit")
 }
 
 

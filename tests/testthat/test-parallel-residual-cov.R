@@ -1,5 +1,4 @@
-# The covariance between the equations of parallel mediators (spec rules R8 and R9). It is computed here and still
-# switched off in extract_mediation(): `mediator_cov` is an argument of the internal worker only.
+# The covariance between the equations of parallel mediators (spec rules R8 and R9), and its record.
 
 rc_data <- function(n = 60, seed = 41) {
   set.seed(seed)
@@ -12,9 +11,9 @@ rc_data <- function(n = 60, seed = 41) {
   d
 }
 
-rc_extract <- function(meds, y, mediator_cov = TRUE, ...) {
+rc_extract <- function(meds, y, cross = TRUE, ...) {
   .extract_parallel_mediation_lm(meds[[1L]], meds[-1L], y, "X", vapply(meds, .get_response_var, ""), ...,
-                                 mediator_cov = mediator_cov)
+                                 cross = cross)
 }
 
 rc_reason <- function(m1, m2, y, vcov_fun = stats::vcov) {
@@ -53,7 +52,7 @@ test_that("the total effect has the variance that the two regressions give", {
   expect_equal(got, right, tolerance = 1e-10)
   expect_equal(sum(x@a_paths * x@b_paths) + x@c_prime, coef(lm(Y ~ X + C, d))[["X"]], tolerance = 1e-10)
   # without the term the variance is far too small here
-  zero <- rc_extract(mods, y, mediator_cov = FALSE)@vcov
+  zero <- rc_extract(mods, y, cross = FALSE)@vcov
   expect_lt(drop(gradient %*% zero[names(gradient), names(gradient)] %*% gradient), 0.9 * right)
 })
 
@@ -450,12 +449,14 @@ test_that("what cannot be computed gives its reason and leaves a zero", {
   expect_identical(unname(x@vcov["a3", c("a1", "a2")]), c(0, 0))
 })
 
-test_that("nothing changes for users yet", {
+test_that("extract_mediation() uses the block", {
   d <- rc_data()
   meds <- list(lm(M1 ~ X, d), lm(M2 ~ X, d))
+  y <- lm(Y ~ X + M1 + M2, d)
   x <- extract_mediation(meds[[1L]], treatment = "X", mediator = c("M1", "M2"), mediator_models = meds[-1L],
-                         model_y = lm(Y ~ X + M1 + M2, d))
-  expect_identical(x@vcov["a1", "a2"], 0)
+                         model_y = y)
+  expect_identical(x@vcov, rc_extract(meds, y)@vcov)
+  expect_true(x@vcov["a1", "a2"] != 0)
 })
 
 test_that("the used and the sample correlation differ when the covariates differ", {

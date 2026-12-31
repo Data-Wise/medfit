@@ -272,5 +272,5 @@
 # Arguments of the lm and glm methods
 .lm_extract_args <- c(
   "model_y", "treatment", "mediator", "mediator_models", "outcome", "data", "structure", "decomposition", "m_star",
-  "vcov_fun"
+  "vcov_fun", "residual_cov"
 )

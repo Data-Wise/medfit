@@ -42,7 +42,7 @@ test_that("lm parallel extractor returns ParallelMediationData with recovered pa
   expect_equal(as.numeric(nie(mu)), sum(mu@a_paths * mu@b_paths))
 })
 
-test_that("vcov naming contract: b_j jointly estimated, a_j independent", {
+test_that("vcov naming contract: b_j and a_j jointly estimated, a and b independent", {
   d <- sim_parallel()
   mu <- fit_parallel(d)
   vc <- mu@vcov
@@ -50,8 +50,10 @@ test_that("vcov naming contract: b_j jointly estimated, a_j independent", {
   # b1, b2, c' share the outcome equation -> non-zero covariance
   expect_true(abs(vc["b1", "b2"]) > 0)
   expect_true(abs(vc["b1", "c_prime"]) > 0)
-  # a_j come from separate mediator regressions -> zero cross-covariance
-  expect_equal(vc["a1", "a2"], 0)
+  # a_j come from separate mediator regressions, whose residuals can be correlated: the covariance is that of the
+  # multivariate regression
+  expect_equal(vc["a1", "a2"], vcov(lm(cbind(M1, M2) ~ X, d))["M1:X", "M2:X"])
+  # the mediator and outcome equations have none
   expect_equal(vc["a1", "b1"], 0)
   expect_equal(vc["a1", "b2"], 0)
   expect_equal(vc["a2", "b1"], 0)

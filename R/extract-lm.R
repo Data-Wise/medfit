@@ -75,8 +75,9 @@ glm_class <- S7::new_S3_class("glm")
 #' The combined `vcov` is **block-diagonal across separately-fitted equations**,
 #' so `cov(a, b)`, `cov(a, d_i)`, `cov(d_i, b)` are stored as zero. For OLS this
 #' is exact when each later equation contains every regressor of the earlier one
-#' (simple, serial, four-way); for parallel mediators it omits the covariance
-#' between their `a` paths. [JointMediationData] instead stores the full stacked
+#' (simple, serial, four-way). Parallel mediators are the exception: the blocks
+#' between their equations, and so between their `a` paths, are estimated
+#' (`R/residual-cov.R`). [JointMediationData] stores the full stacked
 #' OLS covariance. The covariance
 #' *within* the outcome equation is preserved, so `cov(b, c')` (and, in serial
 #' chains, the joint covariance among outcome-equation terms) is non-zero.
@@ -141,28 +142,14 @@ S7::method(extract_mediation, lm_class) <- function(
   decomposition = c("auto", "four_way", "two_way"),
   m_star = 0,
   vcov_fun = stats::vcov,
+  residual_cov = "auto",
   ...) {
   .stop_on_unused_args(as.list(substitute(list(...)))[-1L], .lm_extract_args)
-  m_star_supplied <- !missing(m_star)
-  # Call internal extraction function
-  extract <- function(vcov_fun) {
-    .extract_mediation_lm_impl(
-      model_m = object,
-      model_y = model_y,
-      treatment = treatment,
-      mediator = mediator,
-      mediator_models = mediator_models,
-      outcome = outcome,
-      data = data,
-      structure = structure,
-      decomposition = decomposition,
-      m_star = m_star,
-      m_star_supplied = m_star_supplied,
-      vcov_fun = vcov_fun
-    )
-  }
-  models <- c(list(object), if (length(mediator) > 1L) mediator_models, list(model_y))
-  .mark_vcov_fun(extract(vcov_fun), models, vcov_fun, extract)
+  .extract_lm_entry(
+    object, model_y = model_y, treatment = treatment, mediator = mediator, mediator_models = mediator_models,
+    outcome = outcome, data = data, structure = structure, decomposition = decomposition, m_star = m_star,
+    vcov_fun = vcov_fun, m_star_supplied = !missing(m_star), residual_cov = residual_cov
+  )
 }
 
 
@@ -182,11 +169,29 @@ S7::method(extract_mediation, glm_class) <- function(
   decomposition = c("auto", "four_way", "two_way"),
   m_star = 0,
   vcov_fun = stats::vcov,
+  residual_cov = "auto",
   ...) {
   .stop_on_unused_args(as.list(substitute(list(...)))[-1L], .lm_extract_args)
-  m_star_supplied <- !missing(m_star)
-  # Call internal extraction function
-  extract <- function(vcov_fun) {
+  .extract_lm_entry(
+    object, model_y = model_y, treatment = treatment, mediator = mediator, mediator_models = mediator_models,
+    outcome = outcome, data = data, structure = structure, decomposition = decomposition, m_star = m_star,
+    vcov_fun = vcov_fun, m_star_supplied = !missing(m_star), residual_cov = residual_cov
+  )
+}
+
+
+#' The one route from fitted lm/glm models to a mediation object
+#'
+#' Extraction, the mark of `.mark_vcov_fun()`, and then what the user is told about the record of the result.
+#'
+#' @inheritParams .extract_mediation_lm_impl
+#' @noRd
+.extract_lm_entry <- function(object, model_y, treatment, mediator, mediator_models = NULL, outcome = NULL,
+                              data = NULL, structure = c("auto", "serial", "parallel"),
+                              decomposition = c("auto", "four_way", "two_way"), m_star = 0,
+                              vcov_fun = stats::vcov, m_star_supplied = FALSE, residual_cov = "auto",
+                              same_rows = FALSE) {
+  extract <- function(vcov_fun, residual_cov, cross = TRUE) {
     .extract_mediation_lm_impl(
       model_m = object,
       model_y = model_y,
@@ -199,12 +204,26 @@ S7::method(extract_mediation, glm_class) <- function(
       decomposition = decomposition,
       m_star = m_star,
       m_star_supplied = m_star_supplied,
-      vcov_fun = vcov_fun
+      vcov_fun = vcov_fun,
+      residual_cov = residual_cov,
+      cross = cross,
+      same_rows = same_rows
     )
   }
   models <- c(list(object), if (length(mediator) > 1L) mediator_models, list(model_y))
-  .mark_vcov_fun(extract(vcov_fun), models, vcov_fun, extract)
+  # The second extraction of .mark_vcov_fun() asks whether each model's own matrix is beyond double precision. It leaves
+  # out the blocks between equations, and neither stops for the statement nor records it. That is right only while no
+  # path writes such blocks beside a covariance function of the user.
+  x <- .mark_vcov_fun(extract(vcov_fun, residual_cov), models, vcov_fun,
+                      function(vcov_fun) extract(vcov_fun, "auto", cross = FALSE))
+  .signal_residual_cov(.residual_cov_of(x))
+  x
 }
+
+
+# NOT YET WRITTEN (slice B): the one message and the one warning about residual covariances that were not stated, read
+# from the record. Nothing is signalled until then.
+.signal_residual_cov <- function(record) invisible(NULL)
 
 
 #' Internal Implementation for lm/glm Extraction
@@ -222,6 +241,9 @@ S7::method(extract_mediation, glm_class) <- function(
 #'   (default [stats::vcov()]); passed to every worker.
 #' @param m_star_supplied Logical: was `m_star` given at the call site? Set by
 #'   the S7 methods from `!missing(m_star)`; an unused supplied value errors.
+#' @param residual_cov See [extract_mediation()]; only `"auto"` for anything but parallel mediators.
+#' @param cross Fill the blocks between the mediator equations of parallel mediators, and record it?
+#' @param same_rows Did the caller fit every model to the same rows?
 #'
 #' @return MediationData object, or SerialMediationData when `mediator` is a
 #'   vector of length >= 2
@@ -238,7 +260,10 @@ S7::method(extract_mediation, glm_class) <- function(
   decomposition = c("auto", "four_way", "two_way"),
   m_star = 0,
   vcov_fun = stats::vcov,
-  m_star_supplied = FALSE) {
+  m_star_supplied = FALSE,
+  residual_cov = "auto",
+  cross = TRUE,
+  same_rows = FALSE) {
 
   structure <- match.arg(structure)
   decomposition <- match.arg(decomposition)
@@ -274,6 +299,12 @@ S7::method(extract_mediation, glm_class) <- function(
                                     structure, decomposition, vcov_fun)
       # .check_joint_fit() reads the term labels; an offset with the outcome is found here
       .stop_on_wrong_arrows(med_models, model_y, mediator, structure)
+      # Only parallel mediators have pairs to state: NULL for a chain, which gets no record
+      statement <- if (structure == "parallel") {
+        .parse_residual_cov(residual_cov, mediator)
+      } else {
+        .stop_on_residual_cov(residual_cov, "these mediators form a chain")
+      }
       .stop_on_product_clash(med_models, model_y, treatment, split$interactions)
       m_star <- .normalize_joint_m_star(m_star, split$interactions, m_star_supplied)
       return(.extract_joint_mediation_lm(
@@ -285,7 +316,8 @@ S7::method(extract_mediation, glm_class) <- function(
         interactions = split$interactions,
         m_star       = m_star,
         outcome      = outcome,
-        data         = data
+        data         = data,
+        statement    = statement
       ))
     }
     if (m_star_supplied) .stop_on_unused_m_star(treatment, mediator[1L])
@@ -305,6 +337,7 @@ S7::method(extract_mediation, glm_class) <- function(
     .stop_on_wrong_arrows(med_models, model_y, mediator, structure)
     .warn_nonlinear_paths(c(med_models, list(model_y)), c(treatment, mediator))
     if (structure == "serial") {
+      .stop_on_residual_cov(residual_cov, "these mediators form a chain")
       return(.extract_serial_mediation_lm(
         object          = model_m,
         mediator_models = mediator_models,
@@ -324,7 +357,10 @@ S7::method(extract_mediation, glm_class) <- function(
       mediators       = mediator,
       outcome         = outcome,
       data            = data,
-      vcov_fun        = vcov_fun
+      vcov_fun        = vcov_fun,
+      statement       = .parse_residual_cov(residual_cov, mediator),
+      cross           = cross,
+      same_rows       = same_rows
     ))
   }
 
@@ -333,6 +369,7 @@ S7::method(extract_mediation, glm_class) <- function(
   # explicitly disabled via decomposition = "two_way"), route to the four-way
   # decomposition worker; otherwise fall through to the standard simple path so
   # the no-interaction behavior is unchanged.
+  .stop_on_residual_cov(residual_cov, "this model has one mediator")
   wrapped <- .find_wrapped_products(list(model_m, model_y),
                                     c(treatment, mediator), require_all = TRUE)
   if (length(wrapped) > 0L) {
@@ -1798,8 +1835,9 @@ S7::method(extract_mediation, glm_class) <- function(
 #'   order (each `mediators[j] ~ treatment (+ C)`).
 #' @param model_y Outcome model (`Y ~ treatment + M1 + ... + Mk (+ C)`).
 #' @param treatment,mediators,outcome,data See `.extract_serial_mediation_lm()`.
-#' @param mediator_cov Compute the covariance between the mediator equations? Internal and off until the result says
-#'   what is assumed about the residuals (`R/residual-cov.R`).
+#' @param statement From `.parse_residual_cov()`; NULL states nothing.
+#' @param cross Fill the blocks between the mediator equations (`R/residual-cov.R`) and record what was assumed?
+#' @param same_rows Passed to `.mediator_residual_cov()`.
 #' @return A `ParallelMediationData` object.
 #' @noRd
 .extract_parallel_mediation_lm <- function( # nolint: object_length_linter.
@@ -1811,7 +1849,9 @@ S7::method(extract_mediation, glm_class) <- function(
   outcome = NULL,
   data = NULL,
   vcov_fun = stats::vcov,
-  mediator_cov = FALSE) {
+  statement = NULL,
+  cross = TRUE,
+  same_rows = FALSE) {
 
   # --- Input validation ---
   checkmate::assert_string(treatment, .var.name = "treatment")
@@ -1923,13 +1963,17 @@ S7::method(extract_mediation, glm_class) <- function(
     pos <- pos + nrow(v)
   }
   # Before the aliases, which are copies of these rows
-  if (mediator_cov) {
-    pairs <- .mediator_residual_cov(med_models, model_y, vcov_fun)
-    vcov_src <- .add_mediator_blocks(vcov_src, pairs, vapply(vcov_list, nrow, 1L))
+  record <- NULL
+  if (cross) {
+    if (is.null(statement)) statement <- .parse_residual_cov("auto", mediators)
+    pairs <- .mediator_residual_cov(med_models, model_y, vcov_fun, same_rows)
+    record <- .residual_cov_record(statement, pairs, c(med_models, list(model_y)), vcov_fun)
+    estimated <- pairs[record$pairs$status == "estimated"]
+    vcov_src <- .add_mediator_blocks(vcov_src, estimated, vapply(vcov_list, nrow, 1L))
   }
 
   # --- Map aliases to source rows; expand with full row/column copies ---
-  # a_j -> m{j}_<treatment> (separate mediator equations: cov(a_j, a_j') = 0 unless `mediator_cov`);
+  # a_j -> m{j}_<treatment> (cov(a_j, a_j') from the blocks above);
   # b_j -> y_<mediators[j]> and c_prime -> y_<treatment> (one outcome equation:
   # cov(b_j, b_j') and cov(b_j, c') survive). cov(a_j, b_*) = 0 (cross-equation).
   alias_src_name <- character(0)
@@ -1996,7 +2040,8 @@ S7::method(extract_mediation, glm_class) <- function(
     n_obs = as.integer(n_obs),
     converged = converged,
     source_package = source_package,
-    equations = equations
+    equations = equations,
+    residual_cov = record
   )
 }
 

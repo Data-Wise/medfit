@@ -189,7 +189,6 @@
 }
 
 
-# `kind` completes the class: medfit_error_residual_cov_<kind>
-.abort_residual_cov <- function(..., kind = "invalid") {
-  stop(errorCondition(paste0(...), class = paste0("medfit_error_residual_cov_", kind)))
+.abort_residual_cov <- function(..., class = "medfit_error_residual_cov_invalid") {
+  stop(errorCondition(paste0(...), class = class))
 }
