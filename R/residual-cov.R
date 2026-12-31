@@ -353,14 +353,17 @@
   }
   parts <- lapply(med_models, .ols_parts)
   at <- utils::combn(length(med_models), 2L, simplify = FALSE)
-  sample <- vapply(at, function(p) {
-    one <- parts[[p[1L]]]
-    two <- parts[[p[2L]]]
-    if (one$sd > 0 && two$sd > 0) sum(one$unit * two$unit) else NA_real_
-  }, numeric(1))
-  # .stacked_ols_vcov() divides by sqrt(df df), so its correlation is that of the residuals
-  covariance <- sample * vapply(at, function(p) parts[[p[1L]]]$sd * parts[[p[2L]]]$sd, numeric(1))
-  covariance[is.na(covariance)] <- 0
+  # What is in @vcov: .stacked_ols_vcov() uses every residual as it is, so the cut for an exact fit of .ols_parts() does
+  # not apply here
+  covariance <- vapply(at, function(p) .stacked_residual_cov(med_models[[p[1L]]], med_models[[p[2L]]]), numeric(1))
+  # It divides by sqrt(df df), so its correlation is that of the residuals; NaN when a model has none at all
+  units <- lapply(med_models, function(m) {
+    r <- unname(m$residuals)
+    r <- r / max(abs(r))
+    r / sqrt(sum(r^2))
+  })
+  sample <- vapply(at, function(p) sum(units[[p[1L]]] * units[[p[2L]]]), numeric(1))
+  sample[is.na(sample)] <- NA_real_
   .new_residual_cov(statement, statement$status, covariance = covariance, correlation = sample,
                     sample_correlation = sample, reason = NA_character_, se_label = "n - p",
                     same_design = all(vapply(at, function(p) .same_design(parts[[p[1L]]], parts[[p[2L]]]),

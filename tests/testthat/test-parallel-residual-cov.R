@@ -623,4 +623,27 @@ test_that("repeated values do not hide another order where the row names of the 
   expect_null(rc_reason(lm(M1 ~ X, plain), lm(M2 ~ X, plain), lm(Y ~ X + M1 + M2, turned)))
 })
 
+test_that("the record of a joint fit holds the covariance that is in `@vcov`", {
+  d <- rc_data()
+  set.seed(5)
+  d$O <- rnorm(nrow(d)) * 1e14
+  d$M1 <- d$M1 + d$O
+  m1 <- lm(M1 ~ X + C + offset(O), d)
+  m2 <- lm(M2 ~ X + C, d)
+  x <- suppressMessages(extract_mediation(m1, model_y = lm(Y ~ X * M1 + M2 + C, d), treatment = "X",
+                                          mediator = c("M1", "M2"), mediator_models = list(m2)))
+  pair <- x@residual_cov$pairs
+  e1 <- unname(residuals(m1))
+  e2 <- unname(residuals(m2))
+  expect_equal(pair$covariance, sum(e1 * e2) / (nrow(d) - 3))
+  expect_equal(x@vcov["m1_X", "m2_X"], pair$covariance * solve(crossprod(model.matrix(m2)))["X", "X"])
+  expect_equal(pair$correlation, sum(e1 * e2) / sqrt(sum(e1^2) * sum(e2^2)))
+  # an exact fit of separate equations has no residual variance: covariance 0, no correlation
+  apart <- suppressMessages(extract_mediation(m1, model_y = lm(Y ~ X + M1 + M2 + C, d), treatment = "X",
+                                              mediator = c("M1", "M2"), mediator_models = list(m2)))
+  expect_identical(apart@residual_cov$pairs$status, "estimated")
+  expect_identical(apart@residual_cov$pairs$covariance, 0)
+  expect_identical(apart@residual_cov$pairs$correlation, NA_real_)
+})
+
 # nolint end

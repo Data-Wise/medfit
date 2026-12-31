@@ -269,4 +269,19 @@ test_that("an lmer fit takes \"auto\" only", {
   expect_no_error(suppressWarnings(run(residual_cov = "auto")))
   expect_error(run(residual_cov = M1 ~~ M2), "lmer", class = "medfit_error_residual_cov_invalid")
 })
+
+test_that("a joint fit takes glm() fits without their response, and says when the decomposition is missing", {
+  d <- rcx_data()
+  joint <- function(m1 = glm(M1 ~ X + C, data = d), y = glm(Y ~ X * M1 + M2 + C, data = d)) {
+    suppressMessages(extract_mediation(m1, model_y = y, treatment = "X", mediator = c("M1", "M2"),
+                                       mediator_models = list(glm(M2 ~ X + C, data = d))))
+  }
+  bare <- joint(glm(M1 ~ X + C, data = d, y = FALSE), glm(Y ~ X * M1 + M2 + C, data = d, y = FALSE))
+  expect_identical(bare@vcov, joint()@vcov)
+  expect_identical(bare@estimates, joint()@estimates)
+  expect_identical(bare@residual_cov, joint()@residual_cov)
+  expect_error(joint(m1 = lm(M1 ~ X + C, d, qr = FALSE)), "without its QR decomposition")
+  expect_error(joint(y = lm(Y ~ X * M1 + M2 + C, d, qr = FALSE)), "without its QR decomposition")
+})
+
 # nolint end

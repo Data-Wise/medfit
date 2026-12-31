@@ -426,6 +426,20 @@
 }
 
 
+#' Residual covariance of two equations of the stacked covariance
+#'
+#' The cross product of the stored residuals over \eqn{\sqrt{(n - p_e)(n - p_f)}}{sqrt((n - pe)(n - pf))}. Used by
+#' `.stacked_ols_vcov()` and by the `residual_cov` record of a joint fit, so the two agree.
+#'
+#' @param one,two Fitted lm/glm (Gaussian identity) models.
+#' @return Numeric scalar.
+#' @noRd
+.stacked_residual_cov <- function(one, two) {
+  # as.numeric(): df is an integer, and the product of two overflows from 46,341 on
+  sum(one$residuals * two$residuals) / sqrt(as.numeric(one$df.residual) * two$df.residual)
+}
+
+
 #' Stacked-OLS covariance of several equations fit to the same rows
 #'
 #' Diagonal blocks are each model's [stats::vcov()]. Off-diagonal blocks are
@@ -448,20 +462,23 @@
     # The stored residuals cover the fitted rows only. stats::residuals() pads
     # the omitted rows with NA under na.exclude, which would no longer line up
     # with the model matrix and would turn every cross product into NA.
-    r <- unname(if (inherits(m, "glm")) m$y - m$fitted.values else m$residuals)
+    # With the identity link these are y - fitted, also for a glm() stored without `y`.
+    r <- m$residuals
     x <- stats::model.matrix(m)
+    if (is.null(m$qr)) {
+      .stop_joint("a model was stored without its QR decomposition (qr = FALSE); fit it again without that argument.")
+    }
     if (length(r) != nrow(x)) {
       stop("the residuals and the model matrix of a joint model have different ",
            "numbers of rows (", length(r), " and ", nrow(x), ").", call. = FALSE)
     }
-    list(h = backsolve(qr.R(m$qr), t(qr.Q(m$qr))), r = r, df = m$df.residual, v = stats::vcov(m))
+    list(h = backsolve(qr.R(m$qr), t(qr.Q(m$qr))), v = stats::vcov(m))
   })
   nms <- unlist(Map(function(m, p) paste0(p, names(stats::coef(m))), models, prefixes))
   blocks <- lapply(seq_along(info), function(e) {
     lapply(seq_along(info), function(f) {
       if (e == f) return(info[[e]]$v)
-      # as.numeric(): df is an integer, and the product of two overflows from 46,341 on
-      s_ef <- sum(info[[e]]$r * info[[f]]$r) / sqrt(as.numeric(info[[e]]$df) * info[[f]]$df)
+      s_ef <- .stacked_residual_cov(models[[e]], models[[f]])
       s_ef * tcrossprod(info[[e]]$h, info[[f]]$h)
     })
   })
