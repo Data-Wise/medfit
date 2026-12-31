@@ -1,8 +1,7 @@
 # The covariance between separately fitted equations of parallel mediators.
 #
 # Spec: planning/specs/SPEC-parallel-residual-covariance-2026-12-30.md, rules R8 and R9. Mediators with correlated
-# residuals have correlated `a` paths, also when each equation is fitted alone. extract_mediation() does not use this
-# yet (`mediator_cov = FALSE` in .extract_parallel_mediation_lm()).
+# residuals have correlated `a` paths, also when each equation is fitted alone.
 
 
 #' Residual covariance of each pair of mediator models, and the covariance of their coefficients
@@ -22,20 +21,26 @@
 #' @param model_y Outcome model. It has every mediator, so it shows when two mediator models have their rows in
 #'   different orders.
 #' @param vcov_fun Covariance function of the single models.
+#' @param same_rows `TRUE` when the caller fitted every model to the same rows: they are then not compared.
 #' @return Named list with one element per pair (`"1,2"`, `"1,3"`, ...): `models` (the two positions), `reason` (`NULL`
-#'   when computed), `covariance` of the residuals, `correlation` (their cross product over the product of their
-#'   lengths, not centered; `NA` when a model has no residual variance), and `block`, coefficients of the first model by
-#'   those of the second, with `NA` for a coefficient that `lm()` dropped.
+#'   when computed), `covariance` of the residuals, `used`, the correlation it stands for, `sample`, the correlation of
+#'   the residuals (their cross product over the product of their lengths, not centered), `block`, coefficients of the
+#'   first model by those of the second, with `NA` for a coefficient that `lm()` dropped, and `same_design`, whether the
+#'   two design matrices have the same column space (`NA` when not compared). Both correlations are `NA` when a model has
+#'   no residual variance.
 #' @noRd
-.mediator_residual_cov <- function(med_models, model_y, vcov_fun = stats::vcov) {
+.mediator_residual_cov <- function(med_models, model_y, vcov_fun = stats::vcov, same_rows = FALSE) {
   k <- length(med_models)
   if (k < 2L) return(list())
   reasons <- lapply(med_models, function(m) {
     if (identical(vcov_fun, stats::vcov)) return(.no_cross_term(m))
+    if (identical(vcov_fun, .vcov_hc3)) {
+      return("the covariance function of `se_type = \"sandwich\"` computes each equation alone")
+    }
     "the standard errors come from a covariance function other than vcov(), which gives each model alone"
   })
   able <- which(vapply(reasons, is.null, NA))
-  group <- replace(rep(NA_integer_, k), able, .row_groups(med_models[able], model_y))
+  group <- replace(rep(NA_integer_, k), able, if (same_rows) able[1L] else .row_groups(med_models[able], model_y))
   parts <- lapply(seq_len(k), function(j) if (!is.na(group[j])) .ols_parts(med_models[[j]]))
   r <- matrix(NA_real_, k, k)
   for (g in unique(stats::na.omit(group))) r[which(group == g), which(group == g)] <- .residual_cor(parts[group %in% g])
@@ -45,20 +50,32 @@
   lapply(pairs, function(p) {
     reason <- c(reasons[[p[1L]]], reasons[[p[2L]]])[1L]
     if (is.null(reason) && !isTRUE(group[p[1L]] == group[p[2L]])) {
-      reason <- "the mediator models cannot be shown to use the same rows in the same order"
+      reason <- paste0("the mediator models cannot be shown to use the same rows in the same order (the outcome model ",
+                       "must have more than half of those rows to show it)")
     } else if (is.null(reason) && is.na(r[p[1L], p[2L]])) {
       reason <- "the mediator models have too few cases for their different covariates"
     }
-    if (!is.null(reason)) {
-      return(list(models = p, reason = reason, covariance = NA_real_, correlation = NA_real_, block = NULL))
-    }
     one <- parts[[p[1L]]]
     two <- parts[[p[2L]]]
+    same <- if (is.null(one) || is.null(two) || !isTRUE(group[p[1L]] == group[p[2L]])) NA else .same_design(one, two)
+    if (!is.null(reason)) {
+      return(list(models = p, reason = reason, covariance = NA_real_, used = NA_real_, sample = NA_real_,
+                  block = NULL, same_design = same))
+    }
     r_12 <- r[p[1L], p[2L]]
+    varies <- one$sd > 0 && two$sd > 0
     list(models = p, reason = NULL, covariance = r_12 * one$sd * two$sd,
-         correlation = if (one$sd > 0 && two$sd > 0) sum(one$unit * two$unit) else NA_real_,
-         block = r_12 * tcrossprod(one$sd * one$h, two$sd * two$h))
+         used = if (varies) r_12 else NA_real_,
+         sample = if (varies) sum(one$unit * two$unit) else NA_real_,
+         block = r_12 * tcrossprod(one$sd * one$h, two$sd * two$h), same_design = same)
   })
+}
+
+
+# Do two models, from their .ols_parts(), have designs with the same column space?
+.same_design <- function(one, two) {
+  p <- ncol(one$q)
+  ncol(two$q) == p && abs(p - sum(crossprod(one$q, two$q)^2)) <= 1e-8 * max(1, p)
 }
 
 
@@ -87,6 +104,8 @@
 # From the QR decomposition of a fit: `q`, an orthonormal basis of its design, and h = (D'D)^-1 D'. A product with the
 # inverse loses too many digits for nearly dependent covariates, such as a raw year and its square. Also the standard
 # deviation of the residuals and `unit`, the residuals over their length, taken so that no square over- or underflows.
+# Both are 0 for an exact fit: what rounding leaves, up to about 1e-16 of the response, is no residual, and its
+# correlation with another one is noise.
 # model$residuals has the fitted rows only; residuals() pads them under na.exclude.
 .ols_parts <- function(model) {
   kept <- seq_len(model$rank)
@@ -99,7 +118,12 @@
   w <- .prior_weights(model)
   if (!is.null(w)) h <- h * sqrt(w[1L])
   largest <- max(abs(r))
-  if (largest == 0) return(list(h = h, q = q, unit = r, sd = 0, df = model$df.residual))
+  y <- unname(model$fitted.values) + r
+  scale <- max(largest, abs(y))
+  # not centered: rounding follows the size of the response, not its spread
+  if (largest == 0 || sqrt(sum((r / scale)^2)) <= 100 * .Machine$double.eps * sqrt(sum((y / scale)^2))) {
+    return(list(h = h, q = q, unit = numeric(length(r)), sd = 0, df = model$df.residual))
+  }
   size <- sqrt(sum((r / largest)^2))
   list(h = h, q = q, unit = r / largest / size, sd = largest * size / sqrt(model$df.residual), df = model$df.residual)
 }

@@ -166,7 +166,7 @@ test_that("large samples and extreme units do not overflow", {
   for (k in c(1e80, 1e-85)) {
     z <- transform(d, M1 = k * M1, M2 = k * M2)
     got <- .mediator_residual_cov(list(lm(M1 ~ X, z), lm(M2 ~ X, z)), lm(Y ~ X + M1 + M2, z))[[1L]]
-    expect_equal(got$correlation, ref$correlation, tolerance = 1e-10)
+    expect_equal(got$sample, ref$sample, tolerance = 1e-10)
     expect_equal(got$covariance / k / k, ref$covariance, tolerance = 1e-10)
     expect_equal(got$block / k / k, ref$block, tolerance = 1e-10)
   }
@@ -192,7 +192,7 @@ test_that("units, a raw year and its square, a constant weight and an offset do 
   far <- .mediator_residual_cov(list(lm(M1 ~ X + year + I(year^2), d), lm(M2 ~ X + year + I(year^2), d)), y)[[1L]]
   near <- .mediator_residual_cov(list(lm(M1 ~ X + z + I(z^2), d), lm(M2 ~ X + z + I(z^2), d)), y)[[1L]]
   expect_equal(far$block["X", "X"], near$block["X", "X"], tolerance = 1e-7)
-  expect_equal(far$correlation, near$correlation, tolerance = 1e-7)
+  expect_equal(far$sample, near$sample, tolerance = 1e-7)
 
   plain <- .mediator_residual_cov(list(lm(M1 ~ X, d), lm(M2 ~ X, d)), y)[[1L]]
   d$w <- 3
@@ -204,7 +204,7 @@ test_that("units, a raw year and its square, a constant weight and an offset do 
   got <- .mediator_residual_cov(list(lm(M1 ~ X + offset(2 * C), moved), lm(M2 ~ X, moved)),
                                 lm(Y ~ X + M1 + M2, moved))[[1L]]
   expect_equal(got, plain, tolerance = 1e-10)
-  expect_equal(plain$correlation, cor(residuals(lm(M1 ~ X, d)), residuals(lm(M2 ~ X, d))), tolerance = 1e-12)
+  expect_equal(plain$sample, cor(residuals(lm(M1 ~ X, d)), residuals(lm(M2 ~ X, d))), tolerance = 1e-12)
   expect_equal(plain$covariance, sum(residuals(lm(M1 ~ X, d)) * residuals(lm(M2 ~ X, d))) / 58, tolerance = 1e-12)
 })
 
@@ -427,7 +427,8 @@ test_that("what cannot be computed gives its reason and leaves a zero", {
   d$flat <- 0
   exact <- .mediator_residual_cov(list(m1, lm(flat ~ X, d)), lm(Y ~ X + M1 + flat, d))[[1L]]
   expect_null(exact$reason)
-  expect_identical(exact$correlation, NA_real_)
+  expect_identical(exact$sample, NA_real_)
+  expect_identical(exact$used, NA_real_)
   expect_identical(exact$covariance, 0)
   expect_identical(unname(exact$block), matrix(0, 2L, 2L))
 
@@ -455,4 +456,65 @@ test_that("nothing changes for users yet", {
   x <- extract_mediation(meds[[1L]], treatment = "X", mediator = c("M1", "M2"), mediator_models = meds[-1L],
                          model_y = lm(Y ~ X + M1 + M2, d))
   expect_identical(x@vcov["a1", "a2"], 0)
+})
+
+test_that("the used and the sample correlation differ when the covariates differ", {
+  d <- rc_data(20, seed = 8)
+  d$A <- rnorm(20)
+  d$B <- rnorm(20)
+  meds <- list(lm(M1 ~ X + A, d), lm(M2 ~ X + B + C, d))
+  got <- .mediator_residual_cov(meds, lm(Y ~ X + M1 + M2, d))[[1L]]
+  e1 <- residuals(meds[[1L]])
+  e2 <- residuals(meds[[2L]])
+  outside <- function(m) diag(20) - tcrossprod(qr.Q(qr(model.matrix(m))))
+  covariance <- sum(e1 * e2) / sum(diag(outside(meds[[1L]]) %*% outside(meds[[2L]])))
+  expect_equal(got$covariance, covariance, tolerance = 1e-10)
+  expect_equal(got$used, covariance / sigma(meds[[1L]]) / sigma(meds[[2L]]), tolerance = 1e-10)
+  expect_equal(got$sample, sum(e1 * e2) / sqrt(sum(e1^2) * sum(e2^2)), tolerance = 1e-10)
+  expect_lt(abs(got$used), 0.999) # not limited to 1 here
+  expect_gt(abs(got$used - got$sample), 0.02)
+  expect_false(got$same_design)
+})
+
+test_that("the designs are compared as column spaces, not by name", {
+  d <- rc_data()
+  d$A <- 2 * d$C + 1
+  y <- lm(Y ~ X + M1 + M2, d)
+  one <- lm(M1 ~ X + C, d)
+  same <- function(two) .mediator_residual_cov(list(one, two), y)[[1L]]$same_design
+  expect_true(same(lm(M2 ~ X + C, d)))
+  expect_true(same(lm(M2 ~ A + X, d)))
+  expect_false(same(lm(M2 ~ X + I(C^2), d)))
+  expect_false(same(lm(M2 ~ X, d)))
+  expect_false(same(lm(M2 ~ X + C + G, d)))
+  # not computed: nothing to compare
+  expect_identical(.mediator_residual_cov(list(one, lm(M2 ~ X + C, d, qr = FALSE)), y)[[1L]]$same_design, NA)
+})
+
+test_that("an exact fit has no residual variance and no correlation", {
+  d <- rc_data()
+  d$flat <- 0.1 + 0.3 * d$X
+  d$also <- 1e5 - 7 * d$X
+  y <- lm(Y ~ X + flat + also, d)
+  for (fit in list(lm, function(f, data) glm(f, data = data))) {
+    got <- .mediator_residual_cov(list(fit(flat ~ X, data = d), fit(also ~ X, data = d)), y)[[1L]]
+    expect_identical(c(got$used, got$sample), c(NA_real_, NA_real_))
+    expect_identical(got$covariance, 0)
+    expect_identical(unname(got$block), matrix(0, 2L, 2L))
+  }
+  # a small residual on a large value is a real one
+  d$large <- 1.7e9 + 1e-3 * d$M1
+  parts <- .ols_parts(lm(large ~ X, d))
+  expect_equal(parts$sd, 1e-3 * sigma(lm(M1 ~ X, d)), tolerance = 1e-3)
+})
+
+test_that("`same_rows = TRUE` takes the rows as equal without comparing them", {
+  d <- rc_data()
+  y <- lm(Y ~ X + M1 + M2, d)
+  meds <- list(lm(M1 ~ X, d), lm(M2 ~ X, d))
+  expect_identical(.mediator_residual_cov(meds, y, same_rows = TRUE), .mediator_residual_cov(meds, y))
+  back <- list(meds[[1L]], lm(M2 ~ X, d[rev(seq_len(nrow(d))), ]))
+  expect_match(.mediator_residual_cov(back, y)[[1L]]$reason, "more than half")
+  expect_null(.mediator_residual_cov(back, y, same_rows = TRUE)[[1L]]$reason)
+  expect_match(rc_reason(meds[[1L]], meds[[2L]], y, .vcov_hc3), "se_type = \"sandwich\"")
 })
