@@ -672,7 +672,8 @@ fit_mediation <- function(formula_y,
 #' models need. A term that gives this on the rows used as it stands, such as a table looked up by a column of `data`
 #' (`tab$score[match(id, tab$id)]`), is left alone. Otherwise its vectors, matrices and data frames with one value per
 #' row are selected into a child of the environment, and every such term must then give what is needed, or the call
-#' stops. A function written in the formula is not looked into.
+#' stops. Of scale(), poly(), cut() and splines the argument `x` is judged (`.judged_value()`). A function written in
+#' the formula is not looked into.
 #'
 #' @param formula A formula.
 #' @param data Data frame as passed.
@@ -691,7 +692,8 @@ fit_mediation <- function(formula_y,
     if (!any(.value_names(e) %in% names(data))) return(per_row(value_of(e, data, env)))
     is.call(e) && any(vapply(.call_parts(e), outside, NA))
   }
-  terms <- Filter(outside, as.list(attr(stats::terms(formula, data = data), "variables"))[-1L])
+  variables <- as.list(attr(stats::terms(formula, data = data), "variables"))[-1L]
+  terms <- Filter(outside, lapply(variables, .judged_value))
   if (!length(terms)) return(formula)
   # compared without names; NROW() tells a matrix from its values
   as_values <- function(x) list(NROW(x), as.vector(x))
@@ -715,6 +717,17 @@ fit_mediation <- function(formula_y,
   }
   environment(formula) <- picked
   formula
+}
+
+
+# scale(), poly(), cut() and splines give other values on fewer rows by themselves, also for a column of `data`: what
+# has to follow the rows is their `x`
+.judged_value <- function(e) {
+  if (!is.call(e) || length(e) < 2L) return(e)
+  called <- e[[1L]]
+  if (is.call(called) && length(called) == 3L) called <- called[[3L]] # stats::poly
+  if (!is.name(called) || !as.character(called) %in% c("scale", "poly", "cut", "bs", "ns")) return(e)
+  .judged_value(if (is.null(e[["x"]])) e[[2L]] else e[["x"]])
 }
 
 

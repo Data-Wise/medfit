@@ -416,4 +416,29 @@ test_that("a lookup into a table with one entry per row stays right when rows ch
   }
 })
 
+test_that("a transform that depends on the rows keeps working on a value from outside `data`", {
+  d <- rcx_data()
+  set.seed(3)
+  d$id <- sample(80)
+  key <- sample(80)
+  score <- rnorm(80)
+  d$M1[5] <- NA
+  columns <- transform(d, matched = score[match(id, key)], z = A)
+  z <- d$A
+  pairs <- list(
+    list(M1 ~ X + scale(score[match(id, key)]), M1 ~ X + scale(matched)),
+    list(M1 ~ X + poly(score[match(id, key)], 2), M1 ~ X + poly(matched, 2)),
+    list(M1 ~ X + stats::poly(z, degree = 2), M1 ~ X + stats::poly(z, degree = 2)),
+    list(M1 ~ X + cut(x = z, breaks = 3), M1 ~ X + cut(x = z, breaks = 3)),
+    list(M1 ~ X + scale(splines::ns(z, df = 3)), M1 ~ X + scale(splines::ns(z, df = 3)))
+  )
+  for (pair in pairs) {
+    for (rows in list(NULL, 80:1)) {
+      got <- fit_mediation(Y ~ X + M1 + C, pair[[1L]], d, "X", "M1", subset = rows)
+      want <- fit_mediation(Y ~ X + M1 + C, pair[[2L]], columns, "X", "M1", subset = rows)
+      expect_equal(unname(got@estimates), unname(want@estimates))
+    }
+  }
+})
+
 # nolint end
