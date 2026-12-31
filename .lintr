@@ -7,6 +7,8 @@ exclusions: list(
     "inst/doc",
     # Mermaid chunks are diagram text, not R; lintr parses every {lang} chunk as R
     "vignettes/articles/guide-architecture.qmd",
+    # residual covariances are written as in SEM text, M1 ~~ 0*M2; lintr reads ~~ as an operator without a space
+    "vignettes/articles/model-parallel.qmd" = list(infix_spaces_linter = Inf),
     "tests/testthat/helper-frozen-extract-lavaan.R",
     "tests/sim/sem-reliability.R" = list(object_usage_linter = Inf, line_length_linter = Inf),
     "tests/sim/sem-se-gate.R" = list(object_usage_linter = Inf, line_length_linter = Inf),
