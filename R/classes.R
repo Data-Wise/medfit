@@ -1203,7 +1203,7 @@ ParallelMediationData <- S7::new_class(
   validator = function(self) {
     problem <- .validate_equations(self@equations)
     if (!is.null(problem)) return(problem)
-    problem <- .validate_residual_cov(.residual_cov_of(self))
+    problem <- .validate_residual_cov(.residual_cov_of(self), self@mediators)
     if (!is.null(problem)) return(problem)
 
     n_mediators <- length(self@mediators)
@@ -1809,7 +1809,7 @@ JointMediationData <- S7::new_class(
   validator = function(self) {
     problem <- .validate_equations(self@equations)
     if (!is.null(problem)) return(problem)
-    problem <- .validate_residual_cov(.residual_cov_of(self))
+    problem <- .validate_residual_cov(.residual_cov_of(self), self@mediators)
     if (!is.null(problem)) return(problem)
 
     tol <- 1e-8 * max(1, abs(self@total_effect))

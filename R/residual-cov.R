@@ -284,8 +284,8 @@
 .residual_cov_of <- function(x) if (S7::prop_exists(x, "residual_cov")) x@residual_cov
 
 
-# NULL, or the message of the first problem of a record
-.validate_residual_cov <- function(record) {
+# NULL, or the message of the first problem of a record of the parallel `mediators`
+.validate_residual_cov <- function(record, mediators) {
   if (is.null(record)) return(NULL)
   fields <- c("fitted", "engine", "se_label", "same_design", "pairs")
   columns <- c("m1", "m2", "stated", "status", "covariance", "correlation", "sample_correlation", "reason")
@@ -296,6 +296,14 @@
       "residual_cov must be NULL or a list of ", paste(fields, collapse = ", "), ", with `fitted` \"separate\" or ",
       "\"joint\" and `pairs` a data frame of ", paste(columns, collapse = ", "), "."
     ))
+  }
+  # fewer than two mediators is the class's own message
+  if (length(mediators) >= 2L) {
+    each <- utils::combn(unname(mediators), 2L)
+    if (!identical(as.character(record$pairs$m1), each[1L, ]) ||
+          !identical(as.character(record$pairs$m2), each[2L, ])) {
+      return("residual_cov$pairs must have one row for each pair of mediators, in the order of `mediators`.")
+    }
   }
   NULL
 }

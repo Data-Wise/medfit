@@ -284,4 +284,24 @@ test_that("a joint fit takes glm() fits without their response, and says when th
   expect_error(joint(y = lm(Y ~ X * M1 + M2 + C, d, qr = FALSE)), "without its QR decomposition")
 })
 
+test_that("the record lists each pair of mediators once, in their order", {
+  d <- rcx_data()
+  three <- rcx(d, list("C", "C", "C"), residual_cov = list(M1 ~~ M2, M1 ~~ M3, M2 ~~ M3))
+  joint <- suppressMessages(extract_mediation(
+    lm(M1 ~ X + C, d), model_y = lm(Y ~ X * M1 + M2 + M3 + C, d), treatment = "X", mediator = c("M1", "M2", "M3"),
+    mediator_models = list(lm(M2 ~ X + C, d), lm(M3 ~ X + C, d))
+  ))
+  for (x in list(three, joint)) {
+    record <- x@residual_cov
+    swapped <- record$pairs
+    swapped[c("m1", "m2")] <- swapped[c("m2", "m1")]
+    for (pairs in list(record$pairs[3:1, ], record$pairs[1:2, ], record$pairs[c(1, 1, 3), ], swapped)) {
+      wrong <- record
+      wrong$pairs <- pairs
+      expect_error(x@residual_cov <- wrong, "one row for each pair")
+    }
+    expect_no_error(x@residual_cov <- record)
+  }
+})
+
 # nolint end
