@@ -667,10 +667,12 @@ fit_mediation <- function(formula_y,
 #' A formula whose variables outside `data` follow the rows used
 #'
 #' glm() takes a variable that is not a column of `data` from the environment of the formula, with one value per row
-#' of `data` as passed. When rows are dropped, reordered or repeated it would be paired with other rows. Such a vector,
-#' matrix or data frame (as `d` in `d$A`) is selected here into a child of the environment. Other values, such as a
-#' constant or the knots of a spline, stay where they are, and so does a table looked up by a column of `data`, as
-#' `tab[id]`. An expression that gives one value per row without following the selection, such as `lst$z`, stops.
+#' of `data` as passed. When rows are dropped, reordered or repeated it can be paired with other rows. Each term that
+#' uses such a value is judged by its values: the term computed on all rows, then taken at the rows used, is what the
+#' models need. A term that gives this on the rows used as it stands, such as a table looked up by a column of `data`
+#' (`tab$score[match(id, tab$id)]`), is left alone. Otherwise its vectors, matrices and data frames with one value per
+#' row are selected into a child of the environment, and every such term must then give what is needed, or the call
+#' stops. A function written in the formula is not looked into.
 #'
 #' @param formula A formula.
 #' @param data Data frame as passed.
@@ -681,47 +683,52 @@ fit_mediation <- function(formula_y,
 .select_formula_variables <- function(formula, data, rows) {
   env <- environment(formula)
   n <- nrow(data)
-  picked <- new.env(parent = env)
+  cut <- function(x) if (is.null(dim(x))) x[rows] else x[rows, , drop = FALSE]
   per_row <- function(value) !is.function(value) && n > 1L && NROW(value) == n
-  value_of <- function(e) tryCatch(eval(e, data, env), error = function(err) NULL)
-  unsafe <- function(e) {
-    stop(sprintf(paste0(
-      "`%s` is not taken from `data`, so it cannot follow the rows that are dropped, reordered or repeated. Put it in ",
-      "`data` as a column and name the column in the formula."
-    ), paste(deparse(e), collapse = " ")), call. = FALSE)
+  value_of <- function(e, data, env) tryCatch(suppressWarnings(eval(e, data, env)), error = function(err) NULL)
+  # does a part of `e` that names no column of `data` give one value per row?
+  outside <- function(e) {
+    if (!any(.value_names(e) %in% names(data))) return(per_row(value_of(e, data, env)))
+    is.call(e) && any(vapply(.call_parts(e), outside, NA))
   }
-  # TRUE when the value of `e` follows the rows: it uses a column of `data` or a selected copy
-  follows <- function(e) {
-    if (is.name(e)) {
-      name <- as.character(e)
-      if (name %in% c(".", names(data)) || exists(name, envir = picked, inherits = FALSE)) return(TRUE)
-      value <- get0(name, envir = env)
-      if (!(is.atomic(value) || is.data.frame(value)) || !per_row(value)) return(FALSE)
-      assign(name, if (is.null(dim(value))) value[rows] else value[rows, , drop = FALSE], envir = picked)
-      return(TRUE)
-    }
-    if (!is.call(e)) return(FALSE)
-    op <- if (is.name(e[[1L]])) as.character(e[[1L]]) else ""
-    if (op %in% c("::", ":::", "~", "function")) return(FALSE)
-    parts <- Filter(function(a) !identical(a, quote(expr = )), as.list(e)[-1L])
-    if (op %in% c("$", "@")) parts <- parts[1L]
-    if (op %in% c("[", "[[") && is.name(parts[[1L]]) && !as.character(parts[[1L]]) %in% names(data)) {
-      index <- unlist(lapply(parts[-1L], all.vars))
-      if (any(index %in% names(data))) {
-        # the table stays whole: the rows are followed through the index
-        parts <- parts[-1L]
-      } else if (per_row(value_of(parts[[1L]])) && any(vapply(index, function(v) per_row(get0(v, envir = env)), NA))) {
-        unsafe(e)
-      }
-    }
-    moves <- vapply(parts, follows, logical(1))
-    if (!any(moves)) return(FALSE)
-    for (part in parts[!moves]) if (per_row(value_of(part))) unsafe(part)
-    TRUE
+  terms <- Filter(outside, as.list(attr(stats::terms(formula, data = data), "variables"))[-1L])
+  if (!length(terms)) return(formula)
+  # compared without names; NROW() tells a matrix from its values
+  as_values <- function(x) list(NROW(x), as.vector(x))
+  needed <- lapply(terms, function(e) as_values(cut(value_of(e, data, env))))
+  used <- data[rows, , drop = FALSE]
+  follows <- function(i, env) identical(as_values(value_of(terms[[i]], used, env)), needed[[i]])
+  failing <- which(!vapply(seq_along(terms), follows, NA, env = env))
+  if (!length(failing)) return(formula)
+  picked <- new.env(parent = env)
+  for (name in setdiff(unlist(lapply(terms[failing], .value_names)), names(data))) {
+    value <- get0(name, envir = env)
+    if ((is.atomic(value) || is.data.frame(value)) && per_row(value)) assign(name, cut(value), envir = picked)
   }
-  for (side in as.list(formula)[-1L]) if (!follows(side) && per_row(value_of(side))) unsafe(side)
-  if (length(ls(picked, all.names = TRUE))) environment(formula) <- picked
+  for (i in seq_along(terms)) {
+    if (!follows(i, picked)) {
+      stop(sprintf(paste0(
+        "`%s` uses a value outside `data` that cannot follow the rows that are dropped, reordered or repeated. Put it ",
+        "in `data` as a column and name the column in the formula."
+      ), paste(deparse(terms[[i]]), collapse = " ")), call. = FALSE)
+    }
+  }
+  environment(formula) <- picked
   formula
+}
+
+
+# The arguments of a call that are evaluated: not the empty one of x[, 2], nor the name after $ or @
+.call_parts <- function(e) {
+  parts <- Filter(function(a) !identical(a, quote(expr = )), as.list(e)[-1L])
+  if (is.name(e[[1L]]) && as.character(e[[1L]]) %in% c("$", "@")) parts[1L] else parts
+}
+
+
+# The names whose values an expression takes: `tab` and `id` in `tab$score[id]`
+.value_names <- function(e) {
+  if (is.name(e)) return(as.character(e))
+  if (is.call(e)) unlist(lapply(.call_parts(e), .value_names))
 }
 
 

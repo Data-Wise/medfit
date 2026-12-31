@@ -225,11 +225,12 @@
 #' names. The outcome model has both mediators: put side by side, their rows must be those of the outcome model, in any
 #' order. Where a row name of the outcome model is one of theirs and the values differ, the order is not taken for
 #' proven, unless each mediator model tells its rows apart by the compared variables: with values that repeat, another
-#' pairing of the two models has the same rows. So an outcome model whose row names were renumbered after a reorder is
-#' refused when values repeat. Rows that only one side has are no problem; when both sides have some, the row names must
-#' match the others. Either way the outcome model must have more than half of the rows of the mediator models. A
-#' different order cannot be seen among rows that the outcome model lacks; nor, when the row names are lost as well,
-#' among rows that have the same variables there (terms computed from them, such as I(C > 0), are not compared).
+#' pairing of the two models has the same rows. So an outcome model whose row names were renumbered, after a reorder or
+#' after rows were dropped (as by dplyr::filter() on a tibble), is refused when values repeat. Rows that only one side
+#' has are no problem; when both sides have some, the row names must match the others. Either way the outcome model must
+#' have more than half of the rows of the mediator models. A different order cannot be seen among rows that the outcome
+#' model lacks; nor, when the row names are lost as well, among rows that have the same variables there (terms computed
+#' from them, such as I(C > 0), are not compared).
 #'
 #' @param one,two Results of `.variable_keys()` for the mediator models.
 #' @param y The same for the outcome model, or `NULL`.

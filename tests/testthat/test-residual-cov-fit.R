@@ -375,4 +375,45 @@ test_that("`subset`, `etastart` and `mustart` reach every glm() call on the same
   }
 })
 
+test_that("a lookup into a table with one entry per row stays right when rows change", {
+  d <- rcx_data()
+  set.seed(3)
+  d$id <- sample(80)
+  key <- sample(80)
+  score <- rnorm(80)
+  tab <- data.frame(id = key, score = score)
+  by_row <- data.frame(score = score)
+  columns <- transform(d, matched = score[match(id, key)], picked = score[id])
+  dropped <- d
+  dropped$M1[5] <- NA
+  columns_dropped <- columns
+  columns_dropped$M1[5] <- NA
+  pairs <- list(
+    match = list(M1 ~ X + score[match(id, key)], M1 ~ X + matched),
+    `data frame` = list(M1 ~ X + tab$score[match(id, tab$id)], M1 ~ X + matched),
+    `by number` = list(M1 ~ X + by_row$score[id], M1 ~ X + picked),
+    `by name` = list(M1 ~ X + by_row[id, "score"], M1 ~ X + picked)
+  )
+  same <- function(data, outside, inside, column_data, ...) {
+    got <- rcxf_quiet(data, formula_m = list(outside, M2 ~ X + C), ...)
+    want <- rcxf_quiet(column_data, formula_m = list(inside, M2 ~ X + C), ...)
+    expect_equal(unname(got@estimates), unname(want@estimates))
+    got <- fit_mediation(Y ~ X + M1 + C, outside, data, "X", "M1", ...)
+    want <- fit_mediation(Y ~ X + M1 + C, inside, column_data, "X", "M1", ...)
+    expect_equal(unname(got@estimates), unname(want@estimates))
+  }
+  for (pair in pairs) {
+    same(dropped, pair[[1L]], pair[[2L]], columns_dropped)
+    for (rows in list(80:1, c(80:1, 1:4), d$C > 2.5)) same(d, pair[[1L]], pair[[2L]], columns, subset = rows)
+  }
+  # one vector that has to stay whole and be selected at the same time
+  z <- rnorm(80)
+  for (data_rows in list(list(dropped, NULL), list(d, 80:1))) {
+    expect_error(fit_mediation(Y ~ X + M1 + C, M1 ~ X + I(z + z[id]), data_rows[[1L]], "X", "M1",
+                               subset = data_rows[[2L]]), "cannot follow the rows")
+    expect_error(rcxf(data_rows[[1L]], formula_m = list(M1 ~ X + I(z + z[id]), M2 ~ X), subset = data_rows[[2L]]),
+                 "cannot follow the rows")
+  }
+})
+
 # nolint end
