@@ -518,3 +518,75 @@ test_that("`same_rows = TRUE` takes the rows as equal without comparing them", {
   expect_null(.mediator_residual_cov(back, y, same_rows = TRUE)[[1L]]$reason)
   expect_match(rc_reason(meds[[1L]], meds[[2L]], y, .vcov_hc3), "se_type = \"sandwich\"")
 })
+
+rc_record <- function(x, meds, y, vcov_fun = stats::vcov) {
+  names <- vapply(meds, .get_response_var, "")
+  .residual_cov_record(.parse_residual_cov(x, names), .mediator_residual_cov(meds, y, vcov_fun), c(meds, list(y)),
+                       vcov_fun)
+}
+
+test_that("the record holds what is used in `@vcov`, and the sample correlation also for a stated zero", {
+  d <- rc_data()
+  meds <- list(lm(M1 ~ X, d), lm(M2 ~ X, d))
+  y <- lm(Y ~ X + M1 + M2, d)
+  pair <- .mediator_residual_cov(meds, y)[[1L]]
+  got <- rc_record("auto", meds, y)
+  expect_identical(got[1:4], list(fitted = "separate", engine = "glm", se_label = "n - p", same_design = TRUE))
+  expect_identical(got$pairs, data.frame(m1 = "M1", m2 = "M2", stated = FALSE, status = "estimated",
+                                         covariance = pair$covariance, correlation = pair$used,
+                                         sample_correlation = pair$sample, reason = NA_character_))
+  got <- rc_record(M1 ~~ 0*M2, meds, y)
+  expect_identical(got$pairs[c("stated", "status", "covariance", "correlation", "sample_correlation")],
+                   data.frame(stated = TRUE, status = "zero", covariance = 0, correlation = 0,
+                              sample_correlation = pair$sample))
+  expect_identical(rc_record("auto", meds, y, .vcov_hc3)$se_label, "HC3")
+  expect_identical(rc_record("auto", meds, y, function(m) vcov(m))$se_label, "custom vcov_fun")
+  d$B <- as.integer(d$M2 > 0)
+  logit <- list(meds[[1L]], glm(B ~ X, binomial, d))
+  got <- rc_record("auto", logit, lm(Y ~ X + M1 + B, d))
+  expect_identical(got$se_label, "model-based")
+  expect_identical(got$pairs$status, "not_computed")
+  expect_identical(c(got$pairs$covariance, got$pairs$correlation), c(0, 0))
+  expect_identical(got$pairs$sample_correlation, NA_real_)
+  expect_match(got$pairs$reason, "not an ordinary linear regression")
+  expect_identical(got$same_design, NA)
+  # a stated zero needs no computation, and has nothing to explain
+  got <- rc_record(M1 ~~ 0*B, logit, lm(Y ~ X + M1 + B, d))
+  expect_identical(got$pairs$status, "zero")
+  expect_identical(got$pairs$reason, NA_character_)
+})
+
+test_that("a statement that separate fitting cannot hold stops, with the lines for fit_sem()", {
+  d <- rc_data()
+  meds <- lapply(c("M1", "M2", "M3"), function(m) lm(reformulate("X", m), d))
+  y <- lm(Y ~ X + M1 + M2 + M3, d)
+  joint <- "medfit_error_residual_cov_needs_joint_fit"
+  error <- expect_error(rc_record(M1 ~~ 0*M2, meds, y), "not a mixture", class = joint)
+  expect_match(conditionMessage(error), "Would be estimated: M1 ~~ M3, M2 ~~ M3.", fixed = TRUE)
+  expect_match(conditionMessage(error), "\nM1 ~~ 0*M2\nM1 ~~ M3\nM2 ~~ M3", fixed = TRUE)
+  expect_error(rc_record(M1 ~~ 0.3*M2, meds, y), "A fixed residual covariance", class = joint)
+  # the advised lines are a model fit_sem() takes
+  lines <- sub(".*these lines say it:\n", "", conditionMessage(error))
+  model <- paste("M1 ~ X\nM2 ~ X\nM3 ~ X\nY ~ X + M1 + M2 + M3", lines, sep = "\n")
+  expect_no_error(fit_sem(model, d))
+  # not for models that fit_sem() cannot fit
+  d$B <- as.integer(d$M3 > 0)
+  logit <- list(meds[[1L]], meds[[2L]], glm(B ~ X, binomial, d))
+  error <- expect_error(rc_record(M1 ~~ 0*M2, logit, lm(Y ~ X + M1 + M2 + B, d)), class = joint)
+  expect_match(conditionMessage(error), "linear regressions only")
+  # the pairs that cannot be computed would not be estimated
+  expect_no_match(conditionMessage(error), "Would be estimated: M1 ~~ B")
+  # names that SEM text cannot hold
+  d[["M 1"]] <- d$M1
+  spaced <- list(lm(`M 1` ~ X, d), meds[[2L]])
+  expect_error(rc_record(`M 1` ~~ 0.2*M2, spaced, lm(Y ~ X + `M 1` + M2, d)), "cannot hold", class = joint)
+})
+
+test_that("a stated estimate that cannot be computed stops, and names each reason", {
+  d <- rc_data()
+  d$B <- as.integer(d$M2 > 0)
+  logit <- list(lm(M1 ~ X, d), glm(B ~ X, binomial, d))
+  y <- lm(Y ~ X + M1 + B, d)
+  expect_error(rc_record(M1 ~~ B, logit, y), "M1 ~~ B \\(the model for 'B' is not an ordinary linear regression\\)",
+               class = "medfit_error_residual_cov_not_computed")
+})

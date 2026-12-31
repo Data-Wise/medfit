@@ -79,10 +79,16 @@
 }
 
 
+# An ordinary linear regression: lm(), aov(), or glm() with the Gaussian family and the identity link
+.is_linear_model <- function(model) {
+  (class(model)[1L] %in% c("lm", "aov") || identical(class(model), c("glm", "lm"))) &&
+    stats::family(model)$family == "gaussian" && stats::family(model)$link == "identity"
+}
+
+
 # Why one mediator model alone rules out the covariance with others, or NULL
 .no_cross_term <- function(model) {
-  why <- if (!(class(model)[1L] %in% c("lm", "aov") || identical(class(model), c("glm", "lm"))) ||
-               stats::family(model)$family != "gaussian" || stats::family(model)$link != "identity") {
+  why <- if (!.is_linear_model(model)) {
     "is not an ordinary linear regression"
   } else if (length(unique(.prior_weights(model))) > 1L) {
     "has weights"
@@ -282,4 +288,122 @@
     ))
   }
   NULL
+}
+
+
+#' The record of a parallel fit, each equation fitted separately
+#'
+#' Stops where separate fitting cannot do what is stated (spec R4, R9, R10): it can estimate every covariance or set
+#' every one to 0.
+#'
+#' @param statement From `.parse_residual_cov()`.
+#' @param computed From `.mediator_residual_cov()`, in the order of the rows of `statement`.
+#' @param models The mediator models in order, then the outcome model.
+#' @param vcov_fun Covariance function of the single models.
+#' @return The `residual_cov` property: `fitted`, `engine`, `se_label`, `same_design` and `pairs`, whose `covariance` is
+#'   the one used in `@vcov` (0 where none is used).
+#' @noRd
+.residual_cov_record <- function(statement, computed, models, vcov_fun) {
+  able <- unname(vapply(computed, function(p) is.null(p$reason), logical(1)))
+  zero <- statement$status == "zero"
+  if (any(statement$status == "fixed") || (any(zero) && !all(zero))) {
+    .abort_needs_joint_fit(statement, able, all(vapply(models, .is_linear_model, logical(1))))
+  }
+  refused <- which(statement$stated & statement$status == "estimated" & !able)
+  if (length(refused)) {
+    why <- sprintf("%s (%s)", .format_residual_cov(statement[refused, ]),
+                   vapply(computed[refused], function(p) p$reason, ""))
+    .abort_residual_cov(
+      "`residual_cov` states a covariance as estimated that cannot be computed from these fits: ",
+      paste(why, collapse = "; "), ". With residual_cov = \"auto\" it is set to 0.", kind = "not_computed"
+    )
+  }
+  status <- ifelse(statement$status == "estimated" & !able, "not_computed", statement$status)
+  used <- status == "estimated"
+  field <- function(name) unname(vapply(computed, function(p) p[[name]], numeric(1)))
+  reason <- rep(NA_character_, length(status))
+  reason[status == "not_computed"] <- vapply(computed[status == "not_computed"], function(p) p$reason, "")
+  .new_residual_cov(statement, status, covariance = ifelse(used, field("covariance"), 0),
+                    correlation = ifelse(used, field("used"), 0), sample_correlation = field("sample"),
+                    reason = reason, se_label = .se_label(models, vcov_fun),
+                    same_design = all(vapply(computed, function(p) p$same_design, logical(1))))
+}
+
+
+# The record of parallel mediators in a model with a treatment-by-mediator product, whose stacked covariance estimates
+# every pair (spec R14)
+.joint_residual_cov_record <- function(statement, med_models) {
+  if (any(statement$status != "estimated")) {
+    .abort_residual_cov(
+      "With a treatment-by-mediator product in the outcome model the residual covariances of the mediators are ",
+      "always estimated; a zero or a fixed value is not supported there yet.", kind = "needs_joint_fit"
+    )
+  }
+  parts <- lapply(med_models, .ols_parts)
+  at <- utils::combn(length(med_models), 2L, simplify = FALSE)
+  sample <- vapply(at, function(p) {
+    one <- parts[[p[1L]]]
+    two <- parts[[p[2L]]]
+    if (one$sd > 0 && two$sd > 0) sum(one$unit * two$unit) else NA_real_
+  }, numeric(1))
+  # .stacked_ols_vcov() divides by sqrt(df df), so its correlation is that of the residuals
+  covariance <- sample * vapply(at, function(p) parts[[p[1L]]]$sd * parts[[p[2L]]]$sd, numeric(1))
+  covariance[is.na(covariance)] <- 0
+  .new_residual_cov(statement, statement$status, covariance = covariance, correlation = sample,
+                    sample_correlation = sample, reason = NA_character_, se_label = "n - p",
+                    same_design = all(vapply(at, function(p) .same_design(parts[[p[1L]]], parts[[p[2L]]]),
+                                             logical(1))))
+}
+
+
+.new_residual_cov <- function(statement, status, covariance, correlation, sample_correlation, reason, se_label,
+                              same_design) {
+  list(
+    fitted = "separate", engine = "glm", se_label = se_label, same_design = same_design,
+    pairs = data.frame(m1 = statement$m1, m2 = statement$m2, stated = statement$stated, status = status,
+                       covariance = covariance, correlation = correlation, sample_correlation = sample_correlation,
+                       reason = reason)
+  )
+}
+
+
+# What the standard errors are: of least squares with n - p, the HC3 of medfit, a function of the user, or what
+# another kind of model reports
+.se_label <- function(models, vcov_fun) {
+  if (identical(vcov_fun, .vcov_hc3)) return("HC3")
+  if (!identical(vcov_fun, stats::vcov)) return("custom vcov_fun")
+  if (all(vapply(models, .is_linear_model, logical(1)))) "n - p" else "model-based"
+}
+
+
+# A statement that separate fitting cannot hold. The lines for fit_sem() are shown only where it can fit the models.
+.abort_needs_joint_fit <- function(statement, able, linear) {
+  estimated <- statement$status == "estimated" & (statement$stated | able)
+  why <- if (any(statement$status == "fixed")) {
+    "A fixed residual covariance needs a fit of all equations together."
+  } else {
+    "Fitting each equation separately can estimate every residual covariance or set every one to 0, not a mixture."
+  }
+  if (any(estimated)) {
+    why <- paste0(why, " Would be estimated: ",
+                  paste(.format_residual_cov(statement[estimated, ]), collapse = ", "), ".")
+  }
+  names <- c(statement$m1, statement$m2)
+  way <- if (!linear) {
+    " medfit has no fit of all equations together for these models: fit_sem() takes linear regressions only."
+  } else if (!all(grepl(.sem_name_re, names))) {
+    " SEM text cannot hold these mediator names; rename the variables to fit all equations with fit_sem()."
+  } else {
+    paste0(" In a fit_sem() model these lines say it:\n",
+           paste(.format_residual_cov(statement, "sem"), collapse = "\n"))
+  }
+  .abort_residual_cov(why, way, kind = "needs_joint_fit")
+}
+
+
+# Models and fits without pairs of parallel mediators whose covariance this argument could state
+.stop_on_residual_cov <- function(residual_cov, what) {
+  if (identical(residual_cov, "auto")) return(invisible(NULL))
+  .abort_residual_cov("`residual_cov` states the residual covariances of parallel mediators, and ", what,
+                      "; leave it \"auto\".")
 }
