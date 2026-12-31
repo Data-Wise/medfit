@@ -238,4 +238,93 @@ test_that("the formulas must match the mediators", {
   expect_error(rcxf(d, formula_m = M1 ~ X), "mediator")
 })
 
+test_that("a formula variable that is not a column of `data` follows the rows that are used", {
+  d <- rcx_data()
+  d$G <- as.integer(d$A > 0) + 1L
+  z <- d$A
+  other <- data.frame(z = d$A)
+  wide <- cbind(d$A, d$B)
+  shift <- c(5, 7) # a table looked up by a column
+  k <- 2
+  dropped <- d
+  dropped$M1[5] <- NA
+  pairs <- list(
+    vector = list(M1 ~ X + z, M1 ~ X + A),
+    `data frame` = list(M1 ~ X + other$z, M1 ~ X + A),
+    matrix = list(M1 ~ X + wide, M1 ~ X + A + B),
+    `matrix column` = list(M1 ~ X + wide[, 2], M1 ~ X + B),
+    table = list(M1 ~ X + I(C * k + shift[G]), M1 ~ X + I(C * 2 + c(5, 7)[G]))
+  )
+  for (data in list(d, dropped)) {
+    for (rows in list(80:1, c(80:1, 1:4), d$C > 2.5, seq_len(80))) {
+      for (case in names(pairs)) {
+        got <- rcxf_quiet(data, formula_m = list(pairs[[case]][[1L]], M2 ~ X + C), subset = rows)
+        want <- rcxf_quiet(data, formula_m = list(pairs[[case]][[2L]], M2 ~ X + C), subset = rows)
+        expect_equal(unname(got@estimates), unname(want@estimates), info = case)
+        expect_equal(unname(got@vcov), unname(want@vcov), info = case)
+        expect_identical(got@n_obs, want@n_obs, info = case)
+      }
+      one <- fit_mediation(Y ~ X + M1 + C, M1 ~ X + z, data, "X", "M1", subset = rows)
+      want <- fit_mediation(Y ~ X + M1 + C, M1 ~ X + A, data, "X", "M1", subset = rows)
+      expect_equal(unname(one@estimates), unname(want@estimates))
+    }
+  }
+})
+
+test_that("a value per row that cannot follow the rows stops, and the column the message asks for runs", {
+  d <- rcx_data()
+  lst <- list(z = d$A)
+  env <- list2env(list(z = d$A))
+  idx <- 80:1
+  z <- d$A
+  getz <- function() d$A
+  refused <- list(M1 ~ X + lst$z, M1 ~ X + env$z, M1 ~ X + getz(), M1 ~ X + I(C - lst$z), M1 ~ X + z[idx])
+  for (formula_m in refused) {
+    expect_error(rcxf(d, formula_m = list(formula_m, M2 ~ X), subset = 80:1), "cannot follow the rows")
+    expect_error(fit_mediation(Y ~ X + M1 + C, formula_m, d, "X", "M1", subset = 80:1), "cannot follow the rows")
+  }
+  inside <- transform(d, z = d$A)
+  expect_identical(rcxf_quiet(inside, formula_m = list(M1 ~ X + z, M2 ~ X), subset = 80:1)@n_obs, 80L)
+  # values that are not one per row stay as they are
+  pars <- list(center = 3)
+  knots <- c(2, 3, 4)
+  got <- rcxf_quiet(d, formula_m = list(M1 ~ X + I(C - pars$center), M2 ~ X + cut(C, knots, include.lowest = TRUE)),
+                    subset = d$C > 2.1 & d$C < 3.9)
+  expect_gt(got@n_obs, 40L)
+})
+
+test_that("an abbreviated glm() argument that depends on rows stops and names the argument", {
+  d <- rcx_data()
+  one <- function(...) fit_mediation(Y ~ X + M1 + C, M1 ~ X + C, d, "X", "M1", ...)
+  given <- list(off = d$X, subs = 80:1, etast = d$C, mus = d$C, sta = c(0, 0, 0), na.a = stats::na.omit)
+  full <- c("offset", "subset", "etastart", "mustart", "start", "na.action")
+  for (i in seq_along(given)) {
+    message <- sprintf("write `%s` in full", full[i])
+    expect_error(do.call(one, given[i]), message)
+    expect_error(do.call(rcxf, c(list(d), given[i])), message)
+  }
+  # an argument of glm.control(), and an abbreviation that fit_mediation() itself takes
+  expect_identical(rcxf_quiet(d, maxit = 50)@n_obs, 80L)
+  expect_identical(rcxf_quiet(d, weig = rep(1, 80))@n_obs, 80L)
+})
+
+test_that("`subset`, `etastart` and `mustart` reach every glm() call on the same rows", {
+  d <- rcx_data()
+  d$A[c(2, 9)] <- NA
+  seen <- new.env()
+  testthat::local_mocked_bindings(.extract_lm_entry = function(object, model_y, mediator_models, ...) {
+    seen$fits <- c(list(object), mediator_models, list(model_y))
+    NULL
+  })
+  s <- c(80:61, 1:20, 3, 3)
+  rows <- s[!s %in% c(2, 9)]
+  rcxf(d, formula_m = list(M1 ~ X + C, M2 ~ X + A), subset = s, etastart = d$C, mustart = d$B)
+  expect_length(seen$fits, 3L)
+  for (fit in seen$fits) {
+    expect_identical(unname(getCall(fit)$etastart), d$C[rows])
+    expect_identical(unname(getCall(fit)$mustart), d$B[rows])
+    expect_identical(rownames(model.frame(fit)), rownames(d[rows, ]))
+  }
+})
+
 # nolint end

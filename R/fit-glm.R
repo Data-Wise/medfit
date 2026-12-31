@@ -25,7 +25,9 @@
 #'   fitting, so both models share one sample; `nobs()` and `@n_obs` count the
 #'   rows kept. Row-level arguments (`weights` and, in `...`, `subset`, `offset`,
 #'   `etastart` and `mustart`) refer to the rows of `data` as passed: they are
-#'   applied to those rows first, then incomplete rows are dropped.
+#'   applied to those rows first, then incomplete rows are dropped. A formula
+#'   variable that is not a column of `data`, with one value per row, follows the
+#'   same rows; a value that cannot, such as `lst$z` from a list, stops.
 #' @param treatment Character string: name of treatment variable
 #' @param mediator Character string: name of mediator variable. With a list in
 #'   `formula_m`, a character vector with the name of each mediator.
@@ -506,7 +508,9 @@ fit_mediation <- function(formula_y,
   # Fit both models to the rows complete on every variable in either formula, so they share one sample and `@n_obs`
   # and `@data` describe it (.glm_common_rows())
   vars <- unique(c(all.vars(formula_y), all.vars(formula_m)))
-  common <- .glm_common_rows(data, vars, weights, list(...))
+  common <- .glm_common_rows(data, vars, list(formula_m, formula_y), weights, list(...))
+  formula_m <- common$formulas[[1L]]
+  formula_y <- common$formulas[[2L]]
   data <- common$data
   weights <- common$weights
   dots <- common$dots
@@ -561,14 +565,18 @@ fit_mediation <- function(formula_y,
 #' and applied to the data and to each of these arguments. `subset` is consumed here (not forwarded): glm() then sees
 #' the final data and aligned vectors.
 #'
+#' Variables of a formula that are not columns of `data` follow the rows as well (`.select_formula_variables()`).
+#'
 #' @param data Data frame.
 #' @param vars The variables of all formulas.
+#' @param formulas The formulas, as a list.
 #' @param weights Case weights or `NULL`.
 #' @param dots The `...` of the fit, as a list.
-#' @return `data`, `weights` and `dots` for the glm() calls.
+#' @return `formulas`, `data`, `weights` and `dots` for the glm() calls.
 #' @keywords internal
 #' @noRd
-.glm_common_rows <- function(data, vars, weights, dots) {
+.glm_common_rows <- function(data, vars, formulas, weights, dots) {
+  .stop_on_abbreviated_glm_args(dots)
   n_all <- nrow(data)
   vars <- intersect(vars, names(data))
   complete <- stats::complete.cases(data[, vars, drop = FALSE])
@@ -600,12 +608,88 @@ fit_mediation <- function(formula_y,
   for (arg in intersect(c("offset", "etastart", "mustart"), names(dots))) {
     if (!is.null(dots[[arg]])) dots[[arg]] <- dots[[arg]][rows]
   }
+  if (!identical(rows, seq_len(n_all))) formulas <- lapply(formulas, .select_formula_variables, data, rows)
   if (has_subset || length(rows) < n_all) {
     data <- data[rows, , drop = FALSE]
     if (!is.null(weights)) weights <- weights[rows]
   }
 
-  list(data = data, weights = weights, dots = dots)
+  list(formulas = formulas, data = data, weights = weights, dots = dots)
+}
+
+
+# An abbreviation such as `off` reaches glm() as `offset`, past the checks and the row step, which read the full names
+.stop_on_abbreviated_glm_args <- function(dots) {
+  full <- names(formals(stats::glm))
+  rowwise <- c("subset", "weights", "offset", "etastart", "mustart", "start", "na.action")
+  for (arg in names(dots)[nzchar(names(dots))]) {
+    meant <- full[pmatch(arg, full)]
+    if (meant %in% rowwise && meant != arg) {
+      stop(sprintf("`%s` abbreviates the glm() argument `%s`; write `%s` in full.", arg, meant, meant), call. = FALSE)
+    }
+  }
+  invisible(NULL)
+}
+
+
+#' A formula whose variables outside `data` follow the rows used
+#'
+#' glm() takes a variable that is not a column of `data` from the environment of the formula, with one value per row
+#' of `data` as passed. When rows are dropped, reordered or repeated it would be paired with other rows. Such a vector,
+#' matrix or data frame (as `d` in `d$A`) is selected here into a child of the environment. Other values, such as a
+#' constant or the knots of a spline, stay where they are, and so does a table looked up by a column of `data`, as
+#' `tab[id]`. An expression that gives one value per row without following the selection, such as `lst$z`, stops.
+#'
+#' @param formula A formula.
+#' @param data Data frame as passed.
+#' @param rows Row numbers of `data` that the models use.
+#' @return `formula`; with a new environment when something was selected.
+#' @keywords internal
+#' @noRd
+.select_formula_variables <- function(formula, data, rows) {
+  env <- environment(formula)
+  n <- nrow(data)
+  picked <- new.env(parent = env)
+  per_row <- function(value) !is.function(value) && n > 1L && NROW(value) == n
+  value_of <- function(e) tryCatch(eval(e, data, env), error = function(err) NULL)
+  unsafe <- function(e) {
+    stop(sprintf(paste0(
+      "`%s` is not taken from `data`, so it cannot follow the rows that are dropped, reordered or repeated. Put it in ",
+      "`data` as a column and name the column in the formula."
+    ), paste(deparse(e), collapse = " ")), call. = FALSE)
+  }
+  # TRUE when the value of `e` follows the rows: it uses a column of `data` or a selected copy
+  follows <- function(e) {
+    if (is.name(e)) {
+      name <- as.character(e)
+      if (name %in% c(".", names(data)) || exists(name, envir = picked, inherits = FALSE)) return(TRUE)
+      value <- get0(name, envir = env)
+      if (!(is.atomic(value) || is.data.frame(value)) || !per_row(value)) return(FALSE)
+      assign(name, if (is.null(dim(value))) value[rows] else value[rows, , drop = FALSE], envir = picked)
+      return(TRUE)
+    }
+    if (!is.call(e)) return(FALSE)
+    op <- if (is.name(e[[1L]])) as.character(e[[1L]]) else ""
+    if (op %in% c("::", ":::", "~", "function")) return(FALSE)
+    parts <- Filter(function(a) !identical(a, quote(expr = )), as.list(e)[-1L])
+    if (op %in% c("$", "@")) parts <- parts[1L]
+    if (op %in% c("[", "[[") && is.name(parts[[1L]]) && !as.character(parts[[1L]]) %in% names(data)) {
+      index <- unlist(lapply(parts[-1L], all.vars))
+      if (any(index %in% names(data))) {
+        # the table stays whole: the rows are followed through the index
+        parts <- parts[-1L]
+      } else if (per_row(value_of(parts[[1L]])) && any(vapply(index, function(v) per_row(get0(v, envir = env)), NA))) {
+        unsafe(e)
+      }
+    }
+    moves <- vapply(parts, follows, logical(1))
+    if (!any(moves)) return(FALSE)
+    for (part in parts[!moves]) if (per_row(value_of(part))) unsafe(part)
+    TRUE
+  }
+  for (side in as.list(formula)[-1L]) if (!follows(side) && per_row(value_of(side))) unsafe(side)
+  if (length(ls(picked, all.names = TRUE))) environment(formula) <- picked
+  formula
 }
 
 
@@ -693,7 +777,9 @@ fit_mediation <- function(formula_y,
   }
 
   vars <- unique(unlist(lapply(terms_of, all.vars)))
-  common <- .glm_common_rows(data, vars, weights, list(...))
+  common <- .glm_common_rows(data, vars, c(formulas_m, list(formula_y)), weights, list(...))
+  formulas_m <- common$formulas[seq_len(k)]
+  formula_y <- common$formulas[[k + 1L]]
   fit <- function(formula, family) {
     args <- c(list(formula = formula, data = common$data, family = family), common$dots)
     if (!is.null(common$weights)) args$weights <- common$weights
