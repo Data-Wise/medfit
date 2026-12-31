@@ -224,6 +224,12 @@ is. Any other value of \code{residual_cov}, and any value but \code{"auto"} for 
 mediator, a chain, or a lavaan, sem engine or lmer fit, stops with
 \code{medfit_error_residual_cov_invalid}.
 
+A call says at most once which pairs were estimated without being stated (a
+message, class \code{medfit_message_residual_cov_estimated}) and at most once
+which were set to 0 because they cannot be computed (a warning, class
+\code{medfit_warning_residual_cov_not_computed}). Both give the values of
+\code{residual_cov} that run. A fully stated call says nothing.
+
 The \code{residual_cov} property of the result says what was used: \code{fitted},
 \code{engine}, \code{se_label}, \code{same_design} (have the mediator models the same design
 space?) and \code{pairs}, with one row per pair: \code{m1}, \code{m2}, \code{stated}, \code{status}

@@ -216,14 +216,9 @@ S7::method(extract_mediation, glm_class) <- function(
   # path writes such blocks beside a covariance function of the user.
   x <- .mark_vcov_fun(extract(vcov_fun, residual_cov), models, vcov_fun,
                       function(vcov_fun) extract(vcov_fun, "auto", cross = FALSE))
-  .signal_residual_cov(.residual_cov_of(x))
+  .signal_residual_cov(x)
   x
 }
-
-
-# NOT YET WRITTEN (slice B): the one message and the one warning about residual covariances that were not stated, read
-# from the record. Nothing is signalled until then.
-.signal_residual_cov <- function(record) invisible(NULL)
 
 
 #' Internal Implementation for lm/glm Extraction

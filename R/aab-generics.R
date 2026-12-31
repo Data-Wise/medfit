@@ -213,6 +213,12 @@
 #' mediator, a chain, or a lavaan, sem engine or lmer fit, stops with
 #' `medfit_error_residual_cov_invalid`.
 #'
+#' A call says at most once which pairs were estimated without being stated (a
+#' message, class `medfit_message_residual_cov_estimated`) and at most once
+#' which were set to 0 because they cannot be computed (a warning, class
+#' `medfit_warning_residual_cov_not_computed`). Both give the values of
+#' `residual_cov` that run. A fully stated call says nothing.
+#'
 #' The `residual_cov` property of the result says what was used: `fitted`,
 #' `engine`, `se_label`, `same_design` (have the mediator models the same design
 #' space?) and `pairs`, with one row per pair: `m1`, `m2`, `stated`, `status`
