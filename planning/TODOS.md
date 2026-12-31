@@ -4,6 +4,14 @@ Active tasks, implementation plan, and progress tracking.
 
 ---
 
+## GitHub 0.31.0 · in preparation, December 31, 2026
+
+Notes: [planning/releases/0.31.0/release-notes.md](releases/0.31.0/release-notes.md).
+
+- [ ] **Release 0.31.0** (approved 2026-12-31, once the checks pass): candidate, full release check, PR to `main`, tag, GitHub release, back-merge. The covariance feature stays out: its calculation is switched off.
+
+---
+
 ## GitHub 0.30.0 · December 29, 2026
 
 [Released](https://github.com/Data-Wise/medfit/releases/tag/v0.30.0) from main at `9afa56bc` (#852). Notes: [planning/releases/0.30.0/release-notes.md](releases/0.30.0/release-notes.md).

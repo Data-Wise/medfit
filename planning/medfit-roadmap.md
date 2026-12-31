@@ -1875,12 +1875,13 @@ Integration is successful when:
 
 ## Current board
 
-### Package work · December 30, 2026
+### Package work · December 30 and 31, 2026
 
-**Merged into `dev`, not released; 0.30.0 has these faults.**
+**Release 0.31.0 in preparation** ([notes](releases/0.31.0/release-notes.md)); 0.30.0 has these faults.
 
 - `extract_mediation()` stops, or gives the right values, where it was wrong without a message: standardized lavaan errors, the wrong mediator model, arrows against the structure, rows of `subset` fits, ignored arguments ([#859](https://github.com/Data-Wise/medfit/pull/859)).
 - `fit_sem()` gives standard errors in any units, fits large fixed covariances, and warns about an impossible residual covariance matrix ([#860](https://github.com/Data-Wise/medfit/pull/860)).
+- A named list of models no longer hides a chain, the outcome or a copied mediator in an offset stops, named roles work, and product models with many rows keep their covariance matrix ([#864](https://github.com/Data-Wise/medfit/pull/864)).
 
 **In progress: the residual covariance of parallel mediators.** Intervals of the total indirect effect are too narrow when the mediators' errors are correlated. The calculation is merged and switched off ([#862](https://github.com/Data-Wise/medfit/pull/862)); users see no change yet.
 

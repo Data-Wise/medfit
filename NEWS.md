@@ -1,6 +1,16 @@
-# medfit 0.30.0.9000
+# medfit 0.31.0
 
-Development version after 0.30.0.
+## Release summary
+
+* A minor release (GitHub only; CRAN stays on hold at 0.21.3) that corrects results that were wrong without a message. **Check
+  your results** if you:
+    - used `extract_mediation(<lavaan fit>, standardized = TRUE)`: the standard errors were not standardized;
+    - gave `extract_mediation()` a mediator model for another variable or for a transform of the mediator, mediators that
+      predict each other with `structure = "parallel"`, or a mediator model with the outcome in it: medfit now stops;
+    - used an `offset()` with a mediator that the outcome model has in a centered copy: medfit now stops;
+    - used your own covariance function with a covariate far from 0 and its square: medfit now warns.
+* `fit_sem()` gives standard errors for variables of any size. Sandwich standard errors with a predictor extremely far from 0
+  were a few percent off, and are corrected. Results of other calls do not change.
 
 ## Behavior changes
 
