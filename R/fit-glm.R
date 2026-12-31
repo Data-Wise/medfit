@@ -285,6 +285,8 @@ fit_mediation <- function(formula_y,
   checkmate::assert_data_frame(data, min.rows = 1, .var.name = "data")
   checkmate::assert_string(treatment, .var.name = "treatment")
   checkmate::assert_string(mediator, .var.name = "mediator")
+  treatment <- .plain_role(treatment)
+  mediator <- .plain_role(mediator)
   .stop_on_same_role(treatment, mediator)
   checkmate::assert_choice(engine, choices = .fit_mediation_engines, .var.name = "engine")
   checkmate::assert_list(engine_args, names = "unique", .var.name = "engine_args")

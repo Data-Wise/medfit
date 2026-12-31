@@ -337,8 +337,99 @@ test_that("a named `mediator` gives the same result as an unnamed one", {
       expect_identical(got@vcov, want@vcov)
     }
   }
-  # one mediator, through both entry points
+  # one mediator, through both entry points (worked before; a control)
   expect_identical(ec_one(M1 ~ X, mediator = c(a = "M1"), d = d)@estimates, ec_one(M1 ~ X, d = d)@estimates)
   expect_identical(fit_mediation(Y ~ X + M1, M1 ~ X, d, "X", c(a = "M1"))@estimates,
                    fit_mediation(Y ~ X + M1, M1 ~ X, d, "X", "M1")@estimates)
+})
+
+test_that("names and other attributes of the roles do not matter, with every kind of model", {
+  # the same call with plain and with decorated roles
+  same <- function(run, mediator) {
+    marked <- function(x, names) structure(stats::setNames(x, names), label = "role")
+    want <- run("X", mediator, "Y")
+    got <- run(marked("X", "t"), marked(mediator, letters[seq_along(mediator)]), marked("Y", "y"))
+    expect_identical(got@estimates, want@estimates)
+    expect_identical(got@treatment, want@treatment)
+    expect_identical(got@outcome, want@outcome)
+  }
+  d <- ec_data()
+  both <- c("M1", "M2")
+  d2 <- transform(d, X = B)
+  lms <- function(f2, fy) {
+    function(t, m, y) {
+      extract_mediation(lm(M1 ~ X, d2), model_y = lm(fy, d2), treatment = t, mediator = m, outcome = y,
+                        mediator_models = list(lm(f2, d2)))
+    }
+  }
+  same(lms(M2 ~ X, Y ~ X + M1 + M2), both)
+  same(lms(M2 ~ X + M1, Y ~ X + M1 + M2), both)
+  same(lms(M2 ~ X, Y ~ X * M1 + M2), both)
+  four <- list(lm(M1 ~ X, d2), lm(Y ~ X * M1, d2))
+  same(function(t, m, y) extract_mediation(four[[1]], four[[2]], treatment = t, mediator = m, outcome = y), "M1")
+  one <- "M1 ~ X\nY ~ X + M1"
+  two <- "M1 ~ X\nM2 ~ X\nY ~ X + M1 + M2\nM1 ~~ M2"
+  chain <- "M1 ~ X\nM2 ~ X + M1\nY ~ X + M1 + M2"
+  sem <- function(fit) function(t, m, y) extract_mediation(fit, treatment = t, mediator = m, outcome = y)
+  same(sem(fit_sem(one, d)), "M1")
+  same(sem(fit_sem(two, d)), both)
+  same(sem(fit_sem(one, d, missing = "fiml", fixed_x = FALSE)), "M1")
+  same(sem(fit_sem(two, d, missing = "fiml", fixed_x = FALSE)), both)
+  zeros <- "M1 ~~ 0*M2\nM1 ~~ 0*Y\nM2 ~~ 0*Y"
+  same(sem(fit_sem(paste(chain, zeros, sep = "\n"), d, missing = "fiml", fixed_x = FALSE)), both)
+  skip_if_not_installed("lavaan")
+  same(sem(lavaan::sem(one, d)), "M1")
+  same(sem(lavaan::sem(two, d)), both)
+  same(sem(lavaan::sem(chain, d)), both)
+})
+
+test_that("names of the roles do not matter for two-level, mixed and regmedint fits", {
+  d <- ec_data()
+  bin <- transform(d, X = B)
+  if (requireNamespace("regmedint", quietly = TRUE)) {
+    reg <- function(t, m) suppressWarnings(fit_mediation(Y ~ X + M1, M1 ~ X, bin, t, m, engine = "regmedint"))
+    expect_identical(reg(c(t = "X"), c(a = "M1"))@estimates, reg("X", "M1")@estimates)
+  }
+  if (requireNamespace("lme4", quietly = TRUE)) {
+    g <- withr::with_seed(3, {
+      id <- rep(1:40, each = 8)
+      X <- rep(0:1, each = 8, length.out = 320)
+      M1 <- 0.5 * X + rnorm(40)[id] + rnorm(320)
+      data.frame(id, X, M1, Mb = ave(M1, id), Y = 0.3 * X + 0.4 * M1 + rnorm(40)[id] + rnorm(320))
+    })
+    fm <- lme4::lmer(M1 ~ X + (1 | id), g)
+    fy <- lme4::lmer(Y ~ X + M1 + Mb + (1 | id), g)
+    mix <- function(t, m) extract_mediation(fm, model_y = fy, treatment = t, mediator = m)
+    expect_identical(mix(c(t = "X"), c(a = "M1"))@estimates, mix("X", "M1")@estimates)
+  }
+  skip_if_not_installed("lavaan")
+  fit <- tlp_fixture("base")
+  lev <- function(t, m, y) extract_mediation(fit, treatment = t, mediator = m, outcome = y)
+  expect_identical(lev(c(t = "X"), c(a = "M1", b = "M2"), c(y = "Y"))@estimates, lev("X", c("M1", "M2"), "Y")@estimates)
+})
+
+test_that("attributes on `mediator` do not hide a chain", {
+  d <- ec_data()
+  run <- function(mediator) {
+    extract_mediation(lm(M1 ~ X, d), model_y = lm(Y ~ X + M1 + M2, d), treatment = "X", mediator = mediator,
+                      mediator_models = list(lm(M2 ~ X + M1, d)), structure = "parallel")
+  }
+  expect_error(run(structure(c("M1", "M2"), label = "roles")), "not parallel")
+  expect_error(run(matrix(c("M1", "M2"), 2L)), "not parallel")
+})
+
+test_that("an offset with the mediator stops when the outcome model has a copy of the mediator", {
+  d <- ec_data()
+  d$Mc <- d$M1 - mean(d$M1)
+  one <- function(fy) extract_mediation(lm(M1 ~ X, d), model_y = lm(fy, d), treatment = "X", mediator = "Mc")
+  expect_error(one(Y ~ X + Mc + offset(M1)), class = "medfit_error_path_offset")
+  expect_error(one(Y ~ X + Mc + offset(0.5 * M1)), class = "medfit_error_path_offset")
+  two <- function(fy, f2 = M2 ~ X) {
+    extract_mediation(lm(M1 ~ X, d), model_y = lm(fy, d), treatment = "X", mediator = c("M1", "M2"),
+                      mediator_models = list(lm(f2, d)))
+  }
+  expect_error(two(Y ~ X + M1 + M2 + offset(M2)), class = "medfit_error_path_offset")
+  # an offset without the mediator is no problem
+  plain <- extract_mediation(lm(M1 ~ X, d), model_y = lm(Y ~ X + M1 + offset(C), d), treatment = "X", mediator = "M1")
+  expect_equal(nie(one(Y ~ X + Mc + offset(C))), nie(plain), ignore_attr = TRUE)
 })

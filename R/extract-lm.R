@@ -242,10 +242,12 @@ S7::method(extract_mediation, glm_class) <- function(
 
   structure <- match.arg(structure)
   decomposition <- match.arg(decomposition)
-  # A name on `mediator` would make every comparison with a response name fail
-  mediator <- unname(mediator)
+  treatment <- .plain_role(treatment)
+  mediator <- .plain_role(mediator)
+  outcome <- .plain_role(outcome)
   .stop_on_same_role(treatment, mediator)
-  .stop_on_path_offset(c(list(model_m), mediator_models, list(model_y)), c(treatment, mediator))
+  .stop_on_path_offset(c(list(model_m), mediator_models, list(model_y)), c(treatment, mediator),
+                       med_models = c(list(model_m), mediator_models))
   .stop_on_column_clash(c(list(model_m), mediator_models, list(model_y)), c(treatment, mediator))
 
   # --- Multi-mediator: dispatch on mediator arity AND structure ---
@@ -1152,9 +1154,12 @@ S7::method(extract_mediation, glm_class) <- function(
 #' @param models List of the fitted mediator and outcome models (`NULL` or
 #'   another class is left to the later checks).
 #' @param variables Coefficient names of the treatment and the mediators.
+#' @param med_models Models of the mediators, in the order of `variables` after
+#'   the treatment. The outcome model can have a copy of a mediator, such as a
+#'   centered one, so the response counts as the mediator too.
 #' @return `NULL`, invisibly.
 #' @noRd
-.stop_on_path_offset <- function(models, variables) {
+.stop_on_path_offset <- function(models, variables, med_models = NULL) {
   models <- Filter(function(model) inherits(model, c("lm", "merMod")), models)
   used <- lapply(models, function(model) {
     tt <- stats::terms(model)
@@ -1163,6 +1168,10 @@ S7::method(extract_mediation, glm_class) <- function(
   })
   if (!any(lengths(used) > 0L)) return(invisible(NULL))
   behind <- .path_sets(models, variables)
+  for (j in seq_len(min(length(med_models), length(variables) - 1L))) {
+    response <- if (inherits(med_models[[j]], "lm")) .single_variable(.response_expr(med_models[[j]]))
+    if (!is.null(response)) behind[[j + 1L]] <- c(behind[[j + 1L]], list(response))
+  }
   for (i in seq_along(models)) {
     bad <- variables[vapply(behind, function(sets) {
       any(vapply(sets, function(v) all(v %in% used[[i]]), logical(1)))

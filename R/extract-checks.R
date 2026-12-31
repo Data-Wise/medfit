@@ -26,6 +26,11 @@
 }
 
 
+# The name of a variable without its attributes. A name, as in `mediator = c(a = "M1")`, or a label would make
+# identical() fail in the checks, which then stop a valid call or let a wrong one pass.
+.plain_role <- function(x) if (is.character(x)) as.vector(x) else x
+
+
 # The treatment and the mediators are different variables
 .stop_on_same_role <- function(treatment, mediator) {
   if (is.character(treatment) && any(mediator %in% treatment[!is.na(treatment)])) {
