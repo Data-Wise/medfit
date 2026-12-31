@@ -70,14 +70,15 @@
 #' calls `.effect_se()` instead, which errors.
 #'
 #' @inheritParams .effect_se
+#' @param more Named gradients of further effects, beside those of `.effect_gradients()`.
 #' @return Named numeric vector of standard errors (`NA` where unavailable).
 #' @keywords internal
 #' @noRd
-.effect_se_or_na <- function(x, terms) {
+.effect_se_or_na <- function(x, terms, more = NULL) {
   # A hand-built object can lack what the gradients need (for a
   # JointMediationData, the prefixed source rows or `@data` for the covariate
   # means): report NA, as for a missing alias row, rather than stop.
-  grads <- tryCatch(.effect_gradients(x), error = function(e) NULL)
+  grads <- tryCatch(c(.effect_gradients(x), more), error = function(e) NULL)
   if (is.null(grads)) {
     return(stats::setNames(rep(NA_real_, length(terms)), terms))
   }

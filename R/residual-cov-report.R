@@ -105,3 +105,44 @@
   if (nrow(pairs) == 1L) return(sprintf("residual correlation %.2f", top$correlation))
   sprintf("largest residual correlation in absolute value %.2f, %s", top$correlation, .pair_names(top))
 }
+
+
+# The lines of print() and summary(): what was assumed about the residual covariances and, with a record, how the
+# equations were fitted and what the standard errors are
+.cat_residual_cov <- function(record, indent = "  ") {
+  if (is.null(record)) {
+    cat(indent, "Residual covariance: not recorded\n", sep = "")
+    return(invisible(NULL))
+  }
+  how <- if (record$fitted == "separate") "each equation separately" else "all equations together"
+  cat(indent, "Residual covariance: ", .residual_cov_summary_line(record$pairs), "\n", sep = "")
+  cat(indent, "Fitted: ", how, " (engine \"", record$engine, "\"); ", record$se_label, "\n", sep = "")
+  invisible(NULL)
+}
+
+
+# "estimated (r = 0.81), not stated", or for several pairs "3 pairs: 2 estimated (...), 1 not computed (...), ..."
+.residual_cov_summary_line <- function(pairs) {
+  n <- nrow(pairs)
+  found <- intersect(c("estimated", "zero", "fixed", "not_computed"), pairs$status)
+  parts <- vapply(found, function(status) {
+    of <- pairs[pairs$status == status, ]
+    what <- switch(status,
+      estimated = paste0("estimated (", .line_correlation(of), ")"),
+      zero = "zero",
+      fixed = paste0("fixed at ", paste(vapply(of$covariance, .format_number, ""), collapse = ", ")),
+      not_computed = "not computed (set to 0)"
+    )
+    if (length(found) == 1L) what else paste(nrow(of), what)
+  }, "")
+  stated <- sum(pairs$stated)
+  paste0(if (n > 1L) paste0(n, " pairs: "), paste(parts, collapse = ", "), ", ",
+         if (stated == n) "stated" else if (stated == 0L) "not stated" else paste(stated, "of", n, "stated"))
+}
+
+
+.line_correlation <- function(pairs) {
+  top <- .largest_correlation(pairs)
+  if (nrow(top) == 0L) return("r not defined")
+  sprintf(if (nrow(pairs) == 1L) "r = %.2f" else "largest r = %.2f", top$correlation)
+}

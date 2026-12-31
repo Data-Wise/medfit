@@ -1306,6 +1306,81 @@ S7::method(print, ParallelMediationData) <- function(x, ...) {
   cat(sprintf("  Direct (c'): %+.4f\n", x@c_prime))
   cat(sprintf("  Indirect (sum a_j*b_j): %+.4f\n", indirect))
   cat(sprintf("  Total: %+.4f   |   n = %d\n", indirect + x@c_prime, x@n_obs))
+  .cat_residual_cov(.residual_cov_of(x))
+  invisible(x)
+}
+
+
+#' Summary Method for ParallelMediationData
+#'
+#' @param object A ParallelMediationData object
+#' @param level Confidence level for the normal-approximation intervals.
+#' @param ... Additional arguments (ignored)
+#' @noRd
+S7::method(summary, ParallelMediationData) <- function(object, level = 0.95, ...) {
+  checkmate::assert_number(level, lower = 0, upper = 1, .var.name = "level")
+  j <- seq_along(object@mediators)
+  a <- object@a_paths
+  b <- object@b_paths
+  # one a_j b_j per mediator, beside the gradients that .effect_gradients() has; one call, so at most one warning
+  specific <- stats::setNames(lapply(j, function(i) stats::setNames(c(b[i], a[i]), paste0(c("a", "b"), i))),
+                              paste0("nie", j))
+  terms <- c("nie", names(specific), "nde", "te")
+  estimate <- c(sum(a * b), a * b, object@c_prime, sum(a * b) + object@c_prime)
+  se <- unname(.effect_se_or_na(object, terms, more = specific))
+  # as tidy() and confint(): no delta-method inference where every path of a FIML fit is 0
+  if (.sem_fiml_origin(object)) se[startsWith(terms, "nie")] <- NA_real_
+  z <- stats::qnorm(1 - (1 - level) / 2)
+  effects <- data.frame(estimate = estimate, std_error = se, conf_low = estimate - z * se,
+                        conf_high = estimate + z * se,
+                        row.names = c("NIE", paste("NIE via", object@mediators), "NDE", "Total"))
+  record <- .residual_cov_of(object)
+  structure(
+    list(
+      effects = effects,
+      level = level,
+      paths = paths(object),
+      residual_cov = record,
+      pairs = record$pairs[c("m1", "m2", "status", "stated", "covariance", "correlation", "sample_correlation")],
+      mediators = object@mediators,
+      variables = c(treatment = object@treatment, outcome = object@outcome),
+      n_obs = object@n_obs,
+      converged = object@converged,
+      source_package = object@source_package
+    ),
+    class = "summary_ParallelMediationData"
+  )
+}
+
+
+#' Print Summary for ParallelMediationData
+#'
+#' @param x A summary_ParallelMediationData object
+#' @param ... Additional arguments (ignored)
+#' @return Invisibly returns `x`. Called for its side effect of printing the formatted summary.
+#' @noRd
+print_summary_parallel_mediation_data <- function(x, ...) {
+  cat("Summary of ParallelMediationData\n")
+  cat("================================\n\n")
+  cat(sprintf("Parallel mediators: %s -> {%s} -> %s\n", x$variables["treatment"], paste(x$mediators, collapse = ", "),
+              x$variables["outcome"]))
+  cat("\nPath coefficients:\n")
+  print(round(x$paths, 4))
+  cat("\nEffects (unit contrast 0 -> 1):\n")
+  print(round(x$effects, 4))
+  cat(sprintf("  %g%% normal-approximation intervals.\n", 100 * x$level))
+  cat("\n")
+  .cat_residual_cov(x$residual_cov, indent = "")
+  if (!is.null(x$pairs)) {
+    cat("`covariance` and `correlation` are those used in @vcov; `sample_correlation` is that of the residuals.\n")
+    pairs <- x$pairs
+    numbers <- vapply(pairs, is.numeric, logical(1))
+    pairs[numbers] <- round(pairs[numbers], 4)
+    print(pairs, row.names = FALSE)
+  }
+  cat("\nSample Size:", x$n_obs, "\n")
+  cat("Converged:  ", ifelse(x$converged, "Yes", "No"), "\n")
+  cat("Source:     ", x$source_package, "\n")
   invisible(x)
 }
 
@@ -1825,6 +1900,8 @@ S7::method(print, JointMediationData) <- function(x, ...) {
   cat(sprintf("  Joint NIE (all paths through %s) = %+.4f\n",
               paste(x@mediators, collapse = ", "), x@nie))
   cat(sprintf("  Total = %+.4f   |   n = %d\n", x@total_effect, x@n_obs))
+  # a chain has no pairs of parallel mediators
+  if (x@structure == "parallel") .cat_residual_cov(.residual_cov_of(x))
   invisible(x)
 }
 
