@@ -303,3 +303,42 @@ test_that("an argument the method does not use stops, with the name it may have 
                "Did you mean `standardized`")
   expect_error(extract_mediation(fit, treatment = "X", mediator = "M1", vcov_fun = vcov), "does not use `vcov_fun`")
 })
+
+test_that("names on `mediator_models` or `mediator` hide no chain", {
+  d <- ec_data()
+  not_parallel <- "The mediators are not parallel: the model for 'M2' uses 'M1'"
+  for (fit in list(lm, function(f, data) glm(f, data = data))) {
+    for (mediator in list(c("M1", "M2"), c(a = "M1", b = "M2"))) {
+      expect_error(extract_mediation(fit(M1 ~ X, d), model_y = fit(Y ~ X + M1 + M2, d), treatment = "X",
+                                     mediator = mediator, mediator_models = list(M2 = fit(M2 ~ X + M1, d)),
+                                     structure = "parallel"), not_parallel)
+    }
+  }
+})
+
+test_that("a named `mediator` gives the same result as an unnamed one", {
+  d <- ec_data()
+  b <- transform(d, X = B)
+  named <- c(a = "M1", b = "M2")
+  cases <- list(parallel = list(M2 ~ X + C, Y ~ X + M1 + M2 + C, d, ParallelMediationData),
+                serial = list(M2 ~ X + C + M1, Y ~ X + M1 + M2 + C, d, SerialMediationData),
+                joint = list(M2 ~ X + C, Y ~ X * M1 + M2 + C, b, JointMediationData))
+  for (case in cases) {
+    for (fit in list(lm, function(f, data) glm(f, data = data))) {
+      run <- function(mediator) {
+        extract_mediation(fit(M1 ~ X + C, case[[3L]]), model_y = fit(case[[2L]], case[[3L]]), treatment = "X",
+                          mediator = mediator, mediator_models = list(fit(case[[1L]], case[[3L]])))
+      }
+      expect_no_error(got <- run(named))
+      expect_true(S7::S7_inherits(got, case[[4L]]))
+      want <- run(unname(named))
+      expect_identical(got@mediators, want@mediators)
+      expect_identical(got@estimates, want@estimates)
+      expect_identical(got@vcov, want@vcov)
+    }
+  }
+  # one mediator, through both entry points
+  expect_identical(ec_one(M1 ~ X, mediator = c(a = "M1"), d = d)@estimates, ec_one(M1 ~ X, d = d)@estimates)
+  expect_identical(fit_mediation(Y ~ X + M1, M1 ~ X, d, "X", c(a = "M1"))@estimates,
+                   fit_mediation(Y ~ X + M1, M1 ~ X, d, "X", "M1")@estimates)
+})

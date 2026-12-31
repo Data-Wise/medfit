@@ -242,6 +242,8 @@ S7::method(extract_mediation, glm_class) <- function(
 
   structure <- match.arg(structure)
   decomposition <- match.arg(decomposition)
+  # A name on `mediator` would make every comparison with a response name fail
+  mediator <- unname(mediator)
   .stop_on_same_role(treatment, mediator)
   .stop_on_path_offset(c(list(model_m), mediator_models, list(model_y)), c(treatment, mediator))
   .stop_on_column_clash(c(list(model_m), mediator_models, list(model_y)), c(treatment, mediator))
