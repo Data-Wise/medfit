@@ -141,6 +141,8 @@
     return(value)
   }
   if (is.name(e) || is.call(e)) return(NULL)
+  # a value put into the call by a program, not written as a literal
+  if (length(e) != 1L) stop_here("a residual covariance is one finite number.")
   # NaN is NA to R as well, so it is told apart first; NA_character_ is a string as well
   if (is.atomic(e) && !is.nan(e) && is.na(e)) {
     stop_here("NA* frees a parameter in SEM text; here write M1 ~~ M2 to estimate the covariance.")

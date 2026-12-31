@@ -136,4 +136,12 @@ test_that("names that need backticks have them, and read back", {
   expect_identical(text, "`M 1` ~~ `log(M2 + 20)`")
   expect_identical(rcp(stats::as.formula(str2lang(text)), meds)$stated, TRUE)
 })
+
+test_that("a number that a program put into the call has length 1", {
+  for (value in list(c(0, 1), numeric(0), NULL, c(NA_real_, 1))) {
+    formula <- eval(substitute(M1 ~~ k * M2, list(k = value)))
+    rcp_refused(formula, "one finite number", rcp_meds[1:2])
+  }
+})
+
 # nolint end
