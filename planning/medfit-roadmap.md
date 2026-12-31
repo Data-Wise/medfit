@@ -1883,9 +1883,9 @@ Integration is successful when:
 - `fit_sem()` gives standard errors in any units, fits large fixed covariances, and warns about an impossible residual covariance matrix ([#860](https://github.com/Data-Wise/medfit/pull/860)).
 - A named list of models no longer hides a chain, the outcome or a copied mediator in an offset stops, named roles work, and product models with many rows keep their covariance matrix ([#864](https://github.com/Data-Wise/medfit/pull/864)).
 
-**In progress: the residual covariance of parallel mediators.** Intervals of the total indirect effect are too narrow when the mediators' errors are correlated. The calculation is merged and switched off ([#862](https://github.com/Data-Wise/medfit/pull/862)); users see no change yet.
+**In progress: the residual covariance of parallel mediators.** Through 0.31.0 the covariance between the mediator equations was 0, so intervals of the total indirect effect could be too narrow or too wide. The calculation is merged ([#862](https://github.com/Data-Wise/medfit/pull/862)). The side for formulas and `lm()`/`glm()` fits (`residual_cov`, lists of mediator formulas, notes, `print()`, `summary()`) is built on `feature/parallel-covariance-residual-cov` and not merged ([ADR](specs/ADR-residual-covariance-2026-12-31.md)).
 
-**Next steps.** (1) The user side, in one release: the argument `residual_cov`, the notes, and the lavaan and `fit_sem()` side. (2) On the maintainer's word: `tidy()` part B, the reply to lavaan's maintainer, CRAN (on hold at 0.21.3). Tasks are in [TODOS.md](TODOS.md).
+**Next steps.** (1) Merge that side, then run the coverage simulation on Hopper. (2) The lavaan and `fit_sem()` side and the variance source record, in the same release. (3) On the maintainer's word: `tidy()` part B, the reply to lavaan's maintainer, CRAN (on hold at 0.21.3). Tasks are in [TODOS.md](TODOS.md).
 
 ### Package work · December 29, 2026
 

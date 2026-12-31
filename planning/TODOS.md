@@ -28,14 +28,21 @@ Active tasks, implementation plan, and progress tracking.
 - [x] **A covariance function of the user can hide lost digits:** `tidy()`, `confint()` and the parametric bootstrap warn ([evidence](EVIDENCE-bootstrap-theory-2026-12-29.md)).
 - [x] **Silent wrong results of `extract_mediation()`:** standardized lavaan errors, the wrong mediator model, arrows against the structure, rows of `subset` fits,
   lost arguments (found by the reviews of the residual covariance spec, 2026-12-30).
-- [ ] **Parallel mediators with correlated errors.** `@vcov` has no covariance between the mediator equations; 95% intervals of the total indirect effect covered
-  88 to 90% (same evidence). Started 2026-12-30.
-  - [x] Faults found on the way: `extract_mediation()` (#859) and `fit_sem()` (#860).
-  - [x] Part 1, the calculation (#862): `R/residual-cov.R`, internal and switched off (`mediator_cov = FALSE`). For part 2: print the correlation that is used,
-    or say that `correlation` is the raw one; it differs when the covariates differ.
-  - [ ] Part 2, one release: the argument `residual_cov`, notes and warnings, `print()` and `summary()`, and the lavaan and `fit_sem()` side.
-  - [ ] Coverage simulation: ask the maintainer first.
-  - The spec (version 4) and its evidence are on the branch `plan/parallel-covariance`. probmed 0.13.0 uses the same formula: tell that session about changes.
+- [ ] **Parallel mediators with correlated errors.** Through 0.31.0 `@vcov` had no covariance between the mediator equations; 95% intervals of the total
+  indirect effect covered 88 to 90% (same evidence). Started 2026-12-30. Decisions: [ADR](specs/ADR-residual-covariance-2026-12-31.md),
+  [grill](specs/GRILL-residual-cov-decisions-2026-12-31.md); faults and checks: [evidence](EVIDENCE-parallel-covariance-reviews-2026-12-31.md).
+  - [x] Faults found on the way: `extract_mediation()` (#859, #864) and `fit_sem()` (#860).
+  - [x] Part 1, the calculation (#862).
+  - [x] Part 2a, on `feature/parallel-covariance-residual-cov`: `residual_cov` for formulas and `lm()`/`glm()` fits, lists of mediator formulas, notes
+    and warnings, `print()` and `summary()`.
+  - [ ] Part 2b, next, same release: the lavaan and `fit_sem()` side (the warning for a pair that SEM text leaves out).
+  - [ ] Coverage simulation on Hopper after part 2a is merged; it gates the release. Tell the maintainer the size.
+  - [ ] Variance source record of SEM extracts: own PR, same release.
+  - [ ] probmed respects a stated zero before or with the release. Tell that session about changes of the formula or names.
+  - [ ] Product models: the divisor differs slightly when a mediator model lacks the treatment (up to about 4% at n = 14).
+  - [ ] Correct the specification on `plan/parallel-covariance`: rows (R9), the class of the R9 stop, a mixed default, product models.
+  - [ ] A value outside `data` read inside a user's function is not checked (as before).
+  - [ ] The outcome as `offset` through `do.call()` or a copy is not seen: the check reads names, not values.
 - [x] `fit_sem()` failed for valid models (same reviews): `NA` standard errors when a variable is very large or small, fixed covariances above the start
   variances, the help on lavaan's default for the parallel FIML model.
 - [ ] `fit_sem()` refuses identified models whose mediators correlate about .99, or with a covariate nearly equal to the treatment ("nearly singular"): the
