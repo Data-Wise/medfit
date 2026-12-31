@@ -4,18 +4,55 @@ Active tasks, implementation plan, and progress tracking.
 
 ---
 
-## GitHub 0.30.0 · in preparation, December 29, 2026
+## GitHub 0.31.0 · in preparation, December 31, 2026
 
-Notes: [planning/releases/0.30.0/release-notes.md](releases/0.30.0/release-notes.md).
+Notes: [planning/releases/0.31.0/release-notes.md](releases/0.31.0/release-notes.md).
 
-- [ ] **Release 0.30.0:** candidate, then on the maintainer's word: PR to `main`, tag, GitHub release, back-merge. Published 0.29.0 can give wrong parametric bootstrap intervals (#846) and wrong standard
-  errors with a raw year or day number and its square (the next item).
+- [ ] **Release 0.31.0** (approved 2026-12-31, once the checks pass): candidate, full release check, PR to `main`, tag, GitHub release, back-merge. The covariance feature stays out: its calculation is switched off.
+
+---
+
+## GitHub 0.30.0 · December 29, 2026
+
+[Released](https://github.com/Data-Wise/medfit/releases/tag/v0.30.0) from main at `9afa56bc` (#852). Notes: [planning/releases/0.30.0/release-notes.md](releases/0.30.0/release-notes.md).
+
+- [x] **Release 0.30.0:** candidate (#850), full suite once, five simulation gates, tests with Suggests hidden, PR to `main`, tag, GitHub release, back-merge. Three
+  new tests depended on the rounding of the platform (#853, #854).
 - [x] **Standard errors lost in rounding** (#848, follow-up to the reviews of #846): HC3 and the several-mediator covariance from the QR decomposition, `NA` or a
   warning where the matrix has lost the answer, stricter checks in the parametric bootstrap ([evidence](EVIDENCE-covariance-rounding-2026-12-29.md)).
 - [x] **Website audit** (#847): 31 findings fixed in the README, home page, articles, NEWS and help pages.
 - [ ] Optional: check the links of the website to other sites, and the pages on a phone; #847 did neither.
-- [ ] Optional: compute the standard error of the natural direct effect from the decomposition of the fit, so that a raw day number gives a value and not
-  `NA`; it needs more than `@vcov`.
+- [x] Messages for a raw date and its square name `poly(day, 2)` (branch `feature/poly-advice-news`; decided 2026-12-29, after 0.30.0).
+- [ ] On hold: compute the standard error of the natural direct effect from the decomposition of the fit, so that a raw day number gives a value and not
+  `NA` (`specs/SPEC-recover-lost-effect-variance-2026-12-29.md`; the check it needs is on the branch `claude/spec-recover-nde-b40933`). A warning for unreliable estimates is dropped (decided 2026-12-29).
+- [x] **A covariance function of the user can hide lost digits:** `tidy()`, `confint()` and the parametric bootstrap warn ([evidence](EVIDENCE-bootstrap-theory-2026-12-29.md)).
+- [x] **Silent wrong results of `extract_mediation()`:** standardized lavaan errors, the wrong mediator model, arrows against the structure, rows of `subset` fits,
+  lost arguments (found by the reviews of the residual covariance spec, 2026-12-30).
+- [ ] **Parallel mediators with correlated errors.** `@vcov` has no covariance between the mediator equations; 95% intervals of the total indirect effect covered
+  88 to 90% (same evidence). Started 2026-12-30.
+  - [x] Faults found on the way: `extract_mediation()` (#859) and `fit_sem()` (#860).
+  - [x] Part 1, the calculation (#862): `R/residual-cov.R`, internal and switched off (`mediator_cov = FALSE`). For part 2: print the correlation that is used,
+    or say that `correlation` is the raw one; it differs when the covariates differ.
+  - [ ] Part 2, one release: the argument `residual_cov`, notes and warnings, `print()` and `summary()`, and the lavaan and `fit_sem()` side.
+  - [ ] Coverage simulation: ask the maintainer first.
+  - The spec (version 4) and its evidence are on the branch `plan/parallel-covariance`. probmed 0.13.0 uses the same formula: tell that session about changes.
+- [x] `fit_sem()` failed for valid models (same reviews): `NA` standard errors when a variable is very large or small, fixed covariances above the start
+  variances, the help on lavaan's default for the parallel FIML model.
+- [ ] `fit_sem()` refuses identified models whose mediators correlate about .99, or with a covariate nearly equal to the treatment ("nearly singular"): the
+  acceptance limit `.sem_singular_tol`. Needs the reliability gates.
+- [ ] **`tidy()` part B** (approved 2026-12-29, not started; waits for the maintainer's word): export `tidy()`, and let the method for a `BootstrapResult` use
+  its arguments. The spec is in the probmed repository, `tasks/SPEC-tidy-generics-2026-12-29.md`. Not on CRAN before RMediation 1.13.1.
+- [ ] Asked by probmed, not decided: SEM extracts record how the fit was made (estimator, standard errors, information, missing data, weights, clusters).
+- [ ] `fit_mediation(engine = "regmedint")` fails with a raw day number and its square.
+- [x] **Faults found by the reviews of the plan for `residual_cov`** (2026-12-31, all in 0.30.0): a chain accepted as parallel with a named list of models, the outcome or a copied
+  mediator in an offset, named roles refused, integer overflow with many rows. Fixed before 0.31.0; reviewed by Codex, Gemini Neon and Fable.
+- [ ] Known limits of the offset checks, all older than 0.31.0 (reviews by Codex and Fable, 2026-12-31; run in R). The checks read variable names, not values:
+  - [ ] **A copy under another name is not seen, and the effects can be wrong without a message** (one indirect effect was -.08 instead of .74). Only one case is caught: `lm()`/`glm()` with
+    the copy as the mediator's coefficient and the original in the offset. Open: the reverse, `Y ~ X + M1 + offset(Mc)`; a copy of another mediator or of the outcome in a mediator model; a copy of
+    the treatment, `M1 ~ Xc + offset(X)`; the same in `lmer()` fits; `offset(get("Y"))` and `offset(d[, 4])`. Comparing values would find them, but would also refuse a valid offset
+    that differs only between the arms, such as a log exposure time fixed by design. Decide between a warning and a stop first.
+  - [ ] `offset(prior$Y)` or `offset(pre$M1)` stops as if it were the variable of the model, although `prior` is another data set. Renaming the column avoids it.
+- [ ] A lavaan fit whose labels `a`, `b`, `cp` are on other paths than `treatment` and `mediator` name is read by the labels, without a message.
 - [ ] Optional: `.tle_bootstrap()` still draws data with `MASS::mvrnorm()` on the raw covariance matrices. The fault of #846 cannot be reached there today:
   `fit_sem(cluster = )` fails first at such scales.
 
@@ -161,7 +198,7 @@ CRAN remains on hold. Order below is the recommended one; each line names its ti
 - [ ] CRAN stays on hold at 0.21.3; revisit only on your word (the releases since 0.22.0 are GitHub-only). lavaan's maintainer asked on
   2026-12-28 for a CRAN release with #845.
 - [x] #635 (two-level equality under lavaan 0.7.4), #845 (no reads of lavaan slots, for lavaan 2.0) and #846 (parametric bootstrap draws),
-  2026-12-28. Published 0.29.0 still has the bootstrap fault: a release is the maintainer's decision.
+  2026-12-28. Released in 0.30.0.
 - [ ] Optional: replace the lavaan slot reads left in `test-twolevel-bootstrap.R`, `test-twolevel-extract.R` and
   `tests/sim/twolevel-few-clusters-lib.R`.
 

@@ -1,0 +1,3 @@
+o<-readRDS("e6.rds"); print(with(o,table(tiny,dropped=is.na(k)))); o<-o[!is.na(o$k),]; print(tapply(o$k,o$tiny,max)); p<-o[o$tiny==1,]; b<-cut(log10(p$k),c(0,11,12,13,14,15,30)); print(do.call(rbind,by(p,b,function(z)data.frame(b=z$b[1]%||%NA,n=nrow(z),f=max(z$err_f),e=max(z$est),a=max(z$a),t=max(z$t3)))))
+e<-readRDS("e1.rds"); cat(nrow(e),max(e$k),"\n"); r<-cut(log10(abs(e$ratio)),c(-1,12,14,15,40)); print(do.call(rbind,by(e,r,function(z)data.frame(n=nrow(z),v=max(abs(z$err_v)),f=max(abs(z$err_f)),est=max(abs(z$est))))))
+cat("today unflagged ratio<=1e15 max err by hc\n"); print(aggregate(abs(err_v)~hc,subset(e,abs(ratio)<=1e14),max))

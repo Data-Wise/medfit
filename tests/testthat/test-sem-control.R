@@ -50,7 +50,9 @@ test_that("a 0.17.0 call with a plain control list gives the 0.17.0 fit (R-4)", 
   }
   for (case in list(list(legacy, base$legacy), list(plain, base$plain))) {
     got <- sc_parts(case[[1L]])
-    check(got[c("theta", "vcov", "f", "df")], case[[2L]][c("theta", "vcov", "f", "df")])
+    check(got[c("theta", "f", "df")], case[[2L]][c("theta", "f", "df")])
+    # the information is scaled before it is inverted since 0.30.1, so the covariance agrees to the last few digits
+    expect_equal(got$vcov, case[[2L]]$vcov, tolerance = if (same_build) 1e-10 else 1e-6)
     expect_identical(got[c("n_obs", "converged", "control", "n_starts")],
                      case[[2L]][c("n_obs", "converged", "control", "n_starts")])
   }

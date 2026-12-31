@@ -1,4 +1,4 @@
-> [Current board · December 29](#current-board) · [Current task index](TODOS.md)
+> [Current board · December 30](#current-board) · [Current task index](TODOS.md)
 >
 > **Historical checkpoint (2026-11-01):** FI-B1/FI-B2 merged into dev through PR #379 at `0bd99134`; local numerical QA and verification passed before integration. Statistical admission is deferred. Next-release planning targets covariate, parallel and serial FIML; implementation activation, admission gates, pilots, studies and release remain deferred. Earlier local-only and blocked-status statements below are historical.
 > Earlier status statements below are historical where inconsistent with this checkpoint.
@@ -1875,16 +1875,28 @@ Integration is successful when:
 
 ## Current board
 
+### Package work · December 30 and 31, 2026
+
+**Release 0.31.0 in preparation** ([notes](releases/0.31.0/release-notes.md)); 0.30.0 has these faults.
+
+- `extract_mediation()` stops, or gives the right values, where it was wrong without a message: standardized lavaan errors, the wrong mediator model, arrows against the structure, rows of `subset` fits, ignored arguments ([#859](https://github.com/Data-Wise/medfit/pull/859)).
+- `fit_sem()` gives standard errors in any units, fits large fixed covariances, and warns about an impossible residual covariance matrix ([#860](https://github.com/Data-Wise/medfit/pull/860)).
+- A named list of models no longer hides a chain, the outcome or a copied mediator in an offset stops, named roles work, and product models with many rows keep their covariance matrix ([#864](https://github.com/Data-Wise/medfit/pull/864)).
+
+**In progress: the residual covariance of parallel mediators.** Intervals of the total indirect effect are too narrow when the mediators' errors are correlated. The calculation is merged and switched off ([#862](https://github.com/Data-Wise/medfit/pull/862)); users see no change yet.
+
+**Next steps.** (1) The user side, in one release: the argument `residual_cov`, the notes, and the lavaan and `fit_sem()` side. (2) On the maintainer's word: `tidy()` part B, a release, the reply to lavaan's maintainer, CRAN (on hold at 0.21.3). Tasks are in [TODOS.md](TODOS.md).
+
 ### Package work · December 29, 2026
 
-**Release 0.30.0 in preparation** ([notes](releases/0.30.0/release-notes.md)). Published 0.29.0 has the first two faults.
+**Release 0.30.0 published** ([GitHub release](https://github.com/Data-Wise/medfit/releases/tag/v0.30.0), tag `v0.30.0` at `9afa56bc`, release PR [#852](https://github.com/Data-Wise/medfit/pull/852); [notes](releases/0.30.0/release-notes.md)). 0.29.0 has the first two faults.
 
 - Parametric bootstrap intervals could be wrong without a message when standard errors differ hugely in size ([#846](https://github.com/Data-Wise/medfit/pull/846)).
 - Standard errors could be wrong with a covariate far from 0 and its square, such as a raw year with `se_type = "sandwich"` or with several mediators. They are now right, or `NA` with a warning where the covariance matrix has lost the answer ([evidence](EVIDENCE-covariance-rounding-2026-12-29.md)).
 - Two-level equality detection works under lavaan 0.7.4 ([#635](https://github.com/Data-Wise/medfit/pull/635)), and medfit no longer reads lavaan's slots, which change in lavaan 2.0 ([#845](https://github.com/Data-Wise/medfit/pull/845)).
 - Sensitivity plots keep their labels clear ([#840](https://github.com/Data-Wise/medfit/pull/840)), and the website audit is done ([#847](https://github.com/Data-Wise/medfit/pull/847)).
 
-**Next steps, each on the maintainer's word.** (1) Publishing 0.30.0. (2) The reply to lavaan's maintainer, who asked for a CRAN release with #845. (3) CRAN, on hold at 0.21.3. Smaller open items are in [TODOS.md](TODOS.md).
+**Next steps, each on the maintainer's word.** (1) The reply to lavaan's maintainer, who asked for a CRAN release with #845. (2) CRAN, on hold at 0.21.3. Smaller open items are in [TODOS.md](TODOS.md).
 
 ### Package work · December 25 to 27, 2026
 

@@ -1,0 +1,240 @@
+# The covariance between separately fitted equations of parallel mediators.
+#
+# Spec: planning/specs/SPEC-parallel-residual-covariance-2026-12-30.md, rules R8 and R9. Mediators with correlated
+# residuals have correlated `a` paths, also when each equation is fitted alone. extract_mediation() does not use this
+# yet (`mediator_cov = FALSE` in .extract_parallel_mediation_lm()).
+
+
+#' Residual covariance of each pair of mediator models, and the covariance of their coefficients
+#'
+#' For the design matrices \eqn{D_j}{Dj}, the residuals \eqn{e_j}{ej} and the residual projections
+#' \eqn{P_j}{Pj}, the residual covariance is \eqn{S_{jl} = e_j'e_l / tr(P_j P_l)}{S = ej'el / tr(Pj Pl)}, and the block
+#' of the coefficients is \eqn{S_{jl} (D_j'D_j)^{-1} D_j'D_l (D_l'D_l)^{-1}}{S (Dj'Dj)^-1 Dj'Dl (Dl'Dl)^-1}. With equal
+#' designs the divisor is n - p, and with j = l the block is `vcov()` of the model. The divisor
+#' \eqn{\sqrt{(n - p_j)(n - p_l)}}{sqrt((n - pj)(n - pl))} would give values that are too small when the covariates
+#' differ and the cases are few.
+#'
+#' A mediator whose model is no ordinary linear regression, or whose rows cannot be shown to be those of the others, has
+#' no such block, and `reason` says why. Mediators are computed in groups that share their rows: a zero for one pair of
+#' three with the other two estimated could give a contrast a negative variance.
+#'
+#' @param med_models List of mediator models.
+#' @param model_y Outcome model. It has every mediator, so it shows when two mediator models have their rows in
+#'   different orders.
+#' @param vcov_fun Covariance function of the single models.
+#' @return Named list with one element per pair (`"1,2"`, `"1,3"`, ...): `models` (the two positions), `reason` (`NULL`
+#'   when computed), `covariance` of the residuals, `correlation` (their cross product over the product of their
+#'   lengths, not centered; `NA` when a model has no residual variance), and `block`, coefficients of the first model by
+#'   those of the second, with `NA` for a coefficient that `lm()` dropped.
+#' @noRd
+.mediator_residual_cov <- function(med_models, model_y, vcov_fun = stats::vcov) {
+  k <- length(med_models)
+  if (k < 2L) return(list())
+  reasons <- lapply(med_models, function(m) {
+    if (identical(vcov_fun, stats::vcov)) return(.no_cross_term(m))
+    "the standard errors come from a covariance function other than vcov(), which gives each model alone"
+  })
+  able <- which(vapply(reasons, is.null, NA))
+  group <- replace(rep(NA_integer_, k), able, .row_groups(med_models[able], model_y))
+  parts <- lapply(seq_len(k), function(j) if (!is.na(group[j])) .ols_parts(med_models[[j]]))
+  r <- matrix(NA_real_, k, k)
+  for (g in unique(stats::na.omit(group))) r[which(group == g), which(group == g)] <- .residual_cor(parts[group %in% g])
+
+  pairs <- utils::combn(k, 2L, simplify = FALSE)
+  names(pairs) <- vapply(pairs, paste, "", collapse = ",")
+  lapply(pairs, function(p) {
+    reason <- c(reasons[[p[1L]]], reasons[[p[2L]]])[1L]
+    if (is.null(reason) && !isTRUE(group[p[1L]] == group[p[2L]])) {
+      reason <- "the mediator models cannot be shown to use the same rows in the same order"
+    } else if (is.null(reason) && is.na(r[p[1L], p[2L]])) {
+      reason <- "the mediator models have too few cases for their different covariates"
+    }
+    if (!is.null(reason)) {
+      return(list(models = p, reason = reason, covariance = NA_real_, correlation = NA_real_, block = NULL))
+    }
+    one <- parts[[p[1L]]]
+    two <- parts[[p[2L]]]
+    r_12 <- r[p[1L], p[2L]]
+    list(models = p, reason = NULL, covariance = r_12 * one$sd * two$sd,
+         correlation = if (one$sd > 0 && two$sd > 0) sum(one$unit * two$unit) else NA_real_,
+         block = r_12 * tcrossprod(one$sd * one$h, two$sd * two$h))
+  })
+}
+
+
+# Why one mediator model alone rules out the covariance with others, or NULL
+.no_cross_term <- function(model) {
+  why <- if (!(class(model)[1L] %in% c("lm", "aov") || identical(class(model), c("glm", "lm"))) ||
+               stats::family(model)$family != "gaussian" || stats::family(model)$link != "identity") {
+    "is not an ordinary linear regression"
+  } else if (length(unique(.prior_weights(model))) > 1L) {
+    "has weights"
+  } else if (!all(is.na(stats::family(model)$dispersion))) {
+    "has a fixed dispersion"
+  } else if (model$df.residual < 1L) {
+    "has no residual degrees of freedom"
+  } else if (is.null(model$qr) || is.null(model[["model"]])) {
+    "was stored without its data or its decomposition (`model = FALSE`, `qr = FALSE`)"
+  }
+  if (!is.null(why)) sprintf("the model for '%s' %s", .get_response_var(model), why)
+}
+
+
+# A glm's `weights` are its working weights. NULL: not weighted.
+.prior_weights <- function(model) if (inherits(model, "glm")) model[["prior.weights"]] else model[["weights"]]
+
+
+# From the QR decomposition of a fit: `q`, an orthonormal basis of its design, and h = (D'D)^-1 D'. A product with the
+# inverse loses too many digits for nearly dependent covariates, such as a raw year and its square. Also the standard
+# deviation of the residuals and `unit`, the residuals over their length, taken so that no square over- or underflows.
+# model$residuals has the fitted rows only; residuals() pads them under na.exclude.
+.ols_parts <- function(model) {
+  kept <- seq_len(model$rank)
+  names <- names(stats::coef(model))
+  r <- unname(model$residuals)
+  q <- qr.Q(model$qr)[, kept, drop = FALSE]
+  h <- matrix(NA_real_, length(names), length(r), dimnames = list(names, NULL))
+  if (length(kept)) h[model$qr$pivot[kept], ] <- backsolve(qr.R(model$qr)[kept, kept, drop = FALSE], t(q))
+  # The decomposition is that of sqrt(w) D, with one weight for all rows
+  w <- .prior_weights(model)
+  if (!is.null(w)) h <- h * sqrt(w[1L])
+  largest <- max(abs(r))
+  if (largest == 0) return(list(h = h, q = q, unit = r, sd = 0, df = model$df.residual))
+  size <- sqrt(sum((r / largest)^2))
+  list(h = h, q = q, unit = r / largest / size, sd = largest * size / sqrt(model$df.residual), df = model$df.residual)
+}
+
+
+# Residual correlations of the models of one group, from their .ols_parts(): e_j'e_l / tr(P_j P_l) over the residual
+# standard deviations. With few cases and different designs they need not make a correlation matrix. Then the negative
+# eigenvalues are set to 0 and the diagonal to 1, which limits the correlation of two mediators to 1. NA for the group
+# when two models have less than one residual degree of freedom in common.
+.residual_cor <- function(parts) {
+  r <- crossprod(do.call(cbind, lapply(parts, function(p) p$unit)))
+  for (l in seq_along(parts)[-1L]) {
+    for (j in seq_len(l - 1L)) {
+      one <- parts[[j]]
+      two <- parts[[l]]
+      common <- length(one$unit) - ncol(one$q) - ncol(two$q) + sum(crossprod(one$q, two$q)^2)
+      if (common < 1 - 1e-8) return(NA_real_)
+      r[j, l] <- r[l, j] <- r[j, l] * sqrt(one$df) * sqrt(two$df) / common
+    }
+  }
+  spectrum <- eigen(r, symmetric = TRUE)
+  if (min(spectrum$values) >= 0) return(r)
+  r <- tcrossprod(sweep(spectrum$vectors, 2L, sqrt(pmax(spectrum$values, 0)), "*"))
+  size <- sqrt(diag(r))
+  size[size == 0] <- 1 # a model without residual variance
+  r / tcrossprod(size)
+}
+
+
+#' Which mediator models have the same rows, in the same order?
+#'
+#' The answer is the same for all pairs of a group. A model that agrees with only some of the others is `NA`.
+#'
+#' @param models Mediator models.
+#' @param model_y Outcome model.
+#' @return Integer vector, one group per model.
+#' @noRd
+.row_groups <- function(models, model_y) {
+  frames <- lapply(models, .variable_keys)
+  y <- if (!is.null(model_y[["model"]])) .variable_keys(model_y)
+  same <- diag(length(models)) == 1
+  for (l in seq_along(models)[-1L]) {
+    for (j in seq_len(l - 1L)) same[j, l] <- same[l, j] <- .same_rows(frames[[j]], frames[[l]], y)
+  }
+  # Every member of a group agrees with the same models
+  vapply(seq_along(models), function(j) {
+    member <- which(same[j, ])
+    if (all(same[member, ] == rep(same[j, ], each = length(member)))) member[1L] else NA_integer_
+  }, 1L)
+}
+
+
+#' The variables of a fitted model as character keys
+#'
+#' From the stored model frame: `model.frame()` would read data that may have changed. `I(M)` and `d$M` count as `M`.
+#' Terms that R itself knows to depend on the other rows, such as `poly(C, 2)` and `scale(C)`, are left out.
+#'
+#' @param model Fitted model.
+#' @return List with `keys`, a list with one character vector per column, `plain`, the names of those that are no
+#'   computed terms, `response`, the name of the response, and `rows`, the row names.
+#' @noRd
+.variable_keys <- function(model) {
+  frame <- model[["model"]]
+  tt <- model$terms
+  exprs <- as.list(attr(tt, "variables"))[-1L]
+  fixed <- if (is.null(attr(tt, "predvars"))) exprs else as.list(attr(tt, "predvars"))[-1L]
+  keys <- list()
+  plain <- character(0)
+  labels <- character(length(exprs))
+  for (i in seq_along(exprs)) {
+    e <- exprs[[i]]
+    if (is.call(e) && identical(e[[1L]], quote(I))) e <- e[[2L]]
+    variable <- .single_variable(e)
+    # The text of factor(X) is no number, so it keeps a name of its own
+    own <- is.null(variable) || (is.call(e) && as.character(e[[1L]])[1L] %in% c("factor", "as.factor"))
+    labels[i] <- if (own) paste(deparse(e, width.cutoff = 500L), collapse = " ") else variable
+    if (i > 1L && !identical(exprs[[i]], fixed[[i]])) next
+    x <- if (is.factor(frame[[i]])) as.character(frame[[i]]) else unclass(frame[[i]])
+    x <- as.matrix(x)
+    # Every digit counts; adding 0 makes 0 of -0
+    if (is.numeric(x) || is.logical(x)) x[] <- sprintf("%a", as.numeric(x) + 0)
+    columns <- paste0(labels[i], "\r", seq_len(ncol(x)))
+    keys[columns] <- lapply(seq_len(ncol(x)), function(j) as.vector(x[, j]))
+    if (!is.null(variable)) plain <- c(plain, columns)
+  }
+  list(keys = keys, plain = plain, response = paste0(labels[1L], "\r", 1L), rows = rownames(frame))
+}
+
+
+#' Do two mediator models have the same rows, in the same order?
+#'
+#' They must have the same row names, and what they share must agree. That is not enough when a table has lost its
+#' names. The outcome model has both mediators: put side by side, their rows must be those of the outcome model, in any
+#' order. Rows that only one side has are no problem; when both sides have some, the row names must match the others.
+#' Either way the outcome model must have more than half of the rows of the mediator models. A different order cannot be
+#' seen among rows that the outcome model lacks; nor, when the row names are lost as well, among rows that have the same
+#' variables there (terms computed from them, such as I(C > 0), are not compared).
+#'
+#' @param one,two Results of `.variable_keys()` for the mediator models.
+#' @param y The same for the outcome model, or `NULL`.
+#' @return `TRUE` or `FALSE`.
+#' @noRd
+.same_rows <- function(one, two, y) {
+  shared <- intersect(names(one$keys), names(two$keys))
+  same <- identical(one$rows, two$rows) && identical(one$keys[shared], two$keys[shared])
+  if (is.null(y) || !same) return(FALSE)
+  both <- c(one$keys, two$keys[setdiff(names(two$keys), shared)])
+  # Another computed term, such as I(C - mean(C)), can depend on the rows as well
+  columns <- intersect(intersect(names(both), names(y$keys)), c(y$plain, one$response, two$response))
+  if (!all(c(one$response, two$response) %in% columns)) return(FALSE)
+  a <- do.call(paste, c(unname(both[columns]), sep = "\r"))
+  b <- do.call(paste, c(unname(y$keys[columns]), sep = "\r"))
+  # Rows can repeat, so they are counted: how many rows of the one side does the other have, each as often?
+  kinds <- unique(a)
+  shared_rows <- sum(pmin(tabulate(match(a, kinds), length(kinds)), tabulate(match(b, kinds), length(kinds))))
+  most <- length(a) / 2
+  # When the outcome model has more rows, those with the same values can be others
+  distinct <- length(a) >= length(b) || length(kinds) == length(a)
+  if (distinct && shared_rows == min(length(a), length(b))) return(shared_rows > most)
+  at <- match(y$rows, one$rows)
+  hit <- !is.na(at)
+  sum(hit) > most && all(a[at[hit]] == b[hit])
+}
+
+
+# Write the blocks into the covariance matrix of all coefficients. `sizes` are the numbers of coefficients of the
+# models, in the order of the matrix: two coefficients of a model can have the same name.
+.add_mediator_blocks <- function(v, pairs, sizes) {
+  before <- cumsum(c(0L, sizes))
+  for (pair in pairs) {
+    if (is.null(pair$block)) next
+    rows <- before[pair$models[1L]] + seq_len(nrow(pair$block))
+    cols <- before[pair$models[2L]] + seq_len(ncol(pair$block))
+    v[rows, cols] <- pair$block
+    v[cols, rows] <- t(pair$block)
+  }
+  v
+}

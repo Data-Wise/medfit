@@ -99,11 +99,15 @@ mediator, not only the last: omitting one that also affects the outcome
 biases the others' coefficients.
 \item \code{treatment}: name of the treatment variable.
 \item \code{mediator}: name of the mediator, or an ordered character vector of two or
-more mediator names.
+more mediator names. The mediator model must have the same variable on its
+left side as the outcome model has as a predictor, with categories coded
+the same way: \code{log(M) ~ X} needs \code{log(M)} in the outcome model.
 \item \code{mediator_models}: list of the fitted models for mediators 2 to k, in
 order; required whenever \code{mediator} has length two or more.
 \item \code{structure}: \code{"auto"} (default), \code{"serial"}, or \code{"parallel"}; \code{"auto"}
-classifies the mediators from the mediator models.
+classifies the mediators from the mediator models. In a parallel structure
+no mediator predicts another one, in a chain none predicts an earlier one,
+and the outcome predicts no mediator; other models stop.
 \item \code{decomposition}: \code{"auto"} (default) uses the four-way decomposition when
 a single mediator's outcome model has a treatment-by-mediator term;
 \code{"four_way"} requires that term; \code{"two_way"} ignores it and returns a
@@ -111,12 +115,17 @@ a single mediator's outcome model has a treatment-by-mediator term;
 \item \code{m_star}: the reference mediator level for the controlled direct effect
 (default 0; for \link{JointMediationData} a scalar or a vector named by the
 interacting mediators).
-\item \code{vcov_fun}: function returning each model's covariance matrix (default
-\code{\link[stats:vcov]{stats::vcov()}}; for example \code{sandwich::vcovHC}, which is less accurate
-than \code{fit_mediation(se_type = "sandwich")} when a covariate is far from 0
-and enters with its square). Not supported for \link{JointMediationData}.
-\item \code{outcome}, \code{data}: optional; detected from the models when omitted.
+\item \code{vcov_fun}: function returning each model's covariance matrix (default \code{\link[stats:vcov]{stats::vcov()}}; for example
+\code{sandwich::vcovHC}, which is less accurate than \code{fit_mediation(se_type = "sandwich")} when a covariate is far
+from 0 and enters with its square). medfit cannot tell whether your function is right. When terms of a model
+are nearly dependent, such as a raw day number and its square, the function may hide lost digits: \code{tidy()} and
+\code{confint()} then name the effects that can be wrong, and the parametric bootstrap warns. Not supported for
+\link{JointMediationData}.
+\item \code{outcome}, \code{data}: optional; detected from the models when omitted. \verb{@data}
+keeps the rows of \code{data} that the models used.
 }
+
+Every method stops on an argument it does not use.
 }
 
 \subsection{Arguments for lavaan models}{
@@ -134,14 +143,17 @@ for a chain). Name it when several variables are regressed on the mediator.
 the lavaan model (defaults \code{"a"}, \code{"b"} and \code{"cp"}). Paths without labels
 are located by variable name from \code{treatment} and \code{mediator}, with
 \code{outcome} detected as above.
-\item \code{standardized}: extract standardized coefficients? (default \code{FALSE}).
+\item \code{standardized}: extract standardized coefficients, with the covariance of
+the standardized estimates? (default \code{FALSE}). Not available with a
+treatment-by-mediator product. A path fixed at a number other than 0 has no
+standard error (\code{NA}).
 \item \code{structure}: \code{"auto"} (default), \code{"serial"} or \code{"parallel"}. It selects
 the multi-mediator structure when \code{mediator} has length two or more;
 \code{"auto"} reads it from the regression rows: a mediator regressed on
 another mediator implies \code{"serial"}, and \code{"parallel"} needs one outcome
 equation that holds every mediator as a predictor; any other pattern is
-read as \code{"serial"}. An explicit value is authoritative and skips
-detection.
+read as \code{"serial"}. An explicit value skips detection and stops when the
+model has paths it leaves out.
 \item \code{decomposition}: \code{"auto"} (default) uses the four-way decomposition when a
 single mediator's outcome equation has a treatment-by-mediator product;
 \code{"four_way"} requires that product; \code{"two_way"} ignores it.

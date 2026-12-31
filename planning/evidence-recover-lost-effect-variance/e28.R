@@ -1,0 +1,5 @@
+# is the design term still a check when the design is rebuilt from the decomposition (qr.X)?
+source("proto.R"); set.seed(25); n <- 1e6; h <- 2^-22; X <- rbinom(n, 1, .5); z <- sample(-2:2, n, TRUE); q <- sample(-2:2, n, TRUE); u <- 1 + h * z; v <- z + h * q; M <- rnorm(n); a <- lm(M ~ X + u + v)
+R <- qr.R(a$qr); f <- function(D) norm(crossprod(D %*% backsolve(R, diag(4))) - diag(4), "2"); t0 <- system.time(d1 <- f(model.matrix(a)))[3]; cat("design term: model.matrix", d1, " qr.X", f(qr.X(a$qr)), " a wrong R (one column 5% off): ")
+R0 <- R; a$qr$qr[1:4, 1:4][upper.tri(R, TRUE)] <- (R %*% diag(c(1, 1, 1, 1.05)))[upper.tri(R, TRUE)]; R <- qr.R(a$qr); cat("model.matrix", f(model.matrix(a)), " qr.X", f(qr.X(a$qr)), "\n")
+source("gate.R"); for (n in c(100, 2000, 1e5)) for (p in c(3, 30)) { W <- matrix(rnorm(n * p), n); y <- rnorm(n); k <- max(1, 2000 / n * 20); tg <- system.time(for (i in 1:k) m <- glm(y ~ W))[3] / k; tc <- system.time(for (i in 1:k) gate1(m))[3] / k; cat("n", n, "p", p, " glm", round(1000 * tg, 2), "ms, check", round(1000 * tc, 2), "ms\n") }

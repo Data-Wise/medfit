@@ -93,11 +93,15 @@
 #'   biases the others' coefficients.
 #' - `treatment`: name of the treatment variable.
 #' - `mediator`: name of the mediator, or an ordered character vector of two or
-#'   more mediator names.
+#'   more mediator names. The mediator model must have the same variable on its
+#'   left side as the outcome model has as a predictor, with categories coded
+#'   the same way: `log(M) ~ X` needs `log(M)` in the outcome model.
 #' - `mediator_models`: list of the fitted models for mediators 2 to k, in
 #'   order; required whenever `mediator` has length two or more.
 #' - `structure`: `"auto"` (default), `"serial"`, or `"parallel"`; `"auto"`
-#'   classifies the mediators from the mediator models.
+#'   classifies the mediators from the mediator models. In a parallel structure
+#'   no mediator predicts another one, in a chain none predicts an earlier one,
+#'   and the outcome predicts no mediator; other models stop.
 #' - `decomposition`: `"auto"` (default) uses the four-way decomposition when
 #'   a single mediator's outcome model has a treatment-by-mediator term;
 #'   `"four_way"` requires that term; `"two_way"` ignores it and returns a
@@ -105,11 +109,16 @@
 #' - `m_star`: the reference mediator level for the controlled direct effect
 #'   (default 0; for [JointMediationData] a scalar or a vector named by the
 #'   interacting mediators).
-#' - `vcov_fun`: function returning each model's covariance matrix (default
-#'   [stats::vcov()]; for example `sandwich::vcovHC`, which is less accurate
-#'   than `fit_mediation(se_type = "sandwich")` when a covariate is far from 0
-#'   and enters with its square). Not supported for [JointMediationData].
-#' - `outcome`, `data`: optional; detected from the models when omitted.
+#' - `vcov_fun`: function returning each model's covariance matrix (default [stats::vcov()]; for example
+#'   `sandwich::vcovHC`, which is less accurate than `fit_mediation(se_type = "sandwich")` when a covariate is far
+#'   from 0 and enters with its square). medfit cannot tell whether your function is right. When terms of a model
+#'   are nearly dependent, such as a raw day number and its square, the function may hide lost digits: `tidy()` and
+#'   `confint()` then name the effects that can be wrong, and the parametric bootstrap warns. Not supported for
+#'   [JointMediationData].
+#' - `outcome`, `data`: optional; detected from the models when omitted. `@data`
+#'   keeps the rows of `data` that the models used.
+#'
+#' Every method stops on an argument it does not use.
 #'
 #' ## Arguments for lavaan models
 #'
@@ -126,14 +135,17 @@
 #'   the lavaan model (defaults `"a"`, `"b"` and `"cp"`). Paths without labels
 #'   are located by variable name from `treatment` and `mediator`, with
 #'   `outcome` detected as above.
-#' - `standardized`: extract standardized coefficients? (default `FALSE`).
+#' - `standardized`: extract standardized coefficients, with the covariance of
+#'   the standardized estimates? (default `FALSE`). Not available with a
+#'   treatment-by-mediator product. A path fixed at a number other than 0 has no
+#'   standard error (`NA`).
 #' - `structure`: `"auto"` (default), `"serial"` or `"parallel"`. It selects
 #'   the multi-mediator structure when `mediator` has length two or more;
 #'   `"auto"` reads it from the regression rows: a mediator regressed on
 #'   another mediator implies `"serial"`, and `"parallel"` needs one outcome
 #'   equation that holds every mediator as a predictor; any other pattern is
-#'   read as `"serial"`. An explicit value is authoritative and skips
-#'   detection.
+#'   read as `"serial"`. An explicit value skips detection and stops when the
+#'   model has paths it leaves out.
 #' - `decomposition`: `"auto"` (default) uses the four-way decomposition when a
 #'   single mediator's outcome equation has a treatment-by-mediator product;
 #'   `"four_way"` requires that product; `"two_way"` ignores it.

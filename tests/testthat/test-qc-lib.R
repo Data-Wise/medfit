@@ -136,6 +136,7 @@ test_that("the decision table has one row per ADR decision and reads nothing tha
 })
 
 test_that("the quality-control article is in the articles index and menu and sources the generators", {
+  skip_if_not_installed("yaml")
   art <- file.path(root, "vignettes", "articles", "quality-control.qmd")
   skip_if_not(file.exists(art), "vignettes are not shipped with the installed tests")
   txt <- paste(readLines(art, warn = FALSE), collapse = "\n")
@@ -929,6 +930,7 @@ test_that("QC-K: permissions are least-privilege per job: producers read, drift-
 })
 
 test_that("QC-K: runs do not overlap except a pull-request run, which has its own group", {
+  skip_if_not_installed("yaml")
   top <- yaml::read_yaml(file.path(root, ".github", "workflows", "qc-monthly.yaml"))
   expect_identical(top$concurrency$group,
                    "qc-monthly-${{ github.event_name == 'pull_request' && github.run_id || 'publish' }}")

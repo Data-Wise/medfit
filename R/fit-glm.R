@@ -278,9 +278,16 @@ fit_mediation <- function(formula_y,
   # --- Input Validation (using checkmate for fail-fast defensive programming) ---
   checkmate::assert_formula(formula_y, .var.name = "formula_y")
   checkmate::assert_formula(formula_m, .var.name = "formula_m")
+  if (length(formula_y) != 3L || length(formula_m) != 3L) {
+    stop("`", if (length(formula_y) != 3L) "formula_y" else "formula_m", "` needs a variable on its left side, as in ",
+         if (length(formula_y) != 3L) "Y ~ X + M" else "M ~ X", ".", call. = FALSE)
+  }
   checkmate::assert_data_frame(data, min.rows = 1, .var.name = "data")
   checkmate::assert_string(treatment, .var.name = "treatment")
   checkmate::assert_string(mediator, .var.name = "mediator")
+  treatment <- .plain_role(treatment)
+  mediator <- .plain_role(mediator)
+  .stop_on_same_role(treatment, mediator)
   checkmate::assert_choice(engine, choices = .fit_mediation_engines, .var.name = "engine")
   checkmate::assert_list(engine_args, names = "unique", .var.name = "engine_args")
   checkmate::assert_number(m_star, .var.name = "m_star")

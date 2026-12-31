@@ -1,0 +1,3 @@
+# 2.4: clipping. Random symmetric unit-diagonal matrices with negative eigenvalues
+set.seed(1); o <- t(replicate(20000,{ p <- sample(2:12,1); L <- matrix(rnorm(p*p),p); R <- cov2cor(tcrossprod(L)); K <- matrix(rnorm(p*p),p); E <- (K+t(K))*10^runif(1,-6,-1); diag(E) <- 0; Rh <- R+E; e <- eigen(Rh,TRUE); lm <- min(e$values); if(lm>=0) return(c(NA,NA,NA)); Rp <- e$vectors%*%(pmax(e$values,0)*t(e$vectors)); w <- e$vectors[,p]
+ c(max(diag(Rp)-diag(Rh))/-lm, min(diag(Rp)-diag(Rh)), norm(Rp-R,"F")/norm(Rh-R,"F")) })); o <- o[!is.na(o[,1]),]; cat("n",nrow(o)," largest added variance / |lambda_min|",max(o[,1])," smallest added",min(o[,2])," Frobenius after/before, largest",max(o[,3]),"\n")

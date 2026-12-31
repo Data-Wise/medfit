@@ -1,0 +1,1 @@
+suppressMessages(pkgload::load_all("../pkg",quiet=TRUE)); f<-medfit::fit_mediation(outcome_int ~ treatment*mediator1+covariate1, mediator1~treatment+covariate1, data=mediation_demo, treatment="treatment", mediator="mediator1"); saveRDS(f,"old.rds")

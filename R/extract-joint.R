@@ -460,7 +460,8 @@
   blocks <- lapply(seq_along(info), function(e) {
     lapply(seq_along(info), function(f) {
       if (e == f) return(info[[e]]$v)
-      s_ef <- sum(info[[e]]$r * info[[f]]$r) / sqrt(info[[e]]$df * info[[f]]$df)
+      # as.numeric(): df is an integer, and the product of two overflows from 46,341 on
+      s_ef <- sum(info[[e]]$r * info[[f]]$r) / sqrt(as.numeric(info[[e]]$df) * info[[f]]$df)
       s_ef * tcrossprod(info[[e]]$h, info[[f]]$h)
     })
   })

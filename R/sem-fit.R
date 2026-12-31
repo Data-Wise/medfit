@@ -189,6 +189,7 @@
   start[given] <- conv$start[given]
   lb <- ifelse(is.na(conv$lower), -Inf, conv$lower)
   ub <- ifelse(is.na(conv$upper), Inf, conv$upper)
+  start <- .sem_start_above_fixed(start, ram, ub, which(given))
   product_spec <- .sem_nonzero_product(parsed$constraints, ram)
   optimize <- if (product_spec$supported) {
     function(ram, smp, start, lb, ub, n_starts, control, constraints) {
@@ -208,6 +209,7 @@
     ram_opt$m0[ram$fixed_x_mean] <- 0
     start <- .sem_default_start(ram_opt, smp_opt)
     start[given] <- conv$start[given]
+    start <- .sem_start_above_fixed(start, ram_opt, ub, which(given))
     fit <- optimize(ram_opt, smp_opt, start, lb, ub, n_starts = n_starts, control = control, constraints = cons)
     ctr <- .sem_center_map(ram, smp)
     fit$theta <- stats::setNames(as.vector(ctr$t %*% (fit$theta + ctr$c0)), ram$par_names)
@@ -353,6 +355,7 @@
   ub <- per_theta("upper")
   lb[is.na(lb)] <- -Inf
   ub[is.na(ub)] <- Inf
+  start <- .sem_start_above_fixed(start, tl, ub, which(!is.na(given)))
   fit <- .sem_optimize(tl, smp, unname(start), lb, ub, n_starts = n_starts, control = control, constraints = cons)
   # per-level admissibility for the outcome ledger (S4a.5); an inadmissible fit carries it in the condition's `fit`
   fit$admissibility <- .sem_admissibility_ml2(fit$theta, tl)

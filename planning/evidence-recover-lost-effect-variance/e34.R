@@ -1,0 +1,11 @@
+# cutoff of the warning (task 0b): worst error of any path or effect of the object against delta, final code, no HC3
+source("proto.R"); quiet <- suppressWarnings; set.seed(34); o <- NULL; skip <- NULL
+for (i in 1:2500) { n <- sample(c(30, 100, 1000, 20000), 1, prob = c(.3, .4, .2, .1)); off <- 10^runif(1, 0, 6); sp <- sample(c(4, 30, 365), 1); pw <- sample(1:3, 1); A <- if (i %% 2) 1 else 10^runif(1, 0, 7); eng <- if (i %% 3) glm else lm
+  v <- off + sample(0:sp, n, TRUE); cc <- v - round(off + sp / 2); s <- sd(cc); X <- rbinom(n, 1, .5); M <- .5 * X + A * (cc / s + (cc / s)^2) + rnorm(n); Y <- X + .1 * M + .3 * X * (M - mean(M)) + cc / s + rnorm(n); d <- data.frame(X, M, Y, v, cc)
+  tr <- function(z) paste(sprintf("I(%s^%d)", z, seq_len(pw)), collapse = "+"); f <- function(z) quiet(list(eng(as.formula(paste("M ~ X +", tr(z))), data = d), eng(as.formula(paste("Y ~ X*M +", tr(z))), data = d)))
+  a <- f("v"); b <- f("cc"); if (anyNA(unlist(lapply(c(a, b), coef))) ) { skip <- rbind(skip, data.frame(why = 'column dropped', d = NA)); next }; ex <- function(m) quiet(extract_mediation(m[[1]], model_y = m[[2]], treatment = "X", mediator = "M")); xa <- tryCatch(ex(a), error = function(e) conditionMessage(e)); if (is.character(xa)) { skip <- rbind(skip, data.frame(why = xa, d = max(sapply(a, function(m) sum(.fit_accuracy(m)))))); next }; xb <- ex(b)
+  T <- c("nie", "nde", "te"); e1 <- abs(c(xa@nie, xa@nde, xa@total_effect) - c(xb@nie, xb@nde, xb@total_effect)) / quiet(.effect_se(xb, T)); p <- c("a", "b", "c_prime", "theta3"); e2 <- abs(xa@estimates[p] - xb@estimates[p]) / sqrt(diag(xb@vcov)[p]); D <- sapply(a, function(m) sum(.fit_accuracy(m)))
+  o <- rbind(o, data.frame(plain = i %% 2 == 1, d = max(D), err = max(e1, e2, na.rm = TRUE))) }
+o$b <- cut(log10(o$d), c(-30, -4, -2, -1.5, -1, -.5, 0, 1, 20)); print(aggregate(err ~ b, o, function(z) c(n = length(z), median = median(z), max = max(z), above.1 = sum(z > .1))), digits = 2)
+cat("effects of ordinary size: fits", sum(o$plain), " largest delta", max(o$d[o$plain]), "\n"); for (k in c(.03, .1, .3)) cat("cutoff", k, ": warned", sum(o$d > k), " of these error below 0.01 SE", sum(o$d > k & o$err < .01), " missed errors above 0.1 SE", sum(o$d <= k & o$err > .1), "\n")
+skip$above <- skip$d > .1; print(table(substr(skip$why, 1, 90), skip$above, useNA = "ifany"))

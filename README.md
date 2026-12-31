@@ -119,20 +119,20 @@ quick(result_boot)
 ## More, when you need it
 
 <details>
-<summary><strong>What's new in 0.30.0</strong></summary>
+<summary><strong>What's new in 0.31.0</strong></summary>
 
+* **New in 0.31.0, `extract_mediation()` checks its models:** it stops when a mediator model is for another variable or a
+  transform of the mediator, when the paths do not fit the structure, and for arguments it does not use. `standardized = TRUE`
+  for lavaan fits now has standardized standard errors: check your results if you used it. See the
+  [upgrade guide](https://data-wise.github.io/medfit/articles/guide-changes.html).
+* **New in 0.31.0, `fit_sem()`** gives standard errors in many models with variables of very different size, where they were
+  `NA`, and fits covariances fixed at large values, as in `M1 ~~ 2*M2`.
 * **New in 0.30.0, parametric bootstrap intervals:** with the same `seed` they move within simulation error, and wrong
   ones can change a lot. Rerun them if one standard error in your fit is about 10 million times another or more, or if your statistic uses the intercept and
   nearly dependent covariates, such as a raw year with its square: these intervals could be wrong.
 * **New in 0.30.0, standard errors with a covariate far from 0 and its square,** such as a raw year or a day number:
   they could be wrong with `se_type = "sandwich"` or a treatment-by-mediator product. Center the covariate and fit again;
   where rounding has destroyed the answer they are now `NA` with a warning. See the
-  [upgrade guide](https://data-wise.github.io/medfit/articles/guide-changes.html).
-* **New in 0.29.0, corrected direct and total effects:** extract again if several mediators have a treatment-by-mediator
-  product and their models code the same covariate differently, such as another reference level: the natural direct effect
-  could be wrong. medfit now stops when a factor column has the name of a mediator, such as `M1` from a factor `M`. Standard
-  errors stay right, or become `NA` with a warning, when you remove or replace `@data`. `mediator_reference_mean()` helps
-  packages that draw the coefficients. See the
   [upgrade guide](https://data-wise.github.io/medfit/articles/guide-changes.html).
 
 Earlier releases: the [upgrade guide](https://data-wise.github.io/medfit/articles/guide-changes.html) lists what changed for you, and

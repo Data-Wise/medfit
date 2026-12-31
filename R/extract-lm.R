@@ -142,21 +142,27 @@ S7::method(extract_mediation, lm_class) <- function(
   m_star = 0,
   vcov_fun = stats::vcov,
   ...) {
+  .stop_on_unused_args(as.list(substitute(list(...)))[-1L], .lm_extract_args)
+  m_star_supplied <- !missing(m_star)
   # Call internal extraction function
-  .extract_mediation_lm_impl(
-    model_m = object,
-    model_y = model_y,
-    treatment = treatment,
-    mediator = mediator,
-    mediator_models = mediator_models,
-    outcome = outcome,
-    data = data,
-    structure = structure,
-    decomposition = decomposition,
-    m_star = m_star,
-    m_star_supplied = !missing(m_star),
-    vcov_fun = vcov_fun
-  )
+  extract <- function(vcov_fun) {
+    .extract_mediation_lm_impl(
+      model_m = object,
+      model_y = model_y,
+      treatment = treatment,
+      mediator = mediator,
+      mediator_models = mediator_models,
+      outcome = outcome,
+      data = data,
+      structure = structure,
+      decomposition = decomposition,
+      m_star = m_star,
+      m_star_supplied = m_star_supplied,
+      vcov_fun = vcov_fun
+    )
+  }
+  models <- c(list(object), if (length(mediator) > 1L) mediator_models, list(model_y))
+  .mark_vcov_fun(extract(vcov_fun), models, vcov_fun, extract)
 }
 
 
@@ -177,21 +183,27 @@ S7::method(extract_mediation, glm_class) <- function(
   m_star = 0,
   vcov_fun = stats::vcov,
   ...) {
+  .stop_on_unused_args(as.list(substitute(list(...)))[-1L], .lm_extract_args)
+  m_star_supplied <- !missing(m_star)
   # Call internal extraction function
-  .extract_mediation_lm_impl(
-    model_m = object,
-    model_y = model_y,
-    treatment = treatment,
-    mediator = mediator,
-    mediator_models = mediator_models,
-    outcome = outcome,
-    data = data,
-    structure = structure,
-    decomposition = decomposition,
-    m_star = m_star,
-    m_star_supplied = !missing(m_star),
-    vcov_fun = vcov_fun
-  )
+  extract <- function(vcov_fun) {
+    .extract_mediation_lm_impl(
+      model_m = object,
+      model_y = model_y,
+      treatment = treatment,
+      mediator = mediator,
+      mediator_models = mediator_models,
+      outcome = outcome,
+      data = data,
+      structure = structure,
+      decomposition = decomposition,
+      m_star = m_star,
+      m_star_supplied = m_star_supplied,
+      vcov_fun = vcov_fun
+    )
+  }
+  models <- c(list(object), if (length(mediator) > 1L) mediator_models, list(model_y))
+  .mark_vcov_fun(extract(vcov_fun), models, vcov_fun, extract)
 }
 
 
@@ -230,7 +242,14 @@ S7::method(extract_mediation, glm_class) <- function(
 
   structure <- match.arg(structure)
   decomposition <- match.arg(decomposition)
-  .stop_on_path_offset(c(list(model_m), mediator_models, list(model_y)), c(treatment, mediator))
+  treatment <- .plain_role(treatment)
+  mediator <- .plain_role(mediator)
+  outcome <- .plain_role(outcome)
+  # Names of a list of models would end up in the result. A single model is no list: its names are its parts.
+  if (!is.object(mediator_models)) mediator_models <- unname(mediator_models)
+  .stop_on_same_role(treatment, mediator)
+  .stop_on_path_offset(c(list(model_m), mediator_models, list(model_y)), c(treatment, mediator),
+                       med_models = c(list(model_m), mediator_models))
   .stop_on_column_clash(c(list(model_m), mediator_models, list(model_y)), c(treatment, mediator))
 
   # --- Multi-mediator: dispatch on mediator arity AND structure ---
@@ -248,10 +267,13 @@ S7::method(extract_mediation, glm_class) <- function(
       split <- .partition_joint_products(hits, model_y, treatment, mediator)
       .stop_on_unsupported_joint_products(split$unsupported)
       med_models <- c(list(model_m), mediator_models)
+      .stop_on_transformed_responses(med_models, model_y, mediator, shift = FALSE)
       .stop_on_untreated_transform(med_models, c(treatment, mediator))
       .warn_nonlinear_paths(list(model_y), c(treatment, mediator))
       structure <- .check_joint_fit(med_models, model_y, treatment, mediator,
                                     structure, decomposition, vcov_fun)
+      # .check_joint_fit() reads the term labels; an offset with the outcome is found here
+      .stop_on_wrong_arrows(med_models, model_y, mediator, structure)
       .stop_on_product_clash(med_models, model_y, treatment, split$interactions)
       m_star <- .normalize_joint_m_star(m_star, split$interactions, m_star_supplied)
       return(.extract_joint_mediation_lm(
@@ -278,7 +300,10 @@ S7::method(extract_mediation, glm_class) <- function(
       med_models <- c(list(model_m), mediator_models)
       structure <- .classify_multimediator_structure(med_models, mediator, treatment, model_y)
     }
-    .warn_nonlinear_paths(c(list(model_m), mediator_models, list(model_y)), c(treatment, mediator))
+    med_models <- c(list(model_m), mediator_models)
+    .stop_on_transformed_responses(med_models, model_y, mediator)
+    .stop_on_wrong_arrows(med_models, model_y, mediator, structure)
+    .warn_nonlinear_paths(c(med_models, list(model_y)), c(treatment, mediator))
     if (structure == "serial") {
       return(.extract_serial_mediation_lm(
         object          = model_m,
@@ -322,6 +347,8 @@ S7::method(extract_mediation, glm_class) <- function(
 
   .stop_on_transformed_product(model_y, c(treatment, mediator), paste0("write it as ", treatment, ":", mediator, "."))
   int_term <- .find_interaction_term(model_y, treatment, mediator)
+  .stop_on_other_response(model_m, model_y, mediator, shift = decomposition == "two_way" || is.na(int_term))
+  .stop_on_wrong_arrows(list(model_m), model_y, mediator)
   if (decomposition != "two_way" && !is.na(int_term)) .stop_on_untreated_transform(list(model_m), treatment)
   .warn_moderated_paths(list(model_m, model_y), treatment, mediator)
   .warn_nonlinear_paths(list(model_m, model_y), c(treatment, mediator))
@@ -887,7 +914,9 @@ S7::method(extract_mediation, glm_class) <- function(
   if (anyNA(coef_m)) {
     stop("The mediator model cannot estimate ", paste(names(coef_m)[is.na(coef_m)], collapse = ", "),
          ", because it depends on the other terms, and the natural direct effect needs every term of this model. ",
-         "Remove it and refit. If it is the square of a year or a date, center the variable before you square it.",
+         "Remove it and refit. If it is the square of a year or a date with more than two different values, center ",
+         "the variable before you square it; for a covariate used only as day + I(day^2) in a model with an ",
+         "intercept, poly(day, 2) also works.",
          call. = FALSE)
   }
   # With case weights (frequency, survey or IPW), the means are weighted.
@@ -1127,9 +1156,12 @@ S7::method(extract_mediation, glm_class) <- function(
 #' @param models List of the fitted mediator and outcome models (`NULL` or
 #'   another class is left to the later checks).
 #' @param variables Coefficient names of the treatment and the mediators.
+#' @param med_models Models of the mediators, in the order of `variables` after
+#'   the treatment. The outcome model can have a copy of a mediator, such as a
+#'   centered one, so the response counts as the mediator too.
 #' @return `NULL`, invisibly.
 #' @noRd
-.stop_on_path_offset <- function(models, variables) {
+.stop_on_path_offset <- function(models, variables, med_models = NULL) {
   models <- Filter(function(model) inherits(model, c("lm", "merMod")), models)
   used <- lapply(models, function(model) {
     tt <- stats::terms(model)
@@ -1138,6 +1170,10 @@ S7::method(extract_mediation, glm_class) <- function(
   })
   if (!any(lengths(used) > 0L)) return(invisible(NULL))
   behind <- .path_sets(models, variables)
+  for (j in seq_len(min(length(med_models), length(variables) - 1L))) {
+    response <- if (inherits(med_models[[j]], "lm")) .single_variable(.response_expr(med_models[[j]]))
+    if (!is.null(response)) behind[[j + 1L]] <- c(behind[[j + 1L]], list(response))
+  }
   for (i in seq_along(models)) {
     bad <- variables[vapply(behind, function(sets) {
       any(vapply(sets, function(v) all(v %in% used[[i]]), logical(1)))
@@ -1361,12 +1397,18 @@ S7::method(extract_mediation, glm_class) <- function(
   if (column %in% vars) return(column)
   vars <- setdiff(vars, .second_operands(expr))
   if (length(vars) < 2L) return(vars)
+  constant <- vars %in% .constants(vars, model)
+  if (all(constant)) vars else vars[!constant]
+}
+
+#' Variables of a formula that hold one value, as `k` in `I(M / k)`
+#' @noRd
+.constants <- function(vars, model) {
   env <- environment(stats::formula(model))
   data <- tryCatch(eval(stats::getCall(model)$data, env), error = function(e) NULL)
-  constant <- vapply(vars, function(v) {
+  vars[vapply(vars, function(v) {
     tryCatch(length(eval(as.name(v), data, env)) == 1L, error = function(e) FALSE)
-  }, logical(1))
-  if (all(constant)) vars else vars[!constant]
+  }, logical(1))]
 }
 
 #' Variables that only divide or are subtracted, as `pop` does in `P / pop` and `P - pop`
@@ -1756,6 +1798,8 @@ S7::method(extract_mediation, glm_class) <- function(
 #'   order (each `mediators[j] ~ treatment (+ C)`).
 #' @param model_y Outcome model (`Y ~ treatment + M1 + ... + Mk (+ C)`).
 #' @param treatment,mediators,outcome,data See `.extract_serial_mediation_lm()`.
+#' @param mediator_cov Compute the covariance between the mediator equations? Internal and off until the result says
+#'   what is assumed about the residuals (`R/residual-cov.R`).
 #' @return A `ParallelMediationData` object.
 #' @noRd
 .extract_parallel_mediation_lm <- function( # nolint: object_length_linter.
@@ -1766,7 +1810,8 @@ S7::method(extract_mediation, glm_class) <- function(
   mediators,
   outcome = NULL,
   data = NULL,
-  vcov_fun = stats::vcov) {
+  vcov_fun = stats::vcov,
+  mediator_cov = FALSE) {
 
   # --- Input validation ---
   checkmate::assert_string(treatment, .var.name = "treatment")
@@ -1877,9 +1922,14 @@ S7::method(extract_mediation, glm_class) <- function(
     vcov_src[idx, idx] <- v
     pos <- pos + nrow(v)
   }
+  # Before the aliases, which are copies of these rows
+  if (mediator_cov) {
+    pairs <- .mediator_residual_cov(med_models, model_y, vcov_fun)
+    vcov_src <- .add_mediator_blocks(vcov_src, pairs, vapply(vcov_list, nrow, 1L))
+  }
 
   # --- Map aliases to source rows; expand with full row/column copies ---
-  # a_j -> m{j}_<treatment> (separate mediator equations: cov(a_j, a_j') = 0);
+  # a_j -> m{j}_<treatment> (separate mediator equations: cov(a_j, a_j') = 0 unless `mediator_cov`);
   # b_j -> y_<mediators[j]> and c_prime -> y_<treatment> (one outcome equation:
   # cov(b_j, b_j') and cov(b_j, c') survive). cov(a_j, b_*) = 0 (cross-equation).
   alias_src_name <- character(0)
@@ -1958,11 +2008,10 @@ S7::method(extract_mediation, glm_class) <- function(
 #' the rows every model kept, as `n_obs` and as the matching `@data`.
 #'
 #' With `data = NULL`, `@data` is the first model's model frame. With `data`
-#' supplied, rows any model dropped are removed from it, provided each model's
-#' kept plus dropped rows add up to `nrow(data)`; otherwise `data` cannot be
-#' tied to the models (a `subset`, or data other than the fitted data) and is
-#' kept as given with `n_obs = nrow(data)`. Models that dropped different rows
-#' fit different samples, so that warns.
+#' supplied, rows any model did not use are removed from it (see
+#' `.rows_in_data()`). When the rows of a model cannot be found in `data`, it warns
+#' and gives the first model's model frame. Models that used different rows fit
+#' different samples, so that warns.
 #'
 #' @param models List of fitted lm/glm models.
 #' @param data Data frame supplied by the caller, or `NULL`.
@@ -1973,32 +2022,55 @@ S7::method(extract_mediation, glm_class) <- function(
 .used_rows <- function(models, data) {
   # nrow(model.frame()) is the rows the fit kept; length(residuals()) would be
   # padded back to the full length under na.action = na.exclude.
-  kept <- vapply(models, function(m) nrow(stats::model.frame(m)), integer(1))
-  omitted <- lapply(models, function(m) as.integer(stats::na.action(m)))
+  frames <- lapply(models, stats::model.frame)
+  kept <- vapply(frames, nrow, integer(1))
+  omitted <- lapply(models, function(m) sort(as.integer(stats::na.action(m))))
+  at <- if (!is.null(data)) Map(.rows_in_data, frames, omitted, MoreArgs = list(data = data))
+  mapped <- !is.null(data) && !any(vapply(at, is.null, logical(1)))
+  differs <- function(x) length(unique(x)) > 1L
 
-  if (length(unique(lapply(omitted, sort))) > 1L) {
+  if (differs(kept) || differs(omitted) || (mapped && differs(lapply(at, sort)))) {
     warning(
       "The mediator and outcome models were fitted to different sets of rows ",
-      "(missing values on variables that appear in only some of the formulas). ",
+      "(missing values on variables that appear in only some of the formulas, or different subsets). ",
       "The estimates combine different samples; drop the incomplete rows ",
       "before fitting so every model uses the same rows.",
       call. = FALSE
     )
   }
 
-  if (is.null(data)) {
-    data <- tryCatch(stats::model.frame(models[[1L]]), error = function(e) NULL)
-    return(list(data = data, n_obs = if (is.null(data)) kept[[1L]] else nrow(data), rows = seq_len(NROW(data))))
+  # The rows all models used, each as often as the models did when they agree
+  rows <- if (mapped) if (differs(lapply(at, sort))) sort(Reduce(intersect, at)) else sort(at[[1L]])
+  if (length(rows) == 0L) {
+    if (!is.null(data) && !mapped) {
+      warning("The rows of the models could not be found in `data` (", nrow(data), " rows; the mediator model used ",
+              kept[[1L]], "), so the data of the mediator model are stored instead.", call. = FALSE)
+    }
+    return(list(data = frames[[1L]], n_obs = kept[[1L]], rows = seq_len(kept[[1L]])))
   }
-
-  aligned <- all(kept + lengths(omitted) == nrow(data))
-  drop <- sort(unique(unlist(omitted)))
-  rows <- seq_len(nrow(data))
-  if (aligned && length(drop)) {
-    rows <- rows[-drop]
-    data <- data[-drop, , drop = FALSE]
-  }
+  if (!identical(rows, seq_len(nrow(data)))) data <- data[rows, , drop = FALSE]
   list(data = data, n_obs = nrow(data), rows = rows)
+}
+
+
+# Positions in `data` of the rows of a fit's model frame, or NULL. By row name (`3.1` is a second use of row `3`), else
+# by position when the kept and the dropped rows add up. The plain variables of the frame must have the values of `data`
+# there; computed ones, such as `poly(C, 2)`, depend on the rows they were computed from and are not compared.
+.rows_in_data <- function(frame, omitted, data) {
+  plain <- intersect(names(frame), names(data))
+  holds <- function(rows) {
+    !anyNA(rows) && all(vapply(plain, function(v) .same_values(data[[v]][rows], frame[[v]], exact = TRUE), logical(1)))
+  }
+  names <- match(rownames(frame), rownames(data))
+  again <- is.na(names)
+  names[again] <- match(sub("[.][0-9]+$", "", rownames(frame)[again]), rownames(data))
+  if (length(plain) > 0L && holds(names)) return(names)
+  if (nrow(frame) + length(omitted) != nrow(data)) return(if (length(plain) == 0L && !anyNA(names)) names)
+  rows <- if (length(omitted)) seq_len(nrow(data))[-omitted] else seq_len(nrow(data))
+  # A changed copy of `data` (a recoded variable) still has the counts. When no variable agrees, the dropped rows are
+  # those of other data.
+  agree <- vapply(plain, function(v) .same_values(data[[v]][rows], frame[[v]], exact = TRUE), logical(1))
+  if (length(omitted) == 0L || length(plain) == 0L || any(agree)) rows
 }
 
 
