@@ -308,6 +308,54 @@ test_that("an abbreviated glm() argument that depends on rows stops and names th
   expect_identical(rcxf_quiet(d, weig = rep(1, 80))@n_obs, 80L)
 })
 
+test_that("an `offset` with the outcome stops; a baseline or a number of trials that the outcome uses does not", {
+  d <- rcx_data()
+  d$Y0 <- d$B
+  one <- function(formula_y, ...) fit_mediation(formula_y, M1 ~ X + C, d, "X", "M1", ...)
+  expect_error(one(Y ~ X + M1 + C, offset = d$Y), "outcome 'Y'", class = "medfit_error_path_offset")
+  expect_error(rcxf(d, offset = d$Y, residual_cov = M1 ~~ M2), "outcome 'Y'", class = "medfit_error_path_offset")
+  expect_error(rcxf(d, offset = log(abs(d$Y))), "outcome 'Y'", class = "medfit_error_path_offset")
+  expect_no_error(suppressWarnings(one(Y - Y0 ~ X + M1 + C, offset = d$Y0)))
+  expect_no_error(rcxf_quiet(d, Y - Y0 ~ X + M1 + M2 + C, offset = d$Y0))
+  d$trials <- rep(10, 80)
+  d$s <- rep(1:8, 10)
+  expect_no_error(suppressWarnings(one(cbind(s, trials - s) ~ X + M1 + C, family_y = binomial(),
+                                       offset = log(d$trials))))
+})
+
+test_that("a `~` inside a call is no residual covariance line", {
+  d <- rcx_data()
+  got <- fit_mediation(Y ~ X + M1 + C, M1 ~ X + I(C + length(~A)), d, "X", "M1")
+  expect_equal(got@a_path, unname(coef(lm(M1 ~ X + I(C + 2), d))["X"]))
+  for (formula_m in list(M1 ~ X + C + ~M2, M1 ~ X + (~M2))) {
+    expect_error(rcxf(d, formula_m = list(formula_m, M2 ~ X)), class = "medfit_error_residual_cov_invalid")
+  }
+})
+
+test_that("a treatment that a formula removes is not in it, also with a product in the outcome model", {
+  d <- rcx_data()
+  removed <- list(M1 ~ X + C, M2 ~ X - X + C)
+  for (formula_y in list(Y ~ X * M1 + M2 + C, Y ~ X + M1 + M2 + C)) {
+    expect_error(rcxf(d, formula_y, removed), "'X' must be in formula 2 of `formula_m`")
+  }
+})
+
+test_that("sandwich errors with a product are advised against only when the advised fit runs", {
+  d <- rcx_data()
+  d$B01 <- as.integer(d$Y > median(d$Y))
+  product <- Y ~ X * M1 + M2 + C
+  cases <- list(
+    weighted = list(product, weights = seq(1, 2, length.out = 80)),
+    binomial = list(B01 ~ X * M1 + M2 + C, family_y = binomial()),
+    `same covariates` = list(product, list(M1 ~ X + A, M2 ~ X + B)),
+    `M1:M2` = list(Y ~ X + M1 * M2 + C)
+  )
+  for (case in names(cases)) {
+    error <- expect_error(do.call(rcxf, c(list(d), cases[[case]], se_type = "sandwich")), case, info = case)
+    expect_no_match(conditionMessage(error), "se_type = \"model\"", fixed = TRUE)
+  }
+})
+
 test_that("`subset`, `etastart` and `mustart` reach every glm() call on the same rows", {
   d <- rcx_data()
   d$A[c(2, 9)] <- NA
@@ -325,21 +373,6 @@ test_that("`subset`, `etastart` and `mustart` reach every glm() call on the same
     expect_identical(unname(getCall(fit)$mustart), d$B[rows])
     expect_identical(rownames(model.frame(fit)), rownames(d[rows, ]))
   }
-})
-
-test_that("an `offset` with the outcome stops; a baseline or a number of trials that the outcome uses does not", {
-  d <- rcx_data()
-  d$Y0 <- d$B
-  one <- function(formula_y, ...) fit_mediation(formula_y, M1 ~ X + C, d, "X", "M1", ...)
-  expect_error(one(Y ~ X + M1 + C, offset = d$Y), "outcome 'Y'", class = "medfit_error_path_offset")
-  expect_error(rcxf(d, offset = d$Y, residual_cov = M1 ~~ M2), "outcome 'Y'", class = "medfit_error_path_offset")
-  expect_error(rcxf(d, offset = log(abs(d$Y))), "outcome 'Y'", class = "medfit_error_path_offset")
-  expect_no_error(suppressWarnings(one(Y - Y0 ~ X + M1 + C, offset = d$Y0)))
-  expect_no_error(rcxf_quiet(d, Y - Y0 ~ X + M1 + M2 + C, offset = d$Y0))
-  d$trials <- rep(10, 80)
-  d$s <- rep(1:8, 10)
-  expect_no_error(suppressWarnings(one(cbind(s, trials - s) ~ X + M1 + C, family_y = binomial(),
-                                       offset = log(d$trials))))
 })
 
 # nolint end
