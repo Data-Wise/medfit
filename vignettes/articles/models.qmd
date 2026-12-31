@@ -67,7 +67,9 @@ Inference works on every row: delta-method intervals from `tidy()` and
 several mediators, fit the syntax with `fit_sem()` (see
 [The sem engine: several mediators and weights](model-sem-multi.html)) and then call
 `extract_mediation(fit, mediator = c(...), outcome = )`, with
-`structure = "parallel"` for side-by-side mediators.
+`structure = "parallel"` for side-by-side mediators. With the `glm` engine,
+`fit_mediation()` takes [parallel mediators](model-parallel.html) as a list of
+formulas in `formula_m`.
 :::
 
 ## The `fit_mediation()` engines compared

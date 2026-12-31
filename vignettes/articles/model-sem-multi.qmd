@@ -82,6 +82,10 @@ class(xp)[1]
 tidy(xp, type = "effects", conf_int = TRUE)
 ```
 
+This syntax has no line `mediator1 ~~ mediator2`, so the residual covariance of
+the two mediators is fixed at 0. Add the line to estimate it. The `lm()`/`glm()`
+route [estimates it unless you state a zero](model-parallel.html#residual-covariance-of-the-mediators).
+
 ## Sampling weights
 
 `weights` gives weighted maximum likelihood; pair it with

@@ -533,21 +533,82 @@ $$
 \hat\sigma_{ef}\, (X_e^\top X_e)^{-1} X_e^\top X_f\, (X_f^\top X_f)^{-1},
 $$
 
-where $\hat\sigma_{ef}$ is the residual cross-product. It is exactly zero when
+where $\hat\sigma_{ef}$ is the residual cross-product over a divisor. The block is exactly zero when
 one equation's residual lies in the other's column space, which holds when the
 later equation contains every regressor of the earlier one. So for simple
 mediation, serial chains and the four-way model with shared covariates, the
 cross-equation blocks are zero and a block-diagonal $\hat\Sigma$ is exact.
 
-- `SerialMediationData`, `ParallelMediationData`, `MediationData` and
-  `InteractionMediationData` from lm/glm store a block-diagonal $\hat\Sigma$.
-  For parallel mediators whose errors are correlated this omits the
-  $\operatorname{Cov}(a_j, a_{j'})$ term, so the NIE standard error can be off.
+- `SerialMediationData`, `MediationData` and `InteractionMediationData` from
+  lm/glm store a block-diagonal $\hat\Sigma$.
+- `ParallelMediationData` from lm/glm also has the blocks between the mediator
+  equations, so $\operatorname{Cov}(a_j, a_l)$ is not zero when the mediators'
+  errors are correlated; see below. The blocks between a mediator equation and
+  the outcome equation are zero.
 - `JointMediationData` stores the full stacked covariance above, with
-  $\hat\sigma_{ef}$ scaled by $\sqrt{(n - p_e)(n - p_f)}$ so each diagonal
+  $\hat\sigma_{ef}$ divided by $\sqrt{(n - p_e)(n - p_f)}$ so each diagonal
   block equals its model's `vcov()`. Only parallel mediator pairs have non-zero
   cross-blocks. It refuses a non-default `vcov_fun`, because the formula
-  assumes OLS.
+  assumes OLS. It records the pairs as estimated; a stated zero or number stops.
+
+### Parallel mediators: residual covariance
+
+Mediator equation $j$ has design matrix $D_j$, residuals $e_j$, $p_j$
+estimated coefficients and residual projection
+$P_j = I - D_j (D_j^\top D_j)^{-1} D_j^\top$. For each pair of mediators,
+
+$$
+S_{j l} = \frac{e_j^\top e_l}{\operatorname{tr}(P_j P_l)}, \qquad
+\operatorname{Cov}(\hat\beta_j, \hat\beta_l) =
+S_{j l}\, (D_j^\top D_j)^{-1} D_j^\top D_l\, (D_l^\top D_l)^{-1} .
+$$
+
+When the two designs span the same space, $\operatorname{tr}(P_j P_l) = n - p$,
+and the block equals the one between the two mediators in
+`vcov(lm(cbind(M1, M2) ~ X + C))`. When they differ,
+$\sqrt{(n - p_j)(n - p_l)}$ is too small a divisor in small samples, so medfit
+does not use it here.
+
+The record holds two correlations. The one that `@vcov` uses divides the
+estimated covariance by the two residual standard deviations:
+
+$$
+r_{\text{used}} = \frac{S_{j l}}{s_j s_l}, \qquad
+r_{\text{sample}} = \frac{e_j^\top e_l}{\sqrt{e_j^\top e_j \; e_l^\top e_l}} .
+$$
+
+With few cases and different designs, the pairwise correlations need not form a
+correlation matrix; then medfit sets the negative eigenvalues to 0 and the
+diagonal to 1.
+
+With `residual_cov = "auto"` (the default) a pair is not stated and is
+estimated; `M1 ~~ 0*M2` states that it is zero. Model syntax of lavaan and
+[`fit_sem()`](model-sem-multi.html) reads a pair differently: without the line
+`M1 ~~ M2` the covariance is fixed at 0. medfit 0.31.0 and earlier also used 0
+for separately fitted equations.
+
+The covariance is not computed, and a pair that is not stated is set to 0 with
+a warning, when
+
+- a mediator model is not an ordinary linear regression (`lm()`, or `glm()`
+  with the Gaussian family and the identity link), has weights that differ or a
+  fixed dispersion, has no residual degrees of freedom, or was stored without
+  its data or QR decomposition;
+- the standard errors come from `se_type = "sandwich"` or your own `vcov_fun`;
+- the models cannot be shown to have the same rows in the same order (the
+  outcome model must have more than half of the mediator rows);
+- the two models have less than one residual degree of freedom in common.
+
+Limits:
+
+- The formula takes the residual covariance to be the same at every value of
+  the treatment. If it differs between groups of unequal size, above all with a
+  change of sign, the estimate can be worse than 0.
+- The row check compares the values the models share. A different order among
+  rows that the outcome model lacks, or in an outcome model fitted to the same
+  reordered rows, cannot be seen.
+- A standard error that is right does not by itself support a causal reading of
+  the effects.
 
 **lavaan engine.** A single `sem()` fit estimates all equations jointly, so
 $\hat\Sigma$ carries every covariance. For the same data its intervals can
