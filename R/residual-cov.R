@@ -223,10 +223,13 @@
 #'
 #' They must have the same row names, and what they share must agree. That is not enough when a table has lost its
 #' names. The outcome model has both mediators: put side by side, their rows must be those of the outcome model, in any
-#' order. Rows that only one side has are no problem; when both sides have some, the row names must match the others.
-#' Either way the outcome model must have more than half of the rows of the mediator models. A different order cannot be
-#' seen among rows that the outcome model lacks; nor, when the row names are lost as well, among rows that have the same
-#' variables there (terms computed from them, such as I(C > 0), are not compared).
+#' order. Where a row name of the outcome model is one of theirs and the values differ, the order is not taken for
+#' proven, unless each mediator model tells its rows apart by the compared variables: with values that repeat, another
+#' pairing of the two models has the same rows. So an outcome model whose row names were renumbered after a reorder is
+#' refused when values repeat. Rows that only one side has are no problem; when both sides have some, the row names must
+#' match the others. Either way the outcome model must have more than half of the rows of the mediator models. A
+#' different order cannot be seen among rows that the outcome model lacks; nor, when the row names are lost as well,
+#' among rows that have the same variables there (terms computed from them, such as I(C > 0), are not compared).
 #'
 #' @param one,two Results of `.variable_keys()` for the mediator models.
 #' @param y The same for the outcome model, or `NULL`.
@@ -248,10 +251,17 @@
   most <- length(a) / 2
   # When the outcome model has more rows, those with the same values can be others
   distinct <- length(a) >= length(b) || length(kinds) == length(a)
-  if (distinct && shared_rows == min(length(a), length(b))) return(shared_rows > most)
   at <- match(y$rows, one$rows)
   hit <- !is.na(at)
-  sum(hit) > most && all(a[at[hit]] == b[hit])
+  agree <- all(a[at[hit]] == b[hit])
+  if (distinct && shared_rows == min(length(a), length(b))) {
+    # Each model tells its rows apart: the values then pair them in one way only
+    apart <- vapply(list(one, two), function(model) {
+      !anyDuplicated(do.call(paste, c(unname(model$keys[intersect(columns, names(model$keys))]), sep = "\r")))
+    }, NA)
+    if (agree || all(apart)) return(shared_rows > most)
+  }
+  sum(hit) > most && agree
 }
 
 

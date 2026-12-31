@@ -593,4 +593,34 @@ test_that("a stated estimate that cannot be computed stops, and names each reaso
   expect_error(rc_record(M1 ~~ B, logit, y), "M1 ~~ B \\(the model for 'B' is not an ordinary linear regression\\)",
                class = "medfit_error_residual_cov_not_computed")
 })
+
+test_that("repeated values do not hide another order where the row names of the outcome model agree", {
+  d <- rc_data(80)
+  d$M1 <- round(d$M1)
+  i <- order(d$X, d$M1, d$M2)
+  j <- order(d$X, d$M1, -d$M2)
+  moved <- d
+  moved[i, ] <- d[j, ]
+  expect_identical(rownames(moved), rownames(d))
+  m1 <- lm(M1 ~ X, d)
+  for (missing_y in list(integer(0), 40L, 80L)) {
+    out <- d
+    out$Y[missing_y] <- NA
+    y <- lm(Y ~ X + M1 + M2, out)
+    expect_null(rc_reason(m1, lm(M2 ~ X, d), y))
+    expect_match(rc_reason(m1, lm(M2 ~ X, moved), y), "same rows")
+  }
+  # an outcome model with row names of its own: the values alone decide, as before
+  renamed <- d
+  rownames(renamed) <- paste0("id", 1:80)
+  expect_null(rc_reason(m1, lm(M2 ~ X, d), lm(Y ~ X + M1 + M2, renamed)))
+  # reordered and then renumbered: with repeated values the order is not proven
+  turned <- data.frame(d[80:1, ], row.names = NULL)
+  expect_match(rc_reason(m1, lm(M2 ~ X, d), lm(Y ~ X + M1 + M2, turned)), "same rows")
+  # and with values that do not repeat it is
+  plain <- rc_data(80)
+  turned <- data.frame(plain[80:1, ], row.names = NULL)
+  expect_null(rc_reason(lm(M1 ~ X, plain), lm(M2 ~ X, plain), lm(Y ~ X + M1 + M2, turned)))
+})
+
 # nolint end
