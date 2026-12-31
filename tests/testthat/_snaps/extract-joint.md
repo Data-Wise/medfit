@@ -128,6 +128,8 @@
         c' (t1) = +0.2629   CDE = +0.2629   NDE = +0.3635
         Joint NIE (all paths through M1, M2) = +0.3233
         Total = +0.6868   |   n = 400
+        Residual covariance: estimated (r = -0.03), not stated
+        Fitted: each equation separately (engine "glm"); n - p
 
 ---
 

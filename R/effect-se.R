@@ -78,10 +78,12 @@
   # A hand-built object can lack what the gradients need (for a
   # JointMediationData, the prefixed source rows or `@data` for the covariate
   # means): report NA, as for a missing alias row, rather than stop.
-  grads <- tryCatch(c(.effect_gradients(x), more), error = function(e) NULL)
+  grads <- tryCatch(.effect_gradients(x), error = function(e) NULL)
   if (is.null(grads)) {
     return(stats::setNames(rep(NA_real_, length(terms)), terms))
   }
+  # not c(): .warn_reference_mean_missing() reads an attribute of the list
+  grads[names(more)] <- more
   checkmate::assert_subset(terms, names(grads), .var.name = "terms")
   .warn_reference_mean_missing(grads, terms)
   present <- vapply(terms, function(k) all(names(grads[[k]]) %in% rownames(.named_vcov(x))), logical(1))
