@@ -36,6 +36,11 @@ Active tasks, implementation plan, and progress tracking.
   its arguments. The spec is in the probmed repository, `tasks/SPEC-tidy-generics-2026-12-29.md`. Not on CRAN before RMediation 1.13.1.
 - [ ] Asked by probmed, not decided: SEM extracts record how the fit was made (estimator, standard errors, information, missing data, weights, clusters).
 - [ ] `fit_mediation(engine = "regmedint")` fails with a raw day number and its square.
+- [ ] Left out of the fix for names and offsets (review by Codex, 2026-12-31; both reproduced):
+  - [ ] `offset(prior$Y)` in a mediator model stops with "uses the outcome 'Y'", although `prior` is another data set. Only the column name is read. Models
+    without a product stopped before; product models do since this fix. Renaming the column avoids it.
+  - [ ] `offset(get("Y"))` or `offset(d[, 4])` in a mediator model hides the outcome or another mediator: the extraction runs without a message and the effects
+    can be wrong. Following every way to name a column is out of scope; literal `get()` and column numbers would be possible.
 - [ ] A lavaan fit whose labels `a`, `b`, `cp` are on other paths than `treatment` and `mediator` name is read by the labels, without a message.
 - [ ] Optional: `.tle_bootstrap()` still draws data with `MASS::mvrnorm()` on the raw covariance matrices. The fault of #846 cannot be reached there today:
   `fit_sem(cluster = )` fails first at such scales.
