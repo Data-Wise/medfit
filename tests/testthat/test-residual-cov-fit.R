@@ -274,6 +274,13 @@ test_that("a value per row that cannot follow the rows stops, and the column the
   expect_gt(got@n_obs, 40L)
 })
 
+test_that("a value outside `data` in the outcome formula stops as well", {
+  d <- rcx_data()
+  z <- d$A
+  expect_error(fit_mediation(Y ~ X + M1 + C + z, M1 ~ X + C, d, "X", "M1", subset = 80:1), "cannot follow the rows")
+  expect_error(rcxf(d, Y ~ X + M1 + M2 + C + z, subset = 80:1), "cannot follow the rows")
+})
+
 test_that("an abbreviated glm() argument that depends on rows stops and names the argument", {
   d <- rcx_data()
   one <- function(...) fit_mediation(Y ~ X + M1 + C, M1 ~ X + C, d, "X", "M1", ...)
