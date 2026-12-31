@@ -113,7 +113,8 @@ test_that("a mixed default: the note offers nothing, and the warning says that o
   expect_match(got$warnings, paste("Residual covariances of 2 pairs of mediators (M1 and M3, M2 and M3) not stated",
                                    "and not computed: set to 0, because the model for 'M3' is not an ordinary linear",
                                    "regression."), fixed = TRUE)
-  expect_match(got$warnings, "Only all covariances set to 0 can be stated", fixed = TRUE)
+  expect_match(got$warnings, "The only statement that covers every pair of these fits sets all covariances to 0",
+               fixed = TRUE)
   expect_match(got$warnings, "changes the result", fixed = TRUE)
   advised <- rcx_advised(got$warnings)
   expect_length(advised, 1L)

@@ -191,15 +191,29 @@ test_that("every other engine and one mediator refuse a statement before fitting
   }
 })
 
-test_that("`~~` in `formula_m` has its own error, whose value of `residual_cov` runs", {
+test_that("`~~` in `formula_m` has its own error, which offers no call that could stop", {
   d <- rcx_data()
-  for (formula_m in list(list(M1 ~ X + C, M2 ~ X + C, M1 ~~ 0*M2), M1 ~~ M2)) {
-    error <- expect_error(rcxf(d, formula_m = formula_m), "goes in `residual_cov`",
+  lines <- list(list(M1 ~ X + C, M2 ~ X + C, M1 ~~ 0*M2), M1 ~~ M2, list(M1 ~ X, M2 ~ X, M1 ~~ rho*M2))
+  for (formula_m in lines) {
+    error <- expect_error(rcxf(d, formula_m = formula_m), "stated in `residual_cov`",
                           class = "medfit_error_residual_cov_invalid")
-    advised <- rcx_advised(conditionMessage(error))
-    expect_length(advised, 2L)
-    expect_no_error(rcxf_quiet(d, residual_cov = advised[[2L]]))
+    expect_no_match(conditionMessage(error), "residual_cov =", fixed = TRUE)
   }
+  # what the message says: one formula per mediator, the statement in `residual_cov`
+  expect_identical(rcx_signals(rcxf(d, residual_cov = M1 ~~ 0*M2))$count, 0L)
+})
+
+test_that("a product model refuses sandwich errors in terms of fit_mediation(), and the advised routes run", {
+  d <- rcx_data()
+  formula_y <- Y ~ X * M1 + M2 + C
+  error <- expect_error(rcxf(d, formula_y, se_type = "sandwich"), "se_type = \"sandwich\" is not supported")
+  expect_no_match(conditionMessage(error), "vcov_fun|structure|decomposition")
+  expect_s3_class(rcxf_quiet(d, formula_y, se_type = "model"), "medfit::JointMediationData")
+  refit <- function(data) rcxf(data, formula_y)@nie
+  got <- rcx_signals(bootstrap_mediation(refit, method = "nonparametric", data = d, n_boot = 40, seed = 2))
+  expect_identical(c(got$value@n_boot, got$count), c(40L, 1L))
+  # weights are refused in terms of the argument that was given
+  expect_error(rcxf(d, formula_y, weights = seq(1, 2, length.out = nrow(d))), "weighted")
 })
 
 test_that("the formulas must match the mediators", {

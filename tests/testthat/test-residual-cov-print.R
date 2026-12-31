@@ -87,6 +87,34 @@ test_that("objects without a record say so: saved by 0.30.0, lavaan", {
   expect_true("Residual covariance: not recorded" %in% shown)
 })
 
+test_that("a lavaan extract has no record", {
+  testthat::skip_if_not_installed("lavaan")
+  d <- rcx_data()
+  fit <- lavaan::sem("M1 ~ a1*X\nM2 ~ a2*X\nY ~ b1*M1 + b2*M2 + X\nM1 ~~ M2", data = d, fixed.x = TRUE)
+  x <- extract_mediation(fit, treatment = "X", mediator = c("M1", "M2"), structure = "parallel")
+  expect_identical(rcxp_line(x), "  Residual covariance: not recorded")
+  expect_true("Residual covariance: not recorded" %in% utils::capture.output(print(summary(x))))
+})
+
+test_that("summary() of a FIML fit says that rows were retained, and withholds the NIE where every path is 0", {
+  set.seed(3)
+  n <- 200
+  d <- data.frame(X = rnorm(n))
+  d$M1 <- 0.5 * d$X + rnorm(n)
+  d$M2 <- 0.4 * d$X + rnorm(n)
+  d$Y <- 0.3 * d$M1 + 0.2 * d$M2 + 0.1 * d$X + rnorm(n)
+  d$M1[1:20] <- NA
+  d$Y[30:40] <- NA
+  fit <- fit_sem("M1 ~ X\nM2 ~ X\nY ~ X + M1 + M2\nM1 ~~ M2", d, missing = "fiml", fixed_x = FALSE)
+  x <- extract_mediation(fit, treatment = "X", mediator = c("M1", "M2"))
+  shown <- utils::capture.output(print(summary(x)))
+  expect_true("FIML, random X; retained partial rows" %in% shown)
+  expect_false(anyNA(summary(x)$effects$std_error))
+  # no fit gives paths of exactly 0, so the test of them is replaced
+  testthat::local_mocked_bindings(.sem_fiml_origin = function(x) TRUE)
+  expect_identical(is.na(summary(x)$effects$std_error), c(TRUE, TRUE, TRUE, FALSE, FALSE))
+})
+
 test_that("a joint fit of parallel mediators has the same lines, one of a chain has none", {
   d <- rcx_data()
   x <- rcxp_joint(d)
@@ -131,8 +159,14 @@ test_that("summary() gives the paths, each effect with its delta-method interval
   expect_error(summary(x, level = 2), "level")
 })
 
-test_that("summary() warns at most once where rounding decides, and gives NA for a missing row", {
+test_that("summary() warns once for all its effects, and gives NA for a missing row", {
   x <- rcxp(rcx_data())
+  # an asymmetric matrix makes several effects doubtful
+  skewed <- x
+  skewed@vcov["a1", "b1"] <- x@vcov["b1", "a1"] + 0.5 * sqrt(x@vcov["a1", "a1"] * x@vcov["b1", "b1"])
+  seen <- testthat::capture_warnings(summary(skewed))
+  expect_length(seen, 1L)
+  expect_warning(summary(skewed), "NIE|nie", class = "medfit_warning_vcov_inaccurate")
   bare <- x
   rows <- c("a1", "a2", "c_prime")
   S7::props(bare) <- list(estimates = x@estimates[rows], vcov = x@vcov[rows, rows])

@@ -614,9 +614,9 @@ fit_mediation <- function(formula_y,
   formulas <- if (inherits(formula_m, "formula")) list(formula_m) else if (is.list(formula_m)) formula_m
   for (f in formulas) {
     if (inherits(f, "formula") && "~" %in% all.names(f[[length(f)]])) {
-      shown <- .residual_cov_text(f)
-      .abort_residual_cov("`formula_m` holds `", shown, "`: a residual covariance goes in `residual_cov`, as in ",
-                          "residual_cov = ", shown, ".")
+      # no call is offered: the line can be one that `residual_cov` refuses, such as a label or one pair of three
+      .abort_residual_cov("`formula_m` holds `", .residual_cov_text(f), "`: a residual covariance is stated in ",
+                          "`residual_cov`, and `formula_m` takes one formula per mediator.")
     }
   }
   invisible(NULL)
@@ -711,6 +711,12 @@ fit_mediation <- function(formula_y,
     "fit_mediation() takes parallel mediators only; for a chain, fit each model with lm() and give them to",
     "extract_mediation() with the mediators in causal order."
   ))
+
+  # the joint fit of a product model refuses in terms of `vcov_fun`, which fit_mediation() does not have
+  if (se_type == "sandwich" && length(.find_product_terms(c(fits_m, list(fit_y)), c(treatment, mediator))) > 0L) {
+    stop("se_type = \"sandwich\" is not supported for several mediators with a treatment-by-mediator product. Use ",
+         "se_type = \"model\", or bootstrap_mediation(method = \"nonparametric\").", call. = FALSE)
+  }
 
   .extract_lm_entry(
     fits_m[[1L]], model_y = fit_y, treatment = treatment, mediator = mediator, mediator_models = fits_m[-1L],

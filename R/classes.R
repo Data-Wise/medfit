@@ -1335,7 +1335,7 @@ S7::method(summary, ParallelMediationData) <- function(object, level = 0.95, ...
                         conf_high = estimate + z * se,
                         row.names = c("NIE", paste("NIE via", object@mediators), "NDE", "Total"))
   record <- .residual_cov_of(object)
-  structure(
+  out <- structure(
     list(
       effects = effects,
       level = level,
@@ -1350,6 +1350,8 @@ S7::method(summary, ParallelMediationData) <- function(object, level = 0.95, ...
     ),
     class = "summary_ParallelMediationData"
   )
+  if (.sem_fiml_is(object)) out$fit_context <- object@fit_context
+  out
 }
 
 
@@ -1361,6 +1363,7 @@ S7::method(summary, ParallelMediationData) <- function(object, level = 0.95, ...
 #' @noRd
 print_summary_parallel_mediation_data <- function(x, ...) {
   cat("Summary of ParallelMediationData\n")
+  if (identical(x$fit_context$method, "fiml")) cat("FIML, random X; retained partial rows\n")
   cat("================================\n\n")
   cat(sprintf("Parallel mediators: %s -> {%s} -> %s\n", x$variables["treatment"], paste(x$mediators, collapse = ", "),
               x$variables["outcome"]))

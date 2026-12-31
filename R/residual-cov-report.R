@@ -75,8 +75,8 @@
   )
   zero <- .residual_cov_value(pairs, "zero")
   if (any(pairs$status == "estimated")) {
-    paste0(text, " Only all covariances set to 0 can be stated for these fits: residual_cov = ", zero,
-           ". That changes the result, because the covariances estimated here are then 0 too.")
+    paste0(text, " The only statement that covers every pair of these fits sets all covariances to 0: ",
+           "residual_cov = ", zero, ". That changes the result, because the covariances estimated here are then 0 too.")
   } else {
     paste0(text, if (nrow(pairs) == 1L) " To state it: residual_cov = " else " To state them: residual_cov = ", zero,
            ".")
