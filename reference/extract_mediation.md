@@ -142,13 +142,19 @@ several mediators), the lm/glm method takes:
 - `treatment`: name of the treatment variable.
 
 - `mediator`: name of the mediator, or an ordered character vector of
-  two or more mediator names.
+  two or more mediator names. The mediator model must have the same
+  variable on its left side as the outcome model has as a predictor,
+  with categories coded the same way: `log(M) ~ X` needs `log(M)` in the
+  outcome model.
 
 - `mediator_models`: list of the fitted models for mediators 2 to k, in
   order; required whenever `mediator` has length two or more.
 
 - `structure`: `"auto"` (default), `"serial"`, or `"parallel"`; `"auto"`
-  classifies the mediators from the mediator models.
+  classifies the mediators from the mediator models. In a parallel
+  structure no mediator predicts another one, in a chain none predicts
+  an earlier one, and the outcome predicts no mediator; other models
+  stop.
 
 - `decomposition`: `"auto"` (default) uses the four-way decomposition
   when a single mediator's outcome model has a treatment-by-mediator
@@ -166,11 +172,19 @@ several mediators), the lm/glm method takes:
   [`stats::vcov()`](https://rdrr.io/r/stats/vcov.html); for example
   [`sandwich::vcovHC`](https://zeileis.codeberg.page/sandwich/reference/vcovHC.html),
   which is less accurate than `fit_mediation(se_type = "sandwich")` when
-  a covariate is far from 0 and enters with its square). Not supported
-  for
+  a covariate is far from 0 and enters with its square). medfit cannot
+  tell whether your function is right. When terms of a model are nearly
+  dependent, such as a raw day number and its square, the function may
+  hide lost digits: `tidy()` and
+  [`confint()`](https://rdrr.io/r/stats/confint.html) then name the
+  effects that can be wrong, and the parametric bootstrap warns. Not
+  supported for
   [JointMediationData](https://data-wise.github.io/medfit/reference/JointMediationData.md).
 
 - `outcome`, `data`: optional; detected from the models when omitted.
+  `@data` keeps the rows of `data` that the models used.
+
+Every method stops on an argument it does not use.
 
 ### Arguments for lavaan models
 
@@ -192,15 +206,18 @@ With `object` a fitted lavaan model, the lavaan method takes:
   labels are located by variable name from `treatment` and `mediator`,
   with `outcome` detected as above.
 
-- `standardized`: extract standardized coefficients? (default `FALSE`).
+- `standardized`: extract standardized coefficients, with the covariance
+  of the standardized estimates? (default `FALSE`). Not available with a
+  treatment-by-mediator product. A path fixed at a number other than 0
+  has no standard error (`NA`).
 
 - `structure`: `"auto"` (default), `"serial"` or `"parallel"`. It
   selects the multi-mediator structure when `mediator` has length two or
   more; `"auto"` reads it from the regression rows: a mediator regressed
   on another mediator implies `"serial"`, and `"parallel"` needs one
   outcome equation that holds every mediator as a predictor; any other
-  pattern is read as `"serial"`. An explicit value is authoritative and
-  skips detection.
+  pattern is read as `"serial"`. An explicit value skips detection and
+  stops when the model has paths it leaves out.
 
 - `decomposition`: `"auto"` (default) uses the four-way decomposition
   when a single mediator's outcome equation has a treatment-by-mediator

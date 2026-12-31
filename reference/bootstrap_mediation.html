@@ -17,7 +17,7 @@ plugin methods."><meta property="og:image" content="https://data-wise.github.io/
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.30.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.31.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -339,7 +339,11 @@ of the standard errors, so the scale of a variable does not matter (its distance
 <code>medfit_warning_vcov_inaccurate</code>, or an error when it is unusable, where
 this can be detected</p></li>
 <li><p>Fast and efficient</p></li>
-<li><p>Assumes asymptotic normality of parameters</p></li>
+<li><p>Assumes asymptotic normality of parameters, and takes <code>@vcov</code> as it is: for parallel mediators it has no covariance
+between the mediator equations, so the interval of the total indirect effect can be too narrow or too wide when
+their errors are correlated</p></li>
+<li><p>Holds the covariate means fixed; <code>options(medfit.covariate_mean_variance = TRUE)</code> changes standard errors, not the
+draws. For a population effect, use <code>method = "nonparametric"</code> with a statistic that computes the means again</p></li>
 <li><p>Recommended for most applications with n &gt; 50</p></li>
 <li><p>Requires <code>mediation_data</code> argument</p></li>
 </ul><p><strong>Nonparametric Bootstrap</strong> (<code>method = "nonparametric"</code>):</p><ul><li><p>Resamples observations with replacement</p></li>

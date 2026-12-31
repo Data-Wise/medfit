@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.30.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.31.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -208,7 +208,7 @@
 
 
 
-    <p>This site documents medfit 0.30.0. CRAN published 0.21.3 on 2026-11-28, and the releases after it (0.22.0 and later) are GitHub releases unless the <a href="https://cran.r-project.org/package=medfit" class="external-link">CRAN page</a> shows a newer one. The changes below are listed relative to 0.3.2, and every row names the version that made the change, so a reader on a later release can start at the rows after their own version. This page lists what a user of 0.3.2 or 0.21.3 needs to know before upgrading: numbers that change, calls that now stop with an error, and what is new. The full record is <a href="https://data-wise.github.io/medfit/news/index.html">NEWS</a>.</p>
+    <p>This site documents medfit 0.31.0. CRAN published 0.21.3 on 2026-11-28, and the releases after it (0.22.0 and later) are GitHub releases unless the <a href="https://cran.r-project.org/package=medfit" class="external-link">CRAN page</a> shows a newer one. The changes below are listed relative to 0.3.2, and every row names the version that made the change, so a reader on a later release can start at the rows after their own version. This page lists what a user of 0.3.2 or 0.21.3 needs to know before upgrading: numbers that change, calls that now stop with an error, and what is new. The full record is <a href="https://data-wise.github.io/medfit/news/index.html">NEWS</a>.</p>
 <div>
 <blockquote>
 <p><strong>At a glance</strong></p>
@@ -253,6 +253,8 @@
 <strong>Standard errors corrected</strong> in 0.30.0: a covariate far from 0 compared with its spread, together with its square, such as a raw year or day number, with <code>se_type = "sandwich"</code> or a treatment-by-mediator product. See the 0.30.0 rows of the tables below, and refit.</li>
 <li>
 <strong>Parametric bootstrap intervals move</strong> in 0.30.0, within simulation error for a fixed <code>seed</code>. A few were wrong: rerun them if your standard errors differ hugely in size, or if your statistic uses the intercept and nearly dependent covariates. See the 0.30.0 rows of the tables below.</li>
+<li>
+<strong>Models that do not fit together now stop</strong> in 0.31.0: a mediator model for another variable or a transform of it, parallel mediators of which one predicts another, and the outcome in a mediator model. Standard errors of <code>standardized = TRUE</code> extracts from lavaan are corrected. See the 0.31.0 rows of the tables below.</li>
 </ul>
 </blockquote>
 </div>
@@ -479,6 +481,46 @@
 <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> on a two-level <code>lavaan</code> fit (experimental) with an algebraic equality across levels, such as <code>a^2 - a2^2 == 0</code>, under lavaan 0.7.4</td>
 <td>the equality could be missed, and the object was then within-only (<code>medfit_between_unidentified</code>)</td>
 <td>the equality is found. The defaults of <code>options(medfit.twolevel_equal_diff)</code> and <code>options(medfit.twolevel_equal_var)</code> are <code>1e-5</code> and <code>1e-6</code> (they were <code>1e-6</code> and <code>1e-10</code>); a path very close to 0 can still be missed (<a href="model-twolevel.html#paths-equated-across-levels">page</a>)</td>
+</tr>
+<tr class="even">
+<td>0.31.0</td>
+<td>standard errors, and parametric bootstrap intervals, of <code>extract_mediation(&lt;lavaan fit&gt;, standardized = TRUE)</code>
+</td>
+<td>those of the unstandardized estimates: .294 for .042 in one example</td>
+<td>those of the standardized estimates; <code>NA</code> for a path fixed at a number other than 0 and the effects that depend on it. <strong>Extract again</strong>, and rerun the intervals</td>
+</tr>
+<tr class="odd">
+<td>0.31.0</td>
+<td>
+<code>@n_obs</code> and <code>@data</code> of <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits made with <code>subset =</code>
+</td>
+<td>all rows of <code>data</code>
+</td>
+<td>the rows of the fits</td>
+</tr>
+<tr class="even">
+<td>0.31.0</td>
+<td>standard errors of <code><a href="../reference/fit_sem.html">fit_sem()</a></code> with very large or very small variables, such as an outcome multiplied by 10,000</td>
+<td>
+<code>NA</code>, with a warning that the model may not be identified</td>
+<td>right. Refit</td>
+</tr>
+<tr class="odd">
+<td>0.31.0</td>
+<td>
+<code>fit_sem(se_type = "sandwich")</code> with a predictor extremely far from 0 compared with its spread (a mean 10 million times the standard deviation)</td>
+<td>a few percent off</td>
+<td>right for models without constraints; with constraints, center the predictor. <strong>Refit</strong>
+</td>
+</tr>
+<tr class="even">
+<td>0.31.0</td>
+<td>
+<code>@vcov</code> and standard errors of several mediators with a treatment-by-mediator product and more than about 46,000 rows</td>
+<td>
+<code>NA</code>, with the warning <code>NAs produced by integer overflow</code>
+</td>
+<td>complete</td>
 </tr>
 </tbody>
 </table>
@@ -740,6 +782,38 @@
 <code>cannot estimate</code>, with the term</td>
 <td>it stopped before with <code>missing value where TRUE/FALSE needed</code>; center the variable or remove the term, and refit</td>
 </tr>
+<tr class="even">
+<td>0.31.0</td>
+<td>
+<code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> or <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> with a mediator model for another variable or for a transform of it, such as <code>log(M) ~ X</code> with <code>M</code> in the outcome model</td>
+<td>
+<code>The mediator model has the response</code>, or a message that names the mediator model in the wrong place</td>
+<td>the indirect effect was wrong; use the same variable, with the same coding, in both models</td>
+</tr>
+<tr class="odd">
+<td>0.31.0</td>
+<td>
+<code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> with parallel mediators of which one predicts another, with mediators that predict each other, or with the outcome as a predictor or in an <code><a href="https://rdrr.io/r/stats/offset.html" class="external-link">offset()</a></code> of a mediator model</td>
+<td>
+<code>The mediators are not parallel</code>, <code>The mediators do not form a chain</code>, or <code>uses the outcome</code>
+</td>
+<td>the effects left a path out or were wrong; use <code>structure = "serial"</code> for a chain, and remove the outcome. Mediators that predict each other are not supported</td>
+</tr>
+<tr class="even">
+<td>0.31.0</td>
+<td>an <code><a href="https://rdrr.io/r/stats/offset.html" class="external-link">offset()</a></code> with the mediator, when the outcome model has a copy of it such as a centered one</td>
+<td>
+<code>has an offset that depends on</code> (class <code>medfit_error_path_offset</code>)</td>
+<td>the indirect effect was wrong; remove the offset, and keep one version of the mediator as a predictor. Other copies in an offset are not found: check yours</td>
+</tr>
+<tr class="odd">
+<td>0.31.0</td>
+<td>an argument that <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> does not use for the kind of model, such as a misspelled one; <code>treatment</code> and <code>mediator</code> that name one variable; <code>standardized = TRUE</code> with the four-way decomposition of a treatment-by-mediator product</td>
+<td>
+<code>does not use</code>, <code>both name</code>, or <code>standardized = TRUE is not supported</code>
+</td>
+<td>the argument was ignored, or the effects had no meaning; correct the call</td>
+</tr>
 </tbody>
 </table>
 <p>Two more stop in situations 0.3.2 could not reach: two <code>lmer</code> fits that kept different individuals within the same clusters (0.6.0), and a lavaan label that reuses one of medfit’s alias names for a different path (0.5.0).</p>
@@ -948,6 +1022,10 @@
 <tr class="even">
 <td>0.30.0</td>
 <td>A warning of class <code>medfit_warning_vcov_inaccurate</code> when the covariance matrix of the estimates is found to be too inaccurate, as with a raw day number and its square, or with <code>vcov_fun = sandwich::vcovHC</code> and a raw year with its square: <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> and <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> name the standard errors that are <code>NA</code> or can be wrong, and an interval from <code>bootstrap_mediation(method = "parametric")</code> can be wrong, above all for an effect that uses the intercept or the covariates. Center such variables before you square or multiply them.</td>
+</tr>
+<tr class="odd">
+<td>0.31.0</td>
+<td>A warning of class <code>medfit_warning_vcov_inaccurate</code> also for your own covariance function (<code>vcov_fun =</code>) with a covariate far from 0 and its square; it does not find every case. <code><a href="../reference/fit_sem.html">fit_sem()</a></code> fits covariances fixed at large values, as in <code>M1 ~~ 2*M2</code>, and warns when the residual covariance matrix of a model with latent variables is impossible. Names on <code>treatment</code>, <code>mediator</code> and <code>outcome</code> are ignored</td>
 </tr>
 </tbody>
 </table></section><section class="level2"><h2 id="dependencies">Dependencies<a class="anchor" aria-label="anchor" href="#dependencies"></a>

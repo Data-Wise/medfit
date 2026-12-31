@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.30.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.31.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -319,7 +319,7 @@
 0.2587519 0.2587519 </code></pre>
 </div>
 </div>
-<p>The function needs medfit 0.29.0 or later. It returns <code>NULL</code> when the models are not both linear, when the paths were extracted with <code>standardized = TRUE</code>, or when the object no longer holds the values of its fit, for example because <code>@data</code> was removed or replaced. The help page of <code><a href="../reference/mediator_reference_mean.html">mediator_reference_mean()</a></code> lists every case.</p>
+<p>The function needs medfit 0.29.0 or later. It returns <code>NULL</code> when the models are not both linear or when the object no longer holds the values of its fit, for example because <code>@data</code> was removed or replaced. The help page of <code><a href="../reference/mediator_reference_mean.html">mediator_reference_mean()</a></code> lists every case.</p>
 </section></section><section class="level2"><h2 id="same-result-from-the-closed-form-engine">Same result from the closed-form engine<a class="anchor" aria-label="anchor" href="#same-result-from-the-closed-form-engine"></a>
 </h2>
 <p><code>engine = "regmedint"</code> computes the same quantities from the closed-form regression formulas, with analytical standard errors (needs the suggested <code>regmedint</code> package).</p>

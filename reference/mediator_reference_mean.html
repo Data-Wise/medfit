@@ -27,7 +27,7 @@ coefficients are kept."><meta property="og:image" content="https://data-wise.git
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.30.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.31.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -200,8 +200,6 @@ an offset).</p></li>
 </ul><p>Or <code>NULL</code>, never a guess, when the formulas above do not hold or cannot be
 checked:</p><ul><li><p>the mediator or outcome model is not linear, such as a logistic outcome
 with <code>engine = "regmedint"</code> or an ordered outcome in lavaan;</p></li>
-<li><p>the object was extracted with <code>standardized = TRUE</code>, where <code>@vcov</code> is the
-covariance of the unstandardized estimates;</p></li>
 <li><p>a name would occur twice, such as a lavaan label <code>b0</code> shared by the
 mediator intercept and another parameter;</p></li>
 <li><p>the object does not hold the values: <code>@data</code> was removed or replaced,

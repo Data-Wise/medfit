@@ -582,8 +582,10 @@ mediators, written `M1 ~ X`, `M2 ~ X` and `Y ~ M1 + M2` (the direct path
 incomplete. The rules:
 
 - Independent residuals need the statement `M1 ~~ 0*M2` (either order).
-  Omitting the statement is refused: lavaan’s default would free that
-  covariance, so silence is ambiguous.
+  Omitting the statement is refused, so that the zero is a stated
+  choice. [`lavaan::sem()`](https://rdrr.io/pkg/lavaan/man/sem.html)
+  fixes it at 0 without a message, and frees it only in a model without
+  the `Y` equation.
 - A free, label-less `M1 ~~ M2` fits the mediator residual covariance. A
   labeled, fixed nonzero, bounded, tied or otherwise constrained
   covariance is refused.

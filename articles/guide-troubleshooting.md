@@ -77,6 +77,12 @@ errors](#messages-that-are-not-errors) \| [Still stuck?](#still-stuck)
 | `Can't find method for` | a raw `lm` or `glm` was passed to [`nie()`](https://data-wise.github.io/medfit/reference/nie.md), [`pm()`](https://data-wise.github.io/medfit/reference/pm.md) and so on ([`tidy()`](https://generics.r-lib.org/reference/tidy.html) says `no applicable method` instead) | call [`extract_mediation()`](https://data-wise.github.io/medfit/reference/extract_mediation.md) first and use its result |
 | `requires 'mediator_models'` | two or more mediators and no `mediator_models` | pass a list of the models for mediators 2 to k, in order |
 | `must be the model for mediator 2` | `mediator_models` is in the wrong order | put each model in the order of the `mediator` vector |
+| `The mediator model has the response` | the left side of the mediator model is another variable, a transform of the mediator, or a category coded in another way than in the outcome model; `a * b` would not be the indirect effect | put the same variable on the left side as in the outcome model, for example `log(M)` in both |
+| `The mediators are not parallel` | `structure = "parallel"`, but a mediator model uses another mediator, also as `log(M1)` | use `structure = "serial"` with the mediators in causal order, or remove the term |
+| `The mediators do not form a chain` | a mediator model uses a later mediator, or two mediators predict each other | list the mediators in causal order; two that predict each other are not supported |
+| `as a predictor. The effects would be wrong: a mediator comes before the outcome` | a mediator model has the outcome on its right side, often through `M ~ .` | remove the outcome from that model |
+| `extract_mediation() does not use` | an argument is misspelled or belongs to another kind of model | use the suggested name, or remove the argument |
+| `standardized = TRUE is not supported with a treatment-by-mediator product` | standardized coefficients of a product have different scales and do not combine | standardize the variables before you form the product, or use the unstandardized paths |
 | `applies only when the outcome model has a treatment-by-mediator` | `m_star` was given but the outcome model has no `treatment * mediator` term | drop `m_star`, or add the product term |
 | `requires an interaction term` | `decomposition = "four_way"` without a `treatment:mediator` term | add the product term, or use `decomposition = "two_way"` |
 | `Four-way decomposition currently supports continuous (Gaussian)` | the four-way decomposition with a binary or count variable | fit the interaction on continuous variables; see [Treatment-by-mediator interaction](https://data-wise.github.io/medfit/articles/model-interaction.md) |
@@ -100,11 +106,38 @@ errors](#messages-that-are-not-errors) \| [Still stuck?](#still-stuck)
 | `Too many bootstrap samples failed` | your statistic function errors on most resamples | run `statistic_fn` once on your data and fix the error it raises |
 | `bootstrap samples failed and were excluded` (a warning, class `medfit_warning_bootstrap_failed`) | a few refits failed; the message gives their share of the requested replicates; the interval uses the rest | no action if it is a small share; otherwise check the statistic and the model |
 | `has endpoints that rest on the most extreme replicates` (a warning, class `medfit_warning_bootstrap_extreme_endpoints`) | the valid replicates are too few for the requested `ci_level` (the rule of `boot`) | raise `n_boot` or lower `ci_level` |
-| `The covariance matrix of the estimates is inaccurate` (a warning, class `medfit_warning_vcov_inaccurate`) | `method = "parametric"` with a covariate far from 0 and its square, such as a raw day number, or a raw year with `vcov_fun = sandwich::vcovHC`; the interval can be wrong, above all for an effect that uses the intercept or the covariates, such as the NDE with a treatment-by-mediator product | center the variable before you square or multiply it, or remove a term, and refit; or use `method = "nonparametric"`, which does not use this matrix |
+| `The covariance matrix of the estimates is inaccurate` (a warning, class `medfit_warning_vcov_inaccurate`) | `method = "parametric"` with a covariate far from 0 and its square, such as a raw day number, or a raw year with `vcov_fun = sandwich::vcovHC`; a `vcov_fun` of your own gives it whenever such a covariate is in a model, even when the function is right; the interval can be wrong, above all for an effect that uses the intercept or the covariates, such as the NDE with a treatment-by-mediator product | center the variable before you square or multiply it, or [use `poly()`](#poly-for-a-date-and-its-square), or remove a term, and refit; or use `method = "nonparametric"`, which does not use this matrix |
 | `The covariance matrix of the estimates cannot be used for the parametric bootstrap` | the same cause, but the matrix is much worse; or a parameter with variance 0 that has a covariance with another one | the same fix; for a matrix you built yourself, correct it |
 | `The covariance matrix of the estimates has a negative variance` | a variance in `@vcov` is negative; the message names the estimate | the same fix |
 | `The estimates or their covariance matrix have missing or infinite values` | a term the model could not estimate, or a fit without standard errors | remove the term, or use `method = "nonparametric"` |
-| `The covariance matrix of the estimates is too inaccurate for some standard errors` (a warning, class `medfit_warning_vcov_inaccurate`) | [`tidy()`](https://generics.r-lib.org/reference/tidy.html) or [`confint()`](https://rdrr.io/r/stats/confint.html) of a fit with such a covariate; most often the NDE and the total effect with a treatment-by-mediator product | the message names the standard errors that are `NA` and those that can be wrong; the estimates are not affected. Center the covariate before you square or multiply it, and refit. For robust standard errors use `fit_mediation(se_type = "sandwich")`, which is more accurate than `vcov_fun = sandwich::vcovHC` |
+| `The covariance matrix of the estimates is too inaccurate for some standard errors` (a warning, class `medfit_warning_vcov_inaccurate`) | [`tidy()`](https://generics.r-lib.org/reference/tidy.html) or [`confint()`](https://rdrr.io/r/stats/confint.html) of a fit with such a covariate; most often the NDE and the total effect with a treatment-by-mediator product. With a `vcov_fun` of your own they can be right and still be named, because medfit cannot check your function | the message names the standard errors that are `NA` and those that can be wrong; the estimates are not affected. Center the covariate before you square or multiply it, or [use `poly()`](#poly-for-a-date-and-its-square), and refit. For robust standard errors use `fit_mediation(se_type = "sandwich")`, which is more accurate than `vcov_fun = sandwich::vcovHC` |
+
+### `poly()` for a date and its square
+
+For a covariate that enters a model only as `day + I(day^2)`, you can
+write `poly(day, 2)` in the formula of
+[`lm()`](https://rdrr.io/r/stats/lm.html),
+[`glm()`](https://rdrr.io/r/stats/glm.html) or
+[`fit_mediation()`](https://data-wise.github.io/medfit/reference/fit_mediation.md)
+with the default engine. The model is the same one, so the effects are
+too, and their standard errors do not lose accuracy to rounding. The
+coefficients of the date itself change their meaning.
+
+Center the variable instead when:
+
+- it is multiplied by another variable, such as the treatment: the paths
+  then refer to another value of the date, and the effects change;
+- the model has no intercept: `poly(day, 2)` is then a different model;
+- it is the treatment or the mediator, which medfit finds by its name;
+- it has missing values and you call
+  [`lm()`](https://rdrr.io/r/stats/lm.html) or
+  [`glm()`](https://rdrr.io/r/stats/glm.html) yourself:
+  [`poly()`](https://rdrr.io/r/stats/poly.html) stops.
+  [`fit_mediation()`](https://data-wise.github.io/medfit/reference/fit_mediation.md)
+  drops these rows first.
+
+With only two different values, a square cannot be estimated at all:
+remove it.
 
 ## Cluster engine
 

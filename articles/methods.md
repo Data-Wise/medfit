@@ -688,7 +688,9 @@ uncertainty of a population-average effect.
 variance, \\(\theta_3\gamma)^2 \operatorname{Var}(c)/n\\, to INT_(ref),
 the NDE and the TE. With an offset \\o\\ in the mediator model, the
 variance is that of \\\theta_3(\gamma c + o)\\. The option covers the
-four-way effects of one mediator, not the joint effects.
+four-way effects of one mediator, not the joint effects. It does not
+change the draws of the parametric bootstrap, which hold the covariate
+means fixed.
 
 **Intervals.** [`confint()`](https://rdrr.io/r/stats/confint.html) and
 `tidy(conf_int = TRUE)` report normal intervals, \\\hat g \pm
