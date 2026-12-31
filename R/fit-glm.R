@@ -16,7 +16,10 @@
 #' @param formula_y Formula for outcome model (e.g., `Y ~ X + M + C`). Not used
 #'   with `engine = "sem"`, which takes `model` instead.
 #' @param formula_m Formula for mediator model (e.g., `M ~ X + C`). Not used
-#'   with `engine = "sem"`.
+#'   with `engine = "sem"`. For parallel mediators, with the `"glm"` engine, a
+#'   list of one formula per mediator, in the order of `mediator` (e.g.,
+#'   `list(M1 ~ X, M2 ~ X)`): each equation is then fitted separately. A chain
+#'   of mediators is not taken here.
 #' @param data Data frame containing all variables. With the `"glm"` engine, rows
 #'   with a missing value on any variable in either formula are dropped before
 #'   fitting, so both models share one sample; `nobs()` and `@n_obs` count the
@@ -24,7 +27,8 @@
 #'   `etastart` and `mustart`) refer to the rows of `data` as passed: they are
 #'   applied to those rows first, then incomplete rows are dropped.
 #' @param treatment Character string: name of treatment variable
-#' @param mediator Character string: name of mediator variable
+#' @param mediator Character string: name of mediator variable. With a list in
+#'   `formula_m`, a character vector with the name of each mediator.
 #' @param engine Character string: modeling engine to use. Currently supports:
 #'   \itemize{
 #'     \item `"glm"`: Generalized linear models (default)
@@ -103,7 +107,15 @@
 #'   such term is an error rather than a silent no-op. That check keys on whether
 #'   the argument was given at the call site, not on whether it differs from the
 #'   default, so a wrapper that forwards `m_star` unconditionally will trigger it
-#'   on two-way fits; forward it only when its own caller supplied one.
+#'   on two-way fits; forward it only when its own caller supplied one. With
+#'   several mediators it can be a vector named by the mediators that have a
+#'   product with the treatment.
+#' @param residual_cov What is assumed about the residual covariances of parallel
+#'   mediators (a list in `formula_m`): `"auto"` (default, not stated: estimated,
+#'   with a note), one formula such as `M1 ~~ M2` (estimated) or `M1 ~~ 0*M2`
+#'   (zero), or a list of them; see [extract_mediation()]. Only `"auto"` with one
+#'   mediator or another engine; with `engine = "sem"` the line, such as
+#'   `M1 ~~ M2`, belongs in `model`.
 #' @param ... Additional arguments passed to the fitting function. With the
 #'   `"glm"` engine, `subset` (evaluated in the calling frame), `offset`,
 #'   `etastart` and `mustart` describe the rows of `data` as passed, so a vector
@@ -113,7 +125,9 @@
 #'
 #' @return A [MediationData] object containing the fitted mediation structure,
 #'   or an [InteractionMediationData] object when `formula_y` (or the outcome equation of `model`) contains a
-#'   treatment-by-mediator interaction term. `engine = "lmer"` returns a [ClusterMediationData]. `engine = "sem"`
+#'   treatment-by-mediator interaction term. With a list in `formula_m` it is a [ParallelMediationData], or a
+#'   [JointMediationData] with treatment-by-mediator products. `engine = "lmer"` returns a [ClusterMediationData].
+#'   `engine = "sem"`
 #'   returns a [TwoLevelMediationData] with `cluster`, and a `FIMLMediationData` object with
 #'   `engine_args = list(missing = "fiml", fixed_x = FALSE)`.
 #'
@@ -251,6 +265,7 @@ fit_mediation <- function(formula_y,
                           m_star = 0,
                           cluster = NULL,
                           model = NULL,
+                          residual_cov = "auto",
                           ...) {
   se_given <- !missing(se_type) # before the reassignment: the MLR default of the sem engine depends on it
   se_type <- match.arg(se_type)
@@ -260,6 +275,10 @@ fit_mediation <- function(formula_y,
     engine <- "native"
   }
   if (identical(engine, "native")) {
+    .stop_on_residual_cov(residual_cov, paste(
+      "engine = \"sem\" takes them from its model syntax (write the line, such as M1 ~~ M2, in `model`;",
+      "several mediators need fit_sem())"
+    ))
     return(.fit_mediation_native(
       model = model, data = data, treatment = treatment, mediator = mediator,
       given = list(
@@ -275,6 +294,16 @@ fit_mediation <- function(formula_y,
   if (!is.null(model)) {
     stop("`model` is only used with engine = \"sem\".", call. = FALSE)
   }
+  if (!missing(formula_m)) .stop_on_residual_line(formula_m)
+  # Several mediator formulas are their own route; the one-mediator route below is unchanged
+  if (!missing(formula_m) && is.list(formula_m) && length(formula_m) >= 2L) {
+    return(.fit_mediation_parallel(
+      formula_y = formula_y, formulas_m = formula_m, data = data, treatment = treatment, mediator = mediator,
+      engine = engine, family_y = family_y, family_m = family_m, weights = weights, se_type = se_type,
+      engine_args = engine_args, m_star = m_star, m_star_supplied = !missing(m_star), cluster = cluster,
+      residual_cov = residual_cov, offset_expr = substitute(list(...))[["offset"]], ...
+    ))
+  }
   # --- Input Validation (using checkmate for fail-fast defensive programming) ---
   checkmate::assert_formula(formula_y, .var.name = "formula_y")
   checkmate::assert_formula(formula_m, .var.name = "formula_m")
@@ -289,6 +318,11 @@ fit_mediation <- function(formula_y,
   mediator <- .plain_role(mediator)
   .stop_on_same_role(treatment, mediator)
   checkmate::assert_choice(engine, choices = .fit_mediation_engines, .var.name = "engine")
+  .stop_on_residual_cov(residual_cov, if (engine == "glm") {
+    "this model has one mediator"
+  } else {
+    sprintf("engine = \"%s\" fits one mediator", engine)
+  })
   checkmate::assert_list(engine_args, names = "unique", .var.name = "engine_args")
   checkmate::assert_number(m_star, .var.name = "m_star")
   if (!is.null(weights)) {
@@ -468,53 +502,14 @@ fit_mediation <- function(formula_y,
   # inlined: passing the `weights` symbol fails because glm evaluates it in the
   # formula's environment (the caller's), not this frame. Adding `weights` only
   # when non-NULL keeps the unweighted path identical to an unweighted glm().
-  dots <- list(...)
 
-  # Fit both models to the rows complete on every variable in either formula, so
-  # they share one sample and `@n_obs` and `@data` describe it. glm() alone would
-  # drop rows per model, and a variable in only one formula would leave the two
-  # models on different rows.
-  #
-  # `subset`, `weights`, `offset`, `etastart` and `mustart` describe the rows of
-  # `data` as passed, and glm() resolves them before it drops incomplete rows.
-  # So resolve all of them against the original rows, build one row mask, and
-  # apply it to the data and to each of these arguments. `subset` is consumed
-  # here (not forwarded): glm() then sees the final data and aligned vectors.
-  n_all <- nrow(data)
-  vars <- intersect(unique(c(all.vars(formula_y), all.vars(formula_m))), names(data))
-  complete <- stats::complete.cases(data[, vars, drop = FALSE])
-  for (arg in intersect(c("offset", "etastart", "mustart"), names(dots))) {
-    if (!is.null(dots[[arg]]) && length(dots[[arg]]) != n_all) {
-      stop(sprintf("'%s' has length %d but data has %d rows", arg, length(dots[[arg]]), n_all),
-           call. = FALSE)
-    }
-  }
-  # `rows` holds the original row numbers the models use. A repeated `subset`
-  # index repeats the row, as it does in glm().
-  has_subset <- !is.null(dots[["subset"]])
-  rows <- which(complete)
-  if (has_subset) {
-    selected <- .subset_rows(dots[["subset"]], data)
-    rows <- selected[complete[selected]]
-    dots[["subset"]] <- NULL
-  }
-  if (length(rows) == 0L) {
-    stop(
-      if (has_subset) {
-        "No rows remain after applying `subset` and dropping missing values."
-      } else {
-        "No complete rows remain after dropping missing values."
-      },
-      call. = FALSE
-    )
-  }
-  for (arg in intersect(c("offset", "etastart", "mustart"), names(dots))) {
-    if (!is.null(dots[[arg]])) dots[[arg]] <- dots[[arg]][rows]
-  }
-  if (has_subset || length(rows) < n_all) {
-    data <- data[rows, , drop = FALSE]
-    if (!is.null(weights)) weights <- weights[rows]
-  }
+  # Fit both models to the rows complete on every variable in either formula, so they share one sample and `@n_obs`
+  # and `@data` describe it (.glm_common_rows())
+  vars <- unique(c(all.vars(formula_y), all.vars(formula_m)))
+  common <- .glm_common_rows(data, vars, weights, list(...))
+  data <- common$data
+  weights <- common$weights
+  dots <- common$dots
 
   args_m <- c(list(formula = formula_m, data = data, family = family_m), dots)
   args_y <- c(list(formula = formula_y, data = data, family = family_y), dots)
@@ -554,6 +549,173 @@ fit_mediation <- function(formula_y,
     data = data,
     m_star = m_star,
     vcov_fun = vcov_fun
+  )
+}
+
+
+#' The Rows All Equations Are Fitted To
+#'
+#' glm() alone would drop rows per model, and a variable in only one formula would leave the models on different rows.
+#' `subset`, `weights`, `offset`, `etastart` and `mustart` describe the rows of `data` as passed, and glm() resolves
+#' them before it drops incomplete rows. So all of them are resolved against the original rows, one row mask is built
+#' and applied to the data and to each of these arguments. `subset` is consumed here (not forwarded): glm() then sees
+#' the final data and aligned vectors.
+#'
+#' @param data Data frame.
+#' @param vars The variables of all formulas.
+#' @param weights Case weights or `NULL`.
+#' @param dots The `...` of the fit, as a list.
+#' @return `data`, `weights` and `dots` for the glm() calls.
+#' @keywords internal
+#' @noRd
+.glm_common_rows <- function(data, vars, weights, dots) {
+  n_all <- nrow(data)
+  vars <- intersect(vars, names(data))
+  complete <- stats::complete.cases(data[, vars, drop = FALSE])
+  for (arg in intersect(c("offset", "etastart", "mustart"), names(dots))) {
+    if (!is.null(dots[[arg]]) && length(dots[[arg]]) != n_all) {
+      stop(sprintf("'%s' has length %d but data has %d rows", arg, length(dots[[arg]]), n_all),
+           call. = FALSE)
+    }
+  }
+  # `rows` holds the original row numbers the models use. A repeated `subset`
+  # index repeats the row, as it does in glm().
+  has_subset <- !is.null(dots[["subset"]])
+  rows <- which(complete)
+  if (has_subset) {
+    selected <- .subset_rows(dots[["subset"]], data)
+    rows <- selected[complete[selected]]
+    dots[["subset"]] <- NULL
+  }
+  if (length(rows) == 0L) {
+    stop(
+      if (has_subset) {
+        "No rows remain after applying `subset` and dropping missing values."
+      } else {
+        "No complete rows remain after dropping missing values."
+      },
+      call. = FALSE
+    )
+  }
+  for (arg in intersect(c("offset", "etastart", "mustart"), names(dots))) {
+    if (!is.null(dots[[arg]])) dots[[arg]] <- dots[[arg]][rows]
+  }
+  if (has_subset || length(rows) < n_all) {
+    data <- data[rows, , drop = FALSE]
+    if (!is.null(weights)) weights <- weights[rows]
+  }
+
+  list(data = data, weights = weights, dots = dots)
+}
+
+
+# `~~` in `formula_m` states a residual covariance, which belongs in `residual_cov`
+.stop_on_residual_line <- function(formula_m) {
+  formulas <- if (inherits(formula_m, "formula")) list(formula_m) else if (is.list(formula_m)) formula_m
+  for (f in formulas) {
+    if (inherits(f, "formula") && "~" %in% all.names(f[[length(f)]])) {
+      shown <- .residual_cov_text(f)
+      .abort_residual_cov("`formula_m` holds `", shown, "`: a residual covariance goes in `residual_cov`, as in ",
+                          "residual_cov = ", shown, ".")
+    }
+  }
+  invisible(NULL)
+}
+
+
+#' Parallel Mediators From Formulas, Each Equation Fitted Separately
+#'
+#' One [stats::glm()] per mediator and one for the outcome, on the same rows, read with the extraction of
+#' [extract_mediation()] for parallel mediators.
+#'
+#' @inheritParams .fit_mediation_glm
+#' @param formulas_m List of one formula per mediator, in the order of `mediator`.
+#' @param engine,engine_args,cluster,residual_cov See [fit_mediation()].
+#' @param m_star,m_star_supplied The reference levels, and whether the caller gave them.
+#' @param offset_expr The unevaluated `offset` of the call, or `NULL`.
+#' @return A `ParallelMediationData`, or a `JointMediationData` with treatment-by-mediator products.
+#' @keywords internal
+#' @noRd
+.fit_mediation_parallel <- function(formula_y, formulas_m, data, treatment, mediator, engine, family_y, family_m,
+                                    weights, se_type, engine_args, m_star, m_star_supplied, cluster, residual_cov,
+                                    offset_expr, ...) {
+  checkmate::assert_choice(engine, choices = .fit_mediation_engines, .var.name = "engine")
+  if (engine != "glm") {
+    stop("Several mediators (a list in `formula_m`) need engine = \"glm\", not \"", engine, "\".", call. = FALSE)
+  }
+  formulas_m <- unname(formulas_m)
+  mediator <- unname(mediator)
+  k <- length(formulas_m)
+  checkmate::assert_formula(formula_y, .var.name = "formula_y")
+  for (f in formulas_m) checkmate::assert_formula(f, .var.name = "formula_m")
+  if (length(formula_y) != 3L || any(lengths(formulas_m) != 3L)) {
+    stop("Every formula needs a variable on its left side, as in M1 ~ X.", call. = FALSE)
+  }
+  checkmate::assert_data_frame(data, min.rows = 1, .var.name = "data")
+  checkmate::assert_string(treatment, .var.name = "treatment")
+  checkmate::assert_character(mediator, len = k, any.missing = FALSE, unique = TRUE, .var.name = "mediator")
+  .stop_on_same_role(treatment, mediator)
+  checkmate::assert_list(engine_args, names = "unique", .var.name = "engine_args")
+  if (!is.null(weights)) {
+    checkmate::assert_numeric(weights, len = nrow(data), lower = 0, any.missing = FALSE, .var.name = "weights")
+  }
+  if (!is.null(cluster)) {
+    stop("`cluster` is only used with engine = \"lmer\" or engine = \"sem\".", call. = FALSE)
+  }
+  if (se_type == "kr") {
+    stop("se_type = \"kr\" (Kenward-Roger) is only used with engine = \"lmer\".", call. = FALSE)
+  }
+  checkmate::assert_choice(treatment, choices = names(data), .var.name = "treatment (must be in data)")
+  checkmate::assert_subset(mediator, choices = names(data), .var.name = "mediator (must be in data)")
+
+  # terms() expands `.`; the left side and the right side are read apart
+  terms_of <- lapply(c(formulas_m, list(formula_y)), stats::terms, data = data)
+  right <- lapply(terms_of, function(tt) all.vars(tt[[3L]]))
+  for (j in seq_len(k)) {
+    if (!identical(all.vars(formulas_m[[j]][[2L]]), mediator[j])) {
+      stop(sprintf(paste0(
+        "Formula %d of `formula_m` has `%s` on its left side, but mediator %d is '%s'. List the formulas in the ",
+        "order of `mediator`."
+      ), j, paste(deparse(formulas_m[[j]][[2L]]), collapse = " "), j, mediator[j]), call. = FALSE)
+    }
+    if (!treatment %in% right[[j]]) {
+      stop(sprintf("Treatment variable '%s' must be in formula %d of `formula_m`", treatment, j), call. = FALSE)
+    }
+  }
+  missing_from_y <- setdiff(c(treatment, mediator), right[[k + 1L]])
+  if (length(missing_from_y)) {
+    stop(sprintf("Variable '%s' must be in formula_y", missing_from_y[1L]), call. = FALSE)
+  }
+  in_offset <- intersect(c(treatment, mediator), .named_variables(offset_expr))
+  if (length(in_offset) > 0L) .abort_path_offset("`offset`", in_offset)
+  if (!is.null(weights) && se_type == "model") {
+    .notify_ipw_model_se()
+  }
+
+  vars <- unique(unlist(lapply(terms_of, all.vars)))
+  common <- .glm_common_rows(data, vars, weights, list(...))
+  fit <- function(formula, family) {
+    args <- c(list(formula = formula, data = common$data, family = family), common$dots)
+    if (!is.null(common$weights)) args$weights <- common$weights
+    do.call(stats::glm, args)
+  }
+  fits_m <- lapply(formulas_m, fit, family = family_m)
+  fit_y <- fit(formula_y, family_y)
+  rows <- lapply(c(fits_m, list(fit_y)), function(model) rownames(stats::model.frame(model)))
+  if (!all(vapply(rows, identical, logical(1), rows[[1L]]))) {
+    stop("The models were not fitted to the same rows: a term such as log() of a value that is not positive drops a ",
+         "row from one model only. Remove those rows from `data`.", call. = FALSE)
+  }
+  # Before the extraction, whose advice for a chain is an argument that fit_mediation() does not have
+  .stop_on_wrong_arrows(fits_m, fit_y, mediator, "parallel", chain_advice = paste(
+    "fit_mediation() takes parallel mediators only; for a chain, fit each model with lm() and give them to",
+    "extract_mediation() with the mediators in causal order."
+  ))
+
+  .extract_lm_entry(
+    fits_m[[1L]], model_y = fit_y, treatment = treatment, mediator = mediator, mediator_models = fits_m[-1L],
+    data = common$data, structure = "parallel", vcov_fun = if (se_type == "sandwich") .vcov_hc3 else stats::vcov,
+    m_star = m_star, m_star_supplied = m_star_supplied, residual_cov = residual_cov, same_rows = TRUE
   )
 }
 

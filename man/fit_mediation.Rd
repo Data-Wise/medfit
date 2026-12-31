@@ -19,6 +19,7 @@ fit_mediation(
   m_star = 0,
   cluster = NULL,
   model = NULL,
+  residual_cov = "auto",
   ...
 )
 }
@@ -27,7 +28,10 @@ fit_mediation(
 with \code{engine = "sem"}, which takes \code{model} instead.}
 
 \item{formula_m}{Formula for mediator model (e.g., \code{M ~ X + C}). Not used
-with \code{engine = "sem"}.}
+with \code{engine = "sem"}. For parallel mediators, with the \code{"glm"} engine, a
+list of one formula per mediator, in the order of \code{mediator} (e.g.,
+\code{list(M1 ~ X, M2 ~ X)}): each equation is then fitted separately. A chain
+of mediators is not taken here.}
 
 \item{data}{Data frame containing all variables. With the \code{"glm"} engine, rows
 with a missing value on any variable in either formula are dropped before
@@ -38,7 +42,8 @@ applied to those rows first, then incomplete rows are dropped.}
 
 \item{treatment}{Character string: name of treatment variable}
 
-\item{mediator}{Character string: name of mediator variable}
+\item{mediator}{Character string: name of mediator variable. With a list in
+\code{formula_m}, a character vector with the name of each mediator.}
 
 \item{engine}{Character string: modeling engine to use. Currently supports:
 \itemize{
@@ -113,7 +118,9 @@ object is an \link{InteractionMediationData}. Supplying it for a fit that has no
 such term is an error rather than a silent no-op. That check keys on whether
 the argument was given at the call site, not on whether it differs from the
 default, so a wrapper that forwards \code{m_star} unconditionally will trigger it
-on two-way fits; forward it only when its own caller supplied one.}
+on two-way fits; forward it only when its own caller supplied one. With
+several mediators it can be a vector named by the mediators that have a
+product with the treatment.}
 
 \item{cluster}{Character string: name of the cluster variable in \code{data}.
 Required with \code{engine = "lmer"}; with \code{engine = "sem"} it is passed to
@@ -128,6 +135,13 @@ through \code{...} that partially matches it (\code{mod = FALSE}) now binds here
 is an error with the glm engine; drop it, since \code{glm()}'s own \code{model}
 argument cannot be passed through.}
 
+\item{residual_cov}{What is assumed about the residual covariances of parallel
+mediators (a list in \code{formula_m}): \code{"auto"} (default, not stated: estimated,
+with a note), one formula such as \code{M1 ~~ M2} (estimated) or \code{M1 ~~ 0*M2}
+(zero), or a list of them; see \code{\link[=extract_mediation]{extract_mediation()}}. Only \code{"auto"} with one
+mediator or another engine; with \code{engine = "sem"} the line, such as
+\code{M1 ~~ M2}, belongs in \code{model}.}
+
 \item{...}{Additional arguments passed to the fitting function. With the
 \code{"glm"} engine, \code{subset} (evaluated in the calling frame), \code{offset},
 \code{etastart} and \code{mustart} describe the rows of \code{data} as passed, so a vector
@@ -138,7 +152,9 @@ passed to both the mediator and outcome models.}
 \value{
 A \link{MediationData} object containing the fitted mediation structure,
 or an \link{InteractionMediationData} object when \code{formula_y} (or the outcome equation of \code{model}) contains a
-treatment-by-mediator interaction term. \code{engine = "lmer"} returns a \link{ClusterMediationData}. \code{engine = "sem"}
+treatment-by-mediator interaction term. With a list in \code{formula_m} it is a \link{ParallelMediationData}, or a
+\link{JointMediationData} with treatment-by-mediator products. \code{engine = "lmer"} returns a \link{ClusterMediationData}.
+\code{engine = "sem"}
 returns a \link{TwoLevelMediationData} with \code{cluster}, and a \code{FIMLMediationData} object with
 \code{engine_args = list(missing = "fiml", fixed_x = FALSE)}.
 }

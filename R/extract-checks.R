@@ -192,6 +192,10 @@
 }
 
 
+# What the parallel error advises where `structure` is an argument of the call
+.chain_advice <- "If the mediators form a chain, use structure = \"serial\" with them in causal order."
+
+
 #' Refuse mediator models with arrows against the mediation structure
 #'
 #' No mediator may depend on the outcome. A parallel mediator may not depend on another mediator, and a mediator of a
@@ -202,9 +206,11 @@
 #' @param model_y Outcome model.
 #' @param mediators Coefficient names of the mediators.
 #' @param structure `"parallel"` or `"serial"`; ignored for one mediator.
+#' @param chain_advice What the error for parallel mediators advises.
 #' @return `NULL`, invisibly.
 #' @noRd
-.stop_on_wrong_arrows <- function(med_models, model_y, mediators, structure = "serial") {
+.stop_on_wrong_arrows <- function(med_models, model_y, mediators, structure = "serial",
+                                  chain_advice = .chain_advice) {
   models <- c(med_models, list(model_y))
   if (length(med_models) != length(mediators) || !all(vapply(models, inherits, logical(1), "lm"))) {
     return(invisible(NULL))
@@ -223,7 +229,7 @@
     hit <- others[vapply(others, function(i) {
       any(vapply(sets[[i]], function(v) length(v) > 0L && all(v %in% used[[j]]), logical(1)))
     }, logical(1))]
-    if (length(hit)) .abort_mediator_predictor(mediators[j], mediators[hit], structure)
+    if (length(hit)) .abort_mediator_predictor(mediators[j], mediators[hit], structure, chain_advice)
   }
   invisible(NULL)
 }
@@ -253,13 +259,13 @@
 }
 
 
-.abort_mediator_predictor <- function(mediator, other, structure) {
+.abort_mediator_predictor <- function(mediator, other, structure, chain_advice = .chain_advice) {
   other <- paste0("'", other, "'", collapse = ", ")
   stop(if (structure == "parallel") {
     sprintf(paste0(
       "The mediators are not parallel: the model for '%s' uses %s as a predictor. The effects would leave that path ",
-      "out. If the mediators form a chain, use structure = \"serial\" with them in causal order."
-    ), mediator, other)
+      "out. %s"
+    ), mediator, other, chain_advice)
   } else {
     sprintf(paste0(
       "The mediators do not form a chain: the model for '%s' uses %s, which comes later in `mediator`, as a ",

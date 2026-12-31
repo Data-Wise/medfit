@@ -1,0 +1,214 @@
+# fit_mediation() with `residual_cov` and with a list of mediator formulas (parallel mediators, each equation fitted
+# separately). Every call that a message advises is run.
+
+# nolint start: infix_spaces_linter. The formulas under test are written with ~~, which lintr reads as two operators.
+
+rcxf <- function(data, formula_y = Y ~ X + M1 + M2 + C, formula_m = list(M1 ~ X + C, M2 ~ X + C),
+                 mediator = c("M1", "M2"), ...) {
+  fit_mediation(formula_y, formula_m, data = data, treatment = "X", mediator = mediator, ...)
+}
+
+rcxf_quiet <- function(...) suppressMessages(rcxf(...))
+
+# The numbers that two routes to the same models share
+rcxf_expect_same <- function(x, y) {
+  for (property in c("estimates", "vcov", "a_paths", "b_paths", "c_prime", "n_obs", "residual_cov", "data")) {
+    testthat::expect_equal(S7::prop(x, property), S7::prop(y, property), info = property)
+  }
+}
+
+test_that("a list of formulas fits parallel mediators as extraction from the fits does", {
+  d <- rcx_data()
+  got <- rcx_signals(rcxf(d))
+  expect_s3_class(got$value, "medfit::ParallelMediationData")
+  expect_identical(c(length(got$notes), got$count), c(1L, 1L))
+  want <- suppressMessages(extract_mediation(
+    glm(M1 ~ X + C, data = d), model_y = glm(Y ~ X + M1 + M2 + C, data = d), treatment = "X",
+    mediator = c("M1", "M2"), mediator_models = list(glm(M2 ~ X + C, data = d)), data = d
+  ))
+  rcxf_expect_same(got$value, want)
+  expect_identical(got$value@residual_cov$engine, "glm")
+  expect_identical(got$value@residual_cov$se_label, "n - p")
+  # a named vector of mediators, a named list, and `.` in the outcome formula
+  named <- rcxf_quiet(d, formula_m = list(a = M1 ~ X + C, b = M2 ~ X + C), mediator = c(a = "M1", b = "M2"))
+  expect_identical(named@vcov, got$value@vcov)
+  dot <- rcxf_quiet(d[c("X", "C", "M1", "M2", "Y")], formula_y = Y ~ .)
+  expect_equal(dot@vcov[c("a1", "a2"), c("a1", "a2")], got$value@vcov[c("a1", "a2"), c("a1", "a2")])
+})
+
+test_that("`residual_cov` states the pairs", {
+  d <- rcx_data()
+  estimated <- rcx_signals(rcxf(d, residual_cov = M1 ~~ M2))
+  expect_identical(estimated$count, 0L)
+  expect_identical(estimated$value@vcov, rcxf_quiet(d)@vcov)
+  zero <- rcx_signals(rcxf(d, residual_cov = M1 ~~ 0*M2))
+  expect_identical(zero$count, 0L)
+  expect_identical(zero$value@vcov["a1", "a2"], 0)
+  # three mediators, one pair fixed: stops, and the fit_sem() lines of the message run
+  error <- expect_error(rcxf(d, Y ~ X + M1 + M2 + M3 + C, list(M1 ~ X + C, M2 ~ X + C, M3 ~ X + C),
+                             c("M1", "M2", "M3"), residual_cov = M1 ~~ 0.3*M2),
+                        class = "medfit_error_residual_cov_needs_joint_fit")
+  lines <- grep("^M[0-9] ~~ ", strsplit(conditionMessage(error), "\n")[[1L]], value = TRUE)
+  expect_length(lines, 3L)
+  model <- paste(c("M1 ~ X + C", "M2 ~ X + C", "M3 ~ X + C", "Y ~ X + M1 + M2 + M3 + C", lines), collapse = "\n")
+  expect_no_error(fit_sem(model, data = d, fixed_x = TRUE, meanstructure = TRUE))
+  expect_error(rcxf(d, residual_cov = rho ~~ M2), class = "medfit_error_residual_cov_invalid")
+})
+
+test_that("weights and sandwich errors are not computed, once, and the value of a not-computed error runs", {
+  d <- rcx_data()
+  w <- seq(1, 2, length.out = nrow(d))
+  for (args in list(list(se_type = "sandwich"), list(weights = w, se_type = "sandwich"))) {
+    got <- rcx_signals(do.call(rcxf, c(list(d), args)))
+    expect_length(got$warnings, 1L)
+    expect_identical(length(got$notes), 0L)
+    expect_identical(got$value@residual_cov$se_label, "HC3")
+    expect_identical(got$value@vcov["a1", "a2"], 0)
+    zero <- rcx_signals(do.call(rcxf, c(list(d), args, list(residual_cov = rcx_advised(got$warnings)[[1L]]))))
+    expect_identical(zero$count, 0L)
+    expect_identical(zero$value@vcov, got$value@vcov)
+  }
+  error <- expect_error(rcxf(d, se_type = "sandwich", residual_cov = M1 ~~ M2),
+                        class = "medfit_error_residual_cov_not_computed")
+  expect_match(conditionMessage(error), "residual_cov = \"auto\"", fixed = TRUE)
+  auto <- rcx_signals(rcxf(d, se_type = "sandwich", residual_cov = "auto"))
+  expect_length(auto$warnings, 1L)
+  # weights with model standard errors
+  weighted <- rcx_signals(rcxf(d, weights = w))
+  expect_identical(weighted$value@residual_cov$pairs$status, "not_computed")
+  expect_identical(weighted$value@equations$m1$weights, w)
+})
+
+test_that("all equations are fitted to the rows complete on the variables of every formula", {
+  d <- rcx_data()
+  d$A[c(2, 9)] <- NA
+  d$M2[5] <- NA
+  complete <- d[stats::complete.cases(d[c("X", "C", "A", "M1", "M2", "Y")]), ]
+  # `A` is in one mediator formula only
+  formulas <- list(M1 ~ X + C, M2 ~ X + A)
+  got <- rcxf_quiet(d, formula_m = formulas)
+  expect_identical(got@n_obs, nrow(d) - 3L)
+  rcxf_expect_same(got, rcxf_quiet(complete, formula_m = formulas))
+  expect_identical(got@residual_cov$pairs$status, "estimated")
+
+  sub <- rcxf_quiet(d, formula_m = formulas, subset = d$C > 2.5)
+  rcxf_expect_same(sub, rcxf_quiet(complete[complete$C > 2.5, ], formula_m = formulas))
+  # rows 2, 5 and 9 are incomplete, row 2 also in the repeat
+  repeated <- rcxf_quiet(d, formula_m = formulas, subset = c(1:60, 1:4))
+  expect_identical(repeated@n_obs, 60L)
+  expect_identical(repeated@residual_cov$pairs$status, "estimated")
+
+  w <- seq(1, 2, length.out = nrow(d))
+  keep <- which(stats::complete.cases(d[c("X", "C", "A", "M1", "M2", "Y")]) & d$C > 2.5)
+  weighted <- suppressWarnings(rcxf(d, formula_m = formulas, subset = d$C > 2.5, weights = w, se_type = "sandwich"))
+  expect_equal(weighted@estimates, suppressWarnings(rcxf(d[keep, ], formula_m = formulas, weights = w[keep],
+                                                         se_type = "sandwich"))@estimates)
+  offset <- rcxf_quiet(d, formula_m = formulas, offset = d$B, etastart = rep(0, nrow(d)))
+  rows <- which(stats::complete.cases(d[c("X", "C", "A", "M1", "M2", "Y")]))
+  rcxf_expect_same(offset, rcxf_quiet(d[rows, ], formula_m = formulas, offset = d$B[rows]))
+  expect_error(rcxf(d, formula_m = formulas, offset = 1:3), "'offset' has length 3")
+  expect_error(rcxf(d, formula_m = formulas, subset = d$C > 100), "No rows remain")
+})
+
+test_that("a term that drops a row from one model only stops", {
+  d <- rcx_data()
+  d$B[4] <- -100
+  expect_error(suppressWarnings(rcxf(d, formula_m = list(M1 ~ X + C, M2 ~ X + log(B + 10)))), "same rows")
+})
+
+test_that("a chain or the outcome in a mediator formula stops, and the route the message gives runs", {
+  d <- rcx_data()
+  for (chain in list(list(M1 ~ X + C, M2 ~ X + M1 + C), list(M1 ~ X + C, M2 ~ X + offset(M1)),
+                     list(M1 ~ X + C, M2 ~ X + I(M1^2)), list(M1 ~ X + M2, M2 ~ X + C))) {
+    error <- expect_error(rcxf(d, formula_m = chain), "The mediators are not parallel")
+    expect_no_match(conditionMessage(error), "structure")
+    expect_match(conditionMessage(error), "fit_mediation() takes parallel mediators only", fixed = TRUE)
+    expect_match(conditionMessage(error), "extract_mediation()", fixed = TRUE)
+  }
+  # the route: models fitted with lm(), the mediators in causal order
+  serial <- extract_mediation(lm(M1 ~ X + C, d), model_y = lm(Y ~ X + M1 + M2 + C, d), treatment = "X",
+                              mediator = c("M1", "M2"), mediator_models = list(lm(M2 ~ X + M1 + C, d)))
+  expect_s3_class(serial, "medfit::SerialMediationData")
+  expect_error(rcxf(d, formula_m = list(M1 ~ X + C, M2 ~ X + Y)), "uses the outcome 'Y'")
+  # `M2 ~ .` would use the outcome and the other mediator
+  expect_error(rcxf(d[c("X", "C", "M1", "M2", "Y")], formula_m = list(M1 ~ X, M2 ~ .)), "uses the outcome")
+})
+
+test_that("products give a joint fit, with `m_star` a scalar or named by the interacting mediators", {
+  d <- rcx_data()
+  formula_y <- Y ~ X * M1 + X * M2 + C
+  for (m_star in list(0.5, c(M2 = 1, M1 = -1))) {
+    got <- rcx_signals(rcxf(d, formula_y, m_star = m_star))
+    expect_s3_class(got$value, "medfit::JointMediationData")
+    expect_identical(c(length(got$notes), got$count), c(1L, 1L))
+    want <- suppressMessages(extract_mediation(
+      glm(M1 ~ X + C, data = d), model_y = glm(formula_y, data = d), treatment = "X", mediator = c("M1", "M2"),
+      mediator_models = list(glm(M2 ~ X + C, data = d)), data = d, m_star = m_star
+    ))
+    expect_equal(got$value@m_star, want@m_star)
+    expect_equal(got$value@vcov, want@vcov)
+  }
+  expect_identical(rcxf_quiet(d, formula_y)@m_star, c(M1 = 0, M2 = 0))
+  expect_error(rcxf(d, m_star = 0.5), "`m_star` applies only")
+  expect_error(rcxf(d, formula_y, residual_cov = M1 ~~ 0*M2), class = "medfit_error_residual_cov_needs_joint_fit")
+})
+
+test_that("every other engine and one mediator refuse a statement before fitting", {
+  d <- rcx_data()
+  one <- function(...) fit_mediation(Y ~ X + M1, M1 ~ X, data = d, treatment = "X", mediator = "M1", ...)
+  for (engine in c("glm", "regmedint", "lmer")) {
+    expect_error(one(engine = engine, residual_cov = M1 ~~ M2), "one mediator",
+                 class = "medfit_error_residual_cov_invalid")
+  }
+  expect_identical(one(residual_cov = "auto")@vcov, one()@vcov)
+  for (engine in c("sem", "native")) {
+    error <- expect_error(fit_mediation(data = d, treatment = "X", mediator = "M1", engine = engine,
+                                        model = "M1 ~ X\nY ~ X + M1", residual_cov = M1 ~~ M2),
+                          class = "medfit_error_residual_cov_invalid")
+    expect_match(conditionMessage(error), "in `model`", fixed = TRUE)
+    expect_match(conditionMessage(error), "fit_sem()", fixed = TRUE)
+  }
+  # what that message advises: the line in the model, for several mediators with fit_sem()
+  fit <- fit_sem("M1 ~ X + C\nM2 ~ X + C\nY ~ X + M1 + M2 + C\nM1 ~~ M2", data = d, fixed_x = TRUE,
+                 meanstructure = TRUE)
+  expect_s3_class(extract_mediation(fit, treatment = "X", mediator = c("M1", "M2")),
+                  "medfit::ParallelMediationData")
+  for (engine in c("regmedint", "lmer", "sem")) {
+    expect_error(rcxf(d, engine = engine), "engine = \"glm\"|engine = \"sem\"")
+  }
+})
+
+test_that("`~~` in `formula_m` has its own error, whose value of `residual_cov` runs", {
+  d <- rcx_data()
+  for (formula_m in list(list(M1 ~ X + C, M2 ~ X + C, M1 ~~ 0*M2), M1 ~~ M2)) {
+    error <- expect_error(rcxf(d, formula_m = formula_m), "goes in `residual_cov`",
+                          class = "medfit_error_residual_cov_invalid")
+    advised <- rcx_advised(conditionMessage(error))
+    expect_length(advised, 2L)
+    expect_no_error(rcxf_quiet(d, residual_cov = advised[[2L]]))
+  }
+})
+
+test_that("the formulas must match the mediators", {
+  d <- rcx_data()
+  expect_error(rcxf(d, formula_m = list(M2 ~ X, M1 ~ X)), "mediator 1 is 'M1'")
+  expect_error(rcxf(d, formula_m = list(log(M1 + 20) ~ X, M2 ~ X)), "has the response")
+  expect_error(rcxf(d, formula_m = list(M1 + C ~ X, M2 ~ X)), "mediator 1 is 'M1'")
+  expect_error(rcxf(d, mediator = "M1"), "mediator")
+  expect_error(rcxf(d, mediator = c("M1", "M1")), "mediator")
+  expect_error(rcxf(d, mediator = c("M1", "X")), "different variables")
+  expect_error(rcxf(d, formula_m = list(M1 ~ X, M2 ~ C)), "'X' must be in formula 2 of `formula_m`")
+  expect_error(rcxf(d, formula_y = Y ~ X + M1 + C), "'M2' must be in formula_y")
+  expect_error(rcxf(d, formula_y = Y ~ M1 + M2 + C), "'X' must be in formula_y")
+  expect_error(rcxf(d, formula_m = list(M1 ~ X, ~ X + C)), "left side")
+  expect_error(rcxf(d, formula_m = list(M1 ~ X, "M2 ~ X")), "formula")
+  expect_error(rcxf(d, cluster = "C"), "`cluster`")
+  expect_error(rcxf(d, se_type = "kr"), "Kenward-Roger")
+  expect_error(rcxf(d, weights = 1:3), "weights")
+  expect_error(rcxf(d, engine = "none"), "engine")
+  expect_error(rcxf(d, offset = d$M2), "offset")
+  # a single formula with two mediators stays the error of the one-mediator route
+  expect_error(rcxf(d, formula_m = M1 ~ X), "mediator")
+})
+
+# nolint end

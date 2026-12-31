@@ -35,6 +35,6 @@ rcx_signals <- function(expr) {
 
 # The `residual_cov` values that a message advises, evaluated, in the order they appear
 rcx_advised <- function(text) {
-  forms <- "list\\([^)]*\\)|[A-Za-z0-9_.`]+ ~~ (0\\*)?[A-Za-z0-9_`]+"
+  forms <- "list\\([^)]*\\)|[A-Za-z][A-Za-z0-9_.]* ~~ (0 ?[*] ?)?[A-Za-z][A-Za-z0-9_]*"
   lapply(regmatches(text, gregexpr(forms, text))[[1L]], function(form) eval(str2lang(form)))
 }
