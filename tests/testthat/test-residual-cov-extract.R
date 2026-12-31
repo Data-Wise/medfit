@@ -1,6 +1,8 @@
 # The residual covariance of parallel mediators in extract_mediation(): the record on the object, what each statement
 # does to `@vcov`, and what stops.
 
+# nolint start: infix_spaces_linter. The formulas under test are written with ~~, which lintr reads as two operators.
+
 rcx_old <- function() readRDS(testthat::test_path("fixtures", "parallel-0.30.0.rds"))
 
 test_that("`residual_cov` is the last property, and NULL unless a record is given", {
@@ -192,7 +194,8 @@ test_that("what cannot be computed is 0, or stops when it was stated as estimate
                class = "medfit_error_residual_cov_not_computed")
   expect_no_error(rcx(d, vcov_fun = function(m) stats::vcov(m), residual_cov = M1 ~~ 0*M2))
   expect_error(rcx(d, residual_cov = M1 ~~ 0.3*M2), class = "medfit_error_residual_cov_needs_joint_fit")
-  expect_error(rcx(d, list("C", "C", "C"), residual_cov = M1 ~~ 0*M2), class = "medfit_error_residual_cov_needs_joint_fit")
+  expect_error(rcx(d, list("C", "C", "C"), residual_cov = M1 ~~ 0*M2),
+               class = "medfit_error_residual_cov_needs_joint_fit")
   expect_error(rcx(d, residual_cov = rho ~~ M2), class = "medfit_error_residual_cov_invalid")
 })
 
@@ -266,3 +269,4 @@ test_that("an lmer fit takes \"auto\" only", {
   expect_no_error(suppressWarnings(run(residual_cov = "auto")))
   expect_error(run(residual_cov = M1 ~~ M2), "lmer", class = "medfit_error_residual_cov_invalid")
 })
+# nolint end

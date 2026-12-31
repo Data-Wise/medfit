@@ -1,5 +1,7 @@
 # The `residual_cov` statement: every accepted and refused form, and the printed lines read back.
 
+# nolint start: infix_spaces_linter. The formulas under test are written with ~~, which lintr reads as two operators.
+
 rcp_meds <- c("M1", "M2", "M3")
 
 rcp <- function(x, mediators = rcp_meds) .parse_residual_cov(x, mediators)
@@ -82,7 +84,7 @@ test_that("every other term is refused with its own message", {
   rcp_refused(M1 ~~ -M2, "takes no sign")
   rcp_refused(M1 ~~ +M2, "takes no sign")
   rcp_refused(M1 ~~ M2 - M3, "does not join terms")
-  rcp_refused(M1 ~~ 0*(M2 + M3), "each mediator its own number")
+  rcp_refused(M1 ~~ 0 * (M2 + M3), "each mediator its own number")
   rcp_refused(M1 ~~ 0, "needs a mediator after it")
   rcp_refused(M1 ~~ -0.3, "needs a mediator after it")
   rcp_refused(M1 ~~ 2*3*M2, "one number")
@@ -134,3 +136,4 @@ test_that("names that need backticks have them, and read back", {
   expect_identical(text, "`M 1` ~~ `log(M2 + 20)`")
   expect_identical(rcp(stats::as.formula(str2lang(text)), meds)$stated, TRUE)
 })
+# nolint end

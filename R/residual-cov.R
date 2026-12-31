@@ -26,8 +26,8 @@
 #'   when computed), `covariance` of the residuals, `used`, the correlation it stands for, `sample`, the correlation of
 #'   the residuals (their cross product over the product of their lengths, not centered), `block`, coefficients of the
 #'   first model by those of the second, with `NA` for a coefficient that `lm()` dropped, and `same_design`, whether the
-#'   two design matrices have the same column space (`NA` when not compared). Both correlations are `NA` when a model has
-#'   no residual variance.
+#'   two design matrices have the same column space (`NA` when not compared). Both correlations are `NA` when a model
+#'   has no residual variance.
 #' @noRd
 .mediator_residual_cov <- function(med_models, model_y, vcov_fun = stats::vcov, same_rows = FALSE) {
   k <- length(med_models)
@@ -315,7 +315,8 @@
                    vapply(computed[refused], function(p) p$reason, ""))
     .abort_residual_cov(
       "`residual_cov` states a covariance as estimated that cannot be computed from these fits: ",
-      paste(why, collapse = "; "), ". With residual_cov = \"auto\" it is set to 0.", class = "medfit_error_residual_cov_not_computed"
+      paste(why, collapse = "; "), ". With residual_cov = \"auto\" it is set to 0.",
+      class = "medfit_error_residual_cov_not_computed"
     )
   }
   status <- ifelse(statement$status == "estimated" & !able, "not_computed", statement$status)
@@ -336,7 +337,8 @@
   if (any(statement$status != "estimated")) {
     .abort_residual_cov(
       "With a treatment-by-mediator product in the outcome model the residual covariances of the mediators are ",
-      "always estimated; a zero or a fixed value is not supported there yet.", class = "medfit_error_residual_cov_needs_joint_fit"
+      "always estimated; a zero or a fixed value is not supported there yet.",
+      class = "medfit_error_residual_cov_needs_joint_fit"
     )
   }
   parts <- lapply(med_models, .ols_parts)

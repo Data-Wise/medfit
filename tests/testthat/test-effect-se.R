@@ -77,7 +77,7 @@ test_that("Simple confint() TE SE includes Cov(ab, c') (GRILL D2)", {
 })
 
 test_that("Parallel confint() effects are unchanged", {
-  # The indirect and total rows carry the covariance of the two `a` paths, as lm(cbind(mediator1, mediator3) ~ ...) has it
+  # The indirect and total rows carry the covariance of the two `a` paths, that of the multivariate regression
   expect_pinned_ci(
     quiet_confint(demo_parallel(), parm = "effects"),
     c("indirect", "direct", "total"),

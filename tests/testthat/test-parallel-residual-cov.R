@@ -1,5 +1,7 @@
 # The covariance between the equations of parallel mediators (spec rules R8 and R9), and its record.
 
+# nolint start: infix_spaces_linter. The formulas under test are written with ~~, which lintr reads as two operators.
+
 rc_data <- function(n = 60, seed = 41) {
   set.seed(seed)
   u <- rnorm(n)
@@ -591,3 +593,4 @@ test_that("a stated estimate that cannot be computed stops, and names each reaso
   expect_error(rc_record(M1 ~~ B, logit, y), "M1 ~~ B \\(the model for 'B' is not an ordinary linear regression\\)",
                class = "medfit_error_residual_cov_not_computed")
 })
+# nolint end
