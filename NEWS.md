@@ -9,7 +9,10 @@ Development version after 0.30.0.
       `M` in the outcome model. `fit_mediation()` did not compare `formula_m` with `mediator` either. A category must be
       coded the same way in both models;
     - the arrows do not fit the structure: `structure = "parallel"` with a mediator that predicts another one, two
-      mediators that predict each other, or the outcome as a predictor of a mediator;
+      mediators that predict each other, or the outcome as a predictor of a mediator. With a treatment-by-mediator
+      product this includes the outcome in an `offset()` of a mediator model;
+    - an `offset()` has the mediator while the outcome model has a copy of it, such as a centered one. In one example the
+      indirect effect was -.08 instead of .74;
     - `standardized = TRUE` with a treatment-by-mediator product, whose standardized coefficients have different scales;
     - an argument the method does not use, such as a misspelled one. Arguments of another kind of model stop too, such as
       `interaction` for `lm()` fits;
@@ -35,6 +38,13 @@ Development version after 0.30.0.
 * `extract_mediation()` for `lm()` and `glm()` fits made with `subset =` counted all rows of `data`: `@n_obs` was 400 for
   models fitted to 200 rows. `@n_obs` and `@data` are now the rows of the fits. Models fitted to different subsets of the
   same size now give the warning about different samples.
+* `extract_mediation()` accepted a chain as `structure = "parallel"`, and left the path between the mediators out of the
+  effects, when the list `mediator_models` had names or `mediator` had attributes such as a label. It now stops. **Check
+  your results** if you used `structure = "parallel"` with a named list.
+* Names on `treatment`, `mediator` or `outcome`, as in `mediator = c(a = "M1", b = "M2")`, stopped valid calls of
+  `extract_mediation()` and of `fit_mediation(engine = "regmedint")`. They are now ignored.
+* Models with several mediators and a treatment-by-mediator product had `NA` in `@vcov`, with the warning "NAs produced by
+  integer overflow", from about 46,000 rows on.
 * `fit_mediation()` says that a formula without a left side needs one, instead of `object 'fit' not found`.
 * A covariance function of your own (`extract_mediation(vcov_fun = )`) could give wrong standard errors and parametric
   bootstrap intervals without a message, when a covariate far from 0 enters with its square, such as a raw day number,

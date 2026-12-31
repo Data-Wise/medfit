@@ -36,6 +36,8 @@ Active tasks, implementation plan, and progress tracking.
   its arguments. The spec is in the probmed repository, `tasks/SPEC-tidy-generics-2026-12-29.md`. Not on CRAN before RMediation 1.13.1.
 - [ ] Asked by probmed, not decided: SEM extracts record how the fit was made (estimator, standard errors, information, missing data, weights, clusters).
 - [ ] `fit_mediation(engine = "regmedint")` fails with a raw day number and its square.
+- [x] **Faults found by the reviews of the plan for `residual_cov`** (2026-12-31, all in 0.30.0): a chain accepted as parallel with a named list of models, the outcome or a copied
+  mediator in an offset, named roles refused, integer overflow with many rows. Fixed before 0.31.0, reviewed by Codex, Gemini and Fable.
 - [ ] Left out of the fix for names and offsets (review by Codex, 2026-12-31; both reproduced):
   - [ ] `offset(prior$Y)` in a mediator model stops with "uses the outcome 'Y'", although `prior` is another data set. Only the column name is read. Models
     without a product stopped before; product models do since this fix. Renaming the column avoids it.
