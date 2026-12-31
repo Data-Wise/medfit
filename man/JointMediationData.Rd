@@ -7,7 +7,7 @@
 JointMediationData(structure, mediators, treatment, outcome, interactions,
   a_total, b_paths, theta3, c_prime, cde, nde, nie, total_effect, m_star,
   estimates, vcov, data, n_obs, converged, source_package,
-  equations)
+  equations, residual_cov)
 }
 \arguments{
 \item{structure}{Single string, \code{"serial"} or \code{"parallel"}.}
@@ -53,6 +53,10 @@ for the CDE.}
 (weights, offset, rows, terms). \code{NULL} means not recorded, never
 "unweighted". See \emph{How each equation was fitted} in
 \code{\link[=extract_mediation]{extract_mediation()}}.}
+
+\item{residual_cov}{List or NULL: what was assumed about the residual covariances of parallel mediators, and
+what was used in \verb{@vcov}. See "Residual covariances of parallel mediators" in \code{\link[=extract_mediation]{extract_mediation()}}. NULL:
+not recorded.}
 }
 \value{
 A \code{JointMediationData} S7 object.

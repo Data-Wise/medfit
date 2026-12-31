@@ -1127,6 +1127,9 @@ S7::method(show, SerialMediationData) <- function(object) {
 #'   (weights, offset, rows, terms). `NULL` means not recorded, never
 #'   "unweighted". See *How each equation was fitted* in
 #'   [extract_mediation()].
+#' @param residual_cov List or NULL: what was assumed about the residual covariances of parallel mediators, and
+#'   what was used in `@vcov`. See "Residual covariances of parallel mediators" in [extract_mediation()]. NULL:
+#'   not recorded.
 #'
 #' @return A `ParallelMediationData` S7 object.
 #' @usage
@@ -1134,7 +1137,7 @@ S7::method(show, SerialMediationData) <- function(object) {
 #'   sigma_mediators, sigma_y, treatment, mediators, outcome,
 #'   mediator_predictors, outcome_predictors, data, n_obs, converged,
 #'   source_package,
-#'   equations)
+#'   equations, residual_cov)
 #'
 #' @examples
 #' pmd <- ParallelMediationData(
@@ -1190,11 +1193,17 @@ ParallelMediationData <- S7::new_class(
     source_package = S7::class_character,
 
     # How each regression was fitted; NULL = not recorded
-    equations = NULL | S7::class_list
+    equations = NULL | S7::class_list,
+
+    # What was assumed about the residual covariances of parallel mediators; NULL = not recorded. Last, so that
+    # positional calls do not change.
+    residual_cov = NULL | S7::class_list
   ),
 
   validator = function(self) {
     problem <- .validate_equations(self@equations)
+    if (!is.null(problem)) return(problem)
+    problem <- .validate_residual_cov(.residual_cov_of(self))
     if (!is.null(problem)) return(problem)
 
     n_mediators <- length(self@mediators)
@@ -1643,13 +1652,16 @@ S7::method(print, InteractionMediationData) <- function(x, ...) {
 #'   (weights, offset, rows, terms). `NULL` means not recorded, never
 #'   "unweighted". See *How each equation was fitted* in
 #'   [extract_mediation()].
+#' @param residual_cov List or NULL: what was assumed about the residual covariances of parallel mediators, and
+#'   what was used in `@vcov`. See "Residual covariances of parallel mediators" in [extract_mediation()]. NULL:
+#'   not recorded.
 #'
 #' @return A `JointMediationData` S7 object.
 #' @usage
 #' JointMediationData(structure, mediators, treatment, outcome, interactions,
 #'   a_total, b_paths, theta3, c_prime, cde, nde, nie, total_effect, m_star,
 #'   estimates, vcov, data, n_obs, converged, source_package,
-#'   equations)
+#'   equations, residual_cov)
 #'
 #' @references
 #' VanderWeele, T. J., & Vansteelandt, S. (2014). Mediation analysis with
@@ -1709,11 +1721,17 @@ JointMediationData <- S7::new_class(
     source_package = S7::class_character,
 
     # How each regression was fitted; NULL = not recorded
-    equations = NULL | S7::class_list
+    equations = NULL | S7::class_list,
+
+    # What was assumed about the residual covariances of parallel mediators; NULL = not recorded. Last, so that
+    # positional calls do not change.
+    residual_cov = NULL | S7::class_list
   ),
 
   validator = function(self) {
     problem <- .validate_equations(self@equations)
+    if (!is.null(problem)) return(problem)
+    problem <- .validate_residual_cov(.residual_cov_of(self))
     if (!is.null(problem)) return(problem)
 
     tol <- 1e-8 * max(1, abs(self@total_effect))

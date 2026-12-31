@@ -43,8 +43,8 @@
   MediationData = "equations",
   InteractionMediationData = "equations",
   SerialMediationData = "equations",
-  ParallelMediationData = "equations",
-  JointMediationData = "equations",
+  ParallelMediationData = c("equations", "residual_cov"),
+  JointMediationData = c("equations", "residual_cov"),
   TwoLevelMediationData = c(
     "a_within", "b_within", "c_prime_within", "a_between", "b_between", "c_prime_between",
     "estimates", "vcov", "parameter_table", "treatment", "mediator", "outcome", "cluster",

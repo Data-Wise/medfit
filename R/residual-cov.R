@@ -262,3 +262,24 @@
   }
   v
 }
+
+
+# The record on an object; NULL when there is none, also for an object saved without the property (medfit <= 0.30.0)
+.residual_cov_of <- function(x) if (S7::prop_exists(x, "residual_cov")) x@residual_cov
+
+
+# NULL, or the message of the first problem of a record
+.validate_residual_cov <- function(record) {
+  if (is.null(record)) return(NULL)
+  fields <- c("fitted", "engine", "se_label", "same_design", "pairs")
+  columns <- c("m1", "m2", "stated", "status", "covariance", "correlation", "sample_correlation", "reason")
+  if (!all(fields %in% names(record)) || !isTRUE(record$fitted %in% c("separate", "joint")) ||
+        !is.data.frame(record$pairs) || !all(columns %in% names(record$pairs)) ||
+        !all(record$pairs$status %in% c("estimated", "zero", "fixed", "not_computed"))) {
+    return(paste0(
+      "residual_cov must be NULL or a list of ", paste(fields, collapse = ", "), ", with `fitted` \"separate\" or ",
+      "\"joint\" and `pairs` a data frame of ", paste(columns, collapse = ", "), "."
+    ))
+  }
+  NULL
+}
