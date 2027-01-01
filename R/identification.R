@@ -25,9 +25,12 @@
 # A number modulo p, read as a fraction with a small denominator, so that 1/3 and a division by 3 agree, or else as a
 # decimal of 15 digits
 .id_number <- function(x, p) {
-  top <- round(x * 1:1000)
-  d <- which(abs(x * 1:1000 - top) <= 4 * .Machine$double.eps * abs(top) & abs(top) < 1e6)[1L]
-  if (!is.na(d)) return(((top[d] %% p) * .id_inverse(d, p)) %% p)
+  for (k in c(0, if (x != 0) 3 * (1:4))) { # in other units too: 1/3000 and a division by 3000
+    y <- x * 10^k
+    top <- round(y * 1:1000)
+    d <- which(abs(y * 1:1000 - top) <= 4 * .Machine$double.eps * abs(top) & abs(top) < 1e6)[1L]
+    if (!is.na(d)) return((((top[d] %% p) * .id_inverse(d, p)) %% p * .id_power(.id_inverse(10, p), k, p)) %% p)
+  }
   part <- as.numeric(strsplit(sprintf("%.14e", x), "e")[[1L]])
   ten <- if (part[2L] < 14) .id_inverse(10, p) else 10
   ((round(part[1L] * 1e14) %% p) * .id_power(ten, abs(part[2L] - 14), p)) %% p
@@ -222,13 +225,13 @@
   if (!is.null(reason)) return(model)
 
   labels <- .lavaan_labels(pt)
-  model$index <- c(labels$index, stats::setNames(seq_len(q), sprintf(".free%d", seq_len(q))))
+  model$index <- c(labels$index, stats::setNames(seq_len(q), sprintf("free %d", seq_len(q)))) # no label has a space
   bounded <- tab$free > 0L & (is.finite(tab$lower) | is.finite(tab$upper))
   exact <- bounded & (tab$lower == tab$upper) %in% TRUE
   tryCatch({
     # what the names stand for; a label can be the name of a function, such as `exp`
     known <- if (any(pt$op %in% c("==", "<", ">"))) {
-      c(labels$given, lapply(labels$index, function(k) as.name(paste0(".free", k))),
+      c(labels$given, lapply(labels$index, function(k) as.name(paste("free", k))),
         .sem_defs(stats::setNames(pt$rhs, pt$lhs)[pt$op == ":="]))
     }
     read <- function(op) {
@@ -238,13 +241,13 @@
       })
     }
     model$rows <- c(read("=="), Map(.id_hold, tab$free[exact], tab$lower[exact]))
-    model$limits <- c(read(c("<", ">")), lapply(sprintf(".free%d", tab$free[bounded & !exact]), as.name))
+    model$limits <- c(read(c("<", ">")), lapply(sprintf("free %d", tab$free[bounded & !exact]), as.name))
   }, error = function(e) model$reason <<- paste("a constraint cannot be read:", conditionMessage(e)))
   model
 }
 
 # The constraint that holds free parameter `k` at `value`
-.id_hold <- function(k, value) call("-", as.name(paste0(".free", k)), as.numeric(value))
+.id_hold <- function(k, value) call("-", as.name(paste("free", k)), as.numeric(value))
 
 # Single parameters that identify the parameters `need` when they are held at a value: covariances, then arrows outside
 # the effects, loadings and error variances of indicators. Each is tested at the value in its `line` and at another
@@ -256,7 +259,9 @@
   once <- !duplicated(ifelse(nzchar(tab$label), tab$label, tab$free))
   tab <- tab[ok[tab$free] %in% FALSE & !tab$free %in% need & once & tab$op != "~1" &
                (!tab$own | tab$to %in% model$tab$to[model$tab$op == "=~"]), ]
-  tab <- utils::head(tab[order(tab$op != "~~" | tab$own), ], 12L)
+  tab <- tab[order(tab$op != "~~" | tab$own), ]
+  cut <- nrow(tab) > 12L
+  tab <- utils::head(tab, 12L)
   one <- as.numeric(tab$op == "=~" | tab$own)
   # a label can stand for several rows, which a line for one of them would not hold
   tab$line <- ifelse(nzchar(tab$label), paste(tab$label, "==", one),
@@ -272,7 +277,7 @@
   for (i in seq_len(nrow(tab))) {
     if (length(found) < 3L && works(tab$free[i], one[i]) && works(tab$free[i], 0.618)) found <- c(found, i)
   }
-  tab[found, ]
+  structure(tab[found, ], cut = cut)
 }
 
 # Parameters as in the model text, with the level in a two-level fit
@@ -319,8 +324,8 @@
         .id_names(advice), ifelse(advice$own, "", paste0(" (for example with `", advice$line, "`)")), collapse = ", "
       ), ".")
     } else {
-      paste("medfit found no single covariance, loading or arrow outside the effects that identifies them when it is",
-            "held at a value.")
+      paste0("medfit found no single covariance, loading or arrow outside the effects that identifies them when it is ",
+             "held at a value", if (attr(advice, "cut")) " (it tried the first 12 only)", ".")
     }
   ), class = "medfit_error_not_identified", call = NULL, paths = paths, others = others,
   advice = advice[c("lhs", "op", "rhs", "level", "line")])

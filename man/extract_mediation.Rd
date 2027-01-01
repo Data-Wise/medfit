@@ -205,7 +205,8 @@ variables are never observed together. A constant in a constraint counts as
 computed: \code{w == 0.1 + 0.2 - 0.3} holds \code{w} near 0, not at 0, and passes. The
 test is silent where it cannot tell: for an inequality or a bound on a parameter
 that is not identified, constraints that cannot be solved for single parameters
-(\code{a*b == 0}, or \code{r == -b*v} beside \code{v == 1/3}), ordered variables, composites,
+(\code{a*b == 0}, or \code{r == -b*v} beside \code{v == 1/3}), a function of a parameter in
+any constraint (\code{r == 0.2*sqrt(v*u)}), ordered variables, composites,
 \code{efa()} blocks, and \code{standardized = TRUE} with a latent treatment, mediator or
 outcome. It does not test the between level of a two-level fit. The test is for
 lavaan fits only: \code{\link[=fit_sem]{fit_sem()}} itself refuses such a model, but an inequality

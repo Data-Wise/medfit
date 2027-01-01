@@ -195,7 +195,8 @@
 #' computed: `w == 0.1 + 0.2 - 0.3` holds `w` near 0, not at 0, and passes. The
 #' test is silent where it cannot tell: for an inequality or a bound on a parameter
 #' that is not identified, constraints that cannot be solved for single parameters
-#' (`a*b == 0`, or `r == -b*v` beside `v == 1/3`), ordered variables, composites,
+#' (`a*b == 0`, or `r == -b*v` beside `v == 1/3`), a function of a parameter in
+#' any constraint (`r == 0.2*sqrt(v*u)`), ordered variables, composites,
 #' `efa()` blocks, and `standardized = TRUE` with a latent treatment, mediator or
 #' outcome. It does not test the between level of a two-level fit. The test is for
 #' lavaan fits only: [fit_sem()] itself refuses such a model, but an inequality

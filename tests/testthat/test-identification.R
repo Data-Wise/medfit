@@ -13,7 +13,7 @@ id_model <- function(rows, constraints = character(), limits = character(), data
   tab$from <- paste(ifelse(load, tab$lhs, ifelse(tab$op == "~1", "1", tab$rhs)), 1)
   tab$data <- paste(tab$lhs, tab$op, tab$rhs) %in% data
   q <- max(free)
-  names <- paste0(rep(c("t", ".free"), each = q), seq_len(q))
+  names <- paste0(rep(c("t", "free "), each = q), seq_len(q))
   list(tab = tab, q = q, index = stats::setNames(rep(seq_len(q), 2L), names),
        rows = lapply(constraints, .sem_expr_parse), limits = lapply(limits, .sem_expr_parse))
 }
@@ -49,6 +49,7 @@ test_that("numbers are read as small fractions or decimals of 15 digits", {
   expect_identical(.id_number(1e300, p), .id_power(10, 300, p))
   expect_identical(.id_number(1 / 3, p), .id_inverse(3, p))
   expect_identical(.id_number(-200 / 999, p), (-200 * .id_inverse(999, p)) %% p)
+  expect_identical((.id_number(-2 / 3e9, p) * .id_number(3e9, p)) %% p, p - 2)
   # the decimal that someone writes is not the fraction
   expect_identical((.id_number(0.333333333333333, p) * .id_number(1e15, p)) %% p, 333333333333333 %% p)
   for (p in .id_primes) expect_identical(sum(p %% seq_len(1023) == 0), 1L) # prime: no divisor below its root but 1

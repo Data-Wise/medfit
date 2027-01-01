@@ -183,6 +183,14 @@ test_that("a fraction and a division by its denominator agree", {
   id_two_starts(paste0(held, "r == -2*b/6"))
   id_two_starts("Z ~ k*X\nM ~ X + w*W\nY ~ X + start(%s)*M\nM ~~ Y\nk == 1/3\nw == 1 - 3*k")
   expect_s3_class(id_extract(id_sem("M ~ X + w*W\nY ~ X + M\nM ~~ Y\nw == 1/3")), "medfit::MediationData")
+  # the same with the third variance in units of 1000
+  id_two_starts(sub("v == 1/3", "1000*v == 1/3\nq == 1/3000", paste0(held, "r == -b*(1/3000)\nZ ~ q*X"), fixed = TRUE))
+})
+
+test_that("a label that looks like an internal name is a label", {
+  skip_if_not_installed("lavaan")
+  id_two_starts("M ~ .free2*X + w*W\nY ~ X + start(%s)*M\nM ~~ Y\nw == 0")
+  expect_s3_class(id_extract(id_sem("M ~ a*X + .free1*W\nY ~ X + M\nM ~~ Y\na == 0")), "medfit::MediationData")
 })
 
 test_that("each structure stops for its own paths", {
@@ -299,7 +307,16 @@ test_that("a parameter that does not identify the paths is not offered", {
   # two restrictions are missing, so no single one is enough
   e <- id_error(id_sem("M ~ X\nY ~ X + M\nM ~~ Y\nX ~~ Y"))
   expect_identical(nrow(e$advice), 0L)
-  expect_match(conditionMessage(e), "found no single covariance, loading or arrow")
+  expect_match(conditionMessage(e), "identifies them when it is held at a value.", fixed = TRUE)
+  # more candidates than are tried, and the one that works is the last
+  z <- paste0("Z", 1:6)
+  model <- paste0(paste(z, "~ M + Y", collapse = "\n"), "\n", paste(z, "~~ M + Y", collapse = "\n"))
+  model <- paste0("M ~ X\nY ~ X + M\n", model, "\nM ~~ Y")
+  d <- id_data()
+  d[z] <- matrix(stats::rnorm(6 * nrow(d)), nrow(d)) + d$M
+  e <- id_error(suppressWarnings(lavaan::sem(model, data = d, do.fit = FALSE)))
+  expect_identical(nrow(e$advice), 0L)
+  expect_match(conditionMessage(e), "held at a value (it tried the first 12 only).", fixed = TRUE)
 })
 
 test_that("a line that sets a path of the effects itself is not offered", {
@@ -393,6 +410,10 @@ test_that("the cases that the earlier reviews found", {
 test_that("what the table does not hold gives no answer, with the reason", {
   skip_if_not_installed("lavaan")
   bow <- "M ~ X\nY ~ X + M\nM ~~ Y"
+  # a fixed correlation of two other variables, which needs a square root
+  other <- "\nW ~~ v*W\nZ ~~ u*Z\nW ~~ r*Z\nr == 0.2*sqrt(v*u)"
+  found <- .id_answer(.id_read_lavaan(id_sem(paste0(bow, other), do.fit = FALSE)), c("M~X", "Y~X", "Y~M"))
+  expect_identical(found[c("answer", "reason")], list(answer = "cannot tell", reason = "a function of a parameter"))
   why <- function(...) {
     .id_answer(.id_read_lavaan(id_sem(..., do.fit = FALSE)), c("M~X", "Y~X", "Y~M"))[c("answer", "reason")]
   }
