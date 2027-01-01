@@ -417,6 +417,9 @@
 
   # --- Keyed rows, joint covariance sub-block ---
   key <- .twolevel_key_rows(pt, treatment, mediator, outcome)
+  # the between level has its own rules (.twolevel_identification) and a within-only result
+  need <- paste0(key$lhs, key$op, key$rhs)[key$level == "within"]
+  .stop_on_unidentified(function() .id_read_lavaan(object), need)
   V <- .twolevel_read_vcov(object)
   V6 <- if (is.null(V)) NULL else .twolevel_subvcov(V, key)
   converged <- .twolevel_converged(object)

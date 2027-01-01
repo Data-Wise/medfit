@@ -912,3 +912,26 @@ test_that("a fitted SEM that leaves out a pair of mediators warns, and a wrong r
   guide <- paste(readLines(guide_path(), warn = FALSE), collapse = "\n")
   for (frag in c(frags, unstated, refused)) expect_true(grepl(frag, guide, fixed = TRUE), label = frag)
 })
+
+test_that("a lavaan model that does not identify a path stops, and so does a fit without a covariance matrix", {
+  skip_if_not_installed("lavaan")
+  paths <- "mediator1 ~ treatment\noutcome ~ treatment + mediator1\n"
+  ex <- function(model, ...) {
+    fit <- suppressWarnings(lavaan::sem(model, mediation_demo, ...))
+    extract_mediation(fit, treatment = "treatment", mediator = "mediator1", outcome = "outcome")
+  }
+  classes <- c("medfit_error_not_identified", "medfit_error_no_covariance")
+  frags <- c("other values fit the data equally well", "has no covariance matrix of the estimates")
+  expect_error(ex(paste0(paths, "mediator1 ~~ outcome")), frags[1], fixed = TRUE, class = classes[1])
+  expect_error(ex(paths, se = "none"), frags[2], fixed = TRUE, class = classes[2])
+  # the two ways out that the guide gives
+  expect_no_error(ex(paste0(paths, "mediator1 ~~ 0*outcome")))
+  expect_no_error(ex(paths))
+  # the sem engine guide: fit_sem() refuses the model itself
+  both <- "mediator1 ~ treatment + w*covariate1\noutcome ~ treatment + b*mediator1\nmediator1 ~~ outcome\nw == 0\n"
+  expect_error(fit_sem(paste0(paths, "mediator1 ~~ outcome"), mediation_demo), "more free parameters")
+  expect_error(suppressWarnings(fit_sem(both, mediation_demo)), "no start converged")
+  skip_if_not(file.exists(guide_path()), "vignettes are not available (installed or built package)")
+  guide <- paste(readLines(guide_path(), warn = FALSE), collapse = "\n")
+  for (frag in c(frags, classes)) expect_true(grepl(frag, guide, fixed = TRUE), label = frag)
+})

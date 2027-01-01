@@ -21,13 +21,16 @@ decisions:
   - {id: RC-19, title: "Signals come from the finished object; two-level fits get the warning per level and no record; a bootstrap passes a residual_cov error on", status: decided, date: 2027-01-01}
   - {id: RC-20, title: "Where the fit does not meet a linear constraint or equal bounds, status and covariance stay those of the model as written, the correlation is NA, and reason says so", status: decided, date: 2027-01-01}
   - {id: RC-21, title: "No sample correlation for ordered variables with parameterization = theta; otherwise it is that of the underlying responses", status: decided, date: 2027-01-01}
+  - {id: RC-22, title: "Identification of a fitted SEM is decided by exact arithmetic modulo primes, with three answers: identified, stop, cannot tell (silent)", status: decided, date: 2027-01-01}
+  - {id: RC-23, title: "Stop only for the paths that the effects read, never because of a limit or bound; the advice names parameters, not values", status: decided, date: 2027-01-01}
+  - {id: RC-24, title: "The first version tests lavaan fits only: one level, and the within level of two; about 290 lines of code accepted", status: decided, date: 2027-01-01}
 ---
 
 # ADR: residual covariance of parallel mediators
 
 **Date:** 2026-12-31. **Status:** decided by the maintainer: RC-1 and RC-2 first, the others in the grill of 2026-12-31
 ([grill](GRILL-residual-cov-decisions-2026-12-31.md)). RC-12 to RC-21 (2027-01-01) were made while the lavaan and `fit_sem()`
-side was planned and reviewed, under the maintainer's standing go-ahead for this work (take the recommended option and record it
+side was planned and reviewed, and RC-22 to RC-24 with the identification test, under the maintainer's standing go-ahead for this work (take the recommended option and record it
 here); the maintainer has not ruled on them one by one. What exists: "What is built". Specification: branch
 `plan/parallel-covariance` (version 4). Faults found on the way and in the code reviews: [evidence](../EVIDENCE-parallel-covariance-reviews-2026-12-31.md).
 
@@ -133,6 +136,43 @@ pair of options it adds a rule on lavaan's parameter table to keep up with.
 The error for a pair with a latent cause (RC-17) says that a line on the pair sets only the rest of the covariance, beside what latent variables add. Before, it said that a line does not set such a covariance, which is not so: 0.25 from a latent cause and a written
 0.25 make 0.5.
 
+**RC-22. How identification is decided.** Rule R6 of the specification: `extract_mediation()` must not return effects of a path that the model leaves open, such as `M ~~ Y` beside `Y ~ M` without an instrument. A parameter is
+identified when its unit vector is in the row space of the derivatives of the implied moments and of the equality constraints, at a point where the constraints hold ([Methods](../../vignettes/articles/methods-sem.qmd)). The calculation is in whole
+numbers modulo a prime near 2^20, at drawn values of the free parameters, from a fixed formula: the user's random numbers do not move, and the answer is the same at every call. There are three answers, because a wrong stop is worse than silence:
+*identified* (the first prime is enough), *stop* (all three primes agree), *cannot tell* (nothing is said, and the effects are returned as before). Rejected:
+- the rank in doubles: it needs a tolerance, and the right one depends on the units of the variables;
+- lavaan's own derivatives at the estimates: an estimate such as a covariance near 0 is a special point, and the answer there differs from that for the model;
+- the covariance matrix or lavaan's warnings: an equality constraint or bootstrap standard errors give a matrix although a path is open;
+- a stop by one prime, or by the prime with the largest rank: reviewers built models with a wrong answer, from numbers made of the primes;
+- "identified without the constraint, so identified with it": false, `w*w == 0` removes the only instrument;
+- nonlinear constraints at points where they do not hold: `exp(b)*(b*v + r) == 0` then looks as if it identified `b`.
+
+"Exact" is about the rank, not about reading numbers. A number in a constraint is computed as the fitter does, then read as a fraction with a small denominator if it agrees with one up to rounding, also in units of 1000 (`1/3`, `1/3000`), or else to
+15 digits. Rejected: exact arithmetic for all constants. It made a wrong stop, because a number with 16 digits became 0 where the fitter has a difference.
+
+**RC-23. What stops, and what the message offers.** The call stops when a path that the object holds is open: a, b, c', d, the skip paths, the product, and for the four-way decomposition the whole mediator equation. Only c' open stops too, because `te()` and `pm()` use
+it. Another open parameter is silent when the fit has a covariance matrix; without one, the error `medfit_error_no_covariance` names it. An inequality or an unequal bound that touches an open parameter means *cannot tell*, never a stop: two lower
+bounds on a latent variable without a scale left one solution in the corner, the same from four starts, and the first version stopped it. Equal bounds are an equality constraint. Also *cannot tell*: constraints that cannot be solved for single
+parameters (`a*b == 0`), a function of a parameter, ordered variables, composites, `efa()` blocks, and `standardized = TRUE` with a latent treatment, mediator or outcome, where the standardized path can be identified although the raw one is not.
+The advice names single covariances, arrows outside the effects, loadings and error variances of indicators that identify the paths when they are held. Each is tested, at two values; at most 12 are tried, and the text says so when the list was cut. A line that sets a path of
+the effects by itself is not offered. medfit recommends no value: the line in the message (`M ~~ 0*Y`) is an example of how to write it, and the text asks for a value that the user can justify. Rejected: a number as advice (`M ~~ 0.2*Y`), which reads like a recommendation; a fixed list
+of advice, which names lines that do not help; no advice, because a stop without a way out is hard to use. An instrument is only in the help page, because medfit cannot name one.
+
+**RC-24. The first version.** lavaan fits only: the four one-level structures and the within level of two-level fits. `fit_sem()` refuses these models itself, by the count of parameters or `no start converged`. What is left, and why:
+- **`fit_sem()` with an active inequality** (`w == 0; b < 0.2`): returns b at its limit with a standard error of 0. This test would answer *cannot tell* there, so it needs another check;
+- **the between level of two-level fits:** it has its own rules and a within-only result. With `M ~~ Y` at level 2, no instrument and a `==` row, one starting value gave a within-only result and another a between `b` of .72 without a message;
+- **repeated elimination:** constraints that can be solved one after the other (`v == 1/3; r == -b*v`) are *cannot tell*;
+- **ordered variables:** a version for `parameterization = "delta"` was right on 9 models, one for `"theta"` was wrong on one.
+
+Size: `R/identification.R` has 289 lines of code, against about 200 in the plan. Accepted: the corrections from the reviews need them (labels that are function names, fractions, slopes under `conditional.x`, the check of the advice, and leaving out the moments of exogenous
+variables, without which a model with 35 covariates took 14 seconds). Rejected: leaving out the advice (RC-23).
+
+*Limits.* The test is about the model at a typical point. It does not see a weak instrument, a path estimated near 0, a second separate solution, constants that are 0 only by rounding (`w == 0.1 + 0.2 - 0.3`), or, with missing values, variables that are never
+observed together. It is silent in the cases above, and the effects are then returned although they can be arbitrary.
+
+*Evidence,* at `3ddbb601`, the commit before three small corrections (fractions in other units, the note about a cut list of advice, internal names): 1232 random lavaan models decided, no disagreement with the numerical derivatives of lavaan's moments; for each of 289 stops, other values with equal moments
+were built; 2,474 extracts of fits that do not stop are identical to those before.
+
 ## What is built
 
 | Decision | State |
@@ -142,7 +182,8 @@ The error for a pair with a latent cause (RC-17) says that a line on the pair se
 | RC-3 to RC-9 | yes (#868) |
 | RC-10 | a release rule; nothing to build |
 | RC-11 | not built |
-| RC-12 to RC-21 | yes, in the SEM PR: `R/residual-cov-sem.R` (pairs, record, check, warning) and `R/extract-sem.R` (parameter table, held parameters) |
+| RC-12 to RC-21 | yes (#869): `R/residual-cov-sem.R` (pairs, record, check, warning) and `R/extract-sem.R` (parameter table, held parameters) |
+| RC-22 to RC-24 | yes, in the PR of the identification test: `R/identification.R`, called from `R/extract-lavaan.R` and `R/extract-lavaan-twolevel.R` |
 
 After the code reviews, `fit_mediation()` also stops where a formula value outside `data` cannot follow the rows. An earlier
 version selected such values with the rows; see the evidence file for why it was dropped and what the stop costs.

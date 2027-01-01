@@ -368,7 +368,9 @@ extract_mediation_lavaan <- function(object,
   # Get all free parameter estimates
   all_coef <- acc$coef()
 
-  # Get variance-covariance matrix
+  # Get variance-covariance matrix, of paths that the model identifies
+  rows <- rbind(a_row, b_row, cp_row)
+  .stop_on_unidentified(acc$ident_model, paste0(rows$lhs, rows$op, rows$rhs), standardized)
   vcov_mat <- acc$vcov()
 
   # Create estimates vector with named elements
@@ -587,7 +589,6 @@ extract_mediation_lavaan <- function(object,
     est_col <- "est"
   }
   all_coef <- acc$coef()
-  vcov_mat <- acc$vcov()
 
   # Pull a single regression coefficient (`lhs ~ rhs`) from the parameter
   # table; return NA so callers decide whether the path is required.
@@ -688,6 +689,8 @@ extract_mediation_lavaan <- function(object,
     alias_val[skip$alias[r]] <- val
   }
 
+  .stop_on_unidentified(acc$ident_model, alias_var, standardized)
+  vcov_mat <- acc$vcov()
   estimates <- all_coef
   aliases_to_add <- names(alias_var)[!names(alias_var) %in% names(estimates)]
   for (al in names(alias_var)) estimates[al] <- alias_val[[al]]
@@ -862,7 +865,6 @@ extract_mediation_lavaan <- function(object,
     est_col <- "est"
   }
   all_coef <- acc$coef()
-  vcov_mat <- acc$vcov()
 
   # Pull a single regression coefficient (`lhs ~ rhs`) from the parameter table;
   # return NA so callers decide whether the path is required.
@@ -936,6 +938,8 @@ extract_mediation_lavaan <- function(object,
   alias_var["c_prime"] <- paste0(outcome, "~", treatment)
   alias_val["c_prime"] <- c_prime
 
+  .stop_on_unidentified(acc$ident_model, alias_var, standardized)
+  vcov_mat <- acc$vcov()
   estimates <- all_coef
   aliases_to_add <- names(alias_var)[!names(alias_var) %in% names(estimates)]
   for (al in names(alias_var)) estimates[al] <- alias_val[[al]]
@@ -1169,7 +1173,6 @@ extract_mediation_lavaan <- function(object,
     est_col <- "est"
   }
   all_coef <- acc$coef()
-  vcov_mat <- acc$vcov()
 
   get_path <- function(lhs, rhs) {
     row <- param_table[param_table$lhs == lhs & param_table$op == "~" &
@@ -1286,6 +1289,8 @@ extract_mediation_lavaan <- function(object,
     alias_var[names(cov_est)] <- paste0(mediator, "~", sub("^m_", "", names(cov_est)))
     alias_val[names(cov_est)] <- cov_est
   }
+  .stop_on_unidentified(acc$ident_model, alias_var, standardized)
+  vcov_mat <- acc$vcov()
   estimates <- all_coef
   aliases_to_add <- names(alias_var)[!names(alias_var) %in% names(estimates)]
   for (al in names(alias_var)) estimates[al] <- alias_val[[al]]

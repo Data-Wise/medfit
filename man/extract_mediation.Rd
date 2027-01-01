@@ -184,6 +184,45 @@ extraction would otherwise read the within level only. Multigroup fits
 would otherwise return the first group's paths with the total sample size.
 }
 
+\subsection{Identification of a lavaan model}{
+
+A model that does not identify a path fits the data equally well with other
+values of it, so the estimate depends on the starting values. An equality
+constraint or bootstrap standard errors can hide that. \code{extract_mediation()}
+therefore tests the paths it reads (in a two-level fit those of the within
+level) and stops with class \code{medfit_error_not_identified} when one of them is
+not identified, for example with \code{M ~~ Y} beside \code{Y ~ M} and no instrument.
+The message names the paths and single parameters that would identify them if
+you hold them at a value. An instrument also identifies the paths of that
+example: a cause of the mediator with no arrow and no covariance to the outcome.
+
+The test uses the model, the equality constraints and the numbers written in
+them. It calculates with whole numbers, so no tolerance for rounding decides
+the answer. It asks about the model, not the data: it does not see a weak
+instrument, a path that is estimated near 0, or a second separate solution.
+With missing values it is a test for complete data, which can pass although
+the observed values do not identify a path, for example when two variables are
+never observed together. A constant in a constraint counts as computed: a
+number equal to a simple fraction up to rounding, such as \code{1/3}, is read as
+that fraction, and any other number to 15 digits. So \code{w == 0.1 + 0.2 - 0.3}
+holds \code{w} near 0, not at 0, and passes. The test is silent where it cannot
+tell: for an inequality or a bound on a parameter that is not identified (two
+equal bounds count as an equality constraint), constraints that cannot be
+solved for single parameters (\code{a*b == 0}, or \code{k == -b*v} beside \code{v == 1/3}),
+a function of a parameter in any constraint (\code{k == 0.2*sqrt(v*u)}), ordered
+variables, composites, \code{efa()} blocks, and \code{standardized = TRUE} with a latent treatment, mediator or
+outcome. It does not test the between level of a two-level fit. The test is for
+lavaan fits only: \code{\link[=fit_sem]{fit_sem()}} itself refuses such a model, but an inequality
+constraint that holds as an equality at the solution can hide one.
+
+The unstandardized extraction of a one-level lavaan fit without a covariance
+matrix of the estimates stops with class \code{medfit_error_no_covariance}: fit the
+model with standard errors, or change a model that is not identified. With
+\code{standardized = TRUE} and \code{se = "none"} the covariance matrix of the result is
+\code{NA}, and a two-level fit without a covariance matrix stops with class
+\code{medfit_error_twolevel_unusable}.
+}
+
 \subsection{Covariance of the estimates}{
 
 For lm/glm fits, each equation's block of \verb{@vcov} is that model's own
