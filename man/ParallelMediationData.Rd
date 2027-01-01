@@ -49,8 +49,8 @@ ParallelMediationData(a_paths, b_paths, c_prime, estimates, vcov,
 \code{\link[=extract_mediation]{extract_mediation()}}.}
 
 \item{residual_cov}{List or NULL: what was assumed about the residual covariances of parallel mediators, and
-what was used in \verb{@vcov}. See "Residual covariances of parallel mediators" in \code{\link[=extract_mediation]{extract_mediation()}}. NULL:
-not recorded.}
+what was used in \verb{@vcov}, or for a fitted lavaan or sem engine model what that model says about them. See
+"Residual covariances of parallel mediators" in \code{\link[=extract_mediation]{extract_mediation()}}. NULL: not recorded.}
 }
 \value{
 A \code{ParallelMediationData} S7 object.

@@ -271,8 +271,11 @@ The record of such a fit has \code{fitted = "joint"}, \code{engine} \code{"lavaa
 \code{"sem"}, and in \code{se_label} the program's type of standard errors and
 information. \code{covariance} and \code{correlation} are those of the equation
 residuals (each mediator's disturbance plus the disturbances of unmeasured
-latent causes, without what predicts those causes) at the estimates;
-\code{covariance} is in the units of the mediators, also with
+latent causes, without what predicts those causes) at the estimates, where a
+parameter that linear constraints or equal bounds hold has the number they
+state. lavaan can leave such a constraint unmet when variables have very large
+or very small units; the record then describes the model as written, not the
+fit. \code{covariance} is in the units of the mediators, also with
 \code{standardized = TRUE}. \code{status} is \code{"fixed"} when the model holds the
 covariance at a number other than 0. A covariance that is constant only
 because free parameters cancel or are tied to each other (\code{v + r == 0.5}) has

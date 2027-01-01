@@ -583,8 +583,8 @@ diagonal to 1.
 
 With `residual_cov = "auto"` (the default) a pair is not stated and is
 estimated; `M1 ~~ 0*M2` states that it is zero. Model syntax of lavaan and
-[`fit_sem()`](model-sem-multi.html) reads a pair differently: without the line
-`M1 ~~ M2` the covariance is fixed at 0. medfit 0.31.0 and earlier also used 0
+[`fit_sem()`](model-sem-multi.html) reads a pair differently, see
+[below](#residual-covariances-in-fitted-sems). medfit 0.31.0 and earlier used 0
 for separately fitted equations.
 
 The covariance is not computed, and a pair that is not stated is set to 0 with
@@ -614,6 +614,67 @@ Limits:
 $\hat\Sigma$ carries every covariance of the model as written. A mediator
 residual covariance that the model leaves out is fixed at 0. For the same data
 its intervals can differ from the lm/glm ones.
+
+### Residual covariances in fitted SEMs
+
+For a lavaan or sem engine fit medfit computes no covariance of its own:
+$\hat\Sigma$ is that of the fit. It reads from the model what each pair of
+mediators has, records it in `residual_cov`, and warns about a 0 that the text
+does not state.
+
+The residual of mediator $j$ is its own disturbance plus the disturbances of the
+unmeasured latent variables that act on it. Let $A$ hold the paths and loadings
+from these latent variables to each other and to the mediators, and $S$ the
+variances and covariances of all these disturbances. The covariance of a pair is
+its entry of
+
+$$
+G S G^\top, \qquad G = (I - A)^{-1} .
+$$
+
+Without such latent variables this is the value of the line `M1 ~~ M2`.
+Predictors of a mediator do not enter, and neither do predictors of a latent
+cause. A latent variable counts as a predictor, not as a cause, when it is
+measured elsewhere: by two indicators other than the mediators and the outcome,
+or by one whose own residual variance is not free. A loading that is held at 0,
+or by a nonlinear constraint, does not count.
+
+The entry is a sum of products of parameters. The status of a pair follows from
+the parameters that are in it, never from the size of an estimate or a standard
+error, so the units of the variables do not matter:
+
+| Status | When |
+|---|---|
+| `estimated` | the model does not hold at least one of these parameters |
+| `zero` | the model holds all of them, or there are none, and the covariance is 0 |
+| `fixed` | the model holds all of them, and the covariance is another number |
+
+The model holds a parameter at a number that is written in it, by two equal
+bounds, by linear equality constraints that leave it one value, or by a
+nonlinear equality constraint in which it is the only free parameter. An
+inequality or a bound on one side holds nothing, also when it is active. The
+number is the written one or, for linear constraints and equal bounds, the one
+that they state. Only for a nonlinear constraint is it the solver's; a covariance
+below $10^{-5}$ times the product of the two residual standard deviations then
+counts as 0.
+
+Limits:
+
+- A covariance that is constant only because free parameters cancel or are tied
+  reads `estimated`, without a warning: `v + r == 0.5`, `r/sqrt(v1*v2) == 0` or
+  `a*r == 0` for a line `M1 ~~ r*M2`. The statement `M1 ~~ 0*M2` is then
+  refused; write that line in the model instead.
+- A nonlinear constraint on one free parameter counts as holding it even if the
+  constraint is always true (`r^2 == r*r`) or has several solutions.
+- medfit does not read a constraint that uses `abs()`, `min()` or `max()`, also
+  when only numbers are in it (`r == abs(-0.25)`). Its parameters count as not
+  held; write the number instead.
+- Coefficients of linear constraints that agree to about 12 digits count as
+  equal, and terms below $10^{-12}$ of the others as 0.
+- lavaan can leave a constraint or equal bounds unmet when the variables have
+  very large or very small units. The record then has the number of the
+  constraint, not that of the fit.
+- Two-level fits give the warning for each level but have no record.
 
 ## Delta-method standard errors
 

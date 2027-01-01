@@ -599,10 +599,12 @@ model_k <- "
     M1 ~ X
     M2 ~ X
     Y ~ M1 + M2 + X
+    M1 ~~ M2
   level: 2
     M1 ~ X
     M2 ~ X
     Y ~ M1 + M2 + X
+    M1 ~~ M2
 "
 fit_k <- lavaan::sem(model_k, data = d_k, cluster = "id")
 tk <- extract_mediation(fit_k, treatment = "X", mediator = c("M1", "M2"), outcome = "Y")
@@ -651,10 +653,12 @@ labeled_k <- "
     M1 ~ a1w*X
     M2 ~ a2w*X
     Y ~ b1w*M1 + b2w*M2 + cw*X
+    M1 ~~ M2
   level: 2
     M1 ~ a1b*X
     M2 ~ a2b*X
     Y ~ b1b*M1 + b2b*M2 + cb*X
+    M1 ~~ M2
   nie_M1_within := a1w*b1w
   nie_within := a1w*b1w + a2w*b2w
   nie_between := a1b*b1b + a2b*b2b
@@ -683,10 +687,12 @@ model_k_eq <- "
     M1 ~ a1*X
     M2 ~ X
     Y ~ b1*M1 + M2 + X
+    M1 ~~ M2
   level: 2
     M1 ~ a1*X
     M2 ~ X
     Y ~ b1*M1 + M2 + X
+    M1 ~~ M2
 "
 fit_k_eq <- suppressWarnings(lavaan::sem(model_k_eq, data = d_k, cluster = "id"))
 tk_eq <- extract_mediation(fit_k_eq, treatment = "X", mediator = c("M1", "M2"), outcome = "Y")

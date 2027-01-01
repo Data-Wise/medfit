@@ -1128,8 +1128,8 @@ S7::method(show, SerialMediationData) <- function(object) {
 #'   "unweighted". See *How each equation was fitted* in
 #'   [extract_mediation()].
 #' @param residual_cov List or NULL: what was assumed about the residual covariances of parallel mediators, and
-#'   what was used in `@vcov`. See "Residual covariances of parallel mediators" in [extract_mediation()]. NULL:
-#'   not recorded.
+#'   what was used in `@vcov`, or for a fitted lavaan or sem engine model what that model says about them. See
+#'   "Residual covariances of parallel mediators" in [extract_mediation()]. NULL: not recorded.
 #'
 #' @return A `ParallelMediationData` S7 object.
 #' @usage

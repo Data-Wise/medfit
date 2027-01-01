@@ -872,10 +872,12 @@ model3 <- "
     M1 ~ X
     M2 ~ X
     Y ~ M1 + M2 + X
+    M1 ~~ M2
   level: 2
     M1 ~ X
     M2 ~ X
     Y ~ M1 + M2 + X
+    M1 ~~ M2
 "
 fit3 <- lavaan::sem(model3, data = d3, cluster = "id")
 zk <- extract_mediation(fit3, treatment = "X", mediator = c("M1", "M2"), outcome = "Y")

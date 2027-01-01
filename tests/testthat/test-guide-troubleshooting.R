@@ -884,3 +884,31 @@ test_that("the parametric bootstrap warns about an inaccurate covariance matrix 
   guide <- paste(readLines(guide_path(), warn = FALSE), collapse = "\n")
   for (frag in frags) expect_true(grepl(frag, guide, fixed = TRUE), label = frag)
 })
+
+test_that("a fitted SEM that leaves out a pair of mediators warns, and a wrong residual_cov stops, as the guide says", {
+  syn <- function(...) {
+    paste0("mediator1 ~ treatment\nmediator3 ~ treatment\noutcome ~ treatment + mediator1 + mediator3\n", ...)
+  }
+  ex <- function(model, mediator = c("mediator1", "mediator3"), ...) {
+    extract_mediation(fit_sem(model, mediation_demo), treatment = "treatment", mediator = mediator,
+                      outcome = "outcome", ...)
+  }
+  unstated <- "medfit_warning_residual_cov_fixed_unstated"
+  refused <- "medfit_error_residual_cov_invalid"
+  frags <- c("so their residual covariance is fixed at 0", "so they are fixed at 0",
+             "medfit does not change or refit a model")
+  expect_warning(ex(syn()), frags[1], fixed = TRUE, class = unstated)
+  three <- paste0("mediator1 ~ treatment\nmediator2 ~ treatment\nmediator3 ~ treatment\n",
+                  "outcome ~ treatment + mediator1 + mediator2 + mediator3")
+  expect_warning(ex(three, paste0("mediator", 1:3)), frags[2], fixed = TRUE, class = unstated)
+  # the two lines that the guide offers
+  expect_no_warning(ex(syn("mediator1 ~~ mediator3")))
+  expect_no_warning(ex(syn("mediator1 ~~ 0*mediator3")))
+  # nolint start: infix_spaces_linter.
+  expect_error(ex(syn(), residual_cov = mediator1 ~~ mediator3), frags[3], fixed = TRUE, class = refused)
+  expect_no_warning(ex(syn(), residual_cov = mediator1 ~~ 0*mediator3))
+  # nolint end
+  skip_if_not(file.exists(guide_path()), "vignettes are not available (installed or built package)")
+  guide <- paste(readLines(guide_path(), warn = FALSE), collapse = "\n")
+  for (frag in c(frags, unstated, refused)) expect_true(grepl(frag, guide, fixed = TRUE), label = frag)
+})

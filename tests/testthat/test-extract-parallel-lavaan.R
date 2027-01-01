@@ -48,6 +48,7 @@ fit_parallel_2med <- function(data = generate_parallel_mediation_data()) {
     M1 ~ X
     M2 ~ X
     Y  ~ M1 + M2 + X
+    M1 ~~ M2
   "
   lavaan::sem(model, data = data)
 }
@@ -59,6 +60,8 @@ fit_parallel_3med <- function(data = generate_parallel_mediation_data_3med()) {
     M2 ~ X
     M3 ~ X
     Y  ~ M1 + M2 + M3 + X
+    M1 ~~ M2 + M3
+    M2 ~~ M3
   "
   lavaan::sem(model, data = data)
 }

@@ -86,10 +86,12 @@ test_that("the model page runs and its claims hold against lm and lavaan", {
       M1 ~ a1w*X
       M2 ~ a2w*X
       Y ~ b1w*M1 + b2w*M2 + X
+      M1 ~~ M2
     level: 2
       M1 ~ a1b*X
       M2 ~ a2b*X
       Y ~ b1b*M1 + b2b*M2 + X
+      M1 ~~ M2
     tw := a1w*b1w + a2w*b2w
     tb := a1b*b1b + a2b*b2b
     tc := tw - tb
