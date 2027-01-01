@@ -60,10 +60,8 @@ test_that("a free row that equality constraints pin is zero or fixed, whatever t
     bound_and_zero2 = case(r("b > -1\nr == 0", lab), "zero", TRUE),
     active_bound_and_number = case(r("b > 0.6\nr == 0.2", lab), "fixed", TRUE)
   ))
-  # the sem engine solves a*r == 0 with the factor r at 0. lavaan does not say which factor is 0, and on other data it
-  # can be the other one, so there the free r is "estimated", the documented limit
-  expect_identical(rcs_pairs(rcs_native(r("a*r == 0", lab), d))$status, "zero")
-  expect_identical(rcs_pairs(rcs_lavaan(r("a*r == 0", lab), d))$status, "estimated")
+  # the data say which factor of a*r is 0, not the model, so r is "estimated", the documented limit
+  run_cases(list(product0 = case(r("a*r == 0", lab), "estimated", TRUE)))
 })
 
 test_that("bounds and inequalities pin only where lower equals upper; ties stay estimated", {
@@ -384,7 +382,7 @@ test_that("a latent treatment without a real indicator is still the treatment, n
 
 # --- code review of c553bb40 ------------------------------------------------------------------------------------------
 
-test_that("the units of a constraint do not pin a covariance, and a nonlinear gradient near 0 still does", {
+test_that("the units of a constraint do not pin a covariance, and a nonlinear constraint on one parameter still does", {
   for (engine in c("lavaan", "sem")) {
     fit <- function(lines) {
       if (engine == "lavaan") rcs_lavaan(paste0(rcs_lab, lines), d) else rcs_native(paste0(rcs_lab, lines), d)
@@ -449,6 +447,10 @@ test_that("a number written in the model is never solver dust", {
     expect_length(tiny$warnings, 0L)
     expect_identical(tiny$value@residual_cov$pairs$status, "fixed", info = engine)
     expect_identical(tiny$value@residual_cov$pairs$covariance, 1e-6, info = engine)
+    # rounding is judged against the numbers in the sum, not against 1
+    pairs <- rcs_pairs(fit(paste0("U =~ 1*M1 + 1*M2\nU ~~ 0.0000000000001*U\n", p)))
+    expect_identical(pairs$status, "fixed", info = engine)
+    expect_identical(pairs$covariance, 1e-13, info = engine)
     pairs <- rcs_pairs(fit(paste0("U =~ 1*M1 + 1*M2\nU ~~ 5*U\n", p), big))
     expect_identical(pairs$status, "fixed", info = engine)
     expect_identical(pairs$covariance, 5, info = engine)
@@ -618,6 +620,21 @@ test_that("a loading that constraints hold at 0 is no indicator", {
   model <- paste0("U =~ 1*M1 + 1*M2 + %s*l1 + %s*l2\n", p)
   expect_read(sprintf(model, "0", "0"), d, "estimated")
   expect_read(paste0(sprintf(model, "k1", "k2"), "k1 == 0\nk2 == 0"), d, "estimated")
+  # a solver can leave them at rounding size: about 1e-190 in the sem engine, 1e-5 in both programs
+  expect_read(paste0(sprintf(model, "k1", "k2"), "k1 == k2\nk2 == 0"), rcs_data(seed = 1), "estimated")
+  expect_read(paste0(sprintf(model, "k1", "k2"), "k1^2 == 0\nk2^2 == 0"), d, "estimated")
+  # the same without a solver; loadings written as numbers do measure
+  read <- function(loading, free) {
+    table <- data.frame(
+      lhs = c("U", "U", "U", "U", "U", "M1", "M2"), op = rep(c("=~", "~~"), c(4L, 3L)),
+      rhs = c("M1", "M2", "l1", "l2", "U", "M1", "M2"), est = c(1, 1, loading, -loading, 0.5, 1, 1),
+      free = c(0L, 0L, free, 3:5), user = 1L, level = 1L, held = rep(c(TRUE, FALSE), c(4L, 3L))
+    )
+    medfit:::.sem_residual_pairs(table, c("M1", "M2"), "X", "Y")
+  }
+  expect_identical(read(2e-190, 1:2)$status, "estimated")
+  expect_equal(read(2e-190, 1:2)$covariance, 0.5)
+  expect_identical(read(0.7, c(0L, 0L))$status, "zero")
 })
 
 test_that("the free parameter is found wherever it stands between the causes and the mediators", {
@@ -657,6 +674,17 @@ test_that("free parameters that cancel or are tied read as estimated, without a 
     product = paste0("U =~ 1*M1 + l*M2\nU ~~ v*U\nM1 ~~ 1*M1\nl*v == 0.4\n", p)
   )
   for (name in names(one)) expect_read(one[[name]], d, "estimated", engines = "lavaan", info = name)
+  # a product set to 0: which factor is 0 changes with the data, so no zero and no warning
+  expect_read(paste0("U =~ 1*M1 + l*M2\nU ~~ 0.3*U\n", rcs_lab, "a*l == 0"), d, "estimated")
+  # the two examples of the help page: the zero is refused, and accepted once the model has it as a line
+  for (lines in c("r/sqrt(v1*v2) == 0", "a*r == 0")) {
+    model <- paste0(rcs_lab, "M1 ~~ v1*M1\nM2 ~~ v2*M2\nM1 ~~ r*M2\n", lines)
+    expect_read(model, d, "estimated", info = lines)
+    for (fit in list(rcs_lavaan(model, d), rcs_native(model, d))) {
+      expect_error(rcs_extract(fit, residual_cov = stats::as.formula("M1 ~~ 0*M2")), "is estimated",
+                   class = "medfit_error_residual_cov_invalid", info = lines)
+    }
+  }
   # the record has the constant all the same
   expect_equal(rcs_pairs(rcs_lavaan(both$sum, d))$covariance, 0.5, tolerance = 1e-8)
 })

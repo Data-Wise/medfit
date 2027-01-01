@@ -78,8 +78,8 @@
 
 # G, the sums over the paths from each variable of `inside` to each other one, and the covariance G S G' at `value`.
 # `tab` holds only rows among `inside`, so a covariate or the treatment never enters. `solve`: with loops to the end
-# (NA when they have none); otherwise over the paths up to the number of variables, which is enough for sums of
-# positive terms.
+# (NA when I - A cannot be inverted); otherwise over the paths up to the number of variables, which is enough for sums
+# of positive terms.
 .sem_residual_sums <- function(tab, value, inside, solve = FALSE) {
   unit <- diag(length(inside))
   a <- s <- matrix(0, length(inside), length(inside), dimnames = list(inside, inside))
@@ -99,13 +99,14 @@
 
 
 # The latent variables that are not covariates. A latent variable is measured elsewhere, and then a covariate like an
-# observed one, when it has two real indicators other than itself, the mediators and the outcome (loading not held at
-# 0; a latent indicator counts when it is measured), or one whose own variance the model holds at a number (lavaan
+# observed one, when it has two real indicators other than itself, the mediators and the outcome (loading not written
+# as 0; a latent indicator counts when it is measured), or one whose own variance the model holds at a number (lavaan
 # fixes it at 0 for a single indicator). With one indicator of free variance the covariance of the mediators is what
-# measures it. The treatment and latent mediators are never causes.
+# measures it. A loading that a constraint or bound holds does not count, at any number: a solver leaves a 0 at rounding
+# size, which cannot be told from a small number. The treatment and latent mediators are never causes.
 .sem_latent_causes <- function(tab, mediators, treatment, outcome) {
   latents <- unique(tab$lhs[tab$op == "=~"])
-  load <- tab[tab$op == "=~" & !(tab$held & tab$est == 0), ]
+  load <- tab[tab$op == "=~" & !(tab$held & (tab$est == 0 | tab$free > 0L)), ]
   known <- tab$lhs[tab$op == "~~" & tab$lhs == tab$rhs & tab$held]
   measured <- function(u, seen = character()) {
     outside <- setdiff(load$rhs[load$lhs == u], c(mediators, outcome, u, seen))
@@ -211,8 +212,8 @@
   if (length(value) > 1L) value <- paste0("list(", paste(value, collapse = ", "), ")")
   way <- c(
     if (length(lines)) {
-      paste0("write ", paste(lines, collapse = " and "), " in the model, in place of any line or constraint on ",
-             if (length(lines) == 1L) "this covariance" else "these covariances")
+      paste0("write ", paste(lines, collapse = " and "), " in the model, in place of any line, constraint or `:=` ",
+             "definition that uses ", if (length(lines) == 1L) "this covariance" else "these covariances")
     },
     if (any(latent)) {
       "a line on a pair does not set a covariance that latent variables add to (change them in the model for that)"

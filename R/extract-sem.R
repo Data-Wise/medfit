@@ -104,12 +104,13 @@
   )
 }
 
-# Which of the `q` free parameters the model holds at one value, whatever the data: those in `alone` (equal bounds, the
-# factor of a product solved at 0) and those that the equality constraints hold. Read from the text of the constraints,
-# not from a gradient at the solution, whose size depends on the units and on where a solver stopped. `constraints` has
-# lhs, op and rhs; `index` gives the free parameter of each label, `given` the value of a label that is no free one.
-# A nonlinear constraint counts only when it has one free parameter. One that cannot be read, or has a function without
-# a derivative (abs, min, max), holds nothing: abs(r) == r is no value of r.
+# Which of the `q` free parameters the model holds at one value, whatever the data: those in `alone` (equal bounds) and
+# those that the equality constraints hold. Read from the text of the constraints, not from a gradient at the solution,
+# whose size depends on the units and on where a solver stopped. `constraints` has lhs, op and rhs; `index` gives the
+# free parameter of each label, `given` the value of a label that is no free one.
+# A nonlinear constraint counts only when it has one free parameter, and then always: that it has one root is not
+# checked, so r^2 == r*r, true for every r, counts too. In a*r == 0 the data choose the factor that is 0, so neither is
+# held. A constraint that cannot be read, or that stats::D() has no derivative for (abs, min, max), holds nothing.
 .sem_held <- function(q, constraints, index, given = list(), alone = integer()) {
   defined <- constraints$op == ":="
   rows <- lapply(which(constraints$op == "=="), function(i) {
@@ -159,10 +160,8 @@
   free <- ifelse(is.na(object@internals$par_map), 0L, as.integer(object@internals$par_map))
   q <- length(object@theta)
   index <- stats::setNames(seq_len(q), object@internals$ram$par_names)
-  # a product of labels set to 0 was solved with one factor at 0 (`branch`)
-  factors <- index[match(sub(" == 0$", "", object@internals$branch), names(index))]
   bounded <- free > 0L & !is.na(parsed$lower) & !is.na(parsed$upper) & parsed$lower == parsed$upper
-  held <- .sem_held(q, object@internals$constraints, index, alone = c(factors[!is.na(factors)], free[bounded]))
+  held <- .sem_held(q, object@internals$constraints, index, alone = free[bounded])
   data.frame(
     lhs = tab$lhs, op = tab$op, rhs = tab$rhs, est = tab$est, free = free, user = parsed$user,
     # only a two-level fit has levels, and only the object's table holds them

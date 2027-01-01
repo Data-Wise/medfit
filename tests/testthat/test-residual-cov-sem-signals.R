@@ -105,7 +105,10 @@ test_that("an extraction that fails gives no warning", {
                          silent = TRUE))
   expect_s3_class(got$value, "try-error")
   expect_identical(got$count, 0L)
-  got <- rcs_signals(try(ask(fit, residual_cov = M1 ~~ M2)$value, silent = TRUE))
+  # not with ask(), which would take the warning itself
+  got <- rcs_signals(try(extract_mediation(fit, treatment = "X", mediator = c("M1", "M2"), outcome = "Y",
+                                           residual_cov = M1 ~~ M2), silent = TRUE))
+  expect_s3_class(got$value, "try-error")
   expect_identical(got$count, 0L)
 })
 
@@ -173,8 +176,8 @@ test_that("the error says what the model has and which line to write, and that l
   message <- tryCatch(ask(fit, residual_cov = M1 ~~ M2), error = conditionMessage)
   expect_identical(message, paste0(
     "`residual_cov` states M1 ~~ M2, but in the lavaan model the covariance of M1 and M2 is fixed at 0. medfit does ",
-    "not change or refit a model: write M1 ~~ M2 in the model, in place of any line or constraint on this ",
-    "covariance, or state what the model has: residual_cov = M1 ~~ 0*M2."
+    "not change or refit a model: write M1 ~~ M2 in the model, in place of any line, constraint or `:=` ",
+    "definition that uses this covariance, or state what the model has: residual_cov = M1 ~~ 0*M2."
   ))
   expect_identical(ask(rcs_lavaan(paste0(p, "M1 ~~ M2"), d), residual_cov = M1 ~~ M2)$count, 0L)
   fixed <- rcs_native(paste0(p, "M1 ~~ 0.3*M2"), d)
@@ -370,6 +373,7 @@ test_that("for a standardized extract the error says that its numbers are in mod
   expect_error(ask(fit, residual_cov = M1 ~~ 0.19*M2, standardized = TRUE), "in model units",
                class = "medfit_error_residual_cov_invalid")
   message <- tryCatch(ask(fit, residual_cov = M1 ~~ 0.19*M2), error = conditionMessage)
+  expect_match(message, "the covariance of M1 and M2 is fixed at 0.3.", fixed = TRUE)
   expect_false(grepl("model units", message, fixed = TRUE))
 })
 
@@ -474,6 +478,7 @@ test_that("a small written covariance from a latent cause counts beside an estim
       expect_identical(pairs$reason, "latent variables add to this covariance")
       # so no model line is offered: M1 ~~ 0*M2 would leave the covariance at the written number
       message <- tryCatch(rcs_extract(fit, residual_cov = M1 ~~ 0*M2), error = conditionMessage)
+      expect_match(message, "is estimated (latent variables add to this covariance)", fixed = TRUE)
       expect_false(grepl("write M1", message, fixed = TRUE))
     }
   }

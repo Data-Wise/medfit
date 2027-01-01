@@ -273,10 +273,13 @@ latent causes, without what predicts those causes) at the estimates;
 \code{covariance} is in the units of the mediators, also with
 \code{standardized = TRUE}. \code{status} is \code{"fixed"} when the model holds the
 covariance at a number other than 0. A covariance that is constant only
-because free parameters cancel or are tied to each other (\code{v + r == 0.5}, or
-\code{a*r == 0} in lavaan) has the status \code{"estimated"}. \code{stated} is
-\code{TRUE} for a written line or a pair named in \code{residual_cov}. \code{reason} says
-when latent variables add to the covariance.
+because free parameters cancel or are tied to each other (\code{v + r == 0.5}) has
+the status \code{"estimated"}, and so has one that a nonlinear constraint on
+several free parameters sets to 0 (\code{a*r == 0} or \code{r/sqrt(v1*v2) == 0}, for a
+line \code{M1 ~~ r*M2}). \code{residual_cov = M1 ~~ 0*M2} then stops; to state that
+zero, write \code{M1 ~~ 0*M2} in the model in place of \code{r} and its constraint.
+\code{stated} is \code{TRUE} for a written line or a pair named in \code{residual_cov}.
+\code{reason} says when latent variables add to the covariance.
 A latent variable is a covariate, not such a cause, when it is measured
 elsewhere: by two indicators other than the mediators and the outcome, or by
 one whose own variance is not free, whether it reaches the mediators by \code{~} or
