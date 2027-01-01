@@ -905,48 +905,125 @@
 <td style="text-align: left;">ADR-numerical-conventions-2026-12</td>
 </tr>
 <tr class="even">
+<td style="text-align: left;">RC-1</td>
+<td style="text-align: left;">The engine argument alone chooses separate (glm) or joint (sem) fitting; no second argument</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2026-12-31</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">RC-2</td>
+<td style="text-align: left;">Formulas: a residual covariance that is not stated is estimated, with a note; SEM text is taken literally, with a warning when a pair is left out</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2026-12-30</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">RC-3</td>
+<td style="text-align: left;">The divisor of the residual covariance is tr(P_j P_l), the same in medfit and probmed</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2026-12-31</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">RC-4</td>
+<td style="text-align: left;">The outcome model must have more than half of the mediator rows; otherwise the covariance is not computed</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2026-12-31</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">RC-5</td>
+<td style="text-align: left;">The accuracy check of a user’s covariance function compares matrices without covariance between the mediator models</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2026-12-31</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">RC-6</td>
+<td style="text-align: left;">The result records each pair in the property residual_cov, last in the class; field and status names are a contract with probmed</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2026-12-31</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">RC-7</td>
+<td style="text-align: left;">At most one note and one warning per call, raised after the extraction; bootstrap draws are silent</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2026-12-31</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">RC-8</td>
+<td style="text-align: left;">With separate fits, all pairs are estimated or all are zero; anything else stops and shows the line for fit_sem()</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2026-12-31</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">RC-9</td>
+<td style="text-align: left;">Joint models with a treatment-by-mediator product keep their divisor</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2026-12-31</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">RC-10</td>
+<td style="text-align: left;">No medfit release between the formula PR and the SEM PR; probmed 0.13.0 respects a stated zero and waits for the formula PR on dev</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2026-12-31</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">RC-11</td>
+<td style="text-align: left;">The source of each SEM residual variance is recorded in the same release, in its own PR after the SEM PR</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2026-12-31</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="odd">
 <td style="text-align: left;">TL-1</td>
 <td style="text-align: left;">Two-level estimates match lavaan to 0.01 SE with a 1e-4 absolute floor; adapter arithmetic to 1e-10; a closed form to about 1e-5</td>
 <td style="text-align: left;">decided</td>
 <td style="text-align: left;">2026-11-18</td>
 <td style="text-align: left;">ADR-twolevel-oracle-tolerances-2026-11-18</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">TL-2</td>
 <td style="text-align: left;">Two-level SEs match to 1e-3 relative only against fixed.x = FALSE at the same information</td>
 <td style="text-align: left;">decided</td>
 <td style="text-align: left;">2026-11-18</td>
 <td style="text-align: left;">ADR-twolevel-oracle-tolerances-2026-11-18</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">TL-3</td>
 <td style="text-align: left;">Native two-level fits are compared with lavaan fixed.x = FALSE</td>
 <td style="text-align: left;">decided</td>
 <td style="text-align: left;">2026-11-18</td>
 <td style="text-align: left;">ADR-twolevel-oracle-tolerances-2026-11-18</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">TL-4</td>
 <td style="text-align: left;">Hand-built O8 log-likelihood: absolute logLik without Z, nested-fit differences with Z, both to 1e-6</td>
 <td style="text-align: left;">decided</td>
 <td style="text-align: left;">2026-11-18</td>
 <td style="text-align: left;">ADR-twolevel-oracle-tolerances-2026-11-18</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">TL-5</td>
 <td style="text-align: left;">OpenMx is a third oracle under the same rules; a disagreement beyond them stops the work</td>
 <td style="text-align: left;">decided</td>
 <td style="text-align: left;">2026-11-18</td>
 <td style="text-align: left;">ADR-twolevel-oracle-tolerances-2026-11-18</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">TL-6</td>
 <td style="text-align: left;">Frozen SLSQP fixtures are pinned at 1e-6 across platforms</td>
 <td style="text-align: left;">decided</td>
 <td style="text-align: left;">2026-11-18</td>
 <td style="text-align: left;">ADR-twolevel-oracle-tolerances-2026-11-18</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">TL-7</td>
 <td style="text-align: left;">Each tolerance is valid only if its matching planted defect fails it; the zeroed cross-level vcov block validates the SE bound</td>
 <td style="text-align: left;">decided</td>

@@ -289,6 +289,15 @@ Residual SDs:
 </td>
 </tr>
 <tr class="even">
+<td>Parallel mediators, formulas and data</td>
+<td><code>fit_mediation(formula_y, list(M1 ~ X, M2 ~ X), data, treatment, mediator = c("M1", "M2"))</code></td>
+</tr>
+<tr class="odd">
+<td>Residual covariance of parallel mediators (<code>lm</code>/<code>glm</code>)</td>
+<td>
+<code>residual_cov = M1 ~~ M2</code> (estimate) or <code>M1 ~~ 0*M2</code> (zero); not stated means estimated</td>
+</tr>
+<tr class="even">
 <td>Treatment-by-mediator term</td>
 <td>
 <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> on an outcome with <code>X * M</code>; from syntax, <code><a href="../reference/fit_sem.html">fit_sem()</a></code> with <code>x:m</code> in the outcome equation, then <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code>

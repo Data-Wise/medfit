@@ -421,7 +421,7 @@ Bootstrap Distribution Summary:
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td>total indirect effect of two parallel mediators whose errors have a correlation of 0.5 / 0.8 / -0.5, n = 200</td>
+<td>total indirect effect of two parallel mediators whose errors have a correlation of 0.5 / 0.8 / -0.5, with their covariance left at 0, n = 200</td>
 <td>2</td>
 <td>89 to 90% / 88% / 98%</td>
 </tr>
@@ -443,7 +443,7 @@ Bootstrap Distribution Summary:
 </tr>
 </tbody>
 </table>
-<p>For correlated mediator errors, use the nonparametric bootstrap, or <a href="model-sem-multi.html"><code>fit_sem()</code></a> with the covariance of the mediators in the model (<code>M1 ~~ M2</code>); without that line it has the same error. For a population effect, use the nonparametric bootstrap with a statistic that computes the covariate means again in each resample.</p>
+<p>For <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits of parallel mediators, <code>@vcov</code> now holds this covariance, so the first row describes a stated zero, a fit where it cannot be computed, and medfit 0.31.0 and earlier. The simulation was not repeated with the estimated covariance. Where the covariance is 0, use the nonparametric bootstrap, or <a href="model-sem-multi.html"><code>fit_sem()</code></a> with the covariance of the mediators in the model (<code>M1 ~~ M2</code>); without that line it has the same error. For a population effect, use the nonparametric bootstrap with a statistic that computes the covariate means again in each resample.</p>
 </section><section class="level3"><h3 id="advantages">Advantages<a class="anchor" aria-label="anchor" href="#advantages"></a>
 </h3>
 <ul>

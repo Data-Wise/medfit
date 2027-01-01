@@ -485,8 +485,14 @@ Attaching package: 'generics'</code></pre>
 <span>               <span class="va">covariate2</span>, <span class="va">mediation_demo</span><span class="op">)</span></span>
 <span><span class="va">xp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/extract_mediation.html">extract_mediation</a></span><span class="op">(</span><span class="va">fit_m1</span>, model_y <span class="op">=</span> <span class="va">fit_yp</span>, treatment <span class="op">=</span> <span class="st">"treatment"</span>,</span>
 <span>                        mediator <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mediator1"</span>, <span class="st">"mediator3"</span><span class="op">)</span>,</span>
-<span>                        mediator_models <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">fit_m3</span><span class="op">)</span>, structure <span class="op">=</span> <span class="st">"parallel"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/paths.html">paths</a></span><span class="op">(</span><span class="va">xp</span><span class="op">)</span></span></code></pre>
+<span>                        mediator_models <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">fit_m3</span><span class="op">)</span>, structure <span class="op">=</span> <span class="st">"parallel"</span><span class="op">)</span></span></code></pre>
+<div class="cell-output cell-output-stderr">
+<pre><code>Residual covariance of mediator1 and mediator3 not stated: estimated (residual
+correlation 0.01). SEM text (lavaan, fit_sem()) that omits it assumes 0. To
+state it: residual_cov = mediator1 ~~ mediator3 (estimate) or mediator1 ~~
+0*mediator3 (zero).</code></pre>
+</div>
+<pre class="r cell-code"><code><span><span class="fu"><a href="../reference/paths.html">paths</a></span><span class="op">(</span><span class="va">xp</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code>       a1        b1        a2        b2   c_prime
 0.5826425 0.5685676 0.4760604 0.2124038 0.1061791 </code></pre>
@@ -496,7 +502,7 @@ Attaching package: 'generics'</code></pre>
 <pre><code>Natural Indirect Effect (NIE): 0.4324</code></pre>
 </div>
 </div>
-<p>The effect is the sum of the per-mediator products. More: <a href="extraction.html">Model Extraction</a>.</p>
+<p>The effect is the sum of the per-mediator products. The message says that the residual covariance of the two mediators was estimated; state it with <code>residual_cov</code> to choose. More: <a href="model-parallel.html#residual-covariance-of-the-mediators">Parallel mediation</a>, <a href="extraction.html">Model Extraction</a>.</p>
 </section><section class="level2"><h2 id="treatment-by-mediator-interaction">7. Treatment-by-mediator interaction<a class="anchor" aria-label="anchor" href="#treatment-by-mediator-interaction"></a>
 </h2>
 <p><em>When:</em> the outcome model has <code>treatment * mediator</code>. You get the four-way decomposition (CDE, INTref, INTmed, PIE) at a reference mediator level <code>m_star</code>.</p>

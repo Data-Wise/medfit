@@ -155,6 +155,49 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.31.0.9000" id="medfit-03109000">medfit 0.31.0.9000<a class="anchor" aria-label="anchor" href="#medfit-03109000"></a></h2>
 <p>Development version after 0.31.0.</p>
+<div class="section level3">
+<h3 id="behavior-changes-0-31-0-9000">Behavior changes<a class="anchor" aria-label="anchor" href="#behavior-changes-0-31-0-9000"></a></h3>
+<ul><li>
+<strong>Parallel mediators from <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits: check your standard errors.</strong> <code>@vcov</code> had 0 for the covariance between the mediator equations. It now holds an estimate. Mediators with correlated errors have correlated <code>a</code> paths, so intervals of the total indirect effect could be too narrow or too wide.
+<ul><li>Standard errors and intervals of the total indirect effect, the total effect and contrasts change, up or down.</li>
+<li>Estimates do not change. Neither do the standard errors of single paths, of each <code>a_j * b_j</code> or of the direct effect.</li>
+<li>For the numbers of 0.31.0, state every pair as zero: <code>residual_cov = M1 ~~ 0*M2</code>, or a <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list()</a></code> of such formulas with three or more mediators.</li>
+<li>Models with a treatment-by-mediator product already estimated this covariance.</li>
+</ul></li>
+<li>A call that states nothing about a pair now says what was assumed, once:
+<ul><li>a message (class <code>medfit_message_residual_cov_estimated</code>) names the pairs that were estimated;</li>
+<li>a warning (class <code>medfit_warning_residual_cov_not_computed</code>) names the pairs that were set to 0 because they cannot be computed, and why: sandwich standard errors or your own <code>vcov_fun</code>, weights that differ, a mediator model that is not a linear regression, or rows that cannot be matched. Under <code>options(warn = 2)</code> it stops the call.</li>
+</ul>
+Bootstrap draws are silent.</li>
+<li>
+<code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> with the <code>glm</code> engine stops in three cases that ran before:
+<ul><li>a formula value outside <code>data</code> with one entry per row, such as a vector <code>z</code> in your workspace, when rows are dropped, reordered or repeated (<code>subset</code>, missing values). It could be paired with the wrong rows without a message: in one example an <code>a</code> path was .456 for .562. A value that already gives the right rows still runs, such as a table looked up by a column of <code>data</code>. A few calls that gave right numbers also stop: those that combine a value looked up outside <code>data</code> with something computed from the rows, such as <code>I(s - mean(s))</code>. Put the variable in <code>data</code> as a column;</li>
+<li>an abbreviated <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> argument that depends on rows, such as <code>off =</code> or <code>na =</code>. It passed the checks and the row selection, which read the full names. Write the name in full;</li>
+<li>the outcome in <code>offset =</code>. The paths of the outcome model could be 0 without a message.</li>
+</ul></li>
+</ul></div>
+<div class="section level3">
+<h3 id="new-features-0-31-0-9000">New features<a class="anchor" aria-label="anchor" href="#new-features-0-31-0-9000"></a></h3>
+<ul><li>
+<code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> and <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> take <code>residual_cov</code>, what is assumed about the residual covariances of parallel mediators:
+<ul><li>
+<code>"auto"</code> (default): nothing is stated, so each pair is estimated where it can be;</li>
+<li>
+<code>M1 ~~ M2</code> estimates a pair and <code>M1 ~~ 0*M2</code> sets it to zero; give several as a <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list()</a></code>. Numbers are written out, and nothing is evaluated;</li>
+<li>a fixed number, or zeros for some pairs only, stops: each equation is fitted separately (<code>medfit_error_residual_cov_needs_joint_fit</code>). So does a stated estimate that cannot be computed (<code>medfit_error_residual_cov_not_computed</code>) and anything else (<code>medfit_error_residual_cov_invalid</code>). With a treatment-by-mediator product only the estimate can be stated.</li>
+</ul></li>
+<li>
+<strong>Fitted SEMs do not take the argument yet</strong> (lavaan, <code><a href="../reference/fit_sem.html">fit_sem()</a></code>, <code>engine = "sem"</code>). Write <code>M1 ~~ M2</code> in the model. Without that line their covariance can be fixed at 0, and medfit does not warn about it yet.</li>
+<li>
+<code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> takes a list of mediator formulas for parallel mediators (<code>glm</code> engine), as in <code>fit_mediation(Y ~ X + M1 + M2, list(M1 ~ X, M2 ~ X), data = d, treatment = "X", mediator = c("M1", "M2"))</code>. All models are fitted to the same rows.</li>
+<li>
+<code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> of parallel mediators shows what was assumed about the covariance and how the equations were fitted. <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> of a <code>ParallelMediationData</code> now shows the paths, the effects with standard errors and intervals, and one row per pair of mediators.</li>
+<li>The result records this in the new property <code>@residual_cov</code>, with one row per pair (<code>NULL</code>: not recorded). An object saved by 0.31.0 or earlier has no such property: check with <code>S7::prop_exists(x, "residual_cov")</code>.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="bug-fixes-0-31-0-9000">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-31-0-9000"></a></h3>
+<ul><li>Several mediators with a treatment-by-mediator product stopped when a model was stored without its response (<code>glm(y = FALSE)</code>). They now run.</li>
+</ul></div>
 </div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.31.0" id="medfit-0310">medfit 0.31.0<a class="anchor" aria-label="anchor" href="#medfit-0310"></a></h2>

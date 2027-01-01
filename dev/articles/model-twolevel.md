@@ -1005,11 +1005,10 @@ specific effect, the total, NDE, TE and PM at each level, then the
 specific and total contrasts. The standard errors use the joint
 covariance of all the paths, so the covariance between two mediators’
 paths enters the standard error of the total. Here `@vcov` carries the
-covariance of `a_M1` and `a_M2`, which the lm/glm
-`ParallelMediationData` leaves out. The between level is kept only when
-the ICC of the treatment and of every mediator is at least 0.01; one
-mediator without a between part makes the whole result within-only
-(`medfit_between_unidentified`).
+covariance of `a_M1` and `a_M2` from the joint fit. The between level is
+kept only when the ICC of the treatment and of every mediator is at
+least 0.01; one mediator without a between part makes the whole result
+within-only (`medfit_between_unidentified`).
 
 The sem engine route returns the same class for two or more mediators
 (experimental, from 0.20.0), with `@source` set to `"native"`. Fit the

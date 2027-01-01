@@ -223,12 +223,17 @@ covariates and errors with standard deviation 1, and a 95% interval.
 
 | Case | Fails | Coverage |
 |----|----|----|
-| total indirect effect of two parallel mediators whose errors have a correlation of 0.5 / 0.8 / -0.5, n = 200 | 2 | 89 to 90% / 88% / 98% |
+| total indirect effect of two parallel mediators whose errors have a correlation of 0.5 / 0.8 / -0.5, with their covariance left at 0, n = 200 | 2 | 89 to 90% / 88% / 98% |
 | natural direct effect *in the population*, with a treatment-by-mediator product (0.5) and a covariate that predicts the mediator very strongly (coefficient 3; with 1: 94%), n = 200 | 4 | 89% |
 | indirect effect when both paths are 0, n = 50 to 1,000 | 3 | almost 100% |
 | indirect effect with a product (0.3), errors three times as spread in the treated group, model-based standard errors, n = 50 / 200 | 2 | 93% / 94%; 95% with `se_type = "sandwich"` |
 
-For correlated mediator errors, use the nonparametric bootstrap, or
+For [`lm()`](https://rdrr.io/r/stats/lm.html) and
+[`glm()`](https://rdrr.io/r/stats/glm.html) fits of parallel mediators,
+`@vcov` now holds this covariance, so the first row describes a stated
+zero, a fit where it cannot be computed, and medfit 0.31.0 and earlier.
+The simulation was not repeated with the estimated covariance. Where the
+covariance is 0, use the nonparametric bootstrap, or
 [`fit_sem()`](https://data-wise.github.io/medfit/dev/articles/model-sem-multi.md)
 with the covariance of the mediators in the model (`M1 ~~ M2`); without
 that line it has the same error. For a population effect, use the

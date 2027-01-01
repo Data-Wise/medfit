@@ -412,7 +412,7 @@
 <div>
 <blockquote>
 <p><strong>The sem engine takes one mediator in <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code></strong></p>
-<p><code>fit_mediation(engine = "sem", model = )</code> accepts a single mediator. For several mediators, fit the syntax with <code><a href="../reference/fit_sem.html">fit_sem()</a></code> (see <a href="model-sem-multi.html">The sem engine: several mediators and weights</a>) and then call <code>extract_mediation(fit, mediator = c(...), outcome = )</code>, with <code>structure = "parallel"</code> for side-by-side mediators.</p>
+<p><code>fit_mediation(engine = "sem", model = )</code> accepts a single mediator. For several mediators, fit the syntax with <code><a href="../reference/fit_sem.html">fit_sem()</a></code> (see <a href="model-sem-multi.html">The sem engine: several mediators and weights</a>) and then call <code>extract_mediation(fit, mediator = c(...), outcome = )</code>, with <code>structure = "parallel"</code> for side-by-side mediators. With the <code>glm</code> engine, <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> takes <a href="model-parallel.html">parallel mediators</a> as a list of formulas in <code>formula_m</code>.</p>
 </blockquote>
 </div>
 </section><section class="level2"><h2 id="the-fit_mediation-engines-compared">The <code>fit_mediation()</code> engines compared<a class="anchor" aria-label="anchor" href="#the-fit_mediation-engines-compared"></a>

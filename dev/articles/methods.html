@@ -686,15 +686,46 @@ M_j = a_{j\ell} X + e_{M_j}, \qquad Y = \sum_j b_{j\ell} M_j + c'_\ell X + e_Y ,
 \operatorname{Cov}(\hat\beta_e, \hat\beta_f) =
 \hat\sigma_{ef}\, (X_e^\top X_e)^{-1} X_e^\top X_f\, (X_f^\top X_f)^{-1},
 \]</span></p>
-<p>where <span class="math inline">\(\hat\sigma_{ef}\)</span> is the residual cross-product. It is exactly zero when one equation’s residual lies in the other’s column space, which holds when the later equation contains every regressor of the earlier one. So for simple mediation, serial chains and the four-way model with shared covariates, the cross-equation blocks are zero and a block-diagonal <span class="math inline">\(\hat\Sigma\)</span> is exact.</p>
+<p>where <span class="math inline">\(\hat\sigma_{ef}\)</span> is the residual cross-product over a divisor. The block is exactly zero when one equation’s residual lies in the other’s column space, which holds when the later equation contains every regressor of the earlier one. So for simple mediation, serial chains and the four-way model with shared covariates, the cross-equation blocks are zero and a block-diagonal <span class="math inline">\(\hat\Sigma\)</span> is exact.</p>
 <ul>
 <li>
-<code>SerialMediationData</code>, <code>ParallelMediationData</code>, <code>MediationData</code> and <code>InteractionMediationData</code> from lm/glm store a block-diagonal <span class="math inline">\(\hat\Sigma\)</span>. For parallel mediators whose errors are correlated this omits the <span class="math inline">\(\operatorname{Cov}(a_j, a_{j'})\)</span> term, so the NIE standard error can be off.</li>
+<code>SerialMediationData</code>, <code>MediationData</code> and <code>InteractionMediationData</code> from lm/glm store a block-diagonal <span class="math inline">\(\hat\Sigma\)</span>.</li>
 <li>
-<code>JointMediationData</code> stores the full stacked covariance above, with <span class="math inline">\(\hat\sigma_{ef}\)</span> scaled by <span class="math inline">\(\sqrt{(n - p_e)(n - p_f)}\)</span> so each diagonal block equals its model’s <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>. Only parallel mediator pairs have non-zero cross-blocks. It refuses a non-default <code>vcov_fun</code>, because the formula assumes OLS.</li>
+<code>ParallelMediationData</code> from lm/glm also has the blocks between the mediator equations, so <span class="math inline">\(\operatorname{Cov}(a_j, a_l)\)</span> is not zero when the mediators’ errors are correlated; see below. The blocks between a mediator equation and the outcome equation are zero.</li>
+<li>
+<code>JointMediationData</code> stores the full stacked covariance above, with <span class="math inline">\(\hat\sigma_{ef}\)</span> divided by <span class="math inline">\(\sqrt{(n - p_e)(n - p_f)}\)</span> so each diagonal block equals its model’s <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>. Only parallel mediator pairs have non-zero cross-blocks. It refuses a non-default <code>vcov_fun</code>, because the formula assumes OLS. It records the pairs as estimated; a stated zero or number stops.</li>
 </ul>
-<p><strong>lavaan engine.</strong> A single <code><a href="https://rdrr.io/pkg/lavaan/man/sem.html" class="external-link">sem()</a></code> fit estimates all equations jointly, so <span class="math inline">\(\hat\Sigma\)</span> carries every covariance. For the same data its intervals can differ from the lm/glm ones.</p>
-</section><section class="level2"><h2 id="delta-method-standard-errors">Delta-method standard errors<a class="anchor" aria-label="anchor" href="#delta-method-standard-errors"></a>
+<section class="level3"><h3 id="parallel-mediators-residual-covariance">Parallel mediators: residual covariance<a class="anchor" aria-label="anchor" href="#parallel-mediators-residual-covariance"></a>
+</h3>
+<p>Mediator equation <span class="math inline">\(j\)</span> has design matrix <span class="math inline">\(D_j\)</span>, residuals <span class="math inline">\(e_j\)</span>, <span class="math inline">\(p_j\)</span> estimated coefficients and residual projection <span class="math inline">\(P_j = I - D_j (D_j^\top D_j)^{-1} D_j^\top\)</span>. For each pair of mediators,</p>
+<p><span class="math display">\[
+S_{j l} = \frac{e_j^\top e_l}{\operatorname{tr}(P_j P_l)}, \qquad
+\operatorname{Cov}(\hat\beta_j, \hat\beta_l) =
+S_{j l}\, (D_j^\top D_j)^{-1} D_j^\top D_l\, (D_l^\top D_l)^{-1} .
+\]</span></p>
+<p>When the two designs span the same space, <span class="math inline">\(\operatorname{tr}(P_j P_l) = n - p\)</span>, and the block equals the one between the two mediators in <code>vcov(lm(cbind(M1, M2) ~ X + C))</code>. When they differ, <span class="math inline">\(\sqrt{(n - p_j)(n - p_l)}\)</span> is too large a divisor when cases are few, so the covariance would come out too small. medfit does not use it here.</p>
+<p>The record holds two correlations. The one that <code>@vcov</code> uses divides the estimated covariance by the two residual standard deviations:</p>
+<p><span class="math display">\[
+r_{\text{used}} = \frac{S_{j l}}{s_j s_l}, \qquad
+r_{\text{sample}} = \frac{e_j^\top e_l}{\sqrt{e_j^\top e_j \; e_l^\top e_l}} .
+\]</span></p>
+<p>With few cases and different designs, the pairwise correlations need not form a correlation matrix; then medfit sets the negative eigenvalues to 0 and the diagonal to 1.</p>
+<p>With <code>residual_cov = "auto"</code> (the default) a pair is not stated and is estimated; <code>M1 ~~ 0*M2</code> states that it is zero. Model syntax of lavaan and <a href="model-sem-multi.html"><code>fit_sem()</code></a> reads a pair differently: without the line <code>M1 ~~ M2</code> the covariance is fixed at 0. medfit 0.31.0 and earlier also used 0 for separately fitted equations.</p>
+<p>The covariance is not computed, and a pair that is not stated is set to 0 with a warning, when</p>
+<ul>
+<li>a mediator model is not an ordinary linear regression (<code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>, or <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> with the Gaussian family and the identity link), has weights that differ or a fixed dispersion, has no residual degrees of freedom, or was stored without its data or QR decomposition;</li>
+<li>the standard errors come from <code>se_type = "sandwich"</code> or your own <code>vcov_fun</code>;</li>
+<li>the models cannot be shown to have the same rows in the same order (the outcome model must have more than half of the mediator rows);</li>
+<li>the two models have less than one residual degree of freedom in common.</li>
+</ul>
+<p>Limits:</p>
+<ul>
+<li>The formula takes the residual covariance to be the same at every value of the treatment. If it differs between groups of unequal size, above all with a change of sign, the estimate can be worse than 0.</li>
+<li>The row check compares the values the models share. A different order among rows that the outcome model lacks, or in an outcome model fitted to the same reordered rows, cannot be seen.</li>
+<li>A standard error that is right does not by itself support a causal reading of the effects.</li>
+</ul>
+<p><strong>lavaan engine.</strong> A single <code><a href="https://rdrr.io/pkg/lavaan/man/sem.html" class="external-link">sem()</a></code> fit estimates all equations jointly, so <span class="math inline">\(\hat\Sigma\)</span> carries every covariance of the model as written. A mediator residual covariance that the model leaves out is fixed at 0. For the same data its intervals can differ from the lm/glm ones.</p>
+</section></section><section class="level2"><h2 id="delta-method-standard-errors">Delta-method standard errors<a class="anchor" aria-label="anchor" href="#delta-method-standard-errors"></a>
 </h2>
 <p>For an effect <span class="math inline">\(g(\theta)\)</span>, the delta-method variance is <span class="math inline">\(\nabla g^\top \hat\Sigma \, \nabla g\)</span>, evaluated at <span class="math inline">\(\hat\theta\)</span>. medfit uses one gradient builder per class, shared by <code>confint(parm = "effects")</code>, <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, so they agree exactly. The gradients are analytic:</p>
 <table class="table caption-top">

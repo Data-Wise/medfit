@@ -4,6 +4,97 @@
 
 Development version after 0.31.0.
 
+### Behavior changes
+
+- **Parallel mediators from [`lm()`](https://rdrr.io/r/stats/lm.html)
+  and [`glm()`](https://rdrr.io/r/stats/glm.html) fits: check your
+  standard errors.** `@vcov` had 0 for the covariance between the
+  mediator equations. It now holds an estimate. Mediators with
+  correlated errors have correlated `a` paths, so intervals of the total
+  indirect effect could be too narrow or too wide.
+  - Standard errors and intervals of the total indirect effect, the
+    total effect and contrasts change, up or down.
+  - Estimates do not change. Neither do the standard errors of single
+    paths, of each `a_j * b_j` or of the direct effect.
+  - For the numbers of 0.31.0, state every pair as zero:
+    `residual_cov = M1 ~~ 0*M2`, or a
+    [`list()`](https://rdrr.io/r/base/list.html) of such formulas with
+    three or more mediators.
+  - Models with a treatment-by-mediator product already estimated this
+    covariance.
+- A call that states nothing about a pair now says what was assumed,
+  once:
+  - a message (class `medfit_message_residual_cov_estimated`) names the
+    pairs that were estimated;
+  - a warning (class `medfit_warning_residual_cov_not_computed`) names
+    the pairs that were set to 0 because they cannot be computed, and
+    why: sandwich standard errors or your own `vcov_fun`, weights that
+    differ, a mediator model that is not a linear regression, or rows
+    that cannot be matched. Under `options(warn = 2)` it stops the call.
+
+  Bootstrap draws are silent.
+- [`fit_mediation()`](https://data-wise.github.io/medfit/dev/reference/fit_mediation.md)
+  with the `glm` engine stops in three cases that ran before:
+  - a formula value outside `data` with one entry per row, such as a
+    vector `z` in your workspace, when rows are dropped, reordered or
+    repeated (`subset`, missing values). It could be paired with the
+    wrong rows without a message: in one example an `a` path was .456
+    for .562. A value that already gives the right rows still runs, such
+    as a table looked up by a column of `data`. A few calls that gave
+    right numbers also stop: those that combine a value looked up
+    outside `data` with something computed from the rows, such as
+    `I(s - mean(s))`. Put the variable in `data` as a column;
+  - an abbreviated [`glm()`](https://rdrr.io/r/stats/glm.html) argument
+    that depends on rows, such as `off =` or `na =`. It passed the
+    checks and the row selection, which read the full names. Write the
+    name in full;
+  - the outcome in `offset =`. The paths of the outcome model could be 0
+    without a message.
+
+### New features
+
+- [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
+  and
+  [`fit_mediation()`](https://data-wise.github.io/medfit/dev/reference/fit_mediation.md)
+  take `residual_cov`, what is assumed about the residual covariances of
+  parallel mediators:
+  - `"auto"` (default): nothing is stated, so each pair is estimated
+    where it can be;
+  - `M1 ~~ M2` estimates a pair and `M1 ~~ 0*M2` sets it to zero; give
+    several as a [`list()`](https://rdrr.io/r/base/list.html). Numbers
+    are written out, and nothing is evaluated;
+  - a fixed number, or zeros for some pairs only, stops: each equation
+    is fitted separately (`medfit_error_residual_cov_needs_joint_fit`).
+    So does a stated estimate that cannot be computed
+    (`medfit_error_residual_cov_not_computed`) and anything else
+    (`medfit_error_residual_cov_invalid`). With a treatment-by-mediator
+    product only the estimate can be stated.
+- **Fitted SEMs do not take the argument yet** (lavaan,
+  [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md),
+  `engine = "sem"`). Write `M1 ~~ M2` in the model. Without that line
+  their covariance can be fixed at 0, and medfit does not warn about it
+  yet.
+- [`fit_mediation()`](https://data-wise.github.io/medfit/dev/reference/fit_mediation.md)
+  takes a list of mediator formulas for parallel mediators (`glm`
+  engine), as in
+  `fit_mediation(Y ~ X + M1 + M2, list(M1 ~ X, M2 ~ X), data = d, treatment = "X", mediator = c("M1", "M2"))`.
+  All models are fitted to the same rows.
+- [`print()`](https://rdrr.io/r/base/print.html) of parallel mediators
+  shows what was assumed about the covariance and how the equations were
+  fitted. [`summary()`](https://rdrr.io/r/base/summary.html) of a
+  `ParallelMediationData` now shows the paths, the effects with standard
+  errors and intervals, and one row per pair of mediators.
+- The result records this in the new property `@residual_cov`, with one
+  row per pair (`NULL`: not recorded). An object saved by 0.31.0 or
+  earlier has no such property: check with
+  `S7::prop_exists(x, "residual_cov")`.
+
+### Bug fixes
+
+- Several mediators with a treatment-by-mediator product stopped when a
+  model was stored without its response (`glm(y = FALSE)`). They now
+  run.
+
 ## medfit 0.31.0
 
 ### Release summary

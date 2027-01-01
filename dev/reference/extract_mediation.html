@@ -282,6 +282,9 @@ are nearly dependent, such as a raw day number and its square, the function may 
 <a href="JointMediationData.html">JointMediationData</a>.</p></li>
 <li><p><code>outcome</code>, <code>data</code>: optional; detected from the models when omitted. <code>@data</code>
 keeps the rows of <code>data</code> that the models used.</p></li>
+<li><p><code>residual_cov</code>: what is assumed about the residual covariances of parallel
+mediators (default <code>"auto"</code>: nothing is stated); see <em>Residual covariances
+of parallel mediators</em>.</p></li>
 </ul><p>Every method stops on an argument it does not use.</p>
 </div>
 
@@ -342,11 +345,56 @@ would otherwise return the first group's paths with the total sample size.</p>
 <p>For lm/glm fits, each equation's block of <code>@vcov</code> is that model's own
 covariance. The blocks for different equations are stored as zero. This is
 exact for simple mediation, serial chains, and the four-way model, whose
-later equations contain every regressor of the earlier ones, but for
-parallel mediators it leaves out the covariance between their <code>a</code> paths.
+later equations contain every regressor of the earlier ones. For parallel
+mediators the blocks between the mediator equations are estimated, see below.
 <a href="JointMediationData.html">JointMediationData</a> stores the full stacked least-squares covariance, and a
 lavaan fit estimates all equations jointly, so for the same data the
 intervals can differ between engines.</p>
+</div>
+
+<div class="section">
+<h3 id="residual-covariances-of-parallel-mediators">Residual covariances of parallel mediators<a class="anchor" aria-label="anchor" href="#residual-covariances-of-parallel-mediators"></a></h3>
+
+
+<p>Mediators with correlated residuals have correlated <code>a</code> paths, also when each
+equation is fitted alone. For parallel mediators the lm/glm method therefore
+estimates the covariance between the mediator equations and writes it into
+<code>@vcov</code>; the blocks between a mediator equation and the outcome equation are
+0. The point estimates do not change; the standard errors of the total
+indirect effect, the total effect and contrasts do.</p>
+<p><code>residual_cov</code> states a pair of mediators as <code>M1 ~~ M2</code> (estimated),
+<code>M1 ~~ 0*M2</code> (zero) or <code>M1 ~~ 0.3*M2</code> (fixed; a covariance, not a
+correlation): one formula or a <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list()</a></code> of formulas, where the right side may
+name several mediators, as in <code>M1 ~~ M2 + 0*M3</code>. Nothing is evaluated, so
+numbers are written out, and a pair that is not stated is estimated. Fitting
+each equation separately can estimate every covariance or set every one to 0;
+a fixed number or a mixture stops
+(<code>medfit_error_residual_cov_needs_joint_fit</code>). Every pair stated as zero, such
+as <code>M1 ~~ 0*M2</code> with two mediators, gives the standard errors of medfit 0.31.0
+and earlier.</p>
+<p>The covariance is computed for ordinary linear regressions (<code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">stats::lm()</a></code>, or
+<code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">stats::glm()</a></code> with the Gaussian family and the identity link) without
+varying weights, on the same rows (the outcome model must have more than half
+of them), with the default <code>vcov_fun</code>. Otherwise a pair that is not stated is
+set to 0, a pair stated as estimated stops
+(<code>medfit_error_residual_cov_not_computed</code>), and a stated zero is taken as it
+is. Any other value of <code>residual_cov</code>, and any value but <code>"auto"</code> for one
+mediator, a chain, or a lavaan, sem engine or lmer fit, stops with
+<code>medfit_error_residual_cov_invalid</code>.</p>
+<p>A call says at most once which pairs were estimated without being stated (a
+message, class <code>medfit_message_residual_cov_estimated</code>) and at most once
+which were set to 0 because they cannot be computed (a warning, class
+<code>medfit_warning_residual_cov_not_computed</code>). A value of <code>residual_cov</code> that
+these offer is one that runs with the call. A fully stated call says nothing,
+except that a pair stated as estimated gives a message when it is 0 because a
+mediator model has no residual variance.</p>
+<p>The <code>residual_cov</code> property of the result says what was used: <code>fitted</code>,
+<code>engine</code>, <code>se_label</code>, <code>same_design</code> (have the mediator models the same design
+space?) and <code>pairs</code>, with one row per pair: <code>m1</code>, <code>m2</code>, <code>stated</code>, <code>status</code>
+(<code>"estimated"</code>, <code>"zero"</code> or <code>"not_computed"</code>), <code>covariance</code> and <code>correlation</code>
+as used in <code>@vcov</code>, <code>sample_correlation</code> and, when not computed, <code>reason</code>.
+With a treatment-by-mediator product (<a href="JointMediationData.html">JointMediationData</a>) every pair is
+estimated, and a stated zero or number stops.</p>
 <p>The four-way effects that contain a covariate mean (<code>int_ref</code>, the NDE and
 the total effect) treat that mean as a fixed constant, so their standard
 errors and intervals are conditional on the observed covariates. They omit

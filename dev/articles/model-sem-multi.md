@@ -85,6 +85,13 @@ tidy(xp, type = "effects", conf_int = TRUE)
     2 nde      0.171    0.106   -0.0366     0.379
     3 te       0.539    0.114    0.315      0.762
 
+This syntax has no line `mediator1 ~~ mediator2`, so the residual
+covariance of the two mediators is fixed at 0. Add the line to estimate
+it. The
+[`lm()`](https://rdrr.io/r/stats/lm.html)/[`glm()`](https://rdrr.io/r/stats/glm.html)
+route [estimates it unless you state a
+zero](https://data-wise.github.io/medfit/dev/articles/model-parallel.html#residual-covariance-of-the-mediators).
+
 ## Sampling weights
 
 `weights` gives weighted maximum likelihood; pair it with

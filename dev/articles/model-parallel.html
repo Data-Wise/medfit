@@ -231,7 +231,7 @@
 <tr class="even">
 <td><strong>Routes</strong></td>
 <td>
-<code>extract_mediation(..., structure = "parallel")</code> on <code>lm</code>/<code>glm</code>, or on a lavaan or <a href="model-sem-multi.html"><code>fit_sem()</code></a> fit</td>
+<code>extract_mediation(..., structure = "parallel")</code> on <code>lm</code>/<code>glm</code>, <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> with a list of mediator formulas (<code>glm</code> engine), or <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> on a lavaan or <a href="model-sem-multi.html"><code>fit_sem()</code></a> fit</td>
 </tr>
 </tbody></table>
 <section class="level2"><h2 id="fit-it">Fit it<a class="anchor" aria-label="anchor" href="#fit-it"></a>
@@ -243,8 +243,14 @@
 <span>              <span class="va">covariate2</span>, <span class="va">mediation_demo</span><span class="op">)</span></span>
 <span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/extract_mediation.html">extract_mediation</a></span><span class="op">(</span><span class="va">fit_m1</span>, model_y <span class="op">=</span> <span class="va">fit_y</span>, treatment <span class="op">=</span> <span class="st">"treatment"</span>,</span>
 <span>                       mediator <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mediator1"</span>, <span class="st">"mediator3"</span><span class="op">)</span>,</span>
-<span>                       mediator_models <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">fit_m3</span><span class="op">)</span>, structure <span class="op">=</span> <span class="st">"parallel"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/paths.html">paths</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span></code></pre>
+<span>                       mediator_models <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">fit_m3</span><span class="op">)</span>, structure <span class="op">=</span> <span class="st">"parallel"</span><span class="op">)</span></span></code></pre>
+<div class="cell-output cell-output-stderr">
+<pre><code>Residual covariance of mediator1 and mediator3 not stated: estimated (residual
+correlation 0.01). SEM text (lavaan, fit_sem()) that omits it assumes 0. To
+state it: residual_cov = mediator1 ~~ mediator3 (estimate) or mediator1 ~~
+0*mediator3 (zero).</code></pre>
+</div>
+<pre class="r cell-code"><code><span><span class="fu"><a href="../reference/paths.html">paths</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code>       a1        b1        a2        b2   c_prime
 0.5826425 0.5685676 0.4760604 0.2124038 0.1061791 </code></pre>
@@ -254,6 +260,7 @@
 <pre><code>Natural Indirect Effect (NIE): 0.4324</code></pre>
 </div>
 </div>
+<p>The message says that nothing was stated about the residual covariance of the two mediators, so it was estimated; see <a href="#residual-covariance-of-the-mediators">below</a>.</p>
 </section><section class="level2"><h2 id="read-it">Read it<a class="anchor" aria-label="anchor" href="#read-it"></a>
 </h2>
 <table class="table caption-top">
@@ -284,10 +291,66 @@
 <span class="math inline">\(a_1 b_1 + a_2 b_2\)</span>, the total through both mediators</td>
 </tr>
 </tbody>
-</table></section><section class="level2"><h2 id="limits">Limits<a class="anchor" aria-label="anchor" href="#limits"></a>
+</table></section><section class="level2"><h2 id="residual-covariance-of-the-mediators">Residual covariance of the mediators<a class="anchor" aria-label="anchor" href="#residual-covariance-of-the-mediators"></a>
+</h2>
+<p>Two mediators often share causes that the model does not have. Their errors are then correlated, and so are the estimates of <code>a1</code> and <code>a2</code>, also when each equation is fitted alone. For <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and Gaussian <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits medfit estimates this covariance. It changes the standard errors of the total indirect effect, the total effect and contrasts, not the estimates. In the simulated data below the errors of <code>M1</code> and <code>M2</code> are correlated. <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> takes one formula per mediator in a list:</p>
+<div class="cell">
+<pre class="r cell-code"><code><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">u</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">200</span><span class="op">)</span>                    <span class="co"># a cause both mediators share</span></span>
+<span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>X <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0</span><span class="op">:</span><span class="fl">1</span>, <span class="fl">100</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">sim</span><span class="op">$</span><span class="va">M1</span> <span class="op">&lt;-</span> <span class="fl">0.4</span> <span class="op">*</span> <span class="va">sim</span><span class="op">$</span><span class="va">X</span> <span class="op">+</span> <span class="fl">0.8</span> <span class="op">*</span> <span class="va">u</span> <span class="op">+</span> <span class="fl">0.6</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">200</span><span class="op">)</span></span>
+<span><span class="va">sim</span><span class="op">$</span><span class="va">M2</span> <span class="op">&lt;-</span> <span class="fl">0.4</span> <span class="op">*</span> <span class="va">sim</span><span class="op">$</span><span class="va">X</span> <span class="op">+</span> <span class="fl">0.8</span> <span class="op">*</span> <span class="va">u</span> <span class="op">+</span> <span class="fl">0.6</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">200</span><span class="op">)</span></span>
+<span><span class="va">sim</span><span class="op">$</span><span class="va">Y</span> <span class="op">&lt;-</span> <span class="fl">0.2</span> <span class="op">*</span> <span class="va">sim</span><span class="op">$</span><span class="va">X</span> <span class="op">+</span> <span class="fl">0.4</span> <span class="op">*</span> <span class="va">sim</span><span class="op">$</span><span class="va">M1</span> <span class="op">+</span> <span class="fl">0.4</span> <span class="op">*</span> <span class="va">sim</span><span class="op">$</span><span class="va">M2</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">200</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">fit_both</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">...</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="../reference/fit_mediation.html">fit_mediation</a></span><span class="op">(</span><span class="va">Y</span> <span class="op">~</span> <span class="va">X</span> <span class="op">+</span> <span class="va">M1</span> <span class="op">+</span> <span class="va">M2</span>, <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">M1</span> <span class="op">~</span> <span class="va">X</span>, <span class="va">M2</span> <span class="op">~</span> <span class="va">X</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">sim</span>,</span>
+<span>                treatment <span class="op">=</span> <span class="st">"X"</span>, mediator <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"M1"</span>, <span class="st">"M2"</span><span class="op">)</span>, <span class="va">...</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu">fit_both</span><span class="op">(</span><span class="op">)</span></span></code></pre>
+<div class="cell-output cell-output-stderr">
+<pre><code>Residual covariance of M1 and M2 not stated: estimated (residual correlation
+0.59). SEM text (lavaan, fit_sem()) that omits it assumes 0. To state it:
+residual_cov = M1 ~~ M2 (estimate) or M1 ~~ 0*M2 (zero).</code></pre>
+</div>
+<pre class="r cell-code"><code><span><span class="va">p</span></span></code></pre>
+<div class="cell-output cell-output-stdout">
+<pre><code>&lt;ParallelMediationData&gt;
+  X -&gt; {M1, M2} -&gt; Y  (2 parallel mediators)
+    M1       a1 = +0.4339   b1 = +0.4590
+    M2       a2 = +0.4199   b2 = +0.3978
+  Direct (c'): +0.1239
+  Indirect (sum a_j*b_j): +0.3662
+  Total: +0.4901   |   n = 200
+  Residual covariance: estimated (r = 0.59), not stated
+  Fitted: each equation separately; n - p</code></pre>
+</div>
+<pre class="r cell-code"><code><span><span class="va">p</span><span class="op">@</span><span class="va">residual_cov</span><span class="op">$</span><span class="va">pairs</span></span></code></pre>
+<div class="cell-output cell-output-stdout">
+<pre><code>  m1 m2 stated    status covariance correlation sample_correlation reason
+1 M1 M2  FALSE estimated  0.5678931    0.586716           0.586716   &lt;NA&gt;</code></pre>
+</div>
+</div>
+<p>To state that the covariance is zero, write <code>M1 ~~ 0*M2</code>. The call then gives the standard errors of medfit 0.31.0 and earlier:</p>
+<div class="cell">
+<pre class="r cell-code"><code><span><span class="va">p0</span> <span class="op">&lt;-</span> <span class="fu">fit_both</span><span class="op">(</span>residual_cov <span class="op">=</span> <span class="va">M1</span> <span class="op">~</span><span class="op">~</span> <span class="fl">0</span><span class="op">*</span><span class="va">M2</span><span class="op">)</span></span>
+<span><span class="va">effects</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">p</span>, type <span class="op">=</span> <span class="st">"effects"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>term <span class="op">=</span> <span class="va">effects</span><span class="op">$</span><span class="va">term</span>, estimate <span class="op">=</span> <span class="va">effects</span><span class="op">$</span><span class="va">estimate</span>,</span>
+<span>           se_estimated <span class="op">=</span> <span class="va">effects</span><span class="op">$</span><span class="va">std_error</span>,</span>
+<span>           se_zero <span class="op">=</span> <span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">p0</span>, type <span class="op">=</span> <span class="st">"effects"</span><span class="op">)</span><span class="op">$</span><span class="va">std_error</span><span class="op">)</span></span></code></pre>
+<div class="cell-output cell-output-stdout">
+<pre><code>  term  estimate se_estimated    se_zero
+1  nie 0.3662095    0.1126950 0.09247597
+2  nde 0.1238725    0.1598592 0.15985924
+3   te 0.4900820    0.1879721 0.17659326</code></pre>
+</div>
+</div>
+<p><code>residual_cov</code> takes <code>"auto"</code> (the default: not stated), one formula, or a <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list()</a></code> of formulas such as <code>list(M1 ~~ M2, M1 ~~ M3, M2 ~~ M3)</code>. <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> on <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> or <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits takes the same argument. Fitting each equation separately can estimate every covariance or set every one to 0. A fixed number such as <code>M1 ~~ 0.3*M2</code>, or a mixture of zeros and estimates, stops.</p>
+<p>Some fits have no such estimate, for example with <code>se_type = "sandwich"</code>, weights that differ, or a binary mediator. A pair that is not stated is then set to 0 with a warning that gives the reason. The formula and the full list of cases are in <a href="methods.html#parallel-mediators-residual-covariance">Methods and Formulas</a>.</p>
+</section><section class="level2"><h2 id="limits">Limits<a class="anchor" aria-label="anchor" href="#limits"></a>
 </h2>
 <ul>
-<li>The mediator equations are fitted separately, so the stored covariance omits Cov(<span class="math inline">\(a_j\)</span>, <span class="math inline">\(a_{j'}\)</span>). When the mediators’ errors are correlated, the indirect-effect standard error can be off; a lavaan fit or a nonparametric bootstrap captures it.</li>
+<li>The estimate takes the residual covariance to be the same in every treatment group.</li>
+<li>lavaan and <code><a href="../reference/fit_sem.html">fit_sem()</a></code> syntax differs: without the line <code>M1 ~~ M2</code> the covariance is fixed at 0. These fits take no <code>residual_cov</code>; write the line in the model.</li>
 <li>Each mediator must be driven by the treatment (and covariates) only. If one mediator affects another, use <a href="model-serial.html">serial mediation</a>.</li>
 </ul>
 <div class="next-action">

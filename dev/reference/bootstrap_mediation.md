@@ -235,9 +235,15 @@ withheld.
 - Fast and efficient
 
 - Assumes asymptotic normality of parameters, and takes `@vcov` as it
-  is: for parallel mediators it has no covariance between the mediator
-  equations, so the interval of the total indirect effect can be too
-  narrow or too wide when their errors are correlated
+  is. For parallel mediators from
+  [`lm()`](https://rdrr.io/r/stats/lm.html)/[`glm()`](https://rdrr.io/r/stats/glm.html)
+  fits, `@vcov` holds the covariance between the mediator equations
+  where it is estimated (see
+  [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)).
+  Where it is 0 (stated as zero, or not computed, as with sandwich
+  standard errors or weights that differ) and the mediators' errors are
+  correlated, the interval of the total indirect effect can be too
+  narrow or too wide
 
 - Holds the covariate means fixed;
   `options(medfit.covariate_mean_variance = TRUE)` changes standard
@@ -305,6 +311,16 @@ Set `parallel = TRUE` to use multiple cores:
 - Falls back to sequential on Windows
 
 - Automatically detects available cores
+
+### Residual covariances of parallel mediators
+
+A `statistic_fn` that extracts or fits parallel mediators can raise the
+note or warning about residual covariances that were not stated (classes
+`medfit_message_residual_cov_estimated` and
+`medfit_warning_residual_cov_not_computed`). The point estimate raises
+them once, and every draw silences them, also under `options(warn = 2)`.
+The draws also silence `medfit_warning_residual_cov_fixed_unstated`, a
+class that no function raises yet.
 
 ### Reproducibility
 

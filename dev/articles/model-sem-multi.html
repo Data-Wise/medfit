@@ -299,6 +299,7 @@
 3 te       0.539    0.114    0.315      0.762</code></pre>
 </div>
 </div>
+<p>This syntax has no line <code>mediator1 ~~ mediator2</code>, so the residual covariance of the two mediators is fixed at 0. Add the line to estimate it. The <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>/<code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> route <a href="model-parallel.html#residual-covariance-of-the-mediators">estimates it unless you state a zero</a>.</p>
 </section><section class="level2"><h2 id="sampling-weights">Sampling weights<a class="anchor" aria-label="anchor" href="#sampling-weights"></a>
 </h2>
 <p><code>weights</code> gives weighted maximum likelihood; pair it with <code>se_type = "sandwich"</code> for robust standard errors. The weights below are random, only to show the call:</p>

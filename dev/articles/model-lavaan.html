@@ -316,6 +316,7 @@
 </section><section class="level2"><h2 id="why-use-a-lavaan-fit">Why use a lavaan fit<a class="anchor" aria-label="anchor" href="#why-use-a-lavaan-fit"></a>
 </h2>
 <p>The equations are fitted together, so the stored covariance includes the covariances among the paths. That matters most for serial chains, where the lm/glm route sets them to zero (see <a href="model-serial.html">Serial mediation</a>).</p>
+<p>For parallel mediators, write the line <code>m1 ~~ m2</code> with your mediator names to estimate their residual covariance. The lm/glm route <a href="model-parallel.html#residual-covariance-of-the-mediators">estimates it unless you state a zero</a>.</p>
 </section><section class="level2"><h2 id="limits">Limits<a class="anchor" aria-label="anchor" href="#limits"></a>
 </h2>
 <ul>

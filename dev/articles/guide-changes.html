@@ -257,6 +257,8 @@
 <strong>Parametric bootstrap intervals move</strong> in 0.30.0, within simulation error for a fixed <code>seed</code>. A few were wrong: rerun them if your standard errors differ hugely in size, or if your statistic uses the intercept and nearly dependent covariates. See the 0.30.0 rows of the tables below.</li>
 <li>
 <strong>Models that do not fit together now stop</strong> in 0.31.0: a mediator model for another variable or a transform of it, parallel mediators of which one predicts another, and the outcome in a mediator model. Standard errors of <code>standardized = TRUE</code> extracts from lavaan are corrected. See the 0.31.0 rows of the tables below.</li>
+<li>
+<strong>Standard errors change</strong> for parallel mediators from <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> or <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits in 0.31.0.9000: the covariance between the mediator equations is now estimated. See the 0.31.0.9000 rows of the tables below.</li>
 </ul>
 </blockquote>
 </div>
@@ -523,6 +525,12 @@
 <code>NA</code>, with the warning <code>NAs produced by integer overflow</code>
 </td>
 <td>complete</td>
+</tr>
+<tr class="odd">
+<td>0.31.0.9000</td>
+<td>standard errors and intervals, parametric bootstrap intervals included, of the total indirect effect, the total effect and contrasts for parallel mediators from <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> or <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits without a treatment-by-mediator product</td>
+<td>the covariance between the mediator equations was 0</td>
+<td>it is estimated, so these move up or down when the mediators’ errors are correlated; estimates do not change, nor do the standard errors of single paths, of each <code>a_j * b_j</code> and of the direct effect. State every pair as zero, such as <code>residual_cov = M1 ~~ 0*M2</code>, for the 0.31.0 numbers. <strong>Extract again</strong>, and rerun the intervals</td>
 </tr>
 </tbody>
 </table>
@@ -816,6 +824,30 @@
 </td>
 <td>the argument was ignored, or the effects had no meaning; correct the call</td>
 </tr>
+<tr class="even">
+<td>0.31.0.9000</td>
+<td>
+<code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> with the <code>glm</code> engine and a formula value outside <code>data</code> with one entry per row, such as a vector <code>z</code> in the workspace, when rows are dropped, reordered or repeated (<code>subset</code>, missing values)</td>
+<td><code>uses a value outside</code></td>
+<td>it could be paired with the wrong rows without a message (an <code>a</code> path of .456 for .562 after a reordering <code>subset</code>), or R stopped with <code>variable lengths differ</code>; put the variable in <code>data</code>. A few calls that gave right numbers also stop: those that combine a value looked up outside <code>data</code> with something computed from the rows, such as <code>I(s - mean(s))</code>; the remedy is the same</td>
+</tr>
+<tr class="odd">
+<td>0.31.0.9000</td>
+<td>
+<code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> with an abbreviated <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> argument that depends on rows, such as <code>off =</code> or <code>na =</code>
+</td>
+<td><code>abbreviates the glm() argument</code></td>
+<td>the value passed the checks and the row selection, which read the full names; write the name in full</td>
+</tr>
+<tr class="even">
+<td>0.31.0.9000</td>
+<td>
+<code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> with the outcome in <code>offset =</code>
+</td>
+<td><code>depends on the outcome</code></td>
+<td>the outcome model’s paths could be 0 without a message; remove the outcome from <code>offset</code>
+</td>
+</tr>
 </tbody>
 </table>
 <p>Two more stop in situations 0.3.2 could not reach: two <code>lmer</code> fits that kept different individuals within the same clusters (0.6.0), and a lavaan label that reuses one of medfit’s alias names for a different path (0.5.0).</p>
@@ -856,6 +888,13 @@
 <td>
 <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> of a <code>SEMFit</code> carries an advisory <code>medfit_basis</code> attribute (whether the fit is two-level, its <code>fixed_x</code> set, its row count and its cluster assignment)</td>
 <td>the value, <code>df</code> and <code>nobs</code> are unchanged; code that compares whole <code>logLik</code> objects with <code><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical()</a></code> or lists <code><a href="https://rdrr.io/r/base/attributes.html" class="external-link">attributes()</a></code> sees one more attribute, and medfit’s own <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code> and <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> read it when a <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> is passed beside a fit</td>
+</tr>
+<tr class="odd">
+<td>0.31.0.9000</td>
+<td>
+<code>ParallelMediationData</code>, and <code>JointMediationData</code> of parallel mediators, gain the property <code>residual_cov</code>, and <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> shows two more lines</td>
+<td>the property is the last one, so positional constructor calls do not change. <code>NULL</code> means not recorded, as for lavaan and sem engine fits. An object saved by 0.31.0 or earlier has no such property: check with <code>S7::prop_exists(x, "residual_cov")</code>
+</td>
 </tr>
 </tbody>
 </table></section><section class="level2"><h2 id="what-is-new">What is new<a class="anchor" aria-label="anchor" href="#what-is-new"></a>
@@ -1028,6 +1067,11 @@
 <tr class="odd">
 <td>0.31.0</td>
 <td>A warning of class <code>medfit_warning_vcov_inaccurate</code> also for your own covariance function (<code>vcov_fun =</code>) with a covariate far from 0 and its square; it does not find every case. <code><a href="../reference/fit_sem.html">fit_sem()</a></code> fits covariances fixed at large values, as in <code>M1 ~~ 2*M2</code>, and warns when the residual covariance matrix of a model with latent variables is impossible. Names on <code>treatment</code>, <code>mediator</code> and <code>outcome</code> are ignored</td>
+</tr>
+<tr class="even">
+<td>0.31.0.9000</td>
+<td>
+<code>residual_cov</code> in <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> and <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> states the residual covariance of parallel mediators (<a href="model-parallel.html#residual-covariance-of-the-mediators">page</a>); <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> takes a list of mediator formulas; <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> of a <code>ParallelMediationData</code> shows paths, effects and the residual covariances. A message of class <code>medfit_message_residual_cov_estimated</code> and a warning of class <code>medfit_warning_residual_cov_not_computed</code> say what was assumed when you stated nothing; under <code>options(warn = 2)</code> the warning stops the call</td>
 </tr>
 </tbody>
 </table></section><section class="level2"><h2 id="dependencies">Dependencies<a class="anchor" aria-label="anchor" href="#dependencies"></a>

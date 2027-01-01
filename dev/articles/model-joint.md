@@ -73,6 +73,9 @@ The fit must meet these; each violation errors with its cause.
   coded 0/1.
 - Only outcome-model products written with `:` or `*` are supported.
 
+For parallel mediators, their residual covariance is always estimated
+here; a stated zero or number in `residual_cov` stops.
+
 **Next:** Choose an interval: [Which interval should I
 use?](https://data-wise.github.io/medfit/dev/articles/guide-intervals.md)
 

@@ -22,6 +22,7 @@ fit_mediation(
   m_star = 0,
   cluster = NULL,
   model = NULL,
+  residual_cov = "auto",
   ...
 )
 ```
@@ -36,7 +37,10 @@ fit_mediation(
 - formula_m:
 
   Formula for mediator model (e.g., `M ~ X + C`). Not used with
-  `engine = "sem"`.
+  `engine = "sem"`. For parallel mediators, with the `"glm"` engine, a
+  list of one formula per mediator, in the order of `mediator` (e.g.,
+  `list(M1 ~ X, M2 ~ X)`): each equation is then fitted separately. A
+  chain of mediators is not taken here.
 
 - data:
 
@@ -47,7 +51,17 @@ fit_mediation(
   rows kept. Row-level arguments (`weights` and, in `...`, `subset`,
   `offset`, `etastart` and `mustart`) refer to the rows of `data` as
   passed: they are applied to those rows first, then incomplete rows are
-  dropped.
+  dropped. Put every formula variable in `data`: when rows are dropped,
+  reordered or repeated, a value from outside `data` with one entry per
+  row, such as a vector `z` in your workspace, cannot follow them, and
+  the call stops. A value that already gives the right rows runs, such
+  as a table looked up by a column of `data`
+  (`tab$score[match(id, tab$id)]`). Combined with something computed
+  from the rows, as in `I(s - mean(s))` with that lookup for `s`, it
+  stops too. A value read inside a function that the formula calls, such
+  as `g(C)` with `g <- function(u) u + z`, is not checked and can be
+  paired with the wrong rows without a message: pass it as a column of
+  `data`.
 
 - treatment:
 
@@ -55,7 +69,8 @@ fit_mediation(
 
 - mediator:
 
-  Character string: name of mediator variable
+  Character string: name of mediator variable. With a list in
+  `formula_m`, a character vector with the name of each mediator.
 
 - engine:
 
@@ -164,7 +179,9 @@ fit_mediation(
   silent no-op. That check keys on whether the argument was given at the
   call site, not on whether it differs from the default, so a wrapper
   that forwards `m_star` unconditionally will trigger it on two-way
-  fits; forward it only when its own caller supplied one.
+  fits; forward it only when its own caller supplied one. With several
+  mediators it can be a vector named by the mediators that have a
+  product with the treatment.
 
 - cluster:
 
@@ -186,6 +203,16 @@ fit_mediation(
   [`glm()`](https://rdrr.io/r/stats/glm.html)'s own `model` argument
   cannot be passed through.
 
+- residual_cov:
+
+  What is assumed about the residual covariances of parallel mediators
+  (a list in `formula_m`): `"auto"` (default, not stated: estimated,
+  with a note), one formula such as `M1 ~~ M2` (estimated) or
+  `M1 ~~ 0*M2` (zero), or a list of them; see
+  [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md).
+  Only `"auto"` with one mediator or another engine; with
+  `engine = "sem"` the line, such as `M1 ~~ M2`, belongs in `model`.
+
 - ...:
 
   Additional arguments passed to the fitting function. With the `"glm"`
@@ -194,6 +221,10 @@ fit_mediation(
   vector must have length `nrow(data)`; incomplete rows are dropped
   after they are applied. Each is evaluated in the calling frame, not
   inside `data`, and is passed to both the mediator and outcome models.
+  Write these names in full: an abbreviation of a row-dependent
+  [`stats::glm()`](https://rdrr.io/r/stats/glm.html) argument, such as
+  `off`, stops. `offset` may not depend on the treatment, a mediator or
+  the outcome.
 
 ## Value
 
@@ -202,7 +233,12 @@ A
 object containing the fitted mediation structure, or an
 [InteractionMediationData](https://data-wise.github.io/medfit/dev/reference/InteractionMediationData.md)
 object when `formula_y` (or the outcome equation of `model`) contains a
-treatment-by-mediator interaction term. `engine = "lmer"` returns a
+treatment-by-mediator interaction term. With a list in `formula_m` it is
+a
+[ParallelMediationData](https://data-wise.github.io/medfit/dev/reference/ParallelMediationData.md),
+or a
+[JointMediationData](https://data-wise.github.io/medfit/dev/reference/JointMediationData.md)
+with treatment-by-mediator products. `engine = "lmer"` returns a
 [ClusterMediationData](https://data-wise.github.io/medfit/dev/reference/ClusterMediationData.md).
 `engine = "sem"` returns a
 [TwoLevelMediationData](https://data-wise.github.io/medfit/dev/reference/TwoLevelMediationData.md)

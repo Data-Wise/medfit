@@ -112,6 +112,11 @@ covariances among the paths. That matters most for serial chains, where
 the lm/glm route sets them to zero (see [Serial
 mediation](https://data-wise.github.io/medfit/dev/articles/model-serial.md)).
 
+For parallel mediators, write the line `m1 ~~ m2` with your mediator
+names to estimate their residual covariance. The lm/glm route [estimates
+it unless you state a
+zero](https://data-wise.github.io/medfit/dev/articles/model-parallel.html#residual-covariance-of-the-mediators).
+
 ## Limits
 
 - **The regressions must name the variables.**

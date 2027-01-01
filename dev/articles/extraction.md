@@ -502,7 +502,14 @@ med_parallel_lm <- extract_mediation(
   mediator_models = list(fit_m3p),
   structure = "parallel"
 )
+```
 
+    Residual covariance of mediator1 and mediator3 not stated: estimated (residual
+    correlation 0.01). SEM text (lavaan, fit_sem()) that omits it assumes 0. To
+    state it: residual_cov = mediator1 ~~ mediator3 (estimate) or mediator1 ~~
+    0*mediator3 (zero).
+
+``` r
 # Per-mediator paths and the summed indirect effect
 med_parallel_lm@a_paths
 ```
@@ -529,9 +536,9 @@ confint(med_parallel_lm, parm = "effects")
     inaccurate; consider bootstrap_mediation() for robust inference.
 
                   2.5 %    97.5 %
-    indirect  0.2920764 0.5727009
+    indirect  0.2916858 0.5730915
     direct   -0.1094317 0.3217899
-    total     0.3044806 0.7726549
+    total     0.3042463 0.7728892
 
 [`tidy()`](https://generics.r-lib.org/reference/tidy.html) gives the
 effects with delta-method standard errors and normal intervals, and
@@ -557,9 +564,9 @@ tidy(med_parallel_lm, type = "effects", conf_int = TRUE)
     # A tibble: 3 × 5
       term  estimate std_error conf_low conf_high
       <chr>    <dbl>     <dbl>    <dbl>     <dbl>
-    1 nie      0.432    0.0716    0.292     0.573
+    1 nie      0.432    0.0718    0.292     0.573
     2 nde      0.106    0.110    -0.109     0.322
-    3 te       0.539    0.119     0.304     0.773
+    3 te       0.539    0.120     0.304     0.773
 
 ``` r
 glance(med_parallel_lm)
@@ -580,23 +587,39 @@ effect through `mediator2`; see
 [`?mediation_demo`](https://data-wise.github.io/medfit/dev/reference/mediation_demo.md)
 for the reduced-form values.
 
-The mediator equations are fit separately, and the stored `@vcov` sets
-the covariances between their coefficients to zero. What that does to
-each one:
+The mediator equations are fitted separately. What `@vcov` holds between
+their coefficients:
 
 - `cov(a_j, b_{j'})` is exactly zero for least squares, because the
   outcome equation contains every regressor of the mediator equations.
 - `cov(a_j, a_{j'})` is not zero when the mediators’ errors are
-  correlated, and the block-diagonal `@vcov` omits it, so the
-  indirect-effect SE can be off.
+  correlated. medfit estimates it from the two residual vectors, and
+  says so when you have not stated anything about it.
 - `cov(b_j, b_{j'})` and `cov(b_j, c')` are preserved, because the `b_j`
   (and `c'`) share the single outcome equation.
 
 The [`confint()`](https://rdrr.io/r/stats/confint.html) indirect-effect
 SE uses the delta method over this `@vcov`, not a naive per-mediator
-sum. A lavaan fit, or a nonparametric bootstrap, captures the omitted
-covariance; see [Methods and
-Formulas](https://data-wise.github.io/medfit/dev/articles/methods.md).
+sum. The `residual_cov` property records what was used for each pair.
+Here the two mediators’ residuals are almost uncorrelated:
+
+``` r
+med_parallel_lm@residual_cov$pairs[, c("m1", "m2", "status", "correlation")]
+```
+
+             m1        m2    status correlation
+    1 mediator1 mediator3 estimated   0.0115477
+
+The argument `residual_cov` states a pair: `mediator1 ~~ mediator3`
+estimates it (the same numbers, without the message), and
+`mediator1 ~~ 0*mediator3` sets it to zero (the standard errors of
+medfit 0.31.0 and earlier). lavaan and
+[`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)
+syntax without that line fixes the covariance at 0. See [Parallel
+mediation](https://data-wise.github.io/medfit/dev/articles/model-parallel.html#residual-covariance-of-the-mediators)
+for an example where it matters and [Methods and
+Formulas](https://data-wise.github.io/medfit/dev/articles/methods.html#parallel-mediators-residual-covariance)
+for the formula.
 
 ### Several Mediators with a Treatment-by-Mediator Product
 
@@ -988,6 +1011,7 @@ print(med_parallel)
       Direct (c'): +0.1062
       Indirect (sum a_j*b_j): +0.4324
       Total: +0.5386   |   n = 400
+      Residual covariance: not recorded
 
 ``` r
 nie(med_parallel)

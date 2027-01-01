@@ -235,6 +235,14 @@ fit_yp <- lm(outcome ~ treatment + mediator1 + mediator3 + covariate1 +
 xp <- extract_mediation(fit_m1, model_y = fit_yp, treatment = "treatment",
                         mediator = c("mediator1", "mediator3"),
                         mediator_models = list(fit_m3), structure = "parallel")
+```
+
+    Residual covariance of mediator1 and mediator3 not stated: estimated (residual
+    correlation 0.01). SEM text (lavaan, fit_sem()) that omits it assumes 0. To
+    state it: residual_cov = mediator1 ~~ mediator3 (estimate) or mediator1 ~~
+    0*mediator3 (zero).
+
+``` r
 paths(xp)
 ```
 
@@ -247,7 +255,11 @@ nie(xp)
 
     Natural Indirect Effect (NIE): 0.4324
 
-The effect is the sum of the per-mediator products. More: [Model
+The effect is the sum of the per-mediator products. The message says
+that the residual covariance of the two mediators was estimated; state
+it with `residual_cov` to choose. More: [Parallel
+mediation](https://data-wise.github.io/medfit/dev/articles/model-parallel.html#residual-covariance-of-the-mediators),
+[Model
 Extraction](https://data-wise.github.io/medfit/dev/articles/extraction.md).
 
 ## 7. Treatment-by-mediator interaction

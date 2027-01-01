@@ -14,7 +14,7 @@ effects; causal interpretation is the user's responsibility.
 JointMediationData(structure, mediators, treatment, outcome, interactions,
   a_total, b_paths, theta3, c_prime, cde, nde, nie, total_effect, m_star,
   estimates, vcov, data, n_obs, converged, source_package,
-  equations)
+  equations, residual_cov)
 ```
 
 ## Arguments
@@ -95,6 +95,14 @@ JointMediationData(structure, mediators, treatment, outcome, interactions,
   rows, terms). `NULL` means not recorded, never "unweighted". See *How
   each equation was fitted* in
   [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md).
+
+- residual_cov:
+
+  List or NULL: what was assumed about the residual covariances of
+  parallel mediators, and what was used in `@vcov`. See "Residual
+  covariances of parallel mediators" in
+  [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md).
+  NULL: not recorded.
 
 ## Value
 
