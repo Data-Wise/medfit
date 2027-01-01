@@ -199,18 +199,24 @@ example: a cause of the mediator with no arrow and no covariance to the outcome.
 The test uses the model, the equality constraints and the numbers written in
 them, and has no tolerance. It asks about the model, not the data: it does not
 see a weak instrument, a path that is estimated near 0, or a second separate
-solution. With missing values it is a test for complete data. It is silent
-where it cannot tell: for an inequality or a bound on a parameter that is not
-identified, constraints that cannot be solved for single parameters
-(\code{a*b == 0}), ordered variables, composites, \code{efa()} blocks, two variables that
-are never observed together, and \code{standardized = TRUE} with a latent treatment,
-mediator or outcome. The test is for lavaan fits only: \code{\link[=fit_sem]{fit_sem()}} itself
-refuses such a model, but an inequality constraint that holds as an equality at
-the solution can hide one.
+solution. With missing values it is a test for complete data, which can pass
+although the observed values do not identify a path, for example when two
+variables are never observed together. A constant in a constraint counts as
+computed: \code{w == 0.1 + 0.2 - 0.3} holds \code{w} near 0, not at 0, and passes. The
+test is silent where it cannot tell: for an inequality or a bound on a parameter
+that is not identified, constraints that cannot be solved for single parameters
+(\code{a*b == 0}, or \code{r == -b*v} beside \code{v == 1/3}), ordered variables, composites,
+\code{efa()} blocks, and \code{standardized = TRUE} with a latent treatment, mediator or
+outcome. It does not test the between level of a two-level fit. The test is for
+lavaan fits only: \code{\link[=fit_sem]{fit_sem()}} itself refuses such a model, but an inequality
+constraint that holds as an equality at the solution can hide one.
 
-A lavaan fit without a covariance matrix of the estimates stops with class
-\code{medfit_error_no_covariance}: fit the model with standard errors, or change a
-model that is not identified.
+The unstandardized extraction of a one-level lavaan fit without a covariance
+matrix of the estimates stops with class \code{medfit_error_no_covariance}: fit the
+model with standard errors, or change a model that is not identified. With
+\code{standardized = TRUE} and \code{se = "none"} the covariance matrix of the result is
+\code{NA}, and a two-level fit without a covariance matrix stops with class
+\code{medfit_error_twolevel_unusable}.
 }
 
 \subsection{Covariance of the estimates}{

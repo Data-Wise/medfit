@@ -41,12 +41,16 @@ test_that("200 random models have the answers of exact fractions in other softwa
                    "the constraints cannot be solved for single parameters")
 })
 
-test_that("numbers are read as decimals of 15 digits", {
+test_that("numbers are read as small fractions or decimals of 15 digits", {
   p <- .id_primes[1L]
   expect_identical((.id_number(1e-10, p) * .id_number(1e10, p)) %% p, 1)
   expect_identical(.id_number(-0.25, p), p - .id_inverse(4, p))
   expect_identical(.id_number(0.1 + 0.2, p), .id_number(0.3, p))
   expect_identical(.id_number(1e300, p), .id_power(10, 300, p))
+  expect_identical(.id_number(1 / 3, p), .id_inverse(3, p))
+  expect_identical(.id_number(-200 / 999, p), (-200 * .id_inverse(999, p)) %% p)
+  # the decimal that someone writes is not the fraction
+  expect_identical((.id_number(0.333333333333333, p) * .id_number(1e15, p)) %% p, 333333333333333 %% p)
   for (p in .id_primes) expect_identical(sum(p %% seq_len(1023) == 0), 1L) # prime: no divisor below its root but 1
 })
 
@@ -154,6 +158,19 @@ test_that("constants are read as the fitter reads them, and nothing else is run"
   }
 })
 
+test_that("the spellings of one fraction have one answer", {
+  # Cov(M, Y | X) is b*v + r = 0 in each, so b can have any value
+  for (v in c("t4 - 1/3", "3*t4 - 1", "t4 - 2/6")) {
+    for (r in c("t6 + t3/3", "t6 + (1/3)*t3", "t6 + 2*t3/6", "3*t6 + t3", "t6 + 0.5*t3/1.5")) {
+      expect_identical(id_bits(id_model(id_bow, c(v, r))), "100100", info = paste(v, r))
+    }
+  }
+  # the instrument has the path 1 - 3*(1/3) = 0
+  iv <- paste0(id_bow, "; W ~~ W 1; M ~ W t7")
+  expect_identical(id_bits(id_model(iv, c("t1 - 1/3", "t7 - (1 - 3*t1)"))), "1001001")
+  for (row in c("t7 - 1/3", "t7 - 2^0.5")) expect_identical(id_bits(id_model(iv, row)), "1111111", info = row)
+})
+
 test_that("fixed exogenous moments are data: their values do not change the answer", {
   # variances that are 0 modulo a prime
   iv <- "M ~ X t1; M ~ W t7; Y ~ X t2; Y ~ M t3; X ~~ X 1.099509530625; W ~~ W 0; M ~~ M t4; Y ~~ Y t5; M ~~ Y t6"
@@ -184,4 +201,78 @@ test_that("the random number stream does not move, and the answer is the same at
   rm(".Random.seed", envir = globalenv())
   .id_test(id_model(id_bow))
   expect_false(exists(".Random.seed", globalenv(), inherits = FALSE))
+})
+
+# A mediation model with k covariates whose moments are parameters, as with fixed.x = FALSE
+id_covariates <- function(k, rows = "") {
+  x <- c("X", paste0("A", seq_len(k)))
+  pair <- expand.grid(i = seq_along(x), j = seq_along(x))
+  pair <- pair[pair$i <= pair$j, ]
+  first <- k + 5L
+  part <- c(paste("M ~", x, paste0("t", seq_along(x))), paste0("Y ~ X t", k + 2L), paste0("Y ~ M t", k + 3L),
+            paste0("M ~~ M t", k + 4L), paste0("Y ~~ Y t", first),
+            paste(x[pair$i], "~~", x[pair$j], paste0("t", first + seq_len(nrow(pair)))))
+  paste0(paste(part, collapse = "; "), rows)
+}
+
+test_that("the moments of exogenous variables do not enter the elimination, so covariates cost little", {
+  columns <- 0
+  reduce <- .id_reduce
+  local_mocked_bindings(.id_reduce = function(m, ...) {
+    columns <<- max(columns, ncol(m))
+    reduce(m, ...)
+  })
+  model <- id_model(id_covariates(15))
+  expect_identical(model$q, 156L)
+  expect_true(all(.id_test(model)$ok))
+  expect_lt(columns, 60) # the 20 other parameters, or twice the 18 variables
+  # the same with the 16 means
+  model <- id_model(id_covariates(15, paste0("; ", c("X", paste0("A", 1:15)), " ~1 - t", 156 + 1:16, collapse = "")))
+  expect_true(all(.id_test(model)$ok))
+  expect_lt(columns, 60)
+  # a bow beside them is still found
+  test <- .id_test(id_model(id_covariates(2, "; M ~~ Y t14; M ~ A1 0; M ~ A2 0")))
+  expect_identical(which(!test$ok), c(4L, 5L, 7L, 14L))
+})
+
+test_that("leaving out the moments of exogenous variables does not change an answer", {
+  # a row that names a parameter and restricts nothing keeps it in the elimination
+  all_named <- function(model) {
+    model$rows <- c(model$rows, lapply(sprintf("t%d - t%d", seq_len(model$q), seq_len(model$q)), .sem_expr_parse))
+    model
+  }
+  lines <- grep("^#", readLines(test_path("fixtures", "identification-models.txt")), value = TRUE, invert = TRUE)
+  for (x in strsplit(lines, " # ", fixed = TRUE)) {
+    model <- id_model(x[1L], unlist(strsplit(x[2L], "; ", fixed = TRUE)))
+    expect_identical(.id_test(model)$ok, .id_test(all_named(model))$ok, info = x[1L])
+  }
+  # not exogenous: a variable with an arrow, a factor; exogenous with a free mean
+  for (x in c(
+    "X ~ W t1; W ~ X t2; X ~~ X t3; W ~~ W t4; Y ~ X t5; Y ~~ Y t6",
+    "F =~ X t1; F =~ W t2; F =~ Y t3; F ~~ F t4; X ~~ X t5; W ~~ W t6; Y ~~ Y t7",
+    "X ~~ X t1; X ~1 - t2; W ~~ W t3; W ~~ X t4; W ~1 - t2; M ~ X t5; M ~1 - t6; M ~~ M t7; M ~~ W t8"
+  )) {
+    expect_identical(.id_test(id_model(x)), .id_test(all_named(id_model(x))), info = x)
+  }
+  expect_identical(id_bits(id_model("X ~ W t1; W ~ X t2; X ~~ X t3; W ~~ W t4")), "0000")
+})
+
+test_that("one prime is enough when it identifies the paths, and a stop needs all three", {
+  calls <- 0
+  at_prime <- .id_at_prime
+  local_mocked_bindings(.id_at_prime = function(...) {
+    calls <<- calls + 1
+    at_prime(...)
+  })
+  need <- c("M~X", "Y~X", "Y~M")
+  iv <- paste0(id_bow, "; W ~~ W 1; M ~ W t7; Z ~ X t8; Z ~ W t9; Z ~~ Z t10; Z ~~ X t11")
+  found <- .id_answer(id_model(iv), need)
+  expect_identical(found$answer, "identified")
+  expect_identical(calls, 1)
+  expect_identical(found$ok[c(3, 8, 11)], c(TRUE, NA, NA)) # no claim about the others
+  calls <- 0
+  expect_identical(.id_answer(id_model(id_bow), need)$answer, "stop")
+  expect_identical(calls, 3)
+  # w == 0 written as a multiple of the first prime never stops
+  expect_false(.id_answer(id_model(iv, "1048573 * t7"), need)$answer == "stop")
 })

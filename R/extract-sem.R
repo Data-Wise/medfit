@@ -51,13 +51,14 @@
          call. = FALSE)
   }
   force(object)
+  delayedAssign("ident", .id_read_lavaan(object)) # read once, when it is needed
   structure(
     list(
       param_table = function(standardized = FALSE) {
         if (standardized) lavaan::standardizedSolution(object) else lavaan::parameterEstimates(object)
       },
       coef = function() lavaan::coef(object),
-      vcov = function() .lavaan_vcov(object),
+      vcov = function() .lavaan_vcov(object, ident),
       standardized = function(from) .lavaan_standardized(object, from),
       partable = function() lavaan::parTable(object),
       data = function() lavaan::lavInspect(object, "data"),
@@ -75,7 +76,7 @@
       engine = function() "lavaan",
       pair_table = function() .sem_pair_table_lavaan(object),
       moments = function() .sem_moments_lavaan(object),
-      ident_model = function() .id_read_lavaan(object),
+      ident_model = function() ident,
       se_label = function() {
         options <- lavaan::lavInspect(object, "options")
         # bootstrap standard errors use no information matrix

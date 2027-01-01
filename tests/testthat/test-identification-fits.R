@@ -30,6 +30,16 @@ id_extract <- function(fit, ..., treatment = "X", mediator = "M", outcome = "Y")
 }
 id_error <- function(fit, ...) testthat::expect_error(id_extract(fit, ...), class = "medfit_error_not_identified")
 
+# One model with two starting values of Y ~ M: two effects that fit equally well, and both stop. Returns the errors.
+id_two_starts <- function(model, ..., starts = c(-1, 1)) {
+  fits <- lapply(starts, function(start) id_sem(sprintf(model, start), ...))
+  b <- vapply(fits, function(f) with(lavaan::parTable(f), est[lhs == "Y" & op == "~" & rhs == "M"]), 0)
+  testthat::expect_gt(abs(diff(b)), 0.1)
+  like <- vapply(fits, function(f) as.numeric(lavaan::logLik(f)), 0)
+  testthat::expect_equal(like[1L], like[2L], tolerance = 1e-6)
+  lapply(fits, id_error)
+}
+
 id_path <- "M ~ a*X\nY ~ cp*X + b*M\n"
 id_latent <- "F =~ m1 + m2 + m3\nF ~ a*X\nY ~ cp*X + b*F\n"
 
@@ -123,6 +133,7 @@ test_that("two starts of one model gave two effects; both stop now", {
     expect_gt(abs(diff(b)), 0.1)
     expect_equal(as.numeric(lavaan::logLik(fits[[1L]])), as.numeric(lavaan::logLik(fits[[2L]])), tolerance = 1e-6)
     for (fit in fits) {
+      expect_true(is.matrix(lavaan::vcov(fit)))
       expect_true(all(is.finite(lavaan::vcov(fit)))) # nothing in the covariance matrix shows it
       e <- id_error(fit)
       expect_identical(e$paths, c("`Y ~ X`", "`Y ~ M`"))
@@ -135,6 +146,43 @@ test_that("two starts of one model gave two effects; both stop now", {
   }
   # the same model with the instrument does not stop
   expect_s3_class(id_extract(id_sem("M ~ X + W\nY ~ X + M\nM ~~ Y")), "medfit::MediationData")
+})
+
+test_that("a fixed slope of a conditional.x fit is a number of the model, not data", {
+  skip_if_not_installed("lavaan")
+  for (rows in c("", "\na == 1")) { # with the == row lavaan gives a covariance matrix
+    for (e in id_two_starts(paste0("M ~ a*X + 0*W\nY ~ X + start(%s)*M\nM ~~ Y", rows), conditional.x = TRUE)) {
+      expect_identical(e$paths, c("`Y ~ X`", "`Y ~ M`"))
+      # the constraint that holds `a` does not take the advice away
+      expect_identical(e$advice$line, "M ~~ 0*Y")
+    }
+  }
+  for (model in c("M ~ X + 1*W\nY ~ X + M\nM ~~ Y", "M ~ X + W\nY ~ X + M\nM ~~ Y", "M ~ X\nY ~ X + M")) {
+    expect_s3_class(id_extract(id_sem(model, conditional.x = TRUE)), "medfit::MediationData")
+  }
+})
+
+test_that("a label that is the name of a function is a label", {
+  skip_if_not_installed("lavaan")
+  for (label in setdiff(.sem_fnames, "exp")) {
+    fit <- id_sem(sprintf("M ~ X + %1$s*W\nY ~ X + M\nM ~~ Y\n%1$s == 0", label), do.fit = FALSE)
+    expect_identical(.id_answer(.id_read_lavaan(fit), c("Y~X", "Y~M"))$answer, "stop", info = label)
+  }
+  instrument <- "M ~ X + exp*W\nY ~ X + start(%s)*M\nM ~~ Y\n"
+  id_two_starts(paste0(instrument, "exp == 0"))
+  id_two_starts(paste0(sub("exp", "w", instrument), "w == exp(0) - 1"))
+  for (row in c("exp == 0.5", "exp == exp(0)")) {
+    expect_s3_class(id_extract(id_sem(paste0(sprintf(instrument, 1), row))), "medfit::MediationData")
+  }
+})
+
+test_that("a fraction and a division by its denominator agree", {
+  skip_if_not_installed("lavaan")
+  held <- "M ~ X\nY ~ X + start(%s)*b*M\nM ~~ v*M\nM ~~ r*Y\nv == 1/3\n"
+  id_two_starts(paste0(held, "r == -b/3"))
+  id_two_starts(paste0(held, "r == -2*b/6"))
+  id_two_starts("Z ~ k*X\nM ~ X + w*W\nY ~ X + start(%s)*M\nM ~~ Y\nk == 1/3\nw == 1 - 3*k")
+  expect_s3_class(id_extract(id_sem("M ~ X + w*W\nY ~ X + M\nM ~~ Y\nw == 1/3")), "medfit::MediationData")
 })
 
 test_that("each structure stops for its own paths", {
@@ -183,11 +231,17 @@ test_that("a fit without a covariance matrix is a classed error that claims no m
   e <- expect_error(id_extract(id_sem(id_path, se = "none")), class = "medfit_error_no_covariance")
   expect_match(conditionMessage(e), "se = \"none\"", fixed = TRUE)
   expect_false(grepl("identif", conditionMessage(e)))
+  expect_length(e$others, 0L)
+  expect_length(expect_error(id_extract(id_sem("M ~ X\nY ~ X + M\nZ ~ X + W\nW ~ X\nZ ~~ W", se = "none")))$others, 0L)
   # the test cannot tell
   e <- expect_error(id_extract(id_sem(paste0(id_path, "M ~~ Y"), bounds = "standard")),
                     class = "medfit_error_no_covariance")
   expect_false(grepl("does not identify", conditionMessage(e)))
   expect_length(e$others, 0L)
+  # a path of the model is held by equal bounds
+  e <- expect_error(id_extract(id_sem(paste0(id_path, "M ~~ lower(0.1)*Y + upper(0.1)*Y"))),
+                    class = "medfit_error_no_covariance")
+  expect_match(conditionMessage(e), "a parameter is at a bound", fixed = TRUE)
   for (m in c("M", "two")) { # the other workers
     fit <- id_sem(if (m == "M") "M ~ X\nY ~ X + M + XM" else "M ~ X\nM2 ~ X + M\nY ~ X + M + M2", se = "none",
                   meanstructure = TRUE)
@@ -225,11 +279,10 @@ test_that("every offered line identifies the paths, and the fit has standard err
     expect_gt(nrow(e$advice), 0L)
     for (i in seq_len(nrow(e$advice))) {
       text <- id_apply(models[[name]], e$advice[i, ])
-      # a marker in place of NA*
-      text <- sub("F =~ NA*m1\nF =~ 1*", "F =~ m1\nF =~ 1*", text, fixed = TRUE)
       fit <- id_sem(text)
       need <- paste0(c(mediator, "Y", "Y"), "~", c("X", "X", mediator))
       expect_identical(.id_answer(.id_read_lavaan(fit), need)$answer, "identified", info = text)
+      expect_true(is.matrix(lavaan::vcov(fit)), info = text)
       expect_true(all(is.finite(lavaan::vcov(fit))), info = text)
       tried <- tried + 1L
     }
@@ -249,11 +302,22 @@ test_that("a parameter that does not identify the paths is not offered", {
   expect_match(conditionMessage(e), "found no single covariance, loading or arrow")
 })
 
+test_that("a line that sets a path of the effects itself is not offered", {
+  skip_if_not_installed("lavaan")
+  model <- "M ~ X\nW ~ X\nY ~ X + b*M + %s*W\nM ~~ Y\nW ~~ Y"
+  other <- sprintf(model, "w")
+  for (text in c(sprintf(model, "b"), paste0(other, "\nw == 2*b"), paste0(other, "\nb == w"))) {
+    expect_identical(id_error(id_sem(text))$advice$line, c("M ~~ 0*Y", "W ~~ 0*Y"), info = text)
+  }
+})
+
 test_that("a label of two covariances is held by a line on the label", {
   skip_if_not_installed("lavaan")
   model <- "M ~ X\nM2 ~ X\nY ~ X + M + M2\nM ~~ r*Y\nM2 ~~ r*Y"
   e <- id_error(id_sem(model), mediator = c("M", "M2"))
-  expect_identical(e$advice$line[1L], "r == 0")
+  expect_identical(e$advice$line, "r == 0") # once
+  e <- id_error(id_sem("M ~ X\nZ ~ X\nY ~ X + M + Z\nM ~~ r*Y\nZ ~~ r*Y"))
+  expect_identical(e$advice$line, c("r == 0", "Y ~ 0*Z"))
   # one line alone would not do
   answer <- function(text) {
     .id_answer(.id_read_lavaan(id_sem(text, do.fit = FALSE)), c("M~X", "M2~X", "Y~X", "Y~M", "Y~M2"))$answer
@@ -343,13 +407,19 @@ test_that("what the table does not hold gives no answer, with the reason", {
   efa <- 'efa("e")*F1 + efa("e")*F2 =~ m1 + m2 + m3 + y1 + y2 + y3\nF1 ~ X\nF2 ~ X'
   found <- .id_answer(.id_read_lavaan(id_sem(efa, do.fit = FALSE)), c("F1~X", "F2~X"))
   expect_identical(found[c("answer", "reason")], silent("an efa() block"))
-  # M and Y never seen together
+})
+
+test_that("with missing values the answer is that of complete data", {
+  skip_if_not_installed("lavaan")
+  # M and Y are never seen together: fewer moments never identify more, so a stop is right and a pass can be wrong
   d <- id_d
   d$M[1:300] <- NA
   d$Y[301:600] <- NA
-  expect_identical(why("M ~ X\nY ~ X + M", d, missing = "ml"), silent("two observed variables are never seen together"))
-  d$Y[301:310] <- 1
-  expect_identical(why("M ~ X\nY ~ X + M", d, missing = "ml")$answer, "identified")
+  answer <- function(model) {
+    .id_answer(.id_read_lavaan(id_sem(model, d, missing = "ml", do.fit = FALSE)), c("M~X", "Y~X", "Y~M"))$answer
+  }
+  expect_identical(answer("M ~ X\nY ~ X + M\nM ~~ Y"), "stop")
+  expect_identical(answer("M ~ X\nY ~ X + M"), "identified")
 })
 
 test_that("standardized paths of a latent variable without a scale are identified, and do not stop", {

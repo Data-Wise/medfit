@@ -4,7 +4,7 @@
 # other path has an estimate that depends on the starting values, and a constraint or bootstrap errors hide that.
 # The rank of a matrix in doubles needs a tolerance, whose size depends on the units of the variables. So the matrix of
 # derivatives is computed without rounding, in whole numbers modulo a prime, at a point where the constraints hold.
-# Chance can make a number 0 modulo one prime, so a path is judged by the agreement of three.
+# Chance can make a number 0 modulo one prime, so a stop needs the agreement of three.
 # There are three answers, and the third is silent: a wrong stop is worse than silence.
 # The test is about the model, not the data, and it is local: a weak instrument and a second solution pass.
 
@@ -22,8 +22,12 @@
 
 .id_inverse <- function(x, p) if (x %% p == 0) stop("division by zero") else .id_power(x %% p, p - 2, p)
 
-# A number modulo p, read as a decimal of 15 digits
+# A number modulo p, read as a fraction with a small denominator, so that 1/3 and a division by 3 agree, or else as a
+# decimal of 15 digits
 .id_number <- function(x, p) {
+  top <- round(x * 1:1000)
+  d <- which(abs(x * 1:1000 - top) <= 4 * .Machine$double.eps * abs(top) & abs(top) < 1e6)[1L]
+  if (!is.na(d)) return(((top[d] %% p) * .id_inverse(d, p)) %% p)
   part <- as.numeric(strsplit(sprintf("%.14e", x), "e")[[1L]])
   ten <- if (part[2L] < 14) .id_inverse(10, p) else 10
   ((round(part[1L] * 1e14) %% p) * .id_power(ten, abs(part[2L] - 14), p)) %% p
@@ -94,14 +98,26 @@
   list(x = x, gradient = here[, -1L, drop = FALSE])
 }
 
-# Derivatives of the moments of the observed variables, a row for each pair. A mean is the moment with the constant "1".
-.id_jacobian <- function(tab, x, p, seed) {
+# Free variances and covariances of observed variables without an arrow into them. Each equals a moment of the data, so
+# it is identified, and its column can leave the matrix: with many covariates they are most of the parameters. One that
+# a constraint or a limit names stays.
+.id_exogenous <- function(model) {
+  tab <- model$tab
+  inside <- c(tab$to[tab$op %in% c("~", "=~")], tab$from[tab$op == "=~"])
+  named <- model$index[unlist(lapply(c(model$rows, model$limits), all.vars))]
+  setdiff(tab$free[tab$op == "~~" & !tab$to %in% inside & !tab$from %in% inside], c(0L, named))
+}
+
+# Derivatives of the moments of the observed variables for the parameters `keep`, a row for each pair of variables. A
+# mean is the moment with the constant "1".
+.id_jacobian <- function(tab, x, p, seed, keep = seq_along(x)) {
   number <- numeric(nrow(tab))
   free <- tab$free > 0L
   number[free] <- x[tab$free]
-  number[!free] <- vapply(tab$est[!free], .id_number, 0, p)
   # the moments of fixed exogenous variables are data, not numbers of the model
   number[tab$data] <- .id_draw(sum(tab$data), seed + 7e5, p)
+  fixed <- !free & !tab$data
+  number[fixed] <- vapply(tab$est[fixed], .id_number, 0, p)
   nodes <- unique(c(tab$to, tab$from))
   at <- cbind(match(tab$to, nodes), match(tab$from, nodes))
   path <- tab$op != "~~"
@@ -120,6 +136,7 @@
   level <- sub(".* ", "", nodes)
   pair <- expand.grid(u = observed, w = observed)
   pair <- pair[pair$u >= pair$w & level[pair$u] == level[pair$w], ]
+  free <- tab$free %in% keep
   i <- at[free, 1L]
   j <- at[free, 2L]
   path <- path[free]
@@ -133,17 +150,18 @@
   both <- rep(path | i != j, each = nrow(pair))
   J <- (G[pair$u, i, drop = FALSE] * from(pair$w) + both * G[pair$w, i, drop = FALSE] * from(pair$u)) %% p
   # rows of the table with one free index are one parameter
-  (J %*% outer(tab$free[free], seq_along(x), `==`)) %% p
+  (J %*% outer(tab$free[free], keep, `==`)) %% p
 }
 
 # At one prime: which parameters have their unit vector in the row space, and does an inequality or a bound touch one
 # that has not? Such a limit can leave a single solution in a corner; one on identified parameters only cannot.
 .id_at_prime <- function(model, p, seed) {
   point <- .id_point(model$rows, model$index, model$q, p, seed)
-  J <- rbind(point$gradient, .id_jacobian(model$tab, point$x, p, seed))
-  size <- model$q + 8L
+  keep <- setdiff(seq_len(model$q), .id_exogenous(model))
+  J <- rbind(point$gradient[, keep, drop = FALSE], .id_jacobian(model$tab, point$x, p, seed, keep))
+  size <- length(keep) + 8L
   if (nrow(J) > size) { # random combinations of the rows have the same row space; in blocks, so that sums stay exact
-    mix <- matrix(0, size, model$q)
+    mix <- matrix(0, size, length(keep))
     for (b in split(seq_len(nrow(J)), ceiling(seq_len(nrow(J)) / 4096))) {
       mix <- (mix + matrix(.id_draw(size * length(b), 10 * seed + b[1L] * size, p), size) %*%
                 J[b, , drop = FALSE]) %% p
@@ -151,17 +169,23 @@
     J <- mix
   }
   s <- .id_reduce(J, p)
-  ok <- replace(logical(model$q), s$pivot, rowSums(s$m[seq_along(s$pivot), , drop = FALSE] != 0) == 1)
+  ok <- replace(rep(TRUE, model$q), keep, FALSE)
+  ok[keep[s$pivot]] <- rowSums(s$m[seq_along(s$pivot), , drop = FALSE] != 0) == 1
   touched <- !all(ok) && any(vapply(model$limits, function(e) {
     tryCatch(any(.id_expr(e, model$index, point$x, p)[-1L][!ok] != 0), error = function(e) TRUE)
   }, TRUE))
   list(ok = ok, touched = touched)
 }
 
-# For each free parameter TRUE (identified), FALSE (not) or NA (cannot tell, with the `reason`)
-.id_test <- function(model) {
-  found <- if (is.null(model$reason)) {
-    lapply(1:3, function(s) tryCatch(.id_at_prime(model, .id_primes[s], 1e6 * s), error = conditionMessage))
+# For each free parameter TRUE (identified), FALSE (not) or NA (cannot tell, with the `reason`). When the first prime
+# identifies the parameters `need`, nothing can stop, and the test says nothing about the others.
+.id_test <- function(model, need = integer()) {
+  found <- list()
+  for (s in if (is.null(model$reason)) 1:3) {
+    found[[s]] <- tryCatch(.id_at_prime(model, .id_primes[s], 1e6 * s), error = conditionMessage)
+    if (s == 1L && length(need) && is.list(found[[1L]]) && all(found[[1L]]$ok[need])) {
+      return(list(ok = ifelse(found[[1L]]$ok, TRUE, NA), reason = NULL))
+    }
   }
   reason <- c(model$reason, unlist(Filter(is.character, found)))
   if (length(reason)) return(list(ok = rep(NA, model$q), reason = reason[1L]))
@@ -185,17 +209,14 @@
   tab$from <- paste(ifelse(tab$op == "=~", tab$lhs, ifelse(tab$op == "~1", "1", tab$rhs)), tab$level)
   tab$levels <- max(tab$level)
   # a within-level mean is 0 by definition, not by the data
-  tab$data <- tab$exo == 1L & tab$free == 0L & !(tab$op == "~1" & tab$level < tab$levels)
-  # pairs of variables that no row of incomplete data has
-  coverage <- tryCatch(unlist(lavaan::lavInspect(fit, "coverage")), error = function(e) NULL)
+  # `conditional.x = TRUE` marks slopes too, and a fixed slope is a number of the model
+  tab$data <- tab$exo == 1L & tab$free == 0L & (tab$op == "~~" | tab$op == "~1" & tab$level == tab$levels)
   reason <- if (length(unique(tab$group)) > 1L) {
     "several groups"
   } else if (!all(tab$op %in% c("=~", "~", "~~", "~1"))) {
     "thresholds, composites or scaling factors"
   } else if (any(nzchar(tab$efa))) {
     "an efa() block" # the rotation, which the table does not show, identifies it
-  } else if (any(coverage == 0)) {
-    "two observed variables are never seen together"
   }
   model <- list(tab = tab, q = q, reason = reason)
   if (!is.null(reason)) return(model)
@@ -205,8 +226,10 @@
   bounded <- tab$free > 0L & (is.finite(tab$lower) | is.finite(tab$upper))
   exact <- bounded & (tab$lower == tab$upper) %in% TRUE
   tryCatch({
+    # what the names stand for; a label can be the name of a function, such as `exp`
     known <- if (any(pt$op %in% c("==", "<", ">"))) {
-      c(labels$given, .sem_defs(stats::setNames(pt$rhs, pt$lhs)[pt$op == ":="]))
+      c(labels$given, lapply(labels$index, function(k) as.name(paste0(".free", k))),
+        .sem_defs(stats::setNames(pt$rhs, pt$lhs)[pt$op == ":="]))
     }
     read <- function(op) {
       lapply(which(pt$op %in% op), function(i) {
@@ -225,20 +248,25 @@
 
 # Single parameters that identify the parameters `need` when they are held at a value: covariances, then arrows outside
 # the effects, loadings and error variances of indicators. Each is tested at the value in its `line` and at another
-# one. At most 12 are tried, until three work.
+# one. It is no advice when the constraints alone then set one of the paths, without the moments (`alone`). At most 12
+# are tried, until three work.
 .id_advice <- function(model, ok, need) {
   tab <- model$tab[model$tab$free > 0L, ]
   tab$own <- tab$op == "~~" & tab$lhs == tab$rhs
-  tab <- tab[ok[tab$free] %in% FALSE & !tab$free %in% need & !duplicated(tab$free) & tab$op != "~1" &
+  once <- !duplicated(ifelse(nzchar(tab$label), tab$label, tab$free))
+  tab <- tab[ok[tab$free] %in% FALSE & !tab$free %in% need & once & tab$op != "~1" &
                (!tab$own | tab$to %in% model$tab$to[model$tab$op == "=~"]), ]
   tab <- utils::head(tab[order(tab$op != "~~" | tab$own), ], 12L)
   one <- as.numeric(tab$op == "=~" | tab$own)
   # a label can stand for several rows, which a line for one of them would not hold
   tab$line <- ifelse(nzchar(tab$label), paste(tab$label, "==", one),
                      paste0(tab$lhs, " ", tab$op, " ", one, "*", tab$rhs))
+  alone <- model
+  alone$tab <- model$tab[0L, ]
+  lost <- need[ok[need] %in% FALSE]
   works <- function(free, value) {
-    model$rows <- c(model$rows, .id_hold(free, value))
-    all(.id_test(model)$ok[need] %in% TRUE)
+    model$rows <- alone$rows <- c(model$rows, .id_hold(free, value))
+    all(.id_test(model, need)$ok[need] %in% TRUE) && !any(.id_test(alone)$ok[lost] %in% TRUE)
   }
   found <- integer()
   for (i in seq_len(nrow(tab))) {
@@ -264,7 +292,7 @@
     # such a path can be identified when the raw one is not, because the latent variable has no scale
     model$reason <- "standardized paths of a latent variable"
   }
-  test <- if (length(need)) .id_test(model)
+  test <- if (length(need)) .id_test(model, need)
   ok <- test$ok[need]
   answer <- if (any(ok %in% FALSE)) "stop" else if (anyNA(ok)) "cannot tell" else "identified"
   c(list(answer = answer, need = need), test)
@@ -299,23 +327,26 @@
 }
 
 # The covariance matrix of a lavaan fit, or an error that says why there is none, as far as that is known. lavaan
-# returns NULL when it cannot compute the matrix, and stops with `se = "none"`.
-.lavaan_vcov <- function(fit) {
+# returns NULL when it cannot compute the matrix, and stops with `se = "none"`. `model` is what the test reads.
+.lavaan_vcov <- function(fit, model) {
   v <- tryCatch(lavaan::vcov(fit), error = conditionMessage)
   if (is.matrix(v)) return(v)
-  model <- .id_read_lavaan(fit)
-  open <- model$tab[model$tab$free > 0L, ]
-  others <- .id_names(open[.id_test(model)$ok[open$free] %in% FALSE, ])
+  none <- identical(lavaan::lavInspect(fit, "options")$se, "none")
+  others <- character()
+  if (!none) {
+    open <- model$tab[model$tab$free > 0L, ]
+    others <- .id_names(open[.id_test(model)$ok[open$free] %in% FALSE, ])
+  }
   rlang::abort(paste0(
     "The lavaan fit has no covariance matrix of the estimates, which the standard errors of the effects need. ",
-    if (identical(lavaan::lavInspect(fit, "options")$se, "none")) {
+    if (none) {
       "It was made with `se = \"none\"`: fit the model again with standard errors, such as `se = \"standard\"`."
     } else if (length(others)) {
       paste0("The model does not identify ", .id_list(others), ": change it, for example by holding a parameter at a ",
              "value, and fit it again.")
     } else {
       paste0(if (is.character(v)) paste0("lavaan says: ", v, ". "), "The warnings of the fit can say why. Often ",
-             "a parameter is not identified, or a variance is estimated near 0.")
+             "a parameter is not identified, a parameter is at a bound, or a variance is estimated near 0.")
     }
   ), class = "medfit_error_no_covariance", call = NULL, others = others)
 }
