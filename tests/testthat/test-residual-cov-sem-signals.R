@@ -337,7 +337,8 @@ test_that("a constraint that the fit does not meet is not taken for a latent cau
   fit <- rcs_lavaan(paste0(rcs_lab, "M1 ~~ lower(0.2)*M2 + upper(0.2)*M2"), small)
   expect_no_error(ask(fit, residual_cov = M1 ~~ 0.2*M2))
   message <- tryCatch(ask(fit, residual_cov = M1 ~~ M2), error = conditionMessage)
-  expect_match(message, "is fixed at 0.2 (the fit does not meet the constraint on this covariance)", fixed = TRUE)
+  expect_match(message, fixed = TRUE,
+               "is fixed at 0.2 (the fit does not meet a constraint on this covariance or its variances)")
   expect_match(message, "write M1 ~~ M2 in the model", fixed = TRUE)
   expect_false(grepl("latent", message, fixed = TRUE))
   # with both, the latent cause still counts
@@ -519,3 +520,16 @@ test_that("the sem engine fits no parallel FIML model that leaves the pair out, 
 })
 
 # nolint end
+
+test_that("the covariance matrix is the program's own, also when the model leaves the pair out", {
+  d <- rcs_data()
+  rows <- c("a1", "a2", "b1", "b2")
+  model <- "M1 ~ a1*X\nM2 ~ a2*X\nY ~ X + b1*M1 + b2*M2\n"
+  for (line in c("", "M1 ~~ 0*M2", "M1 ~~ M2")) {
+    for (fit in list(rcs_lavaan(paste0(model, line), d), rcs_native(paste0(model, line), d))) {
+      own <- if (isS4(fit)) lavaan::lavInspect(fit, "vcov") else stats::vcov(fit)
+      own <- unclass(own)[rows, rows]
+      expect_equal(rcs_extract(fit)@vcov[rows, rows], own, tolerance = 1e-12, ignore_attr = TRUE, info = line)
+    }
+  }
+})

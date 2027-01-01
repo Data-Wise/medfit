@@ -38,7 +38,6 @@ Active tasks, implementation plan, and progress tracking.
     and warnings, `print()` and `summary()`.
   - [x] Part 2b, on `feature/residual-cov-sem`, same release: the lavaan and `fit_sem()` side (the warning for a pair that SEM text leaves out, the record, the check).
   - [x] Part 2b, findings of the last code review (ADR RC-20 and RC-21).
-  - [ ] Part 2b, one open decision: a correlation far outside -1 to 1 where lavaan leaves a constraint on a residual variance unmet (last section of the ADR).
   - [x] Coverage simulation (2027-01-01, Hopper job 4394427): every limit met.
   - [ ] Identification test of fitted SEMs, such as an arrow between mediators beside an estimated pair (rule R6 of the specification): own PR, same release.
   - [ ] Variance source record of SEM extracts: own PR, same release.

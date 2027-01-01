@@ -264,13 +264,12 @@
 #' latent causes, without what predicts those causes) at the estimates, where a
 #' parameter that linear constraints or equal bounds hold has the number they
 #' state. lavaan can leave such a constraint unmet when variables have very large
-#' or very small units. `status` and `covariance` are then still those of the
-#' model as written. Where the covariance of the pair in the fit is another one,
-#' `correlation` is `NA` and `reason` says "the fit does not meet the constraint
-#' on this covariance"; `@estimates` and `@vcov` belong to that fit. Write the
-#' number itself in the model, such as `M1 ~~ 0*M2`, and fit again. An unmet
-#' constraint on a residual variance is not reported, and `correlation` can then
-#' be far outside -1 to 1.
+#' or very small units. `status` is then still that of the model as written, and
+#' `covariance` uses the stated number. Where the covariance of the pair, or a
+#' residual variance, is another one in the fit, `correlation` is `NA` and
+#' `reason` says "the fit does not meet a constraint on this covariance or its
+#' variances"; `@estimates` and `@vcov` belong to that fit. Write the number
+#' itself in the model, such as `M1 ~~ 0*M2`, and fit again.
 #' `covariance` is in the units of the mediators, also with
 #' `standardized = TRUE`. `status` is `"fixed"` when the model holds the
 #' covariance at a number other than 0. A covariance that is constant only

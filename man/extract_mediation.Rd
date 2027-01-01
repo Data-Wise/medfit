@@ -274,13 +274,12 @@ residuals (each mediator's disturbance plus the disturbances of unmeasured
 latent causes, without what predicts those causes) at the estimates, where a
 parameter that linear constraints or equal bounds hold has the number they
 state. lavaan can leave such a constraint unmet when variables have very large
-or very small units. \code{status} and \code{covariance} are then still those of the
-model as written. Where the covariance of the pair in the fit is another one,
-\code{correlation} is \code{NA} and \code{reason} says "the fit does not meet the constraint
-on this covariance"; \verb{@estimates} and \verb{@vcov} belong to that fit. Write the
-number itself in the model, such as \code{M1 ~~ 0*M2}, and fit again. An unmet
-constraint on a residual variance is not reported, and \code{correlation} can then
-be far outside -1 to 1.
+or very small units. \code{status} is then still that of the model as written, and
+\code{covariance} uses the stated number. Where the covariance of the pair, or a
+residual variance, is another one in the fit, \code{correlation} is \code{NA} and
+\code{reason} says "the fit does not meet a constraint on this covariance or its
+variances"; \verb{@estimates} and \verb{@vcov} belong to that fit. Write the number
+itself in the model, such as \code{M1 ~~ 0*M2}, and fit again.
 \code{covariance} is in the units of the mediators, also with
 \code{standardized = TRUE}. \code{status} is \code{"fixed"} when the model holds the
 covariance at a number other than 0. A covariance that is constant only

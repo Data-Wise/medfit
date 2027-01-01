@@ -97,7 +97,7 @@ nothing. Rejected: counting that factor as held
 
 **RC-15. Which number.** A solver leaves a held parameter near its number, not at it: `r == 0` can end at 2e-7. So the record takes the number from the constraints or bounds. `b == 0.8` then reads like a written `0.8`. Rejected:
 the solver's number with an allowance of 1e-5 residual standard deviations for every constraint (up to version 7): a covariance of 5 held by a constraint read as 0 when the mediators had large units. The allowance stays where only a solver knows the
-number, in nonlinear constraints. Elimination replaced the pseudo-inverse of the plan: on 19,541 random systems the first had no error, the second read 1,291 zeros as not zero. Constraints that contradict each other give no number, and
+number, in nonlinear constraints. Elimination replaced the pseudo-inverse of the plan: it had no error in 34,000 random systems with coefficients from 1 to 1e-5, and keeps equations apart that have nothing to do with each other. Constraints that contradict each other give no number, and
 the solver's stays. `@estimates` and `@vcov` never change.
 
 **RC-16. Equation residual.** What is left of a mediator after everything that predicts it: its own disturbance plus those of unmeasured latent causes, `G S G'` ([Methods](../../vignettes/articles/methods.qmd)). Without a latent cause that is the value of the `~~` line.
@@ -115,14 +115,14 @@ A loading held at 0, or by a nonlinear constraint, does not measure. Rejected: s
 4. coefficients of linear constraints that agree to about 1e-12 count as equal, also through products of small coefficients in a chain (`c == 0.000001*b; a == b + 0.000001*c` makes `a` and `b` equal);
 5. a constraint that the program leaves unmet. lavaan does so with variables in very large or small units, for equal bounds and for `==` beside an inequality. For linear constraints and bounds see RC-20; for a nonlinear one the
    record has the solver's number. Remedy: write the number in the model;
-6. a parameter inside `abs()`, `min()` or `max()`. On a loading, `abs(b) == 0` can give a false `zero`.
+6. a parameter inside `abs()`, `min()` or `max()`. On a loading, `abs(b) == 0` can give a false `zero`; `r == abs(k); k == 0.3` reads `estimated`.
 
 **RC-19. Where the signals are raised.** In the two methods, when the object is complete, so a call that fails gives no warning first. Two-level parallel fits get the warning from the place where both programs meet, with the lines under their level; a
 between level that medfit calls unidentified is skipped. They get no record: the two-level classes have no such property. A `fit_sem()` FIML fit cannot leave the pair out, because the model is refused. `residual_cov` stops for one mediator, chains and
 two-level fits, as before. When too few draws of a bootstrap succeed and the statistic stops with a `residual_cov` error, that error is raised and not "too many samples failed".
 
 **RC-20. Where the fit does not meet the model.** With mediators in very large or small units, lavaan drops equal bounds, and `==` beside an inequality: the log-likelihood is then that of the model without them. `status` and `covariance` stay those of the model
-as written. If the covariance of the pair at the fit's own numbers differs by more than 1e-3 residual standard deviations (of the fit), `correlation` is `NA` and `reason` adds "the fit does not meet the constraint on this covariance". Reason: bounds of 0.2 gave
+as written. If the covariance of the pair at the fit's own numbers differs by more than 1e-3 residual standard deviations (of the fit), or a residual variance of the pair by more than 1e-3 of itself, `correlation` is `NA` and `reason` adds "the fit does not meet a constraint on this covariance or its variances". Reason: bounds of 0.2 gave
 a recorded correlation of 1e5, the model's number over the fit's variances, and a silent difference hides that `@estimates` and `@vcov` belong to a model with a free covariance. Alternatives rejected: following the fit, because the status would depend on the
 units again (RC-13); a warning of its own, because it is a rare fault of lavaan and the record is the place for it.
 
@@ -152,8 +152,3 @@ version selected such values with the rows; see the evidence file for why it was
 The faults of released versions got their own PR and shipped in 0.31.0. The coverage simulation runs on Hopper after the formula PR is merged and gates the release; it ran on 2027-01-01 and met every limit
 ([evidence](../EVIDENCE-parallel-covariance-coverage-2027-01-01.md)). Robust standard errors give one warning per call
 when nothing is stated.
-
-## Open after the last review
-
-- An unmet constraint on a residual variance is not seen by RC-20, whose test is about the covariance. With equal bounds of 1 on the variance of `M1`, a free `M1 ~~ M2` and mediators in units of 1000, lavaan ignores the bounds and the record shows a
-  correlation of 463. Not decided: withhold the correlation there too, with its own words in `reason`.

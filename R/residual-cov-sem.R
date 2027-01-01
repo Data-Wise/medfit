@@ -68,12 +68,15 @@
     status <- read(rows, cov[a, b] + row, size[a, b] + abs(row))
     covariance <- if (status == "zero") 0 else cov[a, b] + row
     positive <- isTRUE(all(variance > 1e-12 * diag(size)[pair]))
-    # does the fit have another covariance than the model states, by more than a solver's distance?
-    gap <- abs(fit[a, b] + sum(tab$fit[own]) - (cov[a, b] + row))
-    unmet <- isTRUE(gap > max(1e-3 * sqrt(abs(prod(diag(fit)[pair]))), 1e-12 * (size[a, b] + abs(row))))
+    # does the fit have another covariance or variance than the model states, by more than a solver's distance? A
+    # variance held at 0 ends at any small number, and then there is no correlation to withhold
+    found <- diag(fit)[pair]
+    gap <- abs(c(fit[a, b] + sum(tab$fit[own]) - (cov[a, b] + row), if (positive) found - variance else c(0, 0)))
+    unmet <- any(gap > pmax(1e-3 * c(sqrt(abs(prod(found))), abs(found)),
+                            1e-12 * c(size[a, b] + abs(row), diag(size)[pair])), na.rm = TRUE)
     adds <- read(latent, cov[a, b], size[a, b]) != "zero"
     reason <- c(if (adds) "latent variables add to this covariance",
-                if (unmet) "the fit does not meet the constraint on this covariance")
+                if (unmet) "the fit does not meet a constraint on this covariance or its variances")
     data.frame(
       m1 = a, m2 = b, stated = any(own & tab$user != 0L), status = status, covariance = covariance,
       correlation = if (positive && !unmet) covariance / sds else NA_real_,

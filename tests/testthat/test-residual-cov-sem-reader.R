@@ -849,7 +849,7 @@ test_that("a nonlinear constraint on one pair gives no allowance to another", {
 })
 
 test_that("the record says where the fit does not meet a constraint on the covariance", {
-  unmet <- "the fit does not meet the constraint on this covariance"
+  unmet <- "the fit does not meet a constraint on this covariance or its variances"
   latent <- "latent variables add to this covariance"
   small <- transform(d, M1 = 1e-3 * M1, M2 = 1e-3 * M2)
   cases <- list(
@@ -872,6 +872,28 @@ test_that("the record says where the fit does not meet a constraint on the covar
     expect_identical(pairs$correlation, NA_real_, info = case[[1L]])
     expect_identical(pairs$reason, case[[5L]], info = case[[1L]])
   }
+  # a variance: the recorded correlation would be 463 in large units, and 0.0005 in small ones
+  for (data in list(big, small)) {
+    pairs <- rcs_pairs(rcs_lavaan(paste0(lab, "M1 ~~ M2\nM1 ~~ lower(1)*M1 + upper(1)*M1"), data))
+    expect_identical(pairs$status, "estimated")
+    expect_identical(pairs$correlation, NA_real_)
+    expect_identical(pairs$reason, unmet)
+  }
+  # the distance is judged by the residual SDs of the fit, not by the stated variances
+  both <- "M1 ~~ lower(1)*M1 + upper(1)*M1\nM2 ~~ lower(1)*M2 + upper(1)*M2\nM1 ~~ lower(0)*M2 + upper(0)*M2"
+  expect_identical(rcs_pairs(rcs_lavaan(paste0(lab, both), small))$reason, unmet)
+  table <- data.frame(lhs = c("M1", "M2", "M1"), op = "~~", rhs = c("M1", "M2", "M2"), est = c(1, 1, 0.2), free = 1:3,
+                      user = 1L, level = 1L, held = TRUE, solved = FALSE)
+  gap <- function(...) {
+    medfit:::.sem_residual_pairs(transform(table, fit = est + c(...)), c("M1", "M2"), "X", "Y")$reason
+  }
+  expect_identical(gap(0, 0, 0.01), unmet)
+  expect_identical(gap(0.01, 0, 0), unmet)
+  expect_identical(gap(0, 0.01, 0), unmet)
+  expect_identical(gap(1e-4, 1e-4, 1e-4), NA_character_)
+  # a variance held at 0 that a solver left at rounding size is met
+  table$est <- c(0, 1, 0)
+  expect_identical(gap(2e-7, 0, 0), NA_character_)
   # three mediators: only the pair it is about. The sem engine and ordinary units meet their constraints, or stop
   # within a solver's distance
   three <- "M1 ~ X\nM2 ~ X\nM3 ~ X\nY ~ X + M1 + M2 + M3\nM1 ~~ lower(0.2)*M2 + upper(0.2)*M2\nM1 + M2 ~~ M3"

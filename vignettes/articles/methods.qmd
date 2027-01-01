@@ -676,13 +676,13 @@ Limits:
   coefficients in a chain of constraints count too: with `c == 0.000001*b` and
   `a == b + 0.000001*c`, the difference of `a` and `b` counts as 0.
 - lavaan can leave a linear constraint or equal bounds unmet when the variables
-  have very large or very small units. The status and the covariance are then still
-  those of the model as written, while the estimates and $\hat\Sigma$ belong to the
-  fit. If the covariance of the pair in the fit differs by more than $10^{-3}$
-  times the product of its two residual standard deviations, the record has no
-  correlation, and its `reason` says that the fit does not meet the constraint.
-  Write the number in the model instead. An unmet constraint on a residual
-  variance is not reported; the correlation can then be far outside $-1$ to $1$.
+  have very large or very small units. The status is then still that of the model
+  as written, and the covariance uses the stated number, while the estimates and
+  $\hat\Sigma$ belong to the fit. If the covariance of the pair in the fit differs
+  by more than $10^{-3}$ times the product of its two residual standard deviations,
+  or a residual variance by more than $10^{-3}$ of itself, the record has no
+  correlation, and its `reason` says that the fit does not meet a constraint.
+  Write the number in the model instead.
 - For ordered mediators in lavaan, `sample_correlation` is that of the residuals
   of the underlying responses. It is `NA` in every fit with an ordered variable and
   `parameterization = "theta"`, where the paths of ordered variables are in other
