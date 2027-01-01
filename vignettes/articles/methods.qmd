@@ -666,15 +666,27 @@ Limits:
   refused; write that line in the model instead.
 - A nonlinear constraint on one free parameter counts as holding it even if the
   constraint is always true (`r^2 == r*r`) or has several solutions.
-- medfit does not read a constraint that uses `abs()`, `min()` or `max()`, also
-  when only numbers are in it, such as `b == abs(-0.25)`. Its parameters count as
-  not held, so the pair can read `estimated`; on a loading, `b == abs(0)` can give
-  a false `zero` with the warning. Write the number instead.
+- medfit does not read a constraint with a parameter inside `abs()`, `min()` or
+  `max()`, such as `abs(b) == 0.25`. Its parameters count as not held, so the pair
+  can read `estimated`; on a loading, `abs(b) == 0` can give a false `zero` with
+  the warning. Write the number instead. With only numbers inside, as in
+  `b == abs(-0.25)`, the constraint is read.
 - Coefficients of linear constraints that agree to about 12 digits count as
-  equal, and terms below $10^{-12}$ of the others as 0.
-- lavaan can leave a constraint or equal bounds unmet when the variables have
-  very large or very small units. The record then has the number of the
-  constraint, not that of the fit.
+  equal, and terms below $10^{-12}$ of the others as 0. Products of small
+  coefficients in a chain of constraints count too: with `c == 0.000001*b` and
+  `a == b + 0.000001*c`, the difference of `a` and `b` counts as 0.
+- lavaan can leave a linear constraint or equal bounds unmet when the variables
+  have very large or very small units. The status and the covariance are then still
+  those of the model as written, while the estimates and $\hat\Sigma$ belong to the
+  fit. If the covariance of the pair in the fit differs by more than $10^{-3}$
+  times the product of its two residual standard deviations, the record has no
+  correlation, and its `reason` says that the fit does not meet the constraint.
+  Write the number in the model instead. An unmet constraint on a residual
+  variance is not reported; the correlation can then be far outside $-1$ to $1$.
+- For ordered mediators in lavaan, `sample_correlation` is that of the residuals
+  of the underlying responses. It is `NA` in every fit with an ordered variable and
+  `parameterization = "theta"`, where the paths of ordered variables are in other
+  units than lavaan's sample moments.
 - Two-level fits give the warning for each level but have no record.
 
 ## Delta-method standard errors

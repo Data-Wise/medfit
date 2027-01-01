@@ -1885,7 +1885,7 @@ Integration is successful when:
 
 **In progress: the residual covariance of parallel mediators.** Through 0.31.0 the covariance between the mediator equations was 0, so intervals of the total indirect effect could be too narrow or too wide. The calculation is merged ([#862](https://github.com/Data-Wise/medfit/pull/862)). The side for formulas and `lm()`/`glm()` fits (`residual_cov`, lists of mediator formulas, notes, `print()`, `summary()`) is merged too ([#868](https://github.com/Data-Wise/medfit/pull/868)), and its coverage simulation met every limit ([evidence](EVIDENCE-parallel-covariance-coverage-2027-01-01.md)). The lavaan and `fit_sem()` side (a warning when the model leaves a pair out, the record, `residual_cov` as a check) is built on `feature/residual-cov-sem` ([ADR](specs/ADR-residual-covariance-2026-12-31.md)).
 
-**Next steps.** (1) Close the open findings of that side (end of the ADR) and merge it. (2) The identification test, the variance source record and the corrections of the specification, in the same release. (3) On the maintainer's word: `tidy()` part B, the reply to lavaan's maintainer, CRAN (on hold at 0.21.3). Tasks are in [TODOS.md](TODOS.md).
+**Next steps.** (1) Merge that side; one decision is open (end of the ADR). (2) The identification test, the variance source record and the corrections of the specification, in the same release. (3) On the maintainer's word: `tidy()` part B, the reply to lavaan's maintainer, CRAN (on hold at 0.21.3). Tasks are in [TODOS.md](TODOS.md).
 
 ### Package work · December 29, 2026
 

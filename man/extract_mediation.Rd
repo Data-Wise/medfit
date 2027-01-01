@@ -274,8 +274,14 @@ residuals (each mediator's disturbance plus the disturbances of unmeasured
 latent causes, without what predicts those causes) at the estimates, where a
 parameter that linear constraints or equal bounds hold has the number they
 state. lavaan can leave such a constraint unmet when variables have very large
-or very small units; the record then describes the model as written, not the
-fit. \code{covariance} is in the units of the mediators, also with
+or very small units. \code{status} and \code{covariance} are then still those of the
+model as written. Where the covariance of the pair in the fit is another one,
+\code{correlation} is \code{NA} and \code{reason} says "the fit does not meet the constraint
+on this covariance"; \verb{@estimates} and \verb{@vcov} belong to that fit. Write the
+number itself in the model, such as \code{M1 ~~ 0*M2}, and fit again. An unmet
+constraint on a residual variance is not reported, and \code{correlation} can then
+be far outside -1 to 1.
+\code{covariance} is in the units of the mediators, also with
 \code{standardized = TRUE}. \code{status} is \code{"fixed"} when the model holds the
 covariance at a number other than 0. A covariance that is constant only
 because free parameters cancel or are tied to each other (\code{v + r == 0.5}) has
@@ -284,7 +290,8 @@ several free parameters sets to 0 (\code{a*r == 0} or \code{r/sqrt(v1*v2) == 0},
 line \code{M1 ~~ r*M2}). \code{residual_cov = M1 ~~ 0*M2} then stops; to state that
 zero, write \code{M1 ~~ 0*M2} in the model in place of \code{r} and its constraint.
 \code{stated} is \code{TRUE} for a written line or a pair named in \code{residual_cov}.
-\code{reason} says when latent variables add to the covariance.
+\code{reason} says when latent variables add to the covariance, or when the fit does
+not meet a constraint on it.
 A latent variable is a covariate, not such a cause, when it is measured
 elsewhere: by two indicators other than the mediators and the outcome, or by
 one whose own variance is not free, whether it reaches the mediators by \code{~} or
@@ -292,7 +299,9 @@ by \verb{=~}. A loading that the model holds at 0, or by a nonlinear constraint 
 any number, does not measure it.
 \code{sample_correlation} is that of the residuals in the data, and \code{NA} for latent
 mediators or predictors, FIML, \code{conditional.x} and fits without sample
-moments. Two-level extracts have no record.
+moments. For ordered mediators in lavaan it is the correlation of the residuals
+of the underlying responses. It is \code{NA} in every fit with an ordered variable
+and \code{parameterization = "theta"}. Two-level extracts have no record.
 
 The four-way effects that contain a covariate mean (\code{int_ref}, the NDE and
 the total effect) treat that mean as a fixed constant, so their standard

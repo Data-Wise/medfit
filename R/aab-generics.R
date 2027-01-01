@@ -264,8 +264,14 @@
 #' latent causes, without what predicts those causes) at the estimates, where a
 #' parameter that linear constraints or equal bounds hold has the number they
 #' state. lavaan can leave such a constraint unmet when variables have very large
-#' or very small units; the record then describes the model as written, not the
-#' fit. `covariance` is in the units of the mediators, also with
+#' or very small units. `status` and `covariance` are then still those of the
+#' model as written. Where the covariance of the pair in the fit is another one,
+#' `correlation` is `NA` and `reason` says "the fit does not meet the constraint
+#' on this covariance"; `@estimates` and `@vcov` belong to that fit. Write the
+#' number itself in the model, such as `M1 ~~ 0*M2`, and fit again. An unmet
+#' constraint on a residual variance is not reported, and `correlation` can then
+#' be far outside -1 to 1.
+#' `covariance` is in the units of the mediators, also with
 #' `standardized = TRUE`. `status` is `"fixed"` when the model holds the
 #' covariance at a number other than 0. A covariance that is constant only
 #' because free parameters cancel or are tied to each other (`v + r == 0.5`) has
@@ -274,7 +280,8 @@
 #' line `M1 ~~ r*M2`). `residual_cov = M1 ~~ 0*M2` then stops; to state that
 #' zero, write `M1 ~~ 0*M2` in the model in place of `r` and its constraint.
 #' `stated` is `TRUE` for a written line or a pair named in `residual_cov`.
-#' `reason` says when latent variables add to the covariance.
+#' `reason` says when latent variables add to the covariance, or when the fit does
+#' not meet a constraint on it.
 #' A latent variable is a covariate, not such a cause, when it is measured
 #' elsewhere: by two indicators other than the mediators and the outcome, or by
 #' one whose own variance is not free, whether it reaches the mediators by `~` or
@@ -282,7 +289,9 @@
 #' any number, does not measure it.
 #' `sample_correlation` is that of the residuals in the data, and `NA` for latent
 #' mediators or predictors, FIML, `conditional.x` and fits without sample
-#' moments. Two-level extracts have no record.
+#' moments. For ordered mediators in lavaan it is the correlation of the residuals
+#' of the underlying responses. It is `NA` in every fit with an ordered variable
+#' and `parameterization = "theta"`. Two-level extracts have no record.
 #'
 #' The four-way effects that contain a covariate mean (`int_ref`, the NDE and
 #' the total effect) treat that mean as a fixed constant, so their standard
