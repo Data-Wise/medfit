@@ -1128,8 +1128,8 @@ S7::method(show, SerialMediationData) <- function(object) {
 #'   "unweighted". See *How each equation was fitted* in
 #'   [extract_mediation()].
 #' @param residual_cov List or NULL: what was assumed about the residual covariances of parallel mediators, and
-#'   what was used in `@vcov`. See "Residual covariances of parallel mediators" in [extract_mediation()]. NULL:
-#'   not recorded.
+#'   what was used in `@vcov`, or for a fitted lavaan or sem engine model what that model says about them. See
+#'   "Residual covariances of parallel mediators" in [extract_mediation()]. NULL: not recorded.
 #'
 #' @return A `ParallelMediationData` S7 object.
 #' @usage
@@ -1341,7 +1341,8 @@ S7::method(summary, ParallelMediationData) <- function(object, level = 0.95, ...
       level = level,
       paths = paths(object),
       residual_cov = record,
-      pairs = record$pairs[c("m1", "m2", "status", "stated", "covariance", "correlation", "sample_correlation")],
+      pairs = record$pairs[c("m1", "m2", "status", "stated", "covariance", "correlation", "sample_correlation",
+                             if (!all(is.na(record$pairs$reason))) "reason")],
       mediators = object@mediators,
       # unname(): a name, as in c(t = "X"), would make the label "treatment.t"
       variables = c(treatment = unname(object@treatment), outcome = unname(object@outcome)),
@@ -1376,10 +1377,14 @@ print_summary_parallel_mediation_data <- function(x, ...) {
   cat("\n")
   .cat_residual_cov(x$residual_cov, indent = "")
   if (!is.null(x$pairs)) {
-    cat("`covariance` and `correlation` are those used in @vcov; `sample_correlation` is that of the residuals.\n")
+    # separate fits put these numbers in @vcov; in a joint fit they describe the model
+    cat("`covariance` and `correlation` are those ",
+        if (x$residual_cov$fitted == "joint") "of the equation residuals in the fitted model" else "used in @vcov",
+        "; `sample_correlation` is that of the residuals in the data.\n", sep = "")
     pairs <- x$pairs
     numbers <- vapply(pairs, is.numeric, logical(1))
-    pairs[numbers] <- round(pairs[numbers], 4)
+    # digits, not decimals: a small covariance in the units of the mediators is not 0
+    pairs[numbers] <- signif(pairs[numbers], 4)
     print(pairs, row.names = FALSE)
   }
   cat("\nSample Size:", x$n_obs, "\n")

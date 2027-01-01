@@ -129,6 +129,10 @@
   }
   cat(indent, "Residual covariance: ", .residual_cov_summary_line(record$pairs), "\n", sep = "")
   cat(indent, "Fitted: ", how, "; ", record$se_label, "\n", sep = "")
+  for (reason in unique(stats::na.omit(record$pairs$reason))) {
+    of <- if (nrow(record$pairs) > 1L) paste0(" (", .pair_names(record$pairs[record$pairs$reason %in% reason, ]), ")")
+    cat(indent, "Reason", of, ": ", reason, "\n", sep = "")
+  }
   invisible(NULL)
 }
 
@@ -142,7 +146,7 @@
     what <- switch(status,
       estimated = paste0("estimated (", .line_correlation(of), ")"),
       zero = "zero",
-      fixed = paste0("fixed at ", paste(vapply(of$covariance, .format_number, ""), collapse = ", ")),
+      fixed = paste0("fixed at ", paste(vapply(signif(of$covariance, 5), .format_number, ""), collapse = ", ")),
       not_computed = "not computed (set to 0)"
     )
     if (length(found) == 1L) what else paste(nrow(of), what)
@@ -156,5 +160,5 @@
 .line_correlation <- function(pairs) {
   top <- .largest_correlation(pairs)
   if (nrow(top) == 0L) return("r not defined")
-  sprintf(if (nrow(pairs) == 1L) "r = %.2f" else "largest r = %.2f", top$correlation)
+  sprintf(if (nrow(pairs) == 1L) "r = %.2f" else "largest r in absolute value = %.2f", top$correlation)
 }

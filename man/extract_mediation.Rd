@@ -125,7 +125,8 @@ are nearly dependent, such as a raw day number and its square, the function may 
 keeps the rows of \code{data} that the models used.
 \item \code{residual_cov}: what is assumed about the residual covariances of parallel
 mediators (default \code{"auto"}: nothing is stated); see \emph{Residual covariances
-of parallel mediators}.
+of parallel mediators}. lavaan and sem engine fits take it too, to check
+what the model says.
 }
 
 Every method stops on an argument it does not use.
@@ -222,7 +223,7 @@ of them), with the default \code{vcov_fun}. Otherwise a pair that is not stated 
 set to 0, a pair stated as estimated stops
 (\code{medfit_error_residual_cov_not_computed}), and a stated zero is taken as it
 is. Any other value of \code{residual_cov}, and any value but \code{"auto"} for one
-mediator, a chain, or a lavaan, sem engine or lmer fit, stops with
+mediator, a chain, an lmer fit or a two-level fit, stops with
 \code{medfit_error_residual_cov_invalid}.
 
 A call says at most once which pairs were estimated without being stated (a
@@ -235,11 +236,71 @@ mediator model has no residual variance.
 
 The \code{residual_cov} property of the result says what was used: \code{fitted},
 \code{engine}, \code{se_label}, \code{same_design} (have the mediator models the same design
-space?) and \code{pairs}, with one row per pair: \code{m1}, \code{m2}, \code{stated}, \code{status}
-(\code{"estimated"}, \code{"zero"} or \code{"not_computed"}), \code{covariance} and \code{correlation}
-as used in \verb{@vcov}, \code{sample_correlation} and, when not computed, \code{reason}.
+space, or in a lavaan or sem engine fit the same predictors, also those that
+act through an unmeasured latent variable?) and \code{pairs},
+with one row per pair: \code{m1}, \code{m2}, \code{stated}, \code{status} (\code{"estimated"},
+\code{"zero"}, \code{"fixed"} or \code{"not_computed"}), \code{covariance} and \code{correlation},
+\code{sample_correlation} and \code{reason}. For lm/glm fits (\code{fitted = "separate"})
+\code{covariance} and \code{correlation} are those used in \verb{@vcov}.
 With a treatment-by-mediator product (\link{JointMediationData}) every pair is
 estimated, and a stated zero or number stops.
+\subsection{Fitted lavaan and sem engine models}{
+
+A model text is taken literally: a pair without a \verb{~~} line has residual
+covariance 0, unless unmeasured latent variables add to it.
+medfit does not change or refit the model, and \verb{@estimates} and \verb{@vcov} are
+those of the fit. Such an unstated zero raises one warning per call, class
+\code{medfit_warning_residual_cov_fixed_unstated}, with the lines to add to the
+model (for a two-level fit under their \verb{level:}, for each level that leaves
+the pair out). Standard errors, above all those of the total indirect effect,
+the total effect and contrasts, can depend on that zero.
+
+\code{residual_cov} checks the pairs it names against the model and never changes
+it: \code{M1 ~~ M2} needs an estimated covariance, \code{M1 ~~ 0*M2} one that is 0, and
+\code{M1 ~~ 0.3*M2} one fixed at that number, in the units of the mediators also
+with \code{standardized = TRUE}. The number may differ by 1e-6, relative, or, where
+a nonlinear constraint fixes the covariance, by 1e-5 times the product of the
+residual standard deviations of the two mediators, because a solver stops that
+close. A statement is compared with the \code{status} and \code{covariance} of the
+record, so with a written \verb{~~} line and a latent cause it is about their sum.
+Agreement silences the warning for the named pairs; other unstated zeros can
+still raise it. Disagreement stops with \code{medfit_error_residual_cov_invalid},
+which names every pair that disagrees, what the model has and what to write.
+
+The record of such a fit has \code{fitted = "joint"}, \code{engine} \code{"lavaan"} or
+\code{"sem"}, and in \code{se_label} the program's type of standard errors and
+information. \code{covariance} and \code{correlation} are those of the equation
+residuals (each mediator's disturbance plus the disturbances of unmeasured
+latent causes, without what predicts those causes) at the estimates, where a
+parameter that linear constraints or equal bounds hold has the number they
+state. lavaan can leave such a constraint unmet when variables have very large
+or very small units. \code{status} is then still that of the model as written, and
+\code{covariance} uses the stated number. Where the covariance of the pair, or a
+residual variance, is another one in the fit, \code{correlation} is \code{NA} and
+\code{reason} says "the fit does not meet a constraint on this covariance or its
+variances"; \verb{@estimates} and \verb{@vcov} belong to that fit. Write the number
+itself in the model, such as \code{M1 ~~ 0*M2}, and fit again.
+\code{covariance} is in the units of the mediators, also with
+\code{standardized = TRUE}. \code{status} is \code{"fixed"} when the model holds the
+covariance at a number other than 0. A covariance that is constant only
+because free parameters cancel or are tied to each other (\code{v + r == 0.5}) has
+the status \code{"estimated"}, and so has one that a nonlinear constraint on
+several free parameters sets to 0 (\code{a*r == 0} or \code{r/sqrt(v1*v2) == 0}, for a
+line \code{M1 ~~ r*M2}). \code{residual_cov = M1 ~~ 0*M2} then stops; to state that
+zero, write \code{M1 ~~ 0*M2} in the model in place of \code{r} and its constraint.
+\code{stated} is \code{TRUE} for a written line or a pair named in \code{residual_cov}.
+\code{reason} says when latent variables add to the covariance, or when the fit does
+not meet a constraint on it.
+A latent variable is a covariate, not such a cause, when it is measured
+elsewhere: by two indicators other than the mediators and the outcome, or by
+one whose own variance is not free, whether it reaches the mediators by \code{~} or
+by \verb{=~}. A loading that the model holds at 0, or by a nonlinear constraint at
+any number, does not measure it.
+\code{sample_correlation} is that of the residuals in the data, and \code{NA} for latent
+mediators or predictors, FIML, \code{conditional.x} and fits without sample
+moments. For ordered mediators in lavaan it is the correlation of the residuals
+of the underlying responses. It is \code{NA} in every fit with an ordered variable
+and \code{parameterization = "theta"}. Two-level extracts have no record.
 
 The four-way effects that contain a covariate mean (\code{int_ref}, the NDE and
 the total effect) treat that mean as a fixed constant, so their standard
@@ -255,6 +316,8 @@ variance of the estimated covariate mean,
 when the fit has weights), to \code{int_ref}, the NDE and the total effect; the
 default stays conditional, as lavaan's \verb{:=} and the glm route are. Or
 resample rows with \code{\link[=bootstrap_mediation]{bootstrap_mediation()}} (\code{method = "nonparametric"}).
+}
+
 }
 
 \subsection{Coefficient names}{

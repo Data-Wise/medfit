@@ -304,8 +304,8 @@ tlp_fixture <- function(name = "base") {
       covariate_w = tl_fit(tlp_sim_w(), tlp_model(within_a1 = "a1*X + W", between_a1 = "a1B*X + W")),
       # M2 ~ M1 with a third mediator M3; extracted with the mediators M1 and M3 (M2 undeclared)
       undeclared_m2 = tl_fit(tlp_sim_w(), paste0(
-        "level: 1\n  M1 ~ X\n  M2 ~ X + M1\n  M3 ~ X\n  Y ~ M1 + M2 + M3 + X\n",
-        "level: 2\n  M1 ~ X\n  M2 ~ X + M1\n  M3 ~ X\n  Y ~ M1 + M2 + M3 + X\n"
+        "level: 1\n  M1 ~ X\n  M2 ~ X + M1\n  M3 ~ X\n  Y ~ M1 + M2 + M3 + X\n  M1 ~~ M3\n",
+        "level: 2\n  M1 ~ X\n  M2 ~ X + M1\n  M3 ~ X\n  Y ~ M1 + M2 + M3 + X\n  M1 ~~ M3\n"
       )),
       stop("unknown fixture: ", name)
     )

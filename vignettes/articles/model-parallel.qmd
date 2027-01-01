@@ -111,13 +111,55 @@ weights that differ, or a binary mediator. A pair that is not stated is then set
 to 0 with a warning that gives the reason. The formula and the full list of
 cases are in [Methods and Formulas](methods.html#parallel-mediators-residual-covariance).
 
+### In lavaan and `fit_sem()` models
+
+Model syntax is different: a pair without a line has residual covariance 0.
+medfit does not change the model; it warns (class
+`medfit_warning_residual_cov_fixed_unstated`) and gives the lines to choose
+from:
+
+```{r}
+#| label: residual-cov-syntax
+syntax <- "
+  M1 ~ X
+  M2 ~ X
+  Y ~ X + M1 + M2
+"
+extract_both <- function(fit, ...) {
+  extract_mediation(fit, treatment = "X", mediator = c("M1", "M2"),
+                    outcome = "Y", ...)
+}
+s0 <- extract_both(fit_sem(syntax, sim))
+```
+
+With `M1 ~~ M2` in the model the covariance is estimated and nothing is said.
+Here the estimates stay the same and the standard errors change, as above:
+
+```{r}
+#| label: residual-cov-syntax-line
+s1 <- extract_both(fit_sem(paste0(syntax, "M1 ~~ M2"), sim))
+effects1 <- tidy(s1, type = "effects")
+data.frame(term = effects1$term, estimate = effects1$estimate,
+           se_estimated = effects1$std_error,
+           se_zero = tidy(s0, type = "effects")$std_error)
+```
+
+The estimates can change too when the mediators are latent or have different
+predictors, values are missing or paths are constrained.
+
+For a fitted model `residual_cov` is a check. `residual_cov = M1 ~~ 0*M2` agrees
+with `s0`, so the warning is not raised. A statement that the model does not
+meet, such as `M1 ~~ M2` for `s0`, stops with an error that names the line to
+write. A number such as `M1 ~~ 0.3*M2` is compared in the units of the
+mediators. Two-level models get the same warning, level by level, and take no
+`residual_cov`. What counts as zero, fixed or estimated, also with latent
+variables and constraints, is in
+[Methods and Formulas](methods.html#residual-covariances-in-fitted-sems).
+
 ## Limits
 
 - The estimate takes the residual covariance to be the same in every treatment
   group.
-- lavaan and `fit_sem()` syntax differs: without the line `M1 ~~ M2` the
-  covariance is fixed at 0. These fits take no `residual_cov`; write the line in
-  the model.
 - Each mediator must be driven by the treatment (and covariates) only. If one
   mediator affects another, use [serial mediation](model-serial.html).
 

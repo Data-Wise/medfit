@@ -197,7 +197,7 @@ test_that("serial, parallel and four-way lavaan objects get no m_/y_ rows", {
   expect_false(any(grepl("^(m|y)_", names(serial@estimates))))
 
   parallel <- extract_mediation_lavaan(
-    lavaan::sem("M1 ~ X\n M2 ~ X\n Y ~ M1 + M2 + X", data = d),
+    lavaan::sem("M1 ~ X\n M2 ~ X\n Y ~ M1 + M2 + X\n M1 ~~ M2", data = d),
     treatment = "X", mediator = c("M1", "M2"), structure = "parallel"
   )
   expect_s3_class(parallel, "medfit::ParallelMediationData")

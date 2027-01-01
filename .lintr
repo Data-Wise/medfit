@@ -108,6 +108,10 @@ exclusions: list(
     "tests/testthat/test-residual-cov-boot.R" = list(object_usage_linter = Inf),
     "tests/testthat/test-residual-cov-parser.R" = list(object_usage_linter = Inf),
     "tests/testthat/test-residual-cov-print.R" = list(object_usage_linter = Inf),
-    "tests/testthat/test-residual-cov-signals.R" = list(object_usage_linter = Inf)
+    "tests/testthat/test-residual-cov-signals.R" = list(object_usage_linter = Inf),
+    # the tests of SEM records use the rcs_* helpers of helper-residual-cov-sem.R
+    "tests/testthat/test-residual-cov-sem-reader.R" = list(object_usage_linter = Inf),
+    "tests/testthat/test-residual-cov-sem-signals.R" = list(object_usage_linter = Inf),
+    "tests/testthat/test-residual-cov-sem-twolevel.R" = list(object_usage_linter = Inf)
   )
 encoding: "UTF-8"

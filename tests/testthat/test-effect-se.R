@@ -201,6 +201,7 @@ test_that("helper matches lavaan := SEs for parallel mediation", {
     "mediator1 ~ a1*treatment + covariate1 + covariate2
      mediator3 ~ a2*treatment + covariate1 + covariate2
      outcome ~ cp*treatment + b1*mediator1 + b2*mediator3 + covariate1 + covariate2
+     mediator1 ~~ mediator3
      ind := a1*b1 + a2*b2
      tot := a1*b1 + a2*b2 + cp",
     "treatment", c("mediator1", "mediator3"), "outcome", mediation_demo

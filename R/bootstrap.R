@@ -181,9 +181,9 @@
 #' warning about residual covariances that were not stated (classes
 #' `medfit_message_residual_cov_estimated` and
 #' `medfit_warning_residual_cov_not_computed`). The point estimate raises them
-#' once, and every draw silences them, also under `options(warn = 2)`. The draws
-#' also silence `medfit_warning_residual_cov_fixed_unstated`, a class that no
-#' function raises yet.
+#' once, and every draw silences them, also under `options(warn = 2)`. The same
+#' holds for `medfit_warning_residual_cov_fixed_unstated`, which a lavaan or sem
+#' engine fit that leaves a pair out raises.
 #'
 #' ## Reproducibility
 #'
@@ -649,15 +649,11 @@ bootstrap_mediation <- function(statistic_fn,
 
   # Remove NA values (failed bootstrap samples)
   n_failed <- sum(is.na(boot_estimates))
+  # before the warning, which `options(warn = 2)` turns into the error the user sees
+  if (n_boot - n_failed < 10) .bootstrap_stop_failed(statistic_fn, data)
   if (n_failed > 0) {
     .bootstrap_warn_failed(n_failed, n_boot)
     boot_estimates <- boot_estimates[!is.na(boot_estimates)]
-  }
-
-  # Check if we have enough samples
-  if (length(boot_estimates) < 10) {
-    stop("Too many bootstrap samples failed. Check your statistic_fn.",
-         call. = FALSE)
   }
 
   # Compute point estimate (from original data)
@@ -680,6 +676,17 @@ bootstrap_mediation <- function(statistic_fn,
     method = "nonparametric",
     call = NULL
   )
+}
+
+
+# Too few draws succeeded. A `residual_cov` that the models cannot take fails in every draw, and the draws drop the
+# error: run the statistic once on the data, so that this error reaches the user.
+.bootstrap_stop_failed <- function(statistic_fn, data) {
+  refused <- c("medfit_error_residual_cov_invalid", "medfit_error_residual_cov_needs_joint_fit",
+               "medfit_error_residual_cov_not_computed")
+  tryCatch(suppressWarnings(suppressMessages(statistic_fn(data))),
+           error = function(e) if (inherits(e, refused)) stop(e))
+  stop("Too many bootstrap samples failed. Check your statistic_fn.", call. = FALSE)
 }
 
 
@@ -910,13 +917,10 @@ bootstrap_mediation <- function(statistic_fn,
   boot_estimates <- res[, "estimate"]
   n_flagged <- sum(res[, "flagged"] == 1)
   n_failed <- sum(is.na(boot_estimates))
+  if (n_boot - n_failed < 10) .bootstrap_stop_failed(statistic_fn, data)
   if (n_failed > 0) {
     .bootstrap_warn_failed(n_failed, n_boot, n_flagged)
     boot_estimates <- boot_estimates[!is.na(boot_estimates)]
-  }
-  if (length(boot_estimates) < 10) {
-    stop("Too many bootstrap samples failed. Check your statistic_fn.",
-         call. = FALSE)
   }
 
   estimate <- statistic_fn(data)

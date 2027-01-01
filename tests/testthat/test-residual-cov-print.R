@@ -49,8 +49,9 @@ test_that("print() counts the pairs of three or more mediators", {
   pairs <- x@residual_cov$pairs
   top <- pairs$correlation[which.max(abs(pairs$correlation))]
   expect_lt(top, 0)
-  expect_identical(rcxp_line(x), sprintf("  Residual covariance: 3 pairs: estimated (largest r = %.2f), not stated",
-                                         top))
+  expect_identical(rcxp_line(x), sprintf(
+    "  Residual covariance: 3 pairs: estimated (largest r in absolute value = %.2f), not stated", top
+  ))
   expect_match(rcxp_line(rcxp(d, three, residual_cov = M1 ~~ M2)), "), 1 of 3 stated$")
   expect_identical(rcxp_line(rcxp(d, three, residual_cov = list(M1 ~~ 0*M2 + 0*M3, M2 ~~ 0*M3))),
                    "  Residual covariance: 3 pairs: zero, stated")
@@ -87,13 +88,60 @@ test_that("objects without a record say so: saved by 0.30.0, lavaan", {
   expect_true("Residual covariance: not recorded" %in% shown)
 })
 
-test_that("a lavaan extract has no record", {
+test_that("a lavaan extract says that all equations were fitted together", {
   testthat::skip_if_not_installed("lavaan")
   d <- rcx_data()
-  fit <- lavaan::sem("M1 ~ a1*X\nM2 ~ a2*X\nY ~ b1*M1 + b2*M2 + X\nM1 ~~ M2", data = d, fixed.x = TRUE)
+  model <- "M1 ~ a1*X\nM2 ~ a2*X\nY ~ b1*M1 + b2*M2 + X\nM1 ~~ M2"
+  fit <- lavaan::sem(model, data = d, fixed.x = TRUE)
   x <- extract_mediation(fit, treatment = "X", mediator = c("M1", "M2"), structure = "parallel")
-  expect_identical(rcxp_line(x), "  Residual covariance: not recorded")
-  expect_true("Residual covariance: not recorded" %in% utils::capture.output(print(summary(x))))
+  r <- x@residual_cov$pairs$correlation
+  expect_identical(rcxp_line(x), sprintf("  Residual covariance: estimated (r = %.2f), stated", r))
+  expect_identical(rcxp_line(x, "  Fitted"), paste0(
+    "  Fitted: all equations together (engine \"lavaan\"); se = \"standard\", expected information"
+  ))
+  expect_length(rcxp_line(x, "  Reason"), 0L)
+  shown <- utils::capture.output(print(summary(x)))
+  expect_true(any(grepl("are those of the equation residuals in the fitted model", shown, fixed = TRUE)))
+  expect_false(any(grepl("used in @vcov", shown, fixed = TRUE)))
+  expect_false(any(grepl("reason", shown, fixed = TRUE)))
+
+  set.seed(5)
+  u <- rnorm(nrow(d))
+  d$M1 <- d$M1 + u
+  d$M2 <- d$M2 + u
+  fit <- lavaan::sem(paste0("U =~ 1*M1 + 1*M2\n", sub("\nM1 ~~ M2", "", model)), data = d)
+  x <- extract_mediation(fit, treatment = "X", mediator = c("M1", "M2"), structure = "parallel")
+  expect_identical(rcxp_line(x, "  Reason"), "  Reason: latent variables add to this covariance")
+  shown <- utils::capture.output(print(summary(x)))
+  expect_true(any(grepl("`sample_correlation` is that of the residuals in the data.", shown, fixed = TRUE)))
+  # with several pairs the reason names those it applies to
+  d$M3 <- 0.4 * d$X + rnorm(nrow(d))
+  three <- lavaan::sem(paste0("U =~ 1*M1 + 1*M2\nM1 ~ X\nM2 ~ X\nM3 ~ X\nY ~ X + M1 + M2 + M3\n"), data = d)
+  three <- suppressWarnings(extract_mediation(three, treatment = "X", mediator = c("M1", "M2", "M3"),
+                                              structure = "parallel"))
+  expect_identical(rcxp_line(three, "  Reason"),
+                   "  Reason (M1 and M2): latent variables add to this covariance")
+  expect_true("Reason: latent variables add to this covariance" %in% shown)
+  expect_true(any(grepl("reason", shown, fixed = TRUE)))
+})
+
+test_that("\"fixed at\" is followed by the number that the model fixes", {
+  testthat::skip_if_not_installed("lavaan")
+  d <- rcx_data()
+  line <- function(rows, ...) {
+    fit <- lavaan::sem(paste0("M1 ~ X\nM2 ~ X\nM3 ~ X\nY ~ X + M1 + M2 + M3\n", rows), data = d)
+    rcxp_line(suppressWarnings(extract_mediation(fit, treatment = "X", mediator = c("M1", "M2"), outcome = "Y", ...)))
+  }
+  # in model units, also for a standardized extract
+  for (standardized in c(FALSE, TRUE)) {
+    expect_identical(line("M1 ~~ 0.3*M2", standardized = standardized),
+                     "  Residual covariance: fixed at 0.3, stated")
+  }
+  # without the rounding of a solver
+  expect_identical(line("M1 ~~ r*M2\nM1 ~~ s*M3\nr == s\ns == 0.2"), "  Residual covariance: fixed at 0.2, stated")
+  expect_identical(line("M1 ~~ r*M2\nr*r == 0.09\nr > 0"), "  Residual covariance: fixed at 0.3, stated")
+  # with at most 5 digits, as in the error of `residual_cov`
+  expect_identical(line("M1 ~~ r*M2\nr == 0.123456789"), "  Residual covariance: fixed at 0.12346, stated")
 })
 
 test_that("summary() of a FIML fit says that rows were retained, and withholds the NIE where every path is 0", {
@@ -196,6 +244,17 @@ test_that("summary() names the treatment and the outcome when the roles have nam
     shown <- utils::capture.output(print(summary(x)))
     expect_true("Parallel mediators: X -> {M1, M2} -> Y" %in% shown)
   }
+})
+
+test_that("the table of summary() shows a small covariance with its digits, and not as 0", {
+  testthat::skip_if_not_installed("lavaan")
+  fit <- lavaan::sem("M1 ~ X\nM2 ~ X\nY ~ X + M1 + M2\nM1 ~~ 0.000001*M2", data = rcx_data())
+  x <- extract_mediation(fit, treatment = "X", mediator = c("M1", "M2"), outcome = "Y")
+  shown <- utils::capture.output(print(summary(x)))
+  row <- strsplit(trimws(shown[grep("^ *m1 +m2 ", shown) + 1L]), " +")[[1L]]
+  expect_identical(row[1:4], c("M1", "M2", "fixed", "TRUE"))
+  pairs <- x@residual_cov$pairs
+  expect_equal(as.numeric(row[5:6]), signif(c(pairs$covariance, pairs$correlation), 4))
 })
 
 # nolint end

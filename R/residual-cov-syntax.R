@@ -158,11 +158,13 @@
 .abort_residual_cov_factor <- function(factor, mediators, shown) {
   stop_here <- function(...) .abort_residual_cov("`", shown, "`: ", ...)
   if (is.call(factor) && identical(factor[[1L]], quote(start))) {
-    stop_here("start() is a starting value of a fit, not a statement; write the number that fixes the covariance.")
+    stop_here("start() is a starting value of a fit, not a statement; write the number that fixes the covariance, ",
+              "or no factor at all if the covariance is estimated.")
   }
   if (!is.name(factor)) stop_here("before * stands one number, written out.")
   if (as.character(factor) %in% mediators) stop_here("the number comes before the mediator, as in 0*M2.")
-  stop_here(as.character(factor), " is a label in SEM text; write the number.")
+  stop_here(as.character(factor), " is a label in SEM text; write the number, or no factor at all if the ",
+            "covariance is estimated.")
 }
 
 

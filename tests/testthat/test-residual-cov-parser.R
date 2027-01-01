@@ -92,6 +92,12 @@ test_that("every other term is refused with its own message", {
   rcp_refused(M1 ~~ M2:M3, "come mediators")
 })
 
+test_that("a label or start() in place of a number also names the form for an estimated covariance", {
+  for (value in list(M1 ~~ r*M2, M1 ~~ start(0.1)*M2)) {
+    rcp_refused(value, "or no factor at all if the covariance is estimated")
+  }
+})
+
 test_that("a message shows the formula as it was written", {
   rcp_refused(M1 ~~ rho*M2, "`M1 ~~ rho \\* M2`")
   rcp_refused(M1 ~~~ M2, "`M1 ~~~ M2`")

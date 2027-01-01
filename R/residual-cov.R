@@ -430,6 +430,13 @@
 }
 
 
+# Why a call takes "auto" only (`what` below): lm() models, and fitted SEMs
+.no_statement_lm <- "`mediator` names one mediator (to state a pair, name all parallel mediators)"
+.no_statement_one <- paste("`mediator` names one mediator (to check a pair, name all parallel mediators; a fit states",
+                           "them in its model syntax)")
+.no_statement_chain <- "this call reads the mediators as a chain (structure = \"serial\", given or found in the model)"
+.no_statement_twolevel <- "a two-level fit states them in its model syntax, level by level"
+
 # Models and fits without pairs of parallel mediators whose covariance this argument could state
 .stop_on_residual_cov <- function(residual_cov, what) {
   if (identical(residual_cov, "auto")) return(invisible(NULL))

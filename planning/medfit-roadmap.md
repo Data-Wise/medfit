@@ -1875,7 +1875,7 @@ Integration is successful when:
 
 ## Current board
 
-### Package work · December 30 and 31, 2026
+### Package work · December 30, 2026 to January 1, 2027
 
 **Release 0.31.0 published** ([GitHub release](https://github.com/Data-Wise/medfit/releases/tag/v0.31.0), tag `v0.31.0` at `d188d6f4`, release PR [#866](https://github.com/Data-Wise/medfit/pull/866); [notes](releases/0.31.0/release-notes.md)). 0.30.0 has these faults.
 
@@ -1883,9 +1883,9 @@ Integration is successful when:
 - `fit_sem()` gives standard errors in any units, fits large fixed covariances, and warns about an impossible residual covariance matrix ([#860](https://github.com/Data-Wise/medfit/pull/860)).
 - A named list of models no longer hides a chain, the outcome or a copied mediator in an offset stops, named roles work, and product models with many rows keep their covariance matrix ([#864](https://github.com/Data-Wise/medfit/pull/864)).
 
-**In progress: the residual covariance of parallel mediators.** Through 0.31.0 the covariance between the mediator equations was 0, so intervals of the total indirect effect could be too narrow or too wide. The calculation is merged ([#862](https://github.com/Data-Wise/medfit/pull/862)). The side for formulas and `lm()`/`glm()` fits (`residual_cov`, lists of mediator formulas, notes, `print()`, `summary()`) is built on `feature/parallel-covariance-residual-cov` and not merged ([ADR](specs/ADR-residual-covariance-2026-12-31.md)).
+**In progress: the residual covariance of parallel mediators.** Through 0.31.0 the covariance between the mediator equations was 0, so intervals of the total indirect effect could be too narrow or too wide. The calculation is merged ([#862](https://github.com/Data-Wise/medfit/pull/862)). The side for formulas and `lm()`/`glm()` fits (`residual_cov`, lists of mediator formulas, notes, `print()`, `summary()`) is merged too ([#868](https://github.com/Data-Wise/medfit/pull/868)), and its coverage simulation met every limit ([evidence](EVIDENCE-parallel-covariance-coverage-2027-01-01.md)). The lavaan and `fit_sem()` side (a warning when the model leaves a pair out, the record, `residual_cov` as a check) is built on `feature/residual-cov-sem` ([ADR](specs/ADR-residual-covariance-2026-12-31.md)).
 
-**Next steps.** (1) Merge that side, then run the coverage simulation on Hopper. (2) The lavaan and `fit_sem()` side and the variance source record, in the same release. (3) On the maintainer's word: `tidy()` part B, the reply to lavaan's maintainer, CRAN (on hold at 0.21.3). Tasks are in [TODOS.md](TODOS.md).
+**Next steps.** (1) Merge that side; one decision is open (end of the ADR). (2) The identification test, the variance source record and the corrections of the specification, in the same release. (3) On the maintainer's word: `tidy()` part B, the reply to lavaan's maintainer, CRAN (on hold at 0.21.3). Tasks are in [TODOS.md](TODOS.md).
 
 ### Package work · December 29, 2026
 

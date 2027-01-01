@@ -93,10 +93,12 @@ test_that("serial (3 mediators): custom labels give the unlabeled block", {
 test_that("parallel: custom labels give the unlabeled block", {
   plain <- "mediator1 ~ treatment
             mediator3 ~ treatment
-            outcome ~ mediator1 + mediator3 + treatment"
+            outcome ~ mediator1 + mediator3 + treatment
+            mediator1 ~~ mediator3"
   labeled <- "mediator1 ~ a1x*treatment
               mediator3 ~ a2x*treatment
-              outcome ~ b1x*mediator1 + b2x*mediator3 + cpx*treatment"
+              outcome ~ b1x*mediator1 + b2x*mediator3 + cpx*treatment
+              mediator1 ~~ mediator3"
   args <- list(treatment = "treatment",
                mediator = c("mediator1", "mediator3"), outcome = "outcome",
                structure = "parallel")
@@ -201,10 +203,12 @@ test_that("a label naming another path's alias is an error", {
 test_that("labels in the extractor's order and shared equality labels pass", {
   par <- "mediator1 ~ a1*treatment
           mediator3 ~ a2*treatment
-          outcome ~ b1*mediator1 + b2*mediator3 + treatment"
+          outcome ~ b1*mediator1 + b2*mediator3 + treatment
+          mediator1 ~~ mediator3"
   plain <- "mediator1 ~ treatment
             mediator3 ~ treatment
-            outcome ~ mediator1 + mediator3 + treatment"
+            outcome ~ mediator1 + mediator3 + treatment
+            mediator1 ~~ mediator3"
   args <- list(treatment = "treatment",
                mediator = c("mediator1", "mediator3"), outcome = "outcome",
                structure = "parallel")

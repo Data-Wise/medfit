@@ -29,7 +29,8 @@ qa_sim <- function(seed = 202) {
 qa_model <- function(eq = character(), defs = FALSE) {
   block <- function(s) {
     c(sprintf("M%d ~ a%d%s*X + W", 1:3, 1:3, s),
-      sprintf("Y ~ %s + cp%s*X + W", paste(sprintf("b%d%s*M%d", 1:3, s, 1:3), collapse = " + "), s))
+      sprintf("Y ~ %s + cp%s*X + W", paste(sprintf("b%d%s*M%d", 1:3, s, 1:3), collapse = " + "), s),
+      "M1 ~~ M2 + M3", "M2 ~~ M3")
   }
   out <- c("level: 1", block(""), "level: 2", block("B"), sprintf("%s == %sB", eq, eq))
   if (defs) {
