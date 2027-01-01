@@ -1380,7 +1380,7 @@ print_summary_parallel_mediation_data <- function(x, ...) {
     # separate fits put these numbers in @vcov; in a joint fit they describe the model
     cat("`covariance` and `correlation` are those ",
         if (x$residual_cov$fitted == "joint") "of the equation residuals in the fitted model" else "used in @vcov",
-        "; `sample_correlation` is that of the residuals.\n", sep = "")
+        "; `sample_correlation` is that of the residuals in the data.\n", sep = "")
     pairs <- x$pairs
     numbers <- vapply(pairs, is.numeric, logical(1))
     pairs[numbers] <- round(pairs[numbers], 4)

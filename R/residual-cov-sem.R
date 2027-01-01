@@ -98,7 +98,7 @@
     data.frame(
       m1 = a, m2 = b, stated = length(written) > 0L, status = status, covariance = covariance,
       correlation = if (positive) covariance / sds else NA_real_,
-      reason = if (caused) "a latent variable causes both mediators" else NA_character_,
+      reason = if (caused) "latent variables add to this covariance" else NA_character_,
       row_status = if (length(written)) of_row else status,
       row_value = if (length(written)) tab$est[written[1L]] else covariance
     )
@@ -218,12 +218,13 @@
 # The `residual_cov` property of a parallel extract of a fitted SEM. `acc` is an accessor list (R/extract-sem.R);
 # `statement` is from `.parse_residual_cov()`. Stops when a stated pair disagrees with the model. The covariance of a
 # standardized extract is a correlation.
-.sem_residual_record <- function(acc, mediators, treatment, outcome, statement, standardized = FALSE) {
+.sem_residual_record <- function(acc, mediators, treatment, outcome, statement, standardized = FALSE,
+                                 fiml = FALSE) {
   x <- acc$pair_table()
   tab <- x$table
   pairs <- .sem_residual_pairs(x, mediators, treatment, outcome)
   engine <- acc$engine()
-  .sem_check_statement(statement, pairs, engine)
+  .sem_check_statement(statement, pairs, engine, standardized, fiml)
 
   causes <- .sem_latent_causes(tab, mediators, treatment, outcome)
   predictors <- .sem_mediator_predictors(tab, mediators, causes)
@@ -241,26 +242,57 @@
 
 
 # `residual_cov` on a fitted SEM checks the pairs it names against the model (spec R11): estimated, zero or a number in
-# model units (also for standardized estimates). A written row is compared by what it says itself.
-.sem_check_statement <- function(statement, pairs, engine) {
+# model units (also for standardized estimates). A written row is compared by what it says itself. Every disagreement
+# is reported, and a model line is offered only where writing it would make the statement hold: not where latent
+# variables add to the covariance, and not for a number in a FIML fit, which can only estimate the pair or fix it at 0.
+.sem_check_statement <- function(statement, pairs, engine, standardized = FALSE, fiml = FALSE) {
   same <- function(x, y) abs(x - y) <= 1e-6 * max(abs(x), abs(y))
-  for (i in which(statement$stated)) {
+  stated <- which(statement$stated)
+  bad <- stated[vapply(stated, function(i) {
     want <- statement$status[i]
-    have <- pairs$row_status[i]
-    if (want == have && (want != "fixed" || same(statement$value[i], pairs$row_value[i]))) next
-    model <- data.frame(m1 = pairs$m1[i], m2 = pairs$m2[i], status = have, value = pairs$row_value[i])
-    .abort_residual_cov(
-      "`residual_cov` states ", .format_residual_cov(statement[i, ]), ", but in the ", .sem_model_name(engine),
-      " model the covariance of ", pairs$m1[i], " and ", pairs$m2[i], " is ",
-      switch(have, estimated = "estimated", zero = "fixed at 0", fixed = paste("fixed at", .format_number(
-        model$value
-      ))), if (!is.na(pairs$reason[i])) " (a latent variable causes both mediators)",
-      ". medfit does not change or refit a model: write ", .format_residual_cov(statement[i, ], "sem"),
-      " in the model, in place of any line or constraint on this covariance, or state what the model has: ",
-      "residual_cov = ", .format_residual_cov(model), "."
+    want != pairs$row_status[i] || (want == "fixed" && !same(statement$value[i], pairs$row_value[i]))
+  }, logical(1))]
+  if (!length(bad)) return(invisible(NULL))
+
+  model <- data.frame(m1 = pairs$m1, m2 = pairs$m2, status = pairs$row_status, value = pairs$row_value)[stated, ]
+  said <- vapply(bad, function(i) {
+    latent <- !is.na(pairs$reason[i])
+    paste0(
+      "states ", .format_residual_cov(statement[i, ]), ", but in the ", .sem_model_name(engine), " model ",
+      if (latent && pairs$stated[i]) {
+        paste("the line", pairs$m1[i], "~~", pairs$m2[i])
+      } else {
+        paste("the covariance of", pairs$m1[i], "and", pairs$m2[i])
+      },
+      " is ", switch(pairs$row_status[i], estimated = "estimated", zero = "fixed at 0",
+                     fixed = paste("fixed at", .format_number(pairs$row_value[i]))),
+      if (latent) paste0(" (", pairs$reason[i], ")")
     )
-  }
-  invisible(NULL)
+  }, "")
+
+  latent <- !is.na(pairs$reason[bad])
+  number <- fiml & statement$status[bad] == "fixed"
+  lines <- .format_residual_cov(statement[bad[!latent & !number], ], "sem")
+  value <- .format_residual_cov(model)
+  if (length(value) > 1L) value <- paste0("list(", paste(value, collapse = ", "), ")")
+  way <- c(
+    if (length(lines)) {
+      paste0("write ", paste(lines, collapse = " and "), " in the model, in place of any line or constraint on ",
+             if (length(lines) == 1L) "this covariance" else "these covariances")
+    },
+    if (any(latent)) {
+      "a line on a pair does not set a covariance that latent variables add to (change them in the model for that)"
+    },
+    if (any(number)) "a FIML fit takes only M1 ~~ M2 or M1 ~~ 0*M2 in the model",
+    paste0(if (length(lines) && !any(latent | number)) "or " else "you can ", "state what the model has: ",
+           "residual_cov = ", value)
+  )
+  units <- standardized && any(c(statement$status[stated], model$status) == "fixed")
+  .abort_residual_cov(
+    "`residual_cov` ", paste(said, collapse = "; "), ". medfit does not change or refit a model: ",
+    paste(way, collapse = if (any(latent | number)) "; " else ", "), ".",
+    if (units) " Numbers are in model units, not standardized."
+  )
 }
 
 
@@ -307,7 +339,12 @@
     text <- .format_residual_cov(data.frame(m1 = pairs$m1, m2 = pairs$m2, status = status), "sem")
     if (twolevel) {
       paste(vapply(sort(unique(pairs$level)), function(l) {
-        paste0("level: ", l, "\n", paste(text[pairs$level == l], collapse = "\n"))
+        # the sem engine refuses a second `level:` header for a level, so its blocks are named in words
+        if (engine == "lavaan") {
+          paste0("level: ", l, "\n", paste(text[pairs$level == l], collapse = "\n"))
+        } else {
+          paste0(c("within", "between")[l], " block: ", paste(text[pairs$level == l], collapse = ", "))
+        }
       }, ""), collapse = "\n")
     } else {
       paste(text, collapse = "\n")
@@ -317,7 +354,13 @@
     sprintf("Add %s to the model to estimate it, or %s to state the zero.", lines("estimated"), lines("zero"))
   } else {
     sprintf("To estimate, add to the model%s:\n%s\nTo state the zero%s, add:\n%s",
-            if (twolevel) ", each line under its level" else "", lines("estimated"), if (one) "" else "s",
+            if (!twolevel) {
+              ""
+            } else if (engine == "lavaan") {
+              ", each line under its level"
+            } else {
+              ", inside its existing `level:` blocks"
+            }, lines("estimated"), if (one) "" else "s",
             lines("zero"))
   }
   rlang::warn(paste0(

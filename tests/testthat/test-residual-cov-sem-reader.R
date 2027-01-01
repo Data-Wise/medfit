@@ -130,7 +130,7 @@ test_that("a latent cause of both mediators gives the covariance without a row, 
     pairs <- rcs_pairs(rcs_lavaan(causes[[name]], d))
     expect_identical(pairs$status, "estimated", info = name)
     expect_identical(pairs$stated, FALSE, info = name)
-    expect_identical(pairs$reason, "a latent variable causes both mediators", info = name)
+    expect_identical(pairs$reason, "latent variables add to this covariance", info = name)
     expect_identical(pairs$sample_correlation, NA_real_, info = name)
   }
   for (name in c("loadings", "with_outcome", "three", "half", "regressed")) {
@@ -214,7 +214,7 @@ test_that("a latent cause with fixed loadings and variance is a fixed covariance
     pairs <- rcs_pairs(rcs_lavaan(paste0("U =~ 1*M1 + 1*M2\n", p, row), d))
     expect_identical(pairs$status, "estimated", info = row)
     expect_identical(pairs$stated, TRUE, info = row)
-    expect_identical(pairs$reason, "a latent variable causes both mediators", info = row)
+    expect_identical(pairs$reason, "latent variables add to this covariance", info = row)
   }
 })
 
@@ -365,4 +365,17 @@ test_that("a standardized extract gives the correlation as the covariance", {
   expect_identical(pairs$covariance, pairs$correlation)
   std <- lavaan::standardizedSolution(fit)
   expect_equal(pairs$covariance, std$est.std[std$lhs == "M1" & std$rhs == "M2" & std$op == "~~"], tolerance = 1e-8)
+})
+
+test_that("a latent treatment without a real indicator is still the treatment, never a cause", {
+  skip_if_not_installed("lavaan")
+  d <- rcs_data()
+  model <- paste0("T =~ 0*x1\nT ~~ 1*T\nx1 ~~ x1\nM1 ~ a*T\nM2 ~ b*T\nY ~ c*T + M1 + M2\n",
+                  "a == 0.5\nb == 0.5\nc == 0.3\n")
+  for (fit in list(rcs_lavaan(model, d), rcs_native(model, d))) {
+    got <- rcs_signals(extract_mediation(fit, treatment = "T", mediator = c("M1", "M2"), outcome = "Y"))
+    expect_identical(got$value@residual_cov$pairs$status, "zero")
+    expect_identical(got$value@residual_cov$pairs$covariance, 0)
+    expect_length(got$warnings, 1L)
+  }
 })

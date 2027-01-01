@@ -24,10 +24,16 @@ rcs2_ask <- function(fit, mediators = c("M1", "M2")) {
   rcs_signals(extract_mediation(fit, treatment = "X", mediator = mediators, outcome = "Y"))
 }
 
-# The lines under each `level:` of the warning's advice, estimated first
+# The lines of each block of the warning's advice, estimated first, under `level:` headers. lavaan's advice has them;
+# the sem engine refuses a second header for a level, so its advice names the block in words.
 rcs2_advised <- function(text) {
   parts <- strsplit(text, "\nTo state the zeros?, add:\n")[[1L]]
-  c(sub(".*each line under its level:\n", "", parts[1L]), parts[2L])
+  blocks <- c(sub(".*(each line under its level|inside its existing `level:` blocks):\n", "", parts[1L]), parts[2L])
+  vapply(blocks, function(block) {
+    rows <- strsplit(block, "\n", fixed = TRUE)[[1L]]
+    rows <- sub("^within block: ", "level: 1\n", sub("^between block: ", "level: 2\n", rows))
+    paste(gsub(", ", "\n", rows), collapse = "\n")
+  }, "", USE.NAMES = FALSE)
 }
 
 # Paste the lines of one block under their levels
@@ -68,6 +74,20 @@ test_that("a pair left out at one level or at both is named by level, and the li
     got <- rcs2_ask(rcs2_fit(engine, rcs2_model("  M1 ~~ M2", "  M1 ~~ 0*M2")))
     expect_length(got$warnings, 0L)
   }
+})
+
+test_that("the advice can be used as printed: lavaan takes the blocks, the sem engine offers no second header", {
+  omitted <- rcs2_model()
+  said <- rcs2_ask(rcs2_fit("lavaan", omitted))$warnings
+  parts <- strsplit(said, "\nTo state the zeros?, add:\n")[[1L]]
+  for (block in c(sub(".*each line under its level:\n", "", parts[1L]), parts[2L])) {
+    got <- rcs2_ask(rcs2_fit("lavaan", paste0(omitted, block)))
+    expect_length(got$warnings, 0L)
+    expect_true(got$value@converged, info = block)
+  }
+  said <- rcs2_ask(rcs2_fit("sem", omitted))$warnings
+  expect_false(any(grepl("^\\s*level:", strsplit(said, "\n", fixed = TRUE)[[1L]])))
+  expect_match(said, "\nwithin block: M1 ~~ M2\nbetween block: M1 ~~ M2\n", fixed = TRUE)
 })
 
 test_that("equality constraints of a two-level fit are read by level, and a factor covariate keeps its sample", {

@@ -129,7 +129,10 @@
   }
   cat(indent, "Residual covariance: ", .residual_cov_summary_line(record$pairs), "\n", sep = "")
   cat(indent, "Fitted: ", how, "; ", record$se_label, "\n", sep = "")
-  for (reason in unique(stats::na.omit(record$pairs$reason))) cat(indent, "Reason: ", reason, "\n", sep = "")
+  for (reason in unique(stats::na.omit(record$pairs$reason))) {
+    of <- if (nrow(record$pairs) > 1L) paste0(" (", .pair_names(record$pairs[record$pairs$reason %in% reason, ]), ")")
+    cat(indent, "Reason", of, ": ", reason, "\n", sep = "")
+  }
   invisible(NULL)
 }
 

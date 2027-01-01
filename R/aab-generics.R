@@ -236,7 +236,7 @@
 #' ### Fitted lavaan and sem engine models
 #'
 #' A model text is taken literally: a pair without a `~~` line has residual
-#' covariance 0, unless an unmeasured latent variable causes both mediators.
+#' covariance 0, unless unmeasured latent variables add to it.
 #' medfit does not change or refit the model, and `@estimates` and `@vcov` are
 #' those of the fit. Such an unstated zero raises one warning per call, class
 #' `medfit_warning_residual_cov_fixed_unstated`, with the lines to add to the
@@ -249,7 +249,8 @@
 #' `M1 ~~ 0.3*M2` one fixed at that number (within 1e-6, relative), in the units
 #' of the mediators also with `standardized = TRUE`. A written `~~` line is
 #' compared by what it says itself. Agreement ends the warning; disagreement
-#' stops with `medfit_error_residual_cov_invalid`, which says what to write.
+#' stops with `medfit_error_residual_cov_invalid`, which names every pair that
+#' disagrees, what the model has and what to write.
 #'
 #' The record of such a fit has `fitted = "joint"`, `engine` `"lavaan"` or
 #' `"sem"`, and in `se_label` the program's type of standard errors and
@@ -258,7 +259,7 @@
 #' add) at the estimates; a standardized extract gives the correlation as the
 #' covariance. `status` is `"fixed"` when the model holds the covariance at a
 #' number other than 0. `stated` is `TRUE` for a written line or a pair named in
-#' `residual_cov`. `reason` says when a latent variable causes both mediators.
+#' `residual_cov`. `reason` says when latent variables add to the covariance.
 #' A latent variable is a covariate, not such a cause, when it is measured
 #' elsewhere: by an indicator other than the mediators and the outcome where it
 #' reaches the mediators by `~`, by two where it reaches them by `=~`.

@@ -589,13 +589,13 @@
   .sem_fiml_require(object)
   # serial before parallel: both have two mediators, and share the strings `a2` and `b1` with different roles
   if (identical(object@internals$likelihood$structure, "serial")) {
-    return(.sem_fiml_extract_serial(object, treatment, mediator, .sem_no_statement(args)))
+    return(.sem_fiml_extract_serial(object, treatment, mediator, .sem_no_statement(args, .no_statement_chain)))
   }
   if (!is.null(object@internals$likelihood$mediators)) {
     return(.sem_fiml_extract_parallel(object, treatment, mediator, args))
   }
   # residual_cov is read for parallel mediators only
-  args <- .sem_no_statement(args)
+  args <- .sem_no_statement(args, .no_statement_one)
   v <- object@internals$likelihood$variables
   covariate <- object@internals$likelihood$covariate
   spec <- .sem_fiml_model(object@model)
@@ -752,7 +752,8 @@
   ctx$parameter_hash <- rlang::hash(list(estimates, V, out$a_paths, out$b_paths, out$c_prime))
   # not `%||%`: a stated NULL stops
   statement <- .parse_residual_cov(if ("residual_cov" %in% names(args)) args$residual_cov else "auto", mediator)
-  record <- .sem_residual_record(.sem_accessors_native(object), mediator, treatment, unname(v["Y"]), statement)
+  record <- .sem_residual_record(.sem_accessors_native(object), mediator, treatment, unname(v["Y"]), statement,
+                                 fiml = TRUE)
   FIMLParallelMediationData(
     a_paths = out$a_paths, b_paths = out$b_paths, c_prime = out$c_prime, estimates = estimates, vcov = V,
     sigma_mediators = unname(vapply(paste0("vm", i), sigma, numeric(1))), sigma_y = sigma("vy"),

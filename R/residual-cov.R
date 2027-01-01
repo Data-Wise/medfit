@@ -430,6 +430,11 @@
 }
 
 
+# Why a fitted SEM takes "auto" only (`what` below)
+.no_statement_one <- "this model has one mediator (a fit states its residual covariances in its model syntax)"
+.no_statement_chain <- "these mediators form a chain (write a residual covariance of a chain in the model syntax)"
+.no_statement_twolevel <- "a two-level fit states them in its model syntax, level by level"
+
 # Models and fits without pairs of parallel mediators whose covariance this argument could state
 .stop_on_residual_cov <- function(residual_cov, what) {
   if (identical(residual_cov, "auto")) return(invisible(NULL))

@@ -246,7 +246,7 @@ estimated, and a stated zero or number stops.
 \subsection{Fitted lavaan and sem engine models}{
 
 A model text is taken literally: a pair without a \verb{~~} line has residual
-covariance 0, unless an unmeasured latent variable causes both mediators.
+covariance 0, unless unmeasured latent variables add to it.
 medfit does not change or refit the model, and \verb{@estimates} and \verb{@vcov} are
 those of the fit. Such an unstated zero raises one warning per call, class
 \code{medfit_warning_residual_cov_fixed_unstated}, with the lines to add to the
@@ -259,7 +259,8 @@ it: \code{M1 ~~ M2} needs an estimated covariance, \code{M1 ~~ 0*M2} one that is
 \code{M1 ~~ 0.3*M2} one fixed at that number (within 1e-6, relative), in the units
 of the mediators also with \code{standardized = TRUE}. A written \verb{~~} line is
 compared by what it says itself. Agreement ends the warning; disagreement
-stops with \code{medfit_error_residual_cov_invalid}, which says what to write.
+stops with \code{medfit_error_residual_cov_invalid}, which names every pair that
+disagrees, what the model has and what to write.
 
 The record of such a fit has \code{fitted = "joint"}, \code{engine} \code{"lavaan"} or
 \code{"sem"}, and in \code{se_label} the program's type of standard errors and
@@ -268,7 +269,7 @@ residuals (each mediator's disturbance plus what unmeasured latent causes
 add) at the estimates; a standardized extract gives the correlation as the
 covariance. \code{status} is \code{"fixed"} when the model holds the covariance at a
 number other than 0. \code{stated} is \code{TRUE} for a written line or a pair named in
-\code{residual_cov}. \code{reason} says when a latent variable causes both mediators.
+\code{residual_cov}. \code{reason} says when latent variables add to the covariance.
 A latent variable is a covariate, not such a cause, when it is measured
 elsewhere: by an indicator other than the mediators and the outcome where it
 reaches the mediators by \code{~}, by two where it reaches them by \verb{=~}.

@@ -351,9 +351,9 @@
 
 # The arguments of a route without a residual_cov check, which takes "auto" only. The name is tested, not the value:
 # a NULL stops too.
-.sem_no_statement <- function(args) {
+.sem_no_statement <- function(args, what) {
   if ("residual_cov" %in% names(args)) {
-    .stop_on_residual_cov(args$residual_cov, "a lavaan or sem engine fit states them in its model syntax")
+    .stop_on_residual_cov(args$residual_cov, what)
     args$residual_cov <- NULL
   }
   args
@@ -373,7 +373,7 @@ S7::method(extract_mediation, SEMFit) <- function(object, treatment, mediator, .
   unknown <- setdiff(names(args), known)
   if (length(unknown)) .abort_unused_args(unknown, known)
   if (isTRUE(object@internals$ram$twolevel)) {
-    return(.sem_extract_twolevel(object, treatment, mediator, .sem_no_statement(args)))
+    return(.sem_extract_twolevel(object, treatment, mediator, .sem_no_statement(args, .no_statement_twolevel)))
   }
   # a factor was expanded to dummies, so the effects have no single column to read (D9)
   as_factor <- intersect(c(treatment, mediator), names(object@internals$factors))

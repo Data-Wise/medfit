@@ -656,8 +656,7 @@ bootstrap_mediation <- function(statistic_fn,
 
   # Check if we have enough samples
   if (length(boot_estimates) < 10) {
-    stop("Too many bootstrap samples failed. Check your statistic_fn.",
-         call. = FALSE)
+    .bootstrap_stop_failed(statistic_fn, data)
   }
 
   # Compute point estimate (from original data)
@@ -680,6 +679,15 @@ bootstrap_mediation <- function(statistic_fn,
     method = "nonparametric",
     call = NULL
   )
+}
+
+
+# Too few draws succeeded. A `residual_cov` that disagrees with the fitted model fails in every draw, and the draws
+# drop the error: run the statistic once on the data, so that this error reaches the user.
+.bootstrap_stop_failed <- function(statistic_fn, data) {
+  tryCatch(suppressWarnings(suppressMessages(statistic_fn(data))),
+           error = function(e) if (inherits(e, "medfit_error_residual_cov_invalid")) stop(e))
+  stop("Too many bootstrap samples failed. Check your statistic_fn.", call. = FALSE)
 }
 
 
@@ -915,8 +923,7 @@ bootstrap_mediation <- function(statistic_fn,
     boot_estimates <- boot_estimates[!is.na(boot_estimates)]
   }
   if (length(boot_estimates) < 10) {
-    stop("Too many bootstrap samples failed. Check your statistic_fn.",
-         call. = FALSE)
+    .bootstrap_stop_failed(statistic_fn, data)
   }
 
   estimate <- statistic_fn(data)

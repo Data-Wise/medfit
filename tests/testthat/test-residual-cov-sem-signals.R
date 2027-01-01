@@ -201,14 +201,14 @@ test_that("standardized extracts are compared in model units", {
 test_that("a latent cause: estimated or fixed is what the model has; a written row counts by itself", {
   fixed <- rcs_lavaan(paste0("U =~ 1*M1 + 1*M2\nU ~~ 0.5*U\n", p), d)
   expect_identical(ask(fixed, residual_cov = M1 ~~ 0.5*M2)$count, 0L)
-  expect_error(ask(fixed, residual_cov = M1 ~~ M2), "a latent variable causes both mediators")
+  expect_error(ask(fixed, residual_cov = M1 ~~ M2), "latent variables add to this covariance")
   free <- rcs_lavaan(paste0("U =~ 1*M1 + 1*M2\n", p), d)
   expect_identical(ask(free, residual_cov = M1 ~~ M2)$count, 0L)
   expect_error(ask(free, residual_cov = M1 ~~ 0*M2), class = "medfit_error_residual_cov_invalid")
   written <- rcs_lavaan(paste0("U =~ 1*M1 + 1*M2\n", p, "M1 ~~ 0*M2"), d)
   got <- ask(written, residual_cov = M1 ~~ 0*M2)
   expect_identical(got$value@residual_cov$pairs$status, "estimated")
-  expect_error(ask(written, residual_cov = M1 ~~ M2), "fixed at 0 (a latent variable", fixed = TRUE)
+  expect_error(ask(written, residual_cov = M1 ~~ M2), "the line M1 ~~ M2 is fixed at 0 (latent", fixed = TRUE)
 })
 
 test_that("only the pairs named are compared", {
@@ -281,6 +281,91 @@ test_that("the help names the warning", {
   expect_true(any(grepl("medfit_warning_residual_cov_fixed_unstated", readLines(page), fixed = TRUE)))
   boot <- readLines(testthat::test_path("..", "..", "man", "bootstrap_mediation.Rd"))
   expect_false(any(grepl("a class that no", boot, fixed = TRUE)))
+})
+
+test_that("a latent cause: the error offers no model line, which would not set the covariance", {
+  free <- rcs_lavaan(paste0("U =~ 1*M1 + 1*M2\n", p), d)
+  written <- rcs_lavaan(paste0("U =~ 1*M1 + 1*M2\n", p, "M1 ~~ 0*M2"), d)
+  fixed <- rcs_native(paste0("U =~ 1*M1 + 1*M2\nU ~~ 0.5*U\n", p), d)
+  for (case in list(list(free, M1 ~~ 0*M2, "the covariance of M1 and M2 is estimated", "M1 ~~ M2."),
+                    list(written, M1 ~~ M2, "the line M1 ~~ M2 is fixed at 0", "M1 ~~ 0*M2."),
+                    list(fixed, M1 ~~ 0.2*M2, "the covariance of M1 and M2 is fixed at 0.5", "M1 ~~ 0.5*M2."))) {
+    message <- tryCatch(ask(case[[1L]], residual_cov = case[[2L]]), error = conditionMessage)
+    expect_match(message, paste(case[[3L]], "(latent variables add to this covariance)"), fixed = TRUE)
+    expect_false(grepl("write M1", message, fixed = TRUE))
+    expect_match(message, paste0("state what the model has: residual_cov = ", case[[4L]]), fixed = TRUE)
+  }
+})
+
+test_that("latent variables that each load one mediator are not called a cause of both", {
+  model <- paste0("e1 =~ 1*M1\ne2 =~ 1*M2\nM1 ~~ 0*M1\nM2 ~~ 0*M2\ne1 ~~ e2\n", p)
+  expect_identical(rcs_pairs(rcs_lavaan(model, d))$reason, "latent variables add to this covariance")
+})
+
+test_that("a FIML fit is not told to fix a number in its model, which it refuses", {
+  holes <- d
+  holes$M1[1:40] <- NA
+  fit <- rcs_native(paste0(p, "M1 ~~ M2"), holes, missing = "fiml", fixed_x = FALSE)
+  message <- tryCatch(ask(fit, residual_cov = M1 ~~ 0.3*M2), error = conditionMessage)
+  expect_false(grepl("write M1", message, fixed = TRUE))
+  expect_match(message, "a FIML fit takes only M1 ~~ M2 or M1 ~~ 0*M2 in the model", fixed = TRUE)
+  expect_match(message, "residual_cov = M1 ~~ M2.", fixed = TRUE)
+  message <- tryCatch(ask(fit, residual_cov = M1 ~~ 0*M2), error = conditionMessage)
+  expect_match(message, "write M1 ~~ 0*M2 in the model", fixed = TRUE)
+})
+
+test_that("every disagreeing statement is reported at once, and the offered residual_cov is accepted", {
+  fit <- rcs_lavaan(paste0(p3, "M1 ~~ M2"), d)
+  run <- function(value) {
+    rcs_signals(extract_mediation(fit, treatment = "X", mediator = m3, outcome = "Y", residual_cov = value))
+  }
+  message <- tryCatch(run(list(M1 ~~ M2, M1 ~~ M3, M2 ~~ M3)), error = conditionMessage)
+  expect_match(message, "the covariance of M1 and M3 is fixed at 0", fixed = TRUE)
+  expect_match(message, "the covariance of M2 and M3 is fixed at 0", fixed = TRUE)
+  expect_match(message, "write M1 ~~ M3 and M2 ~~ M3 in the model", fixed = TRUE)
+  offered <- list(M1 ~~ M2, M1 ~~ 0*M3, M2 ~~ 0*M3)
+  expect_match(message, "residual_cov = list(M1 ~~ M2, M1 ~~ 0*M3, M2 ~~ 0*M3).", fixed = TRUE)
+  expect_identical(run(offered)$count, 0L)
+})
+
+test_that("for a standardized extract the error says that its numbers are in model units", {
+  fit <- rcs_lavaan(paste0(p, "M1 ~~ 0.3*M2"), d)
+  expect_error(ask(fit, residual_cov = M1 ~~ 0.19*M2, standardized = TRUE), "in model units",
+               class = "medfit_error_residual_cov_invalid")
+  message <- tryCatch(ask(fit, residual_cov = M1 ~~ 0.19*M2), error = conditionMessage)
+  expect_false(grepl("model units", message, fixed = TRUE))
+})
+
+test_that("a route that takes \"auto\" only gives its own reason", {
+  one <- rcs_lavaan("M1 ~ X\nY ~ X + M1", d)
+  expect_error(extract_mediation(one, "X", "M1", outcome = "Y", residual_cov = M1 ~~ M2), "has one mediator",
+               class = "medfit_error_residual_cov_invalid")
+  chain <- rcs_native("M1 ~ X\nM2 ~ M1 + X\nY ~ X + M1 + M2\n", d)
+  expect_error(rcs_extract(chain, residual_cov = M1 ~~ M2), "form a chain",
+               class = "medfit_error_residual_cov_invalid")
+  two <- suppressWarnings(lavaan::sem(tlp_model(), data = tlp_sim(J = 200L, n = 8L, seed = 3L), cluster = "id"))
+  expect_error(rcs_extract(two, residual_cov = M1 ~~ M2), "a two-level fit",
+               class = "medfit_error_residual_cov_invalid")
+})
+
+test_that("a disagreement inside a bootstrap statistic is the error that the user sees", {
+  clustered <- d
+  clustered$id <- rep(seq_len(60L), each = 10L)
+  fun <- function(data) {
+    fit <- rcs_lavaan(p, data)
+    nie(extract_mediation(fit, "X", c("M1", "M2"), outcome = "Y", residual_cov = M1 ~~ M2))
+  }
+  run <- function(...) {
+    suppressWarnings(bootstrap_mediation(fun, method = "nonparametric", data = clustered, n_boot = 12L, ...))
+  }
+  set.seed(1)
+  expect_error(run(), "medfit does not change", class = "medfit_error_residual_cov_invalid")
+  expect_error(run(parallel = TRUE, ncores = 2L), class = "medfit_error_residual_cov_invalid")
+  expect_error(run(cluster = "id"), class = "medfit_error_residual_cov_invalid")
+  # another failure keeps the general message
+  expect_error(suppressWarnings(bootstrap_mediation(function(data) stop("other"), method = "nonparametric",
+                                                    data = clustered, n_boot = 12L)),
+               "Too many bootstrap samples failed")
 })
 
 # nolint end

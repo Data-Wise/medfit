@@ -110,9 +110,17 @@ test_that("a lavaan extract says that all equations were fitted together", {
   d$M2 <- d$M2 + u
   fit <- lavaan::sem(paste0("U =~ 1*M1 + 1*M2\n", sub("\nM1 ~~ M2", "", model)), data = d)
   x <- extract_mediation(fit, treatment = "X", mediator = c("M1", "M2"), structure = "parallel")
-  expect_identical(rcxp_line(x, "  Reason"), "  Reason: a latent variable causes both mediators")
+  expect_identical(rcxp_line(x, "  Reason"), "  Reason: latent variables add to this covariance")
   shown <- utils::capture.output(print(summary(x)))
-  expect_true("Reason: a latent variable causes both mediators" %in% shown)
+  expect_true(any(grepl("`sample_correlation` is that of the residuals in the data.", shown, fixed = TRUE)))
+  # with several pairs the reason names those it applies to
+  d$M3 <- 0.4 * d$X + rnorm(nrow(d))
+  three <- lavaan::sem(paste0("U =~ 1*M1 + 1*M2\nM1 ~ X\nM2 ~ X\nM3 ~ X\nY ~ X + M1 + M2 + M3\n"), data = d)
+  three <- suppressWarnings(extract_mediation(three, treatment = "X", mediator = c("M1", "M2", "M3"),
+                                              structure = "parallel"))
+  expect_identical(rcxp_line(three, "  Reason"),
+                   "  Reason (M1 and M2): latent variables add to this covariance")
+  expect_true("Reason: latent variables add to this covariance" %in% shown)
   expect_true(any(grepl("reason", shown, fixed = TRUE)))
 })
 
