@@ -28,7 +28,7 @@
 #                              `se = "standard"` and `se = "model"`: change them only together with probmed
 # and for the residual_params record (R/residual-params.R):
 #   position()                 for each row of pair_table(), its entry in coef(), or NA
-#   spread()                   the variance of each variable in the fitted model, by name
+#   spread()                   the variance of each variable in the fitted model, by name, in the parameters' units
 # and, for lavaan only (R/identification.R):
 #   ident_model()              what the identification test reads, always unstandardized
 
@@ -87,7 +87,12 @@
         free <- pairs$free > 0L
         ifelse(free, cumsum(free), NA_integer_)
       },
-      spread = function() diag(lavaan::lavInspect(object, "cov.all")),
+      spread = function() {
+        v <- diag(lavaan::lavInspect(object, "cov.all"))
+        # the parameters of a correlation structure are in units of 1, and this matrix in those of the data
+        if (isTRUE(lavaan::lavInspect(object, "options")$correlation)) v[] <- 1
+        v
+      },
       moments = function() .sem_moments_lavaan(object),
       ident_model = function() ident,
       se_label = function() {

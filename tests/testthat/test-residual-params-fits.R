@@ -1,4 +1,4 @@
-# The residual_params record (R/residual-params.R) of 157 extracts against answers written by hand, the programs'
+# The residual_params record (R/residual-params.R) of 159 extracts against answers written by hand, the programs'
 # own tables and matrices, lm() residuals and refits on other data; and the planted defects that these must catch.
 skip_unless_local()
 skip_if_not_installed("lavaan")
@@ -54,6 +54,9 @@ test_that("every planted defect is caught in the model that shows it", {
     `constraint not folded` = list(".sem_held", ".sem_expr_fold(e)", "e", "folded", "lavaan", FALSE, "tied"),
     `bound at 0 without the spread` = list(record, "acc$spread()", "numeric()",
                                            "par_cov_bound_0", "sem", FALSE, "status"),
+    `correlation structure, spread in units of the data` = list(
+      ".sem_accessors_lavaan", "v[] <- 1", "v", "correlation_bound", "lavaan", FALSE, "status"
+    ),
     `no latent` = list(record, ".sem_latent_adds(tab, vars, causes)[cbind(rows$lhs, rows$rhs)]", "FALSE",
                        "cause", "lavaan", FALSE, "latent"),
     `no rows with the outcome` = list(".residual_param_rows",

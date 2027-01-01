@@ -91,6 +91,9 @@ rsp_cases <- function() {
     correlation = one("", c("derived", "derived"), engine = lav, fit = list(correlation = TRUE)),
     # lavaan ignores the number
     correlation_written = one("M1 ~~ 0.7*M1", c("derived", "derived"), engine = lav, fit = list(correlation = TRUE)),
+    # the parameters are in units of 1, the data are not
+    correlation_bound = par("M1 ~~ lower(-0.9)*M2", c("derived", "derived", "derived", f), engine = lav,
+                            fit = list(correlation = TRUE), units = 1e3),
     sample_cov = one("M1 ~~ lower(2)*M1", c(b, f), engine = lav, sample_cov = TRUE),
     par = par("", c(f, f, f)),
     par_cov = par("M1 ~~ M2", c(f, f, f, f)),

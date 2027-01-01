@@ -27,8 +27,7 @@
   row <- tab[find(tab), ]
   absent <- is.na(row$lhs)
 
-  # a bound is active within 1e-5 of the spread of the variables, because a solver stops that close. A correlation
-  # structure has its parameters in other units than spread(), which this distance allows for
+  # a bound is active within 1e-5 of the spread of the variables, because a solver stops that close
   on_bound <- FALSE
   if (any(is.finite(c(row$lower, row$upper)))) {
     spread <- acc$spread()
