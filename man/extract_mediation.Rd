@@ -204,7 +204,9 @@ where it cannot tell: for an inequality or a bound on a parameter that is not
 identified, constraints that cannot be solved for single parameters
 (\code{a*b == 0}), ordered variables, composites, \code{efa()} blocks, two variables that
 are never observed together, and \code{standardized = TRUE} with a latent treatment,
-mediator or outcome. \code{\link[=fit_sem]{fit_sem()}} refuses models that are not identified.
+mediator or outcome. The test is for lavaan fits only: \code{\link[=fit_sem]{fit_sem()}} itself
+refuses such a model, but an inequality constraint that holds as an equality at
+the solution can hide one.
 
 A lavaan fit without a covariance matrix of the estimates stops with class
 \code{medfit_error_no_covariance}: fit the model with standard errors, or change a

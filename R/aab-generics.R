@@ -194,7 +194,9 @@
 #' identified, constraints that cannot be solved for single parameters
 #' (`a*b == 0`), ordered variables, composites, `efa()` blocks, two variables that
 #' are never observed together, and `standardized = TRUE` with a latent treatment,
-#' mediator or outcome. [fit_sem()] refuses models that are not identified.
+#' mediator or outcome. The test is for lavaan fits only: [fit_sem()] itself
+#' refuses such a model, but an inequality constraint that holds as an equality at
+#' the solution can hide one.
 #'
 #' A lavaan fit without a covariance matrix of the estimates stops with class
 #' `medfit_error_no_covariance`: fit the model with standard errors, or change a
