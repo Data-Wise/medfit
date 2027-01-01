@@ -31,8 +31,8 @@ rcs2_advised <- function(text) {
   blocks <- c(sub(".*(each line under its level|inside its existing `level:` blocks):\n", "", parts[1L]), parts[2L])
   vapply(blocks, function(block) {
     rows <- strsplit(block, "\n", fixed = TRUE)[[1L]]
-    rows <- sub("^within block: ", "level: 1\n", sub("^between block: ", "level: 2\n", rows))
-    paste(gsub(", ", "\n", rows), collapse = "\n")
+    rows <- sub("^within block:$", "level: 1", sub("^between block:$", "level: 2", rows))
+    paste(rows, collapse = "\n")
   }, "", USE.NAMES = FALSE)
 }
 
@@ -87,7 +87,26 @@ test_that("the advice can be used as printed: lavaan takes the blocks, the sem e
   }
   said <- rcs2_ask(rcs2_fit("sem", omitted))$warnings
   expect_false(any(grepl("^\\s*level:", strsplit(said, "\n", fixed = TRUE)[[1L]])))
-  expect_match(said, "\nwithin block: M1 ~~ M2\nbetween block: M1 ~~ M2\n", fixed = TRUE)
+  expect_match(said, "\nwithin block:\nM1 ~~ M2\nbetween block:\nM1 ~~ M2\n", fixed = TRUE)
+})
+
+test_that("with several pairs the sem engine's lines go into the blocks as printed", {
+  three <- c("M1", "M2", "M3")
+  data <- rcs2_data
+  set.seed(11)
+  data$M3 <- 0.4 * data$X + stats::rnorm(200)[match(data$id, unique(data$id))] + stats::rnorm(nrow(data))
+  omitted <- rcs2_model(mediators = three)
+  said <- rcs2_ask(rcs2_fit("sem", omitted, data), three)$warnings
+  parts <- strsplit(said, "\nTo state the zeros, add:\n")[[1L]]
+  for (advice in c(sub(".*`level:` blocks:\n", "", parts[1L]), parts[2L])) {
+    rows <- strsplit(advice, "\n", fixed = TRUE)[[1L]]
+    block <- cumsum(grepl(" block:$", rows))
+    lines <- lapply(1:2, function(level) paste(rows[block == level & !grepl(" block:$", rows)], collapse = "\n"))
+    expect_length(strsplit(lines[[1L]], "\n")[[1L]], 3L)
+    got <- rcs2_ask(rcs2_fit("sem", rcs2_model(lines[[1L]], lines[[2L]], three), data), three)
+    expect_length(got$warnings, 0L)
+    expect_true(got$value@converged, info = advice)
+  }
 })
 
 test_that("equality constraints of a two-level fit are read by level, and a factor covariate keeps its sample", {

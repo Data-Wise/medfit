@@ -283,7 +283,13 @@
     if (any(latent)) {
       "a line on a pair does not set a covariance that latent variables add to (change them in the model for that)"
     },
-    if (any(number)) "a FIML fit takes only M1 ~~ M2 or M1 ~~ 0*M2 in the model",
+    if (any(number)) {
+      of <- pairs[bad[number], c("m1", "m2")]
+      forms <- lapply(c("estimated", "zero"), function(status) {
+        paste(.format_residual_cov(data.frame(of, status = status, value = NA_real_), "sem"), collapse = " and ")
+      })
+      paste("a FIML fit takes only", forms[[1L]], "or", forms[[2L]], "in the model")
+    },
     paste0(if (length(lines) && !any(latent | number)) "or " else "you can ", "state what the model has: ",
            "residual_cov = ", value)
   )
@@ -343,7 +349,7 @@
         if (engine == "lavaan") {
           paste0("level: ", l, "\n", paste(text[pairs$level == l], collapse = "\n"))
         } else {
-          paste0(c("within", "between")[l], " block: ", paste(text[pairs$level == l], collapse = ", "))
+          paste0(c("within", "between")[l], " block:\n", paste(text[pairs$level == l], collapse = "\n"))
         }
       }, ""), collapse = "\n")
     } else {

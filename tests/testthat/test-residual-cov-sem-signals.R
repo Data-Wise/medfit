@@ -314,6 +314,18 @@ test_that("a FIML fit is not told to fix a number in its model, which it refuses
   expect_match(message, "write M1 ~~ 0*M2 in the model", fixed = TRUE)
 })
 
+test_that("the FIML advice names the mediators of the fit", {
+  holes <- d
+  names(holes)[match(c("M1", "M2"), names(holes))] <- c("stress", "sleep")
+  holes$stress[1:40] <- NA
+  model <- "stress ~ X\nsleep ~ X\nY ~ X + stress + sleep\nstress ~~ sleep"
+  fit <- rcs_native(model, holes, missing = "fiml", fixed_x = FALSE)
+  message <- tryCatch(rcs_extract(fit, mediators = c("stress", "sleep"), residual_cov = stress ~~ 0.3*sleep),
+                      error = conditionMessage)
+  expect_match(message, "a FIML fit takes only stress ~~ sleep or stress ~~ 0*sleep in the model", fixed = TRUE)
+  expect_false(grepl("M1", message, fixed = TRUE))
+})
+
 test_that("every disagreeing statement is reported at once, and the offered residual_cov is accepted", {
   fit <- rcs_lavaan(paste0(p3, "M1 ~~ M2"), d)
   run <- function(value) {
