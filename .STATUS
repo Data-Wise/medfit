@@ -1,3 +1,12 @@
+# 2027-01-01 EST · parallel mediators from lavaan and fit_sem(): warning, record, residual_cov check (dev 0.31.0.9000)
+Branch `feature/residual-cov-sem`, not merged at the time of writing: a model that leaves out `M1 ~~ M2` warns, single-level extracts record each pair, and
+`residual_cov` checks the model. Estimates and `@vcov` are those of the fit, as before (`R/residual-cov-sem.R`). Open findings of the last code review and one
+decision: end of `planning/specs/ADR-residual-covariance-2026-12-31.md`.
+Merged today: `residual_cov` for formulas and `lm()`/`glm()` fits (#868, `27452cfd`). Its coverage simulation (Hopper job 4394427, 24 settings of 10,000
+data sets) met every limit: `planning/EVIDENCE-parallel-covariance-coverage-2027-01-01.md`.
+Next, each in its own PR: the identification test, the record of where each SEM variance comes from, corrections of the specification. Then a release
+candidate; the release itself waits for the maintainer. CRAN stays on hold at 0.21.3.
+
 # 2026-12-31 EST · residual_cov for formulas and lm()/glm() built on its branch (dev 0.31.0.9000)
 Branch `feature/parallel-covariance-residual-cov`, not merged: `residual_cov`, lists of mediator formulas in `fit_mediation()`, notes and warnings,
 `print()` and `summary()`, docs. `@vcov` of parallel lm()/glm() fits changes; estimates do not. A value outside `data` that cannot follow the rows stops.

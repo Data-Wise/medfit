@@ -30,17 +30,22 @@ Active tasks, implementation plan, and progress tracking.
   lost arguments (found by the reviews of the residual covariance spec, 2026-12-30).
 - [ ] **Parallel mediators with correlated errors.** Through 0.31.0 `@vcov` had no covariance between the mediator equations; 95% intervals of the total
   indirect effect covered 88 to 90% (same evidence). Started 2026-12-30. Decisions: [ADR](specs/ADR-residual-covariance-2026-12-31.md),
-  [grill](specs/GRILL-residual-cov-decisions-2026-12-31.md); faults and checks: [evidence](EVIDENCE-parallel-covariance-reviews-2026-12-31.md).
+  [grill](specs/GRILL-residual-cov-decisions-2026-12-31.md); faults and checks: [evidence](EVIDENCE-parallel-covariance-reviews-2026-12-31.md);
+  coverage: [evidence](EVIDENCE-parallel-covariance-coverage-2027-01-01.md).
   - [x] Faults found on the way: `extract_mediation()` (#859, #864) and `fit_sem()` (#860).
   - [x] Part 1, the calculation (#862).
-  - [x] Part 2a, on `feature/parallel-covariance-residual-cov`: `residual_cov` for formulas and `lm()`/`glm()` fits, lists of mediator formulas, notes
+  - [x] Part 2a (#868): `residual_cov` for formulas and `lm()`/`glm()` fits, lists of mediator formulas, notes
     and warnings, `print()` and `summary()`.
-  - [ ] Part 2b, next, same release: the lavaan and `fit_sem()` side (the warning for a pair that SEM text leaves out).
-  - [ ] Coverage simulation on Hopper after part 2a is merged; it gates the release. Tell the maintainer the size.
+  - [x] Part 2b, on `feature/residual-cov-sem`, same release: the lavaan and `fit_sem()` side (the warning for a pair that SEM text leaves out, the record, the check).
+  - [ ] Part 2b, open findings of the last code review and one decision: the last section of the ADR.
+  - [x] Coverage simulation (2027-01-01, Hopper job 4394427): every limit met.
+  - [ ] Identification test of fitted SEMs, such as an arrow between mediators beside an estimated pair (rule R6 of the specification): own PR, same release.
   - [ ] Variance source record of SEM extracts: own PR, same release.
-  - [ ] probmed respects a stated zero before or with the release. Tell that session about changes of the formula or names.
+  - [x] probmed respects a stated zero (probmed 0.13.0). Tell that session about changes of the formula or names.
+  - [ ] Disturbances written as latent variables (`e1 =~ 1*M1; e2 =~ 1*M2; M1 ~~ 0*M1; M2 ~~ 0*M2; e1 ~~ 0*e2`): the warning offers `M1 ~~ M2`. That line gives the right
+    estimate, and both programs then warn that the residual covariance matrix is not positive definite; `e1 ~~ e2` is the better line. Rare.
   - [ ] Product models: the divisor differs slightly when a mediator model lacks the treatment (up to about 4% at n = 14).
-  - [ ] Correct the specification on `plan/parallel-covariance`: rows (R9), the class of the R9 stop, a mixed default, product models.
+  - [ ] Correct the specification on `plan/parallel-covariance`: rows (R9), the class of the R9 stop, a mixed default, product models, the message variant of the SEM warning (ADR RC-12).
   - [ ] A value outside `data` read inside a user's function is not checked (as before).
   - [ ] The outcome as `offset` through `do.call()` or a copy is not seen: the check reads names, not values.
 - [x] `fit_sem()` failed for valid models (same reviews): `NA` standard errors when a variable is very large or small, fixed covariances above the start
@@ -59,6 +64,8 @@ Active tasks, implementation plan, and progress tracking.
     the treatment, `M1 ~ Xc + offset(X)`; the same in `lmer()` fits; `offset(get("Y"))` and `offset(d[, 4])`. Comparing values would find them, but would also refuse a valid offset
     that differs only between the arms, such as a log exposure time fixed by design. Decide between a warning and a stop first.
   - [ ] `offset(prior$Y)` or `offset(pre$M1)` stops as if it were the variable of the model, although `prior` is another data set. Renaming the column avoids it.
+- [ ] A two-level lavaan fit with named blocks (`level: within`, `level: between` in place of `level: 1`, `level: 2`) stops in `extract_mediation()` with a false error, "The variable 'X' is
+  not in the model at the within level". Older than the `residual_cov` work; number the levels until it is fixed.
 - [ ] A lavaan fit whose labels `a`, `b`, `cp` are on other paths than `treatment` and `mediator` name is read by the labels, without a message.
 - [ ] Optional: `.tle_bootstrap()` still draws data with `MASS::mvrnorm()` on the raw covariance matrices. The fault of #846 cannot be reached there today:
   `fit_sem(cluster = )` fails first at such scales.

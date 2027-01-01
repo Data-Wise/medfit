@@ -24,7 +24,7 @@ Updated 2026-12-18 (the second table lists every Markdown file that the first ta
 | `REVIEW-multilevel-mediation-2026-09-25.md` | literature review | complete; feeds the Ext D spec (decisions in the GRILL below) |
 | `GRILL-multilevel-mediation-ext-d-2026-09-25.md` | decision ledger | decided (D1-D16); module 1 = 2-1-1; D10-D14 triage the adverse reviews |
 | `SPEC-multilevel-mediation-2-1-1-2026-09-25.md` | spec | approved 2026-09-25 (revision 2, after two adverse reviews) |
-| `ADR-residual-covariance-2026-12-31.md` | decision record | decided (RC-1 to RC-11); formula and `lm()`/`glm()` side built, SEM side open |
+| `ADR-residual-covariance-2026-12-31.md` | decision record | decided (RC-1 to RC-19); formula, `lm()`/`glm()` and SEM side built, RC-11 open |
 | `GRILL-residual-cov-decisions-2026-12-31.md` | decision ledger | decided (7 questions) |
 
 (The 2-1-1 cluster mediation spec above shipped in 0.6.0; later work is in the second table.)
