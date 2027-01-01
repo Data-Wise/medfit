@@ -31,12 +31,8 @@
   tab <- x$table[here, ]
   pinned <- (free > 0L & c(FALSE, move$pinned)[free + 1L])[here]
   solution <- .sem_equation_cov(tab, tab$est, mediators, causes)
-  # the covariances that change with the free parameters were solved for, and a solver stops short of its constraints;
-  # the others hold only numbers written in the model, which are exact
-  other <- tab$est
-  other[tab$free > 0L] <- other[tab$free > 0L] + .sem_test_values(q)[[1L]][tab$free]
-  other <- .sem_equation_cov(tab, other, mediators, causes)
-  solved <- solution$cov != if (is.null(other)) Inf else other$cov
+  moved <- tab$est
+  moved[tab$free > 0L] <- moved[tab$free > 0L] + .sem_test_values(q)[[1L]][tab$free]
   # the test values move only along the linear constraints, and a pinned parameter keeps its value. A nonlinear
   # constraint that pins nothing is left out: its parameters move freely, which can only make a pair "estimated"
   theta <- x$table$est[match(seq_len(q), free)]
@@ -56,7 +52,16 @@
     written <- rows[tab$user[rows] != 0L]
     variance <- diag(solution$cov)[k]
     sds <- sqrt(abs(prod(variance)))
-    slack <- if (solved[k[1L], k[2L]]) 1e-5 * sds else 0
+    # how far a solver may have stopped from the covariance that the constraints give, without the rows in `without`: 0
+    # when no free parameter moves it, because it then holds only numbers written in the model, which are exact
+    allowance <- function(without) {
+      at <- lapply(list(tab$est, moved), function(value) {
+        value[without] <- 0
+        .sem_equation_cov(tab, value, mediators, causes)$cov[k[1L], k[2L]]
+      })
+      if (identical(at[[1L]], at[[2L]])) 0 else 1e-5 * sds
+    }
+    slack <- allowance(integer(0))
 
     # without a latent cause the covariance is the row
     i <- c(written, rows)[1L]
@@ -82,18 +87,18 @@
       NULL
     }
     constant <- function(v) abs(v[1L, 1L] - v[2L, 1L]) <= 1e-8 * max(v[, 2L])
-    # exactly 0 up to rounding of the summed terms, or within the slack of a solved number
-    zero <- function(v) all(abs(v[, 1L]) <= 1e-8 * v[, 2L]) || (constant(v) && all(abs(v[, 1L]) <= slack))
+    # exactly 0 up to rounding of the summed terms, or within what a solver may have left
+    zero <- function(v, slack) all(abs(v[, 1L]) <= 1e-8 * v[, 2L]) || (constant(v) && all(abs(v[, 1L]) <= slack))
     caused <- FALSE
     if (length(causes)) {
       # what the causes give, with every row of the pair taken out; then the total, whether a row is written or not
       latent <- evaluate(rows)
-      caused <- !is.null(latent) && !zero(latent)
+      caused <- !is.null(latent) && !zero(latent, allowance(rows))
       total <- if (caused) evaluate(integer(0))
       if (is.null(latent) || (caused && (is.null(total) || !constant(total)))) {
         status <- "estimated"
       } else if (caused) {
-        status <- if (zero(total)) "zero" else "fixed"
+        status <- if (zero(total, slack)) "zero" else "fixed"
       }
     }
 

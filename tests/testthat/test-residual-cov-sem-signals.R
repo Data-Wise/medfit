@@ -421,7 +421,6 @@ test_that("a disagreement inside a bootstrap statistic is the error that the use
 
 test_that("the other errors of `residual_cov` also reach the user from a bootstrap", {
   binary <- transform(d, B = as.integer(M2 > 0))
-  outcome <- Y ~ X + M1 + M2
   boot <- function(fun) bootstrap_mediation(fun, method = "nonparametric", data = binary, n_boot = 12L, seed = 1)
   expect_error(boot(function(data) {
     nie(extract_mediation(stats::lm(M1 ~ X, data), model_y = stats::lm(Y ~ X + M1 + M2, data), treatment = "X",
@@ -461,6 +460,21 @@ test_that("the number that the error offers is accepted", {
       expect_match(message, paste0("is fixed at ", cases[[name]][[2L]], "[. ]"), info = name)
       expect_match(message, paste0("residual_cov = ", offered, "."), fixed = TRUE, info = name)
       expect_identical(ask(fit, residual_cov = stats::as.formula(offered))$count, 0L, info = name)
+    }
+  }
+})
+
+test_that("a small written covariance from a latent cause counts beside an estimated row", {
+  big <- transform(d, M1 = 1000 * M1, M2 = 1000 * M2)
+  for (fit_as in list(rcs_lavaan, rcs_native)) {
+    for (case in list(list("U ~~ 0.000001*U\n", d), list("U ~~ 5*U\n", big))) {
+      fit <- fit_as(paste0("U =~ 1*M1 + 1*M2\n", case[[1L]], p, "M1 ~~ M2"), case[[2L]])
+      pairs <- rcs_pairs(fit)
+      expect_identical(pairs$status, "estimated")
+      expect_identical(pairs$reason, "latent variables add to this covariance")
+      # so no model line is offered: M1 ~~ 0*M2 would leave the covariance at the written number
+      message <- tryCatch(rcs_extract(fit, residual_cov = M1 ~~ 0*M2), error = conditionMessage)
+      expect_false(grepl("write M1", message, fixed = TRUE))
     }
   }
 })
