@@ -154,12 +154,11 @@ test_that("the covariance from latent causes is the implied one without the part
   )
   for (name in names(causes)) {
     fit <- rcs_lavaan(causes[[name]], d)
-    implied <- lavaan::lavInspect(fit, "cov.all")
-    b <- lavaan::lavInspect(fit, "est")$beta
-    # cov(M1 - a1 X, M2 - a2 X), from the implied covariances
-    e <- rbind(M1 = c(1, 0, -b["M1", "X"]), M2 = c(0, 1, -b["M2", "X"]))
-    of <- c("M1", "M2", "X")
-    residual <- e %*% implied[of, of] %*% t(e)
+    implied <- unclass(lavaan::lavInspect(fit, "cov.all"))
+    # the covariance of M1 and M2 given their predictors: X, and W where it reaches them through the cause
+    m <- c("M1", "M2")
+    z <- if (name == "regressed") c("X", "W") else "X"
+    residual <- implied[m, m] - implied[m, z, drop = FALSE] %*% solve(implied[z, z], implied[z, m, drop = FALSE])
     expect_equal(rcs_pairs(fit)$covariance, residual[1L, 2L], tolerance = 1e-8, info = name)
   }
 })
@@ -171,14 +170,15 @@ test_that("without a positive residual variance, or with an exact fit, there is 
   }
   table <- rbind(row("M1", "~", "X", 1), row("M2", "~", "X", 1), row("M1", "~~", "M1", 0),
                  row("M2", "~~", "M2", 1), row("M1", "~~", "M2", 0))
-  x <- list(table = table, jacobian = matrix(0, 0L, 0L))
+  x <- list(table = table, jacobian = matrix(0, 0L, 0L), linear = logical())
   pairs <- medfit:::.sem_residual_pairs(x, c("M1", "M2"), "X", "Y")
   expect_identical(pairs$correlation, NA_real_)
   expect_identical(pairs$status, "zero")
   # the gradient of r^2 == 0 where a solver stops short of 0: still a constraint on r
   table <- rbind(row("M1", "~", "X", 1), row("M2", "~", "X", 1), row("M1", "~~", "M1", 1), row("M2", "~~", "M2", 1),
                  row("M1", "~~", "M2", -3e-12, free = 1L))
-  pairs <- medfit:::.sem_residual_pairs(list(table = table, jacobian = matrix(-6e-12)), c("M1", "M2"), "X", "Y")
+  pairs <- medfit:::.sem_residual_pairs(list(table = table, jacobian = matrix(-6e-12), linear = FALSE), c("M1", "M2"),
+                                        "X", "Y")
   expect_identical(pairs$status, "zero")
   moments <- matrix(c(1, 1, 0.5, 1, 1, 0.5, 0.5, 0.5, 2), 3, dimnames = rep(list(c("X", "M1", "M2")), 2))
   expect_identical(medfit:::.sem_sample_correlation(moments, table, c("M1", "M2")), NA_real_)
@@ -358,13 +358,13 @@ test_that("the record has the fields, the numbers and the labels of the contract
   expect_identical(c(zero$covariance, zero$correlation), c(0, 0))
 })
 
-test_that("a standardized extract gives the correlation as the covariance", {
+test_that("a standardized extract keeps the covariance in model units, and the correlation is the standardized value", {
   fit <- rcs_lavaan(paste0(p, "M1 ~~ M2"), d)
   x <- rcs_extract(fit, standardized = TRUE)
   pairs <- x@residual_cov$pairs
-  expect_identical(pairs$covariance, pairs$correlation)
+  expect_identical(x@residual_cov, rcs_record(fit))
   std <- lavaan::standardizedSolution(fit)
-  expect_equal(pairs$covariance, std$est.std[std$lhs == "M1" & std$rhs == "M2" & std$op == "~~"], tolerance = 1e-8)
+  expect_equal(pairs$correlation, std$est.std[std$lhs == "M1" & std$rhs == "M2" & std$op == "~~"], tolerance = 1e-8)
 })
 
 test_that("a latent treatment without a real indicator is still the treatment, never a cause", {
@@ -378,4 +378,154 @@ test_that("a latent treatment without a real indicator is still the treatment, n
     expect_identical(got$value@residual_cov$pairs$covariance, 0)
     expect_length(got$warnings, 1L)
   }
+})
+
+
+# --- code review of c553bb40 ------------------------------------------------------------------------------------------
+
+test_that("the units of a constraint do not pin a covariance, and a nonlinear gradient near 0 still does", {
+  for (engine in c("lavaan", "sem")) {
+    fit <- function(lines) {
+      if (engine == "lavaan") rcs_lavaan(paste0(rcs_lab, lines), d) else rcs_native(paste0(rcs_lab, lines), d)
+    }
+    expect_identical(rcs_pairs(fit("M1 ~~ r*M2\n100000*r == a"))$status, "estimated", info = engine)
+    pairs <- rcs_pairs(fit("M1 ~~ r*M2\n100000*r == a + 30000"))
+    expect_identical(pairs$status, "estimated", info = engine)
+    expect_equal(pairs$covariance, 0.300005, tolerance = 1e-5, info = engine)
+    expect_identical(rcs_pairs(fit("M1 ~~ r*M2\na*r == 0"))$status, "zero", info = engine)
+  }
+})
+
+test_that("pinned is a question of rank, not of the size of a coefficient", {
+  row <- function(lhs, op, rhs, est, free = 0L) {
+    data.frame(lhs, op, rhs, est, free = free, user = 1L, lower = NA_real_, upper = NA_real_, level = 1L)
+  }
+  table <- rbind(row("M1", "~", "X", 0.5, 2L), row("M2", "~", "X", 1), row("M1", "~~", "M1", 1),
+                 row("M2", "~~", "M2", 1), row("M1", "~~", "M2", 0.3, 1L))
+  status <- function(jacobian, linear = rep(TRUE, nrow(jacobian))) {
+    x <- list(table = table, jacobian = jacobian, linear = linear)
+    medfit:::.sem_residual_pairs(x, c("M1", "M2"), "X", "Y")$status
+  }
+  # 1e10*r == a leaves r free; r == 0.3 twice, or r + a == 0.8 with a == 0.5, holds it
+  expect_identical(status(rbind(c(1e10, -1))), "estimated")
+  expect_identical(status(rbind(c(1, -1e-10))), "estimated")
+  expect_identical(status(rbind(c(1, 0), c(2, 0))), "fixed")
+  expect_identical(status(rbind(c(1, 1), c(0, 1e-6))), "fixed")
+  expect_identical(status(rbind(c(1, 1), c(2, 2))), "estimated")
+  # the gradient of r*a == 0.15 has no small part to drop; that of a nonlinear row near a factor of 0 has
+  expect_identical(status(rbind(c(0.5, 0.3)), FALSE), "estimated")
+  expect_identical(status(rbind(c(0.5, 3e-7)), FALSE), "fixed")
+})
+
+test_that("a number written in the model is never solver dust", {
+  big <- transform(d, M1 = 1000 * M1, M2 = 1000 * M2)
+  for (engine in c("lavaan", "sem")) {
+    fit <- function(model, data = d) if (engine == "lavaan") rcs_lavaan(model, data) else rcs_native(model, data)
+    tiny <- rcs_signals(rcs_extract_loud(fit(paste0("U =~ 1*M1 + 1*M2\nU ~~ 0.000001*U\n", p))))
+    expect_length(tiny$warnings, 0L)
+    expect_identical(tiny$value@residual_cov$pairs$status, "fixed", info = engine)
+    expect_identical(tiny$value@residual_cov$pairs$covariance, 1e-6, info = engine)
+    pairs <- rcs_pairs(fit(paste0("U =~ 1*M1 + 1*M2\nU ~~ 5*U\n", p), big))
+    expect_identical(pairs$status, "fixed", info = engine)
+    expect_identical(pairs$covariance, 5, info = engine)
+  }
+})
+
+test_that("a row and a latent cause: the status is that of their sum", {
+  cases <- list(
+    sum_held = list("U =~ 1*M1 + 1*M2\nU ~~ v*U\nM1 ~~ r*M2\nr == 0.5-v\nM1 ~~ 1*M1\n", "fixed", 0.5),
+    both_fixed = list("U =~ 1*M1 + 1*M2\nU ~~ 0.3*U\nM1 ~~ 0*M2\n", "fixed", 0.3),
+    cancel = list("U =~ 1*M1 + 1*M2\nU ~~ 0.4*U\nM1 ~~ -0.4*M2\n", "zero", 0),
+    free = list("U =~ 1*M1 + 1*M2\nM1 ~~ 0*M2\n", "estimated", NA)
+  )
+  for (engine in c("lavaan", "sem")) {
+    for (name in names(cases)) {
+      model <- paste0(cases[[name]][[1L]], p)
+      got <- rcs_signals(rcs_extract_loud(if (engine == "lavaan") rcs_lavaan(model, d) else rcs_native(model, d)))
+      pairs <- got$value@residual_cov$pairs
+      expect_identical(pairs$status, cases[[name]][[2L]], info = paste(engine, name))
+      expect_true(pairs$stated, info = paste(engine, name))
+      expect_length(got$warnings, 0L)
+      if (!is.na(cases[[name]][[3L]])) expect_equal(pairs$covariance, cases[[name]][[3L]], tolerance = 1e-8)
+    }
+  }
+})
+
+test_that("a cause that has predictors brings none of them into the residual", {
+  models <- list(
+    on_covariate = list("U =~ 1*M1 + 1*M2\nU ~ W\n", c("X", "W")),
+    on_treatment = list("U =~ 1*M1 + 1*M2 + 1*M3\nU ~ X\n", "X"),
+    on_latent = list("L =~ l1 + l2 + l3\nU =~ 1*M1 + 1*M2\nU ~ L\n", c("X", "L"))
+  )
+  m <- c("M1", "M2")
+  for (name in names(models)) {
+    fit <- rcs_lavaan(paste0(models[[name]][[1L]], p), d)
+    implied <- unclass(lavaan::lavInspect(fit, "cov.all"))
+    z <- models[[name]][[2L]]
+    given <- implied[m, m] - implied[m, z, drop = FALSE] %*% solve(implied[z, z], implied[z, m, drop = FALSE])
+    pairs <- rcs_pairs(fit)
+    expect_equal(pairs$covariance, given[1L, 2L], tolerance = 1e-8, info = name)
+    expect_equal(pairs$correlation, stats::cov2cor(given)[1L, 2L], tolerance = 1e-8, info = name)
+  }
+  # a covariate in large units, through a cause without a disturbance: still the zero of the model, and a warning
+  wide <- transform(d, C = 1e5 * W)
+  got <- rcs_signals(rcs_extract_loud(rcs_lavaan(paste0("U =~ 1*M1 + 1*M2\nU ~~ 0*U\nU ~ C\n", p), wide)))
+  expect_identical(got$value@residual_cov$pairs$status, "zero")
+  expect_length(got$warnings, 1L)
+})
+
+test_that("one indicator measures a latent variable only when its own variance is not free", {
+  for (engine in c("lavaan", "sem")) {
+    fit <- function(model) if (engine == "lavaan") rcs_lavaan(model, d) else rcs_native(model, d)
+    tilde <- "M1 ~ X + L\nM2 ~ X + L\nY ~ X + M1 + M2"
+    # free variance: the model reproduces the covariance of the mediators given X, so nothing is fixed at 0
+    free <- rcs_signals(rcs_extract_loud(fit(paste0("L =~ 1*l1\nl1 ~~ l1\n", tilde))))
+    expect_length(free$warnings, 0L)
+    expect_identical(free$value@residual_cov$pairs$status, "estimated", info = engine)
+    sample <- stats::cov(stats::resid(stats::lm(M1 ~ X, d)), stats::resid(stats::lm(M2 ~ X, d)))
+    sample <- sample * (nrow(d) - 1) / nrow(d)
+    expect_equal(free$value@residual_cov$pairs$covariance, sample, tolerance = 1e-4, info = engine)
+    # a known variance, in either spelling: a covariate
+    for (model in c(paste0("L =~ 1*l1\nl1 ~~ 0.3*l1\n", tilde),
+                    paste0("L =~ 1*l1 + M1 + M2\nl1 ~~ 0.3*l1\n", p))) {
+      expect_identical(rcs_pairs(fit(model))$status, "zero", info = engine)
+    }
+  }
+})
+
+test_that("a path fixed at 0 is no predictor", {
+  for (model in c("M1 ~ X + 0*W\nM2 ~ X\nY ~ X + M1 + M2",
+                  "L =~ l1 + l2 + l3\nM1 ~ X + 0*L\nM2 ~ X\nY ~ X + M1 + M2")) {
+    record <- rcs_record(rcs_lavaan(model, d))
+    expect_true(record$same_design)
+    expect_equal(record$pairs$sample_correlation, rcs_record(rcs_lavaan(p, d))$pairs$sample_correlation,
+                 tolerance = 1e-8)
+  }
+})
+
+test_that("only what enters the covariance of a pair makes its number a solved one", {
+  # a residual variance, or the covariance of another pair, that a constraint holds: the 1e-6 is still a written number
+  written <- "U =~ 1*M1 + 1*M2\nU ~~ 0.000001*U\n"
+  for (engine in c("lavaan", "sem")) {
+    fit <- function(model) if (engine == "lavaan") rcs_lavaan(model, d) else rcs_native(model, d)
+    got <- rcs_signals(rcs_extract_loud(fit(paste0(written, p, "M1 ~~ v*M1\nv == 1.5"))))
+    expect_length(got$warnings, 0L)
+    expect_identical(got$value@residual_cov$pairs$covariance, 1e-6, info = engine)
+    three <- fit(paste0(written, "M1 ~ X\nM2 ~ X\nM3 ~ X\nY ~ X + M1 + M2 + M3\nM1 ~~ r*M3\nr == 0.2\nM2 ~~ M3"))
+    pairs <- rcs_pairs(three, mediators = c("M1", "M2", "M3"))
+    expect_identical(pairs$status, c("fixed", "fixed", "estimated"), info = engine)
+    expect_identical(pairs$covariance[1L], 1e-6, info = engine)
+    # a sum that a constraint holds is a solved number, although neither part is held: lavaan stops near 0 here
+    zero <- paste0("U =~ 1*M1 + 1*M2\nU ~~ v*U\nM1 ~~ r*M2\nM1 ~~ 1*M1\n", rcs_lab, "b > 0\nr == -v")
+    expect_identical(rcs_pairs(fit(zero))$status, "zero", info = engine)
+  }
+})
+
+test_that("a constraint is linear when every derivative is a number, with `:=` put in", {
+  pt <- data.frame(lhs = c("q", "s"), op = ":=", rhs = c("2*r", "q*a"))
+  text <- c("r==0.3", "2*r==a + b/2", ".p1.==.p5.", "q==1", "s==1", "a*b==0", "r^2==0.09", "exp(r)==1", "abs(r)==1")
+  expect_identical(medfit:::.sem_linear_constraints(text, pt), rep(c(TRUE, FALSE), c(4L, 5L)))
+  expect_identical(medfit:::.sem_linear_constraints(character(), pt), logical())
+  # text that cannot be read counts as nonlinear, and is no error
+  expect_identical(medfit:::.sem_linear_constraints("r==0.3", data.frame(lhs = "q", op = ":=", rhs = "2 r")), FALSE)
 })

@@ -20,7 +20,8 @@
 #   names(type)                variable names of a type ("ov", "ov.ord")
 # and, for the residual_cov record of parallel mediators (R/residual-cov-sem.R):
 #   engine()                   "lavaan" or "sem"
-#   pair_table()               list(table, jacobian): the parameters and the equality constraints at the solution
+#   pair_table()               list(table, jacobian, linear): the parameters, the equality constraints at the solution
+#                              and which of them are linear
 #   moments()                  covariance matrix of the complete data, or NULL
 #   se_label()                 the program's type of standard errors and information
 
@@ -93,8 +94,21 @@
       lhs = pt$lhs, op = pt$op, rhs = pt$rhs, est = pt$est, free = as.integer(pt$free), user = pt$user,
       lower = column("lower", NA_real_), upper = column("upper", NA_real_), level = column("level", 1L)
     ),
-    jacobian = jacobian
+    jacobian = jacobian, linear = .sem_linear_constraints(rownames(jacobian), pt)
   )
+}
+
+# Which constraints are linear in the parameters: every derivative of lhs - rhs, `:=` put in, is a number. One that
+# cannot be read counts as nonlinear.
+.sem_linear_constraints <- function(text, pt) {
+  vapply(strsplit(as.character(text), "==", fixed = TRUE), function(side) {
+    tryCatch({
+      defined <- lapply(stats::setNames(pt$rhs, pt$lhs)[pt$op == ":="], str2lang)
+      e <- str2lang(paste0("(", side[1L], ") - (", side[2L], ")"))
+      for (i in seq_along(defined)) e <- do.call(substitute, list(e, defined))
+      all(vapply(all.vars(e), function(v) !length(all.vars(stats::D(e, v))), logical(1)))
+    }, error = function(e) FALSE)
+  }, logical(1))
 }
 
 # The sample covariances of the data of a lavaan fit, or NULL: not for FIML (or pairwise) moments, nor when they are
@@ -114,13 +128,16 @@
   q <- length(object@theta)
   constraints <- object@internals$constraints
   jacobian <- matrix(0, 0L, q)
+  linear <- logical()
   if (any(constraints$op == "==")) {
     rows <- .sem_constraint_rows(constraints, object@internals$ram)
     jacobian <- rbind(rows$eq$A, if (!is.null(rows$nl)) rows$nl$jac(unname(object@theta), rep(1, q)))
+    linear <- seq_len(nrow(jacobian)) <= NROW(rows$eq$A)
   }
   # a product of labels set to 0 was solved with one factor at 0 (`branch`), where the product can have no gradient
   factors <- match(sub(" == 0$", "", object@internals$branch), object@internals$ram$par_names)
-  jacobian <- rbind(jacobian, diag(q)[factors[!is.na(factors)], , drop = FALSE])
+  factors <- factors[!is.na(factors)]
+  jacobian <- rbind(jacobian, diag(q)[factors, , drop = FALSE])
   list(
     table = data.frame(
       lhs = tab$lhs, op = tab$op, rhs = tab$rhs, est = tab$est, free = ifelse(is.na(map), 0L, as.integer(map)),
@@ -128,7 +145,7 @@
       # only a two-level fit has levels, and only the object's table holds them
       level = if (is.null(tab$level)) 1L else as.integer(tab$level)
     ),
-    jacobian = jacobian
+    jacobian = jacobian, linear = c(linear, rep(TRUE, length(factors)))
   )
 }
 
@@ -407,8 +424,10 @@ S7::method(extract_mediation, SEMFit) <- function(object, treatment, mediator, .
   } else if (!is.null(args$interaction)) {
     stop("`interaction` applies to a single mediator.", call. = FALSE)
   }
+  # quote = TRUE: a language object in `...` is not evaluated again
   out <- do.call(extract_mediation_lavaan,
-                 c(list(.sem_accessors_native(object), treatment = treatment, mediator = mediator), args))
+                 c(list(.sem_accessors_native(object), treatment = treatment, mediator = mediator), args),
+                 quote = TRUE)
   out@source_package <- "medfit"
   .signal_unstated_record(.residual_cov_of(out))
   out

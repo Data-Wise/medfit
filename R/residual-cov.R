@@ -431,8 +431,9 @@
 
 
 # Why a fitted SEM takes "auto" only (`what` below)
-.no_statement_one <- "this model has one mediator (a fit states its residual covariances in its model syntax)"
-.no_statement_chain <- "these mediators form a chain (write a residual covariance of a chain in the model syntax)"
+.no_statement_one <- paste("`mediator` names one mediator (to check a pair, name all parallel mediators; a fit states",
+                           "them in its model syntax)")
+.no_statement_chain <- "this call reads the mediators as a chain (structure = \"serial\", given or found in the model)"
 .no_statement_twolevel <- "a two-level fit states them in its model syntax, level by level"
 
 # Models and fits without pairs of parallel mediators whose covariance this argument could state

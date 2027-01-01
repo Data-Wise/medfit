@@ -146,7 +146,7 @@
     what <- switch(status,
       estimated = paste0("estimated (", .line_correlation(of), ")"),
       zero = "zero",
-      fixed = paste0("fixed at ", paste(vapply(of$covariance, .format_number, ""), collapse = ", ")),
+      fixed = paste0("fixed at ", paste(vapply(signif(of$covariance, 7), .format_number, ""), collapse = ", ")),
       not_computed = "not computed (set to 0)"
     )
     if (length(found) == 1L) what else paste(nrow(of), what)

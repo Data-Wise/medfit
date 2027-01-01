@@ -256,23 +256,30 @@ the total effect and contrasts, can depend on that zero.
 
 \code{residual_cov} checks the pairs it names against the model and never changes
 it: \code{M1 ~~ M2} needs an estimated covariance, \code{M1 ~~ 0*M2} one that is 0, and
-\code{M1 ~~ 0.3*M2} one fixed at that number (within 1e-6, relative), in the units
-of the mediators also with \code{standardized = TRUE}. A written \verb{~~} line is
-compared by what it says itself. Agreement ends the warning; disagreement
-stops with \code{medfit_error_residual_cov_invalid}, which names every pair that
-disagrees, what the model has and what to write.
+\code{M1 ~~ 0.3*M2} one fixed at that number, in the units of the mediators also
+with \code{standardized = TRUE}. The number may differ by 1e-6, relative, or, where
+constraints fix the covariance, by 1e-5 times the product of the residual
+standard deviations of the two mediators, because a solver stops that close. A
+statement is compared with the \code{status} and \code{covariance} of the record, so
+with a written \verb{~~} line and a latent cause it is about their sum. Agreement
+ends the warning; disagreement stops with \code{medfit_error_residual_cov_invalid},
+which names every pair that disagrees, what the model has and what to write.
 
 The record of such a fit has \code{fitted = "joint"}, \code{engine} \code{"lavaan"} or
 \code{"sem"}, and in \code{se_label} the program's type of standard errors and
 information. \code{covariance} and \code{correlation} are those of the equation
-residuals (each mediator's disturbance plus what unmeasured latent causes
-add) at the estimates; a standardized extract gives the correlation as the
-covariance. \code{status} is \code{"fixed"} when the model holds the covariance at a
-number other than 0. \code{stated} is \code{TRUE} for a written line or a pair named in
-\code{residual_cov}. \code{reason} says when latent variables add to the covariance.
+residuals (each mediator's disturbance plus the disturbances of unmeasured
+latent causes, without what predicts those causes) at the estimates;
+\code{covariance} is in the units of the mediators, also with
+\code{standardized = TRUE}. \code{status} is \code{"fixed"} when the model holds the
+covariance at a number other than 0. Where a nonlinear constraint holds the
+covariance that latent causes add, \code{status} is \code{"estimated"}. \code{stated} is
+\code{TRUE} for a written line or a pair named in \code{residual_cov}. \code{reason} says
+when latent variables add to the covariance.
 A latent variable is a covariate, not such a cause, when it is measured
-elsewhere: by an indicator other than the mediators and the outcome where it
-reaches the mediators by \code{~}, by two where it reaches them by \verb{=~}.
+elsewhere: by two indicators other than the mediators and the outcome, or by
+one whose own variance is not free, whether it reaches the mediators by \code{~} or
+by \verb{=~}.
 \code{sample_correlation} is that of the residuals in the data, and \code{NA} for latent
 mediators or predictors, FIML, \code{conditional.x} and fits without sample
 moments. Two-level extracts have no record.

@@ -124,6 +124,22 @@ test_that("a lavaan extract says that all equations were fitted together", {
   expect_true(any(grepl("reason", shown, fixed = TRUE)))
 })
 
+test_that("\"fixed at\" is followed by the number that the model fixes", {
+  testthat::skip_if_not_installed("lavaan")
+  d <- rcx_data()
+  line <- function(rows, ...) {
+    fit <- lavaan::sem(paste0("M1 ~ X\nM2 ~ X\nM3 ~ X\nY ~ X + M1 + M2 + M3\n", rows), data = d)
+    rcxp_line(suppressWarnings(extract_mediation(fit, treatment = "X", mediator = c("M1", "M2"), outcome = "Y", ...)))
+  }
+  # in model units, also for a standardized extract
+  for (standardized in c(FALSE, TRUE)) {
+    expect_identical(line("M1 ~~ 0.3*M2", standardized = standardized),
+                     "  Residual covariance: fixed at 0.3, stated")
+  }
+  # without the rounding of a solver
+  expect_identical(line("M1 ~~ r*M2\nM1 ~~ s*M3\nr == s\ns == 0.2"), "  Residual covariance: fixed at 0.2, stated")
+})
+
 test_that("summary() of a FIML fit says that rows were retained, and withholds the NIE where every path is 0", {
   set.seed(3)
   n <- 200

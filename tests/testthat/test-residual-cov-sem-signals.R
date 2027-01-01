@@ -195,20 +195,44 @@ test_that("standardized extracts are compared in model units", {
   fit <- rcs_lavaan(paste0(p, "M1 ~~ 0.3*M2"), d)
   got <- ask(fit, residual_cov = M1 ~~ 0.3*M2, standardized = TRUE)
   expect_true(got$value@residual_cov$pairs$stated)
-  expect_identical(got$value@residual_cov$pairs$covariance, got$value@residual_cov$pairs$correlation)
+  expect_equal(got$value@residual_cov$pairs$covariance, 0.3, tolerance = 1e-12)
+  std <- lavaan::standardizedSolution(fit)
+  expect_equal(got$value@residual_cov$pairs$correlation,
+               std$est.std[std$lhs == "M1" & std$rhs == "M2" & std$op == "~~"], tolerance = 1e-8)
 })
 
-test_that("a latent cause: estimated or fixed is what the model has; a written row counts by itself", {
+test_that("a latent cause: estimated or fixed is what the model has; a statement is about the sum with a written row", {
   fixed <- rcs_lavaan(paste0("U =~ 1*M1 + 1*M2\nU ~~ 0.5*U\n", p), d)
   expect_identical(ask(fixed, residual_cov = M1 ~~ 0.5*M2)$count, 0L)
   expect_error(ask(fixed, residual_cov = M1 ~~ M2), "latent variables add to this covariance")
   free <- rcs_lavaan(paste0("U =~ 1*M1 + 1*M2\n", p), d)
   expect_identical(ask(free, residual_cov = M1 ~~ M2)$count, 0L)
   expect_error(ask(free, residual_cov = M1 ~~ 0*M2), class = "medfit_error_residual_cov_invalid")
+  # the statement is about the covariance of the record, not about the row
   written <- rcs_lavaan(paste0("U =~ 1*M1 + 1*M2\n", p, "M1 ~~ 0*M2"), d)
-  got <- ask(written, residual_cov = M1 ~~ 0*M2)
+  got <- ask(written, residual_cov = M1 ~~ M2)
   expect_identical(got$value@residual_cov$pairs$status, "estimated")
-  expect_error(ask(written, residual_cov = M1 ~~ M2), "the line M1 ~~ M2 is fixed at 0 (latent", fixed = TRUE)
+  expect_error(ask(written, residual_cov = M1 ~~ 0*M2), "the covariance of M1 and M2 is estimated (latent",
+               fixed = TRUE)
+  both <- rcs_lavaan(paste0("U =~ 1*M1 + 1*M2\nU ~~ 0.5*U\n", p, "M1 ~~ 0.3*M2"), d)
+  expect_identical(ask(both, residual_cov = M1 ~~ 0.8*M2)$value@residual_cov$pairs$status, "fixed")
+  expect_error(ask(both, residual_cov = M1 ~~ 0.3*M2), "the covariance of M1 and M2 is fixed at 0.8 (latent",
+               fixed = TRUE)
+})
+
+test_that("a number that a solver found is compared and shown within the solver's slack", {
+  for (lines in c("M1 ~~ r*M2\nr^2 == 0.09\nr > 0", "M1 ~~ r*M2\nr*r == 0.09\nr > 0")) {
+    fit <- rcs_lavaan(paste0(p, lines), d)
+    expect_identical(ask(fit, residual_cov = M1 ~~ 0.3*M2)$count, 0L)
+    message <- tryCatch(ask(fit, residual_cov = M1 ~~ 0.31*M2), error = conditionMessage)
+    expect_match(message, "is fixed at 0.3. ", fixed = TRUE)
+    expect_match(message, "residual_cov = M1 ~~ 0.3*M2.", fixed = TRUE)
+  }
+  bound <- rcs_lavaan(paste0(rcs_lab, "M1 ~~ r*M2\nb > 0\nr == 0.2"), d)
+  expect_identical(ask(bound, residual_cov = M1 ~~ 0.2*M2)$count, 0L)
+  # a written number keeps the tight comparison
+  expect_error(ask(rcs_lavaan(paste0(p, "M1 ~~ 0.2*M2"), d), residual_cov = M1 ~~ 0.200001*M2),
+               class = "medfit_error_residual_cov_invalid")
 })
 
 test_that("only the pairs named are compared", {
@@ -256,7 +280,8 @@ test_that("every other route takes \"auto\" only", {
     plain <- rcs_extract(fit)
     expect_identical(rcs_extract(fit, residual_cov = "auto"), plain, info = name)
     for (value in list(M1 ~~ M2, NULL)) {
-      expect_error(rcs_extract(fit, residual_cov = value), "model syntax",
+      expect_error(rcs_extract(fit, residual_cov = value),
+                   if (grepl("chain", name)) "reads the mediators as a chain" else "model syntax",
                    class = "medfit_error_residual_cov_invalid", info = name)
     }
   }
@@ -288,7 +313,7 @@ test_that("a latent cause: the error offers no model line, which would not set t
   written <- rcs_lavaan(paste0("U =~ 1*M1 + 1*M2\n", p, "M1 ~~ 0*M2"), d)
   fixed <- rcs_native(paste0("U =~ 1*M1 + 1*M2\nU ~~ 0.5*U\n", p), d)
   for (case in list(list(free, M1 ~~ 0*M2, "the covariance of M1 and M2 is estimated", "M1 ~~ M2."),
-                    list(written, M1 ~~ M2, "the line M1 ~~ M2 is fixed at 0", "M1 ~~ 0*M2."),
+                    list(written, M1 ~~ 0*M2, "the covariance of M1 and M2 is estimated", "M1 ~~ M2."),
                     list(fixed, M1 ~~ 0.2*M2, "the covariance of M1 and M2 is fixed at 0.5", "M1 ~~ 0.5*M2."))) {
     message <- tryCatch(ask(case[[1L]], residual_cov = case[[2L]]), error = conditionMessage)
     expect_match(message, paste(case[[3L]], "(latent variables add to this covariance)"), fixed = TRUE)
@@ -350,11 +375,18 @@ test_that("for a standardized extract the error says that its numbers are in mod
 
 test_that("a route that takes \"auto\" only gives its own reason", {
   one <- rcs_lavaan("M1 ~ X\nY ~ X + M1", d)
-  expect_error(extract_mediation(one, "X", "M1", outcome = "Y", residual_cov = M1 ~~ M2), "has one mediator",
+  expect_error(extract_mediation(one, "X", "M1", outcome = "Y", residual_cov = M1 ~~ M2), "names one mediator",
                class = "medfit_error_residual_cov_invalid")
   chain <- rcs_native("M1 ~ X\nM2 ~ M1 + X\nY ~ X + M1 + M2\n", d)
-  expect_error(rcs_extract(chain, residual_cov = M1 ~~ M2), "form a chain",
+  expect_error(rcs_extract(chain, residual_cov = M1 ~~ M2), "reads the mediators as a chain",
                class = "medfit_error_residual_cov_invalid")
+  # the reason holds for a parallel model too: the call names one of its mediators, or asks for a chain
+  for (fit in list(rcs_lavaan(p, d), rcs_native(p, d))) {
+    expect_error(extract_mediation(fit, "X", "M1", outcome = "Y", residual_cov = M1 ~~ M2),
+                 "name all parallel mediators", class = "medfit_error_residual_cov_invalid")
+    expect_error(rcs_extract(fit, residual_cov = M1 ~~ M2, structure = "serial"), "structure = \"serial\"",
+                 class = "medfit_error_residual_cov_invalid")
+  }
   two <- suppressWarnings(lavaan::sem(tlp_model(), data = tlp_sim(J = 200L, n = 8L, seed = 3L), cluster = "id"))
   expect_error(rcs_extract(two, residual_cov = M1 ~~ M2), "a two-level fit",
                class = "medfit_error_residual_cov_invalid")
@@ -368,16 +400,80 @@ test_that("a disagreement inside a bootstrap statistic is the error that the use
     nie(extract_mediation(fit, "X", c("M1", "M2"), outcome = "Y", residual_cov = M1 ~~ M2))
   }
   run <- function(...) {
-    suppressWarnings(bootstrap_mediation(fun, method = "nonparametric", data = clustered, n_boot = 12L, ...))
+    bootstrap_mediation(fun, method = "nonparametric", data = clustered, n_boot = 12L, ...)
   }
+  old <- options(warn = 0)
+  on.exit(options(old))
   set.seed(1)
-  expect_error(run(), "medfit does not change", class = "medfit_error_residual_cov_invalid")
-  expect_error(run(parallel = TRUE, ncores = 2L), class = "medfit_error_residual_cov_invalid")
-  expect_error(run(cluster = "id"), class = "medfit_error_residual_cov_invalid")
+  # under warn = 2 a warning about failed draws would be the error that the user sees
+  for (warn in c(0, 2)) {
+    options(warn = warn)
+    expect_error(run(), "medfit does not change", class = "medfit_error_residual_cov_invalid")
+    expect_error(run(parallel = TRUE, ncores = 2L), class = "medfit_error_residual_cov_invalid")
+    expect_error(run(cluster = "id"), class = "medfit_error_residual_cov_invalid")
+  }
+  options(warn = 0)
   # another failure keeps the general message
   expect_error(suppressWarnings(bootstrap_mediation(function(data) stop("other"), method = "nonparametric",
                                                     data = clustered, n_boot = 12L)),
                "Too many bootstrap samples failed")
+})
+
+test_that("the other errors of `residual_cov` also reach the user from a bootstrap", {
+  binary <- transform(d, B = as.integer(M2 > 0))
+  outcome <- Y ~ X + M1 + M2
+  boot <- function(fun) bootstrap_mediation(fun, method = "nonparametric", data = binary, n_boot = 12L, seed = 1)
+  expect_error(boot(function(data) {
+    nie(extract_mediation(stats::lm(M1 ~ X, data), model_y = stats::lm(Y ~ X + M1 + M2, data), treatment = "X",
+                          mediator = c("M1", "M2"), mediator_models = list(stats::lm(M2 ~ X, data)),
+                          residual_cov = M1 ~~ 0.3*M2))
+  }), class = "medfit_error_residual_cov_needs_joint_fit")
+  expect_error(boot(function(data) {
+    nie(extract_mediation(stats::lm(M1 ~ X, data), model_y = stats::lm(Y ~ X + M1 + B, data), treatment = "X",
+                          mediator = c("M1", "B"),
+                          mediator_models = list(stats::glm(B ~ X, stats::binomial(), data)),
+                          residual_cov = M1 ~~ B))
+  }), class = "medfit_error_residual_cov_not_computed")
+})
+
+test_that("a quoted argument is not evaluated on the way through the sem engine's method", {
+  for (fit in list(rcs_lavaan(p, d), rcs_native(p, d))) {
+    for (value in list(quote(stop("evaluated")), quote(M1 ~~ 0*M2), quote(undefined_name))) {
+      expect_error(extract_mediation(fit, "X", c("M1", "M2"), outcome = "Y", residual_cov = value),
+                   class = "medfit_error_residual_cov_invalid")
+    }
+    expect_error(extract_mediation(fit, "X", c("M1", "M2"), outcome = quote(stop("evaluated"))), "outcome")
+  }
+})
+
+test_that("the number that the error offers is accepted", {
+  cases <- list(
+    solved = list("M1 ~~ r*M2\nr == 1.23456", "1.23456"),
+    written = list("M1 ~~ 0.123456789*M2", "0.1234568"),
+    chained = list("M1 ~~ r*M2\nU2 := 2*r\nU2 == 0.4", "0.2"),
+    sum = list("U =~ 1*M1 + 1*M2\nU ~~ 0.1*U\nM1 ~~ 0.2*M2", "0.3")
+  )
+  for (name in names(cases)) {
+    for (fit_as in list(rcs_lavaan, rcs_native)) {
+      fit <- fit_as(paste0(p, cases[[name]][[1L]]), d)
+      message <- tryCatch(ask(fit, residual_cov = M1 ~~ M2), error = conditionMessage)
+      offered <- paste0("M1 ~~ ", cases[[name]][[2L]], "*M2")
+      expect_match(message, paste0("is fixed at ", cases[[name]][[2L]], "[. ]"), info = name)
+      expect_match(message, paste0("residual_cov = ", offered, "."), fixed = TRUE, info = name)
+      expect_identical(ask(fit, residual_cov = stats::as.formula(offered))$count, 0L, info = name)
+    }
+  }
+})
+
+test_that("a correlation that is rounding is shown without a sign", {
+  pairs <- data.frame(m1 = "M1", m2 = "M2", sample_correlation = -8e-17)
+  expect_warning(medfit:::.signal_unstated_zero(pairs, "lavaan"), "correlate 0.00.", fixed = TRUE)
+})
+
+test_that("the sem engine fits no parallel FIML model that leaves the pair out, so no such zero goes unsaid", {
+  holes <- d
+  holes$M1[1:40] <- NA
+  expect_error(fit_sem(p, holes, missing = "fiml", fixed_x = FALSE), "written as M1 ~~ 0*M2", fixed = TRUE)
 })
 
 # nolint end

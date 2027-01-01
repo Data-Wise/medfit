@@ -32,6 +32,11 @@ rcs_extract <- function(fit, mediators = c("M1", "M2"), treatment = "X", outcome
                                                       outcome = outcome, ...)))
 }
 
+# The same without muffling, for rcs_signals()
+rcs_extract_loud <- function(fit, mediators = c("M1", "M2"), treatment = "X", outcome = "Y", ...) {
+  extract_mediation(fit, treatment = treatment, mediator = mediators, outcome = outcome, ...)
+}
+
 rcs_record <- function(fit, ...) rcs_extract(fit, ...)@residual_cov
 
 rcs_pairs <- function(fit, ...) rcs_record(fit, ...)$pairs

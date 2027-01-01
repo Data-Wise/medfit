@@ -3,39 +3,50 @@
 #
 # Spec: planning/specs/SPEC-parallel-residual-covariance-2026-12-30.md, rules R2 and R11. Both programs give the same
 # input: `table` (lhs, op, rhs, est, free = index of the free parameter or 0, user, lower, upper, level; one row per
-# parameter, unstandardized) and `jacobian` (one row per equality constraint at the solution, one column per free
-# parameter). No standard error is used: constraints, bounds and inequalities make it 0, or not 0, for unrelated
-# reasons.
+# parameter, unstandardized), `jacobian` (one row per equality constraint at the solution, one column per free
+# parameter) and `linear` (one value per constraint). No standard error is used: constraints, bounds and inequalities
+# make it 0, or not 0, for unrelated reasons.
 
 
-# The equation residual of a mediator is its own disturbance plus what unmeasured latent causes add to it. So a pair
-# has one of these statuses: "zero" or "fixed" (the model holds the covariance at 0 or at a number) or "estimated".
+# The equation residual of a mediator is its own disturbance plus those of its latent causes: what is left of it after
+# every predictor that is observed or measured, whether the path is direct or goes through a latent cause. So a pair has
+# one of these statuses: "zero" or "fixed" (the model holds the covariance at 0 or at a number) or "estimated".
 #' @return One row per pair of `mediators`, in `combn()` order: `m1`, `m2`, `stated` (a written row), `status`,
-#'   `covariance` and `correlation` of the equation residuals at the estimates, `reason`, and `row_status` and
-#'   `row_value`, what a written row says by itself (what `residual_cov` is compared with).
+#'   `covariance` and `correlation` of the equation residuals at the estimates, `reason`, and `slack`, how far a
+#'   solver may have stopped from a `fixed` number (0 for a number written in the model).
 #' @noRd
 .sem_residual_pairs <- function(x, mediators, treatment, outcome, level = 1L) {
-  all_rows <- x$table
-  free <- all_rows$free
+  free <- x$table$free
   q <- max(0L, free)
-  theta <- all_rows$est[match(seq_len(q), free)]
-  bounded <- free > 0L & !is.na(all_rows$lower) & !is.na(all_rows$upper) & all_rows$lower == all_rows$upper
-  directions <- .sem_free_directions(x$jacobian, unique(free[bounded]), q)
-  pinned <- rep(FALSE, length(free))
-  pinned[free > 0L] <- diag(directions)[free[free > 0L]] < 1e-8
-
-  here <- all_rows$level == level & all_rows$op %in% c("~", "=~", "~~") & nzchar(all_rows$rhs)
-  tab <- all_rows[here, ]
-  pinned <- pinned[here]
-  # the test values move only along the constraints, so that a pinned parameter keeps its value
-  sets <- lapply(.sem_test_values(q), function(k) {
-    moved <- theta + drop(directions %*% (k - theta))
-    value <- tab$est
-    value[tab$free > 0L] <- moved[tab$free]
-    value
-  })
-  causes <- .sem_latent_causes(tab, mediators, treatment, outcome)
+  move <- .sem_movement(x, q)
+  here <- x$table$level == level & x$table$op %in% c("~", "=~", "~~") & nzchar(x$table$rhs)
+  causes <- .sem_latent_causes(x$table[here, ], mediators, treatment, outcome)
+  # only the rows among the mediators and their causes: disturbances, and paths and loadings from a cause
+  inside <- c(mediators, causes)
+  lhs <- x$table$lhs
+  rhs <- x$table$rhs
+  op <- x$table$op
+  here <- here & ((op == "~~" & lhs %in% inside & rhs %in% inside) | (op == "~" & lhs %in% inside & rhs %in% causes) |
+                    (op == "=~" & lhs %in% causes & rhs %in% inside))
+  tab <- x$table[here, ]
+  pinned <- (free > 0L & c(FALSE, move$pinned)[free + 1L])[here]
   solution <- .sem_equation_cov(tab, tab$est, mediators, causes)
+  # the covariances that change with the free parameters were solved for, and a solver stops short of its constraints;
+  # the others hold only numbers written in the model, which are exact
+  other <- tab$est
+  other[tab$free > 0L] <- other[tab$free > 0L] + .sem_test_values(q)[[1L]][tab$free]
+  other <- .sem_equation_cov(tab, other, mediators, causes)
+  solved <- solution$cov != if (is.null(other)) Inf else other$cov
+  # the test values move only along the linear constraints, and a pinned parameter keeps its value. A nonlinear
+  # constraint that pins nothing is left out: its parameters move freely, which can only make a pair "estimated"
+  theta <- x$table$est[match(seq_len(q), free)]
+  sets <- if (length(causes)) {
+    lapply(.sem_test_values(q), function(k) {
+      value <- tab$est
+      value[tab$free > 0L] <- (theta + drop(move$directions %*% (k - theta)))[tab$free]
+      value
+    })
+  }
 
   at <- utils::combn(length(mediators), 2L, simplify = FALSE)
   do.call(rbind, lapply(at, function(k) {
@@ -45,21 +56,21 @@
     written <- rows[tab$user[rows] != 0L]
     variance <- diag(solution$cov)[k]
     sds <- sqrt(abs(prod(variance)))
+    slack <- if (solved[k[1L], k[2L]]) 1e-5 * sds else 0
 
-    # what a row says by itself
+    # without a latent cause the covariance is the row
     i <- c(written, rows)[1L]
-    of_row <- if (is.na(i)) {
+    status <- if (is.na(i) || (tab$free[i] == 0L && tab$est[i] == 0)) {
       "zero"
     } else if (tab$free[i] == 0L) {
-      if (tab$est[i] == 0) "zero" else "fixed"
+      "fixed"
     } else if (pinned[i]) {
-      # a solver stops short of a constraint it solves for, so a pinned 0 is not exactly 0
-      if (abs(tab$est[i]) <= 1e-5 * sds) "zero" else "fixed"
+      if (abs(tab$est[i]) <= slack) "zero" else "fixed"
     } else {
       "estimated"
     }
 
-    # the covariance at two sets of test values, without the rows in `without`; NULL when I - A is singular
+    # the covariance at two sets of test values, without the rows in `without`; NULL when no two can be computed
     evaluate <- function(without) {
       found <- NULL
       for (value in sets) {
@@ -71,25 +82,18 @@
       NULL
     }
     constant <- function(v) abs(v[1L, 1L] - v[2L, 1L]) <= 1e-8 * max(v[, 2L])
-    # exactly 0 up to rounding of the summed terms, or the dust that a solver leaves in a parameter pinned at 0
-    zero <- function(v) {
-      all(abs(v[, 1L]) <= 1e-8 * v[, 2L]) || (constant(v) && all(abs(v[, 1L]) <= 1e-5 * sds))
-    }
-    # what latent causes give, with every row of the pair taken out
-    latent <- evaluate(rows)
-    caused <- !is.null(latent) && !zero(latent)
-    status <- if (is.null(latent)) {
-      "estimated"
-    } else if (!caused) {
-      of_row
-    } else if (length(written)) {
-      "estimated"
-    } else {
-      total <- evaluate(integer(0))
-      if (!is.null(total) && constant(total)) {
-        if (zero(total)) "zero" else "fixed"
-      } else {
-        "estimated"
+    # exactly 0 up to rounding of the summed terms, or within the slack of a solved number
+    zero <- function(v) all(abs(v[, 1L]) <= 1e-8 * v[, 2L]) || (constant(v) && all(abs(v[, 1L]) <= slack))
+    caused <- FALSE
+    if (length(causes)) {
+      # what the causes give, with every row of the pair taken out; then the total, whether a row is written or not
+      latent <- evaluate(rows)
+      caused <- !is.null(latent) && !zero(latent)
+      total <- if (caused) evaluate(integer(0))
+      if (is.null(latent) || (caused && (is.null(total) || !constant(total)))) {
+        status <- "estimated"
+      } else if (caused) {
+        status <- if (zero(total)) "zero" else "fixed"
       }
     }
 
@@ -98,9 +102,7 @@
     data.frame(
       m1 = a, m2 = b, stated = length(written) > 0L, status = status, covariance = covariance,
       correlation = if (positive) covariance / sds else NA_real_,
-      reason = if (caused) "latent variables add to this covariance" else NA_character_,
-      row_status = if (length(written)) of_row else status,
-      row_value = if (length(written)) tab$est[written[1L]] else covariance
+      reason = if (caused) "latent variables add to this covariance" else NA_character_, slack = slack
     )
   }))
 }
@@ -108,30 +110,71 @@
 
 # Test values of the free parameters, without random numbers: all above 1, so none is 1 or -1 and no two have the
 # product 1 or -1, and different for every parameter, so that nothing cancels by equal values. Three sets, for a draw
-# at which I - A is singular.
+# at which the causes cannot be solved for.
 .sem_test_values <- function(q) {
   lapply(sqrt(c(2, 3, 5)), function(r) 1.1 + 0.8 * ((seq_len(q) * r) %% 1))
 }
 
 
-# H = N N', N the null space of the equality constraints: the directions in which the free parameters can move. A
-# parameter with H[k, k] = 0 is pinned. Inequalities and active bounds are not constraints here.
-.sem_free_directions <- function(jacobian, bounded, q) {
-  rows <- rbind(jacobian, diag(q)[bounded, , drop = FALSE])
-  # any nonzero gradient is a direction, however small: that of r^2 == 0 at a solution near 0 is one
-  len <- sqrt(rowSums(rows^2))
-  rows <- rows[len > 0, , drop = FALSE] / len[len > 0]
-  if (!nrow(rows)) return(diag(q))
-  s <- svd(rows, nu = 0L, nv = q)
-  rank <- sum(s$d > 1e-7 * max(s$d))
-  tcrossprod(s$v[, seq_len(q) > rank, drop = FALSE])
+# `pinned`: the free parameters that the equality constraints at the solution, or equal bounds, hold at one value.
+# `directions`: H with theta + H (k - theta) on every linear constraint and every pinned value, for any k.
+# Inequalities and active bounds are not constraints here.
+.sem_movement <- function(x, q) {
+  free <- x$table$free
+  bounded <- free > 0L & !is.na(x$table$lower) & !is.na(x$table$upper) & x$table$lower == x$table$upper
+  unit <- diag(q)
+  # the coefficients of a linear constraint are exact. The gradient of a nonlinear one is not where a solver stops
+  # short: that of r*s == 0 near r = 0 is (s, r), and its small part is not a direction
+  jacobian <- x$jacobian
+  dust <- abs(jacobian) < 1e-4 * sqrt(rowSums(jacobian^2)) & !x$linear
+  jacobian[dust] <- 0
+  pinned <- diag(.sem_null_projector(rbind(jacobian, unit[unique(free[bounded]), , drop = FALSE]), q)) < 1e-16
+  list(pinned = pinned,
+       directions = .sem_null_projector(rbind(jacobian[x$linear, , drop = FALSE], unit[pinned, , drop = FALSE]), q))
 }
 
 
-# The paths (A) and the disturbance covariances (S) of one level, over all variables of its rows
-.sem_ram_of <- function(tab, value) {
-  vars <- unique(c(tab$lhs, tab$rhs))
-  a <- s <- matrix(0, length(vars), length(vars), dimnames = list(vars, vars))
+# A projector on the null space of `rows`. A parameter whose diagonal entry is 0 cannot move. Columns are scaled
+# first, so that the units of a parameter (100000*r == a) do not make it look pinned; the result is in the units given.
+.sem_null_projector <- function(rows, q) {
+  # any nonzero gradient is a direction, however small: that of r^2 == 0 at a solution near 0 is one
+  rows <- rows[rowSums(rows != 0) > 0, , drop = FALSE]
+  if (!nrow(rows)) return(diag(q))
+  unit <- apply(abs(rows), 2L, max)
+  unit[unit == 0] <- 1
+  rows <- t(t(rows) / unit)
+  rows <- rows / sqrt(rowSums(rows^2))
+  s <- svd(rows, nu = 0L, nv = q)
+  h <- tcrossprod(s$v[, seq_len(q) > sum(s$d > 1e-7 * max(s$d)), drop = FALSE])
+  t(t(h / unit) * unit)
+}
+
+
+# The latent variables that are not covariates. A latent variable is measured elsewhere, and then a covariate like an
+# observed one, when it has two real indicators other than itself, the mediators and the outcome (loading free or not
+# fixed at 0; a latent indicator counts when it is measured), or one whose own variance is not free (lavaan fixes it
+# at 0 for a single indicator). With one indicator of free variance the covariance of the mediators is what measures
+# it. The treatment and latent mediators are never causes.
+.sem_latent_causes <- function(tab, mediators, treatment, outcome) {
+  latents <- unique(tab$lhs[tab$op == "=~"])
+  load <- tab[tab$op == "=~" & !(tab$free == 0L & tab$est == 0), ]
+  known <- tab$lhs[tab$op == "~~" & tab$lhs == tab$rhs & tab$free == 0L]
+  measured <- function(u, seen = character()) {
+    outside <- setdiff(load$rhs[load$lhs == u], c(mediators, outcome, u, seen))
+    real <- outside[vapply(outside, function(y) !y %in% latents || measured(y, c(seen, u)), logical(1))]
+    length(real) >= 2L || (length(real) == 1L && real %in% known)
+  }
+  setdiff(latents[!vapply(latents, measured, logical(1))], c(mediators, treatment))
+}
+
+
+# The covariance of the equation residuals of the mediators at `value`: G S G' over the mediators and the causes, with
+# G = [I, A (I - C)^-1], A the paths from the causes to the mediators and C those among the causes. `tab` holds only
+# these rows, so a covariate or the treatment never enters. `size` is |G| |S| |G|', the scale of its rounding. NULL
+# when I - C is singular.
+.sem_equation_cov <- function(tab, value, mediators, causes) {
+  inside <- c(mediators, causes)
+  a <- s <- matrix(0, length(inside), length(inside), dimnames = list(inside, inside))
   for (i in seq_len(nrow(tab))) {
     l <- tab$lhs[i]
     r <- tab$rhs[i]
@@ -141,49 +184,20 @@
       "~~" = s[l, r] <- s[r, l] <- value[i]
     )
   }
-  list(a = a, s = s)
-}
-
-
-# The latent variables that are not covariates. A latent variable is measured elsewhere, and then a covariate like an
-# observed one, when it has real indicators other than itself, the mediators and the outcome (loading free or not fixed
-# at 0; a latent indicator counts when it is measured): one when it reaches the mediators by `~`, two when by `=~`. The
-# treatment and latent mediators are never causes.
-.sem_latent_causes <- function(tab, mediators, treatment, outcome) {
-  latents <- unique(tab$lhs[tab$op == "=~"])
-  load <- tab[tab$op == "=~" & !(tab$free == 0L & tab$est == 0), ]
-  measured <- function(u, seen = character()) {
-    own <- load$rhs[load$lhs == u]
-    outside <- setdiff(own, c(mediators, outcome, u, seen))
-    counts <- vapply(outside, function(y) !y %in% latents || measured(y, c(seen, u)), logical(1))
-    sum(counts) >= if (any(own %in% mediators)) 2L else 1L
+  g <- diag(length(inside))[seq_along(mediators), , drop = FALSE]
+  if (length(causes)) {
+    among <- tryCatch(solve(diag(length(causes)) - a[causes, causes, drop = FALSE]), error = function(e) NULL)
+    if (is.null(among)) return(NULL)
+    g[, -seq_along(mediators)] <- a[mediators, causes, drop = FALSE] %*% among
   }
-  setdiff(latents[!vapply(latents, measured, logical(1))], c(mediators, treatment))
+  list(cov = g %*% s %*% t(g), size = abs(g) %*% abs(s) %*% t(abs(g)))
 }
 
 
-# The covariance of the equation residuals of the mediators at `value`: G S G', with G the rows of I for the mediators
-# plus their paths from the causes times (I - A)^-1. Covariates never enter, so one in large units cannot hide a 0.
-# `size` is |G| |S| |G|', the scale of its rounding. NULL when I - A is singular.
-.sem_equation_cov <- function(tab, value, mediators, causes) {
-  ram <- .sem_ram_of(tab, value)
-  g <- diag(nrow(ram$a))
-  dimnames(g) <- dimnames(ram$a)
-  g <- g[mediators, , drop = FALSE]
-  direct <- (tab$op == "~" & tab$lhs %in% mediators & tab$rhs %in% causes) |
-    (tab$op == "=~" & tab$lhs %in% causes & tab$rhs %in% mediators)
-  if (any(direct)) {
-    total <- tryCatch(solve(diag(nrow(ram$a)) - ram$a), error = function(e) NULL)
-    if (is.null(total)) return(NULL)
-    dimnames(total) <- dimnames(ram$a)
-    g <- g + ram$a[mediators, causes, drop = FALSE] %*% total[causes, , drop = FALSE]
-  }
-  list(cov = g %*% ram$s %*% t(g), size = abs(g) %*% abs(ram$s) %*% t(abs(g)))
-}
-
-
-# The predictors of each mediator: its `~` predictors and the latent variables that load it, without the causes
+# The predictors of each mediator: its `~` predictors and the latent variables that load it, without the causes and
+# without a path or loading fixed at 0
 .sem_mediator_predictors <- function(tab, mediators, causes) {
+  tab <- tab[!(tab$free == 0L & tab$est == 0), ]
   lapply(stats::setNames(nm = mediators), function(m) {
     setdiff(c(tab$rhs[tab$op == "~" & tab$lhs == m], tab$lhs[tab$op == "=~" & tab$rhs == m]), causes)
   })
@@ -216,8 +230,8 @@
 
 
 # The `residual_cov` property of a parallel extract of a fitted SEM. `acc` is an accessor list (R/extract-sem.R);
-# `statement` is from `.parse_residual_cov()`. Stops when a stated pair disagrees with the model. The covariance of a
-# standardized extract is a correlation.
+# `statement` is from `.parse_residual_cov()`. Stops when a stated pair disagrees with the model. `standardized` only
+# adds the sentence on units to that error: the covariance stays in model units.
 .sem_residual_record <- function(acc, mediators, treatment, outcome, statement, standardized = FALSE,
                                  fiml = FALSE) {
   x <- acc$pair_table()
@@ -228,13 +242,12 @@
 
   causes <- .sem_latent_causes(tab, mediators, treatment, outcome)
   predictors <- .sem_mediator_predictors(tab, mediators, causes)
-  covariance <- if (standardized) pairs$correlation else pairs$covariance
   list(
     fitted = "joint", engine = engine, se_label = acc$se_label(),
     same_design = length(unique(lapply(predictors, sort))) == 1L,
     pairs = data.frame(
       m1 = pairs$m1, m2 = pairs$m2, stated = pairs$stated | statement$stated, status = pairs$status,
-      covariance = covariance, correlation = pairs$correlation,
+      covariance = pairs$covariance, correlation = pairs$correlation,
       sample_correlation = .sem_sample_correlation(acc$moments(), tab, mediators), reason = pairs$reason
     )
   )
@@ -242,31 +255,31 @@
 
 
 # `residual_cov` on a fitted SEM checks the pairs it names against the model (spec R11): estimated, zero or a number in
-# model units (also for standardized estimates). A written row is compared by what it says itself. Every disagreement
-# is reported, and a model line is offered only where writing it would make the statement hold: not where latent
-# variables add to the covariance, and not for a number in a FIML fit, which can only estimate the pair or fix it at 0.
+# model units (also for standardized estimates). The statement is about the covariance of the record, so a written row
+# does not hold when latent variables add to it. A number that a solver found is compared and shown within its slack.
+# Every disagreement is reported, and a model line is offered only where writing it would make the statement hold: not
+# where latent variables add to the covariance, and not for a number in a FIML fit, which can only estimate the pair or
+# fix it at 0.
 .sem_check_statement <- function(statement, pairs, engine, standardized = FALSE, fiml = FALSE) {
-  same <- function(x, y) abs(x - y) <= 1e-6 * max(abs(x), abs(y))
+  same <- function(x, y, slack) abs(x - y) <= max(1e-6 * max(abs(x), abs(y)), slack)
   stated <- which(statement$stated)
   bad <- stated[vapply(stated, function(i) {
     want <- statement$status[i]
-    want != pairs$row_status[i] || (want == "fixed" && !same(statement$value[i], pairs$row_value[i]))
+    want != pairs$status[i] || (want == "fixed" && !same(statement$value[i], pairs$covariance[i], pairs$slack[i]))
   }, logical(1))]
   if (!length(bad)) return(invisible(NULL))
 
-  model <- data.frame(m1 = pairs$m1, m2 = pairs$m2, status = pairs$row_status, value = pairs$row_value)[stated, ]
+  # the number shown is one that the check accepts: 5 digits within the slack, else 7
+  short <- signif(pairs$covariance, 5L)
+  shown <- ifelse(abs(short - pairs$covariance) <= pairs$slack, short, signif(pairs$covariance, 7L))
+  model <- data.frame(m1 = pairs$m1, m2 = pairs$m2, status = pairs$status, value = shown)[stated, ]
   said <- vapply(bad, function(i) {
-    latent <- !is.na(pairs$reason[i])
     paste0(
-      "states ", .format_residual_cov(statement[i, ]), ", but in the ", .sem_model_name(engine), " model ",
-      if (latent && pairs$stated[i]) {
-        paste("the line", pairs$m1[i], "~~", pairs$m2[i])
-      } else {
-        paste("the covariance of", pairs$m1[i], "and", pairs$m2[i])
-      },
-      " is ", switch(pairs$row_status[i], estimated = "estimated", zero = "fixed at 0",
-                     fixed = paste("fixed at", .format_number(pairs$row_value[i]))),
-      if (latent) paste0(" (", pairs$reason[i], ")")
+      "states ", .format_residual_cov(statement[i, ]), ", but in the ", .sem_model_name(engine),
+      " model the covariance of ", pairs$m1[i], " and ", pairs$m2[i], " is ",
+      switch(pairs$status[i], estimated = "estimated", zero = "fixed at 0",
+             fixed = paste("fixed at", .format_number(shown[i]))),
+      if (!is.na(pairs$reason[i])) paste0(" (", pairs$reason[i], ")")
     )
   }, "")
 
@@ -335,7 +348,7 @@
   top <- which.max(abs(pairs$sample_correlation))
   correlation <- if (length(top)) {
     if (one) {
-      sprintf("; the residuals correlate %.2f", pairs$sample_correlation)
+      sprintf("; the residuals correlate %.2f", round(pairs$sample_correlation, 2) + 0)
     } else {
       sprintf("; the largest residual correlation in absolute value is %.2f (%s and %s)",
               pairs$sample_correlation[top], pairs$m1[top], pairs$m2[top])
