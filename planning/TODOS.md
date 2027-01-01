@@ -39,12 +39,17 @@ Active tasks, implementation plan, and progress tracking.
   - [x] Part 2b (#869): the lavaan and `fit_sem()` side (the warning for a pair that SEM text leaves out, the record, the check).
   - [x] Part 2b, findings of the last code review (ADR RC-20 and RC-21).
   - [x] Coverage simulation (2027-01-01, Hopper job 4394427): every limit met.
-  - [x] Identification test of lavaan fits, such as an arrow between mediators beside an estimated pair (rule R6 of the specification), on
-    `feature/sem-identification`, same release (ADR RC-22 to RC-24). Left for later, each a case where it is silent today:
+  - [x] Identification test of lavaan fits (#871), such as an arrow between mediators beside an estimated pair (rule R6 of the specification;
+    ADR RC-22 to RC-24). Left for later, each a case where it is silent today:
     - [ ] the between level of two-level fits: with `M ~~ Y` at level 2, no instrument and a `==` row, the between effects can depend on the starting values;
     - [ ] repeated elimination, for constraints that can be solved one after the other (`v == 1/3; r == -b*v`);
     - [ ] `fit_sem()` with an active inequality (`w == 0; b < 0.2`): an open path is returned at its limit with a standard error of 0.
-  - [ ] Variance source record of SEM extracts: own PR, same release.
+  - [x] Record of where the residual variances of SEM extracts are (`residual_params`), on `feature/residual-params`, same release (ADR RC-25 to RC-27).
+    Left for later:
+    - [ ] two-level extracts: their `@estimates` has the paths only, so variances must come first;
+    - [ ] positions in serial FIML extracts, whose `@estimates` takes path names only;
+    - [ ] a parameter stopped by an active inequality that is not a bound, or tied to one on a bound, reads `"free"`.
+  - [ ] After the merge, tell probmed and missingmed: the names, the reading rules, and to set `residual_params` to `NULL` in a copy with other estimates.
   - [x] probmed respects a stated zero (probmed 0.13.0). Tell that session about changes of the formula or names.
   - [ ] Disturbances written as latent variables (`e1 =~ 1*M1; e2 =~ 1*M2; M1 ~~ 0*M1; M2 ~~ 0*M2; e1 ~~ 0*e2`): the warning offers `M1 ~~ M2`. That line gives the right
     estimate, and both programs then warn that the residual covariance matrix is not positive definite; `e1 ~~ e2` is the better line. Rare.

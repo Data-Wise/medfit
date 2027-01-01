@@ -499,9 +499,10 @@ in \verb{@vcov} takes the constraints into account. "On a bound" means within 1e
 of the spread of the variables. \code{latent} is \code{FALSE} for what a measured latent
 variable or a latent covariate explains.
 
-\code{residual_params} is \code{NULL} for \code{lm()}, \code{glm()} and mixed models, for two-level
-fits and for objects made by hand: not recorded, never "not standardized". An
-object saved by medfit 0.31.0 or earlier has no such property: check with
+\code{residual_params} is \code{NULL} for extracts of \code{lm()} and \code{glm()} fits and for
+objects made by hand: not recorded, never "not standardized". Objects of the
+two-level, cluster and joint classes, and objects saved by medfit 0.31.0 or
+earlier, have no such property: check with
 \code{S7::prop_exists(x, "residual_params")}. If you copy an object and give it the
 estimates of another fit, set \code{residual_params} to \code{NULL}.
 }

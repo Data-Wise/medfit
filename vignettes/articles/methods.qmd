@@ -689,6 +689,43 @@ Limits:
   units than lavaan's sample moments.
 - Two-level fits give the warning for each level but have no record.
 
+### Residual variances in fitted SEMs
+
+The residual variances and covariances of a single-level lavaan or sem engine fit
+are parameters of the model. Those that the model estimates have an entry in
+$\hat\theta$ and a row in $\hat\Sigma$, with a few exceptions. The property
+`residual_params` gives the position of each, so that paths and variances can be
+drawn together,
+
+$$
+\theta_k^{*} \sim N(\hat\theta_k, \hat\Sigma_{kk}),
+$$
+
+with $k$ the positions of the parameters that are needed. $\hat\Sigma_{kk}$ can be
+singular: two variances can share a position, and a parameter that the model
+holds usually has variance 0. The meaning of each column, the rules for reading
+it and the exceptions are in `?extract_mediation`, section "Where the residual
+variances are".
+
+Let $\psi_{j l}$ be the residual covariance of variables $j$ and $l$ in the fit, and
+$v_j$ the variance of variable $j$.
+
+- **On a bound.** The status is `bound` when an estimate is at a one-sided bound
+  $c$ up to the precision of the solvers,
+  $|\hat\psi_{j l} - c| \le 10^{-5} \max(|\hat\psi_{j l}|, \sqrt{v_j v_l})$. For this test
+  $v_j$ is 1 in a lavaan fit with `correlation = TRUE`.
+- **Standardized extracts.** The value of a variance is $\psi_{j j} / v_j$, but that of
+  a pair is the residual correlation $\psi_{j l} / \sqrt{\psi_{j j} \psi_{l l}}$, as in
+  lavaan. Multiply it by the square root of the product of the two standardized
+  variances, $\sqrt{(\psi_{j j} / v_j)(\psi_{l l} / v_l)}$, to get the covariance in
+  standardized units, $\psi_{j l} / \sqrt{v_j v_l}$.
+- **The number of the fit.** `value` is always that of the fit. For a pair that
+  the model holds at a number, `residual_cov` has the number that the model
+  states. The two differ where the fit does not meet a constraint (see the limits
+  above).
+- **Own part only.** With unmeasured latent causes, `value` is the variable's own
+  part, the entry of $S$ above, and not the whole covariance $G S G^\top$.
+
 ## Delta-method standard errors
 
 For an effect $g(\theta)$, the delta-method variance is

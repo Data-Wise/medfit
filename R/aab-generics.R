@@ -473,9 +473,10 @@
 #' of the spread of the variables. `latent` is `FALSE` for what a measured latent
 #' variable or a latent covariate explains.
 #'
-#' `residual_params` is `NULL` for `lm()`, `glm()` and mixed models, for two-level
-#' fits and for objects made by hand: not recorded, never "not standardized". An
-#' object saved by medfit 0.31.0 or earlier has no such property: check with
+#' `residual_params` is `NULL` for extracts of `lm()` and `glm()` fits and for
+#' objects made by hand: not recorded, never "not standardized". Objects of the
+#' two-level, cluster and joint classes, and objects saved by medfit 0.31.0 or
+#' earlier, have no such property: check with
 #' `S7::prop_exists(x, "residual_params")`. If you copy an object and give it the
 #' estimates of another fit, set `residual_params` to `NULL`.
 #'

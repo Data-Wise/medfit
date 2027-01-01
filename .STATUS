@@ -1,3 +1,10 @@
+# 2027-01-01 EST (evening) · residual_params: where the residual variances of a fitted SEM are (dev 0.31.0.9000)
+Branch `feature/residual-params`, not merged at the time of writing: extracts of single-level lavaan and `fit_sem()` fits say where each residual variance
+and covariance is in `@estimates` and `@vcov`, whether the model fixes it, and whether the extract is standardized (`R/residual-params.R`, asked for by
+probmed). Estimates do not change. A label that takes a second name of a path (`m_X` on a covariate) now stops standardized lavaan extracts too.
+Decisions RC-25 to RC-27 in `planning/specs/ADR-residual-covariance-2026-12-31.md`; what is left is in `planning/TODOS.md`. Merged before it: the
+identification test (#871). Next: corrections of the specification, then a release candidate; the release waits for the maintainer. CRAN stays on hold at 0.21.3.
+
 # 2027-01-01 EST (later) · identification test of lavaan fits (dev 0.31.0.9000)
 Branch `feature/sem-identification`, not merged at the time of writing: `extract_mediation()` stops when a lavaan model does not identify a path that the
 effects use (`medfit_error_not_identified`), such as `M ~~ Y` beside `Y ~ M` without an instrument. Before, an equality constraint or bootstrap errors could
