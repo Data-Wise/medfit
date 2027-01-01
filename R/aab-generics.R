@@ -360,6 +360,11 @@
 #' estimators only. Serial, parallel and four-way objects are not
 #' affected.
 #'
+#' A model in which another parameter has one of these names as its label, such as
+#' `M ~ X + m_X*C`, stops, also with `standardized = TRUE`. With a latent or
+#' ordered treatment, mediator or outcome it does not stop: the entry is then the
+#' labeled parameter, not the path.
+#'
 #' @section Offsets:
 #' An offset of an `lm()`, `glm()` or `lmer()` fit must not contain the
 #' treatment or a mediator, as `offset(0.5 * X)` does: no coefficient holds that
@@ -401,6 +406,78 @@
 #' treatment-by-mediator product, a transform of the treatment or a mediator in
 #' a mediator model. A transform computed beforehand as a new column is not
 #' detected.
+#'
+#' @section Where the residual variances are:
+#' An object extracted from a single-level lavaan or sem engine fit says in its
+#' `residual_params` property where the residual variances and covariances of the
+#' mediators and the outcome are, and which of them the model fixes. It is a list
+#' of `standardized` (`TRUE` for an extract with `standardized = TRUE`) and
+#' `table`, a data frame with one row for each mediator, then the outcome, each
+#' pair of mediators and each mediator with the outcome. A pair that the model
+#' leaves out has a row too. The columns are:
+#' - `lhs` and `rhs`: the two variables, equal for a variance
+#' - `position`: its entry in `@estimates` and its row in `@vcov`, or `NA` when it
+#'   has none. Do not look it up by name: a label can be any name
+#' - `status`: what the model says. `"free"`; `"fixed"`, at a number, by equal
+#'   bounds, or at 0 because it is left out; `"constrained"`, equality constraints
+#'   hold it at one value; `"bound"`, the estimate is on a one-sided bound;
+#'   `"derived"`, lavaan computes it from the other parameters (an ordered
+#'   variable with `parameterization = "delta"`, or a fit with
+#'   `correlation = TRUE`)
+#' - `tied`: it shares its label or an equality constraint with another
+#'   parameter, and can still move
+#' - `latent`: unmeasured latent causes can add to it, so that `value` is not the
+#'   whole residual variance or covariance
+#' - `value`: the number of the fit, in the units of the extract
+#'
+#' To use the residual variances with their uncertainty, for example to draw them
+#' together with the paths:
+#' 1. With a `position`, take the value from `@estimates` and the covariance from
+#'    `@vcov`, at the positions of the paths and of the variances. First check
+#'    that this block has no `NA`: a standardized extract of a fit with
+#'    `se = "none"` or `ceq.simple = TRUE` has no covariance. The block can be
+#'    singular, because two rows can have one position (a shared label in
+#'    [fit_sem()]) and a parameter that is fixed, constrained, tied or on a bound
+#'    adds no variance of its own: use a method that allows it, such as
+#'    `MASS::mvrnorm()`, and not `chol()`. This holds for every `status`. The
+#'    variance of a parameter with status `"bound"`, `"constrained"` or `"fixed"`
+#'    is the one that the program reports: mostly 0, but lavaan can give a
+#'    positive one.
+#' 2. Without a `position`, a `"fixed"` row is a constant when the extract is not
+#'    standardized, and also in a standardized one when `value` is 0.
+#' 3. Any other row without a `position` can vary, and the extract has no
+#'    covariance for it: a `"derived"` one (although that of an ordered variable
+#'    with exogenous predictors only is always 1), a fixed number other than 0 in
+#'    a standardized extract, and a `"free"` one in some extracts of
+#'    `missing = "fiml"` fits (serial mediation, and one mediator with a variance
+#'    that is labeled with the name of a path, such as `a`).
+#' 4. Where `latent` is `TRUE`, `value` is only the variable's own part, and so is
+#'    the residual standard deviation in `sigma_m`, `sigma_y` or
+#'    `sigma_mediators`. The extract does not have the whole residual variance.
+#'    For a pair of parallel mediators the whole covariance is in
+#'    `residual_cov$pairs$covariance`, in the units of the mediators; a serial
+#'    extract has no `residual_cov`.
+#' 5. In a standardized extract the `value` of a pair is a residual correlation.
+#'    Its covariance in standardized units is that number times the square root of
+#'    the product of the two residual variances. When you draw the three, do this
+#'    in each draw.
+#'
+#' `status` is about the model, not about the number: a variance that the model
+#' fixes at 1 still changes with the data in a standardized extract. lavaan can
+#' miss equal bounds or a constraint, mostly when variables have very large or
+#' small units; `value` is then that of the fit. `status` is `"free"` for a
+#' parameter that an active inequality stops which is not a bound
+#' (`v > 1.5*w`), that is tied to one on a bound (`v == w; w > 3`), or that
+#' several nonlinear constraints hold together (`v == 2; v*w == 2`). Its variance
+#' in `@vcov` takes the constraints into account. "On a bound" means within 1e-5
+#' of the spread of the variables. `latent` is `FALSE` for what a measured latent
+#' variable or a latent covariate explains.
+#'
+#' `residual_params` is `NULL` for `lm()`, `glm()` and mixed models, for two-level
+#' fits and for objects made by hand: not recorded, never "not standardized". An
+#' object saved by medfit 0.31.0 or earlier has no such property: check with
+#' `S7::prop_exists(x, "residual_params")`. If you copy an object and give it the
+#' estimates of another fit, set `residual_params` to `NULL`.
 #'
 #' @section How each equation was fitted:
 #' An object extracted from `lm()` or `glm()` fits, or built by [fit_mediation()]

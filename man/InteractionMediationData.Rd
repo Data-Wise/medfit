@@ -8,7 +8,7 @@ InteractionMediationData(a_path, b_path, c_prime, interaction, cde,
   int_ref, int_med, pie, nde, nie, total_effect, m_star, estimates, vcov,
   sigma_m, sigma_y, treatment, mediator, outcome, mediator_predictors,
   outcome_predictors, data, n_obs, converged, source_package,
-  equations)
+  equations, residual_params)
 }
 \arguments{
 \item{a_path}{Numeric scalar: treatment -> mediator effect (\eqn{\beta_1}{b1}).}
@@ -55,6 +55,11 @@ names for the mediator and outcome models.}
 (weights, offset, rows, terms). \code{NULL} means not recorded, never
 "unweighted". See \emph{How each equation was fitted} in
 \code{\link[=extract_mediation]{extract_mediation()}}.}
+
+\item{residual_params}{List or NULL: for a fitted lavaan or sem engine model,
+where each residual variance and covariance is in \verb{@estimates} and \verb{@vcov},
+and whether the model fixes it. \code{NULL} means not recorded. See \emph{Where the
+residual variances are} in \code{\link[=extract_mediation]{extract_mediation()}}.}
 }
 \value{
 An \code{InteractionMediationData} S7 object.

@@ -74,13 +74,17 @@
 #'   (weights, offset, rows, terms). `NULL` means not recorded, never
 #'   "unweighted". See *How each equation was fitted* in
 #'   [extract_mediation()].
+#' @param residual_params List or NULL: for a fitted lavaan or sem engine model,
+#'   where each residual variance and covariance is in `@estimates` and `@vcov`,
+#'   and whether the model fixes it. `NULL` means not recorded. See *Where the
+#'   residual variances are* in [extract_mediation()].
 #'
 #' @return A MediationData S7 object
 #' @usage
 #' MediationData(a_path, b_path, c_prime, estimates, vcov, sigma_m, sigma_y,
 #'   family_m, family_y, treatment, mediator, outcome, mediator_predictors,
 #'   outcome_predictors, data, n_obs, converged, source_package,
-#'   equations)
+#'   equations, residual_params)
 #'
 #' @details
 #' This class provides a unified container for mediation model information
@@ -155,11 +159,16 @@ MediationData <- S7::new_class(
 
     # How each regression was fitted (R/equation-record.R). NULL comes first: `S7::class_list | NULL` would default to
     # list(), and NULL means "not recorded".
-    equations = NULL | S7::class_list
+    equations = NULL | S7::class_list,
+
+    # Where the residual variances of a fitted SEM are (R/residual-params.R); NULL = not recorded
+    residual_params = NULL | S7::class_list
   ),
 
   validator = function(self) {
     problem <- .validate_equations(self@equations)
+    if (!is.null(problem)) return(problem)
+    problem <- .validate_residual_params(.residual_params_of(self), self@mediator, self@outcome, self@estimates)
     if (!is.null(problem)) return(problem)
 
     # Validate paths are scalar
@@ -281,6 +290,10 @@ S7::S4_register(MediationData)
 #'   (weights, offset, rows, terms). `NULL` means not recorded, never
 #'   "unweighted". See *How each equation was fitted* in
 #'   [extract_mediation()].
+#' @param residual_params List or NULL: for a fitted lavaan or sem engine model,
+#'   where each residual variance and covariance is in `@estimates` and `@vcov`,
+#'   and whether the model fixes it. `NULL` means not recorded. See *Where the
+#'   residual variances are* in [extract_mediation()].
 #'
 #' @return A SerialMediationData S7 object
 #' @usage
@@ -288,7 +301,7 @@ S7::S4_register(MediationData)
 #'   sigma_mediators, sigma_y, treatment, mediators, outcome,
 #'   mediator_predictors, outcome_predictors, data, n_obs, converged,
 #'   source_package,
-#'   equations)
+#'   equations, residual_params)
 #'
 #' @details
 #' ## Serial Mediation Structure
@@ -412,11 +425,16 @@ SerialMediationData <- S7::new_class(
     source_package = S7::class_character,
 
     # How each regression was fitted; NULL = not recorded
-    equations = NULL | S7::class_list
+    equations = NULL | S7::class_list,
+
+    # Where the residual variances of a fitted SEM are (R/residual-params.R); NULL = not recorded
+    residual_params = NULL | S7::class_list
   ),
 
   validator = function(self) {
     problem <- .validate_equations(self@equations)
+    if (!is.null(problem)) return(problem)
+    problem <- .validate_residual_params(.residual_params_of(self), self@mediators, self@outcome, self@estimates)
     if (!is.null(problem)) return(problem)
 
     # Get number of mediators
@@ -1130,6 +1148,10 @@ S7::method(show, SerialMediationData) <- function(object) {
 #' @param residual_cov List or NULL: what was assumed about the residual covariances of parallel mediators, and
 #'   what was used in `@vcov`, or for a fitted lavaan or sem engine model what that model says about them. See
 #'   "Residual covariances of parallel mediators" in [extract_mediation()]. NULL: not recorded.
+#' @param residual_params List or NULL: for a fitted lavaan or sem engine model,
+#'   where each residual variance and covariance is in `@estimates` and `@vcov`,
+#'   and whether the model fixes it. `NULL` means not recorded. See *Where the
+#'   residual variances are* in [extract_mediation()].
 #'
 #' @return A `ParallelMediationData` S7 object.
 #' @usage
@@ -1137,7 +1159,7 @@ S7::method(show, SerialMediationData) <- function(object) {
 #'   sigma_mediators, sigma_y, treatment, mediators, outcome,
 #'   mediator_predictors, outcome_predictors, data, n_obs, converged,
 #'   source_package,
-#'   equations, residual_cov)
+#'   equations, residual_cov, residual_params)
 #'
 #' @examples
 #' pmd <- ParallelMediationData(
@@ -1197,11 +1219,16 @@ ParallelMediationData <- S7::new_class(
 
     # What was assumed about the residual covariances of parallel mediators; NULL = not recorded. Last, so that
     # positional calls do not change.
-    residual_cov = NULL | S7::class_list
+    residual_cov = NULL | S7::class_list,
+
+    # Where the residual variances of a fitted SEM are (R/residual-params.R); NULL = not recorded
+    residual_params = NULL | S7::class_list
   ),
 
   validator = function(self) {
     problem <- .validate_equations(self@equations)
+    if (!is.null(problem)) return(problem)
+    problem <- .validate_residual_params(.residual_params_of(self), self@mediators, self@outcome, self@estimates)
     if (!is.null(problem)) return(problem)
     problem <- .validate_residual_cov(.residual_cov_of(self), self@mediators)
     if (!is.null(problem)) return(problem)
@@ -1460,6 +1487,10 @@ print_summary_parallel_mediation_data <- function(x, ...) {
 #'   (weights, offset, rows, terms). `NULL` means not recorded, never
 #'   "unweighted". See *How each equation was fitted* in
 #'   [extract_mediation()].
+#' @param residual_params List or NULL: for a fitted lavaan or sem engine model,
+#'   where each residual variance and covariance is in `@estimates` and `@vcov`,
+#'   and whether the model fixes it. `NULL` means not recorded. See *Where the
+#'   residual variances are* in [extract_mediation()].
 #'
 #' @return An `InteractionMediationData` S7 object.
 #' @usage
@@ -1467,7 +1498,7 @@ print_summary_parallel_mediation_data <- function(x, ...) {
 #'   int_ref, int_med, pie, nde, nie, total_effect, m_star, estimates, vcov,
 #'   sigma_m, sigma_y, treatment, mediator, outcome, mediator_predictors,
 #'   outcome_predictors, data, n_obs, converged, source_package,
-#'   equations)
+#'   equations, residual_params)
 #'
 #' @references
 #' VanderWeele, T. J. (2014). A unification of mediation and interaction: A
@@ -1537,11 +1568,16 @@ InteractionMediationData <- S7::new_class(
     source_package = S7::class_character,
 
     # How each regression was fitted; NULL = not recorded
-    equations = NULL | S7::class_list
+    equations = NULL | S7::class_list,
+
+    # Where the residual variances of a fitted SEM are (R/residual-params.R); NULL = not recorded
+    residual_params = NULL | S7::class_list
   ),
 
   validator = function(self) {
     problem <- .validate_equations(self@equations)
+    if (!is.null(problem)) return(problem)
+    problem <- .validate_residual_params(.residual_params_of(self), self@mediator, self@outcome, self@estimates)
     if (!is.null(problem)) return(problem)
 
     tol <- 1e-8 * max(1, abs(self@total_effect))

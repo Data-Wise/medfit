@@ -659,6 +659,7 @@
   props <- S7::props(out)
   props$estimates <- estimates
   props$vcov <- V
+  props$residual_params <- .residual_params_at(out@residual_params, idx)
   ctx <- object@internals$likelihood
   if (as_covariate) {
     ctx$variables["X"] <- treatment
@@ -752,15 +753,19 @@
   ctx$parameter_hash <- rlang::hash(list(estimates, V, out$a_paths, out$b_paths, out$c_prime))
   # not `%||%`: a stated NULL stops
   statement <- .parse_residual_cov(if ("residual_cov" %in% names(args)) args$residual_cov else "auto", mediator)
-  record <- .sem_residual_record(.sem_accessors_native(object), mediator, treatment, unname(v["Y"]), statement,
-                                 fiml = TRUE)
+  acc <- .sem_accessors_native(object)
+  y <- unname(v["Y"])
+  record <- .sem_residual_record(acc, mediator, treatment, y, statement, fiml = TRUE)
   FIMLParallelMediationData(
     a_paths = out$a_paths, b_paths = out$b_paths, c_prime = out$c_prime, estimates = estimates, vcov = V,
     sigma_mediators = unname(vapply(paste0("vm", i), sigma, numeric(1))), sigma_y = sigma("vy"),
-    treatment = treatment, mediators = mediator, outcome = unname(v["Y"]),
+    treatment = treatment, mediators = mediator, outcome = y,
     mediator_predictors = lapply(mediator, function(m) tb$rhs[tb$lhs == m & tb$op == "~"]),
     outcome_predictors = tb$rhs[tb$lhs == v[["Y"]] & tb$op == "~"], data = object@data,
-    n_obs = object@n_obs, converged = TRUE, source_package = "medfit", residual_cov = record, fit_context = ctx
+    n_obs = object@n_obs, converged = TRUE, source_package = "medfit", residual_cov = record, fit_context = ctx,
+    residual_params = .residual_params_at(
+      .sem_residual_params(acc, acc$param_table(), mediator, treatment, y), idx
+    )
   )
 }
 
@@ -870,13 +875,18 @@
   # every covariate predicts every equation
   mediator_predictors <- list(c(x, zz), c(meds[1L], if (!chain) x, zz))
   outcome_predictors <- c(if (!chain) meds[1L], meds[2L], x, zz)
+  acc <- .sem_accessors_native(object)
   FIMLSerialMediationData(
     a_path = a_path, d_path = d_path, b_path = b_path, c_prime = c_prime, estimates = estimates, vcov = V,
     sigma_mediators = c(sigma("vm1"), sigma("vm2")), sigma_y = sigma("vy"),
     treatment = x, mediators = meds, outcome = y,
     mediator_predictors = mediator_predictors, outcome_predictors = outcome_predictors,
     data = object@data, n_obs = object@n_obs, converged = TRUE, source_package = "medfit", fit_context = ctx,
-    variant = ctx0$variant
+    variant = ctx0$variant,
+    # `@estimates` has the paths only, so no residual variance has a position
+    residual_params = .residual_params_at(
+      .sem_residual_params(acc, acc$param_table(), meds, x, y), match(roles, names(object@theta))
+    )
   )
 }
 

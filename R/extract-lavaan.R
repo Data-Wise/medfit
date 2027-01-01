@@ -398,14 +398,16 @@ extract_mediation_lavaan <- function(object,
   # up as m_<treatment>, y_<mediator> and y_<treatment>, the names the glm
   # route gives its coefficients. Each is a second name for a path already
   # aliased above; they are appended after it, so no existing row moves.
-  probmed_names <- .lavaan_probmed_alias_names(
-    acc, treatment, mediator, outcome, standardized
-  )
-  aliases_to_add <- c(
-    aliases_to_add,
-    setdiff(unname(probmed_names), c(names(all_coef), aliases_to_add))
-  )
-  estimates[unname(probmed_names)] <- c(a = a_path, b = b_path, c_prime = c_prime)[names(probmed_names)]
+  # A standardized extract does not get them, but it stops like the raw one when a label in the model gives one of these
+  # names to another parameter (.expand_vcov_with_aliases()).
+  probmed_names <- .lavaan_probmed_alias_names(acc, treatment, mediator, outcome)
+  if (!standardized) {
+    aliases_to_add <- c(
+      aliases_to_add,
+      setdiff(unname(probmed_names), c(names(all_coef), aliases_to_add))
+    )
+    estimates[unname(probmed_names)] <- c(a = a_path, b = b_path, c_prime = c_prime)[names(probmed_names)]
+  }
 
   # --- Resolve each alias to its source parameter in the original vcov ---
   #
@@ -527,7 +529,8 @@ extract_mediation_lavaan <- function(object,
     data = data,
     n_obs = as.integer(n_obs),
     converged = converged,
-    source_package = "lavaan"
+    source_package = "lavaan",
+    residual_params = .sem_residual_params(acc, param_table, mediator, treatment, outcome, standardized)
   )
 }
 
@@ -756,7 +759,8 @@ extract_mediation_lavaan <- function(object,
     data = data,
     n_obs = as.integer(n_obs),
     converged = converged,
-    source_package = "lavaan"
+    source_package = "lavaan",
+    residual_params = .sem_residual_params(acc, param_table, mediators, treatment, outcome, standardized)
   )
 }
 
@@ -1002,7 +1006,8 @@ extract_mediation_lavaan <- function(object,
     n_obs = as.integer(n_obs),
     converged = converged,
     source_package = "lavaan",
-    residual_cov = .sem_residual_record(acc, mediators, treatment, outcome, statement, standardized)
+    residual_cov = .sem_residual_record(acc, mediators, treatment, outcome, statement, standardized),
+    residual_params = .sem_residual_params(acc, param_table, mediators, treatment, outcome, standardized)
   )
 }
 
@@ -1329,7 +1334,8 @@ extract_mediation_lavaan <- function(object,
     mediator_predictors = mediator_predictors,
     outcome_predictors = outcome_predictors,
     data = data, n_obs = as.integer(n_obs),
-    converged = converged, source_package = "lavaan"
+    converged = converged, source_package = "lavaan",
+    residual_params = .sem_residual_params(acc, param_table, mediator, treatment, outcome, standardized)
   )
 }
 
@@ -1360,17 +1366,15 @@ extract_mediation_lavaan <- function(object,
 # "c_prime"). Only an observed, continuous treatment, mediator and outcome
 # get them: a latent variable has no column for a probmed bootstrap to
 # simulate, and an ordered one is not Gaussian, so those fits return
-# character(0) and stay plugin-only. So do standardized extractions: probmed
-# simulates the variables of @data, which are not on the standardized scale.
-.lavaan_probmed_alias_names <- function(acc, treatment, mediator, outcome,
-                                        standardized = FALSE) {
+# character(0) and stay plugin-only. The caller does not add them to a
+# standardized extraction: probmed simulates the variables of @data, which are
+# not on the standardized scale.
+.lavaan_probmed_alias_names <- function(acc, treatment, mediator, outcome) {
   checkmate::assert_class(acc, "sem_accessors", .var.name = "acc")
   checkmate::assert_string(treatment, .var.name = "treatment")
   checkmate::assert_string(mediator, .var.name = "mediator")
   checkmate::assert_string(outcome, .var.name = "outcome")
-  checkmate::assert_flag(standardized, .var.name = "standardized")
 
-  if (standardized) return(character(0))
   vars <- c(treatment, mediator, outcome)
   observed <- all(vars %in% acc$names("ov"))
   if (!observed || any(vars %in% acc$names("ov.ord"))) {

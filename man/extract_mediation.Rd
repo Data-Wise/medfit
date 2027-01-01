@@ -373,6 +373,11 @@ ordered treatment, mediator or outcome, and any extraction with
 \code{standardized = TRUE}, gets none of the three and works with the plugin
 estimators only. Serial, parallel and four-way objects are not
 affected.
+
+A model in which another parameter has one of these names as its label, such as
+\code{M ~ X + m_X*C}, stops, also with \code{standardized = TRUE}. With a latent or
+ordered treatment, mediator or outcome it does not stop: the entry is then the
+labeled parameter, not the path.
 }
 }
 \section{Offsets}{
@@ -421,6 +426,84 @@ be wrong as well: a product other than \code{X:M}, such as \code{X:I(M^2)}, and,
 treatment-by-mediator product, a transform of the treatment or a mediator in
 a mediator model. A transform computed beforehand as a new column is not
 detected.
+}
+
+\section{Where the residual variances are}{
+
+An object extracted from a single-level lavaan or sem engine fit says in its
+\code{residual_params} property where the residual variances and covariances of the
+mediators and the outcome are, and which of them the model fixes. It is a list
+of \code{standardized} (\code{TRUE} for an extract with \code{standardized = TRUE}) and
+\code{table}, a data frame with one row for each mediator, then the outcome, each
+pair of mediators and each mediator with the outcome. A pair that the model
+leaves out has a row too. The columns are:
+\itemize{
+\item \code{lhs} and \code{rhs}: the two variables, equal for a variance
+\item \code{position}: its entry in \verb{@estimates} and its row in \verb{@vcov}, or \code{NA} when it
+has none. Do not look it up by name: a label can be any name
+\item \code{status}: what the model says. \code{"free"}; \code{"fixed"}, at a number, by equal
+bounds, or at 0 because it is left out; \code{"constrained"}, equality constraints
+hold it at one value; \code{"bound"}, the estimate is on a one-sided bound;
+\code{"derived"}, lavaan computes it from the other parameters (an ordered
+variable with \code{parameterization = "delta"}, or a fit with
+\code{correlation = TRUE})
+\item \code{tied}: it shares its label or an equality constraint with another
+parameter, and can still move
+\item \code{latent}: unmeasured latent causes can add to it, so that \code{value} is not the
+whole residual variance or covariance
+\item \code{value}: the number of the fit, in the units of the extract
+}
+
+To use the residual variances with their uncertainty, for example to draw them
+together with the paths:
+\enumerate{
+\item With a \code{position}, take the value from \verb{@estimates} and the covariance from
+\verb{@vcov}, at the positions of the paths and of the variances. First check
+that this block has no \code{NA}: a standardized extract of a fit with
+\code{se = "none"} or \code{ceq.simple = TRUE} has no covariance. The block can be
+singular, because two rows can have one position (a shared label in
+\code{\link[=fit_sem]{fit_sem()}}) and a parameter that is fixed, constrained, tied or on a bound
+adds no variance of its own: use a method that allows it, such as
+\code{MASS::mvrnorm()}, and not \code{chol()}. This holds for every \code{status}. The
+variance of a parameter with status \code{"bound"}, \code{"constrained"} or \code{"fixed"}
+is the one that the program reports: mostly 0, but lavaan can give a
+positive one.
+\item Without a \code{position}, a \code{"fixed"} row is a constant when the extract is not
+standardized, and also in a standardized one when \code{value} is 0.
+\item Any other row without a \code{position} can vary, and the extract has no
+covariance for it: a \code{"derived"} one (although that of an ordered variable
+with exogenous predictors only is always 1), a fixed number other than 0 in
+a standardized extract, and a \code{"free"} one in some extracts of
+\code{missing = "fiml"} fits (serial mediation, and one mediator with a variance
+that is labeled with the name of a path, such as \code{a}).
+\item Where \code{latent} is \code{TRUE}, \code{value} is only the variable's own part, and so is
+the residual standard deviation in \code{sigma_m}, \code{sigma_y} or
+\code{sigma_mediators}. The extract does not have the whole residual variance.
+For a pair of parallel mediators the whole covariance is in
+\code{residual_cov$pairs$covariance}, in the units of the mediators; a serial
+extract has no \code{residual_cov}.
+\item In a standardized extract the \code{value} of a pair is a residual correlation.
+Its covariance in standardized units is that number times the square root of
+the product of the two residual variances. When you draw the three, do this
+in each draw.
+}
+
+\code{status} is about the model, not about the number: a variance that the model
+fixes at 1 still changes with the data in a standardized extract. lavaan can
+miss equal bounds or a constraint, mostly when variables have very large or
+small units; \code{value} is then that of the fit. \code{status} is \code{"free"} for a
+parameter that an active inequality stops which is not a bound
+(\code{v > 1.5*w}), that is tied to one on a bound (\verb{v == w; w > 3}), or that
+several nonlinear constraints hold together (\verb{v == 2; v*w == 2}). Its variance
+in \verb{@vcov} takes the constraints into account. "On a bound" means within 1e-5
+of the spread of the variables. \code{latent} is \code{FALSE} for what a measured latent
+variable or a latent covariate explains.
+
+\code{residual_params} is \code{NULL} for \code{lm()}, \code{glm()} and mixed models, for two-level
+fits and for objects made by hand: not recorded, never "not standardized". An
+object saved by medfit 0.31.0 or earlier has no such property: check with
+\code{S7::prop_exists(x, "residual_params")}. If you copy an object and give it the
+estimates of another fit, set \code{residual_params} to \code{NULL}.
 }
 
 \section{How each equation was fitted}{

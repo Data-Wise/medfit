@@ -5,9 +5,9 @@
 
 rcx_old <- function() readRDS(testthat::test_path("fixtures", "parallel-0.30.0.rds"))
 
-test_that("`residual_cov` is the last property, and NULL unless a record is given", {
+test_that("only `residual_params` comes after `residual_cov`, which is NULL unless a record is given", {
   for (class in list(ParallelMediationData, JointMediationData)) {
-    expect_identical(utils::tail(names(class@properties), 1L), "residual_cov")
+    expect_identical(utils::tail(setdiff(names(class@properties), "residual_params"), 1L), "residual_cov")
   }
   x <- ParallelMediationData(a_paths = c(1, 1), b_paths = c(1, 1), c_prime = 0, estimates = c(a1 = 1),
                              vcov = matrix(1), treatment = "X", mediators = c("M1", "M2"), outcome = "Y",

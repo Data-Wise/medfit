@@ -8,7 +8,7 @@ ParallelMediationData(a_paths, b_paths, c_prime, estimates, vcov,
   sigma_mediators, sigma_y, treatment, mediators, outcome,
   mediator_predictors, outcome_predictors, data, n_obs, converged,
   source_package,
-  equations, residual_cov)
+  equations, residual_cov, residual_params)
 }
 \arguments{
 \item{a_paths}{Numeric vector: treatment -> mediator effects
@@ -51,6 +51,11 @@ ParallelMediationData(a_paths, b_paths, c_prime, estimates, vcov,
 \item{residual_cov}{List or NULL: what was assumed about the residual covariances of parallel mediators, and
 what was used in \verb{@vcov}, or for a fitted lavaan or sem engine model what that model says about them. See
 "Residual covariances of parallel mediators" in \code{\link[=extract_mediation]{extract_mediation()}}. NULL: not recorded.}
+
+\item{residual_params}{List or NULL: for a fitted lavaan or sem engine model,
+where each residual variance and covariance is in \verb{@estimates} and \verb{@vcov},
+and whether the model fixes it. \code{NULL} means not recorded. See \emph{Where the
+residual variances are} in \code{\link[=extract_mediation]{extract_mediation()}}.}
 }
 \value{
 A \code{ParallelMediationData} S7 object.
