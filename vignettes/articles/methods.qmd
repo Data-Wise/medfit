@@ -667,8 +667,9 @@ Limits:
 - A nonlinear constraint on one free parameter counts as holding it even if the
   constraint is always true (`r^2 == r*r`) or has several solutions.
 - medfit does not read a constraint that uses `abs()`, `min()` or `max()`, also
-  when only numbers are in it (`r == abs(-0.25)`). Its parameters count as not
-  held; write the number instead.
+  when only numbers are in it, such as `b == abs(-0.25)`. Its parameters count as
+  not held, so the pair can read `estimated`; on a loading, `b == abs(0)` can give
+  a false `zero` with the warning. Write the number instead.
 - Coefficients of linear constraints that agree to about 12 digits count as
   equal, and terms below $10^{-12}$ of the others as 0.
 - lavaan can leave a constraint or equal bounds unmet when the variables have
