@@ -32,7 +32,7 @@ Development version after 0.31.0.
     - In a two-level fit the paths of the within level are tested, not those of the between level.
     - The test is about the model, not the data, and it is silent where it cannot tell. So a fit that does not stop can still
       have a path that is not identified. The cases are in `?extract_mediation`, section "Identification of a lavaan model".
-    - Estimates and standard errors of all other fits stay the same. `fit_sem()` refuses most such models itself, as before.
+    - Estimates and standard errors of all other lavaan fits stay the same. `fit_sem()` refuses most such models itself, as before.
 * With `lm()` and `glm()` fits, a call that states nothing about a pair now says what was assumed, once:
     - a message (class `medfit_message_residual_cov_estimated`) names the pairs that were estimated;
     - a warning (class `medfit_warning_residual_cov_not_computed`) names the pairs that were set to 0 because they cannot
