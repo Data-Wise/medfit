@@ -237,6 +237,13 @@ with class `medfit_warning_between_weak`: they may be imprecise. These threshold
 judgments, not published cutoffs; they are the options `medfit.between_icc_error` and
 `medfit.between_icc_warn`.
 
+These rules read the ICC and the covariance matrix, not the structure of the model. For a lavaan fit `extract_mediation()` also
+tests whether the model identifies the **within** paths, and stops with class `medfit_error_not_identified` when it does not,
+for example with `M ~~ Y` beside `Y ~ M` at level 1 and no instrument
+([Methods](methods-sem.html#identification-test)). The between paths are not tested. With `M ~~ Y` at level 2, no instrument
+and an equality constraint in the model, the between effects can depend on the starting values without a message, so leave
+that covariance out.
+
 ### Which ICC the rule reads
 
 The rule reads the unrestricted (h1) ICC: the between variance over the total in the saturated two-level
@@ -892,6 +899,7 @@ you have decided to accept can be muffled by class (see [Troubleshooting](guide-
 | `medfit_warning_twolevel_near_boundary` | warning | `anova()` of two-level fits with a level-2 variance of the restricted fit below 0.01 of its implied between plus within variance (`p_valid` unchanged) |
 | `medfit_error_twolevel_path_missing` | error | a, b or c' absent at a level |
 | `medfit_error_twolevel_unusable` | error | the within block is unusable: the fit did not converge, or the within covariance is missing or not positive definite |
+| `medfit_error_not_identified` | error | lavaan fits only: the model does not identify a within path, such as `M ~~ Y` beside `Y ~ M` at level 1 without an instrument |
 | `medfit_error_twolevel_level` | error | `level = "contrast"` for `nde()`, `te()` or `pm()`; from `twolevel_statistic()` with several mediators, an invalid `level` or `level = "contrast"` with `"nde"` or `"te"` |
 | `medfit_error_twolevel_constrained` | error | `twolevel_statistic(effect = "nie_contrast")` for a fit that equates both a and b across levels; with several mediators, `level = "contrast"` when both a and b of the mediator (`"nie_j"`) or of every mediator (`"nie"`) are equated |
 | `medfit_error_twolevel_cluster` | error | sem engine route: `level:` blocks without `cluster =`, or `cluster =` without `level:` blocks; a cluster column that is not in `data`, holds a missing id or holds fewer than 2 clusters; more than two levels |

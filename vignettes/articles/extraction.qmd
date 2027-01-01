@@ -534,6 +534,39 @@ extraction, gets none of them.
 grep("^(m|y)_", names(med_sem@estimates), value = TRUE)
 ```
 
+### When the Model Does Not Identify a Path
+
+A model can have more than one value of a path that fits the data equally well. The estimate then depends on the starting
+values, and there is nothing to report. The usual case is a residual covariance of the mediator and the outcome beside the
+arrow between them. `extract_mediation()` tests the paths that it reads and stops:
+
+```{r}
+#| label: lavaan-not-identified
+#| error: true
+#| warning: false
+fit_both <- sem(paste0(model_syntax, "  mediator1 ~~ outcome\n"), data = mediation_demo)
+extract_mediation(
+  fit_both,
+  treatment = "treatment",
+  mediator = "mediator1",
+  outcome = "outcome"
+)
+```
+
+The message lists single parameters that identify the paths when you hold them at a value. It does not say which value is
+right, and the data cannot check it. Here:
+
+- Leaving out `mediator1 ~~ outcome` is the same as `mediator1 ~~ 0*outcome`. It assumes that no unmeasured variable
+  affects both the mediator and the outcome, as the first model above does.
+- `outcome ~ 0*covariate1` says that the covariate does not affect the outcome. In these data it does, so this choice is
+  wrong, although the model would then be identified.
+
+A cause of the mediator with no arrow and no covariance to the outcome, an instrument, identifies the paths too.
+
+The test does not find every such model: it is silent where it cannot tell, and it says nothing about a weak instrument. The
+cases are in `?extract_mediation`, and how it works is in
+[Methods](methods-sem.html#identification-test).
+
 ### Serial Mediation in SEM
 
 For serial mediation (treatment -> mediator1 -> mediator2 -> outcome):

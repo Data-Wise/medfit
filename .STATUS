@@ -1,3 +1,11 @@
+# 2027-01-01 EST (later) · identification test of lavaan fits (dev 0.31.0.9000)
+Branch `feature/sem-identification`, not merged at the time of writing: `extract_mediation()` stops when a lavaan model does not identify a path that the
+effects use (`medfit_error_not_identified`), such as `M ~~ Y` beside `Y ~ M` without an instrument. Before, an equality constraint or bootstrap errors could
+hide that, and the effects depended on the starting values. A fit without a covariance matrix has its own error (`medfit_error_no_covariance`).
+Decisions RC-22 to RC-24 in `planning/specs/ADR-residual-covariance-2026-12-31.md`; what is left is in `planning/TODOS.md`. Merged before it: #869.
+Next, each in its own PR: the record of where each SEM variance comes from, corrections of the specification. Then a release candidate; the release
+itself waits for the maintainer. CRAN stays on hold at 0.21.3.
+
 # 2027-01-01 EST · parallel mediators from lavaan and fit_sem(): warning, record, residual_cov check (dev 0.31.0.9000)
 Branch `feature/residual-cov-sem`, not merged at the time of writing: a model that leaves out `M1 ~~ M2` warns, single-level extracts record each pair, and
 `residual_cov` checks the model. Estimates and `@vcov` are those of the fit, as before (`R/residual-cov-sem.R`). The findings of the last code

@@ -75,6 +75,8 @@ The rows dated 0.22.0 or later are the ones you have not seen:
   `standardized = TRUE` extracts from lavaan are corrected. See the 0.31.0 rows of the tables below.
 - **Standard errors change** for parallel mediators from `lm()` or `glm()` fits in 0.31.0.9000: the covariance between
   the mediator equations is now estimated. See the 0.31.0.9000 rows of the tables below.
+- **Some lavaan fits that returned effects now stop** in 0.31.0.9000: the model does not identify a path, and the estimate
+  depended on the starting values. See the 0.31.0.9000 rows of the tables below.
 :::
 
 ## Numbers that change
@@ -176,6 +178,8 @@ Each of these was accepted before and gave a wrong or ignored result.
 | 0.31.0.9000 | `fit_mediation()` with the `glm` engine and a formula value outside `data` with one entry per row, such as a vector `z` in the workspace, when rows are dropped, reordered or repeated (`subset`, missing values) | `uses a value outside` | it could be paired with the wrong rows without a message (an `a` path of .456 for .562 after a reordering `subset`), or R stopped with `variable lengths differ`; put the variable in `data`. A few calls that gave right numbers also stop: those that combine a value looked up outside `data` with something computed from the rows, such as `I(s - mean(s))`; the remedy is the same |
 | 0.31.0.9000 | `fit_mediation()` with an abbreviated `glm()` argument that depends on rows, such as `off =` or `na =` | `abbreviates the glm() argument` | the value passed the checks and the row selection, which read the full names; write the name in full |
 | 0.31.0.9000 | `fit_mediation()` with the outcome in `offset =` | `depends on the outcome` | the outcome model's paths could be 0 without a message; remove the outcome from `offset` |
+| 0.31.0.9000 | `extract_mediation()` on a `lavaan` fit whose model does not identify a path that the effects use, such as `M ~~ Y` beside `Y ~ M`, or `M1 ~~ M2` beside `M2 ~ M1`, without an instrument | `The model does not identify` (class `medfit_error_not_identified`) | with an equality constraint in the model or `se = "bootstrap"` it returned effects that depended on the starting values; leave the covariance out, or hold a parameter that the message names at a value that you can justify (see [Extraction](extraction.html#when-the-model-does-not-identify-a-path)) |
+| 0.31.0.9000 | `extract_mediation()` on a single-level `lavaan` fit without a covariance matrix of the estimates | `has no covariance matrix of the estimates` (class `medfit_error_no_covariance`) | it stopped before too, with `invalid 'nrow' value (too large or NA)` or `vcov not available`; fit the model again with standard errors, or change a parameter that is not identified |
 
 Two more stop in situations 0.3.2 could not reach: two `lmer` fits that kept
 different individuals within the same clusters (0.6.0), and a lavaan label that

@@ -36,10 +36,14 @@ Active tasks, implementation plan, and progress tracking.
   - [x] Part 1, the calculation (#862).
   - [x] Part 2a (#868): `residual_cov` for formulas and `lm()`/`glm()` fits, lists of mediator formulas, notes
     and warnings, `print()` and `summary()`.
-  - [x] Part 2b, on `feature/residual-cov-sem`, same release: the lavaan and `fit_sem()` side (the warning for a pair that SEM text leaves out, the record, the check).
+  - [x] Part 2b (#869): the lavaan and `fit_sem()` side (the warning for a pair that SEM text leaves out, the record, the check).
   - [x] Part 2b, findings of the last code review (ADR RC-20 and RC-21).
   - [x] Coverage simulation (2027-01-01, Hopper job 4394427): every limit met.
-  - [ ] Identification test of fitted SEMs, such as an arrow between mediators beside an estimated pair (rule R6 of the specification): own PR, same release.
+  - [x] Identification test of lavaan fits, such as an arrow between mediators beside an estimated pair (rule R6 of the specification), on
+    `feature/sem-identification`, same release (ADR RC-22 to RC-24). Left for later, each a case where it is silent today:
+    - [ ] the between level of two-level fits: with `M ~~ Y` at level 2, no instrument and a `==` row, the between effects can depend on the starting values;
+    - [ ] repeated elimination, for constraints that can be solved one after the other (`v == 1/3; r == -b*v`);
+    - [ ] `fit_sem()` with an active inequality (`w == 0; b < 0.2`): an open path is returned at its limit with a standard error of 0.
   - [ ] Variance source record of SEM extracts: own PR, same release.
   - [x] probmed respects a stated zero (probmed 0.13.0). Tell that session about changes of the formula or names.
   - [ ] Disturbances written as latent variables (`e1 =~ 1*M1; e2 =~ 1*M2; M1 ~~ 0*M1; M2 ~~ 0*M2; e1 ~~ 0*e2`): the warning offers `M1 ~~ M2`. That line gives the right
