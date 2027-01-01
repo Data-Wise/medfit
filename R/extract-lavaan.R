@@ -142,12 +142,14 @@ extract_mediation_lavaan <- function(object,
                                      decomposition = c("auto", "four_way", "two_way"),
                                      interaction = NULL,
                                      m_star = 0,
+                                     residual_cov = "auto",
                                      ...) {
   .stop_on_unused_args(as.list(substitute(list(...)))[-1L], setdiff(names(formals()), "..."))
   treatment <- .plain_role(treatment)
   mediator <- .plain_role(mediator)
   outcome <- .plain_role(outcome)
   interaction <- .plain_role(interaction)
+  .stop_on_residual_cov(residual_cov, "a lavaan or sem engine fit states them in its model syntax")
 
   # --- Accessors: every read of the fitted model goes through this list ---
   # A lavaan fit is wrapped (and lavaan's availability checked) by the lavaan

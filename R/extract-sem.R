@@ -279,6 +279,11 @@ S7::method(extract_mediation, SEMFit) <- function(object, treatment, mediator, .
   treatment <- .plain_role(treatment)
   mediator <- .plain_role(mediator)
   if (!is.null(args$outcome)) args$outcome <- .plain_role(args$outcome)
+  # Checked here for every route below; a FIML fit would refuse the argument itself
+  if ("residual_cov" %in% names(args)) {
+    .stop_on_residual_cov(args$residual_cov, "a lavaan or sem engine fit states them in its model syntax")
+    args$residual_cov <- NULL
+  }
   if (.sem_fiml_is(object)) return(.sem_fiml_extract(object, treatment, mediator, args))
   unknown <- setdiff(names(args), known)
   if (length(unknown)) .abort_unused_args(unknown, known)

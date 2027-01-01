@@ -318,19 +318,34 @@ This model leaves out `mediator2`, a descendant of `mediator1`, so
 `mediator1`'s `b` path (about 0.55 in the population) includes its effect
 through `mediator2`; see `?mediation_demo` for the reduced-form values.
 
-The mediator equations are fit separately, and the stored `@vcov` sets the
-covariances between their coefficients to zero. What that does to each one:
+The mediator equations are fitted separately. What `@vcov` holds between their
+coefficients:
 
 - `cov(a_j, b_{j'})` is exactly zero for least squares, because the outcome
   equation contains every regressor of the mediator equations.
-- `cov(a_j, a_{j'})` is not zero when the mediators' errors are correlated, and
-  the block-diagonal `@vcov` omits it, so the indirect-effect SE can be off.
+- `cov(a_j, a_{j'})` is not zero when the mediators' errors are correlated.
+  medfit estimates it from the two residual vectors, and says so when you have
+  not stated anything about it.
 - `cov(b_j, b_{j'})` and `cov(b_j, c')` are preserved, because the `b_j` (and
   `c'`) share the single outcome equation.
 
 The `confint()` indirect-effect SE uses the delta method over this `@vcov`, not
-a naive per-mediator sum. A lavaan fit, or a nonparametric bootstrap, captures
-the omitted covariance; see [Methods and Formulas](methods.html).
+a naive per-mediator sum. The `residual_cov` property records what was used for
+each pair. Here the two mediators' residuals are almost uncorrelated:
+
+```{r}
+#| label: lm-parallel-residual-cov
+med_parallel_lm@residual_cov$pairs[, c("m1", "m2", "status", "correlation")]
+```
+
+The argument `residual_cov` states a pair: `mediator1 ~~ mediator3` estimates it
+(the same numbers, without the message), and `mediator1 ~~ 0*mediator3` sets it
+to zero (the standard errors of medfit 0.31.0 and earlier). lavaan and
+`fit_sem()` syntax without that line fixes the covariance at 0. See
+[Parallel mediation](model-parallel.html#residual-covariance-of-the-mediators)
+for an example where it matters and
+[Methods and Formulas](methods.html#parallel-mediators-residual-covariance) for
+the formula.
 
 ### Several Mediators with a Treatment-by-Mediator Product
 

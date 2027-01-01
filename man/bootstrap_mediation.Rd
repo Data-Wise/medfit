@@ -162,9 +162,11 @@ of the standard errors, so the scale of a variable does not matter (its distance
 \code{medfit_warning_vcov_inaccurate}, or an error when it is unusable, where
 this can be detected
 \item Fast and efficient
-\item Assumes asymptotic normality of parameters, and takes \verb{@vcov} as it is: for parallel mediators it has no covariance
-between the mediator equations, so the interval of the total indirect effect can be too narrow or too wide when
-their errors are correlated
+\item Assumes asymptotic normality of parameters, and takes \verb{@vcov} as it is. For parallel mediators from \code{lm()}/\code{glm()}
+fits, \verb{@vcov} holds the covariance between the mediator equations where it is estimated (see
+\code{\link[=extract_mediation]{extract_mediation()}}). Where it is 0 (stated as zero, or not computed, as with sandwich standard errors or weights
+that differ) and the mediators' errors are correlated, the interval of the total indirect effect can be too narrow
+or too wide
 \item Holds the covariate means fixed; \code{options(medfit.covariate_mean_variance = TRUE)} changes standard errors, not the
 draws. For a population effect, use \code{method = "nonparametric"} with a statistic that computes the means again
 \item Recommended for most applications with n > 50
@@ -218,6 +220,17 @@ Set \code{parallel = TRUE} to use multiple cores:
 \item Falls back to sequential on Windows
 \item Automatically detects available cores
 }
+}
+
+\subsection{Residual covariances of parallel mediators}{
+
+A \code{statistic_fn} that extracts or fits parallel mediators can raise the note or
+warning about residual covariances that were not stated (classes
+\code{medfit_message_residual_cov_estimated} and
+\code{medfit_warning_residual_cov_not_computed}). The point estimate raises them
+once, and every draw silences them, also under \code{options(warn = 2)}. The draws
+also silence \code{medfit_warning_residual_cov_fixed_unstated}, a class that no
+function raises yet.
 }
 
 \subsection{Reproducibility}{

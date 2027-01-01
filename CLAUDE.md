@@ -84,7 +84,9 @@ R/
 ├── extract-lm.R            # lm/glm extraction (simple, four-way, serial, parallel)
 ├── extract-joint.R         # JointMediationData worker, stacked-OLS vcov
 ├── extract-checks.R        # checks on what is given to extract_mediation(): unused arguments, the mediator model's response, arrows against the structure
-├── residual-cov.R          # covariance between parallel mediator equations (internal, switched off): divisor tr(P_j P_l), groups with the same rows
+├── residual-cov.R          # covariance between parallel mediator equations: divisor tr(P_j P_l), groups with the same rows, the `residual_cov` record
+├── residual-cov-syntax.R   # reads and prints the `residual_cov` statement (formulas; nothing is evaluated)
+├── residual-cov-report.R   # the note, the warning, and the lines of print() and summary()
 ├── equation-record.R       # `equations` records: weights, offset, rows (checked by a rebuild), terms; validator
 ├── extract-lavaan.R        # lavaan extraction
 ├── extract-lmer.R          # ClusterMediationData from lme4 fits (term detection by value, KR)
@@ -210,7 +212,9 @@ MyClass <- S7::new_class(
 - `nie()` is the chain effect by default; `nie(type = "total")` and `te()`/`pm()` sum every path (skip paths stored as `a2`, `b1`, `d1_3`, ...)
 
 **ParallelMediationData** (X → M_j → Y)
-- `a_paths`, `b_paths`; NIE = Σ a_j b_j. lm/glm `@vcov` omits Cov(a_j, a_j')
+- `a_paths`, `b_paths`; NIE = Σ a_j b_j. lm/glm `@vcov` holds the estimated Cov(a_j, a_j') between the mediator equations (blocks to the outcome equation are 0)
+- `residual_cov` argument (`extract_mediation()`, `fit_mediation()`): `"auto"`, `M1 ~~ M2`, `M1 ~~ 0*M2`, a list; separate fits can estimate all pairs or zero all. Property `@residual_cov` (also on the parallel `JointMediationData`; `NULL` = not recorded; read with `.residual_cov_of()`, old objects lack it). Its field and status names are a contract with probmed
+- `fit_mediation()` takes a list of mediator formulas for parallel mediators (`glm` engine)
 
 **JointMediationData** (several mediators with X × M products)
 - Joint NDE/NIE/CDE over the mediator block (VanderWeele & Vansteelandt 2014); stacked-OLS `@vcov`; `joint_effects()` for bootstrapping
@@ -800,7 +804,7 @@ with the same inputs and stage contract.
 **Last Updated**: 2026-12-31
 **Maintained by**: medfit development team
 
-**Current status:** GitHub 0.31.0 is published and dev is 0.31.0.9000. In 0.31.0, `extract_mediation()` stops or corrects results that were wrong without a message (#859, #864), and `fit_sem()` gives standard errors in any units (#860). 0.30.0 ships two-level equality detection under lavaan 0.7.4 (#635), parametric bootstrap draws on the scale of the standard errors (#846), no reads of lavaan slots, for lavaan 2.0 (#845), and standard errors with a raw year or day number and its square: HC3 from the QR decomposition (`.vcov_hc3()`), `NA` or `medfit_warning_vcov_inaccurate` where rounding decides (`planning/EVIDENCE-covariance-rounding-2026-12-29.md`). 0.29.0 corrects the joint NDE for differently coded covariates (#833) and the effects after `@data` is lost (#820, #828), stops on clashing column names (#837) and adds `mediator_reference_mean()`. 0.28.0 stops or warns where an offset (#798) or a transform (#807) made effects wrong and adds `SensitivityPlotData` (#811). 0.27.0 corrects wrong estimates (#793, #794, #797) and adds `equations` (#750). 0.26.0 ships a valid `anova()` test of one zero level-2 outcome variance (#774), the `mbco_sem()` warning of #748, and fixes for `a^2 == 0` (#777), zero-gradient constraints (#752) and covariance order in `anova()` (#783). 0.25.0 ships `AIC()`/`BIC()` (#744) and `anova()` (#745) of native two-level fits behind same-data and nesting checks (#708), the single-level
+**Current status:** GitHub 0.31.0 is published and dev is 0.31.0.9000. Dev adds `residual_cov` for parallel mediators from formulas and `lm()`/`glm()` fits (`planning/specs/ADR-residual-covariance-2026-12-31.md`; the lavaan and `fit_sem()` side is open). In 0.31.0, `extract_mediation()` stops or corrects results that were wrong without a message (#859, #864), and `fit_sem()` gives standard errors in any units (#860). 0.30.0 ships two-level equality detection under lavaan 0.7.4 (#635), parametric bootstrap draws on the scale of the standard errors (#846), no reads of lavaan slots, for lavaan 2.0 (#845), and standard errors with a raw year or day number and its square: HC3 from the QR decomposition (`.vcov_hc3()`), `NA` or `medfit_warning_vcov_inaccurate` where rounding decides (`planning/EVIDENCE-covariance-rounding-2026-12-29.md`). 0.29.0 corrects the joint NDE for differently coded covariates (#833) and the effects after `@data` is lost (#820, #828), stops on clashing column names (#837) and adds `mediator_reference_mean()`. 0.28.0 stops or warns where an offset (#798) or a transform (#807) made effects wrong and adds `SensitivityPlotData` (#811). 0.27.0 corrects wrong estimates (#793, #794, #797) and adds `equations` (#750). 0.26.0 ships a valid `anova()` test of one zero level-2 outcome variance (#774), the `mbco_sem()` warning of #748, and fixes for `a^2 == 0` (#777), zero-gradient constraints (#752) and covariance order in `anova()` (#783). 0.25.0 ships `AIC()`/`BIC()` (#744) and `anova()` (#745) of native two-level fits behind same-data and nesting checks (#708), the single-level
 `anova()` boundary flag that changes `p_valid` (#746, #753), equality constraints compared by parameter (#747, #768), the #667 sign-feasibility margin and the #743 infinite-bound fix. 0.24.0 made a drawing
 bootstrap statistic reproducible for any `ncores`, adds bootstrap diagnostics, refused `anova()`/`AIC()`/`BIC()` of native
 two-level fits (0.25.0 lifts the refusal behind same-data checks), fixes six two-level and cluster-bootstrap defects and corrects the documentation site. Numerical-conventions

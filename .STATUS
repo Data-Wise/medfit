@@ -1,3 +1,9 @@
+# 2026-12-31 EST · residual_cov for formulas and lm()/glm() built on its branch (dev 0.31.0.9000)
+Branch `feature/parallel-covariance-residual-cov`, not merged: `residual_cov`, lists of mediator formulas in `fit_mediation()`, notes and warnings,
+`print()` and `summary()`, docs. `@vcov` of parallel lm()/glm() fits changes; estimates do not. A value outside `data` that cannot follow the rows stops.
+Numbers check PASS at `e03f7da7`. Next: merge to dev, coverage simulation on Hopper, then the lavaan and `fit_sem()` side.
+Decisions: `planning/specs/ADR-residual-covariance-2026-12-31.md`. CRAN stays on hold at 0.21.3.
+
 # 2026-12-31 EST · medfit 0.31.0 published (dev 0.31.0.9000)
 GitHub release v0.31.0 at `d188d6f4` (release PR #866, merge commit). Contents: #856, #858, #859, #860, #864, and #862 (the covariance calculation, switched
 off). Full release check GREEN (receipt in `planning/local-full-runs/`). Next: `residual_cov` on `feature/parallel-covariance-residual-cov` (code review

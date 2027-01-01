@@ -124,6 +124,7 @@
   registerS3method("print", "summary_BootstrapResult", print_summary_bootstrap_result)
   registerS3method("print", "summary_SerialMediationData", print_summary_serial_mediation_data)
   registerS3method("print", "summary_JointMediationData", print_summary_joint_mediation_data)
+  registerS3method("print", "summary_ParallelMediationData", print_summary_parallel_mediation_data)
   registerS3method("print", "summary_ClusterMediationData", print_summary_cluster_mediation_data)
   registerS3method("print", "summary_TwoLevelMediationData", print_summary_twolevel_mediation_data)
   registerS3method("print", "summary_TwoLevelParallelMediationData",
