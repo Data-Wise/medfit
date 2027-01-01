@@ -24,6 +24,8 @@
 #                              as `est`, or the solver's where a nonlinear constraint holds them (`solved`)
 #   moments()                  covariance matrix of the complete data, or NULL
 #   se_label()                 the program's type of standard errors and information
+# and, for lavaan only (R/identification.R):
+#   ident_model()              what the identification test reads, always unstandardized
 
 # lavaan 2.0 changes the slots of a fitted object, so medfit reads a lavaan fit through lavaan's exported functions only
 # (`test-extract-lavaan-weights.R` fails on a direct read).
@@ -55,7 +57,7 @@
         if (standardized) lavaan::standardizedSolution(object) else lavaan::parameterEstimates(object)
       },
       coef = function() lavaan::coef(object),
-      vcov = function() lavaan::vcov(object),
+      vcov = function() .lavaan_vcov(object),
       standardized = function(from) .lavaan_standardized(object, from),
       partable = function() lavaan::parTable(object),
       data = function() lavaan::lavInspect(object, "data"),
@@ -73,6 +75,7 @@
       engine = function() "lavaan",
       pair_table = function() .sem_pair_table_lavaan(object),
       moments = function() .sem_moments_lavaan(object),
+      ident_model = function() .id_read_lavaan(object),
       se_label = function() {
         options <- lavaan::lavInspect(object, "options")
         # bootstrap standard errors use no information matrix
@@ -84,25 +87,34 @@
   )
 }
 
-# The parameters of a lavaan fit, for the residual_cov record. A constraint names a parameter by its label or plabel;
-# one that the model fixes is a number there.
-.sem_pair_table_lavaan <- function(object) {
+# The parameter table of a lavaan fit, with every column that medfit reads
+.lavaan_table <- function(object) {
   pt <- lavaan::parTable(object)
-  column <- function(name, absent) if (is.null(pt[[name]])) rep(absent, nrow(pt)) else pt[[name]]
-  lower <- column("lower", NA_real_)
-  upper <- column("upper", NA_real_)
-  names <- c(column("label", ""), column("plabel", ""))
+  absent <- list(level = 1L, label = "", plabel = "", lower = NA_real_, upper = NA_real_, exo = 0L, efa = "")
+  for (name in setdiff(names(absent), names(pt))) pt[[name]] <- rep(absent[[name]], nrow(pt))
+  pt
+}
+
+# What the names in its constraints stand for. A constraint names a parameter by its label or plabel: `index` has the
+# free parameters, and `given` the numbers of those that the model fixes.
+.lavaan_labels <- function(pt) {
+  names <- c(pt$label, pt$plabel)
   fixed <- rep(pt$free == 0L & !pt$op %in% c(":=", "==", "<", ">"), 2L) & nzchar(names)
   free <- rep(pt$free > 0L, 2L) & nzchar(names)
-  equal <- pt$free > 0L & !is.na(lower) & !is.na(upper) & lower == upper
-  held <- .sem_held(
-    max(0L, pt$free), pt, stats::setNames(rep(pt$free, 2L), names)[free],
-    given = as.list(stats::setNames(rep(pt$est, 2L), names)[fixed]),
-    bounds = data.frame(free = pt$free, value = lower)[equal, ]
-  )
+  list(index = stats::setNames(rep(pt$free, 2L), names)[free],
+       given = as.list(stats::setNames(rep(pt$est, 2L), names)[fixed]))
+}
+
+# The parameters of a lavaan fit, for the residual_cov record
+.sem_pair_table_lavaan <- function(object) {
+  pt <- .lavaan_table(object)
+  labels <- .lavaan_labels(pt)
+  equal <- pt$free > 0L & !is.na(pt$lower) & !is.na(pt$upper) & pt$lower == pt$upper
+  held <- .sem_held(max(0L, pt$free), pt, labels$index, given = labels$given,
+                    bounds = data.frame(free = pt$free, value = pt$lower)[equal, ])
   .sem_hold(data.frame(
     lhs = pt$lhs, op = pt$op, rhs = pt$rhs, est = pt$est, free = as.integer(pt$free), user = pt$user,
-    level = column("level", 1L)
+    level = pt$level
   ), held)
 }
 

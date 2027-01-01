@@ -184,6 +184,33 @@ extraction would otherwise read the within level only. Multigroup fits
 would otherwise return the first group's paths with the total sample size.
 }
 
+\subsection{Identification of a lavaan model}{
+
+A model that does not identify a path fits the data equally well with other
+values of it, so the estimate depends on the starting values. An equality
+constraint or bootstrap standard errors can hide that. \code{extract_mediation()}
+therefore tests the paths it reads (in a two-level fit those of the within
+level) and stops with class \code{medfit_error_not_identified} when one of them is
+not identified, for example with \code{M ~~ Y} beside \code{Y ~ M} and no instrument.
+The message names the paths and single parameters that would identify them if
+you hold them at a value. An instrument also identifies the paths of that
+example: a cause of the mediator with no arrow and no covariance to the outcome.
+
+The test uses the model, the equality constraints and the numbers written in
+them, and has no tolerance. It asks about the model, not the data: it does not
+see a weak instrument, a path that is estimated near 0, or a second separate
+solution. With missing values it is a test for complete data. It is silent
+where it cannot tell: for an inequality or a bound on a parameter that is not
+identified, constraints that cannot be solved for single parameters
+(\code{a*b == 0}), ordered variables, composites, \code{efa()} blocks, two variables that
+are never observed together, and \code{standardized = TRUE} with a latent treatment,
+mediator or outcome. \code{\link[=fit_sem]{fit_sem()}} refuses models that are not identified.
+
+A lavaan fit without a covariance matrix of the estimates stops with class
+\code{medfit_error_no_covariance}: fit the model with standard errors, or change a
+model that is not identified.
+}
+
 \subsection{Covariance of the estimates}{
 
 For lm/glm fits, each equation's block of \verb{@vcov} is that model's own
