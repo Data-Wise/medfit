@@ -181,9 +181,9 @@
 #' warning about residual covariances that were not stated (classes
 #' `medfit_message_residual_cov_estimated` and
 #' `medfit_warning_residual_cov_not_computed`). The point estimate raises them
-#' once, and every draw silences them, also under `options(warn = 2)`. The draws
-#' also silence `medfit_warning_residual_cov_fixed_unstated`, a class that no
-#' function raises yet.
+#' once, and every draw silences them, also under `options(warn = 2)`. The same
+#' holds for `medfit_warning_residual_cov_fixed_unstated`, which a lavaan or sem
+#' engine fit that leaves a pair out raises.
 #'
 #' ## Reproducibility
 #'

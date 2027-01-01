@@ -119,7 +119,8 @@
 #'   keeps the rows of `data` that the models used.
 #' - `residual_cov`: what is assumed about the residual covariances of parallel
 #'   mediators (default `"auto"`: nothing is stated); see *Residual covariances
-#'   of parallel mediators*.
+#'   of parallel mediators*. lavaan and sem engine fits take it too, to check
+#'   what the model says.
 #'
 #' Every method stops on an argument it does not use.
 #'
@@ -211,7 +212,7 @@
 #' set to 0, a pair stated as estimated stops
 #' (`medfit_error_residual_cov_not_computed`), and a stated zero is taken as it
 #' is. Any other value of `residual_cov`, and any value but `"auto"` for one
-#' mediator, a chain, or a lavaan, sem engine or lmer fit, stops with
+#' mediator, a chain, an lmer fit or a two-level fit, stops with
 #' `medfit_error_residual_cov_invalid`.
 #'
 #' A call says at most once which pairs were estimated without being stated (a
@@ -224,11 +225,46 @@
 #'
 #' The `residual_cov` property of the result says what was used: `fitted`,
 #' `engine`, `se_label`, `same_design` (have the mediator models the same design
-#' space?) and `pairs`, with one row per pair: `m1`, `m2`, `stated`, `status`
-#' (`"estimated"`, `"zero"` or `"not_computed"`), `covariance` and `correlation`
-#' as used in `@vcov`, `sample_correlation` and, when not computed, `reason`.
+#' space, or in a lavaan or sem engine fit the same predictors?) and `pairs`,
+#' with one row per pair: `m1`, `m2`, `stated`, `status` (`"estimated"`,
+#' `"zero"`, `"fixed"` or `"not_computed"`), `covariance` and `correlation`,
+#' `sample_correlation` and `reason`. For lm/glm fits (`fitted = "separate"`)
+#' `covariance` and `correlation` are those used in `@vcov`.
 #' With a treatment-by-mediator product ([JointMediationData]) every pair is
 #' estimated, and a stated zero or number stops.
+#'
+#' ### Fitted lavaan and sem engine models
+#'
+#' A model text is taken literally: a pair without a `~~` line has residual
+#' covariance 0, unless an unmeasured latent variable causes both mediators.
+#' medfit does not change or refit the model, and `@estimates` and `@vcov` are
+#' those of the fit. Such an unstated zero raises one warning per call, class
+#' `medfit_warning_residual_cov_fixed_unstated`, with the lines to add to the
+#' model (for a two-level fit under their `level:`, for each level that leaves
+#' the pair out). Standard errors, above all those of the total indirect effect,
+#' the total effect and contrasts, can depend on that zero.
+#'
+#' `residual_cov` checks the pairs it names against the model and never changes
+#' it: `M1 ~~ M2` needs an estimated covariance, `M1 ~~ 0*M2` one that is 0, and
+#' `M1 ~~ 0.3*M2` one fixed at that number (within 1e-6, relative), in the units
+#' of the mediators also with `standardized = TRUE`. A written `~~` line is
+#' compared by what it says itself. Agreement ends the warning; disagreement
+#' stops with `medfit_error_residual_cov_invalid`, which says what to write.
+#'
+#' The record of such a fit has `fitted = "joint"`, `engine` `"lavaan"` or
+#' `"sem"`, and in `se_label` the program's type of standard errors and
+#' information. `covariance` and `correlation` are those of the equation
+#' residuals (each mediator's disturbance plus what unmeasured latent causes
+#' add) at the estimates; a standardized extract gives the correlation as the
+#' covariance. `status` is `"fixed"` when the model holds the covariance at a
+#' number other than 0. `stated` is `TRUE` for a written line or a pair named in
+#' `residual_cov`. `reason` says when a latent variable causes both mediators.
+#' A latent variable is a covariate, not such a cause, when it is measured
+#' elsewhere: by an indicator other than the mediators and the outcome where it
+#' reaches the mediators by `~`, by two where it reaches them by `=~`.
+#' `sample_correlation` is that of the residuals in the data, and `NA` for latent
+#' mediators or predictors, FIML, `conditional.x` and fits without sample
+#' moments. Two-level extracts have no record.
 #'
 #' The four-way effects that contain a covariate mean (`int_ref`, the NDE and
 #' the total effect) treat that mean as a fixed constant, so their standard

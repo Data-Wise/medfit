@@ -430,6 +430,7 @@
     n_clusters = as.integer(lavaan::lavInspect(object, "nclusters"))[1L],
     cluster_sizes = as.integer(lavaan::lavInspect(object, "cluster.size")),
     treatment = treatment, mediator = mediator, outcome = outcome,
+    unstated = .sem_twolevel_unstated(.sem_pair_table_lavaan(object), mediator, treatment, outcome),
     provenance = list(
       cluster = as.character(lavaan::lavInspect(object, "cluster"))[1L],
       source = "lavaan",
@@ -468,7 +469,7 @@
 # table `pt` (for the `==` rows), the keyed rows and their joint covariance `V6` (by free index), the identification
 # `ident`, the design, and `provenance` (the cluster name and every property from `source` to `source_version`).
 .twolevel_assemble <- function(pt, key, V6, ident, converged, admissible, n_obs, n_clusters, cluster_sizes,
-                               treatment, mediator, outcome, provenance) {
+                               treatment, mediator, outcome, provenance, unstated = NULL) {
   within <- which(key$level == "within")
   identified <- ident$identified
   source_name <- if (identical(provenance$source, "lavaan")) "The lavaan fit" else "The fit"
@@ -545,9 +546,13 @@
                     numeric(1))
     stats::setNames(value, mediator)
   }
-  do.call(TwoLevelParallelMediationData, c(list(
+  out <- do.call(TwoLevelParallelMediationData, c(list(
     a_within = path_vec("a", "within"), b_within = path_vec("b", "within"),
     a_between = path_vec("a", "between"), b_between = path_vec("b", "between"),
     mediators = mediator
   ), shared))
+  # no line is offered for a between level that is not identified
+  if (!identified) unstated <- unstated[unstated$level == 1L, ]
+  .signal_unstated_zero(unstated, if (identical(provenance$source, "lavaan")) "lavaan" else "sem")
+  out
 }

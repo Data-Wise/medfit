@@ -87,13 +87,33 @@ test_that("objects without a record say so: saved by 0.30.0, lavaan", {
   expect_true("Residual covariance: not recorded" %in% shown)
 })
 
-test_that("a lavaan extract has no record", {
+test_that("a lavaan extract says that all equations were fitted together", {
   testthat::skip_if_not_installed("lavaan")
   d <- rcx_data()
-  fit <- lavaan::sem("M1 ~ a1*X\nM2 ~ a2*X\nY ~ b1*M1 + b2*M2 + X\nM1 ~~ M2", data = d, fixed.x = TRUE)
+  model <- "M1 ~ a1*X\nM2 ~ a2*X\nY ~ b1*M1 + b2*M2 + X\nM1 ~~ M2"
+  fit <- lavaan::sem(model, data = d, fixed.x = TRUE)
   x <- extract_mediation(fit, treatment = "X", mediator = c("M1", "M2"), structure = "parallel")
-  expect_identical(rcxp_line(x), "  Residual covariance: not recorded")
-  expect_true("Residual covariance: not recorded" %in% utils::capture.output(print(summary(x))))
+  r <- x@residual_cov$pairs$correlation
+  expect_identical(rcxp_line(x), sprintf("  Residual covariance: estimated (r = %.2f), stated", r))
+  expect_identical(rcxp_line(x, "  Fitted"), paste0(
+    "  Fitted: all equations together (engine \"lavaan\"); se = \"standard\", expected information"
+  ))
+  expect_length(rcxp_line(x, "  Reason"), 0L)
+  shown <- utils::capture.output(print(summary(x)))
+  expect_true(any(grepl("are those of the equation residuals in the fitted model", shown, fixed = TRUE)))
+  expect_false(any(grepl("used in @vcov", shown, fixed = TRUE)))
+  expect_false(any(grepl("reason", shown, fixed = TRUE)))
+
+  set.seed(5)
+  u <- rnorm(nrow(d))
+  d$M1 <- d$M1 + u
+  d$M2 <- d$M2 + u
+  fit <- lavaan::sem(paste0("U =~ 1*M1 + 1*M2\n", sub("\nM1 ~~ M2", "", model)), data = d)
+  x <- extract_mediation(fit, treatment = "X", mediator = c("M1", "M2"), structure = "parallel")
+  expect_identical(rcxp_line(x, "  Reason"), "  Reason: a latent variable causes both mediators")
+  shown <- utils::capture.output(print(summary(x)))
+  expect_true("Reason: a latent variable causes both mediators" %in% shown)
+  expect_true(any(grepl("reason", shown, fixed = TRUE)))
 })
 
 test_that("summary() of a FIML fit says that rows were retained, and withholds the NIE where every path is 0", {

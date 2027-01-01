@@ -88,6 +88,9 @@ test_that("every lavaan fixture extracts identically through the seam and the fr
     testthat::expect_identical(attr(new@data, "medfit_reference_mean"), record, info = nm)
     now <- S7::props(new)
     attr(now$data, "medfit_reference_mean") <- NULL
+    # So is the record of the residual covariances of parallel mediators: only the parallel fit has one
+    testthat::expect_identical(is.null(now$residual_cov), nm != "parallel", info = nm)
+    if (nm == "parallel") now["residual_cov"] <- list(NULL)
     testthat::expect_identical(now, S7::props(old), info = nm)
   }
   # the fixtures cover all four extraction paths

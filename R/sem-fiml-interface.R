@@ -588,6 +588,13 @@
 .sem_fiml_extract <- function(object, treatment, mediator, args) {
   .sem_fiml_require(object)
   # serial before parallel: both have two mediators, and share the strings `a2` and `b1` with different roles
+  # residual_cov is read for parallel mediators only
+  parallel <- !identical(object@internals$likelihood$structure, "serial") &&
+    !is.null(object@internals$likelihood$mediators)
+  if (!parallel) {
+    .stop_on_residual_cov(args$residual_cov %||% "auto", "a lavaan or sem engine fit states them in its model syntax")
+    args$residual_cov <- NULL
+  }
   if (identical(object@internals$likelihood$structure, "serial")) {
     return(.sem_fiml_extract_serial(object, treatment, mediator, args))
   }
@@ -679,7 +686,7 @@
   v <- ctx0$variables
   spec <- .sem_fiml_model(object@model)
   meds <- spec$mediators
-  allowed <- c("outcome", "standardized", "structure", "decomposition")
+  allowed <- c("outcome", "standardized", "structure", "decomposition", "residual_cov")
   covariate <- ctx0$covariate
   # As in the one-mediator covariate form, any exogenous variable may be the treatment unless a Y path is fixed at zero
   # (that variable is the fit's treatment `X`; a covariate's outcome path must be complete).
@@ -748,13 +755,15 @@
   )
   ctx$data_hash <- rlang::hash(object@data)
   ctx$parameter_hash <- rlang::hash(list(estimates, V, out$a_paths, out$b_paths, out$c_prime))
+  statement <- .parse_residual_cov(args$residual_cov %||% "auto", mediator)
+  record <- .sem_residual_record(.sem_accessors_native(object), mediator, treatment, unname(v["Y"]), statement)
   FIMLParallelMediationData(
     a_paths = out$a_paths, b_paths = out$b_paths, c_prime = out$c_prime, estimates = estimates, vcov = V,
     sigma_mediators = unname(vapply(paste0("vm", i), sigma, numeric(1))), sigma_y = sigma("vy"),
     treatment = treatment, mediators = mediator, outcome = unname(v["Y"]),
     mediator_predictors = lapply(mediator, function(m) tb$rhs[tb$lhs == m & tb$op == "~"]),
     outcome_predictors = tb$rhs[tb$lhs == v[["Y"]] & tb$op == "~"], data = object@data,
-    n_obs = object@n_obs, converged = TRUE, source_package = "medfit", fit_context = ctx
+    n_obs = object@n_obs, converged = TRUE, source_package = "medfit", residual_cov = record, fit_context = ctx
   )
 }
 

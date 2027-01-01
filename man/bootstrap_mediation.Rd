@@ -228,9 +228,9 @@ A \code{statistic_fn} that extracts or fits parallel mediators can raise the not
 warning about residual covariances that were not stated (classes
 \code{medfit_message_residual_cov_estimated} and
 \code{medfit_warning_residual_cov_not_computed}). The point estimate raises them
-once, and every draw silences them, also under \code{options(warn = 2)}. The draws
-also silence \code{medfit_warning_residual_cov_fixed_unstated}, a class that no
-function raises yet.
+once, and every draw silences them, also under \code{options(warn = 2)}. The same
+holds for \code{medfit_warning_residual_cov_fixed_unstated}, which a lavaan or sem
+engine fit that leaves a pair out raises.
 }
 
 \subsection{Reproducibility}{

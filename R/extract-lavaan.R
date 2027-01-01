@@ -149,7 +149,10 @@ extract_mediation_lavaan <- function(object,
   mediator <- .plain_role(mediator)
   outcome <- .plain_role(outcome)
   interaction <- .plain_role(interaction)
-  .stop_on_residual_cov(residual_cov, "a lavaan or sem engine fit states them in its model syntax")
+  # residual_cov is read for parallel mediators only; every other route takes "auto"
+  no_statement <- function() {
+    .stop_on_residual_cov(residual_cov, "a lavaan or sem engine fit states them in its model syntax")
+  }
 
   # --- Accessors: every read of the fitted model goes through this list ---
   # A lavaan fit is wrapped (and lavaan's availability checked) by the lavaan
@@ -159,6 +162,7 @@ extract_mediation_lavaan <- function(object,
   # refused before anything is read: the workers would use the within block.
   if (inherits(object, "lavaan")) {
     if (isTRUE(.lavaan_nlevels(object) == 2L)) {
+      no_statement()
       .assert_lavaan_single_group(object)
       return(.extract_lavaan_twolevel(
         object,
@@ -208,6 +212,7 @@ extract_mediation_lavaan <- function(object,
                                                             standardized)
     }
     if (structure == "serial") {
+      no_statement()
       return(.extract_serial_mediation_lavaan(
         acc,
         treatment    = treatment,
@@ -216,14 +221,19 @@ extract_mediation_lavaan <- function(object,
         standardized = standardized
       ))
     }
-    return(.extract_parallel_mediation_lavaan(
+    out <- .extract_parallel_mediation_lavaan(
       acc,
       treatment    = treatment,
       mediators    = mediator,
       outcome      = outcome,
-      standardized = standardized
-    ))
+      standardized = standardized,
+      statement    = .parse_residual_cov(residual_cov, mediator)
+    )
+    # a sem engine fit comes through here as an accessor list; its method signals once the object is complete
+    if (inherits(object, "lavaan")) .signal_unstated_record(out@residual_cov)
+    return(out)
   }
+  no_statement()
 
   # --- Single mediator with treatment x mediator interaction (Extension B) ---
   # In lavaan the interaction enters as a product predictor of the outcome
@@ -836,7 +846,8 @@ extract_mediation_lavaan <- function(object,
   treatment,
   mediators,
   outcome = NULL,
-  standardized = FALSE) {
+  standardized = FALSE,
+  statement = .parse_residual_cov("auto", mediators)) {
 
   # --- Input validation ---
   checkmate::assert_character(mediators, min.len = 2, unique = TRUE,
@@ -988,7 +999,8 @@ extract_mediation_lavaan <- function(object,
     data = data,
     n_obs = as.integer(n_obs),
     converged = converged,
-    source_package = "lavaan"
+    source_package = "lavaan",
+    residual_cov = .sem_residual_record(acc, mediators, treatment, outcome, statement, standardized)
   )
 }
 

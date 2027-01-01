@@ -1,0 +1,327 @@
+# What the residual_cov record of a lavaan or sem engine fit says about each pair of mediators. The truth of each
+# model is argued from its implied covariance (psi, cov.all) or from lm() residuals.
+
+skip_if_not_installed("lavaan")
+
+d <- rcs_data()
+
+# model, status of the pair (M1, M2), stated, and whether fit_sem() takes the same text
+case <- function(model, status, stated, native = TRUE, ...) {
+  list(model = model, status = status, stated = stated, native = native, args = list(...))
+}
+p <- rcs_p
+lab <- rcs_lab
+r <- function(constraints, base = p) paste0(base, "M1 ~~ r*M2\n", constraints)
+pw <- "M1 ~ X + W\nM2 ~ X + W\nY ~ X + W + M1 + M2\n"
+measured <- "L =~ l1 + l2 + l3\nM1 ~ X + L\nM2 ~ X + L\nY ~ X + M1 + M2\n"
+
+run_cases <- function(cases, data = d) {
+  for (name in names(cases)) {
+    x <- cases[[name]]
+    engines <- c("lavaan", if (x$native) "sem")
+    for (engine in engines) {
+      fit <- do.call(if (engine == "lavaan") rcs_lavaan else rcs_native, c(list(x$model, data), x$args))
+      pairs <- rcs_pairs(fit)
+      expect_identical(pairs$status, x$status, info = paste(name, engine))
+      expect_identical(pairs$stated, x$stated, info = paste(name, engine))
+    }
+  }
+}
+
+test_that("a written row, its order and a start value; a number written in the model", {
+  run_cases(list(
+    omitted = case(p, "zero", FALSE),
+    free = case(paste0(p, "M1 ~~ M2"), "estimated", TRUE),
+    reversed = case(paste0(p, "M2 ~~ M1"), "estimated", TRUE),
+    start = case(paste0(p, "M1 ~~ start(0.3)*M2"), "estimated", TRUE),
+    zero = case(paste0(p, "M1 ~~ 0*M2"), "zero", TRUE),
+    tiny = case(paste0(p, "M1 ~~ 1e-10*M2"), "fixed", TRUE),
+    number = case(paste0(p, "M1 ~~ 0.3*M2"), "fixed", TRUE),
+    two_outcomes = case(paste0(p, "Y2 ~ X + M1 + M2\nM1 ~~ M2"), "estimated", TRUE)
+  ))
+})
+
+test_that("a free row that equality constraints pin is zero or fixed, whatever the other constraints", {
+  run_cases(list(
+    number = case(r("r == 0.1"), "fixed", TRUE),
+    linear = case(r("3*r == 0.3"), "fixed", TRUE),
+    defined = case(r("q := 2*r\nq == 1"), "fixed", TRUE),
+    zero = case(r("r == 0"), "zero", TRUE),
+    exp0 = case(r("exp(r) == 1"), "zero", TRUE, native = FALSE),
+    defined0 = case(r("g := 3*r\ng == 0"), "zero", TRUE),
+    square = case(r("r^2 == 0.09"), "fixed", TRUE, native = FALSE),
+    chain = case(r("Y ~~ v*Y\nv == 0.9\nr == v/3"), "fixed", TRUE),
+    joint = case(r("Y ~~ v*Y\nr + v == 1.3\nr - v == -0.7"), "fixed", TRUE),
+    joint0 = case(r("M1 ~~ u*M1\nr + u == 1.3\nu - r == 1.3"), "zero", TRUE),
+    other_inequality = case(r("a - 2*b < 5\nr == 0", lab), "zero", TRUE),
+    other_inequality_fixed = case(r("a - 2*b < 5\n3*r == 0.3", lab), "fixed", TRUE),
+    bound_and_zero = case(r("b > 0\nr == 0", lab), "zero", TRUE),
+    bound_and_zero2 = case(r("b > -1\nr == 0", lab), "zero", TRUE),
+    active_bound_and_number = case(r("b > 0.6\nr == 0.2", lab), "fixed", TRUE)
+  ))
+})
+
+test_that("bounds and inequalities pin only where lower equals upper; ties stay estimated", {
+  run_cases(list(
+    active = case(r("r < 0.1"), "estimated", TRUE),
+    inactive = case(r("r < 5"), "estimated", TRUE),
+    both_sides = case(r("r > 0.2\nr < 0.2"), "fixed", TRUE),
+    lower = case(paste0(p, "M1 ~~ lower(0.9)*M2"), "estimated", TRUE, native = FALSE),
+    upper = case(paste0(p, "M1 ~~ upper(0.1)*M2"), "estimated", TRUE, native = FALSE),
+    lower_upper = case(paste0(p, "M1 ~~ lower(0.2)*M2 + upper(0.2)*M2"), "fixed", TRUE, native = FALSE),
+    tie = case(r("Y ~~ v*Y\nr == v"), "estimated", TRUE),
+    tie_simple = case(r("Y ~~ v*Y\nr == v"), "estimated", TRUE, native = FALSE, ceq.simple = TRUE),
+    number_simple = case(r("r == 0.3"), "fixed", TRUE, native = FALSE, ceq.simple = TRUE),
+    mlr = case(r("2*r == 0.5"), "fixed", TRUE, native = FALSE, estimator = "MLR"),
+    gls = case(r("2*r == 0.5"), "fixed", TRUE, native = FALSE, estimator = "GLS"),
+    bootstrap = case(r("3*r == 0.3"), "fixed", TRUE, native = FALSE, se = "bootstrap", bootstrap = 10L)
+  ))
+})
+
+test_that("predictors, covariates and variables between them leave an unstated zero", {
+  run_cases(list(
+    covariate = case(pw, "zero", FALSE),
+    covariate_row = case(paste0(pw, "M1 ~~ M2"), "estimated", TRUE),
+    covariate_one_model = case("M1 ~ X + W\nM2 ~ X\nY ~ X + M1 + M2", "zero", FALSE),
+    fixed_x_false = case(p, "zero", FALSE, native = FALSE, fixed.x = FALSE),
+    collider = case("Z ~ W\nM1 ~ X + Z\nM2 ~ X\nZ ~~ M1 + M2\nY ~ X + M1 + M2", "zero", FALSE, native = FALSE,
+                    fixed.x = FALSE),
+    between = case("M1 ~ X\nZ ~ M1\nM2 ~ X + Z\nY ~ X + M1 + M2", "zero", FALSE),
+    residual_of_covariate = case("M1 ~ X + W\nM2 ~ X\nY ~ X + M1 + M2\nW ~~ M2", "zero", FALSE, native = FALSE,
+                                 fixed.x = FALSE),
+    after_outcome = case(paste0(p, "W ~ Y"), "zero", FALSE),
+    feedback = case("M1 ~ X + W\nM2 ~ X + Z\nW ~ start(0.2)*Z + l1\nZ ~ 1*W + l2\nY ~ X + M1 + M2", "zero", FALSE,
+                    native = FALSE),
+    means = case(paste0(p, "M1 ~ 1\nM2 ~ 0*1\nM1 ~~ M2"), "estimated", TRUE)
+  ))
+})
+
+test_that("a latent variable is a covariate when it is measured elsewhere, by ~ or by =~", {
+  run_cases(list(
+    measured_tilde = case(measured, "zero", FALSE),
+    measured_loading = case(paste0("L =~ l1 + l2 + l3 + M1 + M2\n", p), "zero", FALSE),
+    measured_row = case(paste0(measured, "M1 ~~ M2"), "estimated", TRUE),
+    higher_order = case(paste0("L =~ l1 + l2\nG =~ 1*L\nL ~~ 0.1*L\nM1 ~ X + G\nM2 ~ X + G\nY ~ X + M1 + M2"),
+                        "zero", FALSE, native = FALSE)
+  ))
+  treated <- "T =~ x1 + x2 + x3\nM1 ~ T\nM2 ~ T\nY ~ T + M1 + M2\n"
+  for (text in c(treated, paste0(treated, "M1 ~~ M2"))) {
+    pairs <- rcs_pairs(rcs_lavaan(text, d), treatment = "T")
+    expect_identical(pairs$status, if (grepl("~~", text)) "estimated" else "zero")
+  }
+})
+
+test_that("a latent cause of both mediators gives the covariance without a row, and says so", {
+  causes <- list(
+    loadings = paste0("U =~ 1*M1 + 1*M2\n", p),
+    with_outcome = paste0("U =~ 1*M1 + 1*M2 + 1*Y\n", p),
+    three = paste0("U =~ M1 + M2 + M3\n", p, "M3 ~ X"),
+    half = "U =~ 1*M1\nM1 ~ X\nM2 ~ X + 1*U\nY ~ X + M1 + M2",
+    phantom = "U =~ 0\nU ~~ 1*U\nM1 ~ X + start(0.6)*U\nM2 ~ X + 1*U\nY ~ X + M1 + M2",
+    phantom_outcome = "U =~ 0*Y + 1*M1\nM1 ~ X\nM2 ~ X + 1*U\nY ~ X + M1 + M2",
+    second_order = paste0("V1 =~ 1*M1\nV2 =~ 1*M2\nM1 ~~ 0*M1\nM2 ~~ 0*M2\nV1 ~~ V1\nV2 ~~ V2\n",
+                          "U =~ 1*V1 + 1*V2\n", p),
+    regressed = paste0("U =~ 1*M1 + 1*M2\nU ~ W\n", p),
+    with_residual = "U =~ 1*M1\nU ~~ v*U\nM1 ~~ 0*M1\nM1 ~ X\nM2 ~ X\nY ~ X + M1 + M2\nU ~~ M2"
+  )
+  for (name in names(causes)) {
+    pairs <- rcs_pairs(rcs_lavaan(causes[[name]], d))
+    expect_identical(pairs$status, "estimated", info = name)
+    expect_identical(pairs$stated, FALSE, info = name)
+    expect_identical(pairs$reason, "a latent variable causes both mediators", info = name)
+    expect_identical(pairs$sample_correlation, NA_real_, info = name)
+  }
+  for (name in c("loadings", "with_outcome", "three", "half", "regressed")) {
+    pairs <- rcs_pairs(rcs_native(causes[[name]], d))
+    expect_identical(pairs$status, "estimated", info = name)
+  }
+  # cancelling causes: only test values that differ between the parameters see them
+  cancel <- "U =~ 1*M1 + 1*M2\nV =~ 1*M1 + -1*M2\nU ~~ 0*V\nM1 ~~ 0*M1\nM2 ~~ 0*M2\nM1 ~ X\nM2 ~ X\nY ~ X + M1 + M2"
+  pairs <- rcs_pairs(rcs_lavaan(cancel, d))
+  expect_identical(pairs$status, "estimated")
+})
+
+test_that("a latent cause that the constraints switch off, or that cancels by them, leaves a zero", {
+  off <- list(
+    loading = paste0("U =~ 1*M1 + l*M2\nU ~~ 0.3*U\nl == 0\n", p),
+    variance = paste0("U =~ 1*M1 + 1*M2\nU ~~ v*U\nv == 0\n", p),
+    cancel = paste0("U =~ 1*M1 + 1*M2\nV =~ 1*M1 + -1*M2\nU ~~ v*U\nV ~~ v*V\nU ~~ 0*V\n", p),
+    variance_and_bound = paste0("U =~ 1*M1 + 1*M2\nU ~~ v*U\nv == 0\nY ~~ q*Y\nq > 0\n", p)
+  )
+  for (name in names(off)) {
+    pairs <- rcs_pairs(rcs_lavaan(off[[name]], d))
+    expect_identical(pairs$status, "zero", info = name)
+    expect_identical(pairs$reason, NA_character_, info = name)
+  }
+})
+
+test_that("a latent cause with fixed loadings and variance is a fixed covariance; with a row, estimated", {
+  latent <- paste0("U =~ 1*M1 + 1*M2\nU ~~ 0.5*U\n", p)
+  written <- paste0(p, "M1 ~~ 0.5*M2")
+  one <- rcs_lavaan(latent, d)
+  two <- rcs_lavaan(written, d)
+  expect_equal(as.numeric(lavaan::logLik(one)), as.numeric(lavaan::logLik(two)), tolerance = 1e-8)
+  for (fit in list(one, rcs_native(latent, d))) {
+    pairs <- rcs_pairs(fit)
+    expect_identical(pairs$status, "fixed")
+    expect_equal(pairs$covariance, 0.5, tolerance = 1e-8)
+    expect_identical(pairs$stated, FALSE)
+  }
+  for (row in c("M1 ~~ 0*M2", "M1 ~~ 0.1*M2")) {
+    pairs <- rcs_pairs(rcs_lavaan(paste0("U =~ 1*M1 + 1*M2\n", p, row), d))
+    expect_identical(pairs$status, "estimated", info = row)
+    expect_identical(pairs$stated, TRUE, info = row)
+    expect_identical(pairs$reason, "a latent variable causes both mediators", info = row)
+  }
+})
+
+test_that("higher-order causes and latent mediators", {
+  measures <- "F1 =~ a1 + a2 + a3\nF2 =~ b1 + b2 + b3\n"
+  paths <- "F1 ~ X\nF2 ~ X\nY ~ X + F1 + F2\n"
+  status <- function(model, ...) rcs_pairs(rcs_lavaan(model, d, ...), mediators = c("F1", "F2"))$status
+  expect_identical(status(paste0(measures, paths)), "zero")
+  expect_identical(status(paste0(measures, paths), effect.coding = TRUE), "zero")
+  expect_identical(status(paste0(measures, paths, "F1 ~~ F2")), "estimated")
+  expect_identical(status(paste0(measures, paths, "a1 ~~ b1")), "zero")
+  expect_identical(status(paste0(measures, "G =~ 1*F1 + 1*F2\n", paths)), "estimated")
+  # G has one indicator of its own (L); two more are the mediators, so by =~ it is a cause
+  expect_identical(status(paste0(measures, "L =~ l1 + l2\nG =~ 1*L + F1 + F2\n", paths)), "estimated")
+  pairs <- rcs_pairs(rcs_native(paste0(measures, paths), d), mediators = c("F1", "F2"))
+  expect_identical(pairs$status, "zero")
+  expect_identical(pairs$sample_correlation, NA_real_)
+})
+
+test_that("three mediators: each pair is read on its own, in the order of `mediator`", {
+  three <- "M1 ~ X\nM2 ~ X\nM3 ~ X\nY ~ X + M1 + M2 + M3\n"
+  m <- c("M1", "M2", "M3")
+  for (fit in list(rcs_lavaan(paste0(three, "M3 ~~ M1"), d), rcs_native(paste0(three, "M3 ~~ M1"), d))) {
+    pairs <- rcs_pairs(fit, mediators = m)
+    expect_identical(paste(pairs$m1, pairs$m2), c("M1 M2", "M1 M3", "M2 M3"))
+    expect_identical(pairs$status, c("zero", "estimated", "zero"))
+    expect_identical(pairs$stated, c(FALSE, TRUE, FALSE))
+  }
+})
+
+test_that("rows that lavaan() adds itself are read by what they do, and not as stated", {
+  fit <- suppressWarnings(lavaan::lavaan(paste0(p, "M1 ~~ M2"), data = d, auto.var = TRUE, auto.fix.first = TRUE))
+  expect_identical(rcs_pairs(fit)$status, "estimated")
+  table <- lavaan::parTable(fit)
+  table$user[table$lhs == "M1" & table$rhs == "M2" & table$op == "~~"] <- 0L
+  testthat::local_mocked_bindings(parTable = function(...) table, .package = "lavaan")
+  pairs <- rcs_pairs(fit)
+  expect_identical(pairs$status, "estimated")
+  expect_identical(pairs$stated, FALSE)
+})
+
+test_that("units do not change a status", {
+  small <- d
+  small$M1 <- d$M1 * 1e-4
+  small$M2 <- d$M2 * 1e-4
+  expect_identical(rcs_pairs(rcs_lavaan(paste0(p, "M1 ~~ M2"), small))$status, "estimated")
+  expect_identical(rcs_pairs(rcs_native(paste0(p, "M1 ~~ M2"), small))$status, "estimated")
+  expect_identical(rcs_pairs(rcs_lavaan(r(sprintf("2*r == %.10g", 1e-8 * 0.6)), small))$status, "fixed")
+  large <- d
+  large$M1 <- d$M1 * 1e5
+  large$M2 <- d$M2 * 1e5
+  expect_identical(rcs_pairs(rcs_lavaan(p, large))$status, "zero")
+  expect_identical(rcs_pairs(rcs_native(p, large))$status, "zero")
+  wide <- d
+  wide$W <- d$W * 1e5
+  for (model in c(pw, paste0(pw, "M1 ~~ 0*M2"))) {
+    pairs <- rcs_pairs(rcs_lavaan(model, wide))
+    expect_identical(pairs$status, "zero")
+    expect_identical(pairs$reason, NA_character_)
+    expect_identical(rcs_pairs(rcs_native(model, wide))$status, "zero")
+  }
+})
+
+test_that("missing data, weights, sample moments, ordered outcomes and conditional.x", {
+  holes <- d
+  holes$M1[1:60] <- NA
+  holes$Y[50:90] <- NA
+  for (h1 in c(TRUE, FALSE)) {
+    pairs <- rcs_pairs(rcs_lavaan(p, holes, missing = "fiml", h1 = h1))
+    expect_identical(pairs$status, "zero")
+    expect_identical(pairs$sample_correlation, NA_real_)
+  }
+  expect_identical(rcs_pairs(rcs_lavaan(paste0(p, "M1 ~~ M2"), holes, missing = "fiml"))$status, "estimated")
+  native <- rcs_native(paste0(p, "M1 ~~ M2"), holes, missing = "fiml", fixed_x = FALSE)
+  pairs <- rcs_pairs(native)
+  expect_identical(pairs$status, "estimated")
+  expect_identical(pairs$sample_correlation, NA_real_)
+
+  w <- d
+  set.seed(11)
+  w$w <- stats::runif(nrow(w), 0.5, 2)
+  oracle <- function(wt) {
+    e <- cbind(stats::resid(stats::lm(M1 ~ X, w, weights = wt)), stats::resid(stats::lm(M2 ~ X, w, weights = wt)))
+    stats::cov.wt(e, wt = wt / sum(wt), center = FALSE)$cov
+  }
+  expected <- stats::cov2cor(oracle(w$w))[1L, 2L]
+  expect_equal(rcs_pairs(rcs_lavaan(p, w, sampling.weights = "w"))$sample_correlation, expected, tolerance = 1e-6)
+  expect_equal(rcs_pairs(rcs_native(p, w, weights = w$w))$sample_correlation, expected, tolerance = 1e-6)
+
+  moments <- stats::cov(d[c("X", "M1", "M2", "Y")])
+  fit <- suppressWarnings(lavaan::sem(p, sample.cov = moments, sample.nobs = nrow(d)))
+  plain <- stats::cor(stats::resid(stats::lm(M1 ~ X, d)), stats::resid(stats::lm(M2 ~ X, d)))
+  expect_equal(rcs_pairs(fit)$sample_correlation, plain, tolerance = 1e-8)
+
+  d$Yo <- as.integer(cut(d$Y, 3))
+  ordered <- "M1 ~ X\nM2 ~ X\nYo ~ X + M1 + M2\n"
+  for (cx in c(TRUE, FALSE)) {
+    fit <- rcs_lavaan(ordered, d, ordered = "Yo", conditional.x = cx)
+    pairs <- rcs_pairs(fit, outcome = "Yo")
+    expect_identical(pairs$status, "zero")
+    expect_identical(is.na(pairs$sample_correlation), cx)
+  }
+})
+
+test_that("a free covariance estimated at exactly 0, and one on an active bound, stay estimated", {
+  s0 <- diag(4) * 2
+  dimnames(s0) <- rep(list(c("M1", "M2", "X", "Y")), 2)
+  fit <- suppressWarnings(lavaan::sem(paste0(p, "M1 ~~ M2"), sample.cov = s0, sample.nobs = 500))
+  pairs <- rcs_pairs(fit)
+  expect_identical(pairs$status, "estimated")
+  expect_equal(pairs$covariance, 0)
+})
+
+test_that("the record has the fields, the numbers and the labels of the contract", {
+  fit <- rcs_lavaan(paste0(p, "M1 ~~ M2"), d, estimator = "MLR")
+  record <- rcs_record(fit)
+  expect_identical(names(record), c("fitted", "engine", "se_label", "same_design", "pairs"))
+  expect_identical(names(record$pairs), c("m1", "m2", "stated", "status", "covariance", "correlation",
+                                          "sample_correlation", "reason"))
+  expect_identical(record$fitted, "joint")
+  expect_identical(record$engine, "lavaan")
+  expect_identical(record$se_label, "se = \"robust.huber.white\", observed information")
+  expect_true(record$same_design)
+  psi <- lavaan::lavInspect(fit, "est")$psi
+  expect_equal(record$pairs$covariance, psi["M1", "M2"], tolerance = 1e-10)
+  expect_equal(record$pairs$correlation, stats::cov2cor(psi[c("M1", "M2"), c("M1", "M2")])[1L, 2L],
+               tolerance = 1e-10)
+  plain <- stats::cor(stats::resid(stats::lm(M1 ~ X, d)), stats::resid(stats::lm(M2 ~ X, d)))
+  expect_equal(record$pairs$sample_correlation, plain, tolerance = 1e-10)
+
+  native <- rcs_record(rcs_native(paste0(p, "M1 ~~ M2"), d))
+  expect_identical(native$engine, "sem")
+  expect_identical(native$se_label, "se = \"model\", observed information")
+  expect_equal(native$pairs$covariance, record$pairs$covariance, tolerance = 1e-5)
+  expect_equal(native$pairs$sample_correlation, plain, tolerance = 1e-10)
+
+  expect_false(rcs_record(rcs_lavaan("M1 ~ X + W\nM2 ~ X\nY ~ X + M1 + M2", d))$same_design)
+  expect_true(rcs_record(rcs_lavaan("M1 ~ X + W\nM2 ~ W + X\nY ~ X + M1 + M2", d))$same_design)
+  zero <- rcs_pairs(rcs_lavaan(p, d))
+  expect_identical(c(zero$covariance, zero$correlation), c(0, 0))
+  # no positive residual variance: no correlation
+  none <- rcs_pairs(rcs_lavaan(paste0("U =~ 1*M1 + 1*M2\nU ~~ 1*U\nM1 ~~ 0*M1\n", p), d))
+  expect_false(is.na(none$correlation))
+})
+
+test_that("a standardized extract gives the correlation as the covariance", {
+  fit <- rcs_lavaan(paste0(p, "M1 ~~ M2"), d)
+  x <- rcs_extract(fit, standardized = TRUE)
+  pairs <- x@residual_cov$pairs
+  expect_identical(pairs$covariance, pairs$correlation)
+  std <- lavaan::standardizedSolution(fit)
+  expect_equal(pairs$covariance, std$est.std[std$lhs == "M1" & std$rhs == "M2" & std$op == "~~"], tolerance = 1e-8)
+})

@@ -18,6 +18,11 @@
 #   converged()                logical convergence flag
 #   nobs()                     sample size (per group)
 #   names(type)                variable names of a type ("ov", "ov.ord")
+# and, for the residual_cov record of parallel mediators (R/residual-cov-sem.R):
+#   engine()                   "lavaan" or "sem"
+#   pair_table()               list(table, jacobian): the parameters and the equality constraints at the solution
+#   moments()                  covariance matrix of the complete data, or NULL
+#   se_label()                 the program's type of standard errors and information
 
 # lavaan 2.0 changes the slots of a fitted object, so medfit reads a lavaan fit through lavaan's exported functions only
 # (`test-extract-lavaan-weights.R` fails on a direct read).
@@ -63,10 +68,76 @@
       },
       converged = function() lavaan::lavInspect(object, "converged"),
       nobs = function() lavaan::lavInspect(object, "nobs"),
-      names = function(type) lavaan::lavNames(object, type)
+      names = function(type) lavaan::lavNames(object, type),
+      engine = function() "lavaan",
+      pair_table = function() .sem_pair_table_lavaan(object),
+      moments = function() .sem_moments_lavaan(object),
+      se_label = function() {
+        options <- lavaan::lavInspect(object, "options")
+        sprintf("se = \"%s\", %s information", options$se[1L], options$information[1L])
+      }
     ),
     class = "sem_accessors"
   )
+}
+
+# The parameters of a lavaan fit, for the residual_cov record: parTable() has the estimates, and con.jac the equality
+# constraints at the solution (`:=`, plabels and shared labels resolved; inequalities are left out).
+.sem_pair_table_lavaan <- function(object) {
+  pt <- lavaan::parTable(object)
+  jacobian <- unclass(lavaan::lavInspect(object, "con.jac"))
+  jacobian <- jacobian[grepl("==", rownames(jacobian), fixed = TRUE), , drop = FALSE]
+  column <- function(name, absent) if (is.null(pt[[name]])) rep(absent, nrow(pt)) else pt[[name]]
+  list(
+    table = data.frame(
+      lhs = pt$lhs, op = pt$op, rhs = pt$rhs, est = pt$est, free = as.integer(pt$free), user = pt$user,
+      lower = column("lower", NA_real_), upper = column("upper", NA_real_), level = column("level", 1L)
+    ),
+    jacobian = jacobian
+  )
+}
+
+# The sample covariances of the data of a lavaan fit, or NULL: not for FIML (or pairwise) moments, nor when they are
+# conditional on the covariates
+.sem_moments_lavaan <- function(object) {
+  options <- lavaan::lavInspect(object, "options")
+  if (isTRUE(options$conditional.x) || !identical(options$missing, "listwise")) return(NULL)
+  lavaan::lavInspect(object, "sampstat")$cov
+}
+
+# The same for a native fit. The free-parameter index is `par_map`; `user` and the bounds are in the parser's table,
+# whose rows are those of `object@table`.
+.sem_pair_table_native <- function(object) {
+  tab <- object@table
+  parsed <- object@internals$partable
+  map <- object@internals$par_map
+  q <- length(object@theta)
+  constraints <- object@internals$constraints
+  jacobian <- matrix(0, 0L, q)
+  if (any(constraints$op == "==")) {
+    rows <- .sem_constraint_rows(constraints, object@internals$ram)
+    jacobian <- rbind(rows$eq$A, if (!is.null(rows$nl)) rows$nl$jac(unname(object@theta), rep(1, q)))
+  }
+  list(
+    table = data.frame(
+      lhs = tab$lhs, op = tab$op, rhs = tab$rhs, est = tab$est, free = ifelse(is.na(map), 0L, as.integer(map)),
+      user = parsed$user, lower = parsed$lower, upper = parsed$upper,
+      # only a two-level fit has levels, and only the object's table holds them
+      level = if (is.null(tab$level)) 1L else as.integer(tab$level)
+    ),
+    jacobian = jacobian
+  )
+}
+
+# The (weighted) sample covariances of the numeric columns of a native fit's data, or NULL: a FIML fit has no
+# complete-data moments
+.sem_moments_native <- function(object) {
+  if (.sem_fiml_is(object)) return(NULL)
+  data <- as.data.frame(object@data)
+  x <- as.matrix(data[vapply(data, is.numeric, logical(1))])
+  if (anyNA(x)) return(NULL)
+  weight <- object@internals$weights %||% rep(1, nrow(x))
+  stats::cov.wt(x, wt = weight / sum(weight), method = "ML")$cov
 }
 
 # TRUE when a lavaan fit has more than one level. `lavInspect(, "nlevels")` is the public API; the parameter
@@ -194,7 +265,13 @@
       weights = function() object@internals$weights,
       converged = function() object@converged,
       nobs = function() object@n_obs,
-      names = function(type) if (identical(type, "ov")) obs else character()
+      names = function(type) if (identical(type, "ov")) obs else character(),
+      engine = function() "sem",
+      pair_table = function() .sem_pair_table_native(object),
+      moments = function() .sem_moments_native(object),
+      se_label = function() {
+        sprintf("se = \"%s\", %s information", object@diagnostics$se_type %||% "model", object@information)
+      }
     ),
     class = "sem_accessors"
   )
@@ -279,15 +356,14 @@ S7::method(extract_mediation, SEMFit) <- function(object, treatment, mediator, .
   treatment <- .plain_role(treatment)
   mediator <- .plain_role(mediator)
   if (!is.null(args$outcome)) args$outcome <- .plain_role(args$outcome)
-  # Checked here for every route below; a FIML fit would refuse the argument itself
-  if ("residual_cov" %in% names(args)) {
-    .stop_on_residual_cov(args$residual_cov, "a lavaan or sem engine fit states them in its model syntax")
-    args$residual_cov <- NULL
-  }
   if (.sem_fiml_is(object)) return(.sem_fiml_extract(object, treatment, mediator, args))
   unknown <- setdiff(names(args), known)
   if (length(unknown)) .abort_unused_args(unknown, known)
-  if (isTRUE(object@internals$ram$twolevel)) return(.sem_extract_twolevel(object, treatment, mediator, args))
+  if (isTRUE(object@internals$ram$twolevel)) {
+    .stop_on_residual_cov(args$residual_cov %||% "auto", "a lavaan or sem engine fit states them in its model syntax")
+    args$residual_cov <- NULL
+    return(.sem_extract_twolevel(object, treatment, mediator, args))
+  }
   # a factor was expanded to dummies, so the effects have no single column to read (D9)
   as_factor <- intersect(c(treatment, mediator), names(object@internals$factors))
   if (length(as_factor)) {
@@ -323,6 +399,7 @@ S7::method(extract_mediation, SEMFit) <- function(object, treatment, mediator, .
   out <- do.call(extract_mediation_lavaan,
                  c(list(.sem_accessors_native(object), treatment = treatment, mediator = mediator), args))
   out@source_package <- "medfit"
+  .signal_unstated_record(.residual_cov_of(out))
   out
 }
 
@@ -381,6 +458,7 @@ S7::method(extract_mediation, SEMFit) <- function(object, treatment, mediator, .
     pt, key, V6, ident, converged = converged, admissible = TRUE, n_obs = as.integer(object@n_obs),
     n_clusters = length(sizes), cluster_sizes = sizes, treatment = treatment, mediator = mediator,
     outcome = outcome,
+    unstated = .sem_twolevel_unstated(.sem_pair_table_native(object), mediator, treatment, outcome),
     provenance = list(
       cluster = object@internals$cluster, source = "native",
       fixed_x = length(object@internals$fixed_x) > 0L, information = object@information,
