@@ -330,7 +330,8 @@ fit_mediation <- function(formula_y,
   .stop_on_same_role(treatment, mediator)
   checkmate::assert_choice(engine, choices = .fit_mediation_engines, .var.name = "engine")
   .stop_on_residual_cov(residual_cov, if (engine == "glm") {
-    "this model has one mediator"
+    paste("`mediator` names one mediator (to state a pair, name all parallel mediators and give `formula_m` a list",
+          "of their models)")
   } else {
     sprintf("engine = \"%s\" fits one mediator", engine)
   })

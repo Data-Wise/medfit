@@ -138,6 +138,9 @@ test_that("\"fixed at\" is followed by the number that the model fixes", {
   }
   # without the rounding of a solver
   expect_identical(line("M1 ~~ r*M2\nM1 ~~ s*M3\nr == s\ns == 0.2"), "  Residual covariance: fixed at 0.2, stated")
+  expect_identical(line("M1 ~~ r*M2\nr*r == 0.09\nr > 0"), "  Residual covariance: fixed at 0.3, stated")
+  # with at most 5 digits, as in the error of `residual_cov`
+  expect_identical(line("M1 ~~ r*M2\nr == 0.123456789"), "  Residual covariance: fixed at 0.12346, stated")
 })
 
 test_that("summary() of a FIML fit says that rows were retained, and withholds the NIE where every path is 0", {

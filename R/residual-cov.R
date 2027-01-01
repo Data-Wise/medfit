@@ -430,7 +430,8 @@
 }
 
 
-# Why a fitted SEM takes "auto" only (`what` below)
+# Why a call takes "auto" only (`what` below): lm() models, and fitted SEMs
+.no_statement_lm <- "`mediator` names one mediator (to state a pair, name all parallel mediators)"
 .no_statement_one <- paste("`mediator` names one mediator (to check a pair, name all parallel mediators; a fit states",
                            "them in its model syntax)")
 .no_statement_chain <- "this call reads the mediators as a chain (structure = \"serial\", given or found in the model)"

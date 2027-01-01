@@ -206,7 +206,8 @@ test_that("a model with a product records its parallel mediators, and estimates 
   # a chain has no record, and takes no statement
   chain <- lm(M2 ~ X + C + M1, d)
   expect_null(run(m2 = chain)@residual_cov)
-  expect_error(run(m2 = chain, residual_cov = M1 ~~ M2), "form a chain", class = "medfit_error_residual_cov_invalid")
+  expect_error(run(m2 = chain, residual_cov = M1 ~~ M2), "reads the mediators as a chain",
+               class = "medfit_error_residual_cov_invalid")
 })
 
 test_that("one mediator, a chain and the other methods take \"auto\" only, and no misspelling", {
@@ -216,14 +217,28 @@ test_that("one mediator, a chain and the other methods take \"auto\" only, and n
     extract_mediation(lm(M1 ~ X, d), model_y = lm(Y ~ X + M1, d), treatment = "X", mediator = "M1", ...)
   }
   expect_s7_class(one(residual_cov = "auto"), MediationData)
-  expect_error(one(residual_cov = M1 ~~ M2), "one mediator", class = invalid)
+  expect_error(one(residual_cov = M1 ~~ M2), "`mediator` names one mediator (to state a pair, name all parallel ",
+               fixed = TRUE, class = invalid)
+  # also true where the outcome model has the other mediator, in both entry points
+  expect_error(extract_mediation(lm(M1 ~ X, d), model_y = lm(Y ~ X + M1 + M2, d), treatment = "X", mediator = "M1",
+                                 residual_cov = M1 ~~ M2), "`mediator` names one mediator", class = invalid)
+  expect_error(fit_mediation(Y ~ X + M1 + M2, M1 ~ X, d, "X", "M1", residual_cov = M1 ~~ M2),
+               paste("`mediator` names one mediator (to state a pair, name all parallel mediators and give",
+                     "`formula_m` a list of their models)"),
+               fixed = TRUE, class = invalid)
   chain <- function(...) {
     extract_mediation(lm(M1 ~ X, d), model_y = lm(Y ~ X + M1 + M2, d), treatment = "X", mediator = c("M1", "M2"),
                       mediator_models = list(lm(M2 ~ X + M1, d)), ...)
   }
   expect_s7_class(chain(residual_cov = "auto"), SerialMediationData)
-  expect_error(chain(residual_cov = M1 ~~ 0*M2), "form a chain", class = invalid)
-  expect_error(chain(residual_cov = M1 ~~ 0*M2, structure = "serial"), "form a chain", class = invalid)
+  expect_error(chain(residual_cov = M1 ~~ 0*M2), "reads the mediators as a chain", class = invalid)
+  expect_error(chain(residual_cov = M1 ~~ 0*M2, structure = "serial"), "reads the mediators as a chain",
+               class = invalid)
+  # models that form no chain, with structure = "serial"
+  expect_error(extract_mediation(lm(M1 ~ X, d), model_y = lm(Y ~ X + M1 + M2, d), treatment = "X",
+                                 mediator = c("M1", "M2"), mediator_models = list(lm(M2 ~ X, d)),
+                                 structure = "serial", residual_cov = M1 ~~ M2),
+               "structure = \"serial\", given or found", class = invalid)
   expect_error(rcx(d, residaul_cov = M1 ~~ M2), "Did you mean `residual_cov`")
   native <- fit_sem("M1 ~ X\nY ~ X + M1", d)
   expect_no_error(extract_mediation(native, "X", "M1", residual_cov = "auto"))

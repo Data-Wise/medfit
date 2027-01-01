@@ -25,8 +25,8 @@ test_that("one warning names the pair, the residual correlation and both lines, 
       "The ", engine, " model does not state M1 ~~ M2, so their residual covariance is fixed at 0; the residuals ",
       "correlate ", r, ". The model was not changed. Standard errors can depend on this zero, above all those of the ",
       "total indirect effect, the total effect and contrasts; the estimates can depend on it too when the mediators ",
-      "have different predictors, values are missing or paths are constrained. Add M1 ~~ M2 to the model to estimate ",
-      "it, or M1 ~~ 0*M2 to state the zero."
+      "are latent or have different predictors, values are missing or paths are constrained. Add M1 ~~ M2 to the ",
+      "model to estimate it, or M1 ~~ 0*M2 to state the zero."
     ), info = engine)
   }
   # no complete-data correlation, no clause

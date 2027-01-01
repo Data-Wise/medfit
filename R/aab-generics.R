@@ -262,8 +262,9 @@
 #' latent causes, without what predicts those causes) at the estimates;
 #' `covariance` is in the units of the mediators, also with
 #' `standardized = TRUE`. `status` is `"fixed"` when the model holds the
-#' covariance at a number other than 0. Where a nonlinear constraint holds the
-#' covariance that latent causes add, `status` is `"estimated"`. `stated` is
+#' covariance at a number other than 0. A covariance that is constant only
+#' because free parameters cancel or are tied to each other (`v + r == 0.5`, or
+#' `a*r == 0` in lavaan) has the status `"estimated"`. `stated` is
 #' `TRUE` for a written line or a pair named in `residual_cov`. `reason` says
 #' when latent variables add to the covariance.
 #' A latent variable is a covariate, not such a cause, when it is measured

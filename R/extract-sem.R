@@ -20,8 +20,7 @@
 #   names(type)                variable names of a type ("ov", "ov.ord")
 # and, for the residual_cov record of parallel mediators (R/residual-cov-sem.R):
 #   engine()                   "lavaan" or "sem"
-#   pair_table()               list(table, jacobian, linear): the parameters, the equality constraints at the solution
-#                              and which of them are linear
+#   pair_table()               the parameters, and which of them the model holds at one value (`held`)
 #   moments()                  covariance matrix of the complete data, or NULL
 #   se_label()                 the program's type of standard errors and information
 
@@ -75,40 +74,73 @@
       moments = function() .sem_moments_lavaan(object),
       se_label = function() {
         options <- lavaan::lavInspect(object, "options")
-        sprintf("se = \"%s\", %s information", options$se[1L], options$information[1L])
+        # bootstrap standard errors use no information matrix
+        paste0("se = \"", options$se[1L], "\"",
+               if (options$se[1L] != "bootstrap") paste0(", ", options$information[1L], " information"))
       }
     ),
     class = "sem_accessors"
   )
 }
 
-# The parameters of a lavaan fit, for the residual_cov record: parTable() has the estimates, and con.jac the equality
-# constraints at the solution (`:=`, plabels and shared labels resolved; inequalities are left out).
+# The parameters of a lavaan fit, for the residual_cov record. A constraint names a parameter by its label or plabel;
+# one that the model fixes is a number there.
 .sem_pair_table_lavaan <- function(object) {
   pt <- lavaan::parTable(object)
-  jacobian <- unclass(lavaan::lavInspect(object, "con.jac"))
-  jacobian <- jacobian[grepl("==", rownames(jacobian), fixed = TRUE), , drop = FALSE]
   column <- function(name, absent) if (is.null(pt[[name]])) rep(absent, nrow(pt)) else pt[[name]]
-  list(
-    table = data.frame(
-      lhs = pt$lhs, op = pt$op, rhs = pt$rhs, est = pt$est, free = as.integer(pt$free), user = pt$user,
-      lower = column("lower", NA_real_), upper = column("upper", NA_real_), level = column("level", 1L)
-    ),
-    jacobian = jacobian, linear = .sem_linear_constraints(rownames(jacobian), pt)
+  lower <- column("lower", NA_real_)
+  upper <- column("upper", NA_real_)
+  names <- c(column("label", ""), column("plabel", ""))
+  fixed <- rep(pt$free == 0L & !pt$op %in% c(":=", "==", "<", ">"), 2L) & nzchar(names)
+  free <- rep(pt$free > 0L, 2L) & nzchar(names)
+  held <- .sem_held(
+    max(0L, pt$free), pt, stats::setNames(rep(pt$free, 2L), names)[free],
+    given = as.list(stats::setNames(rep(pt$est, 2L), names)[fixed]),
+    alone = pt$free[pt$free > 0L & !is.na(lower) & !is.na(upper) & lower == upper]
+  )
+  data.frame(
+    lhs = pt$lhs, op = pt$op, rhs = pt$rhs, est = pt$est, free = as.integer(pt$free), user = pt$user,
+    level = column("level", 1L), held = c(TRUE, held)[pt$free + 1L]
   )
 }
 
-# Which constraints are linear in the parameters: every derivative of lhs - rhs, `:=` put in, is a number. One that
-# cannot be read counts as nonlinear.
-.sem_linear_constraints <- function(text, pt) {
-  vapply(strsplit(as.character(text), "==", fixed = TRUE), function(side) {
+# Which of the `q` free parameters the model holds at one value, whatever the data: those in `alone` (equal bounds, the
+# factor of a product solved at 0) and those that the equality constraints hold. Read from the text of the constraints,
+# not from a gradient at the solution, whose size depends on the units and on where a solver stopped. `constraints` has
+# lhs, op and rhs; `index` gives the free parameter of each label, `given` the value of a label that is no free one.
+# A nonlinear constraint counts only when it has one free parameter. One that cannot be read, or has a function without
+# a derivative (abs, min, max), holds nothing: abs(r) == r is no value of r.
+.sem_held <- function(q, constraints, index, given = list(), alone = integer()) {
+  defined <- constraints$op == ":="
+  rows <- lapply(which(constraints$op == "=="), function(i) {
+    row <- numeric(q)
     tryCatch({
-      defined <- lapply(stats::setNames(pt$rhs, pt$lhs)[pt$op == ":="], str2lang)
-      e <- str2lang(paste0("(", side[1L], ") - (", side[2L], ")"))
-      for (i in seq_along(defined)) e <- do.call(substitute, list(e, defined))
-      all(vapply(all.vars(e), function(v) !length(all.vars(stats::D(e, v))), logical(1)))
-    }, error = function(e) FALSE)
-  }, logical(1))
+      known <- c(given, .sem_defs(stats::setNames(constraints$rhs, constraints$lhs)[defined]))
+      e <- .sem_expr_subst(str2lang(sprintf("(%s) - (%s)", constraints$lhs[i], constraints$rhs[i])), known)
+      labels <- all.vars(e)
+      at <- index[match(labels, names(index))]
+      slopes <- lapply(labels, function(label) stats::D(e, label))
+      if (anyNA(at)) {
+        NULL
+      } else if (!length(all.vars(as.call(c(quote(c), slopes))))) {
+        for (k in seq_along(at)) row[at[k]] <- row[at[k]] + .sem_expr_value(slopes[[k]], list())
+        row
+      } else if (length(unique(at)) == 1L) {
+        replace(row, at, 1)
+      }
+    }, error = function(e) NULL)
+  })
+  rows <- rbind(do.call(rbind, rows), diag(q)[unique(alone), , drop = FALSE])
+  rows <- rows[rowSums(rows != 0) > 0, , drop = FALSE]
+  if (!nrow(rows)) return(logical(q))
+  # Units multiply the rows and columns. They are taken out, as row and column effects of the logarithms, so the rank
+  # is that of the constraints in any units
+  at <- which(rows != 0, arr.ind = TRUE)
+  units <- cbind(diag(nrow(rows))[at[, 1L], , drop = FALSE], diag(q)[at[, 2L], , drop = FALSE])
+  rows[at] <- sign(rows[at]) * exp(qr.resid(qr(units), log(abs(rows[at]))))
+  # held: no part in the null space
+  s <- svd(rows, nu = 0L, nv = q)
+  rowSums(s$v[, seq_len(q) > sum(s$d > 1e-7 * max(s$d)), drop = FALSE]^2) < 1e-16
 }
 
 # The sample covariances of the data of a lavaan fit, or NULL: not for FIML (or pairwise) moments, nor when they are
@@ -124,28 +156,17 @@
 .sem_pair_table_native <- function(object) {
   tab <- object@table
   parsed <- object@internals$partable
-  map <- object@internals$par_map
+  free <- ifelse(is.na(object@internals$par_map), 0L, as.integer(object@internals$par_map))
   q <- length(object@theta)
-  constraints <- object@internals$constraints
-  jacobian <- matrix(0, 0L, q)
-  linear <- logical()
-  if (any(constraints$op == "==")) {
-    rows <- .sem_constraint_rows(constraints, object@internals$ram)
-    jacobian <- rbind(rows$eq$A, if (!is.null(rows$nl)) rows$nl$jac(unname(object@theta), rep(1, q)))
-    linear <- seq_len(nrow(jacobian)) <= NROW(rows$eq$A)
-  }
-  # a product of labels set to 0 was solved with one factor at 0 (`branch`), where the product can have no gradient
-  factors <- match(sub(" == 0$", "", object@internals$branch), object@internals$ram$par_names)
-  factors <- factors[!is.na(factors)]
-  jacobian <- rbind(jacobian, diag(q)[factors, , drop = FALSE])
-  list(
-    table = data.frame(
-      lhs = tab$lhs, op = tab$op, rhs = tab$rhs, est = tab$est, free = ifelse(is.na(map), 0L, as.integer(map)),
-      user = parsed$user, lower = parsed$lower, upper = parsed$upper,
-      # only a two-level fit has levels, and only the object's table holds them
-      level = if (is.null(tab$level)) 1L else as.integer(tab$level)
-    ),
-    jacobian = jacobian, linear = c(linear, rep(TRUE, length(factors)))
+  index <- stats::setNames(seq_len(q), object@internals$ram$par_names)
+  # a product of labels set to 0 was solved with one factor at 0 (`branch`)
+  factors <- index[match(sub(" == 0$", "", object@internals$branch), names(index))]
+  bounded <- free > 0L & !is.na(parsed$lower) & !is.na(parsed$upper) & parsed$lower == parsed$upper
+  held <- .sem_held(q, object@internals$constraints, index, alone = c(factors[!is.na(factors)], free[bounded]))
+  data.frame(
+    lhs = tab$lhs, op = tab$op, rhs = tab$rhs, est = tab$est, free = free, user = parsed$user,
+    # only a two-level fit has levels, and only the object's table holds them
+    level = if (is.null(tab$level)) 1L else as.integer(tab$level), held = c(TRUE, held)[free + 1L]
   )
 }
 

@@ -298,7 +298,7 @@ S7::method(extract_mediation, glm_class) <- function(
       statement <- if (structure == "parallel") {
         .parse_residual_cov(residual_cov, mediator)
       } else {
-        .stop_on_residual_cov(residual_cov, "these mediators form a chain")
+        .stop_on_residual_cov(residual_cov, .no_statement_chain)
       }
       .stop_on_product_clash(med_models, model_y, treatment, split$interactions)
       m_star <- .normalize_joint_m_star(m_star, split$interactions, m_star_supplied)
@@ -332,7 +332,7 @@ S7::method(extract_mediation, glm_class) <- function(
     .stop_on_wrong_arrows(med_models, model_y, mediator, structure)
     .warn_nonlinear_paths(c(med_models, list(model_y)), c(treatment, mediator))
     if (structure == "serial") {
-      .stop_on_residual_cov(residual_cov, "these mediators form a chain")
+      .stop_on_residual_cov(residual_cov, .no_statement_chain)
       return(.extract_serial_mediation_lm(
         object          = model_m,
         mediator_models = mediator_models,
@@ -364,7 +364,7 @@ S7::method(extract_mediation, glm_class) <- function(
   # explicitly disabled via decomposition = "two_way"), route to the four-way
   # decomposition worker; otherwise fall through to the standard simple path so
   # the no-interaction behavior is unchanged.
-  .stop_on_residual_cov(residual_cov, "this model has one mediator")
+  .stop_on_residual_cov(residual_cov, .no_statement_lm)
   wrapped <- .find_wrapped_products(list(model_m, model_y),
                                     c(treatment, mediator), require_all = TRUE)
   if (length(wrapped) > 0L) {
