@@ -236,7 +236,8 @@ mediator model has no residual variance.
 
 The \code{residual_cov} property of the result says what was used: \code{fitted},
 \code{engine}, \code{se_label}, \code{same_design} (have the mediator models the same design
-space, or in a lavaan or sem engine fit the same predictors?) and \code{pairs},
+space, or in a lavaan or sem engine fit the same predictors, also those that
+act through an unmeasured latent variable?) and \code{pairs},
 with one row per pair: \code{m1}, \code{m2}, \code{stated}, \code{status} (\code{"estimated"},
 \code{"zero"}, \code{"fixed"} or \code{"not_computed"}), \code{covariance} and \code{correlation},
 \code{sample_correlation} and \code{reason}. For lm/glm fits (\code{fitted = "separate"})
@@ -258,11 +259,12 @@ the total effect and contrasts, can depend on that zero.
 it: \code{M1 ~~ M2} needs an estimated covariance, \code{M1 ~~ 0*M2} one that is 0, and
 \code{M1 ~~ 0.3*M2} one fixed at that number, in the units of the mediators also
 with \code{standardized = TRUE}. The number may differ by 1e-6, relative, or, where
-constraints fix the covariance, by 1e-5 times the product of the residual
-standard deviations of the two mediators, because a solver stops that close. A
-statement is compared with the \code{status} and \code{covariance} of the record, so
-with a written \verb{~~} line and a latent cause it is about their sum. Agreement
-ends the warning; disagreement stops with \code{medfit_error_residual_cov_invalid},
+a nonlinear constraint fixes the covariance, by 1e-5 times the product of the
+residual standard deviations of the two mediators, because a solver stops that
+close. A statement is compared with the \code{status} and \code{covariance} of the
+record, so with a written \verb{~~} line and a latent cause it is about their sum.
+Agreement silences the warning for the named pairs; other unstated zeros can
+still raise it. Disagreement stops with \code{medfit_error_residual_cov_invalid},
 which names every pair that disagrees, what the model has and what to write.
 
 The record of such a fit has \code{fitted = "joint"}, \code{engine} \code{"lavaan"} or
@@ -283,7 +285,8 @@ zero, write \code{M1 ~~ 0*M2} in the model in place of \code{r} and its constrai
 A latent variable is a covariate, not such a cause, when it is measured
 elsewhere: by two indicators other than the mediators and the outcome, or by
 one whose own variance is not free, whether it reaches the mediators by \code{~} or
-by \verb{=~}.
+by \verb{=~}. A loading that the model holds at 0, or by a nonlinear constraint at
+any number, does not measure it.
 \code{sample_correlation} is that of the residuals in the data, and \code{NA} for latent
 mediators or predictors, FIML, \code{conditional.x} and fits without sample
 moments. Two-level extracts have no record.

@@ -160,5 +160,5 @@
 .line_correlation <- function(pairs) {
   top <- .largest_correlation(pairs)
   if (nrow(top) == 0L) return("r not defined")
-  sprintf(if (nrow(pairs) == 1L) "r = %.2f" else "largest r = %.2f", top$correlation)
+  sprintf(if (nrow(pairs) == 1L) "r = %.2f" else "largest r in absolute value = %.2f", top$correlation)
 }

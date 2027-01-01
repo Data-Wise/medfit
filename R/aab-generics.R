@@ -225,7 +225,8 @@
 #'
 #' The `residual_cov` property of the result says what was used: `fitted`,
 #' `engine`, `se_label`, `same_design` (have the mediator models the same design
-#' space, or in a lavaan or sem engine fit the same predictors?) and `pairs`,
+#' space, or in a lavaan or sem engine fit the same predictors, also those that
+#' act through an unmeasured latent variable?) and `pairs`,
 #' with one row per pair: `m1`, `m2`, `stated`, `status` (`"estimated"`,
 #' `"zero"`, `"fixed"` or `"not_computed"`), `covariance` and `correlation`,
 #' `sample_correlation` and `reason`. For lm/glm fits (`fitted = "separate"`)
@@ -248,11 +249,12 @@
 #' it: `M1 ~~ M2` needs an estimated covariance, `M1 ~~ 0*M2` one that is 0, and
 #' `M1 ~~ 0.3*M2` one fixed at that number, in the units of the mediators also
 #' with `standardized = TRUE`. The number may differ by 1e-6, relative, or, where
-#' constraints fix the covariance, by 1e-5 times the product of the residual
-#' standard deviations of the two mediators, because a solver stops that close. A
-#' statement is compared with the `status` and `covariance` of the record, so
-#' with a written `~~` line and a latent cause it is about their sum. Agreement
-#' ends the warning; disagreement stops with `medfit_error_residual_cov_invalid`,
+#' a nonlinear constraint fixes the covariance, by 1e-5 times the product of the
+#' residual standard deviations of the two mediators, because a solver stops that
+#' close. A statement is compared with the `status` and `covariance` of the
+#' record, so with a written `~~` line and a latent cause it is about their sum.
+#' Agreement silences the warning for the named pairs; other unstated zeros can
+#' still raise it. Disagreement stops with `medfit_error_residual_cov_invalid`,
 #' which names every pair that disagrees, what the model has and what to write.
 #'
 #' The record of such a fit has `fitted = "joint"`, `engine` `"lavaan"` or
@@ -273,7 +275,8 @@
 #' A latent variable is a covariate, not such a cause, when it is measured
 #' elsewhere: by two indicators other than the mediators and the outcome, or by
 #' one whose own variance is not free, whether it reaches the mediators by `~` or
-#' by `=~`.
+#' by `=~`. A loading that the model holds at 0, or by a nonlinear constraint at
+#' any number, does not measure it.
 #' `sample_correlation` is that of the residuals in the data, and `NA` for latent
 #' mediators or predictors, FIML, `conditional.x` and fits without sample
 #' moments. Two-level extracts have no record.

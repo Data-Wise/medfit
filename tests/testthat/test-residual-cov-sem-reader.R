@@ -167,7 +167,8 @@ test_that("the covariance from latent causes is the implied one without the part
 test_that("without a positive residual variance, or with an exact fit, there is no correlation", {
   # no program fits such data, so the reader is given the table
   row <- function(lhs, op, rhs, est, free = 0L, user = 1L) {
-    data.frame(lhs, op, rhs, est, free = free, user = user, level = 1L, held = free == 0L)
+    data.frame(lhs, op, rhs, est, free = free, user = user, level = 1L, held = free == 0L,
+               solved = FALSE)
   }
   table <- rbind(row("M1", "~", "X", 1), row("M2", "~", "X", 1), row("M1", "~~", "M1", 0),
                  row("M2", "~~", "M2", 1), row("M1", "~~", "M2", 0))
@@ -396,14 +397,16 @@ test_that("the units of a constraint do not pin a covariance, and a nonlinear co
   }
 })
 
-# the parameters that constraints hold, by name; `index` is the order of the free parameters
-held <- function(text, index = c(r = 1L, a = 2L, c = 3L), ...) {
+# what .sem_held() makes of constraints; `index` is the order of the free parameters
+find_held <- function(text, index = c(r = 1L, a = 2L, c = 3L), ...) {
   side <- strsplit(sub(":=", "==", text, fixed = TRUE), "==", fixed = TRUE)
   constraints <- data.frame(lhs = vapply(side, `[`, "", 1L), op = ifelse(grepl(":=", text, fixed = TRUE), ":=", "=="),
                             rhs = vapply(side, `[`, "", 2L))
   constraints$lhs <- trimws(constraints$lhs)
-  names(index)[medfit:::.sem_held(max(index), constraints, index, ...)]
+  medfit:::.sem_held(max(index), constraints, index, ...)
 }
+# the parameters that are held, by name
+held <- function(text, ...) c("r", "a", "c")[find_held(text, ...)$held]
 
 test_that("linear constraints hold a parameter by their rank, in any units", {
   expect_identical(held("r == 0.3"), "r")
@@ -412,8 +415,8 @@ test_that("linear constraints hold a parameter by their rank, in any units", {
   expect_identical(held(c("r + a == 0.8", "0.000001*a == 0.0000005")), c("r", "a"))
   expect_identical(held(c("r + a == 0.8", "2*r + 2*a == 1.6")), character())
   expect_identical(held(c("q := 2*r", "s := q + a", "s == 1", "q == 1")), c("r", "a"))
-  expect_identical(held("r == a", alone = 2L), c("r", "a"))
-  expect_identical(held("r == a + z", given = list(z = 2), alone = 2L), c("r", "a"))
+  expect_identical(held("r == a", bounds = data.frame(free = 2L, value = 1)), c("r", "a"))
+  expect_identical(held("r == a + z", given = list(z = 2), bounds = data.frame(free = 2L, value = 1)), c("r", "a"))
   # r == k*a and a == c hold nothing, however small k is
   for (k in c("0.1", "0.00001", "0.00000001", "0.00000000000001")) {
     expect_identical(held(c(sprintf("r == %s*a", k), "a == c")), character(), info = k)
@@ -578,7 +581,7 @@ test_that("a large or small number beside a free part does not hide that part", 
     lhs = c("U", "U", "V", "V", "U", "V", "M1", "M2"), op = rep(c("=~", "~~"), each = 4L),
     rhs = c("M1", "M2", "M1", "M2", "U", "V", "M1", "M2"),
     est = c(1, 1, 1, -1, 7.2e-8, 4.5e-8, 9e-8, 9e-8), free = c(0L, 0L, 0L, 0L, 1:4), user = 1L, level = 1L,
-    held = rep(c(TRUE, FALSE), each = 4L)
+    held = rep(c(TRUE, FALSE), each = 4L), solved = FALSE
   )
   pairs <- medfit:::.sem_residual_pairs(tie, c("M1", "M2"), "X", "Y")
   expect_identical(pairs$status, "estimated")
@@ -616,25 +619,29 @@ test_that("an indicator whose variance a constraint holds measures, as one with 
   }
 })
 
-test_that("a loading that constraints hold at 0 is no indicator", {
+test_that("a loading that constraints hold at 0 is no indicator, nor one that only a solver has a number for", {
   model <- paste0("U =~ 1*M1 + 1*M2 + %s*l1 + %s*l2\n", p)
   expect_read(sprintf(model, "0", "0"), d, "estimated")
   expect_read(paste0(sprintf(model, "k1", "k2"), "k1 == 0\nk2 == 0"), d, "estimated")
+  expect_read(paste0(sprintf(model, "k", "k"), "k == 0"), d, "estimated")
   # a solver can leave them at rounding size: about 1e-190 in the sem engine, 1e-5 in both programs
   expect_read(paste0(sprintf(model, "k1", "k2"), "k1 == k2\nk2 == 0"), rcs_data(seed = 1), "estimated")
   expect_read(paste0(sprintf(model, "k1", "k2"), "k1^2 == 0\nk2^2 == 0"), d, "estimated")
-  # the same without a solver; loadings written as numbers do measure
-  read <- function(loading, free) {
+  # the same without a solver; loadings that the model states as numbers other than 0 do measure
+  read <- function(loading, solved) {
     table <- data.frame(
       lhs = c("U", "U", "U", "U", "U", "M1", "M2"), op = rep(c("=~", "~~"), c(4L, 3L)),
       rhs = c("M1", "M2", "l1", "l2", "U", "M1", "M2"), est = c(1, 1, loading, -loading, 0.5, 1, 1),
-      free = c(0L, 0L, free, 3:5), user = 1L, level = 1L, held = rep(c(TRUE, FALSE), c(4L, 3L))
+      free = c(0L, 0L, 1:5), user = 1L, level = 1L, held = rep(c(TRUE, FALSE), c(4L, 3L)),
+      solved = c(FALSE, FALSE, solved, solved, FALSE, FALSE, FALSE)
     )
     medfit:::.sem_residual_pairs(table, c("M1", "M2"), "X", "Y")
   }
-  expect_identical(read(2e-190, 1:2)$status, "estimated")
-  expect_equal(read(2e-190, 1:2)$covariance, 0.5)
-  expect_identical(read(0.7, c(0L, 0L))$status, "zero")
+  for (pairs in list(read(2e-190, TRUE), read(0.7, TRUE), read(0, FALSE))) {
+    expect_identical(pairs$status, "estimated")
+    expect_equal(pairs$covariance, 0.5)
+  }
+  expect_identical(read(0.7, FALSE)$status, "zero")
 })
 
 test_that("the free parameter is found wherever it stands between the causes and the mediators", {
@@ -654,7 +661,7 @@ test_that("the free parameter is found wherever it stands between the causes and
   units <- data.frame(
     lhs = c("V", "V", "U", "U", "M1", "M2"), op = c("~", "=~", "=~", "~~", "~~", "~~"),
     rhs = c("U", "M1", "M2", "U", "M1", "M2"), est = c(1e9, 1e-9, 1, 0.5, 1, 1), free = c(0L, 0L, 0L, 1:3),
-    user = 1L, level = 1L, held = rep(c(TRUE, FALSE), each = 3L)
+    user = 1L, level = 1L, held = rep(c(TRUE, FALSE), each = 3L), solved = FALSE
   )
   expect_equal(medfit:::.sem_residual_pairs(units, c("M1", "M2"), "X", "Y")$covariance, 0.5, tolerance = 1e-12)
 })
@@ -691,4 +698,231 @@ test_that("free parameters that cancel or are tied read as estimated, without a 
 
 test_that("bootstrap standard errors are not said to come from an information matrix", {
   expect_identical(rcs_record(rcs_lavaan(p, d, se = "bootstrap", bootstrap = 10L))$se_label, "se = \"bootstrap\"")
+})
+
+
+# --- QA and code review of bc711ace -----------------------------------------------------------------------------------
+
+# A number that linear constraints or equal bounds state is read from them, not from where a solver stopped: the model
+# reads like the one with the number written in it. Compared in both programs; nothing else may differ either, except
+# that a model without a ~~ line is not `stated`.
+expect_as_written <- function(model, written, data = d, engines = c("lavaan", "sem"), ...) {
+  for (engine in engines) {
+    fit <- function(text) {
+      suppressMessages(if (engine == "lavaan") rcs_lavaan(text, data, ...) else rcs_native(text, data, ...))
+    }
+    got <- rcs_signals(rcs_extract_loud(fit(model)))
+    twin <- rcs_signals(rcs_extract_loud(fit(written)))
+    one <- got$value@residual_cov
+    two <- twin$value@residual_cov
+    expect_identical(one$pairs[c("status", "stated", "reason")], two$pairs[c("status", "stated", "reason")],
+                     info = paste(engine, model))
+    expect_identical(one$same_design, two$same_design, info = paste(engine, model))
+    expect_equal(one$pairs, two$pairs, tolerance = 1e-4, info = paste(engine, model))
+    expect_identical(got$warnings, twin$warnings, info = paste(engine, model))
+  }
+  invisible(two)
+}
+
+test_that("loadings held at a number measure as loadings written as that number", {
+  tail <- "L ~~ 1*L\nM1 ~ X + 0.5*L\nM2 ~ X + 0.5*L\nY ~ X + M1 + M2"
+  written <- paste0("L =~ 1*l1 + 0.8*l2 + 0.8*l3\n", tail)
+  held <- "L =~ 1*l1 + b*l2 + b*l3\nb == 0.8\n"
+  for (model in c(held, "L =~ 1*l1 + b*l2 + k*l3\nb == k\n5*k == 4\n",
+                  "L =~ 1*l1 + b*l2 + k*l3\nq := b + k\nq == 1.6\nb == 0.8\n")) {
+    record <- expect_as_written(paste0(model, tail), written)
+    expect_identical(record$pairs$status, "zero")
+  }
+  one <- "M1 ~ X + L\nM2 ~ X + L\nY ~ X + M1 + M2"
+  expect_as_written(paste0("L =~ 1*l1 + b*l2 + b*l3\nb == 1\n", one), paste0("L =~ 1*l1 + 1*l2 + 1*l3\n", one))
+  expect_as_written(paste0("L =~ 1*l1 + b*l2\nb == 0.8\n", tail), paste0("L =~ 1*l1 + 0.8*l2\n", tail))
+  # so the zero can be stated
+  for (fit in list(rcs_lavaan(paste0(held, tail), d), rcs_native(paste0(held, tail), d))) {
+    expect_no_error(rcs_extract(fit, residual_cov = stats::as.formula("M1 ~~ 0*M2")))
+  }
+})
+
+big <- transform(d, M1 = 1000 * M1, M2 = 1000 * M2)
+cause <- "U =~ 1*M1 + 1*M2\nU ~~ v*U\n"
+
+# the pair (M1, M2), read without a warning
+read_silent <- function(model, engine, data = big, ...) {
+  fit <- suppressMessages(if (engine == "lavaan") rcs_lavaan(model, data, ...) else rcs_native(model, data, ...))
+  got <- rcs_signals(rcs_extract_loud(fit))
+  expect_length(got$warnings, 0L)
+  got$value@residual_cov$pairs
+}
+
+test_that("a covariance that linear constraints or equal bounds hold is that number, in any units", {
+  for (engine in c("lavaan", "sem")) {
+    for (model in c(paste0(cause, p, "v == 5"), paste0(cause, p, "q := 2*v\nq == 10"),
+                    paste0(cause, "M3 ~~ w*M3\n", p, "M3 ~ X\nv + w == 6\nw - v == -4"), r("r == 5"),
+                    r("r > 5\nr < 5"))) {
+      pairs <- read_silent(model, engine)
+      expect_identical(pairs$status, "fixed", info = paste(engine, model))
+      expect_equal(pairs$covariance, 5, tolerance = 1e-14, info = paste(engine, model))
+    }
+    # 5 is what the check wants, and not 5.1: no allowance for a solver
+    fit <- suppressMessages(if (engine == "lavaan") rcs_lavaan(r("r == 5"), big) else rcs_native(r("r == 5"), big))
+    expect_no_error(rcs_extract(fit, residual_cov = stats::as.formula("M1 ~~ 5*M2")))
+    expect_error(rcs_extract(fit, residual_cov = stats::as.formula("M1 ~~ 5.1*M2")), "fixed at 5",
+                 class = "medfit_error_residual_cov_invalid")
+    for (lines in c("r == 0", "r == 0.3 - 0.1 - 0.2", "r + 0.1 + 0.2 == 0.3")) {
+      pairs <- read_silent(r(lines), engine, d)
+      expect_identical(pairs$status, "zero", info = paste(engine, lines))
+      expect_identical(pairs$covariance, 0, info = paste(engine, lines))
+    }
+  }
+})
+
+test_that("lavaan's plabels, ceq.simple and bounds hold the same number, and a violated constraint counts as stated", {
+  # lavaan ties two rows with one label by plabels, or with ceq.simple by one free parameter
+  tied <- paste0(cause, "V =~ 1*M1 + 1*M2\nV ~~ v*V\nU ~~ 0*V\n", p, "v == 5")
+  for (simple in c(FALSE, TRUE)) {
+    pairs <- read_silent(tied, "lavaan", ceq.simple = simple)
+    expect_identical(pairs$status, "fixed", info = paste("simple", simple))
+    expect_equal(pairs$covariance, 10, tolerance = 1e-14, info = paste("simple", simple))
+  }
+  bounds <- "U =~ 1*M1 + 1*M2\nU ~~ lower(5)*U + upper(5)*U\n"
+  expect_equal(read_silent(paste0(bounds, p), "lavaan")$covariance, 5, tolerance = 1e-14)
+  # lavaan leaves its own r == 0 violated here
+  small <- transform(d, M1 = 1e-3 * M1, M2 = 1e-3 * M2)
+  pairs <- read_silent(r("b > -1\nr == 0", lab), "lavaan", small)
+  expect_identical(pairs$status, "zero")
+  expect_identical(pairs$covariance, 0)
+})
+
+test_that("constraints with almost equal coefficients leave the covariance estimated", {
+  for (lines in c("M1 ~~ r*M2\nr == a-b", "M1 ~~ r*M2\nr == 0.3+a-b", "U =~ 1*M1 + 1*M2\nU ~~ v*U\nv == a-b")) {
+    model <- paste0(lab, lines, "\na == 1.00000001*b")
+    expect_read(model, d, "estimated", info = lines)
+    for (fit in list(rcs_lavaan(model, d), rcs_native(model, d))) {
+      expect_no_error(rcs_extract(fit, residual_cov = stats::as.formula("M1 ~~ M2")))
+    }
+  }
+  expect_identical(held(c("r == a - c", "a == 1.00000001*c")), character())
+  expect_identical(held(c("r == a - c", "a == 1.0000000001*c")), character())
+  # the documented limit: coefficients that agree to about 1e-12 are equal
+  expect_identical(held(c("r == a - c", "a == 1.0000000000001*c")), "r")
+})
+
+test_that("a path that constraints hold at 0 is no predictor", {
+  plain <- "M1 ~ X + %s*W\nM2 ~ X + %s*Z\nY ~ X + M1 + M2\n"
+  for (lines in c("c1 == c2\nc2 == 0", "c1 == 0\nc2 == 0", "c1 + c2 == 0\nc1 - c2 == 0")) {
+    record <- expect_as_written(paste0(sprintf(plain, "c1", "c2"), lines), sprintf(plain, "0", "0"))
+    expect_true(record$same_design)
+    expect_false(is.na(record$pairs$sample_correlation))
+  }
+  latent <- "L =~ l1 + l2 + l3\nM1 ~ X + %s*L\nM2 ~ X + %s*L\nY ~ X + M1 + M2\n"
+  record <- expect_as_written(paste0(sprintf(latent, "c1", "c2"), "c1 == c2\nc2 == 0"), sprintf(latent, "0", "0"))
+  expect_true(record$same_design)
+  expect_false(is.na(record$pairs$sample_correlation))
+})
+
+test_that(".sem_held() returns the numbers that linear constraints state, and none that it cannot know", {
+  values <- function(...) find_held(...)$value
+  expect_identical(values("r == 0.3"), c(0.3, NA, NA))
+  expect_equal(values(c("r + a == 0.8", "0.000001*a == 0.0000005")), c(0.3, 0.5, NA), tolerance = 1e-14)
+  expect_equal(values(c("q := 2*r", "s := q + a", "s == 1", "q == 1")), c(0.5, 0, NA), tolerance = 1e-14)
+  expect_identical(values("r == a + z", given = list(z = 2), bounds = data.frame(free = 2L, value = 1)), c(3, 1, NA))
+  # a 0 stays 0 beside a large number
+  expect_identical(values(c("a == 1000000", "r == c", "c == 0")), c(0, 1e6, 0))
+  # terms that cancel but for rounding
+  expect_identical(values(c("r == 0.3 - 0.1 - 0.2", "a + 0.1 + 0.2 == 0.3", "c == 3*(0.1 + 0.2 - 0.3)/0.7")),
+                   c(0, 0, 0))
+  expect_identical(values(c("r == 0", "r == 0.1 + 0.2 - 0.3")), c(0, NA, NA))
+  expect_identical(values("r == a - 0.3*a - 0.7*a"), c(0, NA, NA))
+  # the third constraint is the second twice less a million times the first: it holds nothing. What is left of it after
+  # two steps is judged against the terms it came from, a million, and not against those of the last step
+  expect_identical(values(c("r + 0.999997*a == c", "0.999997*r - a == c",
+                            "-999998.000006*r - 999999*a + 999998*c == 0")), c(NA_real_, NA_real_, NA_real_))
+  # two labels of one parameter, and one label of two, as in lavaan's table
+  expect_identical(values(c("r + s == 1", "a == 2"), index = c(r = 1L, s = 1L, a = 2L)), c(0.5, 2))
+  expect_identical(values(c("b == 0.8", ".p3. == .p4."), index = c(b = 1L, b = 2L, .p3. = 1L, .p4. = 2L)), c(0.8, 0.8))
+  # a nonlinear constraint holds without a number, also what depends on it
+  found <- find_held(c("r^2 == 0.09", "a == 2*r", "c == 1"))
+  expect_identical(found$held, c(TRUE, TRUE, TRUE))
+  expect_identical(found$value, c(NA, NA, 1))
+  expect_identical(values(c("r == 0.3", "r^2 == 0.09")), c(0.3, NA, NA))
+  # constraints that contradict each other have no solution: the solver's numbers stay
+  found <- find_held(c("r == 0.1", "r == 0.2", "a == 1"))
+  expect_identical(found$held, c(TRUE, TRUE, FALSE))
+  expect_identical(found$value, c(NA_real_, NA_real_, NA_real_))
+  table <- medfit:::.sem_hold(data.frame(est = c(0.1, 1, 7, 8), free = c(1L, 2L, 3L, 0L)), found)
+  expect_identical(table$est, c(0.1, 1, 7, 8))
+  expect_identical(table$solved, c(TRUE, TRUE, FALSE, FALSE))
+  expect_identical(nrow(medfit:::.sem_held(0L, data.frame(lhs = "1", op = "==", rhs = "1"), c(r = 1L)[0L])), 0L)
+})
+
+# Gauss-Jordan elimination without division (Bareiss), exact for small integers
+integer_solution <- function(rows) {
+  q <- ncol(rows) - 1L
+  column <- integer()
+  last <- 1
+  for (j in seq_len(q)) {
+    i <- length(column) + 1L
+    below <- which(rows[, j] != 0 & seq_len(nrow(rows)) >= i)
+    if (!length(below)) next
+    rows[c(i, below[1L]), ] <- rows[c(below[1L], i), ]
+    for (k in setdiff(seq_len(nrow(rows)), i)) rows[k, ] <- (rows[k, ] * rows[i, j] - rows[k, j] * rows[i, ]) / last
+    last <- rows[i, j]
+    column <- c(column, j)
+  }
+  stopifnot(rows == round(rows), abs(rows) < 2^50)
+  value <- rep(NA_real_, q)
+  rank <- seq_along(column)
+  alone <- rank[rowSums(rows[rank, seq_len(q), drop = FALSE] != 0) == 1L]
+  value[column[alone]] <- -rows[alone, q + 1L] / rows[cbind(alone, column[alone])]
+  list(held = !is.na(value), value = value, solvable = all(rows[seq_len(nrow(rows)) > length(rank), q + 1L] == 0))
+}
+
+test_that("random constraints in badly scaled units: what is held, and where, is as in exact arithmetic", {
+  set.seed(20270101)
+  seen <- c(held = 0, free = 0, zero = 0, unsolvable = 0)
+  for (trial in 1:300) {
+    q <- sample(2:6, 1L)
+    m <- sample(1:6, 1L)
+    a <- matrix(sample(-3:3, m * q, TRUE) * (stats::runif(m * q) < 0.5), m)
+    a <- a[rowSums(a != 0) > 0, , drop = FALSE]
+    m <- nrow(a)
+    if (m == 0L) next
+    k <- -drop(a %*% sample(c(0, 0, -5:5), q, TRUE)) + (stats::runif(m) < 0.05)
+    truth <- integer_solution(cbind(a, k))
+    unit <- sample(-6:6, q, TRUE)
+    text <- vapply(seq_len(m), function(i) {
+      row <- sample(-6:6, 1L)
+      paste(c(sprintf("(%d*1e%d)*p%d", a[i, ], row - unit, seq_len(q)), sprintf("(%d*1e%d) == 0", k[i], row)),
+            collapse = " + ")
+    }, "")
+    found <- find_held(text, index = stats::setNames(seq_len(q), paste0("p", seq_len(q))))
+    expect_identical(found$held, truth$held, info = paste(text, collapse = "\n"))
+    value <- if (truth$solvable) truth$value * 10^unit else rep(NA_real_, q)
+    expect_equal(found$value, value, tolerance = 1e-12, info = paste(text, collapse = "\n"))
+    # an exact 0, and no other number
+    expect_identical(found$value == 0, value == 0, info = paste(text, collapse = "\n"))
+    seen <- seen + c(sum(truth$held), sum(!truth$held), sum(value == 0, na.rm = TRUE), !truth$solvable)
+  }
+  expect_true(all(seen > 10))
+})
+
+test_that("predictors that reach a mediator through a latent cause count for same_design", {
+  off <- "U ~~ 0*U\nU ~~ 0*Y\n"
+  models <- list(
+    direct = list("M1 ~ 0.4*W", FALSE),
+    through = list(paste0("U =~ 1*M1 + 0*M2\nU ~ 0.4*W\n", off), FALSE),
+    both = list(paste0("U =~ 1*M1 + 1*M2\nU ~ 0.4*W\n", off), TRUE),
+    other_way = list(paste0("U =~ 1*M1 + 0*M2\nU ~ 0.4*W\n", off, "M2 ~ 0.4*W"), TRUE),
+    treatment = list(paste0("U =~ 1*M1 + 0*M2\nU ~ 0.4*X\n", off), TRUE),
+    no_path = list(paste0("U =~ 1*M1 + 0*M2\nU ~ 0*W\n", off), TRUE)
+  )
+  for (name in names(models)) {
+    model <- paste0(p, models[[name]][[1L]])
+    for (fit in list(rcs_lavaan(model, d), rcs_native(model, d))) {
+      expect_identical(rcs_record(fit)$same_design, models[[name]][[2L]], info = name)
+    }
+  }
+  # two causes of each other: no endless search
+  loop <- data.frame(lhs = c("U", "V", "U", "V", "V"), op = c("=~", "=~", "~", "~", "~"),
+                     rhs = c("M1", "M2", "V", "U", "W"), est = 0.5, held = TRUE)
+  expect_identical(medfit:::.sem_mediator_predictors(loop, c("M1", "M2"), c("U", "V")), list(M1 = "W", M2 = "W"))
 })

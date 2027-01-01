@@ -49,8 +49,9 @@ test_that("print() counts the pairs of three or more mediators", {
   pairs <- x@residual_cov$pairs
   top <- pairs$correlation[which.max(abs(pairs$correlation))]
   expect_lt(top, 0)
-  expect_identical(rcxp_line(x), sprintf("  Residual covariance: 3 pairs: estimated (largest r = %.2f), not stated",
-                                         top))
+  expect_identical(rcxp_line(x), sprintf(
+    "  Residual covariance: 3 pairs: estimated (largest r in absolute value = %.2f), not stated", top
+  ))
   expect_match(rcxp_line(rcxp(d, three, residual_cov = M1 ~~ M2)), "), 1 of 3 stated$")
   expect_identical(rcxp_line(rcxp(d, three, residual_cov = list(M1 ~~ 0*M2 + 0*M3, M2 ~~ 0*M3))),
                    "  Residual covariance: 3 pairs: zero, stated")
@@ -243,6 +244,17 @@ test_that("summary() names the treatment and the outcome when the roles have nam
     shown <- utils::capture.output(print(summary(x)))
     expect_true("Parallel mediators: X -> {M1, M2} -> Y" %in% shown)
   }
+})
+
+test_that("the table of summary() shows a small covariance with its digits, and not as 0", {
+  testthat::skip_if_not_installed("lavaan")
+  fit <- lavaan::sem("M1 ~ X\nM2 ~ X\nY ~ X + M1 + M2\nM1 ~~ 0.000001*M2", data = rcx_data())
+  x <- extract_mediation(fit, treatment = "X", mediator = c("M1", "M2"), outcome = "Y")
+  shown <- utils::capture.output(print(summary(x)))
+  row <- strsplit(trimws(shown[grep("^ *m1 +m2 ", shown) + 1L]), " +")[[1L]]
+  expect_identical(row[1:4], c("M1", "M2", "fixed", "TRUE"))
+  pairs <- x@residual_cov$pairs
+  expect_equal(as.numeric(row[5:6]), signif(c(pairs$covariance, pairs$correlation), 4))
 })
 
 # nolint end

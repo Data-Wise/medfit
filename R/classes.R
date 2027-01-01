@@ -1383,7 +1383,8 @@ print_summary_parallel_mediation_data <- function(x, ...) {
         "; `sample_correlation` is that of the residuals in the data.\n", sep = "")
     pairs <- x$pairs
     numbers <- vapply(pairs, is.numeric, logical(1))
-    pairs[numbers] <- round(pairs[numbers], 4)
+    # digits, not decimals: a small covariance in the units of the mediators is not 0
+    pairs[numbers] <- signif(pairs[numbers], 4)
     print(pairs, row.names = FALSE)
   }
   cat("\nSample Size:", x$n_obs, "\n")

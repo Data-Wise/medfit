@@ -20,7 +20,8 @@
 #   names(type)                variable names of a type ("ov", "ov.ord")
 # and, for the residual_cov record of parallel mediators (R/residual-cov-sem.R):
 #   engine()                   "lavaan" or "sem"
-#   pair_table()               the parameters, and which of them the model holds at one value (`held`)
+#   pair_table()               the parameters, which of them the model holds at one value (`held`), with that value
+#                              as `est`, or the solver's where a nonlinear constraint holds them (`solved`)
 #   moments()                  covariance matrix of the complete data, or NULL
 #   se_label()                 the program's type of standard errors and information
 
@@ -93,30 +94,38 @@
   names <- c(column("label", ""), column("plabel", ""))
   fixed <- rep(pt$free == 0L & !pt$op %in% c(":=", "==", "<", ">"), 2L) & nzchar(names)
   free <- rep(pt$free > 0L, 2L) & nzchar(names)
+  equal <- pt$free > 0L & !is.na(lower) & !is.na(upper) & lower == upper
   held <- .sem_held(
     max(0L, pt$free), pt, stats::setNames(rep(pt$free, 2L), names)[free],
     given = as.list(stats::setNames(rep(pt$est, 2L), names)[fixed]),
-    alone = pt$free[pt$free > 0L & !is.na(lower) & !is.na(upper) & lower == upper]
+    bounds = data.frame(free = pt$free, value = lower)[equal, ]
   )
-  data.frame(
+  .sem_hold(data.frame(
     lhs = pt$lhs, op = pt$op, rhs = pt$rhs, est = pt$est, free = as.integer(pt$free), user = pt$user,
-    level = column("level", 1L), held = c(TRUE, held)[pt$free + 1L]
-  )
+    level = column("level", 1L)
+  ), held)
 }
 
-# Which of the `q` free parameters the model holds at one value, whatever the data: those in `alone` (equal bounds) and
-# those that the equality constraints hold. Read from the text of the constraints, not from a gradient at the solution,
-# whose size depends on the units and on where a solver stopped. `constraints` has lhs, op and rhs; `index` gives the
-# free parameter of each label, `given` the value of a label that is no free one.
+# Which of the `q` free parameters the model holds at one value, whatever the data (`held`), and that value: those of
+# `bounds` (equal bounds: `free`, the index of the parameter, and `value`) and those that the equality constraints hold.
+# Read from the text of the constraints, not from a gradient or an estimate, whose size depends on the units and on
+# where a solver stopped. `constraints` has lhs, op and rhs; `index` gives the free parameter of each label, `given` the
+# value of a label that is no free one.
+# `value` is NA where a nonlinear constraint holds the parameter, and when the constraints contradict each other.
 # A nonlinear constraint counts only when it has one free parameter, and then always: that it has one root is not
 # checked, so r^2 == r*r, true for every r, counts too. In a*r == 0 the data choose the factor that is 0, so neither is
 # held. A constraint that cannot be read, or that stats::D() has no derivative for (abs, min, max), holds nothing.
-.sem_held <- function(q, constraints, index, given = list(), alone = integer()) {
+.sem_held <- function(q, constraints, index, given = list(), bounds = data.frame(free = integer(), value = numeric())) {
+  # several labels of one free parameter become one symbol
+  index <- index[!duplicated(names(index))]
+  first <- names(index)[match(index, index)]
+  same <- names(index) != first
+  aliases <- lapply(stats::setNames(first, names(index))[same], as.name)
   defined <- constraints$op == ":="
+  # a row is an equation, coefficients and then the constant; that of a nonlinear constraint is not known
   rows <- lapply(which(constraints$op == "=="), function(i) {
-    row <- numeric(q)
     tryCatch({
-      known <- c(given, .sem_defs(stats::setNames(constraints$rhs, constraints$lhs)[defined]))
+      known <- c(given, aliases, .sem_defs(stats::setNames(constraints$rhs, constraints$lhs)[defined]))
       e <- .sem_expr_subst(str2lang(sprintf("(%s) - (%s)", constraints$lhs[i], constraints$rhs[i])), known)
       labels <- all.vars(e)
       at <- index[match(labels, names(index))]
@@ -124,24 +133,85 @@
       if (anyNA(at)) {
         NULL
       } else if (!length(all.vars(as.call(c(quote(c), slopes))))) {
-        for (k in seq_along(at)) row[at[k]] <- row[at[k]] + .sem_expr_value(slopes[[k]], list())
-        row
-      } else if (length(unique(at)) == 1L) {
-        replace(row, at, 1)
+        constant <- .sem_expr_subst(e, stats::setNames(rep(list(0), length(labels)), labels))
+        c(replace(numeric(q), at, vapply(slopes, .sem_expr_number, 0)), .sem_expr_number(constant))
+      } else if (length(at) == 1L) {
+        c(replace(numeric(q), at, 1), NA)
       }
     }, error = function(e) NULL)
   })
-  rows <- rbind(do.call(rbind, rows), diag(q)[unique(alone), , drop = FALSE])
-  rows <- rows[rowSums(rows != 0) > 0, , drop = FALSE]
-  if (!nrow(rows)) return(logical(q))
-  # Units multiply the rows and columns. They are taken out, as row and column effects of the logarithms, so the rank
-  # is that of the constraints in any units
-  at <- which(rows != 0, arr.ind = TRUE)
+  rows <- rbind(do.call(rbind, rows), cbind(diag(q)[bounds$free, , drop = FALSE], -bounds$value))
+  rows <- rows[rowSums(rows[, seq_len(q), drop = FALSE] != 0) > 0, , drop = FALSE]
+  linear <- !is.na(rows[, q + 1L])
+  exact <- .sem_solve_rows(rows[linear, , drop = FALSE])
+  rows[!linear, q + 1L] <- 0
+  data.frame(held = .sem_solve_rows(rows)$held, value = exact$value)
+}
+
+# The value of an expression without labels: 0 where its terms cancel, which 0.3 - 0.1 - 0.2 does not in a computer
+.sem_expr_number <- function(e) {
+  value <- function(e) .sem_expr_value(e, list())
+  # the same with terms that cannot cancel
+  size <- function(e) {
+    a <- if (is.call(e)) as.list(e)[-1L]
+    switch(if (is.call(e)) as.character(e[[1L]]) else "",
+      `(` = , `+` = , `-` = sum(vapply(a, size, 0)),
+      `*` = prod(vapply(a, size, 0)),
+      `/` = size(a[[1L]]) / abs(value(a[[2L]])),
+      abs(value(e))
+    )
+  }
+  if (abs(value(e)) <= 1e-12 * size(e)) 0 else value(e)
+}
+
+# The unknowns that linear equations hold, and at what value (NA for the others, and for all when the equations
+# contradict each other). Each row is an equation: the coefficients and the constant, whose sum is 0.
+# By elimination, and not from a pseudo-inverse: equations that have nothing to do with each other then never mix, so
+# a 0 stays 0 beside an unknown of 1e6. A difference below 1e-12 of its terms is 0, a test without units.
+.sem_solve_rows <- function(rows) {
+  q <- ncol(rows) - 1L
+  x <- seq_len(q)
+  value <- rep(NA_real_, q)
+  if (!nrow(rows)) return(list(held = logical(q), value = value))
+  # Units multiply the rows and columns. For the choice of the next unknown they are taken out, as row and column
+  # effects of the logarithms
+  at <- which(rows[, x, drop = FALSE] != 0, arr.ind = TRUE)
   units <- cbind(diag(nrow(rows))[at[, 1L], , drop = FALSE], diag(q)[at[, 2L], , drop = FALSE])
-  rows[at] <- sign(rows[at]) * exp(qr.resid(qr(units), log(abs(rows[at]))))
-  # held: no part in the null space
-  s <- svd(rows, nu = 0L, nv = q)
-  rowSums(s$v[, seq_len(q) > sum(s$d > 1e-7 * max(s$d)), drop = FALSE]^2) < 1e-16
+  effects <- qr.coef(qr(units), log(abs(rows[at])))
+  effects[is.na(effects)] <- 0
+  scale <- exp(-outer(effects[seq_len(nrow(rows))], effects[-seq_len(nrow(rows))], `+`))
+
+  # `size`: the terms that an entry came from, which its rounding is judged against
+  size <- abs(rows)
+  unknown <- integer(nrow(rows))
+  repeat {
+    rounding <- abs(rows) <= 1e-12 * size
+    rows[rounding] <- size[rounding] <- 0
+    open <- abs(rows[, x, drop = FALSE]) * scale * (unknown == 0L)
+    if (!any(open > 0)) break
+    at <- arrayInd(which.max(open), dim(open))
+    i <- at[1L]
+    j <- at[2L]
+    unknown[i] <- j
+    pivot <- rows[i, j]
+    rows[i, ] <- rows[i, ] / pivot
+    size[i, ] <- (size[i, ] + size[i, j] * abs(rows[i, ])) / abs(pivot)
+    size[-i, ] <- size[-i, ] + abs(rows[-i, j]) %o% size[i, ] + size[-i, j] %o% abs(rows[i, ])
+    rows[-i, ] <- rows[-i, ] - rows[-i, j] %o% rows[i, ]
+  }
+  alone <- unknown > 0L & rowSums(rows[, x, drop = FALSE] != 0) == 1L
+  if (!any(unknown == 0L & rows[, q + 1L] != 0)) value[unknown[alone]] <- 0 - rows[alone, q + 1L]
+  list(held = x %in% unknown[alone], value = value)
+}
+
+# The parameter table with what `.sem_held()` found. A held parameter has the number that the constraints or bounds
+# state, exact like one written in the model, and not the one a solver left; without such a number it is `solved`.
+.sem_hold <- function(table, held) {
+  value <- c(NA, held$value)[table$free + 1L]
+  table$held <- c(TRUE, held$held)[table$free + 1L]
+  table$solved <- table$free > 0L & table$held & is.na(value)
+  table$est <- ifelse(is.na(value), table$est, value)
+  table
 }
 
 # The sample covariances of the data of a lavaan fit, or NULL: not for FIML (or pairwise) moments, nor when they are
@@ -161,12 +231,13 @@
   q <- length(object@theta)
   index <- stats::setNames(seq_len(q), object@internals$ram$par_names)
   bounded <- free > 0L & !is.na(parsed$lower) & !is.na(parsed$upper) & parsed$lower == parsed$upper
-  held <- .sem_held(q, object@internals$constraints, index, alone = free[bounded])
-  data.frame(
+  held <- .sem_held(q, object@internals$constraints, index,
+                    bounds = data.frame(free = free, value = parsed$lower)[bounded, ])
+  .sem_hold(data.frame(
     lhs = tab$lhs, op = tab$op, rhs = tab$rhs, est = tab$est, free = free, user = parsed$user,
     # only a two-level fit has levels, and only the object's table holds them
-    level = if (is.null(tab$level)) 1L else as.integer(tab$level), held = c(TRUE, held)[free + 1L]
-  )
+    level = if (is.null(tab$level)) 1L else as.integer(tab$level)
+  ), held)
 }
 
 # The (weighted) sample covariances of the numeric columns of a native fit's data, or NULL: a FIML fit has no

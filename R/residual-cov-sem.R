@@ -3,7 +3,8 @@
 #
 # Spec: planning/specs/SPEC-parallel-residual-covariance-2026-12-30.md, rules R2 and R11. Both programs give the same
 # table, one row per parameter, unstandardized: lhs, op, rhs, est, free (index of the free parameter or 0), user,
-# level and `held`, TRUE where the model holds the parameter at one value (R/extract-sem.R). No standard error is used:
+# level, `held`, TRUE where the model holds the parameter at one value, and `solved`, TRUE where only a solver says at
+# which (a nonlinear constraint); every other held `est` is exact (R/extract-sem.R). No standard error is used:
 # constraints, bounds and inequalities make it 0, or not 0, for unrelated reasons.
 
 
@@ -16,7 +17,7 @@
 # says "zero" or "fixed". So the units of the data never decide.
 #' @return One row per pair of `mediators`, in `combn()` order: `m1`, `m2`, `stated` (a written row), `status`,
 #'   `covariance` and `correlation` of the equation residuals at the estimates, `reason`, and `slack`, how far a
-#'   solver may have stopped from a `fixed` number (0 for a number written in the model).
+#'   solver may have stopped from a `fixed` number (0 unless a nonlinear constraint holds it).
 #' @noRd
 .sem_residual_pairs <- function(table, mediators, treatment, outcome, level = 1L) {
   tab <- table[table$level == level & table$op %in% c("~", "=~", "~~") & nzchar(table$rhs), ]
@@ -51,8 +52,8 @@
     latent <- present & !between &
       ifelse(path, g[a, l] * there$cov[r, b] + g[b, l] * there$cov[r, a], g[a, l] * g[b, r] + g[a, r] * g[b, l]) > 0
 
-    # how far a solver may have stopped: 0 for numbers written in the model, which are exact
-    allowance <- function(rows) if (any(rows & tab$free > 0L)) 1e-5 * sds else 0
+    # how far a solver may have stopped: 0 for numbers that the model states, which are exact
+    allowance <- function(rows) if (any(rows & tab$solved)) 1e-5 * sds else 0
     read <- function(rows, value, size) {
       if (!any(rows)) return("zero")
       if (any(rows & !tab$held) || is.na(value)) return("estimated")
@@ -102,11 +103,11 @@
 # observed one, when it has two real indicators other than itself, the mediators and the outcome (loading not written
 # as 0; a latent indicator counts when it is measured), or one whose own variance the model holds at a number (lavaan
 # fixes it at 0 for a single indicator). With one indicator of free variance the covariance of the mediators is what
-# measures it. A loading that a constraint or bound holds does not count, at any number: a solver leaves a 0 at rounding
-# size, which cannot be told from a small number. The treatment and latent mediators are never causes.
+# measures it. A loading that a nonlinear constraint holds does not count, at any number: a solver leaves a 0 at
+# rounding size, which cannot be told from a small number. The treatment and latent mediators are never causes.
 .sem_latent_causes <- function(tab, mediators, treatment, outcome) {
   latents <- unique(tab$lhs[tab$op == "=~"])
-  load <- tab[tab$op == "=~" & !(tab$held & (tab$est == 0 | tab$free > 0L)), ]
+  load <- tab[tab$op == "=~" & !(tab$solved | (tab$held & tab$est == 0)), ]
   known <- tab$lhs[tab$op == "~~" & tab$lhs == tab$rhs & tab$held]
   measured <- function(u, seen = character()) {
     outside <- setdiff(load$rhs[load$lhs == u], c(mediators, outcome, u, seen))
@@ -117,13 +118,16 @@
 }
 
 
-# The predictors of each mediator: its `~` predictors and the latent variables that load it, without the causes and
-# without a path or loading held at 0
+# The predictors of each mediator: its `~` predictors and the latent variables that load it, with the predictors of a
+# cause in its place, and without a path or loading held at 0
 .sem_mediator_predictors <- function(tab, mediators, causes) {
   tab <- tab[!(tab$held & tab$est == 0), ]
-  lapply(stats::setNames(nm = mediators), function(m) {
-    setdiff(c(tab$rhs[tab$op == "~" & tab$lhs == m], tab$lhs[tab$op == "=~" & tab$rhs == m]), causes)
-  })
+  of <- function(v, seen = character()) {
+    x <- c(tab$rhs[tab$op == "~" & tab$lhs == v], tab$lhs[tab$op == "=~" & tab$rhs == v])
+    through <- setdiff(intersect(x, causes), seen)
+    unique(c(setdiff(x, causes), unlist(lapply(through, of, seen = c(seen, through)))))
+  }
+  lapply(stats::setNames(nm = mediators), of)
 }
 
 
@@ -178,7 +182,8 @@
 
 # `residual_cov` on a fitted SEM checks the pairs it names against the model (spec R11): estimated, zero or a number in
 # model units (also for standardized estimates). The statement is about the covariance of the record, so a written row
-# does not hold when latent variables add to it. A number that a solver found is compared and shown within its slack.
+# does not hold when latent variables add to it. A number that only a solver found (a nonlinear constraint) is compared
+# and shown within its slack.
 # Every disagreement is reported, and a model line is offered only where writing it would make the statement hold: not
 # where latent variables add to the covariance, and not for a number in a FIML fit, which can only estimate the pair or
 # fix it at 0.
