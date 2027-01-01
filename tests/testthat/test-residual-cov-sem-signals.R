@@ -311,7 +311,7 @@ test_that("the help names the warning", {
   expect_false(any(grepl("a class that no", boot, fixed = TRUE)))
 })
 
-test_that("a latent cause: the error offers no model line, which would not set the covariance", {
+test_that("a latent cause: the error offers no model line, and says that one sets only the rest", {
   free <- rcs_lavaan(paste0("U =~ 1*M1 + 1*M2\n", p), d)
   written <- rcs_lavaan(paste0("U =~ 1*M1 + 1*M2\n", p, "M1 ~~ 0*M2"), d)
   fixed <- rcs_native(paste0("U =~ 1*M1 + 1*M2\nU ~~ 0.5*U\n", p), d)
@@ -321,8 +321,31 @@ test_that("a latent cause: the error offers no model line, which would not set t
     message <- tryCatch(ask(case[[1L]], residual_cov = case[[2L]]), error = conditionMessage)
     expect_match(message, paste(case[[3L]], "(latent variables add to this covariance)"), fixed = TRUE)
     expect_false(grepl("write M1", message, fixed = TRUE))
+    expect_match(message, "a line on a pair sets only the rest of its covariance, beside what latent variables add",
+                 fixed = TRUE)
     expect_match(message, paste0("state what the model has: residual_cov = ", case[[4L]]), fixed = TRUE)
   }
+  # which is so: 0.5 from U and 0.2 from the line
+  for (fit in list(rcs_lavaan, rcs_native)) {
+    both <- fit(paste0("U =~ 1*M1 + 1*M2\nU ~~ 0.5*U\n", p, "M1 ~~ 0.2*M2"), d)
+    expect_identical(rcs_pairs(both, residual_cov = M1 ~~ 0.7*M2)$status, "fixed")
+  }
+})
+
+test_that("a constraint that the fit does not meet is not taken for a latent cause in the error", {
+  small <- transform(d, M1 = 1e-3 * M1, M2 = 1e-3 * M2)
+  fit <- rcs_lavaan(paste0(rcs_lab, "M1 ~~ lower(0.2)*M2 + upper(0.2)*M2"), small)
+  expect_no_error(ask(fit, residual_cov = M1 ~~ 0.2*M2))
+  message <- tryCatch(ask(fit, residual_cov = M1 ~~ M2), error = conditionMessage)
+  expect_match(message, "is fixed at 0.2 (the fit does not meet the constraint on this covariance)", fixed = TRUE)
+  expect_match(message, "write M1 ~~ M2 in the model", fixed = TRUE)
+  expect_false(grepl("latent", message, fixed = TRUE))
+  # with both, the latent cause still counts
+  large <- transform(d, M1 = 1000 * M1, M2 = 1000 * M2)
+  fit <- rcs_lavaan(paste0(rcs_lab, "U =~ 1*M1 + 1*M2\nU ~~ lower(5)*U + upper(5)*U"), large)
+  message <- tryCatch(ask(fit, residual_cov = M1 ~~ M2), error = conditionMessage)
+  expect_match(message, "beside what latent variables add", fixed = TRUE)
+  expect_false(grepl("write M1", message, fixed = TRUE))
 })
 
 test_that("latent variables that each load one mediator are not called a cause of both", {

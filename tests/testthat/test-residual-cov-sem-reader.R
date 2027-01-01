@@ -168,7 +168,7 @@ test_that("without a positive residual variance, or with an exact fit, there is 
   # no program fits such data, so the reader is given the table
   row <- function(lhs, op, rhs, est, free = 0L, user = 1L) {
     data.frame(lhs, op, rhs, est, free = free, user = user, level = 1L, held = free == 0L,
-               solved = FALSE)
+               solved = FALSE, fit = est)
   }
   table <- rbind(row("M1", "~", "X", 1), row("M2", "~", "X", 1), row("M1", "~~", "M1", 0),
                  row("M2", "~~", "M2", 1), row("M1", "~~", "M2", 0))
@@ -320,6 +320,27 @@ test_that("missing data, weights, sample moments, ordered outcomes and condition
   }
 })
 
+test_that("ordered mediators: the sample correlation is that of the underlying responses, or absent", {
+  binary <- transform(d, M1 = as.integer(M1 + 2 * X > 0))
+  fit <- function(parameterization, data = binary, ...) {
+    got <- rcs_signals(rcs_extract_loud(rcs_lavaan(lab, data, conditional.x = FALSE,
+                                                   parameterization = parameterization, ...)))
+    list(sample = got$value@residual_cov$pairs$sample_correlation, warning = got$warnings)
+  }
+  # with "theta" the paths are not in the units of lavaan's moments
+  theta <- fit("theta", ordered = "M1")
+  expect_identical(theta$sample, NA_real_)
+  expect_length(theta$warning, 1L)
+  expect_false(grepl("the residuals correlate", theta$warning, fixed = TRUE))
+  delta <- fit("delta", ordered = "M1")
+  free <- rcs_lavaan(paste0(lab, "M1 ~~ M2"), binary, ordered = "M1", conditional.x = FALSE)
+  expect_equal(delta$sample, rcs_pairs(free)$correlation, tolerance = 0.02)
+  expect_match(delta$warning, "the residuals correlate", fixed = TRUE)
+  # without an ordered variable the option changes nothing
+  expect_equal(fit("theta", d)$sample, fit("delta", d)$sample, tolerance = 1e-12)
+  expect_false(is.na(fit("theta", d)$sample))
+})
+
 test_that("a free covariance estimated at exactly 0, and one on an active bound, stay estimated", {
   s0 <- diag(4) * 2
   dimnames(s0) <- rep(list(c("M1", "M2", "X", "Y")), 2)
@@ -436,8 +457,17 @@ test_that("a nonlinear constraint holds a parameter only when it is the one free
   for (text in c("a*r == 0", "r == a*c", "r/a == 0.5", "r == exp(-a)")) {
     expect_identical(held(text), character(), info = text)
   }
+  # without a free parameter in it, abs(), min() or max() is a number
+  values <- function(text, ...) find_held(text, ...)$value[1L]
+  expect_identical(values("r == abs(-0.25)"), 0.25)
+  expect_identical(values("r == max(0, -0.1)"), 0)
+  expect_identical(values("r == abs(0.3 - 0.1 - 0.2)"), 0)
+  expect_identical(values("2*r == min(0.5, abs(min(-1, 3)))"), 0.25)
+  expect_identical(values("r == abs(z)", given = list(z = -2)), 2)
+  expect_identical(values(c("q := abs(-0.3)", "r == q")), 0.3)
+  expect_identical(held("r^2 == abs(-0.09)"), "r")
   # no derivative, or not readable: nothing is held, and no error. abs(r) == r is no value of r
-  for (text in c("abs(r) == r", "max(r, 0) == r", "r == unknown", "2 r == 1", "0*r == 0")) {
+  for (text in c("abs(r) == r", "abs(r) == abs(-0.2)", "max(r, 0) == r", "r == unknown", "2 r == 1", "0*r == 0")) {
     expect_identical(held(text), character(), info = text)
   }
 })
@@ -583,7 +613,7 @@ test_that("a large or small number beside a free part does not hide that part", 
     est = c(1, 1, 1, -1, 7.2e-8, 4.5e-8, 9e-8, 9e-8), free = c(0L, 0L, 0L, 0L, 1:4), user = 1L, level = 1L,
     held = rep(c(TRUE, FALSE), each = 4L), solved = FALSE
   )
-  pairs <- medfit:::.sem_residual_pairs(tie, c("M1", "M2"), "X", "Y")
+  pairs <- medfit:::.sem_residual_pairs(transform(tie, fit = est), c("M1", "M2"), "X", "Y")
   expect_identical(pairs$status, "estimated")
   expect_equal(pairs$covariance, 2.7e-8, tolerance = 1e-8)
 })
@@ -635,7 +665,7 @@ test_that("a loading that constraints hold at 0 is no indicator, nor one that on
       free = c(0L, 0L, 1:5), user = 1L, level = 1L, held = rep(c(TRUE, FALSE), c(4L, 3L)),
       solved = c(FALSE, FALSE, solved, solved, FALSE, FALSE, FALSE)
     )
-    medfit:::.sem_residual_pairs(table, c("M1", "M2"), "X", "Y")
+    medfit:::.sem_residual_pairs(transform(table, fit = est), c("M1", "M2"), "X", "Y")
   }
   for (pairs in list(read(2e-190, TRUE), read(0.7, TRUE), read(0, FALSE))) {
     expect_identical(pairs$status, "estimated")
@@ -663,7 +693,8 @@ test_that("the free parameter is found wherever it stands between the causes and
     rhs = c("U", "M1", "M2", "U", "M1", "M2"), est = c(1e9, 1e-9, 1, 0.5, 1, 1), free = c(0L, 0L, 0L, 1:3),
     user = 1L, level = 1L, held = rep(c(TRUE, FALSE), each = 3L), solved = FALSE
   )
-  expect_equal(medfit:::.sem_residual_pairs(units, c("M1", "M2"), "X", "Y")$covariance, 0.5, tolerance = 1e-12)
+  pairs <- medfit:::.sem_residual_pairs(transform(units, fit = est), c("M1", "M2"), "X", "Y")
+  expect_equal(pairs$covariance, 0.5, tolerance = 1e-12)
 })
 
 # The documented limit: a sum of free parameters is "estimated" also where they cancel or are tied so that it is
@@ -753,6 +784,22 @@ read_silent <- function(model, engine, data = big, ...) {
   got$value@residual_cov$pairs
 }
 
+test_that("abs(), min() and max() of numbers read as the number", {
+  tail <- "L ~~ 1*L\nM1 ~ X + 0.5*L\nM2 ~ X + 0.5*L\nY ~ X + M1 + M2"
+  for (zero in c("abs(0)", "max(0, -0.1)")) {
+    record <- expect_as_written(paste0("L =~ 1*l1 + b*l2\nb == ", zero, "\n", tail), paste0("L =~ 1*l1 + 0*l2\n", tail))
+    expect_identical(record$pairs$status, "fixed")
+  }
+  for (number in c("abs(-0.25)", "max(0.25, 0.1)")) {
+    for (fit in list(rcs_lavaan(r(paste("r ==", number)), d), rcs_native(r(paste("r ==", number)), d))) {
+      pairs <- rcs_pairs(fit, residual_cov = stats::as.formula("M1 ~~ 0.25*M2"))
+      expect_identical(pairs[c("status", "covariance")], data.frame(status = "fixed", covariance = 0.25))
+      expect_error(rcs_extract(fit, residual_cov = stats::as.formula("M1 ~~ M2")),
+                   class = "medfit_error_residual_cov_invalid")
+    }
+  }
+})
+
 test_that("a covariance that linear constraints or equal bounds hold is that number, in any units", {
   for (engine in c("lavaan", "sem")) {
     for (model in c(paste0(cause, p, "v == 5"), paste0(cause, p, "q := 2*v\nq == 10"),
@@ -790,6 +837,53 @@ test_that("lavaan's plabels, ceq.simple and bounds hold the same number, and a v
   pairs <- read_silent(r("b > -1\nr == 0", lab), "lavaan", small)
   expect_identical(pairs$status, "zero")
   expect_identical(pairs$covariance, 0)
+})
+
+test_that("a nonlinear constraint on one pair gives no allowance to another", {
+  three <- "M1 ~ X\nM2 ~ X\nM3 ~ X\nY ~ X + M1 + M2 + M3\nM1 ~~ r*M2\nM1 ~~ t*M3\nr == 5\nt^2 == 25"
+  for (fit in list(rcs_lavaan(three, big), rcs_native(three, big))) {
+    pairs <- rcs_pairs(fit, mediators = c("M1", "M2", "M3"))
+    expect_identical(pairs$status[1L], "fixed")
+    expect_equal(pairs$covariance[1L], 5, tolerance = 1e-14)
+  }
+})
+
+test_that("the record says where the fit does not meet a constraint on the covariance", {
+  unmet <- "the fit does not meet the constraint on this covariance"
+  latent <- "latent variables add to this covariance"
+  small <- transform(d, M1 = 1e-3 * M1, M2 = 1e-3 * M2)
+  cases <- list(
+    list("M1 ~~ r*M2\nr == 0\nb > -1", small, "zero", 0, unmet),
+    list("M1 ~~ lower(0.2)*M2 + upper(0.2)*M2", small, "fixed", 0.2, unmet),
+    list("M1 ~~ lower(5)*M2 + upper(5)*M2", big, "fixed", 5, unmet),
+    list("U =~ 1*M1 + 1*M2\nU ~~ lower(0)*U + upper(0)*U", big, "zero", 0, unmet),
+    list("U =~ 1*M1 + 1*M2\nU ~~ lower(5)*U + upper(5)*U", big, "fixed", 5, paste0(latent, "; ", unmet))
+  )
+  for (case in cases) {
+    fit <- rcs_lavaan(paste0(lab, case[[1L]]), case[[2L]])
+    # the fit has another covariance: lavaan ignores the constraint
+    pt <- lavaan::parTable(fit)
+    row <- pt$lhs %in% c("M1", "U") & pt$op == "~~" & pt$rhs %in% c("M2", "U")
+    sds <- sqrt(prod(pt$est[pt$op == "~~" & pt$lhs == pt$rhs & pt$lhs %in% c("M1", "M2")]))
+    expect_gt(abs(pt$est[row] - case[[4L]]) / sds, 0.1)
+    pairs <- rcs_pairs(fit)
+    expect_identical(pairs$status, case[[3L]], info = case[[1L]])
+    expect_identical(pairs$covariance, case[[4L]], info = case[[1L]])
+    expect_identical(pairs$correlation, NA_real_, info = case[[1L]])
+    expect_identical(pairs$reason, case[[5L]], info = case[[1L]])
+  }
+  # three mediators: only the pair it is about. The sem engine and ordinary units meet their constraints, or stop
+  # within a solver's distance
+  three <- "M1 ~ X\nM2 ~ X\nM3 ~ X\nY ~ X + M1 + M2 + M3\nM1 ~~ lower(0.2)*M2 + upper(0.2)*M2\nM1 + M2 ~~ M3"
+  pairs <- rcs_pairs(rcs_lavaan(three, small), mediators = c("M1", "M2", "M3"))
+  expect_identical(pairs$reason, c(unmet, NA, NA))
+  expect_identical(is.na(pairs$correlation), c(TRUE, FALSE, FALSE))
+  for (fit in list(rcs_lavaan(r("r == 0.2\nb > -1", lab), d), rcs_native(r("r == 0.2\nb > -1", lab), d),
+                   rcs_native(r("r == 0\nb > -1", lab), small), rcs_native(r("r > 5\nr < 5"), big))) {
+    pairs <- rcs_pairs(fit)
+    expect_identical(pairs$reason, NA_character_)
+    expect_false(is.na(pairs$correlation))
+  }
 })
 
 test_that("constraints with almost equal coefficients leave the covariance estimated", {

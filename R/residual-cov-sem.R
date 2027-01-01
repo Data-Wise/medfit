@@ -3,9 +3,9 @@
 #
 # Spec: planning/specs/SPEC-parallel-residual-covariance-2026-12-30.md, rules R2 and R11. Both programs give the same
 # table, one row per parameter, unstandardized: lhs, op, rhs, est, free (index of the free parameter or 0), user,
-# level, `held`, TRUE where the model holds the parameter at one value, and `solved`, TRUE where only a solver says at
-# which (a nonlinear constraint); every other held `est` is exact (R/extract-sem.R). No standard error is used:
-# constraints, bounds and inequalities make it 0, or not 0, for unrelated reasons.
+# level, `held`, TRUE where the model holds the parameter at one value, `solved`, TRUE where only a solver says at
+# which (a nonlinear constraint); every other held `est` is exact (R/extract-sem.R), and `fit` is the number of the fit.
+# No standard error is used: constraints, bounds and inequalities make it 0, or not 0, for unrelated reasons.
 
 
 # The equation residual of a mediator is its own disturbance plus those of its latent causes: what is left of it after
@@ -15,9 +15,13 @@
 # The status follows from the rows that the covariance is a sum of products of. One of them not held: "estimated", also
 # where free parameters cancel or are tied so that their sum is constant. All of them held: the value at the estimates
 # says "zero" or "fixed". So the units of the data never decide.
+#
+# lavaan can leave a linear constraint or equal bounds unmet. Status and covariance are then still those of the model as
+# written, but a correlation would mix its number with the variances of the fit: it is NA, and `reason` says why.
 #' @return One row per pair of `mediators`, in `combn()` order: `m1`, `m2`, `stated` (a written row), `status`,
-#'   `covariance` and `correlation` of the equation residuals at the estimates, `reason`, and `slack`, how far a
-#'   solver may have stopped from a `fixed` number (0 unless a nonlinear constraint holds it).
+#'   `covariance` and `correlation` of the equation residuals at the estimates, `reason`, `latent` (do latent variables
+#'   add to the covariance?) and `slack`, how far a solver may have stopped from a `fixed` number (0 unless a nonlinear
+#'   constraint holds it).
 #' @noRd
 .sem_residual_pairs <- function(table, mediators, treatment, outcome, level = 1L) {
   tab <- table[table$level == level & table$op %in% c("~", "=~", "~~") & nzchar(table$rhs), ]
@@ -36,6 +40,7 @@
   value <- ifelse(between, 0, tab$est)
   cov <- .sem_residual_sums(tab, value, inside, solve = TRUE)$cov
   size <- .sem_residual_sums(tab, abs(value), inside)$cov
+  fit <- .sem_residual_sums(tab, ifelse(between, 0, tab$fit), inside, solve = TRUE)$cov
   there <- .sem_residual_sums(tab, as.numeric(present & !between), inside)
 
   at <- utils::combn(mediators, 2L, simplify = FALSE)
@@ -63,14 +68,17 @@
     status <- read(rows, cov[a, b] + row, size[a, b] + abs(row))
     covariance <- if (status == "zero") 0 else cov[a, b] + row
     positive <- isTRUE(all(variance > 1e-12 * diag(size)[pair]))
+    # does the fit have another covariance than the model states, by more than a solver's distance?
+    gap <- abs(fit[a, b] + sum(tab$fit[own]) - (cov[a, b] + row))
+    unmet <- isTRUE(gap > max(1e-3 * sqrt(abs(prod(diag(fit)[pair]))), 1e-12 * (size[a, b] + abs(row))))
+    adds <- read(latent, cov[a, b], size[a, b]) != "zero"
+    reason <- c(if (adds) "latent variables add to this covariance",
+                if (unmet) "the fit does not meet the constraint on this covariance")
     data.frame(
       m1 = a, m2 = b, stated = any(own & tab$user != 0L), status = status, covariance = covariance,
-      correlation = if (positive) covariance / sds else NA_real_,
-      reason = if (read(latent, cov[a, b], size[a, b]) != "zero") {
-        "latent variables add to this covariance"
-      } else {
-        NA_character_
-      },
+      correlation = if (positive && !unmet) covariance / sds else NA_real_,
+      reason = if (length(reason)) paste(reason, collapse = "; ") else NA_character_,
+      latent = adds,
       slack = allowance(rows)
     )
   }))
@@ -210,7 +218,7 @@
     )
   }, "")
 
-  latent <- !is.na(pairs$reason[bad])
+  latent <- pairs$latent[bad]
   number <- fiml & statement$status[bad] == "fixed"
   lines <- .format_residual_cov(statement[bad[!latent & !number], ], "sem")
   value <- .format_residual_cov(model)
@@ -221,7 +229,8 @@
              "definition that uses ", if (length(lines) == 1L) "this covariance" else "these covariances")
     },
     if (any(latent)) {
-      "a line on a pair does not set a covariance that latent variables add to (change them in the model for that)"
+      paste("a line on a pair sets only the rest of its covariance, beside what latent variables add (count that part",
+            "when you write the line, or change them in the model)")
     },
     if (any(number)) {
       of <- pairs[bad[number], c("m1", "m2")]

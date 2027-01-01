@@ -114,7 +114,8 @@
 # `value` is NA where a nonlinear constraint holds the parameter, and when the constraints contradict each other.
 # A nonlinear constraint counts only when it has one free parameter, and then always: that it has one root is not
 # checked, so r^2 == r*r, true for every r, counts too. In a*r == 0 the data choose the factor that is 0, so neither is
-# held. A constraint that cannot be read, or that stats::D() has no derivative for (abs, min, max), holds nothing.
+# held. A constraint that cannot be read, or that stats::D() has no derivative for (abs, min or max of a parameter),
+# holds nothing.
 .sem_held <- function(q, constraints, index, given = list(), bounds = data.frame(free = integer(), value = numeric())) {
   # several labels of one free parameter become one symbol
   index <- index[!duplicated(names(index))]
@@ -127,6 +128,7 @@
     tryCatch({
       known <- c(given, aliases, .sem_defs(stats::setNames(constraints$rhs, constraints$lhs)[defined]))
       e <- .sem_expr_subst(str2lang(sprintf("(%s) - (%s)", constraints$lhs[i], constraints$rhs[i])), known)
+      e <- .sem_expr_fold(e)
       labels <- all.vars(e)
       at <- index[match(labels, names(index))]
       slopes <- lapply(labels, function(label) stats::D(e, label))
@@ -146,6 +148,15 @@
   exact <- .sem_solve_rows(rows[linear, , drop = FALSE])
   rows[!linear, q + 1L] <- 0
   data.frame(held = .sem_solve_rows(rows)$held, value = exact$value)
+}
+
+# The expression with each call of abs(), min() or max() that has no label in it replaced by its value
+.sem_expr_fold <- function(e) {
+  if (!is.call(e)) return(e)
+  e[-1L] <- lapply(as.list(e)[-1L], .sem_expr_fold)
+  if (!as.character(e[[1L]]) %in% c("abs", "min", "max") || length(all.vars(e))) return(e)
+  e[-1L] <- lapply(as.list(e)[-1L], .sem_expr_number)
+  .sem_expr_value(e, list())
 }
 
 # The value of an expression without labels: 0 where its terms cancel, which 0.3 - 0.1 - 0.2 does not in a computer
@@ -206,19 +217,23 @@
 
 # The parameter table with what `.sem_held()` found. A held parameter has the number that the constraints or bounds
 # state, exact like one written in the model, and not the one a solver left; without such a number it is `solved`.
+# `fit` keeps the number of the fit, because lavaan can leave such a constraint unmet.
 .sem_hold <- function(table, held) {
   value <- c(NA, held$value)[table$free + 1L]
   table$held <- c(TRUE, held$held)[table$free + 1L]
   table$solved <- table$free > 0L & table$held & is.na(value)
+  table$fit <- table$est
   table$est <- ifelse(is.na(value), table$est, value)
   table
 }
 
 # The sample covariances of the data of a lavaan fit, or NULL: not for FIML (or pairwise) moments, nor when they are
-# conditional on the covariates
+# conditional on the covariates, nor for ordered variables with parameterization = "theta", whose paths are in other
+# units than the moments of the underlying responses
 .sem_moments_lavaan <- function(object) {
   options <- lavaan::lavInspect(object, "options")
   if (isTRUE(options$conditional.x) || !identical(options$missing, "listwise")) return(NULL)
+  if (identical(options$parameterization, "theta") && length(lavaan::lavNames(object, "ov.ord"))) return(NULL)
   lavaan::lavInspect(object, "sampstat")$cov
 }
 
