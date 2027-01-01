@@ -255,8 +255,23 @@ test_that("every other route takes \"auto\" only", {
     fit <- fits[[name]]
     plain <- rcs_extract(fit)
     expect_identical(rcs_extract(fit, residual_cov = "auto"), plain, info = name)
-    expect_error(rcs_extract(fit, residual_cov = M1 ~~ M2), "model syntax",
-                 class = "medfit_error_residual_cov_invalid", info = name)
+    for (value in list(M1 ~~ M2, NULL)) {
+      expect_error(rcs_extract(fit, residual_cov = value), "model syntax",
+                   class = "medfit_error_residual_cov_invalid", info = name)
+    }
+  }
+  one <- rcs_native("M1 ~ X\nY ~ X + M1", d)
+  fiml <- rcs_native("M1 ~ X\nY ~ X + M1", holes, missing = "fiml", fixed_x = FALSE)
+  for (fit in list(one, fiml, rcs_lavaan("M1 ~ X\nY ~ X + M1", d))) {
+    expect_error(extract_mediation(fit, "X", "M1", outcome = "Y", residual_cov = NULL),
+                 class = "medfit_error_residual_cov_invalid")
+  }
+  # parallel fits read the argument, and NULL is none of its values
+  parallel <- list(
+    rcs_lavaan(p, d), rcs_native(p, d), rcs_native(paste0(p, "M1 ~~ M2"), holes, missing = "fiml", fixed_x = FALSE)
+  )
+  for (fit in parallel) {
+    expect_error(rcs_extract(fit, residual_cov = NULL), "is NULL", class = "medfit_error_residual_cov_invalid")
   }
 })
 

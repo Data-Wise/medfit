@@ -118,6 +118,9 @@
     rows <- .sem_constraint_rows(constraints, object@internals$ram)
     jacobian <- rbind(rows$eq$A, if (!is.null(rows$nl)) rows$nl$jac(unname(object@theta), rep(1, q)))
   }
+  # a product of labels set to 0 was solved with one factor at 0 (`branch`), where the product can have no gradient
+  factors <- match(sub(" == 0$", "", object@internals$branch), object@internals$ram$par_names)
+  jacobian <- rbind(jacobian, diag(q)[factors[!is.na(factors)], , drop = FALSE])
   list(
     table = data.frame(
       lhs = tab$lhs, op = tab$op, rhs = tab$rhs, est = tab$est, free = ifelse(is.na(map), 0L, as.integer(map)),
@@ -346,6 +349,16 @@
   stats::setNames(args, given)
 }
 
+# The arguments of a route without a residual_cov check, which takes "auto" only. The name is tested, not the value:
+# a NULL stops too.
+.sem_no_statement <- function(args) {
+  if ("residual_cov" %in% names(args)) {
+    .stop_on_residual_cov(args$residual_cov, "a lavaan or sem engine fit states them in its model syntax")
+    args$residual_cov <- NULL
+  }
+  args
+}
+
 # `extract_mediation()` for a native fit: the shared lavaan-route workers read the
 # fit through the native accessor list, so the structures, aliases and name
 # conventions cannot drift from the lavaan route. Registered at source time (the
@@ -360,9 +373,7 @@ S7::method(extract_mediation, SEMFit) <- function(object, treatment, mediator, .
   unknown <- setdiff(names(args), known)
   if (length(unknown)) .abort_unused_args(unknown, known)
   if (isTRUE(object@internals$ram$twolevel)) {
-    .stop_on_residual_cov(args$residual_cov %||% "auto", "a lavaan or sem engine fit states them in its model syntax")
-    args$residual_cov <- NULL
-    return(.sem_extract_twolevel(object, treatment, mediator, args))
+    return(.sem_extract_twolevel(object, treatment, mediator, .sem_no_statement(args)))
   }
   # a factor was expanded to dummies, so the effects have no single column to read (D9)
   as_factor <- intersect(c(treatment, mediator), names(object@internals$factors))

@@ -118,8 +118,9 @@
 # parameter with H[k, k] = 0 is pinned. Inequalities and active bounds are not constraints here.
 .sem_free_directions <- function(jacobian, bounded, q) {
   rows <- rbind(jacobian, diag(q)[bounded, , drop = FALSE])
+  # any nonzero gradient is a direction, however small: that of r^2 == 0 at a solution near 0 is one
   len <- sqrt(rowSums(rows^2))
-  rows <- rows[len > 1e-10, , drop = FALSE] / len[len > 1e-10]
+  rows <- rows[len > 0, , drop = FALSE] / len[len > 0]
   if (!nrow(rows)) return(diag(q))
   s <- svd(rows, nu = 0L, nv = q)
   rank <- sum(s$d > 1e-7 * max(s$d))

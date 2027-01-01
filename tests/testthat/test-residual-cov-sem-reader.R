@@ -47,9 +47,11 @@ test_that("a free row that equality constraints pin is zero or fixed, whatever t
     linear = case(r("3*r == 0.3"), "fixed", TRUE),
     defined = case(r("q := 2*r\nq == 1"), "fixed", TRUE),
     zero = case(r("r == 0"), "zero", TRUE),
-    exp0 = case(r("exp(r) == 1"), "zero", TRUE, native = FALSE),
+    exp0 = case(r("exp(r) == 1"), "zero", TRUE),
     defined0 = case(r("g := 3*r\ng == 0"), "zero", TRUE),
-    square = case(r("r^2 == 0.09"), "fixed", TRUE, native = FALSE),
+    square = case(r("r^2 == 0.09"), "fixed", TRUE),
+    product0 = case(r("a*r == 0", lab), "zero", TRUE),
+    own_product0 = case(r("r*r == 0", lab), "zero", TRUE),
     chain = case(r("Y ~~ v*Y\nv == 0.9\nr == v/3"), "fixed", TRUE),
     joint = case(r("Y ~~ v*Y\nr + v == 1.3\nr - v == -0.7"), "fixed", TRUE),
     joint0 = case(r("M1 ~~ u*M1\nr + u == 1.3\nu - r == 1.3"), "zero", TRUE),
@@ -141,6 +143,47 @@ test_that("a latent cause of both mediators gives the covariance without a row, 
   expect_identical(pairs$status, "estimated")
 })
 
+test_that("the covariance from latent causes is the implied one without the part of X, also in lavaan's cov.all", {
+  causes <- list(
+    loadings = paste0("U =~ 1*M1 + 1*M2\n", p),
+    # lavaan fixes the disturbance of the single indicator at 0, so U is the whole residual of M1
+    half = "U =~ 1*M1\nM1 ~ X\nM2 ~ X + 1*U\nY ~ X + M1 + M2",
+    regressed = paste0("U =~ 1*M1 + 1*M2\nU ~ W\n", p),
+    three = paste0("U =~ M1 + M2 + M3\n", p, "M3 ~ X"),
+    with_residual = "U =~ 1*M1\nU ~~ v*U\nM1 ~~ 0*M1\nM1 ~ X\nM2 ~ X\nY ~ X + M1 + M2\nU ~~ M2"
+  )
+  for (name in names(causes)) {
+    fit <- rcs_lavaan(causes[[name]], d)
+    implied <- lavaan::lavInspect(fit, "cov.all")
+    b <- lavaan::lavInspect(fit, "est")$beta
+    # cov(M1 - a1 X, M2 - a2 X), from the implied covariances
+    e <- rbind(M1 = c(1, 0, -b["M1", "X"]), M2 = c(0, 1, -b["M2", "X"]))
+    of <- c("M1", "M2", "X")
+    residual <- e %*% implied[of, of] %*% t(e)
+    expect_equal(rcs_pairs(fit)$covariance, residual[1L, 2L], tolerance = 1e-8, info = name)
+  }
+})
+
+test_that("without a positive residual variance, or with an exact fit, there is no correlation", {
+  # no program fits such data, so the reader is given the table
+  row <- function(lhs, op, rhs, est, free = 0L, user = 1L) {
+    data.frame(lhs, op, rhs, est, free = free, user = user, lower = NA_real_, upper = NA_real_, level = 1L)
+  }
+  table <- rbind(row("M1", "~", "X", 1), row("M2", "~", "X", 1), row("M1", "~~", "M1", 0),
+                 row("M2", "~~", "M2", 1), row("M1", "~~", "M2", 0))
+  x <- list(table = table, jacobian = matrix(0, 0L, 0L))
+  pairs <- medfit:::.sem_residual_pairs(x, c("M1", "M2"), "X", "Y")
+  expect_identical(pairs$correlation, NA_real_)
+  expect_identical(pairs$status, "zero")
+  # the gradient of r^2 == 0 where a solver stops short of 0: still a constraint on r
+  table <- rbind(row("M1", "~", "X", 1), row("M2", "~", "X", 1), row("M1", "~~", "M1", 1), row("M2", "~~", "M2", 1),
+                 row("M1", "~~", "M2", -3e-12, free = 1L))
+  pairs <- medfit:::.sem_residual_pairs(list(table = table, jacobian = matrix(-6e-12)), c("M1", "M2"), "X", "Y")
+  expect_identical(pairs$status, "zero")
+  moments <- matrix(c(1, 1, 0.5, 1, 1, 0.5, 0.5, 0.5, 2), 3, dimnames = rep(list(c("X", "M1", "M2")), 2))
+  expect_identical(medfit:::.sem_sample_correlation(moments, table, c("M1", "M2")), NA_real_)
+})
+
 test_that("a latent cause that the constraints switch off, or that cancels by them, leaves a zero", {
   off <- list(
     loading = paste0("U =~ 1*M1 + l*M2\nU ~~ 0.3*U\nl == 0\n", p),
@@ -186,6 +229,7 @@ test_that("higher-order causes and latent mediators", {
   expect_identical(status(paste0(measures, "G =~ 1*F1 + 1*F2\n", paths)), "estimated")
   # G has one indicator of its own (L); two more are the mediators, so by =~ it is a cause
   expect_identical(status(paste0(measures, "L =~ l1 + l2\nG =~ 1*L + F1 + F2\n", paths)), "estimated")
+  expect_identical(status(paste0(measures, paths), std.lv = TRUE), "zero")
   pairs <- rcs_pairs(rcs_native(paste0(measures, paths), d), mediators = c("F1", "F2"))
   expect_identical(pairs$status, "zero")
   expect_identical(pairs$sample_correlation, NA_real_)
@@ -312,9 +356,6 @@ test_that("the record has the fields, the numbers and the labels of the contract
   expect_true(rcs_record(rcs_lavaan("M1 ~ X + W\nM2 ~ W + X\nY ~ X + M1 + M2", d))$same_design)
   zero <- rcs_pairs(rcs_lavaan(p, d))
   expect_identical(c(zero$covariance, zero$correlation), c(0, 0))
-  # no positive residual variance: no correlation
-  none <- rcs_pairs(rcs_lavaan(paste0("U =~ 1*M1 + 1*M2\nU ~~ 1*U\nM1 ~~ 0*M1\n", p), d))
-  expect_false(is.na(none$correlation))
 })
 
 test_that("a standardized extract gives the correlation as the covariance", {

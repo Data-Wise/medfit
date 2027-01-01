@@ -70,6 +70,23 @@ test_that("a pair left out at one level or at both is named by level, and the li
   }
 })
 
+test_that("equality constraints of a two-level fit are read by level, and a factor covariate keeps its sample", {
+  row <- "  M1 ~~ M2"
+  free <- rcs2_model("  M1 ~~ r*M2\n  r == 0", row)
+  tied <- sub("M1 ~ X", "M1 ~ a*X", rcs2_model("", row), fixed = TRUE)
+  tied <- paste0(sub("(level: 2\n  M1 ~ )X", "\\1aB*X", tied), "  a == aB\n")
+  for (engine in c("lavaan", "sem")) {
+    expect_length(rcs2_ask(rcs2_fit(engine, free))$warnings, 0L)
+    expect_match(rcs2_ask(rcs2_fit(engine, tied))$warnings, "M1 ~~ M2 at the within level, so", fixed = TRUE)
+  }
+  d <- rcs_data()
+  set.seed(9)
+  d$g <- factor(sample(c("a", "b", "c"), nrow(d), TRUE))
+  fit <- suppressWarnings(fit_sem("M1 ~ X + g\nM2 ~ X + g\nY ~ X + g + M1 + M2\nM1 ~~ M2", d))
+  plain <- stats::cor(stats::resid(stats::lm(M1 ~ X + g, d)), stats::resid(stats::lm(M2 ~ X + g, d)))
+  expect_equal(rcs_extract(fit)@residual_cov$pairs$sample_correlation, plain, tolerance = 1e-10)
+})
+
 test_that("a between level that is not identified is not offered a line", {
   data <- tlp_sim(m2_between = FALSE, seed = 76L)
   fit <- rcs2_fit("lavaan", rcs2_model(), data)

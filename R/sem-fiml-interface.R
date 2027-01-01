@@ -585,23 +585,17 @@
   "FIML model test unavailable: no saturated missing-data reference is fitted"
 }
 
-.sem_fiml_no_statement <- function(args) {
-  .stop_on_residual_cov(args$residual_cov %||% "auto", "a lavaan or sem engine fit states them in its model syntax")
-  args$residual_cov <- NULL
-  args
-}
-
 .sem_fiml_extract <- function(object, treatment, mediator, args) {
   .sem_fiml_require(object)
   # serial before parallel: both have two mediators, and share the strings `a2` and `b1` with different roles
   if (identical(object@internals$likelihood$structure, "serial")) {
-    return(.sem_fiml_extract_serial(object, treatment, mediator, .sem_fiml_no_statement(args)))
+    return(.sem_fiml_extract_serial(object, treatment, mediator, .sem_no_statement(args)))
   }
   if (!is.null(object@internals$likelihood$mediators)) {
     return(.sem_fiml_extract_parallel(object, treatment, mediator, args))
   }
   # residual_cov is read for parallel mediators only
-  args <- .sem_fiml_no_statement(args)
+  args <- .sem_no_statement(args)
   v <- object@internals$likelihood$variables
   covariate <- object@internals$likelihood$covariate
   spec <- .sem_fiml_model(object@model)
@@ -756,7 +750,8 @@
   )
   ctx$data_hash <- rlang::hash(object@data)
   ctx$parameter_hash <- rlang::hash(list(estimates, V, out$a_paths, out$b_paths, out$c_prime))
-  statement <- .parse_residual_cov(args$residual_cov %||% "auto", mediator)
+  # not `%||%`: a stated NULL stops
+  statement <- .parse_residual_cov(if ("residual_cov" %in% names(args)) args$residual_cov else "auto", mediator)
   record <- .sem_residual_record(.sem_accessors_native(object), mediator, treatment, unname(v["Y"]), statement)
   FIMLParallelMediationData(
     a_paths = out$a_paths, b_paths = out$b_paths, c_prime = out$c_prime, estimates = estimates, vcov = V,
