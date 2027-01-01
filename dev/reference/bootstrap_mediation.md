@@ -319,8 +319,8 @@ note or warning about residual covariances that were not stated (classes
 `medfit_message_residual_cov_estimated` and
 `medfit_warning_residual_cov_not_computed`). The point estimate raises
 them once, and every draw silences them, also under `options(warn = 2)`.
-The draws also silence `medfit_warning_residual_cov_fixed_unstated`, a
-class that no function raises yet.
+The same holds for `medfit_warning_residual_cov_fixed_unstated`, which a
+lavaan or sem engine fit that leaves a pair out raises.
 
 ### Reproducibility
 
@@ -407,8 +407,8 @@ print(result)
 #> N bootstrap samples: 1000
 #> 
 #> 95% Confidence Interval:
-#>   Lower:   0.2127
-#>   Upper:   0.4740
+#>   Lower:   0.2173
+#>   Upper:   0.4730
 
 # Nonparametric bootstrap (slower but more robust)
 refit_fn <- function(boot_data) {

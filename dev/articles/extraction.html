@@ -702,7 +702,7 @@ Attaching package: 'generics'</code></pre>
 1 mediator1 mediator3 estimated   0.0115477</code></pre>
 </div>
 </div>
-<p>The argument <code>residual_cov</code> states a pair: <code>mediator1 ~~ mediator3</code> estimates it (the same numbers, without the message), and <code>mediator1 ~~ 0*mediator3</code> sets it to zero (the standard errors of medfit 0.31.0 and earlier). lavaan and <code><a href="../reference/fit_sem.html">fit_sem()</a></code> syntax without that line fixes the covariance at 0. See <a href="model-parallel.html#residual-covariance-of-the-mediators">Parallel mediation</a> for an example where it matters and <a href="methods.html#parallel-mediators-residual-covariance">Methods and Formulas</a> for the formula.</p>
+<p>The argument <code>residual_cov</code> states a pair: <code>mediator1 ~~ mediator3</code> estimates it (the same numbers, without the message), and <code>mediator1 ~~ 0*mediator3</code> sets it to zero (the standard errors of medfit 0.31.0 and earlier). For a fitted lavaan or <code><a href="../reference/fit_sem.html">fit_sem()</a></code> model the argument only checks what the model has. See <a href="model-parallel.html#residual-covariance-of-the-mediators">Parallel mediation</a> for an example where it matters and <a href="methods.html#parallel-mediators-residual-covariance">Methods and Formulas</a> for the formula.</p>
 </section><section class="level3"><h3 id="several-mediators-with-a-treatment-by-mediator-product">Several Mediators with a Treatment-by-Mediator Product<a class="anchor" aria-label="anchor" href="#several-mediators-with-a-treatment-by-mediator-product"></a>
 </h3>
 <p>When the outcome model of a serial or parallel fit carries a treatment-by-mediator term, <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> returns a <code>JointMediationData</code> object with the <strong>joint</strong> natural effects of the mediators (VanderWeele and Vansteelandt 2014). The mediators are treated as one block: the NIE runs through every mediator and every path among them, and it has no per-mediator split. <code>outcome_int</code> carries a <code>treatment</code> by <code>mediator1</code> product, so it fits the serial chain from above:</p>
@@ -771,7 +771,7 @@ Attaching package: 'generics'</code></pre>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">boot_nie</span><span class="op">@</span><span class="va">ci_lower</span>, <span class="va">boot_nie</span><span class="op">@</span><span class="va">ci_upper</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 0.4376039 0.8956188</code></pre>
+<pre><code>[1] 0.4346819 0.8928880</code></pre>
 </div>
 </div>
 <p>The fit must meet these requirements; each violation errors with its cause:</p>
@@ -988,6 +988,9 @@ Residual SDs:
 <span><span class="st">  outcome   ~ b1 * mediator1 + b2 * mediator3 + c_prime * treatment +</span></span>
 <span><span class="st">    covariate1 + covariate2</span></span>
 <span><span class="st"></span></span>
+<span><span class="st">  # Residual covariance of the mediators: fixed at 0 without this line</span></span>
+<span><span class="st">  mediator1 ~~ mediator3</span></span>
+<span><span class="st"></span></span>
 <span><span class="st">  # Total indirect effect = sum of per-mediator products</span></span>
 <span><span class="st">  indirect := a1 * b1 + a2 * b2</span></span>
 <span><span class="st">"</span></span>
@@ -1010,14 +1013,16 @@ Residual SDs:
   Direct (c'): +0.1062
   Indirect (sum a_j*b_j): +0.4324
   Total: +0.5386   |   n = 400
-  Residual covariance: not recorded</code></pre>
+  Residual covariance: estimated (r = 0.01), stated
+  Fitted: all equations together (engine "lavaan"); se = "standard", expected information</code></pre>
 </div>
 <pre class="r cell-code"><code><span><span class="fu"><a href="../reference/nie.html">nie</a></span><span class="op">(</span><span class="va">med_parallel</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code>Natural Indirect Effect (NIE): 0.4324</code></pre>
 </div>
 </div>
-<p>Unlike the lm/glm engine, the SEM estimates the whole system jointly, so the extracted <code>vcov</code> preserves <strong>all</strong> off-diagonals — including <code>cov(a_j, b_j)</code> and <code>cov(a_j, a_{j'})</code>. Standard errors for the indirect effect therefore reflect the full joint covariance, and (as with serial mediation) the lavaan interval will generally differ from the lm one for identical data.</p>
+<p>The SEM estimates the whole system jointly, so the extracted <code>vcov</code> holds every covariance of the fitted model. As with serial mediation, the lavaan interval will generally differ from the lm one for identical data.</p>
+<p>With <code>mediator1 ~~ mediator3</code> in the model, <code>cov(a_j, a_{j'})</code> allows for correlated mediator residuals. Without the line that residual covariance is fixed at 0, and medfit warns once per call; write <code>mediator1 ~~ 0*mediator3</code> to state the zero. See <a href="model-parallel.html#in-lavaan-and-fit_sem-models">Parallel mediation</a>.</p>
 </section></section><section class="level2"><h2 id="treatment-mediator-interaction-four-way-decomposition">Treatment-Mediator Interaction (Four-Way Decomposition)<a class="anchor" aria-label="anchor" href="#treatment-mediator-interaction-four-way-decomposition"></a>
 </h2>
 <p>For a single mediator, an interaction in the outcome model changes how the direct and indirect effects are calculated. See <a href="model-interaction.html#the-four-parts">the four components and their interpretation</a>.</p>

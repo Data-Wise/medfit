@@ -340,7 +340,7 @@ c(estimate = unname(nie(xj)), lower = boot_j@ci_lower, upper = boot_j@ci_upper)
 ```
 
      estimate     lower     upper
-    0.6560315 0.4339115 0.8992940 
+    0.6560315 0.4258994 0.8993947 
 
 To use several cores, add `parallel = TRUE` and `ncores`. A fixed `seed`
 gives the same replicates for any number of cores and for a sequential
@@ -645,10 +645,10 @@ rbind(reduced = glance(reduced)[, c("npar", "chisq", "AIC", "BIC")],
 ```
 
     # A tibble: 2 × 4
-       npar chisq   AIC   BIC
-    * <int> <dbl> <dbl> <dbl>
-    1     6 0.133 2408. 2432.
-    2     7 0     2409. 2437.
+       npar    chisq   AIC   BIC
+    * <int>    <dbl> <dbl> <dbl>
+    1     6 1.33e- 1 2408. 2432.
+    2     7 4.54e-30 2409. 2437.
 
 The restricted model is the one with more degrees of freedom. A small
 chi-square difference says dropping `cp` costs little.
@@ -1290,23 +1290,25 @@ model3 <- "
     M1 ~ X
     M2 ~ X
     Y ~ M1 + M2 + X
+    M1 ~~ M2
   level: 2
     M1 ~ X
     M2 ~ X
     Y ~ M1 + M2 + X
+    M1 ~~ M2
 "
 fit3 <- lavaan::sem(model3, data = d3, cluster = "id")
 zk <- extract_mediation(fit3, treatment = "X", mediator = c("M1", "M2"), outcome = "Y")
 nie(zk, level = "both")
 ```
 
-    Natural Indirect Effect (NIE), both levels: within = 0.3626, between = 1.0946
+    Natural Indirect Effect (NIE), both levels: within = 0.3629, between = 1.0771
 
 ``` r
 nie(zk, type = "specific")
 ```
 
-    Natural Indirect Effect (NIE): M1 = 0.1861, M2 = 0.1766
+    Natural Indirect Effect (NIE): M1 = 0.1861, M2 = 0.1768
 
 ``` r
 tidy(zk, type = "effects")
@@ -1317,19 +1319,19 @@ tidy(zk, type = "effects")
        <chr>              <dbl>     <dbl>
      1 nie_M1_within     0.186     0.0314
      2 nie_M2_within     0.177     0.0302
-     3 nie_within        0.363     0.0438
+     3 nie_within        0.363     0.0435
      4 nde_within        0.244     0.0591
-     5 te_within         0.606     0.0612
-     6 pm_within         0.598     0.0730
-     7 nie_M1_between    0.617     0.109
-     8 nie_M2_between    0.477     0.124
-     9 nie_between       1.09      0.165
-    10 nde_between       0.0786    0.138
+     5 te_within         0.607     0.0610
+     6 pm_within         0.598     0.0729
+     7 nie_M1_between    0.609     0.110
+     8 nie_M2_between    0.468     0.123
+     9 nie_between       1.08      0.166
+    10 nde_between       0.0953    0.139
     11 te_between        1.17      0.119
-    12 pm_between        0.933     0.116
-    13 nie_M1_contrast  -0.431     0.117
-    14 nie_M2_contrast  -0.301     0.132
-    15 nie_contrast     -0.732     0.177 
+    12 pm_between        0.919     0.117
+    13 nie_M1_contrast  -0.423     0.119
+    14 nie_M2_contrast  -0.291     0.132
+    15 nie_contrast     -0.714     0.178 
 
 ``` r
 bootstrap_mediation(
@@ -1342,12 +1344,12 @@ bootstrap_mediation(
     ======================
 
     Method:   parametric
-    Estimate:   0.6174
+    Estimate:   0.6090
     N bootstrap samples: 500
 
     95% Confidence Interval:
-      Lower:   0.3993
-      Upper:   0.8739
+      Lower:   0.4082
+      Upper:   0.8447
 
 [`nie()`](https://data-wise.github.io/medfit/dev/reference/nie.md) gives
 the total by default and one value per mediator with

@@ -72,6 +72,7 @@ med(mediation_demo, treatment = "treatment", mediator = "mediator1",
 | Several mediators (side by side) | same call with `structure = "parallel"` |
 | Parallel mediators, formulas and data | `fit_mediation(formula_y, list(M1 ~ X, M2 ~ X), data, treatment, mediator = c("M1", "M2"))` |
 | Residual covariance of parallel mediators (`lm`/`glm`) | `residual_cov = M1 ~~ M2` (estimate) or `M1 ~~ 0*M2` (zero); not stated means estimated |
+| Residual covariance of parallel mediators (lavaan, [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)) | the line `M1 ~~ M2` (estimate) or `M1 ~~ 0*M2` (zero) in the model; left out means fixed at 0, with a warning. `residual_cov =` then only checks what the model has |
 | Treatment-by-mediator term | [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md) on an outcome with `X * M`; from syntax, [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md) with `x:m` in the outcome equation, then [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md) |
 | Population-average four-way SEs (INTref, NDE, TE) | `options(medfit.covariate_mean_variance = TRUE)`, then [`tidy()`](https://generics.r-lib.org/reference/tidy.html) or [`confint()`](https://rdrr.io/r/stats/confint.html); default is conditional on the covariates |
 | `lmer` pair, cluster treatment | `extract_mediation(..., cluster = )` |

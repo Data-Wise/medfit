@@ -93,8 +93,9 @@ ParallelMediationData(a_paths, b_paths, c_prime, estimates, vcov,
 - residual_cov:
 
   List or NULL: what was assumed about the residual covariances of
-  parallel mediators, and what was used in `@vcov`. See "Residual
-  covariances of parallel mediators" in
+  parallel mediators, and what was used in `@vcov`, or for a fitted
+  lavaan or sem engine model what that model says about them. See
+  "Residual covariances of parallel mediators" in
   [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md).
   NULL: not recorded.
 

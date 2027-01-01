@@ -713,8 +713,8 @@ Estimate:   0.5344
 N bootstrap samples: 1000
 
 95% Confidence Interval:
-  Lower:   0.2816
-  Upper:   0.8267</code></pre>
+  Lower:   0.2942
+  Upper:   0.8005</code></pre>
 </div>
 <pre class="r cell-code"><code><span><span class="va">b_cl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bootstrap_mediation.html">bootstrap_mediation</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/twolevel_statistic.html">twolevel_statistic</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"nie_between"</span>, treatment <span class="op">=</span> <span class="st">"X"</span>, mediator <span class="op">=</span> <span class="st">"M"</span>, outcome <span class="op">=</span> <span class="st">"Y"</span><span class="op">)</span>,</span>
@@ -786,31 +786,33 @@ N bootstrap samples: 1000
 <span><span class="st">    M1 ~ X</span></span>
 <span><span class="st">    M2 ~ X</span></span>
 <span><span class="st">    Y ~ M1 + M2 + X</span></span>
+<span><span class="st">    M1 ~~ M2</span></span>
 <span><span class="st">  level: 2</span></span>
 <span><span class="st">    M1 ~ X</span></span>
 <span><span class="st">    M2 ~ X</span></span>
 <span><span class="st">    Y ~ M1 + M2 + X</span></span>
+<span><span class="st">    M1 ~~ M2</span></span>
 <span><span class="st">"</span></span>
 <span><span class="va">fit_k</span> <span class="op">&lt;-</span> <span class="fu">lavaan</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/lavaan/man/sem.html" class="external-link">sem</a></span><span class="op">(</span><span class="va">model_k</span>, data <span class="op">=</span> <span class="va">d_k</span>, cluster <span class="op">=</span> <span class="st">"id"</span><span class="op">)</span></span>
 <span><span class="va">tk</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/extract_mediation.html">extract_mediation</a></span><span class="op">(</span><span class="va">fit_k</span>, treatment <span class="op">=</span> <span class="st">"X"</span>, mediator <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"M1"</span>, <span class="st">"M2"</span><span class="op">)</span>, outcome <span class="op">=</span> <span class="st">"Y"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/nie.html">nie</a></span><span class="op">(</span><span class="va">tk</span>, level <span class="op">=</span> <span class="st">"both"</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
-<pre><code>Natural Indirect Effect (NIE), both levels: within = 0.3794, between = 1.4093</code></pre>
+<pre><code>Natural Indirect Effect (NIE), both levels: within = 0.3752, between = 1.5670</code></pre>
 </div>
 <pre class="r cell-code"><code><span><span class="fu"><a href="../reference/nie.html">nie</a></span><span class="op">(</span><span class="va">tk</span>, type <span class="op">=</span> <span class="st">"specific"</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
-<pre><code>Natural Indirect Effect (NIE): M1 = 0.2294, M2 = 0.1499</code></pre>
+<pre><code>Natural Indirect Effect (NIE): M1 = 0.2275, M2 = 0.1477</code></pre>
 </div>
 <pre class="r cell-code"><code><span><span class="fu"><a href="../reference/nie.html">nie</a></span><span class="op">(</span><span class="va">tk</span>, level <span class="op">=</span> <span class="st">"contrast"</span>, type <span class="op">=</span> <span class="st">"specific"</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
-<pre><code>Natural Indirect Effect (NIE), within - between contrast: M1 = -0.5667, M2 = -0.4632</code></pre>
+<pre><code>Natural Indirect Effect (NIE), within - between contrast: M1 = -0.6523, M2 = -0.5396</code></pre>
 </div>
 <pre class="r cell-code"><code><span><span class="fu"><a href="../reference/decompose.html">decompose</a></span><span class="op">(</span><span class="va">tk</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code>         within   between   contrast
-M1    0.2294339 0.7961111 -0.5666772
-M2    0.1499245 0.6131525 -0.4632281
-total 0.3793584 1.4092637 -1.0299053
+M1    0.2274733 0.8797501 -0.6522768
+M2    0.1477361 0.6872931 -0.5395569
+total 0.3752094 1.5670432 -1.1918337
 attr(,"label")
 [1] "descriptive; the contrast is not a test"</code></pre>
 </div>
@@ -819,21 +821,21 @@ attr(,"label")
 <pre><code># A tibble: 15 × 3
    term            estimate std_error
    &lt;chr&gt;              &lt;dbl&gt;     &lt;dbl&gt;
- 1 nie_M1_within      0.229    0.0359
- 2 nie_M2_within      0.150    0.0277
- 3 nie_within         0.379    0.0451
+ 1 nie_M1_within      0.227    0.0359
+ 2 nie_M2_within      0.148    0.0275
+ 3 nie_within         0.375    0.0451
  4 nde_within         0.255    0.0548
- 5 te_within          0.635    0.0618
- 6 pm_within          0.598    0.0648
- 7 nie_M1_between     0.796    0.161
- 8 nie_M2_between     0.613    0.170
- 9 nie_between        1.41     0.244
-10 nde_between       -0.201    0.234
-11 te_between         1.21     0.113
-12 pm_between         1.17     0.197
-13 nie_M1_contrast   -0.567    0.170
-14 nie_M2_contrast   -0.463    0.177
-15 nie_contrast      -1.03     0.254 </code></pre>
+ 5 te_within          0.630    0.0619
+ 6 pm_within          0.595    0.0651
+ 7 nie_M1_between     0.880    0.204
+ 8 nie_M2_between     0.687    0.213
+ 9 nie_between        1.57     0.350
+10 nde_between       -0.346    0.339
+11 te_between         1.22     0.110
+12 pm_between         1.28     0.280
+13 nie_M1_contrast   -0.652    0.213
+14 nie_M2_contrast   -0.540    0.220
+15 nie_contrast      -1.19     0.362 </code></pre>
 </div>
 </div>
 <p><code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> lists each specific effect, the total, NDE, TE and PM at each level, then the specific and total contrasts. The standard errors use the joint covariance of all the paths, so the covariance between two mediators’ paths enters the standard error of the total. Here <code>@vcov</code> carries the covariance of <code>a_M1</code> and <code>a_M2</code> from the joint fit. The between level is kept only when the ICC of the treatment and of every mediator is at least 0.01; one mediator without a between part makes the whole result within-only (<code>medfit_between_unidentified</code>).</p>
@@ -851,7 +853,7 @@ attr(,"label")
 </div>
 <pre class="r cell-code"><code><span><span class="fu"><a href="../reference/nie.html">nie</a></span><span class="op">(</span><span class="va">ntk</span>, level <span class="op">=</span> <span class="st">"both"</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
-<pre><code>Natural Indirect Effect (NIE), both levels: within = 0.3793, between = 1.4090</code></pre>
+<pre><code>Natural Indirect Effect (NIE), both levels: within = 0.3752, between = 1.5670</code></pre>
 </div>
 </div>
 <p>The effects agree with the lavaan fit above to about three decimals (the two optimizers stop at slightly different points). The sem engine refusals listed in <a href="#the-sem-engine-route">The sem engine route</a> apply, and <code><a href="../reference/twolevel_statistic.html">twolevel_statistic()</a></code> builds a cluster bootstrap callback from a lavaan fit only (see <a href="#bootstrap">Bootstrap</a>).</p>
@@ -862,19 +864,21 @@ attr(,"label")
 <pre class="r cell-code"><code><span><span class="fu"><a href="../reference/paths.html">paths</a></span><span class="op">(</span><span class="va">tk</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code>    a_M1_within     a_M2_within     b_M1_within     b_M2_within  c_prime_within
-      0.3867350       0.3482710       0.5932587       0.4304822       0.2552809
+      0.3834315       0.3431887       0.5932567       0.4304808       0.2552798
    a_M1_between    a_M2_between    b_M1_between    b_M2_between c_prime_between
-      0.6936137       0.5418557       1.1477732       1.1315790      -0.2008242 </code></pre>
+      0.7005233       0.5504672       1.2558470       1.2485631      -0.3462988 </code></pre>
 </div>
 <pre class="r cell-code"><code><span><span class="va">labeled_k</span> <span class="op">&lt;-</span> <span class="st">"</span></span>
 <span><span class="st">  level: 1</span></span>
 <span><span class="st">    M1 ~ a1w*X</span></span>
 <span><span class="st">    M2 ~ a2w*X</span></span>
 <span><span class="st">    Y ~ b1w*M1 + b2w*M2 + cw*X</span></span>
+<span><span class="st">    M1 ~~ M2</span></span>
 <span><span class="st">  level: 2</span></span>
 <span><span class="st">    M1 ~ a1b*X</span></span>
 <span><span class="st">    M2 ~ a2b*X</span></span>
 <span><span class="st">    Y ~ b1b*M1 + b2b*M2 + cb*X</span></span>
+<span><span class="st">    M1 ~~ M2</span></span>
 <span><span class="st">  nie_M1_within := a1w*b1w</span></span>
 <span><span class="st">  nie_within := a1w*b1w + a2w*b2w</span></span>
 <span><span class="st">  nie_between := a1b*b1b + a2b*b2b</span></span>
@@ -888,10 +892,10 @@ attr(,"label")
 <span>            lavaan_se <span class="op">=</span> <span class="va">pe_k</span><span class="op">$</span><span class="va">se</span>, medfit_se <span class="op">=</span> <span class="va">tidy_k</span><span class="op">$</span><span class="va">std_error</span><span class="op">)</span>, <span class="fl">5</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code>     lavaan_est medfit_est lavaan_se medfit_se
-[1,]    0.22943    0.22943   0.03594   0.03594
-[2,]    0.37936    0.37936   0.04512   0.04512
-[3,]    1.40926    1.40926   0.24362   0.24362
-[4,]   -1.02991   -1.02991   0.25438   0.25438</code></pre>
+[1,]    0.22747    0.22747   0.03587   0.03587
+[2,]    0.37521    0.37521   0.04507   0.04507
+[3,]    1.56704    1.56704   0.35020   0.35020
+[4,]   -1.19183   -1.19183   0.36166   0.36166</code></pre>
 </div>
 </div>
 </section><section class="level3"><h3 id="one-mediators-paths-equated-across-levels">One mediator’s paths equated across levels<a class="anchor" aria-label="anchor" href="#one-mediators-paths-equated-across-levels"></a>
@@ -903,10 +907,12 @@ attr(,"label")
 <span><span class="st">    M1 ~ a1*X</span></span>
 <span><span class="st">    M2 ~ X</span></span>
 <span><span class="st">    Y ~ b1*M1 + M2 + X</span></span>
+<span><span class="st">    M1 ~~ M2</span></span>
 <span><span class="st">  level: 2</span></span>
 <span><span class="st">    M1 ~ a1*X</span></span>
 <span><span class="st">    M2 ~ X</span></span>
 <span><span class="st">    Y ~ b1*M1 + M2 + X</span></span>
+<span><span class="st">    M1 ~~ M2</span></span>
 <span><span class="st">"</span></span>
 <span><span class="va">fit_k_eq</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/warning.html" class="external-link">suppressWarnings</a></span><span class="op">(</span><span class="fu">lavaan</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/lavaan/man/sem.html" class="external-link">sem</a></span><span class="op">(</span><span class="va">model_k_eq</span>, data <span class="op">=</span> <span class="va">d_k</span>, cluster <span class="op">=</span> <span class="st">"id"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">tk_eq</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/extract_mediation.html">extract_mediation</a></span><span class="op">(</span><span class="va">fit_k_eq</span>, treatment <span class="op">=</span> <span class="st">"X"</span>, mediator <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"M1"</span>, <span class="st">"M2"</span><span class="op">)</span>, outcome <span class="op">=</span> <span class="st">"Y"</span><span class="op">)</span></span>
@@ -917,11 +923,11 @@ a and b of the mediator are equated across levels, so the contrast is zero by
 constraint. The within and between effects are still reported.</code></pre>
 </div>
 <div class="cell-output cell-output-stdout">
-<pre><code>Natural Indirect Effect (NIE), within - between contrast: M1 =      NA, M2 = -0.4251</code></pre>
+<pre><code>Natural Indirect Effect (NIE), within - between contrast: M1 =      NA, M2 = -0.4263</code></pre>
 </div>
 <pre class="r cell-code"><code><span><span class="fu"><a href="../reference/nie.html">nie</a></span><span class="op">(</span><span class="va">tk_eq</span>, level <span class="op">=</span> <span class="st">"contrast"</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
-<pre><code>Natural Indirect Effect (NIE), within - between contrast: -0.4251</code></pre>
+<pre><code>Natural Indirect Effect (NIE), within - between contrast: -0.4263</code></pre>
 </div>
 </div>
 <p>The total contrast equals the M2 contrast here, because the M1 part is zero by constraint.</p>
@@ -941,8 +947,8 @@ constraint. The within and between effects are still reported.</code></pre>
 <span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code>               estimate     lower     upper
-total_between 1.4092637 0.9862552 1.9382928
-M1_within     0.2294339 0.1608667 0.3033025</code></pre>
+total_between 1.5670432 0.9065492 2.2673950
+M1_within     0.2274733 0.1594545 0.2920537</code></pre>
 </div>
 </div>
 <p>For the cluster bootstrap, pass the <code>lavaan</code> fit with all the mediators, as in <code>twolevel_statistic(fit_k, "nie", level = "between", treatment = "X", mediator = c("M1", "M2"), outcome = "Y")</code>, and give <code><a href="../reference/bootstrap_mediation.html">bootstrap_mediation()</a></code> the data and <code>cluster =</code>, as for one mediator. A refit’s between level counts as identified only when the treatment and every mediator pass the ICC check. An invalid <code>level</code>, or a contrast asked of <code>"nde"</code> or <code>"te"</code>, stops with class <code>medfit_error_twolevel_level</code>; an unknown effect or a missing or unknown <code>specific</code> stops with class <code>medfit_error_twolevel_unsupported</code>.</p>

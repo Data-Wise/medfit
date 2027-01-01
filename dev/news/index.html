@@ -164,7 +164,13 @@
 <li>For the numbers of 0.31.0, state every pair as zero: <code>residual_cov = M1 ~~ 0*M2</code>, or a <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list()</a></code> of such formulas with three or more mediators.</li>
 <li>Models with a treatment-by-mediator product already estimated this covariance.</li>
 </ul></li>
-<li>A call that states nothing about a pair now says what was assumed, once:
+<li>
+<strong>Parallel mediators from lavaan and <code><a href="../reference/fit_sem.html">fit_sem()</a></code> fits: a new warning.</strong> In model syntax a pair without the line <code>M1 ~~ M2</code> has residual covariance 0. <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> now says so once per call (class <code>medfit_warning_residual_cov_fixed_unstated</code>), also for two-level fits, because the standard errors of the total indirect effect, the total effect and contrasts can depend on that 0.
+<ul><li>The estimates and <code>@vcov</code> are those of the fit, as before. medfit does not change the model.</li>
+<li>Write <code>M1 ~~ M2</code> in the model to estimate the covariance, or <code>M1 ~~ 0*M2</code> to keep the 0. Both end the warning.</li>
+<li>Under <code>options(warn = 2)</code> the warning stops the call. Bootstrap draws are silent.</li>
+</ul></li>
+<li>With <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits, a call that states nothing about a pair now says what was assumed, once:
 <ul><li>a message (class <code>medfit_message_residual_cov_estimated</code>) names the pairs that were estimated;</li>
 <li>a warning (class <code>medfit_warning_residual_cov_not_computed</code>) names the pairs that were set to 0 because they cannot be computed, and why: sandwich standard errors or your own <code>vcov_fun</code>, weights that differ, a mediator model that is not a linear regression, or rows that cannot be matched. Under <code>options(warn = 2)</code> it stops the call.</li>
 </ul>
@@ -186,13 +192,12 @@ Bootstrap draws are silent.</li>
 <code>M1 ~~ M2</code> estimates a pair and <code>M1 ~~ 0*M2</code> sets it to zero; give several as a <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list()</a></code>. Numbers are written out, and nothing is evaluated;</li>
 <li>a fixed number, or zeros for some pairs only, stops: each equation is fitted separately (<code>medfit_error_residual_cov_needs_joint_fit</code>). So does a stated estimate that cannot be computed (<code>medfit_error_residual_cov_not_computed</code>) and anything else (<code>medfit_error_residual_cov_invalid</code>). With a treatment-by-mediator product only the estimate can be stated.</li>
 </ul></li>
-<li>
-<strong>Fitted SEMs do not take the argument yet</strong> (lavaan, <code><a href="../reference/fit_sem.html">fit_sem()</a></code>, <code>engine = "sem"</code>). Write <code>M1 ~~ M2</code> in the model. Without that line their covariance can be fixed at 0, and medfit does not warn about it yet.</li>
+<li>For single-level lavaan and <code><a href="../reference/fit_sem.html">fit_sem()</a></code> fits with parallel mediators, <code>residual_cov</code> checks the model and never changes it: <code>M1 ~~ M2</code> needs an estimated covariance, <code>M1 ~~ 0*M2</code> one that is 0, and <code>M1 ~~ 0.3*M2</code> one fixed at that number. If the model disagrees, the call stops (<code>medfit_error_residual_cov_invalid</code>) and says what to write. All other lavaan and <code><a href="../reference/fit_sem.html">fit_sem()</a></code> extracts take <code>"auto"</code> only.</li>
 <li>
 <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> takes a list of mediator formulas for parallel mediators (<code>glm</code> engine), as in <code>fit_mediation(Y ~ X + M1 + M2, list(M1 ~ X, M2 ~ X), data = d, treatment = "X", mediator = c("M1", "M2"))</code>. All models are fitted to the same rows.</li>
 <li>
 <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> of parallel mediators shows what was assumed about the covariance and how the equations were fitted. <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> of a <code>ParallelMediationData</code> now shows the paths, the effects with standard errors and intervals, and one row per pair of mediators.</li>
-<li>The result records this in the new property <code>@residual_cov</code>, with one row per pair (<code>NULL</code>: not recorded). An object saved by 0.31.0 or earlier has no such property: check with <code>S7::prop_exists(x, "residual_cov")</code>.</li>
+<li>The result records this in the new property <code>@residual_cov</code>, with one row per pair (<code>NULL</code>: not recorded), also for single-level lavaan and <code><a href="../reference/fit_sem.html">fit_sem()</a></code> fits. There it holds what the model says, including latent variables that act on both mediators (<a href="https://data-wise.github.io/medfit/articles/methods.html#residual-covariances-in-fitted-sems">Methods</a>). An object saved by 0.31.0 or earlier has no such property: check with <code>S7::prop_exists(x, "residual_cov")</code>.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="bug-fixes-0-31-0-9000">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-31-0-9000"></a></h3>

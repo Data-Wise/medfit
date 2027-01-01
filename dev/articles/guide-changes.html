@@ -893,7 +893,7 @@
 <td>0.31.0.9000</td>
 <td>
 <code>ParallelMediationData</code>, and <code>JointMediationData</code> of parallel mediators, gain the property <code>residual_cov</code>, and <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> shows two more lines</td>
-<td>the property is the last one, so positional constructor calls do not change. <code>NULL</code> means not recorded, as for lavaan and sem engine fits. An object saved by 0.31.0 or earlier has no such property: check with <code>S7::prop_exists(x, "residual_cov")</code>
+<td>the property is the last one, so positional constructor calls do not change. <code>NULL</code> means not recorded. Parallel extracts of single-level lavaan and sem engine fits have the record too; two-level classes have no such property. An object saved by 0.31.0 or earlier has no such property: check with <code>S7::prop_exists(x, "residual_cov")</code>
 </td>
 </tr>
 </tbody>
@@ -1071,7 +1071,7 @@
 <tr class="even">
 <td>0.31.0.9000</td>
 <td>
-<code>residual_cov</code> in <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> and <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> states the residual covariance of parallel mediators (<a href="model-parallel.html#residual-covariance-of-the-mediators">page</a>); <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> takes a list of mediator formulas; <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> of a <code>ParallelMediationData</code> shows paths, effects and the residual covariances. A message of class <code>medfit_message_residual_cov_estimated</code> and a warning of class <code>medfit_warning_residual_cov_not_computed</code> say what was assumed when you stated nothing; under <code>options(warn = 2)</code> the warning stops the call</td>
+<code>residual_cov</code> in <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> and <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> states the residual covariance of parallel mediators (<a href="model-parallel.html#residual-covariance-of-the-mediators">page</a>); <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> takes a list of mediator formulas; <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> of a <code>ParallelMediationData</code> shows paths, effects and the residual covariances. A message of class <code>medfit_message_residual_cov_estimated</code> and a warning of class <code>medfit_warning_residual_cov_not_computed</code> say what was assumed when you stated nothing. New for parallel mediators from lavaan and sem engine fits: a warning of class <code>medfit_warning_residual_cov_fixed_unstated</code> when the model text leaves out <code>M1 ~~ M2</code> and so fixes the covariance at 0. Estimates and standard errors are those of the fit, as before. Write <code>M1 ~~ M2</code> in the model to estimate it, or <code>M1 ~~ 0*M2</code> to keep the zero without the warning (<a href="model-parallel.html#in-lavaan-and-fit_sem-models">page</a>). Under <code>options(warn = 2)</code> a warning stops the call</td>
 </tr>
 </tbody>
 </table></section><section class="level2"><h2 id="dependencies">Dependencies<a class="anchor" aria-label="anchor" href="#dependencies"></a>

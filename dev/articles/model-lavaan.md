@@ -89,7 +89,8 @@ mediation](https://data-wise.github.io/medfit/dev/articles/model-serial.md).
 syntax_p <- paste0("
   mediator1 ~ a1 * treatment + ", covs, "
   mediator3 ~ a2 * treatment + ", covs, "
-  outcome ~ b1 * mediator1 + b2 * mediator3 + c_prime * treatment + ", covs)
+  outcome ~ b1 * mediator1 + b2 * mediator3 + c_prime * treatment + ", covs, "
+  mediator1 ~~ mediator3")
 xp <- extract_mediation(lavaan::sem(syntax_p, data = mediation_demo),
                         treatment = "treatment",
                         mediator = c("mediator1", "mediator3"),
@@ -113,7 +114,8 @@ the lm/glm route sets them to zero (see [Serial
 mediation](https://data-wise.github.io/medfit/dev/articles/model-serial.md)).
 
 For parallel mediators, write the line `m1 ~~ m2` with your mediator
-names to estimate their residual covariance. The lm/glm route [estimates
+names to estimate their residual covariance, as above. Without it the
+covariance is fixed at 0 and medfit warns. The lm/glm route [estimates
 it unless you state a
 zero](https://data-wise.github.io/medfit/dev/articles/model-parallel.html#residual-covariance-of-the-mediators).
 

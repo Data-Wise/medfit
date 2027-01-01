@@ -982,6 +982,76 @@
 <td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
 </tr>
 <tr class="odd">
+<td style="text-align: left;">RC-12</td>
+<td style="text-align: left;">SEM text that leaves a pair out gives one warning in every case; no milder message where the zero does not matter</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2027-01-01</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">RC-13</td>
+<td style="text-align: left;">The status of a pair follows from the structure of the model: estimated when a parameter that the model does not hold enters the covariance</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2027-01-01</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">RC-14</td>
+<td style="text-align: left;">The model holds a parameter by a written number, equal bounds, linear equality constraints, or a nonlinear one in which it is the only free parameter</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2027-01-01</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">RC-15</td>
+<td style="text-align: left;">A held parameter has the number that the model states, not the solver’s; a solver allowance only for nonlinear constraints</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2027-01-01</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">RC-16</td>
+<td style="text-align: left;">The residual of a mediator is its disturbance plus those of the latent variables that act on it and are not measured elsewhere</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2027-01-01</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">RC-17</td>
+<td style="text-align: left;">On a fitted SEM residual_cov is a check against the record, in model units; it never changes or refits the model</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2027-01-01</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">RC-18</td>
+<td style="text-align: left;">A false zero, fixed or warning from written numbers, bounds or linear constraints is a defect; a missed constant total is a listed limit</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2027-01-01</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">RC-19</td>
+<td style="text-align: left;">Signals come from the finished object; two-level fits get the warning per level and no record; a bootstrap passes a residual_cov error on</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2027-01-01</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">RC-20</td>
+<td style="text-align: left;">Where the fit does not meet a linear constraint or equal bounds, status and covariance stay those of the model as written, the correlation is NA, and reason says so</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2027-01-01</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">RC-21</td>
+<td style="text-align: left;">No sample correlation for ordered variables with parameterization = theta; otherwise it is that of the underlying responses</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2027-01-01</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="odd">
 <td style="text-align: left;">TL-1</td>
 <td style="text-align: left;">Two-level estimates match lavaan to 0.01 SE with a 1e-4 absolute floor; adapter arithmetic to 1e-10; a closed form to about 1e-5</td>
 <td style="text-align: left;">decided</td>

@@ -613,9 +613,9 @@ med_parallel_lm@residual_cov$pairs[, c("m1", "m2", "status", "correlation")]
 The argument `residual_cov` states a pair: `mediator1 ~~ mediator3`
 estimates it (the same numbers, without the message), and
 `mediator1 ~~ 0*mediator3` sets it to zero (the standard errors of
-medfit 0.31.0 and earlier). lavaan and
+medfit 0.31.0 and earlier). For a fitted lavaan or
 [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)
-syntax without that line fixes the covariance at 0. See [Parallel
+model the argument only checks what the model has. See [Parallel
 mediation](https://data-wise.github.io/medfit/dev/articles/model-parallel.html#residual-covariance-of-the-mediators)
 for an example where it matters and [Methods and
 Formulas](https://data-wise.github.io/medfit/dev/articles/methods.html#parallel-mediators-residual-covariance)
@@ -722,7 +722,7 @@ boot_nie <- bootstrap_mediation(
 c(boot_nie@ci_lower, boot_nie@ci_upper)
 ```
 
-    [1] 0.4376039 0.8956188
+    [1] 0.4346819 0.8928880
 
 The fit must meet these requirements; each violation errors with its
 cause:
@@ -988,6 +988,9 @@ parallel_syntax <- "
   outcome   ~ b1 * mediator1 + b2 * mediator3 + c_prime * treatment +
     covariate1 + covariate2
 
+  # Residual covariance of the mediators: fixed at 0 without this line
+  mediator1 ~~ mediator3
+
   # Total indirect effect = sum of per-mediator products
   indirect := a1 * b1 + a2 * b2
 "
@@ -1011,7 +1014,8 @@ print(med_parallel)
       Direct (c'): +0.1062
       Indirect (sum a_j*b_j): +0.4324
       Total: +0.5386   |   n = 400
-      Residual covariance: not recorded
+      Residual covariance: estimated (r = 0.01), stated
+      Fitted: all equations together (engine "lavaan"); se = "standard", expected information
 
 ``` r
 nie(med_parallel)
@@ -1019,12 +1023,16 @@ nie(med_parallel)
 
     Natural Indirect Effect (NIE): 0.4324
 
-Unlike the lm/glm engine, the SEM estimates the whole system jointly, so
-the extracted `vcov` preserves **all** off-diagonals — including
-`cov(a_j, b_j)` and `cov(a_j, a_{j'})`. Standard errors for the indirect
-effect therefore reflect the full joint covariance, and (as with serial
-mediation) the lavaan interval will generally differ from the lm one for
-identical data.
+The SEM estimates the whole system jointly, so the extracted `vcov`
+holds every covariance of the fitted model. As with serial mediation,
+the lavaan interval will generally differ from the lm one for identical
+data.
+
+With `mediator1 ~~ mediator3` in the model, `cov(a_j, a_{j'})` allows
+for correlated mediator residuals. Without the line that residual
+covariance is fixed at 0, and medfit warns once per call; write
+`mediator1 ~~ 0*mediator3` to state the zero. See [Parallel
+mediation](https://data-wise.github.io/medfit/dev/articles/model-parallel.html#in-lavaan-and-fit_sem-models).
 
 ## Treatment-Mediator Interaction (Four-Way Decomposition)
 

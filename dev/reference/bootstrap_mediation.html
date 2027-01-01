@@ -394,9 +394,9 @@ draws. For a population effect, use <code>method = "nonparametric"</code> with a
 warning about residual covariances that were not stated (classes
 <code>medfit_message_residual_cov_estimated</code> and
 <code>medfit_warning_residual_cov_not_computed</code>). The point estimate raises them
-once, and every draw silences them, also under <code>options(warn = 2)</code>. The draws
-also silence <code>medfit_warning_residual_cov_fixed_unstated</code>, a class that no
-function raises yet.</p>
+once, and every draw silences them, also under <code>options(warn = 2)</code>. The same
+holds for <code>medfit_warning_residual_cov_fixed_unstated</code>, which a lavaan or sem
+engine fit that leaves a pair out raises.</p>
 </div>
 
 <div class="section">
@@ -476,8 +476,8 @@ vectors of length <code>n</code> (about <code>4 * n * n_boot</code> bytes; 800 M
 <span class="r-out co"><span class="r-pr">#&gt;</span> N bootstrap samples: 1000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 95% Confidence Interval:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Lower:   0.2127</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Upper:   0.4740</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Lower:   0.2173</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Upper:   0.4730</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Nonparametric bootstrap (slower but more robust)</span></span></span>
 <span class="r-in"><span><span class="va">refit_fn</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">boot_data</span><span class="op">)</span> <span class="op">{</span></span></span>

@@ -22,8 +22,24 @@ Development version after 0.31.0.
     three or more mediators.
   - Models with a treatment-by-mediator product already estimated this
     covariance.
-- A call that states nothing about a pair now says what was assumed,
-  once:
+- **Parallel mediators from lavaan and
+  [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)
+  fits: a new warning.** In model syntax a pair without the line
+  `M1 ~~ M2` has residual covariance 0.
+  [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
+  now says so once per call (class
+  `medfit_warning_residual_cov_fixed_unstated`), also for two-level
+  fits, because the standard errors of the total indirect effect, the
+  total effect and contrasts can depend on that 0.
+  - The estimates and `@vcov` are those of the fit, as before. medfit
+    does not change the model.
+  - Write `M1 ~~ M2` in the model to estimate the covariance, or
+    `M1 ~~ 0*M2` to keep the 0. Both end the warning.
+  - Under `options(warn = 2)` the warning stops the call. Bootstrap
+    draws are silent.
+- With [`lm()`](https://rdrr.io/r/stats/lm.html) and
+  [`glm()`](https://rdrr.io/r/stats/glm.html) fits, a call that states
+  nothing about a pair now says what was assumed, once:
   - a message (class `medfit_message_residual_cov_estimated`) names the
     pairs that were estimated;
   - a warning (class `medfit_warning_residual_cov_not_computed`) names
@@ -69,11 +85,16 @@ Development version after 0.31.0.
     (`medfit_error_residual_cov_not_computed`) and anything else
     (`medfit_error_residual_cov_invalid`). With a treatment-by-mediator
     product only the estimate can be stated.
-- **Fitted SEMs do not take the argument yet** (lavaan,
-  [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md),
-  `engine = "sem"`). Write `M1 ~~ M2` in the model. Without that line
-  their covariance can be fixed at 0, and medfit does not warn about it
-  yet.
+- For single-level lavaan and
+  [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)
+  fits with parallel mediators, `residual_cov` checks the model and
+  never changes it: `M1 ~~ M2` needs an estimated covariance,
+  `M1 ~~ 0*M2` one that is 0, and `M1 ~~ 0.3*M2` one fixed at that
+  number. If the model disagrees, the call stops
+  (`medfit_error_residual_cov_invalid`) and says what to write. All
+  other lavaan and
+  [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)
+  extracts take `"auto"` only.
 - [`fit_mediation()`](https://data-wise.github.io/medfit/dev/reference/fit_mediation.md)
   takes a list of mediator formulas for parallel mediators (`glm`
   engine), as in
@@ -85,8 +106,12 @@ Development version after 0.31.0.
   `ParallelMediationData` now shows the paths, the effects with standard
   errors and intervals, and one row per pair of mediators.
 - The result records this in the new property `@residual_cov`, with one
-  row per pair (`NULL`: not recorded). An object saved by 0.31.0 or
-  earlier has no such property: check with
+  row per pair (`NULL`: not recorded), also for single-level lavaan and
+  [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)
+  fits. There it holds what the model says, including latent variables
+  that act on both mediators
+  ([Methods](https://data-wise.github.io/medfit/articles/methods.html#residual-covariances-in-fitted-sems)).
+  An object saved by 0.31.0 or earlier has no such property: check with
   `S7::prop_exists(x, "residual_cov")`.
 
 ### Bug fixes

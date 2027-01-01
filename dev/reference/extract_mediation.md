@@ -186,7 +186,8 @@ several mediators), the lm/glm method takes:
 
 - `residual_cov`: what is assumed about the residual covariances of
   parallel mediators (default `"auto"`: nothing is stated); see
-  *Residual covariances of parallel mediators*.
+  *Residual covariances of parallel mediators*. lavaan and sem engine
+  fits take it too, to check what the model says.
 
 Every method stops on an argument it does not use.
 
@@ -298,8 +299,8 @@ family and the identity link) without varying weights, on the same rows
 `vcov_fun`. Otherwise a pair that is not stated is set to 0, a pair
 stated as estimated stops (`medfit_error_residual_cov_not_computed`),
 and a stated zero is taken as it is. Any other value of `residual_cov`,
-and any value but `"auto"` for one mediator, a chain, or a lavaan, sem
-engine or lmer fit, stops with `medfit_error_residual_cov_invalid`.
+and any value but `"auto"` for one mediator, a chain, an lmer fit or a
+two-level fit, stops with `medfit_error_residual_cov_invalid`.
 
 A call says at most once which pairs were estimated without being stated
 (a message, class `medfit_message_residual_cov_estimated`) and at most
@@ -311,12 +312,76 @@ message when it is 0 because a mediator model has no residual variance.
 
 The `residual_cov` property of the result says what was used: `fitted`,
 `engine`, `se_label`, `same_design` (have the mediator models the same
-design space?) and `pairs`, with one row per pair: `m1`, `m2`, `stated`,
-`status` (`"estimated"`, `"zero"` or `"not_computed"`), `covariance` and
-`correlation` as used in `@vcov`, `sample_correlation` and, when not
-computed, `reason`. With a treatment-by-mediator product
+design space, or in a lavaan or sem engine fit the same predictors, also
+those that act through an unmeasured latent variable?) and `pairs`, with
+one row per pair: `m1`, `m2`, `stated`, `status` (`"estimated"`,
+`"zero"`, `"fixed"` or `"not_computed"`), `covariance` and
+`correlation`, `sample_correlation` and `reason`. For lm/glm fits
+(`fitted = "separate"`) `covariance` and `correlation` are those used in
+`@vcov`. With a treatment-by-mediator product
 ([JointMediationData](https://data-wise.github.io/medfit/dev/reference/JointMediationData.md))
 every pair is estimated, and a stated zero or number stops.
+
+#### Fitted lavaan and sem engine models
+
+A model text is taken literally: a pair without a `~~` line has residual
+covariance 0, unless unmeasured latent variables add to it. medfit does
+not change or refit the model, and `@estimates` and `@vcov` are those of
+the fit. Such an unstated zero raises one warning per call, class
+`medfit_warning_residual_cov_fixed_unstated`, with the lines to add to
+the model (for a two-level fit under their `level:`, for each level that
+leaves the pair out). Standard errors, above all those of the total
+indirect effect, the total effect and contrasts, can depend on that
+zero.
+
+`residual_cov` checks the pairs it names against the model and never
+changes it: `M1 ~~ M2` needs an estimated covariance, `M1 ~~ 0*M2` one
+that is 0, and `M1 ~~ 0.3*M2` one fixed at that number, in the units of
+the mediators also with `standardized = TRUE`. The number may differ by
+1e-6, relative, or, where a nonlinear constraint fixes the covariance,
+by 1e-5 times the product of the residual standard deviations of the two
+mediators, because a solver stops that close. A statement is compared
+with the `status` and `covariance` of the record, so with a written `~~`
+line and a latent cause it is about their sum. Agreement silences the
+warning for the named pairs; other unstated zeros can still raise it.
+Disagreement stops with `medfit_error_residual_cov_invalid`, which names
+every pair that disagrees, what the model has and what to write.
+
+The record of such a fit has `fitted = "joint"`, `engine` `"lavaan"` or
+`"sem"`, and in `se_label` the program's type of standard errors and
+information. `covariance` and `correlation` are those of the equation
+residuals (each mediator's disturbance plus the disturbances of
+unmeasured latent causes, without what predicts those causes) at the
+estimates, where a parameter that linear constraints or equal bounds
+hold has the number they state. lavaan can leave such a constraint unmet
+when variables have very large or very small units. `status` is then
+still that of the model as written, and `covariance` uses the stated
+number. Where the covariance of the pair, or a residual variance, is
+another one in the fit, `correlation` is `NA` and `reason` says "the fit
+does not meet a constraint on this covariance or its variances";
+`@estimates` and `@vcov` belong to that fit. Write the number itself in
+the model, such as `M1 ~~ 0*M2`, and fit again. `covariance` is in the
+units of the mediators, also with `standardized = TRUE`. `status` is
+`"fixed"` when the model holds the covariance at a number other than 0.
+A covariance that is constant only because free parameters cancel or are
+tied to each other (`v + r == 0.5`) has the status `"estimated"`, and so
+has one that a nonlinear constraint on several free parameters sets to 0
+(`a*r == 0` or `r/sqrt(v1*v2) == 0`, for a line `M1 ~~ r*M2`).
+`residual_cov = M1 ~~ 0*M2` then stops; to state that zero, write
+`M1 ~~ 0*M2` in the model in place of `r` and its constraint. `stated`
+is `TRUE` for a written line or a pair named in `residual_cov`. `reason`
+says when latent variables add to the covariance, or when the fit does
+not meet a constraint on it. A latent variable is a covariate, not such
+a cause, when it is measured elsewhere: by two indicators other than the
+mediators and the outcome, or by one whose own variance is not free,
+whether it reaches the mediators by `~` or by `=~`. A loading that the
+model holds at 0, or by a nonlinear constraint at any number, does not
+measure it. `sample_correlation` is that of the residuals in the data,
+and `NA` for latent mediators or predictors, FIML, `conditional.x` and
+fits without sample moments. For ordered mediators in lavaan it is the
+correlation of the residuals of the underlying responses. It is `NA` in
+every fit with an ordered variable and `parameterization = "theta"`.
+Two-level extracts have no record.
 
 The four-way effects that contain a covariate mean (`int_ref`, the NDE
 and the total effect) treat that mean as a fixed constant, so their

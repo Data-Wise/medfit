@@ -142,14 +142,68 @@ pair that is not stated is then set to 0 with a warning that gives the
 reason. The formula and the full list of cases are in [Methods and
 Formulas](https://data-wise.github.io/medfit/dev/articles/methods.html#parallel-mediators-residual-covariance).
 
+### In lavaan and `fit_sem()` models
+
+Model syntax is different: a pair without a line has residual covariance
+0. medfit does not change the model; it warns (class
+`medfit_warning_residual_cov_fixed_unstated`) and gives the lines to
+choose from:
+
+``` r
+syntax <- "
+  M1 ~ X
+  M2 ~ X
+  Y ~ X + M1 + M2
+"
+extract_both <- function(fit, ...) {
+  extract_mediation(fit, treatment = "X", mediator = c("M1", "M2"),
+                    outcome = "Y", ...)
+}
+s0 <- extract_both(fit_sem(syntax, sim))
+```
+
+    Warning: The fit_sem() model does not state M1 ~~ M2, so their residual
+    covariance is fixed at 0; the residuals correlate 0.59. The model was not
+    changed. Standard errors can depend on this zero, above all those of the total
+    indirect effect, the total effect and contrasts; the estimates can depend on it
+    too when the mediators are latent or have different predictors, values are
+    missing or paths are constrained. Add M1 ~~ M2 to the model to estimate it, or
+    M1 ~~ 0*M2 to state the zero.
+
+With `M1 ~~ M2` in the model the covariance is estimated and nothing is
+said. Here the estimates stay the same and the standard errors change,
+as above:
+
+``` r
+s1 <- extract_both(fit_sem(paste0(syntax, "M1 ~~ M2"), sim))
+effects1 <- tidy(s1, type = "effects")
+data.frame(term = effects1$term, estimate = effects1$estimate,
+           se_estimated = effects1$std_error,
+           se_zero = tidy(s0, type = "effects")$std_error)
+```
+
+      term  estimate se_estimated    se_zero
+    1  nie 0.3662095    0.1120649 0.09193301
+    2  nde 0.1238725    0.1582526 0.15825257
+    3   te 0.4900820    0.1863847 0.17502110
+
+The estimates can change too when the mediators are latent or have
+different predictors, values are missing or paths are constrained.
+
+For a fitted model `residual_cov` is a check.
+`residual_cov = M1 ~~ 0*M2` agrees with `s0`, so the warning is not
+raised. A statement that the model does not meet, such as `M1 ~~ M2` for
+`s0`, stops with an error that names the line to write. A number such as
+`M1 ~~ 0.3*M2` is compared in the units of the mediators. Two-level
+models get the same warning, level by level, and take no `residual_cov`.
+What counts as zero, fixed or estimated, also with latent variables and
+constraints, is in [Methods and
+Formulas](https://data-wise.github.io/medfit/dev/articles/methods.html#residual-covariances-in-fitted-sems).
+
 ## Limits
 
 - The estimate takes the residual covariance to be the same in every
   treatment group.
-- lavaan and
-  [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)
-  syntax differs: without the line `M1 ~~ M2` the covariance is fixed
-  at 0. These fits take no `residual_cov`; write the line in the model.
 - Each mediator must be driven by the treatment (and covariates) only.
   If one mediator affects another, use [serial
   mediation](https://data-wise.github.io/medfit/dev/articles/model-serial.md).
