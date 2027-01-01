@@ -775,6 +775,16 @@ Residual SDs:
 </td>
 </tr>
 <tr class="odd">
+<td>A lavaan model does not identify a path (<code>medfit_error_not_identified</code>, an error)</td>
+<td>The estimate would depend on the starting values: leave out a residual covariance beside an arrow, or hold a parameter at a value that you can justify; see <a href="guide-troubleshooting.html#extracting-from-fitted-models">Troubleshooting</a>
+</td>
+</tr>
+<tr class="even">
+<td>A lavaan fit has no covariance matrix of the estimates (<code>medfit_error_no_covariance</code>, an error)</td>
+<td>Fit it again with standard errors, or change what the message names; see <a href="guide-troubleshooting.html#extracting-from-fitted-models">Troubleshooting</a>
+</td>
+</tr>
+<tr class="odd">
 <td>Bounded FIML: a refusal (a <code>medfit_error_*</code> class)</td>
 <td>Outside the validated scope; there is no fallback to listwise deletion: see <a href="guide-troubleshooting.html#bounded-fiml-refusals">Bounded FIML refusals</a>
 </td>

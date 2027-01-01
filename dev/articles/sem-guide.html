@@ -318,7 +318,22 @@ Attaching package: 'generics'</code></pre>
 </tbody>
 </table>
 <p>Exogenous observed variables are fixed at their sample moments by default, as lavaan does with <code>fixed.x = TRUE</code> (fewer parameters, the same structural estimates, a conditional log likelihood); <code>fixed_x = FALSE</code> in <code><a href="../reference/fit_sem.html">fit_sem()</a></code> gives them free variances and covariances instead. Both sides of a constraint and the right side of a definition are arithmetic expressions in the labels (<code>+ - * / ^</code>, parentheses, <code>exp</code>, <code>log</code>, <code>sqrt</code>, <code>abs</code>, <code>min</code>, <code>max</code>, <code>pnorm</code>, <code>qnorm</code>, and a few more).</p>
-</section><section class="level2"><h2 id="fit-and-read">2. Fit and read<a class="anchor" aria-label="anchor" href="#fit-and-read"></a>
+<section class="level3"><h3 id="an-arrow-beside-a-residual-covariance">An arrow beside a residual covariance<a class="anchor" aria-label="anchor" href="#an-arrow-beside-a-residual-covariance"></a>
+</h3>
+<p>Write an arrow between two variables or a covariance of their residuals, not both. With <code>m ~~ y</code> beside <code>y ~ m</code> many pairs of values fit the data equally well, unless the model has an instrument: a cause of <code>m</code> with no arrow and no covariance to <code>y</code>. The same holds for two mediators, <code>m1 ~~ m2</code> beside <code>m2 ~ m1</code>. <code><a href="../reference/fit_sem.html">fit_sem()</a></code> refuses such a model:</p>
+<div class="cell">
+<pre class="r cell-code"><code><span><span class="fu"><a href="../reference/fit_sem.html">fit_sem</a></span><span class="op">(</span><span class="st">"</span></span>
+<span><span class="st">  mediator1 ~ treatment</span></span>
+<span><span class="st">  outcome ~ treatment + mediator1</span></span>
+<span><span class="st">  mediator1 ~~ outcome</span></span>
+<span><span class="st">"</span>, <span class="va">d</span><span class="op">)</span></span></code></pre>
+<div class="cell-output cell-output-error">
+<pre><code>Error:
+! the model has more free parameters (8) than observed moments (7): df = -1</code></pre>
+</div>
+</div>
+<p>When the count of parameters does not show it, the fit stops with <code>no start converged</code>. There is one gap: an inequality constraint that holds as an equality at the solution, such as <code>b &lt; 0.2</code>, can let the fit succeed. The path then sits at its limit with a standard error of 0. <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> has a test of its own for lavaan fits only (<a href="methods-sem.html#identification-test">Methods</a>).</p>
+</section></section><section class="level2"><h2 id="fit-and-read">2. Fit and read<a class="anchor" aria-label="anchor" href="#fit-and-read"></a>
 </h2>
 <div class="cell">
 <pre class="r cell-code"><code><span><span class="va">syntax</span> <span class="op">&lt;-</span> <span class="st">"</span></span>
@@ -378,7 +393,7 @@ Defined parameters:
  total cp + a * b 0.5374 0.1189
 
 Diagnostics:
-  Optimizer status: 4; stationarity 7.92e-16; retries 0
+  Optimizer status: 3; stationarity 7.01e-16; retries 0
   Active bounds: none
   Active constraints: none
   Improper solution: no
@@ -450,9 +465,9 @@ Diagnostics:
 <pre class="r cell-code"><code><span><span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 1 × 9
-   nobs  npar    df    chisq p_value logLik   AIC   BIC fixed_x
-  &lt;int&gt; &lt;int&gt; &lt;dbl&gt;    &lt;dbl&gt;   &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;chr&gt;
-1   400     9     0 3.55e-13      NA -1140. 2298. 2334. treatment, covariate1</code></pre>
+   nobs  npar    df chisq p_value logLik   AIC   BIC fixed_x
+  &lt;int&gt; &lt;int&gt; &lt;dbl&gt; &lt;dbl&gt;   &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;chr&gt;
+1   400     9     0     0      NA -1140. 2298. 2334. treatment, covariate1</code></pre>
 </div>
 </div>
 <p>The chi-square is <span class="math inline">\(n\)</span> times the minimized discrepancy and has <code>df</code> degrees of freedom. A saturated model (here <code>df = 0</code>) fits perfectly by construction, so the test only means something when there are restrictions.</p>

@@ -771,7 +771,7 @@ Attaching package: 'generics'</code></pre>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">boot_nie</span><span class="op">@</span><span class="va">ci_lower</span>, <span class="va">boot_nie</span><span class="op">@</span><span class="va">ci_upper</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 0.4346819 0.8928880</code></pre>
+<pre><code>[1] 0.4376039 0.8956188</code></pre>
 </div>
 </div>
 <p>The fit must meet these requirements; each violation errors with its cause:</p>
@@ -913,6 +913,30 @@ Residual SDs:
 <pre><code>[1] "m_treatment" "y_mediator1" "y_treatment"</code></pre>
 </div>
 </div>
+</section><section class="level3"><h3 id="when-the-model-does-not-identify-a-path">When the Model Does Not Identify a Path<a class="anchor" aria-label="anchor" href="#when-the-model-does-not-identify-a-path"></a>
+</h3>
+<p>A model can have more than one value of a path that fits the data equally well. The estimate then depends on the starting values, and there is nothing to report. The usual case is a residual covariance of the mediator and the outcome beside the arrow between them. <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> tests the paths that it reads and stops:</p>
+<div class="cell">
+<pre class="r cell-code"><code><span><span class="va">fit_both</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/lavaan/man/sem.html" class="external-link">sem</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="va">model_syntax</span>, <span class="st">"  mediator1 ~~ outcome\n"</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">mediation_demo</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/extract_mediation.html">extract_mediation</a></span><span class="op">(</span></span>
+<span>  <span class="va">fit_both</span>,</span>
+<span>  treatment <span class="op">=</span> <span class="st">"treatment"</span>,</span>
+<span>  mediator <span class="op">=</span> <span class="st">"mediator1"</span>,</span>
+<span>  outcome <span class="op">=</span> <span class="st">"outcome"</span></span>
+<span><span class="op">)</span></span></code></pre>
+<div class="cell-output cell-output-error">
+<pre><code>Error:
+! The model does not identify `outcome ~ mediator1`, `outcome ~ treatment`: other values fit the data equally well, so the estimates depend on the starting values. No effects are returned. Also not identified: `outcome ~ covariate1`, `outcome ~ covariate2`, `mediator1 ~~ outcome`, `outcome ~~ outcome`. To identify the paths, hold one of these at a value that you can justify: `mediator1 ~~ outcome` (for example with `mediator1 ~~ 0*outcome`), `outcome ~ covariate1` (for example with `outcome ~ 0*covariate1`), `outcome ~ covariate2` (for example with `outcome ~ 0*covariate2`).</code></pre>
+</div>
+</div>
+<p>The message lists single parameters that identify the paths when you hold them at a value. It does not say which value is right, and the data cannot check it. Here:</p>
+<ul>
+<li>Leaving out <code>mediator1 ~~ outcome</code> is the same as <code>mediator1 ~~ 0*outcome</code>. It assumes that no unmeasured variable affects both the mediator and the outcome, as the first model above does.</li>
+<li>
+<code>outcome ~ 0*covariate1</code> says that the covariate does not affect the outcome. In these data it does, so this choice is wrong, although the model would then be identified.</li>
+</ul>
+<p>A cause of the mediator with no arrow and no covariance to the outcome, an instrument, identifies the paths too.</p>
+<p>The test does not find every such model: it is silent where it cannot tell, and it says nothing about a weak instrument. The cases are in <code><a href="../reference/extract_mediation.html">?extract_mediation</a></code>, and how it works is in <a href="methods-sem.html#identification-test">Methods</a>.</p>
 </section><section class="level3"><h3 id="serial-mediation-in-sem">Serial Mediation in SEM<a class="anchor" aria-label="anchor" href="#serial-mediation-in-sem"></a>
 </h3>
 <p>For serial mediation (treatment -&gt; mediator1 -&gt; mediator2 -&gt; outcome):</p>

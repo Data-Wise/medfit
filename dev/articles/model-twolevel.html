@@ -491,6 +491,7 @@ c_prime_between
 </div>
 </div>
 <p>A treatment ICC between 0.01 and 0.05 (or the same for the mediator) keeps the between results and warns with class <code>medfit_warning_between_weak</code>: they may be imprecise. These thresholds, 0.01 and 0.05, are judgments, not published cutoffs; they are the options <code>medfit.between_icc_error</code> and <code>medfit.between_icc_warn</code>.</p>
+<p>These rules read the ICC and the covariance matrix, not the structure of the model. For a lavaan fit <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> also tests whether the model identifies the <strong>within</strong> paths, and stops with class <code>medfit_error_not_identified</code> when it does not, for example with <code>M ~~ Y</code> beside <code>Y ~ M</code> at level 1 and no instrument (<a href="methods-sem.html#identification-test">Methods</a>). The between paths are not tested. With <code>M ~~ Y</code> at level 2, no instrument and an equality constraint in the model, the between effects can depend on the starting values without a message, so leave that covariance out.</p>
 <section class="level3"><h3 id="which-icc-the-rule-reads">Which ICC the rule reads<a class="anchor" aria-label="anchor" href="#which-icc-the-rule-reads"></a>
 </h3>
 <p>The rule reads the unrestricted (h1) ICC: the between variance over the total in the saturated two-level model, which <code>@icc</code> stores. On the lavaan route it is <code>lavaan::lavInspect(fit, "icc")</code>, with a between-only variable counted as 1; on the native route medfit estimates the same saturated moments by an EM algorithm on the per-size cluster summaries. It is not the ratio the fitted model implies. A fit whose model-implied level-2 variance is negative used to have that ratio clamped to 0 and so came out within-only; its h1 ICC is usually above 0.01, so such a fit is now weak or identified (<code>admissible</code> still reports the negative variance). Within-only is therefore rarer than in earlier development builds.</p>
@@ -713,8 +714,8 @@ Estimate:   0.5344
 N bootstrap samples: 1000
 
 95% Confidence Interval:
-  Lower:   0.2942
-  Upper:   0.8005</code></pre>
+  Lower:   0.2816
+  Upper:   0.8267</code></pre>
 </div>
 <pre class="r cell-code"><code><span><span class="va">b_cl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bootstrap_mediation.html">bootstrap_mediation</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/twolevel_statistic.html">twolevel_statistic</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"nie_between"</span>, treatment <span class="op">=</span> <span class="st">"X"</span>, mediator <span class="op">=</span> <span class="st">"M"</span>, outcome <span class="op">=</span> <span class="st">"Y"</span><span class="op">)</span>,</span>
@@ -947,8 +948,8 @@ constraint. The within and between effects are still reported.</code></pre>
 <span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code>               estimate     lower     upper
-total_between 1.5670432 0.9065492 2.2673950
-M1_within     0.2274733 0.1594545 0.2920537</code></pre>
+total_between 1.5670432 0.9814268 2.2761895
+M1_within     0.2274733 0.1581893 0.2970585</code></pre>
 </div>
 </div>
 <p>For the cluster bootstrap, pass the <code>lavaan</code> fit with all the mediators, as in <code>twolevel_statistic(fit_k, "nie", level = "between", treatment = "X", mediator = c("M1", "M2"), outcome = "Y")</code>, and give <code><a href="../reference/bootstrap_mediation.html">bootstrap_mediation()</a></code> the data and <code>cluster =</code>, as for one mediator. A refit’s between level counts as identified only when the treatment and every mediator pass the ICC check. An invalid <code>level</code>, or a contrast asked of <code>"nde"</code> or <code>"te"</code>, stops with class <code>medfit_error_twolevel_level</code>; an unknown effect or a missing or unknown <code>specific</code> stops with class <code>medfit_error_twolevel_unsupported</code>.</p>
@@ -1147,91 +1148,96 @@ Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</code></pre>
 <td>the within block is unusable: the fit did not converge, or the within covariance is missing or not positive definite</td>
 </tr>
 <tr class="even">
+<td><code>medfit_error_not_identified</code></td>
+<td>error</td>
+<td>lavaan fits only: the model does not identify a within path, such as <code>M ~~ Y</code> beside <code>Y ~ M</code> at level 1 without an instrument</td>
+</tr>
+<tr class="odd">
 <td><code>medfit_error_twolevel_level</code></td>
 <td>error</td>
 <td>
 <code>level = "contrast"</code> for <code><a href="../reference/nde.html">nde()</a></code>, <code><a href="../reference/te.html">te()</a></code> or <code><a href="../reference/pm.html">pm()</a></code>; from <code><a href="../reference/twolevel_statistic.html">twolevel_statistic()</a></code> with several mediators, an invalid <code>level</code> or <code>level = "contrast"</code> with <code>"nde"</code> or <code>"te"</code>
 </td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>medfit_error_twolevel_constrained</code></td>
 <td>error</td>
 <td>
 <code>twolevel_statistic(effect = "nie_contrast")</code> for a fit that equates both a and b across levels; with several mediators, <code>level = "contrast"</code> when both a and b of the mediator (<code>"nie_j"</code>) or of every mediator (<code>"nie"</code>) are equated</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>medfit_error_twolevel_cluster</code></td>
 <td>error</td>
 <td>sem engine route: <code>level:</code> blocks without <code>cluster =</code>, or <code>cluster =</code> without <code>level:</code> blocks; a cluster column that is not in <code>data</code>, holds a missing id or holds fewer than 2 clusters; more than two levels</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>medfit_error_twolevel_syntax</code></td>
 <td>error</td>
 <td>sem engine route: a row before the first <code>level:</code> line, a level written twice, or level-2 rows without a <code>level: 1</code> block</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>medfit_error_twolevel_varset</code></td>
 <td>error</td>
 <td>sem engine route: a variable named only in <code>level: 1</code> rows, a within variable that is constant in every cluster, or a between-only variable that varies within a cluster</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>medfit_error_twolevel_latent</code></td>
 <td>error</td>
 <td>sem engine route: a latent variable (<code>=~</code>)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>medfit_error_twolevel_weights</code></td>
 <td>error</td>
 <td>sem engine route: <code>weights</code>
 </td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>medfit_error_twolevel_missing</code></td>
 <td>error</td>
 <td>sem engine route: <code>missing = "fiml"</code> (incomplete rows are dropped, listwise)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>medfit_error_twolevel_nonlinear</code></td>
 <td>error</td>
 <td>sem engine route: a nonlinear constraint other than the equality of the within and between indirect effects, <code>a_w*b_w == a_b*b_b</code>
 </td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>medfit_error_twolevel_fixed_x</code></td>
 <td>error</td>
 <td>sem engine route: <code>fixed_x = TRUE</code> or a vector of names (the default there is <code>FALSE</code>)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>medfit_error_twolevel_meanstructure</code></td>
 <td>error</td>
 <td>sem engine route: <code>meanstructure = FALSE</code>
 </td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>medfit_error_twolevel_information</code></td>
 <td>error</td>
 <td>sem engine route: <code>information = "expected"</code>
 </td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>medfit_error_twolevel_not_implemented</code></td>
 <td>error</td>
 <td>an internal guard: the single-level fitter was reached with <code>level:</code> blocks and no <code>cluster</code>. <code><a href="../reference/fit_sem.html">fit_sem()</a></code> stops such a call earlier, with class <code>medfit_error_twolevel_cluster</code>
 </td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>medfit_error_twolevel_required</code></td>
 <td>error</td>
 <td>
 <code><a href="../reference/twolevel_equal_indirect.html">twolevel_equal_indirect()</a></code> was given a single-level fit</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>medfit_warning_twolevel_equal_singular</code></td>
 <td>warning</td>
 <td>
 <code><a href="../reference/twolevel_equal_indirect.html">twolevel_equal_indirect()</a></code> on a fit whose four paths are all within two standard errors of 0: the null is near its singular point, where the statistic is not chi-square(1)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>medfit_warning_twolevel_equal_bootstrap_failed</code></td>
 <td>warning</td>
 <td>

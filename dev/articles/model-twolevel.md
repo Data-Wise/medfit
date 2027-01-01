@@ -371,6 +371,18 @@ keeps the between results and warns with class
 0.01 and 0.05, are judgments, not published cutoffs; they are the
 options `medfit.between_icc_error` and `medfit.between_icc_warn`.
 
+These rules read the ICC and the covariance matrix, not the structure of
+the model. For a lavaan fit
+[`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
+also tests whether the model identifies the **within** paths, and stops
+with class `medfit_error_not_identified` when it does not, for example
+with `M ~~ Y` beside `Y ~ M` at level 1 and no instrument
+([Methods](https://data-wise.github.io/medfit/dev/articles/methods-sem.html#identification-test)).
+The between paths are not tested. With `M ~~ Y` at level 2, no
+instrument and an equality constraint in the model, the between effects
+can depend on the starting values without a message, so leave that
+covariance out.
+
 ### Which ICC the rule reads
 
 The rule reads the unrestricted (h1) ICC: the between variance over the
@@ -812,8 +824,8 @@ b_par
     N bootstrap samples: 1000
 
     95% Confidence Interval:
-      Lower:   0.2942
-      Upper:   0.8005
+      Lower:   0.2816
+      Upper:   0.8267
 
 ``` r
 b_cl <- bootstrap_mediation(
@@ -1158,8 +1170,8 @@ rbind(
 ```
 
                    estimate     lower     upper
-    total_between 1.5670432 0.9065492 2.2673950
-    M1_within     0.2274733 0.1594545 0.2920537
+    total_between 1.5670432 0.9814268 2.2761895
+    M1_within     0.2274733 0.1581893 0.2970585
 
 For the cluster bootstrap, pass the `lavaan` fit with all the mediators,
 as in
@@ -1464,6 +1476,7 @@ class (see
 | `medfit_warning_twolevel_near_boundary` | warning | [`anova()`](https://rdrr.io/r/stats/anova.html) of two-level fits with a level-2 variance of the restricted fit below 0.01 of its implied between plus within variance (`p_valid` unchanged) |
 | `medfit_error_twolevel_path_missing` | error | a, b or c’ absent at a level |
 | `medfit_error_twolevel_unusable` | error | the within block is unusable: the fit did not converge, or the within covariance is missing or not positive definite |
+| `medfit_error_not_identified` | error | lavaan fits only: the model does not identify a within path, such as `M ~~ Y` beside `Y ~ M` at level 1 without an instrument |
 | `medfit_error_twolevel_level` | error | `level = "contrast"` for [`nde()`](https://data-wise.github.io/medfit/dev/reference/nde.md), [`te()`](https://data-wise.github.io/medfit/dev/reference/te.md) or [`pm()`](https://data-wise.github.io/medfit/dev/reference/pm.md); from [`twolevel_statistic()`](https://data-wise.github.io/medfit/dev/reference/twolevel_statistic.md) with several mediators, an invalid `level` or `level = "contrast"` with `"nde"` or `"te"` |
 | `medfit_error_twolevel_constrained` | error | `twolevel_statistic(effect = "nie_contrast")` for a fit that equates both a and b across levels; with several mediators, `level = "contrast"` when both a and b of the mediator (`"nie_j"`) or of every mediator (`"nie"`) are equated |
 | `medfit_error_twolevel_cluster` | error | sem engine route: `level:` blocks without `cluster =`, or `cluster =` without `level:` blocks; a cluster column that is not in `data`, holds a missing id or holds fewer than 2 clusters; more than two levels |

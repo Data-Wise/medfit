@@ -1052,48 +1052,69 @@
 <td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
 </tr>
 <tr class="odd">
+<td style="text-align: left;">RC-22</td>
+<td style="text-align: left;">Identification of a fitted SEM is decided by exact arithmetic modulo primes, with three answers: identified, stop, cannot tell (silent)</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2027-01-01</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">RC-23</td>
+<td style="text-align: left;">Stop only for the paths that the effects read, never because of a limit or bound; the advice names parameters, not values</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2027-01-01</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">RC-24</td>
+<td style="text-align: left;">The first version tests lavaan fits only: one level, and the within level of two; about 290 lines of code accepted</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2027-01-01</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="even">
 <td style="text-align: left;">TL-1</td>
 <td style="text-align: left;">Two-level estimates match lavaan to 0.01 SE with a 1e-4 absolute floor; adapter arithmetic to 1e-10; a closed form to about 1e-5</td>
 <td style="text-align: left;">decided</td>
 <td style="text-align: left;">2026-11-18</td>
 <td style="text-align: left;">ADR-twolevel-oracle-tolerances-2026-11-18</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">TL-2</td>
 <td style="text-align: left;">Two-level SEs match to 1e-3 relative only against fixed.x = FALSE at the same information</td>
 <td style="text-align: left;">decided</td>
 <td style="text-align: left;">2026-11-18</td>
 <td style="text-align: left;">ADR-twolevel-oracle-tolerances-2026-11-18</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">TL-3</td>
 <td style="text-align: left;">Native two-level fits are compared with lavaan fixed.x = FALSE</td>
 <td style="text-align: left;">decided</td>
 <td style="text-align: left;">2026-11-18</td>
 <td style="text-align: left;">ADR-twolevel-oracle-tolerances-2026-11-18</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">TL-4</td>
 <td style="text-align: left;">Hand-built O8 log-likelihood: absolute logLik without Z, nested-fit differences with Z, both to 1e-6</td>
 <td style="text-align: left;">decided</td>
 <td style="text-align: left;">2026-11-18</td>
 <td style="text-align: left;">ADR-twolevel-oracle-tolerances-2026-11-18</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">TL-5</td>
 <td style="text-align: left;">OpenMx is a third oracle under the same rules; a disagreement beyond them stops the work</td>
 <td style="text-align: left;">decided</td>
 <td style="text-align: left;">2026-11-18</td>
 <td style="text-align: left;">ADR-twolevel-oracle-tolerances-2026-11-18</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">TL-6</td>
 <td style="text-align: left;">Frozen SLSQP fixtures are pinned at 1e-6 across platforms</td>
 <td style="text-align: left;">decided</td>
 <td style="text-align: left;">2026-11-18</td>
 <td style="text-align: left;">ADR-twolevel-oracle-tolerances-2026-11-18</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">TL-7</td>
 <td style="text-align: left;">Each tolerance is valid only if its matching planted defect fails it; the zeroed cross-level vcov block validates the SE bound</td>
 <td style="text-align: left;">decided</td>

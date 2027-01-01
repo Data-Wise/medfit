@@ -722,7 +722,7 @@ boot_nie <- bootstrap_mediation(
 c(boot_nie@ci_lower, boot_nie@ci_upper)
 ```
 
-    [1] 0.4346819 0.8928880
+    [1] 0.4376039 0.8956188
 
 The fit must meet these requirements; each violation errors with its
 cause:
@@ -904,6 +904,49 @@ grep("^(m|y)_", names(med_sem@estimates), value = TRUE)
 ```
 
     [1] "m_treatment" "y_mediator1" "y_treatment"
+
+### When the Model Does Not Identify a Path
+
+A model can have more than one value of a path that fits the data
+equally well. The estimate then depends on the starting values, and
+there is nothing to report. The usual case is a residual covariance of
+the mediator and the outcome beside the arrow between them.
+[`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
+tests the paths that it reads and stops:
+
+``` r
+fit_both <- sem(paste0(model_syntax, "  mediator1 ~~ outcome\n"), data = mediation_demo)
+extract_mediation(
+  fit_both,
+  treatment = "treatment",
+  mediator = "mediator1",
+  outcome = "outcome"
+)
+```
+
+    Error:
+    ! The model does not identify `outcome ~ mediator1`, `outcome ~ treatment`: other values fit the data equally well, so the estimates depend on the starting values. No effects are returned. Also not identified: `outcome ~ covariate1`, `outcome ~ covariate2`, `mediator1 ~~ outcome`, `outcome ~~ outcome`. To identify the paths, hold one of these at a value that you can justify: `mediator1 ~~ outcome` (for example with `mediator1 ~~ 0*outcome`), `outcome ~ covariate1` (for example with `outcome ~ 0*covariate1`), `outcome ~ covariate2` (for example with `outcome ~ 0*covariate2`).
+
+The message lists single parameters that identify the paths when you
+hold them at a value. It does not say which value is right, and the data
+cannot check it. Here:
+
+- Leaving out `mediator1 ~~ outcome` is the same as
+  `mediator1 ~~ 0*outcome`. It assumes that no unmeasured variable
+  affects both the mediator and the outcome, as the first model above
+  does.
+- `outcome ~ 0*covariate1` says that the covariate does not affect the
+  outcome. In these data it does, so this choice is wrong, although the
+  model would then be identified.
+
+A cause of the mediator with no arrow and no covariance to the outcome,
+an instrument, identifies the paths too.
+
+The test does not find every such model: it is silent where it cannot
+tell, and it says nothing about a weak instrument. The cases are in
+[`?extract_mediation`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md),
+and how it works is in
+[Methods](https://data-wise.github.io/medfit/dev/articles/methods-sem.html#identification-test).
 
 ### Serial Mediation in SEM
 

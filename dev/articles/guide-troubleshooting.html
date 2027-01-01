@@ -538,6 +538,19 @@
 <td>write the line in the model and fit again, or state what the model has; the message gives both</td>
 </tr>
 <tr class="even">
+<td>
+<code>other values fit the data equally well</code> (class <code>medfit_error_not_identified</code>)</td>
+<td>the lavaan model does not identify a path that the effects use, so its estimate depends on the starting values; most often <code>M ~~ Y</code> beside <code>Y ~ M</code>, or <code>M1 ~~ M2</code> beside <code>M2 ~ M1</code>, without an instrument</td>
+<td>leave the covariance out, or hold a parameter that the message names at a value that you can justify; see <a href="extraction.html#when-the-model-does-not-identify-a-path">When the model does not identify a path</a>
+</td>
+</tr>
+<tr class="odd">
+<td>
+<code>has no covariance matrix of the estimates</code> (class <code>medfit_error_no_covariance</code>)</td>
+<td>the single-level lavaan fit was made with <code>se = "none"</code>, or lavaan could not compute the matrix: a parameter that is not identified, a parameter at a bound, or a variance near 0</td>
+<td>fit the model again with standard errors, or change what the message names; the warnings of the lavaan fit can say more</td>
+</tr>
+<tr class="even">
 <td><code>quick() requires a MediationData</code></td>
 <td>
 <code><a href="../reference/quick.html">quick()</a></code> got something other than a simple, serial or cluster result: a raw model, or a parallel, interaction, joint or two-level object</td>

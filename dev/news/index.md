@@ -37,6 +37,33 @@ Development version after 0.31.0.
     `M1 ~~ 0*M2` to keep the 0. Both end the warning.
   - Under `options(warn = 2)` the warning stops the call. Bootstrap
     draws are silent.
+- **Some lavaan fits that returned effects now stop.** When the model
+  does not identify a path that the effects use, other values of the
+  path fit the data equally well, and the estimate depends on the
+  starting values. An equality constraint in the model or
+  `se = "bootstrap"` could hide that:
+  [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
+  then returned effects with standard errors. In one model for
+  `mediation_demo`, two starting values gave a `b` path of -.01 and .84
+  with the same likelihood. The call now stops with class
+  `medfit_error_not_identified`.
+  - The usual cause is a residual covariance beside an arrow between the
+    same two variables, `M ~~ Y` beside `Y ~ M` or `M1 ~~ M2` beside
+    `M2 ~ M1`, without an instrument.
+  - The message names the paths and, where there are any, single
+    parameters that identify them when you hold them at a value that you
+    can justify.
+  - In a two-level fit the paths of the within level are tested, not
+    those of the between level.
+  - The test is about the model, not the data, and it is silent where it
+    cannot tell. So a fit that does not stop can still have a path that
+    is not identified. The cases are in
+    [`?extract_mediation`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md),
+    section “Identification of a lavaan model”.
+  - Estimates and standard errors of all other lavaan fits stay the
+    same.
+    [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)
+    refuses most such models itself, as before.
 - With [`lm()`](https://rdrr.io/r/stats/lm.html) and
   [`glm()`](https://rdrr.io/r/stats/glm.html) fits, a call that states
   nothing about a pair now says what was assumed, once:
@@ -119,6 +146,15 @@ Development version after 0.31.0.
 - Several mediators with a treatment-by-mediator product stopped when a
   model was stored without its response (`glm(y = FALSE)`). They now
   run.
+- A single-level lavaan fit without a covariance matrix of the estimates
+  stopped
+  [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
+  with `invalid 'nrow' value (too large or NA)`, or with
+  `vcov not available` for a fit made with `se = "none"`. It still
+  stops, now with class `medfit_error_no_covariance`, and says what to
+  do: fit the model again with standard errors, or change a parameter
+  that the model does not identify. `standardized = TRUE` with
+  `se = "none"` still gives estimates with `NA` standard errors.
 
 ## medfit 0.31.0
 

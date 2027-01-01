@@ -407,8 +407,8 @@ print(result)
 #> N bootstrap samples: 1000
 #> 
 #> 95% Confidence Interval:
-#>   Lower:   0.2173
-#>   Upper:   0.4730
+#>   Lower:   0.2127
+#>   Upper:   0.4740
 
 # Nonparametric bootstrap (slower but more robust)
 refit_fn <- function(boot_data) {

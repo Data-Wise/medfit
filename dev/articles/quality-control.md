@@ -163,6 +163,9 @@ its script does not contain, or when a structure has no gate.
 | RC-19 | Signals come from the finished object; two-level fits get the warning per level and no record; a bootstrap passes a residual_cov error on | decided | 2027-01-01 | ADR-residual-covariance-2026-12-31 |
 | RC-20 | Where the fit does not meet a linear constraint or equal bounds, status and covariance stay those of the model as written, the correlation is NA, and reason says so | decided | 2027-01-01 | ADR-residual-covariance-2026-12-31 |
 | RC-21 | No sample correlation for ordered variables with parameterization = theta; otherwise it is that of the underlying responses | decided | 2027-01-01 | ADR-residual-covariance-2026-12-31 |
+| RC-22 | Identification of a fitted SEM is decided by exact arithmetic modulo primes, with three answers: identified, stop, cannot tell (silent) | decided | 2027-01-01 | ADR-residual-covariance-2026-12-31 |
+| RC-23 | Stop only for the paths that the effects read, never because of a limit or bound; the advice names parameters, not values | decided | 2027-01-01 | ADR-residual-covariance-2026-12-31 |
+| RC-24 | The first version tests lavaan fits only: one level, and the within level of two; about 290 lines of code accepted | decided | 2027-01-01 | ADR-residual-covariance-2026-12-31 |
 | TL-1 | Two-level estimates match lavaan to 0.01 SE with a 1e-4 absolute floor; adapter arithmetic to 1e-10; a closed form to about 1e-5 | decided | 2026-11-18 | ADR-twolevel-oracle-tolerances-2026-11-18 |
 | TL-2 | Two-level SEs match to 1e-3 relative only against fixed.x = FALSE at the same information | decided | 2026-11-18 | ADR-twolevel-oracle-tolerances-2026-11-18 |
 | TL-3 | Native two-level fits are compared with lavaan fixed.x = FALSE | decided | 2026-11-18 | ADR-twolevel-oracle-tolerances-2026-11-18 |

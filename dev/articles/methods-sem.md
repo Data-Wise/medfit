@@ -1078,5 +1078,64 @@ the reason). `n_boot > 0` adds a parametric bootstrap p-value \\(1 +
 \\\\\text{LR}^\* \ge \text{LR}\\) / (n\_{\text{valid}} + 1)\\ over the
 replications that resolve.
 
+## Identification test of a lavaan model
+
+[`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
+runs this test on lavaan fits, for the paths that it reads (in a
+two-level fit, those of the within level).
+[`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)
+does not use it: it checks the count of parameters and the curvature at
+the solution.
+
+Let \\\theta\\ hold the \\q\\ free parameters, \\s(\theta)\\ the second
+moments of the observed variables that the model implies, with the
+constant 1 as one of the variables when there is a mean structure, and
+\\h(\theta) = 0\\ the equality constraints, two equal bounds included.
+With \\A\\ the matrix of arrows, \\S\\ that of the variances and
+covariances and \\G = (I - A)^{-1}\\, the moments are \\V = G S
+G^\top\\, and their derivatives are
+
+\\ \frac{\partial V}{\partial A\_{ij}} = G E\_{ij} V + V E\_{ij}^\top
+G^\top, \qquad \frac{\partial V}{\partial S\_{ij}} = G (E\_{ij} +
+E\_{ij}^\top) G^\top, \qquad \frac{\partial V}{\partial S\_{ii}} = G
+E\_{ii} G^\top, \\
+
+where \\E\_{ij}\\ has a 1 in row \\i\\, column \\j\\ and 0 elsewhere,
+and the second form is for a covariance of two different variables. At a
+point \\\theta_0\\ with \\h(\theta_0) = 0\\, parameter \\k\\ is
+identified when its unit vector \\e_k\\ is in the row space of
+
+\\ D = \begin{pmatrix} \partial h / \partial \theta^\top \\ \partial s /
+\partial \theta^\top \end{pmatrix}\_{\theta_0}. \\
+
+Otherwise some direction changes \\\theta_k\\ and leaves, to first
+order, every moment and constraint as it is.
+
+**Why there is no tolerance.** With rounded numbers, “in the row space”
+needs a limit, and the right limit depends on the units of the
+variables. So the calculation uses whole numbers modulo a prime near
+\\2^{20}\\. Numbers written in the model become fractions, free
+parameters get arbitrary values on \\h = 0\\, and fixed moments of
+exogenous variables are arbitrary too, because they are data. The
+estimates are not used: an estimate such as a covariance near 0 is a
+special point.
+
+**Three answers.** A nonzero number can be 0 modulo one prime by chance.
+The test passes when the first prime identifies the paths that it needs,
+and it stops only when three primes agree that one is not identified. It
+cannot tell, and is silent, when they disagree; when an inequality, or a
+bound without an equal one on the other side, touches a parameter that
+is not identified; when the equality constraints cannot be solved for
+parameters that enter with a constant coefficient, as in `a*b == 0`;
+with a function of a parameter in a constraint, such as `sqrt(v)`; and
+for ordered variables, composites,
+[`efa()`](https://rdrr.io/pkg/lavaan/man/efa.html) blocks and
+standardized paths of a latent variable.
+
+**What it does not show.** The test is about the model at a typical
+point, not about the data. A weak instrument passes, so does a path that
+is not identified only where another path is 0, and so does a model with
+two separate solutions.
+
 **Next:** See how the numbers are computed: [Computation
 algorithms](https://data-wise.github.io/medfit/dev/articles/computation-algorithms.md)

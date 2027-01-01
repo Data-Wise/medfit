@@ -170,6 +170,14 @@
 <li>Write <code>M1 ~~ M2</code> in the model to estimate the covariance, or <code>M1 ~~ 0*M2</code> to keep the 0. Both end the warning.</li>
 <li>Under <code>options(warn = 2)</code> the warning stops the call. Bootstrap draws are silent.</li>
 </ul></li>
+<li>
+<strong>Some lavaan fits that returned effects now stop.</strong> When the model does not identify a path that the effects use, other values of the path fit the data equally well, and the estimate depends on the starting values. An equality constraint in the model or <code>se = "bootstrap"</code> could hide that: <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> then returned effects with standard errors. In one model for <code>mediation_demo</code>, two starting values gave a <code>b</code> path of -.01 and .84 with the same likelihood. The call now stops with class <code>medfit_error_not_identified</code>.
+<ul><li>The usual cause is a residual covariance beside an arrow between the same two variables, <code>M ~~ Y</code> beside <code>Y ~ M</code> or <code>M1 ~~ M2</code> beside <code>M2 ~ M1</code>, without an instrument.</li>
+<li>The message names the paths and, where there are any, single parameters that identify them when you hold them at a value that you can justify.</li>
+<li>In a two-level fit the paths of the within level are tested, not those of the between level.</li>
+<li>The test is about the model, not the data, and it is silent where it cannot tell. So a fit that does not stop can still have a path that is not identified. The cases are in <code><a href="../reference/extract_mediation.html">?extract_mediation</a></code>, section “Identification of a lavaan model”.</li>
+<li>Estimates and standard errors of all other lavaan fits stay the same. <code><a href="../reference/fit_sem.html">fit_sem()</a></code> refuses most such models itself, as before.</li>
+</ul></li>
 <li>With <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits, a call that states nothing about a pair now says what was assumed, once:
 <ul><li>a message (class <code>medfit_message_residual_cov_estimated</code>) names the pairs that were estimated;</li>
 <li>a warning (class <code>medfit_warning_residual_cov_not_computed</code>) names the pairs that were set to 0 because they cannot be computed, and why: sandwich standard errors or your own <code>vcov_fun</code>, weights that differ, a mediator model that is not a linear regression, or rows that cannot be matched. Under <code>options(warn = 2)</code> it stops the call.</li>
@@ -202,6 +210,7 @@ Bootstrap draws are silent.</li>
 <div class="section level3">
 <h3 id="bug-fixes-0-31-0-9000">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-31-0-9000"></a></h3>
 <ul><li>Several mediators with a treatment-by-mediator product stopped when a model was stored without its response (<code>glm(y = FALSE)</code>). They now run.</li>
+<li>A single-level lavaan fit without a covariance matrix of the estimates stopped <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> with <code>invalid 'nrow' value (too large or NA)</code>, or with <code>vcov not available</code> for a fit made with <code>se = "none"</code>. It still stops, now with class <code>medfit_error_no_covariance</code>, and says what to do: fit the model again with standard errors, or change a parameter that the model does not identify. <code>standardized = TRUE</code> with <code>se = "none"</code> still gives estimates with <code>NA</code> standard errors.</li>
 </ul></div>
 </div>
     <div class="section level2">

@@ -278,7 +278,7 @@ Attaching package: 'medfit'</code></pre>
 <span><span class="co"># Instant results with CI</span></span>
 <span><span class="fu"><a href="../reference/quick.html">quick</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
-<pre><code>NIE = 0.333  [0.212, 0.468] | NDE = 0.206 | PM = 61.8 %</code></pre>
+<pre><code>NIE = 0.333  [0.212, 0.455] | NDE = 0.206 | PM = 61.8 %</code></pre>
 </div>
 <pre class="r cell-code"><code><span><span class="co"># The BootstrapResult is attached as an attribute (not an S7 property)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">result</span>, <span class="st">"bootstrap"</span><span class="op">)</span></span></code></pre>
@@ -291,8 +291,8 @@ Estimate:   0.3328
 N bootstrap samples: 1000
 
 95% Confidence Interval:
-  Lower:   0.2117
-  Upper:   0.4680</code></pre>
+  Lower:   0.2118
+  Upper:   0.4554</code></pre>
 </div>
 </div>
 <p>For more control over bootstrap methods, use <code><a href="../reference/bootstrap_mediation.html">bootstrap_mediation()</a></code> directly.</p>
@@ -352,8 +352,8 @@ Estimate:   0.3328
 N bootstrap samples: 1000
 
 95% Confidence Interval:
-  Lower:   0.2122
-  Upper:   0.4624</code></pre>
+  Lower:   0.2118
+  Upper:   0.4554</code></pre>
 </div>
 <pre class="r cell-code"><code><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">boot_result</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
@@ -365,12 +365,12 @@ Estimate:  0.3327695
 N bootstrap samples: 1000
 
 95% Confidence Interval:
-  Lower: 0.2121975
-  Upper: 0.4623539
+  Lower: 0.2118
+  Upper: 0.4554262
 
 Bootstrap Distribution Summary:
    Min. 1st Qu.  Median    Mean 3rd Qu.    Max.
- 0.1342  0.2874  0.3272  0.3311  0.3722  0.5635 </code></pre>
+ 0.1316  0.2835  0.3293  0.3304  0.3740  0.5408 </code></pre>
 </div>
 </div>
 <section class="level3"><h3 id="how-it-works">How It Works<a class="anchor" aria-label="anchor" href="#how-it-works"></a>
@@ -685,7 +685,7 @@ Estimate:   0.3328
 <pre class="r cell-code"><code><span><span class="co"># 95% CI</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">boot_result</span><span class="op">@</span><span class="va">ci_lower</span>, <span class="va">boot_result</span><span class="op">@</span><span class="va">ci_upper</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 0.2121975 0.4623539</code></pre>
+<pre><code>[1] 0.2118000 0.4554262</code></pre>
 </div>
 <pre class="r cell-code"><code><span><span class="co"># Change confidence level</span></span>
 <span><span class="va">boot_90</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/bootstrap_mediation.html">bootstrap_mediation</a></span><span class="op">(</span></span>
@@ -698,7 +698,7 @@ Estimate:   0.3328
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">boot_90</span><span class="op">@</span><span class="va">ci_lower</span>, <span class="va">boot_90</span><span class="op">@</span><span class="va">ci_upper</span><span class="op">)</span> <span class="co"># Narrower</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 0.2290436 0.4368061</code></pre>
+<pre><code>[1] 0.2291026 0.4416535</code></pre>
 </div>
 </div>
 </section><section class="level3"><h3 id="statistical-significance">Statistical Significance<a class="anchor" aria-label="anchor" href="#statistical-significance"></a>
@@ -783,8 +783,8 @@ Estimate:   0.0755
 N bootstrap samples: 1000
 
 95% Confidence Interval:
-  Lower:   0.0402
-  Upper:   0.1215</code></pre>
+  Lower:   0.0390
+  Upper:   0.1219</code></pre>
 </div>
 </div>
 <p>The lm chain above estimates each equation separately, so its covariance matrix sets the covariances between equations to zero (see the Model Extraction article). To avoid that assumption, bootstrap nonparametrically by resampling the data and refitting all three models:</p>
@@ -917,9 +917,9 @@ N bootstrap samples: 1000
 <span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code>         [,1]      [,2]
-1K  0.2121975 0.4623539
-5K  0.2106257 0.4645371
-10K 0.2124876 0.4640904</code></pre>
+1K  0.2118000 0.4554262
+5K  0.2144177 0.4681426
+10K 0.2125189 0.4644943</code></pre>
 </div>
 </div>
 <p>If CIs are similar, n_boot is sufficient.</p>
@@ -952,7 +952,7 @@ bootstrap_mediation() for robust inference.</code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code>              2.5 %    97.5 %
 delta     0.2063564 0.4591826
-bootstrap 0.2121975 0.4623539</code></pre>
+bootstrap 0.2118000 0.4554262</code></pre>
 </div>
 </div>
 <p>Bootstrap is generally preferred because it: - Doesn’t assume normality of indirect effect - Handles skewness correctly - Provides better coverage</p>
@@ -1002,7 +1002,7 @@ Attaching package: 'generics'</code></pre>
 <pre><code># A tibble: 1 × 5
   term     estimate std_error conf_low conf_high
   &lt;chr&gt;       &lt;dbl&gt;     &lt;dbl&gt;    &lt;dbl&gt;     &lt;dbl&gt;
-1 estimate    0.333    0.0637    0.212     0.462</code></pre>
+1 estimate    0.333    0.0648    0.212     0.455</code></pre>
 </div>
 <pre class="r cell-code"><code><span><span class="co"># One-row summary</span></span>
 <span><span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">boot_result</span><span class="op">)</span></span></code></pre>
@@ -1031,19 +1031,19 @@ Attaching package: 'generics'</code></pre>
 <pre class="r cell-code"><code><span><span class="co"># Stored percentile interval</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">boot_result</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
-<pre><code>             2.5 %    97.5 %
-estimate 0.2121975 0.4623539</code></pre>
+<pre><code>          2.5 %    97.5 %
+estimate 0.2118 0.4554262</code></pre>
 </div>
 <pre class="r cell-code"><code><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>lower <span class="op">=</span> <span class="va">boot_result</span><span class="op">@</span><span class="va">ci_lower</span>, upper <span class="op">=</span> <span class="va">boot_result</span><span class="op">@</span><span class="va">ci_upper</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code>    lower     upper
-0.2121975 0.4623539 </code></pre>
+0.2118000 0.4554262 </code></pre>
 </div>
 <pre class="r cell-code"><code><span><span class="co"># A different level is recomputed from the stored bootstrap draws</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">boot_result</span>, level <span class="op">=</span> <span class="fl">0.90</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code>               5 %      95 %
-estimate 0.2290436 0.4368061</code></pre>
+estimate 0.2291026 0.4416535</code></pre>
 </div>
 </div>
 <p>Computing a level other than the stored one warns (class <code>medfit_warning_bootstrap_extreme_endpoints</code>) when the stored replicates cannot support the level, for example a 99% interval from fewer than 200 valid replicates; see <a href="#reading-the-bootstrap-diagnostics">Reading the bootstrap diagnostics</a>.</p>

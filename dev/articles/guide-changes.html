@@ -259,6 +259,8 @@
 <strong>Models that do not fit together now stop</strong> in 0.31.0: a mediator model for another variable or a transform of it, parallel mediators of which one predicts another, and the outcome in a mediator model. Standard errors of <code>standardized = TRUE</code> extracts from lavaan are corrected. See the 0.31.0 rows of the tables below.</li>
 <li>
 <strong>Standard errors change</strong> for parallel mediators from <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> or <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits in 0.31.0.9000: the covariance between the mediator equations is now estimated. See the 0.31.0.9000 rows of the tables below.</li>
+<li>
+<strong>Some lavaan fits that returned effects now stop</strong> in 0.31.0.9000: the model does not identify a path, and the estimate depended on the starting values. See the 0.31.0.9000 rows of the tables below.</li>
 </ul>
 </blockquote>
 </div>
@@ -847,6 +849,22 @@
 <td><code>depends on the outcome</code></td>
 <td>the outcome model’s paths could be 0 without a message; remove the outcome from <code>offset</code>
 </td>
+</tr>
+<tr class="odd">
+<td>0.31.0.9000</td>
+<td>
+<code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> on a <code>lavaan</code> fit whose model does not identify a path that the effects use, such as <code>M ~~ Y</code> beside <code>Y ~ M</code>, or <code>M1 ~~ M2</code> beside <code>M2 ~ M1</code>, without an instrument</td>
+<td>
+<code>The model does not identify</code> (class <code>medfit_error_not_identified</code>)</td>
+<td>with an equality constraint in the model or <code>se = "bootstrap"</code> it returned effects that depended on the starting values; leave the covariance out, or hold a parameter that the message names at a value that you can justify (see <a href="extraction.html#when-the-model-does-not-identify-a-path">Extraction</a>)</td>
+</tr>
+<tr class="even">
+<td>0.31.0.9000</td>
+<td>
+<code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> on a single-level <code>lavaan</code> fit without a covariance matrix of the estimates</td>
+<td>
+<code>has no covariance matrix of the estimates</code> (class <code>medfit_error_no_covariance</code>)</td>
+<td>it stopped before too, with <code>invalid 'nrow' value (too large or NA)</code> or <code>vcov not available</code>; fit the model again with standard errors, or change a parameter that is not identified</td>
 </tr>
 </tbody>
 </table>
