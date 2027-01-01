@@ -237,6 +237,29 @@ test_that("sem engine fits by FIML check parallel statements and refuse them els
   }
 })
 
+test_that("every other route takes \"auto\" only", {
+  chain <- "M1 ~ X\nM2 ~ M1 + X\nY ~ X + M1 + M2\n"
+  holes <- d
+  holes$M1[1:40] <- NA
+  two <- tlp_sim(J = 200L, n = 8L, seed = 3L)
+  model <- tlp_model()
+  fits <- list(
+    lavaan_chain = rcs_lavaan(chain, d),
+    native_chain = rcs_native(chain, d),
+    fiml_chain = rcs_native(paste0(chain, "M1 ~~ 0*M2\nM1 ~~ 0*Y\nM2 ~~ 0*Y"), holes, missing = "fiml",
+                            fixed_x = FALSE),
+    lavaan_two_level = suppressWarnings(lavaan::sem(model, data = two, cluster = "id")),
+    native_two_level = rcs_native(model, two, cluster = "id")
+  )
+  for (name in names(fits)) {
+    fit <- fits[[name]]
+    plain <- rcs_extract(fit)
+    expect_identical(rcs_extract(fit, residual_cov = "auto"), plain, info = name)
+    expect_error(rcs_extract(fit, residual_cov = M1 ~~ M2), "model syntax",
+                 class = "medfit_error_residual_cov_invalid", info = name)
+  }
+})
+
 test_that("the help names the warning", {
   page <- testthat::test_path("..", "..", "man", "extract_mediation.Rd")
   testthat::skip_if_not(file.exists(page), "package sources not available")

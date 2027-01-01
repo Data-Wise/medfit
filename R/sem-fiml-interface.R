@@ -585,22 +585,23 @@
   "FIML model test unavailable: no saturated missing-data reference is fitted"
 }
 
+.sem_fiml_no_statement <- function(args) {
+  .stop_on_residual_cov(args$residual_cov %||% "auto", "a lavaan or sem engine fit states them in its model syntax")
+  args$residual_cov <- NULL
+  args
+}
+
 .sem_fiml_extract <- function(object, treatment, mediator, args) {
   .sem_fiml_require(object)
   # serial before parallel: both have two mediators, and share the strings `a2` and `b1` with different roles
-  # residual_cov is read for parallel mediators only
-  parallel <- !identical(object@internals$likelihood$structure, "serial") &&
-    !is.null(object@internals$likelihood$mediators)
-  if (!parallel) {
-    .stop_on_residual_cov(args$residual_cov %||% "auto", "a lavaan or sem engine fit states them in its model syntax")
-    args$residual_cov <- NULL
-  }
   if (identical(object@internals$likelihood$structure, "serial")) {
-    return(.sem_fiml_extract_serial(object, treatment, mediator, args))
+    return(.sem_fiml_extract_serial(object, treatment, mediator, .sem_fiml_no_statement(args)))
   }
   if (!is.null(object@internals$likelihood$mediators)) {
     return(.sem_fiml_extract_parallel(object, treatment, mediator, args))
   }
+  # residual_cov is read for parallel mediators only
+  args <- .sem_fiml_no_statement(args)
   v <- object@internals$likelihood$variables
   covariate <- object@internals$likelihood$covariate
   spec <- .sem_fiml_model(object@model)

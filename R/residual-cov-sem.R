@@ -4,7 +4,8 @@
 # Spec: planning/specs/SPEC-parallel-residual-covariance-2026-12-30.md, rules R2 and R11. Both programs give the same
 # input: `table` (lhs, op, rhs, est, free = index of the free parameter or 0, user, lower, upper, level; one row per
 # parameter, unstandardized) and `jacobian` (one row per equality constraint at the solution, one column per free
-# parameter). No standard error is used: constraints, bounds and inequalities make it 0, or not 0, for unrelated reasons.
+# parameter). No standard error is used: constraints, bounds and inequalities make it 0, or not 0, for unrelated
+# reasons.
 
 
 # The equation residual of a mediator is its own disturbance plus what unmeasured latent causes add to it. So a pair
@@ -193,11 +194,12 @@
 .sem_sample_correlation <- function(moments, tab, mediators) {
   latents <- unique(tab$lhs[tab$op == "=~"])
   predictors <- .sem_mediator_predictors(tab, mediators, causes = character())
+  paths <- tab[tab$op == "~", ]
   residual <- function(m) {
     x <- predictors[[m]]
     if (is.null(moments) || any(c(m, x) %in% latents) || !all(c(m, x) %in% rownames(moments))) return(NULL)
     weight <- stats::setNames(numeric(nrow(moments)), rownames(moments))
-    weight[x] <- -tab$est[match(paste(m, x), paste(tab$lhs, tab$rhs))]
+    weight[x] <- -paths$est[match(paste(m, x), paste(paths$lhs, paths$rhs))]
     weight[m] <- 1
     weight
   }
@@ -275,8 +277,8 @@
 }
 
 
-# Once per extraction: the pairs that the model text leaves at 0 (spec R2). `pairs` holds m1, m2, sample_correlation and,
-# for a two-level fit, level (1 within, 2 between).
+# Once per extraction: the pairs that the model text leaves at 0 (spec R2). `pairs` holds m1, m2, sample_correlation
+# and, for a two-level fit, level (1 within, 2 between).
 .signal_unstated_zero <- function(pairs, engine) {
   if (!NROW(pairs)) return(invisible(NULL))
   one <- nrow(pairs) == 1L
