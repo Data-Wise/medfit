@@ -527,7 +527,9 @@ carry `m_<treatment>`, `y_<mediator>` and `y_<treatment>`, the names the
 lm/glm route gives these three coefficients, so code that looks them up by name
 (such as the parametric bootstrap in probmed) works on either route. A latent or
 ordered treatment, mediator or outcome, and any `standardized = TRUE`
-extraction, gets none of them.
+extraction, gets none of them. Do not use one of these names as a label for
+another parameter, as in `mediator1 ~ treatment + m_treatment*covariate1`: with
+observed, continuous variables the extraction then stops, standardized or not.
 
 ```{r}
 #| label: lavaan-names
@@ -566,6 +568,43 @@ A cause of the mediator with no arrow and no covariance to the outcome, an instr
 The test does not find every such model: it is silent where it cannot tell, and it says nothing about a weak instrument. The
 cases are in `?extract_mediation`, and how it works is in
 [Methods](methods-sem.html#identification-test).
+
+### Residual Variances and Their Uncertainty
+
+Some quantities need a residual variance as well as the paths. In a fitted SEM it is a parameter like the others, unless the
+model fixes it. The property `residual_params` says where each one is:
+
+```{r}
+#| label: lavaan-residual-params
+med_sem@residual_params$standardized
+
+where <- med_sem@residual_params$table
+where
+```
+
+The first line says that the values are not standardized; it is `TRUE` after `standardized = TRUE`. In the table, `position` is
+the entry in `@estimates` and the row in `@vcov`. Use it instead of a name, because a label in the model changes the name. The
+last row is a covariance that the model leaves out, so it is fixed at 0 and has no position.
+
+As an example, take the indirect effect in residual standard deviations of the outcome, $ab / \sigma_Y$. Draw the two paths and
+the variance together:
+
+```{r}
+#| label: lavaan-residual-draws
+is_outcome <- where$lhs == "outcome" & where$rhs == "outcome"
+rows <- c(match(c("a", "b"), names(med_sem@estimates)), where$position[is_outcome])
+block <- med_sem@vcov[rows, rows]
+anyNA(rows) || anyNA(block)
+
+set.seed(1)
+draws <- MASS::mvrnorm(5000, med_sem@estimates[rows], block)
+quantile(draws[, 1] * draws[, 2] / sqrt(draws[, 3]), c(0.025, 0.975))
+```
+
+If the check gives `TRUE`, the extract does not have what the draws need, and the rules in `?extract_mediation`, section "Where
+the residual variances are", say what to do. They also cover standardized extracts, latent causes and variances that the model
+ties or bounds. In small samples a normal draw of a variance can be negative. The property is `NULL` for `lm()` and `glm()`
+fits. The formulas are in [Methods](methods.html#residual-variances-in-fitted-sems).
 
 ### Serial Mediation in SEM
 

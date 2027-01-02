@@ -24,13 +24,16 @@ decisions:
   - {id: RC-22, title: "Identification of a fitted SEM is decided by exact arithmetic modulo primes, with three answers: identified, stop, cannot tell (silent)", status: decided, date: 2027-01-01}
   - {id: RC-23, title: "Stop only for the paths that the effects read, never because of a limit or bound; the advice names parameters, not values", status: decided, date: 2027-01-01}
   - {id: RC-24, title: "The first version tests lavaan fits only: one level, and the within level of two; about 290 lines of code accepted", status: decided, date: 2027-01-01}
+  - {id: RC-25, title: "The record of SEM residual variances is one property, residual_params, with one position per entry that is never found by name", status: decided, date: 2027-01-01}
+  - {id: RC-26, title: "status says what the model does, value is the number of the fit in the units of the extract", status: decided, date: 2027-01-01}
+  - {id: RC-27, title: "The record covers single-level lavaan and fit_sem() extracts; two-level extracts have none, FIML serial extracts no positions", status: decided, date: 2027-01-01}
 ---
 
 # ADR: residual covariance of parallel mediators
 
 **Date:** 2026-12-31. **Status:** decided by the maintainer: RC-1 and RC-2 first, the others in the grill of 2026-12-31
 ([grill](GRILL-residual-cov-decisions-2026-12-31.md)). RC-12 to RC-21 (2027-01-01) were made while the lavaan and `fit_sem()`
-side was planned and reviewed, and RC-22 to RC-24 with the identification test, under the maintainer's standing go-ahead for this work (take the recommended option and record it
+side was planned and reviewed, RC-22 to RC-24 with the identification test and RC-25 to RC-27 with the record of RC-11, under the maintainer's standing go-ahead for this work (take the recommended option and record it
 here); the maintainer has not ruled on them one by one. What exists: "What is built". Specification: branch
 `plan/parallel-covariance` (version 4). Faults found on the way and in the code reviews: [evidence](../EVIDENCE-parallel-covariance-reviews-2026-12-31.md).
 
@@ -78,7 +81,7 @@ too small (ratio .957 at n = 14). Left as it is; a change needs its own check ag
 
 **RC-11. Source of SEM variances.** The extract keeps the value of a residual variance but not whether it was free, fixed or tied. probmed asked for it. Not in `equations`, which means one record per `lm()`/`glm()` fit.
 probmed's reviews ended on 2026-12-31: probmed does not need the record for 0.13.0. Position and free, fixed or tied are too little; the content it proposes, per residual variance: position in
-`@estimates`; free, fixed or on a bound; shared with another equation or tied by a constraint; and per extract, whether it is standardized. Decided 2026-12-31: same release, own PR. Not built.
+`@estimates`; free, fixed or on a bound; shared with another equation or tied by a constraint; and per extract, whether it is standardized. Decided 2026-12-31: same release, own PR. Built as the property `residual_params`, with this content: RC-25 to RC-27.
 
 **RC-12. One warning.** The specification had a second form: a message instead of the warning where neither estimates nor standard errors depend on the zero. Dropped. It holds only when many
 conditions are met together: ordinary maximum likelihood, standard errors from a bootstrap or a sandwich with observed information, unstandardized estimates, observed variables, the same predictors,
@@ -173,6 +176,40 @@ observed together. It is silent in the cases above, and the effects are then ret
 *Evidence,* at `3ddbb601`, the commit before three small corrections (fractions in other units, the note about a cut list of advice, internal names): 1232 random lavaan models decided, no disagreement with the numerical derivatives of lavaan's moments; for each of 289 stops, other values with equal moments
 were built; 2,474 extracts of fits that do not stop are identical to those before.
 
+**RC-25. One property, one position.** `residual_params` is the last property of `MediationData`, `InteractionMediationData`, `SerialMediationData` and `ParallelMediationData` (so `residual_cov` is no longer the last one of the parallel class; positional calls do not
+change). It is `list(standardized, table)`. The table has one row for each mediator, the outcome, each pair of mediators in the order of `residual_cov$pairs`, and each mediator with the outcome, also for a pair that the model leaves out. `position` is the entry in `@estimates` and the
+row in `@vcov`. It comes from the worker that wrote the estimate, never from a name, because a label can be any name: with names, 53 of 146 extracts of the prototype were wrong. Rejected:
+- more columns in `residual_cov`: three of the four classes do not have it, and probmed reads its `pairs`;
+- `equations`: one record per `lm()`/`glm()` fit (RC-11);
+- the names `variance_source` (covariances are in it too) and `residual_var` (reads like a number);
+- two positions, one per property: `@estimates` and `@vcov` had the same order in every extract;
+- pairs of mediators only, as first planned: a free or fixed `M1 ~~ Y` would not appear, and a reader would not know of it;
+- the flag `standardized` as a property of its own: only SEM extracts can be standardized;
+- an exported function that reads the record: the rules in the help are enough for now.
+
+The check of second names belongs to this: a label such as `m_X` on a covariate stopped raw extracts but not standardized ones, where the entry `m_X` was the covariate's coefficient. Both stop now. With a latent or ordered treatment, mediator or outcome neither
+stops, as before: those extracts do not get second names, and a stop would end calls that run today.
+
+**RC-26. `status` is about the model, `value` about the fit.** `"free"`, `"fixed"` (a written number, equal bounds, or left out), `"constrained"` (equality constraints hold it), `"bound"` (on a one-sided bound), `"derived"` (lavaan computes it). `tied` is a column of its own, because a
+shared variance can also be on a bound. In a standardized extract the same words hold, and whether a number varies follows from `standardized` and `position`; the reading rules in `?extract_mediation` say how. `value` is what the fit has and not what a constraint states, unlike RC-15: it must
+equal `@estimates[position]`. The value of a standardized pair is a residual correlation, as in lavaan. `latent` says that unmeasured latent causes can add to it. Rejected:
+- a column `constant`: it repeats the others;
+- one column with combined words, or a list of partners for `tied`: the covariance matrix already has that;
+- `"bound"` read from a standard error of 0, which has other causes, and lavaan can give a positive one on a bound;
+- one word for `"fixed"` and `"bound"`: a dependent can need separate intervals for them;
+- `"fixed"` for a fit with `correlation = TRUE`: the variance there is 1 minus the explained part and changes with the data, also when the model writes a number (lavaan 0.7.4 ignored `M1 ~~ .7*M1`);
+- a bound judged by the size of the estimate alone, or from the raw data. The spread comes from the program's covariance matrix, because a fit from `sample.cov` has no data. It is 1 with `correlation = TRUE`.
+
+**RC-27. Which extracts.** lavaan (raw and standardized) and `fit_sem()`, one level: one mediator, four-way, serial, parallel, and FIML fits by `fit_sem()`. `NULL` for `lm()` and `glm()` fits. No property on two-level, cluster and joint objects. Rejected: positions for two-level extracts in this
+version, because their `@estimates` has the paths only; variances there would change an existing object.
+
+*Limits.* A serial FIML extract has every row but no position, because its `@estimates` takes path names only; with one or more parallel mediators, a FIML variance or covariance labeled with a name that the extract gives to a path has no position either. No record when the names given for the mediator and the outcome are not in the model (paths found by the labels `a`, `b` and `cp`). `status` is `"free"` where an active inequality that is not a bound stops a parameter (`v > 1.5*w`), for one
+tied to another on a bound (`v == w; w > 3`), and where several nonlinear constraints hold it together (`v == 2; v*w == 2`); their variance in `@vcov` is the one that the program reports, which can be positive in lavaan. A `"derived"` value can be constant (an ordered variable with exogenous predictors only, under `conditional.x = TRUE`, in an extract that is not standardized). The validator checks that each position is an entry
+of `@estimates`, not that `value` still agrees: code that copies an object and gives it other estimates should set `residual_params` to `NULL`.
+
+*Evidence,* at `3e388622` and the commit before it: 63 models, 159 extracts, against hand answers, the programs' tables and matrices, refits on other data, `lm()` residuals and other units; 19 planted defects, each caught. In 2,969 calls from the existing tests, old and new code gave the same `@estimates`, `@vcov`, `sigma_*` and
+`residual_cov`, except one test with a hand-built input that lacked two new fields. A bootstrap with refits takes about 1 ms more per draw (12 to 27 ms before).
+
 ## What is built
 
 | Decision | State |
@@ -181,9 +218,9 @@ were built; 2,474 extracts of fits that do not stop are identical to those befor
 | RC-2 | yes: formulas and `lm()`/`glm()` fits in #868, SEM text in the SEM PR |
 | RC-3 to RC-9 | yes (#868) |
 | RC-10 | a release rule; nothing to build |
-| RC-11 | not built |
+| RC-11, RC-25 to RC-27 | yes, in the PR of `residual_params` (branch `feature/residual-params`): `R/residual-params.R`, called from `R/extract-lavaan.R` and `R/sem-fiml-interface.R` |
 | RC-12 to RC-21 | yes (#869): `R/residual-cov-sem.R` (pairs, record, check, warning) and `R/extract-sem.R` (parameter table, held parameters) |
-| RC-22 to RC-24 | yes, in the PR of the identification test: `R/identification.R`, called from `R/extract-lavaan.R` and `R/extract-lavaan-twolevel.R` |
+| RC-22 to RC-24 | yes (#871): `R/identification.R`, called from `R/extract-lavaan.R` and `R/extract-lavaan-twolevel.R` |
 
 After the code reviews, `fit_mediation()` also stops where a formula value outside `data` cannot follow the rows. An earlier
 version selected such values with the rows; see the evidence file for why it was dropped and what the stop costs.
