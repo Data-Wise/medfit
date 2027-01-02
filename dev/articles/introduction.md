@@ -26,9 +26,10 @@ It offers:
   [`paths()`](https://data-wise.github.io/medfit/dev/reference/paths.md)
   for mediation effects
 - **Tidyverse integration**:
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) and
-  [`glance()`](https://generics.r-lib.org/reference/glance.html) methods
-  for tibble workflows
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  and
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  methods for tibble workflows
 - **Base R generics**: [`coef()`](https://rdrr.io/r/stats/coef.html),
   [`vcov()`](https://rdrr.io/r/stats/vcov.html),
   [`confint()`](https://rdrr.io/r/stats/confint.html),
@@ -40,9 +41,10 @@ It offers:
   [`mbco_sem()`](https://data-wise.github.io/medfit/dev/reference/mbco_sem.md)
   tests the indirect effect,
   [`anova()`](https://rdrr.io/r/stats/anova.html) compares nested fits,
-  and [`tidy()`](https://generics.r-lib.org/reference/tidy.html),
-  [`glance()`](https://generics.r-lib.org/reference/glance.html) and
-  [`confint()`](https://rdrr.io/r/stats/confint.html) summarize a
+  and
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md),
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  and [`confint()`](https://rdrr.io/r/stats/confint.html) summarize a
   `SEMFit`; observed intercepts and means (`y ~ 1`), `fixed_x` and the
   `x:m` product term (with the four-way decomposition through
   [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md))
@@ -228,18 +230,6 @@ med_data@a_path * med_data@b_path
     [1] 0.15
 
 ### Tidyverse Methods
-
-``` r
-library(generics)
-```
-
-
-    Attaching package: 'generics'
-
-    The following objects are masked from 'package:base':
-
-        as.difftime, as.factor, as.ordered, intersect, is.element, setdiff,
-        setequal, union
 
 ``` r
 # Tidy tibble of estimates
@@ -466,7 +456,7 @@ summary(boot_result)
 
     Bootstrap Distribution Summary:
        Min. 1st Qu.  Median    Mean 3rd Qu.    Max.
-    0.03562 0.12646 0.15135 0.15165 0.17825 0.28106 
+    0.02468 0.12522 0.15130 0.15050 0.17640 0.28495 
 
 ## Main Functions
 

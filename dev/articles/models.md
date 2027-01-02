@@ -47,9 +47,9 @@ short task recipes see the
 | Categorical covariates (0.11.0) | `SEMFit`, then extracted | [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md) with a factor, character or logical column | model, sandwich | [categorical covariates](https://data-wise.github.io/medfit/dev/articles/model-sem-factors.md) |
 
 Inference works on every row: delta-method intervals from
-[`tidy()`](https://generics.r-lib.org/reference/tidy.html) and
-[`confint()`](https://rdrr.io/r/stats/confint.html), and the parametric,
-nonparametric and plugin bootstrap (see [Bootstrap
+[`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+and [`confint()`](https://rdrr.io/r/stats/confint.html), and the
+parametric, nonparametric and plugin bootstrap (see [Bootstrap
 Inference](https://data-wise.github.io/medfit/dev/articles/bootstrap.md)).
 
 > **The sem engine takes one mediator in

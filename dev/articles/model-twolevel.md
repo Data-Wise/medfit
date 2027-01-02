@@ -186,15 +186,16 @@ tidy(td, conf_int = TRUE)
     14 pm_between         0.700    0.163    0.380     1.02
     15 nie_contrast      -0.290    0.137   -0.559    -0.0209
 
-[`tidy()`](https://generics.r-lib.org/reference/tidy.html) lists the six
-paths, the four effects at each level, and the contrast. Standard errors
-come from the delta method over the joint covariance; the intervals are
-Wald (normal) intervals with no small-sample correction. `summary(td)`
-adds the provenance of the fit and prints the assumptions in full, and
-`glance(td)` gives one row. The provenance (`summary(td)$provenance`)
-records the fitting source, the version of the package that made the fit
-(`source_version`; the [`print()`](https://rdrr.io/r/base/print.html)
-header shows it too) and the estimation settings.
+[`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+lists the six paths, the four effects at each level, and the contrast.
+Standard errors come from the delta method over the joint covariance;
+the intervals are Wald (normal) intervals with no small-sample
+correction. `summary(td)` adds the provenance of the fit and prints the
+assumptions in full, and `glance(td)` gives one row. The provenance
+(`summary(td)$provenance`) records the fitting source, the version of
+the package that made the fit (`source_version`; the
+[`print()`](https://rdrr.io/r/base/print.html) header shows it too) and
+the estimation settings.
 
 ``` r
 summary(td)
@@ -621,7 +622,7 @@ ntd@source
 returns the same `TwoLevelMediationData` as the lavaan route, with
 `@source` set to `"native"`, so
 [`nie()`](https://data-wise.github.io/medfit/dev/reference/nie.md),
-[`tidy()`](https://generics.r-lib.org/reference/tidy.html),
+[`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md),
 [`decompose()`](https://data-wise.github.io/medfit/dev/reference/decompose.md)
 and the parametric bootstrap work on it unchanged (the cluster bootstrap
 needs a callback you write, see [Bootstrap](#bootstrap)). The engine
@@ -663,12 +664,12 @@ it](#fit-it-and-extract-it) are slightly different, because that fit
 uses `fixed.x = TRUE` ([Standard errors under
 `fixed.x = TRUE`](#standard-errors-under-fixed-x-true)).
 
-[`glance()`](https://generics.r-lib.org/reference/glance.html) on the
-fit reports the cluster count and the range of cluster sizes, counted
-after incomplete rows are dropped. The chi-square test and its p-value
-are `NA`, with a note, because the engine fits no saturated two-level
-model; `df` and the log likelihood (of both levels together) are
-reported.
+[`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+on the fit reports the cluster count and the range of cluster sizes,
+counted after incomplete rows are dropped. The chi-square test and its
+p-value are `NA`, with a note, because the engine fits no saturated
+two-level model; `df` and the log likelihood (of both levels together)
+are reported.
 
 ``` r
 glance(nfit)[, c("nobs", "n_clusters", "cluster_size_min", "cluster_size_max", "df", "logLik", "chisq")]
@@ -774,14 +775,14 @@ cbind(model = sqrt(diag(ntd@vcov)), sandwich = sqrt(diag(ntd_r@vcov)), lavaan = 
 [`print()`](https://rdrr.io/r/base/print.html) and
 [`summary()`](https://rdrr.io/r/base/summary.html) of the fit name the
 standard errors as cluster-robust with the number of clusters, and
-[`glance()`](https://generics.r-lib.org/reference/glance.html) reports
-`se_type`. The intervals of
+[`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+reports `se_type`. The intervals of
 [`confint()`](https://rdrr.io/r/stats/confint.html) and
-[`tidy()`](https://generics.r-lib.org/reference/tidy.html) use the
-normal reference, and the few-clusters warning still applies: the
-cluster sandwich is biased downward with few clusters, and medfit adds
-no small-sample correction. Sampling `weights`, product terms, nonlinear
-constraints and `information = "expected"` stay refused with
+[`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+use the normal reference, and the few-clusters warning still applies:
+the cluster sandwich is biased downward with few clusters, and medfit
+adds no small-sample correction. Sampling `weights`, product terms,
+nonlinear constraints and `information = "expected"` stay refused with
 `se_type = "sandwich"` as with the default.
 
 ## Bootstrap
@@ -1014,9 +1015,9 @@ tidy(tk, type = "effects")
     14 nie_M2_contrast   -0.540    0.220
     15 nie_contrast      -1.19     0.362 
 
-[`tidy()`](https://generics.r-lib.org/reference/tidy.html) lists each
-specific effect, the total, NDE, TE and PM at each level, then the
-specific and total contrasts. The standard errors use the joint
+[`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+lists each specific effect, the total, NDE, TE and PM at each level,
+then the specific and total contrasts. The standard errors use the joint
 covariance of all the paths, so the covariance between two mediators’
 paths enters the standard error of the total. Here `@vcov` carries the
 covariance of `a_M1` and `a_M2` from the joint fit. The between level is
@@ -1061,7 +1062,7 @@ builds a cluster bootstrap callback from a lavaan fit only (see
 [`paths()`](https://data-wise.github.io/medfit/dev/reference/paths.md)
 names each path by mediator and level. Label the same model and define
 the effects with `:=`; the estimates and standard errors match
-[`tidy()`](https://generics.r-lib.org/reference/tidy.html):
+[`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md):
 
 ``` r
 paths(tk)
@@ -1445,8 +1446,8 @@ warning, never a number. The descriptive contrast carries no p-value.
   [`te()`](https://data-wise.github.io/medfit/dev/reference/te.md) and
   [`pm()`](https://data-wise.github.io/medfit/dev/reference/pm.md)
   refuse it (class `medfit_error_twolevel_level`); use
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) for those
-  contrasts.
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  for those contrasts.
 
 ## Conditions it can signal
 

@@ -170,6 +170,11 @@ its script does not contain, or when a structure has no gate.
 | RC-26 | status says what the model does, value is the number of the fit in the units of the extract | decided | 2027-01-01 | ADR-residual-covariance-2026-12-31 |
 | RC-27 | The record covers single-level lavaan and fit_sem() extracts; two-level extracts have none, FIML serial extracts no positions | decided | 2027-01-01 | ADR-residual-covariance-2026-12-31 |
 | RC-28 | No warning when a covariate of a mediator model is missing from the outcome model; one help sentence instead | decided | 2027-01-01 | ADR-residual-covariance-2026-12-31 |
+| TG-1 | A written conf_int = FALSE leaves the limits out, also for bootstrap results; with nothing written the output stays as it is | decided | 2026-12-29 | ADR-tidy-generics-2027-01-02 |
+| TG-2 | The change ships with medfit’s next release, not one of its own | decided | 2026-12-29 | ADR-tidy-generics-2027-01-02 |
+| TG-3 | RMediation 1.13.1 or later goes to CRAN before any medfit that exports tidy() | decided | 2026-12-29 | ADR-tidy-generics-2027-01-02 |
+| TG-4 | An unknown argument of tidy() gives a warning that names it; the result still comes back | decided | 2026-12-29 | ADR-tidy-generics-2027-01-02 |
+| TG-5 | A written conf_level turns the limits on for every medfit result, unless conf_int = FALSE is also written | decided | 2026-12-29 | ADR-tidy-generics-2027-01-02 |
 | TL-1 | Two-level estimates match lavaan to 0.01 SE with a 1e-4 absolute floor; adapter arithmetic to 1e-10; a closed form to about 1e-5 | decided | 2026-11-18 | ADR-twolevel-oracle-tolerances-2026-11-18 |
 | TL-2 | Two-level SEs match to 1e-3 relative only against fixed.x = FALSE at the same information | decided | 2026-11-18 | ADR-twolevel-oracle-tolerances-2026-11-18 |
 | TL-3 | Native two-level fits are compared with lavaan fixed.x = FALSE | decided | 2026-11-18 | ADR-twolevel-oracle-tolerances-2026-11-18 |

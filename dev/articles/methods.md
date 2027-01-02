@@ -354,18 +354,6 @@ library(medfit)
         decompose
 
 ``` r
-library(generics)
-```
-
-
-    Attaching package: 'generics'
-
-    The following objects are masked from 'package:base':
-
-        as.difftime, as.factor, as.ordered, intersect, is.element, setdiff,
-        setequal, union
-
-``` r
 set.seed(2026)
 J <- 40
 n <- 10
@@ -840,8 +828,8 @@ For an effect \\g(\theta)\\, the delta-method variance is \\\nabla
 g^\top \hat\Sigma \\ \nabla g\\, evaluated at \\\hat\theta\\. medfit
 uses one gradient builder per class, shared by
 `confint(parm = "effects")`,
-[`tidy()`](https://generics.r-lib.org/reference/tidy.html) and
-[`summary()`](https://rdrr.io/r/base/summary.html), so they agree
+[`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+and [`summary()`](https://rdrr.io/r/base/summary.html), so they agree
 exactly. The gradients are analytic:
 
 | Class | Effect | Non-zero partial derivatives |
@@ -885,8 +873,8 @@ z\_{1-\alpha/2}\\ \widehat{\text{SE}}\\. The sampling distribution of a
 product of coefficients is skewed, so these can be inaccurate for
 indirect effects; [`confint()`](https://rdrr.io/r/stats/confint.html)
 warns about this for effects,
-[`tidy()`](https://generics.r-lib.org/reference/tidy.html) stays silent.
-Prefer a bootstrap for inference on an indirect effect.
+[`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+stays silent. Prefer a bootstrap for inference on an indirect effect.
 
 ## Bootstrap
 

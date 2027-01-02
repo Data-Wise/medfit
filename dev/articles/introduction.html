@@ -225,11 +225,11 @@
 <li>
 <strong>Effect extractors</strong>: <code><a href="../reference/nie.html">nie()</a></code>, <code><a href="../reference/nde.html">nde()</a></code>, <code><a href="../reference/te.html">te()</a></code>, <code><a href="../reference/pm.html">pm()</a></code>, <code><a href="../reference/paths.html">paths()</a></code> for mediation effects</li>
 <li>
-<strong>Tidyverse integration</strong>: <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> and <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> methods for tibble workflows</li>
+<strong>Tidyverse integration</strong>: <code><a href="../reference/tidy_s7_object.html">tidy()</a></code> and <code><a href="../reference/tidy_s7_object.html">glance()</a></code> methods for tibble workflows</li>
 <li>
 <strong>Base R generics</strong>: <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>, <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>, <code><a href="https://rdrr.io/r/stats/nobs.html" class="external-link">nobs()</a></code> for S7 classes</li>
 <li>
-<strong>The sem engine</strong>: <code><a href="../reference/fit_sem.html">fit_sem()</a></code> fits model syntax with latent mediators and linear or nonlinear constraints; <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> tests the indirect effect, <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> compares nested fits, and <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code>, <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> and <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> summarize a <code>SEMFit</code>; observed intercepts and means (<code>y ~ 1</code>), <code>fixed_x</code> and the <code>x:m</code> product term (with the four-way decomposition through <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code>) are supported inside documented limits</li>
+<strong>The sem engine</strong>: <code><a href="../reference/fit_sem.html">fit_sem()</a></code> fits model syntax with latent mediators and linear or nonlinear constraints; <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> tests the indirect effect, <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> compares nested fits, and <code><a href="../reference/tidy_s7_object.html">tidy()</a></code>, <code><a href="../reference/tidy_s7_object.html">glance()</a></code> and <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> summarize a <code>SEMFit</code>; observed intercepts and means (<code>y ~ 1</code>), <code>fixed_x</code> and the <code>x:m</code> product term (with the four-way decomposition through <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code>) are supported inside documented limits</li>
 <li>
 <strong>S7-based classes</strong> for standardized mediation data structures</li>
 <li>
@@ -373,19 +373,8 @@ Variance-Covariance Matrix:
 </section><section class="level3"><h3 id="tidyverse-methods">Tidyverse Methods<a class="anchor" aria-label="anchor" href="#tidyverse-methods"></a>
 </h3>
 <div class="cell">
-<pre class="r cell-code"><code><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://generics.r-lib.org" class="external-link">generics</a></span><span class="op">)</span></span></code></pre>
-<div class="cell-output cell-output-stderr">
-<pre><code>
-Attaching package: 'generics'</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>The following objects are masked from 'package:base':
-
-    as.difftime, as.factor, as.ordered, intersect, is.element, setdiff,
-    setequal, union</code></pre>
-</div>
 <pre class="r cell-code"><code><span><span class="co"># Tidy tibble of estimates</span></span>
-<span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">med_data</span><span class="op">)</span></span></code></pre>
+<span><span class="fu"><a href="../reference/tidy_s7_object.html">tidy</a></span><span class="op">(</span><span class="va">med_data</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 6 × 3
   term    estimate std_error
@@ -397,7 +386,7 @@ Attaching package: 'generics'</code></pre>
 5 nde         0.2         NA
 6 te          0.35        NA</code></pre>
 </div>
-<pre class="r cell-code"><code><span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">med_data</span>, type <span class="op">=</span> <span class="st">"paths"</span><span class="op">)</span>    <span class="co"># Just a, b, c'</span></span></code></pre>
+<pre class="r cell-code"><code><span><span class="fu"><a href="../reference/tidy_s7_object.html">tidy</a></span><span class="op">(</span><span class="va">med_data</span>, type <span class="op">=</span> <span class="st">"paths"</span><span class="op">)</span>    <span class="co"># Just a, b, c'</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 3 × 3
   term    estimate std_error
@@ -406,7 +395,7 @@ Attaching package: 'generics'</code></pre>
 2 b            0.3        NA
 3 c_prime      0.2        NA</code></pre>
 </div>
-<pre class="r cell-code"><code><span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">med_data</span>, type <span class="op">=</span> <span class="st">"effects"</span><span class="op">)</span>  <span class="co"># Just nie, nde, te</span></span></code></pre>
+<pre class="r cell-code"><code><span><span class="fu"><a href="../reference/tidy_s7_object.html">tidy</a></span><span class="op">(</span><span class="va">med_data</span>, type <span class="op">=</span> <span class="st">"effects"</span><span class="op">)</span>  <span class="co"># Just nie, nde, te</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 3 × 3
   term  estimate std_error
@@ -416,7 +405,7 @@ Attaching package: 'generics'</code></pre>
 3 te        0.35        NA</code></pre>
 </div>
 <pre class="r cell-code"><code><span><span class="co"># One-row model summary</span></span>
-<span><span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">med_data</span><span class="op">)</span></span></code></pre>
+<span><span class="fu"><a href="../reference/tidy_s7_object.html">glance</a></span><span class="op">(</span><span class="va">med_data</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 1 × 6
     nie   nde    te    pm  nobs converged
@@ -579,7 +568,7 @@ N bootstrap samples: 1000
 
 Bootstrap Distribution Summary:
    Min. 1st Qu.  Median    Mean 3rd Qu.    Max.
-0.03562 0.12646 0.15135 0.15165 0.17825 0.28106 </code></pre>
+0.02468 0.12522 0.15130 0.15050 0.17640 0.28495 </code></pre>
 </div>
 </div>
 </section></section><section class="level2"><h2 id="main-functions">Main Functions<a class="anchor" aria-label="anchor" href="#main-functions"></a>
@@ -728,14 +717,14 @@ Bootstrap Distribution Summary:
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># tidy/glance work on bootstrap results too</span></span>
-<span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">boot_result</span><span class="op">)</span></span></code></pre>
+<span><span class="fu"><a href="../reference/tidy_s7_object.html">tidy</a></span><span class="op">(</span><span class="va">boot_result</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 1 × 5
   term     estimate std_error conf_low conf_high
   &lt;chr&gt;       &lt;dbl&gt;     &lt;dbl&gt;    &lt;dbl&gt;     &lt;dbl&gt;
 1 estimate    0.333    0.0651    0.217     0.473</code></pre>
 </div>
-<pre class="r cell-code"><code><span><span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">boot_result</span><span class="op">)</span></span></code></pre>
+<pre class="r cell-code"><code><span><span class="fu"><a href="../reference/tidy_s7_object.html">glance</a></span><span class="op">(</span><span class="va">boot_result</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 1 × 4
   estimate ci_level method     n_boot

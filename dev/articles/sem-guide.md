@@ -36,18 +36,6 @@ library(medfit)
         decompose
 
 ``` r
-library(generics)
-```
-
-
-    Attaching package: 'generics'
-
-    The following objects are masked from 'package:base':
-
-        as.difftime, as.factor, as.ordered, intersect, is.element, setdiff,
-        setequal, union
-
-``` r
 d <- mediation_demo
 ```
 
@@ -176,7 +164,7 @@ summary(fit)
 | free-parameter estimates | `coef(fit)`; names are the label, else `lhs op rhs` without spaces (`M~X`, `eta=~m2`), as `lavaan::coef()` |
 | the covariance matrix | `vcov(fit)` |
 | a table with intervals | `tidy(fit, conf_int = TRUE)`; `confint(fit)` for the matrix |
-| defined parameters | `fit@defined`, or the `:=` rows of [`tidy()`](https://generics.r-lib.org/reference/tidy.html) and [`confint()`](https://rdrr.io/r/stats/confint.html) |
+| defined parameters | `fit@defined`, or the `:=` rows of [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md) and [`confint()`](https://rdrr.io/r/stats/confint.html) |
 | chi-square, df, logLik, AIC, BIC | `glance(fit)`; `logLik(fit)`, `nobs(fit)` |
 | settings that differ from lavaan’s defaults | the `Settings:` table of `summary(fit)`; `print(fit, settings = "all")` ([page](https://data-wise.github.io/medfit/dev/articles/model-sem.html#settings-vs-lavaan)) |
 
@@ -562,12 +550,12 @@ are retained.
 [`logLik()`](https://rdrr.io/r/stats/logLik.html), AIC/BIC,
 print/summary, parameter tidy and normal confidence intervals work on
 the SEMFit. Its
-[`glance()`](https://generics.r-lib.org/reference/glance.html) reports
-likelihood/IC fields, with model-test fields unavailable and an explicit
-reason. The discrepancy `f` and model-test `df` are `NA`; the separate
-free-parameter count is eight or nine (three variables; 13 or 14 and 19
-or 20 with one and two covariates; 12 or 13 and 13 or 14 for parallel
-mediators with independent residuals and with a free residual
+[`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+reports likelihood/IC fields, with model-test fields unavailable and an
+explicit reason. The discrepancy `f` and model-test `df` are `NA`; the
+separate free-parameter count is eight or nine (three variables; 13 or
+14 and 19 or 20 with one and two covariates; 12 or 13 and 13 or 14 for
+parallel mediators with independent residuals and with a free residual
 covariance; without or with the direct path). There is no saturated
 missing-data fit. See [Methods and Formulas: the sem
 engine](https://data-wise.github.io/medfit/dev/articles/methods-sem.html#bounded-fiml)
@@ -697,7 +685,7 @@ free, fixed at exactly zero, or omitted). The rules:
   [`te()`](https://data-wise.github.io/medfit/dev/reference/te.md) adds
   `c_prime`. Every estimated path is listed by
   [`paths()`](https://data-wise.github.io/medfit/dev/reference/paths.md),
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html),
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md),
   `coef(type = "paths")` and
   [`summary()`](https://rdrr.io/r/base/summary.html); `c_prime` is
   listed with value 0 and standard error 0 when it is fixed. A refused
@@ -739,8 +727,8 @@ verified but not calibrated for coverage or statistically admitted.
 Delta-method Wald intervals for paths and effects are available;
 [`pm()`](https://data-wise.github.io/medfit/dev/reference/pm.md),
 [`quick()`](https://data-wise.github.io/medfit/dev/reference/quick.md),
-[`glance()`](https://generics.r-lib.org/reference/glance.html) and
-bootstrap intervals are refused for the extracted object, and
+[`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+and bootstrap intervals are refused for the extracted object, and
 `bootstrap_mediation(source_fit = )` is withheld by
 `medfit_error_fiml_inference_unavailable` (behind that guard a serial
 fit is refused with `medfit_error_fiml_serial_source_fit`).
@@ -777,7 +765,7 @@ engine](https://data-wise.github.io/medfit/dev/articles/methods-sem.html#fiml-so
 for assumptions, conditional retention target and covariance handling.
 
 Extracted-object
-[`glance()`](https://generics.r-lib.org/reference/glance.html),
+[`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md),
 [`quick()`](https://data-wise.github.io/medfit/dev/reference/quick.md),
 [`pm()`](https://data-wise.github.io/medfit/dev/reference/pm.md),
 extracted-object boot intervals, profiles, MBCO, fit tests, fit indices

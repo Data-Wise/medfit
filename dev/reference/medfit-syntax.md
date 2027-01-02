@@ -118,8 +118,9 @@ column sorts in the C locale, so the result does not depend on the
 session locale. A logical column gives one dummy, `<column>_TRUE`.
 Dummies are built from the full column before rows with missing values
 are dropped, and a missing value in the factor drops the row once.
-`tidy()` and the parameter table show the dummies by name, and the fit's
-data holds the dummies, not the factor.
+[`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+and the parameter table show the dummies by name, and the fit's data
+holds the dummies, not the factor.
 
 |  |  |
 |----|----|
@@ -245,8 +246,10 @@ supported.
 The global chi-square is not valid when a factor of a product is itself
 a regression target (the model treats the product as exogenous although
 it is a function of that variable) or when the exogenous (co)variance
-block is restricted. `glance()` then reports chi-square, df and p-value
-as `NA` with a note, [`anova()`](https://rdrr.io/r/stats/anova.html) and
+block is restricted.
+[`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+then reports chi-square, df and p-value as `NA` with a note,
+[`anova()`](https://rdrr.io/r/stats/anova.html) and
 [`mbco_sem()`](https://data-wise.github.io/medfit/dev/reference/mbco_sem.md)
 refuse, and expected information is refused for an endogenous product;
 [`logLik()`](https://rdrr.io/r/stats/logLik.html), AIC and BIC stay
@@ -398,10 +401,12 @@ result adds `level` and `n_clusters`; see
 on the fit returns a `TwoLevelMediationData` for one mediator and a
 `TwoLevelParallelMediationData` for two or more (experimental), the same
 classes as the lavaan two-level adapter gives, with `@source`
-`"native"`. `glance()` reports `df`, the total log likelihood, `nobs`,
-`n_clusters` and the cluster-size range; `chisq` and `p_value` are `NA`
-with a note, because the engine fits no saturated two-level model. The
-model page "Two-level mediation (1-1-1)" has a worked example.
+`"native"`.
+[`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+reports `df`, the total log likelihood, `nobs`, `n_clusters` and the
+cluster-size range; `chisq` and `p_value` are `NA` with a note, because
+the engine fits no saturated two-level model. The model page "Two-level
+mediation (1-1-1)" has a worked example.
 
 ## Estimators (the ML family)
 
@@ -422,9 +427,10 @@ keeps the ML estimates and the plain `chisq`, `df`, `p_value`, `logLik`,
 | `"MLMVS"` | as `"MLM"` | mean and variance adjusted (Satterthwaite) | `expected` |
 
 A scaled statistic adds `chisq_scaled`, `scaling_factor` and
-`p_value_scaled` to `glance()`; `"MLMV"` adds `shift_parameter` too, and
-`"MLMVS"` adds `df_scaled`, its fractional degrees of freedom (the
-p-value uses them).
+`p_value_scaled` to
+[`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md);
+`"MLMV"` adds `shift_parameter` too, and `"MLMVS"` adds `df_scaled`, its
+fractional degrees of freedom (the p-value uses them).
 
 [`anova()`](https://rdrr.io/r/stats/anova.html) and
 [`mbco_sem()`](https://data-wise.github.io/medfit/dev/reference/mbco_sem.md)

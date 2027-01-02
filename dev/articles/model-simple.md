@@ -98,7 +98,7 @@ c(nie = unname(nie(x)), nde = unname(nde(x)), te = unname(te(x)),
     0.3327695 0.2057983 0.5385678 0.6178786 
 
 Intervals for the effects come from the delta method
-([`tidy()`](https://generics.r-lib.org/reference/tidy.html),
+([`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md),
 [`confint()`](https://rdrr.io/r/stats/confint.html)). For a bootstrap
 interval see [Bootstrap
 Inference](https://data-wise.github.io/medfit/dev/articles/bootstrap.md).

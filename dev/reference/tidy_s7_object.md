@@ -10,8 +10,11 @@ returns a one-row summary. The base generics
 [`stats::nobs()`](https://rdrr.io/r/stats/nobs.html) also have methods
 for every mediation class; see Details.
 
-Call the generics from the generics package (also re-exported by broom);
-medfit registers a method for each and exports no function of its own:
+`tidy()` and `glance()` are the generics of the generics package, which
+medfit re-exports:
+[`library(medfit)`](https://data-wise.github.io/medfit/) is enough to
+call them. broom exports the same two functions, so the two packages do
+not mask each other.
 
     tidy(x, ...)
     glance(x, ...)
@@ -50,13 +53,19 @@ medfit registers a method for each and exports no function of its own:
 - ...:
 
   Passed to the class method: `type` (`"all"`, `"paths"`, `"effects"`,
-  and for interaction objects `"components"`), `conf_int` (logical, add
-  `conf_low`/`conf_high`), and `conf_level` (default 0.95).
+  and for interaction objects `"components"`; a
+  [BootstrapResult](https://data-wise.github.io/medfit/dev/reference/BootstrapResult.md)
+  accepts and ignores it), `conf_int` (`TRUE` or `FALSE`, add
+  `conf_low`/`conf_high`), and `conf_level` (one number from 0 to 1;
+  without a level, 0.95 for a fit and the stored limits for a
+  [BootstrapResult](https://data-wise.github.io/medfit/dev/reference/BootstrapResult.md);
+  `NULL` counts as not written). See the section on confidence limits.
+  `glance()` takes none of these.
 
 ## Value
 
 `tidy()`: a tibble (a data frame if tibble is not installed) with
-columns `term`, `estimate`, `std_error`, and, when `conf_int = TRUE`,
+columns `term`, `estimate`, `std_error`, and, when the limits are on,
 `conf_low` and `conf_high`.
 
 `glance()`: a one-row tibble with `nie`, `nde`, `te`, `pm`, `nobs`, and
@@ -84,6 +93,54 @@ zero covariances between equations, and the effect standard errors
 inherit that. The proportion mediated (reported by `glance()`) has no
 standard error: it is a ratio whose delta-method standard error is
 unstable when the total effect is near zero, so bootstrap it instead.
+
+### Confidence limits of `tidy()`
+
+The default differs between the two kinds of object. A
+[BootstrapResult](https://data-wise.github.io/medfit/dev/reference/BootstrapResult.md)
+carries an interval, computed when the result was made, so `tidy()`
+shows it unless asked not to. The mediation data objects and a `SEMFit`
+carry estimates and a covariance matrix, and `tidy()` computes limits
+from them only when asked.
+
+For a mediation data object or a `SEMFit`:
+
+- nothing written: no limits;
+
+- `conf_int = TRUE`: limits at `conf_level`, 0.95 if no level is
+  written;
+
+- `conf_level` written: limits at that level, also without
+  `conf_int = TRUE`. This differs from broom, where `conf.level` alone
+  does nothing;
+
+- `conf_int = FALSE`: no limits, whatever the level, which is still
+  checked.
+
+For a
+[BootstrapResult](https://data-wise.github.io/medfit/dev/reference/BootstrapResult.md):
+
+- nothing written, or `conf_int = TRUE` alone: the limits stored in the
+  result, without a warning;
+
+- `conf_level` written: the limits of `confint(level = )` for the
+  result, with its warnings (`NA` with a warning for a plugin result,
+  `NA` without one when bounded FIML inference is withheld);
+
+- `conf_int = FALSE`: no limits, and no interval is computed.
+
+`std_error` does not depend on these arguments. `conf_level = NULL`
+counts as not written, so a wrapper can pass it on as "no wish".
+
+### Other arguments
+
+An argument that `tidy()` does not use, named or not, is not evaluated;
+it gives one warning of class `medfit_warning_tidy_unknown_argument`
+that names it, and the result is the same as without it. The old names
+`conf.int` and `conf.level` still work, with a deprecation warning. An
+old and a new name of one argument in the same call, such as
+`conf.level` with `conf_level`, stop with an error of class
+`medfit_error_tidy_argument_names`.
 
 ### Bounded FIML
 
@@ -131,8 +188,8 @@ med_data <- fit_mediation(
   treatment = "treatment",
   mediator = "mediator1"
 )
-# tidy() is the generic from the generics package (also re-exported by broom)
-generics::tidy(med_data)
+# medfit exports the tidy() of the generics package
+tidy(med_data)
 #> # A tibble: 6 × 3
 #>   term    estimate std_error
 #>   <chr>      <dbl>     <dbl>
@@ -142,11 +199,27 @@ generics::tidy(med_data)
 #> 4 nie        0.333    0.0645
 #> 5 nde        0.206    0.110 
 #> 6 te         0.539    0.119 
-generics::tidy(med_data, type = "effects", conf_int = TRUE)
+tidy(med_data, type = "effects", conf_int = TRUE)
 #> # A tibble: 3 × 5
 #>   term  estimate std_error conf_low conf_high
 #>   <chr>    <dbl>     <dbl>    <dbl>     <dbl>
 #> 1 nie      0.333    0.0645  0.206       0.459
 #> 2 nde      0.206    0.110  -0.00936     0.421
 #> 3 te       0.539    0.119   0.304       0.773
+# a written level turns the limits on
+tidy(med_data, conf_level = 0.90)
+#> # A tibble: 6 × 5
+#>   term    estimate std_error conf_low conf_high
+#>   <chr>      <dbl>     <dbl>    <dbl>     <dbl>
+#> 1 a          0.583    0.0989   0.420      0.745
+#> 2 b          0.571    0.0535   0.483      0.659
+#> 3 c_prime    0.206    0.110    0.0252     0.386
+#> 4 nie        0.333    0.0645   0.227      0.439
+#> 5 nde        0.206    0.110    0.0252     0.386
+#> 6 te         0.539    0.119    0.342      0.735
+glance(med_data)
+#> # A tibble: 1 × 6
+#>     nie   nde    te    pm  nobs converged
+#>   <dbl> <dbl> <dbl> <dbl> <int> <lgl>    
+#> 1 0.333 0.206 0.539 0.618   400 TRUE     
 ```

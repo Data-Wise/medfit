@@ -81,8 +81,8 @@ defaults ([below](#settings-vs-lavaan)).
 [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
 turns the fit into a `MediationData`, so
 [`nie()`](https://data-wise.github.io/medfit/dev/reference/nie.md),
-[`tidy()`](https://generics.r-lib.org/reference/tidy.html) and the
-bootstrap work as on any other page:
+[`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+and the bootstrap work as on any other page:
 
 ``` r
 x <- extract_mediation(fit, treatment = "treatment", mediator = "mediator1",
@@ -319,8 +319,8 @@ The global chi-square is not valid when a factor of the product is
 itself a regression target (the model treats the product as exogenous
 although it is a function of that variable), or when the exogenous
 (co)variance block is restricted.
-[`glance()`](https://generics.r-lib.org/reference/glance.html) then
-reports chi-square, df and p-value as `NA` with a note, and
+[`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+then reports chi-square, df and p-value as `NA` with a note, and
 [`anova()`](https://rdrr.io/r/stats/anova.html) and
 [`mbco_sem()`](https://data-wise.github.io/medfit/dev/reference/mbco_sem.md)
 refuse. A product of exogenous variables with a free block keeps the
@@ -333,8 +333,8 @@ gives the reason.
 `estimator = "MLR"` keeps the ML estimates and, as lavaan’s
 `estimator = "MLR"` does, reports sandwich standard errors and the
 Yuan-Bentler scaled chi-square (`test = "yuan.bentler.mplus"`).
-[`glance()`](https://generics.r-lib.org/reference/glance.html) adds the
-scaled test after the plain one. The model above is saturated
+[`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+adds the scaled test after the plain one. The model above is saturated
 (`df = 0`), so this example drops the direct effect to leave one
 restriction:
 
@@ -363,7 +363,7 @@ subset](#partial-fixed-x-scaled). [Methods and Formulas: the sem
 engine](https://data-wise.github.io/medfit/dev/articles/methods-sem.html#mlr-scaled)
 gives the formula. [`summary()`](https://rdrr.io/r/base/summary.html)
 prints no chi-square, so read the scaled test from
-[`glance()`](https://generics.r-lib.org/reference/glance.html).
+[`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md).
 
 ## The other ML-family estimators: MLF, MLM, MLMV and MLMVS
 
@@ -372,9 +372,9 @@ Four more of lavaan’s maximum-likelihood estimators work the same way:
 estimates (identical to `estimator = "ML"` to the last bit) and the
 plain `chisq`, `df`, `p_value`, `logLik`, `AIC` and `BIC`, and change
 the standard errors and the extra test columns of
-[`glance()`](https://generics.r-lib.org/reference/glance.html).
+[`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md).
 
-| `estimator` | Standard errors | Scaled statistic added to [`glance()`](https://generics.r-lib.org/reference/glance.html) | Refuses |
+| `estimator` | Standard errors | Scaled statistic added to [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md) | Refuses |
 |:---|:---|:---|:---|
 | `"ML"` | model-based | none |  |
 | `"MLR"` | sandwich | Yuan-Bentler: `chisq_scaled`, `scaling_factor`, `p_value_scaled` | the shape limits below; `NA` scaled fields with a warning in the partial-subset shapes |
@@ -455,8 +455,8 @@ plain chi-square (zero up to rounding, where lavaan reports exactly 0).
 [Methods and Formulas: the sem
 engine](https://data-wise.github.io/medfit/dev/articles/methods-sem.html#ml-family-scaled)
 gives the formulas.
-[`glance()`](https://generics.r-lib.org/reference/glance.html) of an
-`"MLF"` fit has the same columns as an ML fit.
+[`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+of an `"MLF"` fit has the same columns as an ML fit.
 [`summary()`](https://rdrr.io/r/base/summary.html) shows
 `Information: first-order` for MLF and `expected` for MLM, MLMV and
 MLMVS (the `information` element of the summary list says the same; the

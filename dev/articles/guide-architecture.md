@@ -5,8 +5,8 @@ from how it was obtained (an engine or an
 [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
 method) and from what you ask of it (generics such as
 [`nie()`](https://data-wise.github.io/medfit/dev/reference/nie.md) and
-[`tidy()`](https://generics.r-lib.org/reference/tidy.html)). This page
-maps those three layers. The [Reference
+[`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)).
+This page maps those three layers. The [Reference
 Card](https://data-wise.github.io/medfit/dev/articles/refcard.md) lists
 every function; this page shows how they connect.
 

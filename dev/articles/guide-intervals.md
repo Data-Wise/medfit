@@ -58,18 +58,6 @@ library(medfit)
         decompose
 
 ``` r
-library(generics)
-```
-
-
-    Attaching package: 'generics'
-
-    The following objects are masked from 'package:base':
-
-        as.difftime, as.factor, as.ordered, intersect, is.element, setdiff,
-        setequal, union
-
-``` r
 fy <- outcome ~ treatment + mediator1 + covariate1 + covariate2
 fm <- mediator1 ~ treatment + covariate1 + covariate2
 fit <- fit_mediation(fy, fm, data = mediation_demo,
@@ -77,7 +65,7 @@ fit <- fit_mediation(fy, fm, data = mediation_demo,
 ```
 
 **Delta method** (the default in
-[`tidy()`](https://generics.r-lib.org/reference/tidy.html)):
+[`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)):
 
 ``` r
 tidy(fit, type = "effects", conf_int = TRUE)[1, ]
@@ -152,8 +140,8 @@ are not implemented.
 `confint(fit, parm = "effects")` warns that the normal approximation for
 the indirect effect may be inaccurate. That is a nudge toward the
 bootstrap, not an error;
-[`tidy()`](https://generics.r-lib.org/reference/tidy.html) gives the
-same delta-method interval without the warning.
+[`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+gives the same delta-method interval without the warning.
 
 A bootstrap warns when refits fail and are dropped; see
 [Troubleshooting](https://data-wise.github.io/medfit/dev/articles/guide-troubleshooting.md).

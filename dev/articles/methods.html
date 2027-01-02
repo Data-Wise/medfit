@@ -518,17 +518,6 @@ Attaching package: 'medfit'</code></pre>
 
     decompose</code></pre>
 </div>
-<pre class="r cell-code"><code><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://generics.r-lib.org" class="external-link">generics</a></span><span class="op">)</span></span></code></pre>
-<div class="cell-output cell-output-stderr">
-<pre><code>
-Attaching package: 'generics'</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>The following objects are masked from 'package:base':
-
-    as.difftime, as.factor, as.ordered, intersect, is.element, setdiff,
-    setequal, union</code></pre>
-</div>
 <pre class="r cell-code"><code><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2026</span><span class="op">)</span></span>
 <span><span class="va">J</span> <span class="op">&lt;-</span> <span class="fl">40</span></span>
 <span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fl">10</span></span>
@@ -545,7 +534,7 @@ Attaching package: 'generics'</code></pre>
 <span>  <span class="va">Y</span> <span class="op">~</span> <span class="va">X</span> <span class="op">+</span> <span class="va">M</span>, <span class="va">M</span> <span class="op">~</span> <span class="va">X</span>, data <span class="op">=</span> <span class="va">cdat</span>, treatment <span class="op">=</span> <span class="st">"X"</span>, mediator <span class="op">=</span> <span class="st">"M"</span>,</span>
 <span>  engine <span class="op">=</span> <span class="st">"lmer"</span>, cluster <span class="op">=</span> <span class="st">"school"</span></span>
 <span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"effects"</span>, conf_int <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre>
+<span><span class="fu"><a href="../reference/tidy_s7_object.html">tidy</a></span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"effects"</span>, conf_int <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 5 × 5
   term      estimate std_error conf_low conf_high
@@ -787,7 +776,7 @@ G S G^\top, \qquad G = (I - A)^{-1} .
 <strong>Own part only.</strong> With unmeasured latent causes, <code>value</code> is the variable’s own part, the entry of <span class="math inline">\(S\)</span> above, and not the whole covariance <span class="math inline">\(G S G^\top\)</span>.</li>
 </ul></section></section><section class="level2"><h2 id="delta-method-standard-errors">Delta-method standard errors<a class="anchor" aria-label="anchor" href="#delta-method-standard-errors"></a>
 </h2>
-<p>For an effect <span class="math inline">\(g(\theta)\)</span>, the delta-method variance is <span class="math inline">\(\nabla g^\top \hat\Sigma \, \nabla g\)</span>, evaluated at <span class="math inline">\(\hat\theta\)</span>. medfit uses one gradient builder per class, shared by <code>confint(parm = "effects")</code>, <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, so they agree exactly. The gradients are analytic:</p>
+<p>For an effect <span class="math inline">\(g(\theta)\)</span>, the delta-method variance is <span class="math inline">\(\nabla g^\top \hat\Sigma \, \nabla g\)</span>, evaluated at <span class="math inline">\(\hat\theta\)</span>. medfit uses one gradient builder per class, shared by <code>confint(parm = "effects")</code>, <code><a href="../reference/tidy_s7_object.html">tidy()</a></code> and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, so they agree exactly. The gradients are analytic:</p>
 <table class="table caption-top">
 <colgroup>
 <col style="width: 33%">
@@ -896,7 +885,7 @@ G S G^\top, \qquad G = (I - A)^{-1} .
 <p>For the joint effects the chain rule through the propagated terms is carried by backward recursions, <span class="math inline">\(\lambda_j = (\theta_{2j} + \theta_{3j}) + \sum_{i&gt;j}
 d_{ij} \lambda_i\)</span> and <span class="math inline">\(\kappa_j = \theta_{3j} + \sum_{i&gt;j} d_{ij} \kappa_i\)</span>.</p>
 <p>The covariate means <span class="math inline">\(\bar c\)</span> are treated as fixed, so standard errors that involve them (the four-way INT<sub>ref</sub> and the joint NDE) are conditional on the observed covariates; they omit the sampling variance of the estimated mean (the derivative of INT<sub>ref</sub> with respect to <span class="math inline">\(\bar c\)</span> is <span class="math inline">\(\theta_3\gamma\)</span>), so they can understate the uncertainty of a population-average effect. <code>options(medfit.covariate_mean_variance = TRUE)</code> adds the omitted variance, <span class="math inline">\((\theta_3\gamma)^2 \operatorname{Var}(c)/n\)</span>, to INT<sub>ref</sub>, the NDE and the TE. With an offset <span class="math inline">\(o\)</span> in the mediator model, the variance is that of <span class="math inline">\(\theta_3(\gamma c + o)\)</span>. The option covers the four-way effects of one mediator, not the joint effects. It does not change the draws of the parametric bootstrap, which hold the covariate means fixed.</p>
-<p><strong>Intervals.</strong> <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> and <code>tidy(conf_int = TRUE)</code> report normal intervals, <span class="math inline">\(\hat g \pm z_{1-\alpha/2}\, \widehat{\text{SE}}\)</span>. The sampling distribution of a product of coefficients is skewed, so these can be inaccurate for indirect effects; <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> warns about this for effects, <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> stays silent. Prefer a bootstrap for inference on an indirect effect.</p>
+<p><strong>Intervals.</strong> <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> and <code>tidy(conf_int = TRUE)</code> report normal intervals, <span class="math inline">\(\hat g \pm z_{1-\alpha/2}\, \widehat{\text{SE}}\)</span>. The sampling distribution of a product of coefficients is skewed, so these can be inaccurate for indirect effects; <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> warns about this for effects, <code><a href="../reference/tidy_s7_object.html">tidy()</a></code> stays silent. Prefer a bootstrap for inference on an indirect effect.</p>
 </section><section class="level2"><h2 id="bootstrap-1">Bootstrap<a class="anchor" aria-label="anchor" href="#bootstrap-1"></a>
 </h2>
 <p><code><a href="../reference/bootstrap_mediation.html">bootstrap_mediation()</a></code> has three methods, each returning a <code>BootstrapResult</code> with the point estimate and a <strong>percentile</strong> interval (the <span class="math inline">\(\alpha/2\)</span> and <span class="math inline">\(1 - \alpha/2\)</span> quantiles of the bootstrap distribution).</p>

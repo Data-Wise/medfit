@@ -27,18 +27,6 @@ library(medfit)
 
         decompose
 
-``` r
-library(generics)
-```
-
-
-    Attaching package: 'generics'
-
-    The following objects are masked from 'package:base':
-
-        as.difftime, as.factor, as.ordered, intersect, is.element, setdiff,
-        setequal, union
-
 These examples use the default listwise path. For the separate bounded
 FIML opt-in (since 0.16.0; covariates and two mediators since 0.17.0)
 and its narrower support, see the [sem engine

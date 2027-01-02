@@ -32,18 +32,6 @@ library(medfit)
         decompose
 
 ``` r
-library(generics)
-```
-
-
-    Attaching package: 'generics'
-
-    The following objects are masked from 'package:base':
-
-        as.difftime, as.factor, as.ordered, intersect, is.element, setdiff,
-        setequal, union
-
-``` r
 has_lavaan <- requireNamespace("lavaan", quietly = TRUE)
 ```
 

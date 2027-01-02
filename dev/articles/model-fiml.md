@@ -107,12 +107,12 @@ object name the variant and the covariates.
   until statistical admission, and raises
   `medfit_error_fiml_inference_unavailable`. Delta-method (normal)
   intervals from
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) and
-  [`confint()`](https://rdrr.io/r/stats/confint.html) are available.
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  and [`confint()`](https://rdrr.io/r/stats/confint.html) are available.
 - [`quick()`](https://data-wise.github.io/medfit/dev/reference/quick.md),
   [`pm()`](https://data-wise.github.io/medfit/dev/reference/pm.md) and
-  [`glance()`](https://generics.r-lib.org/reference/glance.html) on an
-  extracted FIML object.
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  on an extracted FIML object.
 - Three or more covariates, three or more mediators, constraints, ties,
   bounds, latent variables, factors and products.
 

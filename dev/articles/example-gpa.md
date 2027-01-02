@@ -27,18 +27,6 @@ library(medfit)
 
         decompose
 
-``` r
-library(generics)
-```
-
-
-    Attaching package: 'generics'
-
-    The following objects are masked from 'package:base':
-
-        as.difftime, as.factor, as.ordered, intersect, is.element, setdiff,
-        setequal, union
-
 ## 1. The question and the model
 
 Does time spent studying raise GPA *because* it raises engagement with

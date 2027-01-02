@@ -50,7 +50,7 @@ Two ways to act:
     count, AIC and BIC, and the names in
     [`coef()`](https://rdrr.io/r/stats/coef.html),
     [`vcov()`](https://rdrr.io/r/stats/vcov.html) and
-    [`tidy()`](https://generics.r-lib.org/reference/tidy.html).
+    [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md).
 2.  **Keep the 0.14.x results.** Pass both arguments:
     `fit_sem(model, data, fixed_x = FALSE, meanstructure = NULL)`. The
     results are those of 0.14.x. Package authors who need identical
@@ -187,9 +187,9 @@ changes:
   [`BIC()`](https://rdrr.io/r/stats/AIC.html) with it.
 - The fixed moments leave [`coef()`](https://rdrr.io/r/stats/coef.html),
   [`vcov()`](https://rdrr.io/r/stats/vcov.html) and the free rows of
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html);
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) flags them
-  with `fixed_x = TRUE`.
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md);
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  flags them with `fixed_x = TRUE`.
 - The model chi-square and its degrees of freedom do not change: the
   fixed moments are removed from both the parameters and the moments
   being fit.
@@ -255,8 +255,8 @@ What moves:
 - The parameter vector gains the intercepts:
   [`coef()`](https://rdrr.io/r/stats/coef.html),
   [`vcov()`](https://rdrr.io/r/stats/vcov.html) and
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) have new
-  rows.
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  have new rows.
 - The parameter count rises by the number of free intercepts, so
   `glance()$npar` changes.
 - [`logLik()`](https://rdrr.io/r/stats/logLik.html) contains the mean
@@ -268,8 +268,8 @@ What moves:
   [`BIC()`](https://rdrr.io/r/stats/AIC.html) are the same in medfit
   too. In the worked example the `logLik_df` column shows it.
 - Weighted fits:
-  [`glance()`](https://generics.r-lib.org/reference/glance.html) reports
-  `NA` for chi-square, `logLik`, `AIC` and `BIC` of a fit with
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  reports `NA` for chi-square, `logLik`, `AIC` and `BIC` of a fit with
   `weights`, with or without a mean structure, because the weighted
   discrepancy is not a likelihood.
 
@@ -330,9 +330,9 @@ agree, 54 are recorded limits, 0 block. Each limit is a difference of
 reporting, declared with its reason, never a widened tolerance:
 
 - **Weights:**
-  [`glance()`](https://generics.r-lib.org/reference/glance.html) reports
-  `NA` for chi-square, `logLik`, AIC and BIC by design; lavaan reports
-  its weighted-ML values.
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  reports `NA` for chi-square, `logLik`, AIC and BIC by design; lavaan
+  reports its weighted-ML values.
 - **Covariance-only AIC and BIC:** the \\2k\\ and \\k \log n\\ gap
   above, in the simple, latent, subset and factor cells under
   `meanstructure = NULL`, where the reference lavaan fit has no mean

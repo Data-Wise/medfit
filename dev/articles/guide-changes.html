@@ -261,6 +261,8 @@
 <strong>Standard errors change</strong> for parallel mediators from <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> or <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits in 0.32.0: the covariance between the mediator equations is now estimated where it can be (linear mediator models, default standard errors). See the 0.32.0 rows of the tables below.</li>
 <li>
 <strong>Some lavaan fits that returned effects now stop</strong> in 0.32.0: the model does not identify a path, and the estimate depended on the starting values. See the 0.32.0 rows of the tables below.</li>
+<li>
+<strong><code><a href="../reference/tidy_s7_object.html">tidy()</a></code> of a bootstrap result uses the level</strong> from 0.32.0.9000: it was ignored before. See the 0.32.0.9000 rows of the tables below, and rerun tables made at another level than the stored one.</li>
 </ul>
 </blockquote>
 </div>
@@ -310,7 +312,7 @@
 <tr class="even">
 <td>0.9.0</td>
 <td>standard errors of INTref, NDE and the total effect from <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> of a lavaan four-way fit when the mediator equation has a covariate</td>
-<td>left out the covariate-mean term, so they were too small: INTref SE 0.022 against 0.069 from lavaan’s own <code>:=</code> (measured on 0.8.0; 0.3.2 has no <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> for these objects)</td>
+<td>left out the covariate-mean term, so they were too small: INTref SE 0.022 against 0.069 from lavaan’s own <code>:=</code> (measured on 0.8.0; 0.3.2 has no <code><a href="../reference/tidy_s7_object.html">tidy()</a></code> for these objects)</td>
 <td>equal lavaan’s <code>:=</code> (0.069)</td>
 </tr>
 <tr class="odd">
@@ -321,7 +323,7 @@
 </tr>
 <tr class="even">
 <td>0.8.0</td>
-<td>the names in <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> and <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> of a <code>SEMFit</code>
+<td>the names in <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> and <code><a href="../reference/tidy_s7_object.html">tidy()</a></code> of a <code>SEMFit</code>
 </td>
 <td>an unlabeled parameter was <code>"M ~ X"</code> or <code>"X ~~ X"</code> (with spaces) and a loading <code>"m2 ~ eta"</code>
 </td>
@@ -340,7 +342,7 @@
 <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code>, <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>, <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> of a native fit with <code>fixed_x</code>
 </td>
 <td>(new argument)</td>
-<td>conditional on the fixed variables; <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>, <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> and multi-fit <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>/<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> stop when fixed sets or data differ; <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> gains a <code>fixed_x</code> column</td>
+<td>conditional on the fixed variables; <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>, <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> and multi-fit <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>/<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> stop when fixed sets or data differ; <code><a href="../reference/tidy_s7_object.html">glance()</a></code> gains a <code>fixed_x</code> column</td>
 </tr>
 <tr class="odd">
 <td>0.10.0</td>
@@ -360,7 +362,7 @@
 <td>
 <code><a href="../reference/fit_sem.html">fit_sem()</a></code> and <code>fit_mediation(engine = "native")</code> with <code>fixed_x</code> or <code>meanstructure</code> left unset</td>
 <td>the 0.14.x defaults, <code>fixed_x = FALSE</code> and <code>meanstructure = NULL</code> (with the 0.14.0 warning)</td>
-<td>the defaults are the exogenous observed variables (as lavaan’s <code>fixed.x = TRUE</code>) and <code>TRUE</code>. Structural estimates and their standard errors do not change. <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> is conditional on the fixed variables, <code>npar</code>, <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code> and <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> change, and <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> and <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> drop the fixed exogenous rows and gain one intercept per observed variable that is not fixed. <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code> and <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> keep medfit’s own count, which always includes the observed means, so they equal lavaan’s with <code>meanstructure = TRUE</code>, not those of a default <code><a href="https://rdrr.io/pkg/lavaan/man/sem.html" class="external-link">lavaan::sem()</a></code>. Which random start a multi-start fit tries can change. Pass <code>fixed_x = FALSE, meanstructure = NULL</code> to keep the 0.14.x results (<a href="sem-defaults-0-15.html">article</a>). <code>options(medfit.native_defaults)</code> is ignored (with one message per session) and is removed in 0.16.0; <code>medfit_warning_default_change</code> no longer fires</td>
+<td>the defaults are the exogenous observed variables (as lavaan’s <code>fixed.x = TRUE</code>) and <code>TRUE</code>. Structural estimates and their standard errors do not change. <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> is conditional on the fixed variables, <code>npar</code>, <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code> and <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> change, and <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> and <code><a href="../reference/tidy_s7_object.html">tidy()</a></code> drop the fixed exogenous rows and gain one intercept per observed variable that is not fixed. <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code> and <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> keep medfit’s own count, which always includes the observed means, so they equal lavaan’s with <code>meanstructure = TRUE</code>, not those of a default <code><a href="https://rdrr.io/pkg/lavaan/man/sem.html" class="external-link">lavaan::sem()</a></code>. Which random start a multi-start fit tries can change. Pass <code>fixed_x = FALSE, meanstructure = NULL</code> to keep the 0.14.x results (<a href="sem-defaults-0-15.html">article</a>). <code>options(medfit.native_defaults)</code> is ignored (with one message per session) and is removed in 0.16.0; <code>medfit_warning_default_change</code> no longer fires</td>
 </tr>
 <tr class="even">
 <td>0.5.0</td>
@@ -427,7 +429,7 @@
 <tr class="odd">
 <td>0.27.0</td>
 <td>
-<code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code>, <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> and <code><a href="../reference/joint_effects.html">joint_effects()</a></code> of several mediators with a treatment-by-mediator product and a <em>named</em> <code>mediator_models</code> list</td>
+<code><a href="../reference/tidy_s7_object.html">tidy()</a></code>, <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> and <code><a href="../reference/joint_effects.html">joint_effects()</a></code> of several mediators with a treatment-by-mediator product and a <em>named</em> <code>mediator_models</code> list</td>
 <td>paths missing, standard errors <code>NA</code>, or an error; the effect estimates were right</td>
 <td>the same as for an unnamed list</td>
 </tr>
@@ -534,6 +536,23 @@
 <td>the covariance between the mediator equations was 0</td>
 <td>it is estimated (it stays 0, with a warning, for sandwich standard errors, varying weights and mediators that are not linear regressions), so these move up or down when the mediators’ errors are correlated; estimates do not change, nor do the standard errors of single paths, of each <code>a_j * b_j</code> and of the direct effect. State every pair as zero, such as <code>residual_cov = M1 ~~ 0*M2</code>, for the 0.31.0 numbers. <strong>Extract again</strong>, and rerun the intervals</td>
 </tr>
+<tr class="even">
+<td>0.32.0.9000</td>
+<td>
+<code><a href="../reference/tidy_s7_object.html">tidy()</a></code> of a <code>BootstrapResult</code> with <code>conf_level</code>
+</td>
+<td>the stored limits, whatever the level, without a message</td>
+<td>the limits of <code>confint(level = )</code>, with its warnings (<code>NA</code> for a plugin result and for withheld FIML inference). <strong>Rerun tables</strong> made at another level than the stored one</td>
+</tr>
+<tr class="odd">
+<td>0.32.0.9000</td>
+<td>
+<code><a href="../reference/tidy_s7_object.html">tidy()</a></code> of a <code>BootstrapResult</code> with <code>conf_int = FALSE</code>
+</td>
+<td>
+<code>conf_low</code> and <code>conf_high</code> were returned</td>
+<td>they are left out</td>
+</tr>
 </tbody>
 </table>
 <p>What did <strong>not</strong> change: <code><a href="../reference/nie.html">nie()</a></code> for serial objects still returns the chain effect by default. The new <code>nie(x, type = "total")</code> returns the total indirect effect.</p>
@@ -558,17 +577,17 @@
 <tr class="odd">
 <td>0.9.0</td>
 <td>
-<code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> columns</td>
+<code><a href="../reference/tidy_s7_object.html">tidy()</a></code> columns</td>
 <td>
 <code>std.error</code>, <code>conf.low</code>, <code>conf.high</code> (and <code>p.value</code> for a <code>SEMFit</code>, which exists from 0.7.0)</td>
 <td>
-<code>std_error</code>, <code>conf_low</code>, <code>conf_high</code>, <code>p_value</code>; <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> of a <code>SEMFit</code> has <code>p_value</code> too; <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> keeps <code>p.value</code> because it returns a base-R <code>htest</code>
+<code>std_error</code>, <code>conf_low</code>, <code>conf_high</code>, <code>p_value</code>; <code><a href="../reference/tidy_s7_object.html">glance()</a></code> of a <code>SEMFit</code> has <code>p_value</code> too; <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> keeps <code>p.value</code> because it returns a base-R <code>htest</code>
 </td>
 </tr>
 <tr class="even">
 <td>0.9.0</td>
 <td>
-<code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> arguments</td>
+<code><a href="../reference/tidy_s7_object.html">tidy()</a></code> arguments</td>
 <td>
 <code>conf.int = TRUE</code>, <code>conf.level = 0.9</code>
 </td>
@@ -874,6 +893,25 @@
 <td><code>The model already has a parameter named</code></td>
 <td>the paths and effects were right, but <code>@estimates["m_X"]</code> was the coefficient of <code>C</code>; rename the label, and read the paths from <code>@a_path</code>, <code>@b_path</code> and <code>@c_prime</code>, because a standardized extract has no entries with the second names. Extracts that are not standardized stopped before too</td>
 </tr>
+<tr class="even">
+<td>0.32.0.9000</td>
+<td>
+<code><a href="../reference/tidy_s7_object.html">tidy()</a></code> with a <code>conf_level</code> that is not one number from 0 to 1, or a <code>conf_int</code> that is not <code>TRUE</code> or <code>FALSE</code>
+</td>
+<td>
+<code>Assertion on 'conf_level' failed</code> or <code>Assertion on 'conf_int' failed</code>
+</td>
+<td>give the level as a proportion, such as <code>0.9</code>, not <code>90</code>
+</td>
+</tr>
+<tr class="odd">
+<td>0.32.0.9000</td>
+<td>
+<code><a href="../reference/tidy_s7_object.html">tidy()</a></code> of a <code>BootstrapResult</code> with the old and the new name of one argument, such as <code>conf.level</code> and <code>conf_level</code>
+</td>
+<td><code>the old and the new name of one argument</code></td>
+<td>give the new name only</td>
+</tr>
 </tbody>
 </table>
 <p>Two more stop in situations 0.3.2 could not reach: two <code>lmer</code> fits that kept different individuals within the same clusters (0.6.0), and a lavaan label that reuses one of medfit’s alias names for a different path (0.5.0).</p>
@@ -893,7 +931,7 @@
 <tbody>
 <tr class="odd">
 <td>0.5.0</td>
-<td>serial objects gain a <code>nie_total</code> row in <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code>, a <code>nie_total</code> column in <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>, and <code>indirect_total</code> in <code>coef(type = "effects")</code>
+<td>serial objects gain a <code>nie_total</code> row in <code><a href="../reference/tidy_s7_object.html">tidy()</a></code>, a <code>nie_total</code> column in <code><a href="../reference/tidy_s7_object.html">glance()</a></code>, and <code>indirect_total</code> in <code>coef(type = "effects")</code>
 </td>
 <td>appended after the existing entries, so positions are unchanged</td>
 </tr>
@@ -906,7 +944,7 @@
 <tr class="odd">
 <td>0.23.0</td>
 <td>
-<code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> of an <code>estimator = "MLM"</code> fit gains <code>chisq_scaled</code>, <code>scaling_factor</code> and <code>p_value_scaled</code>, of an <code>estimator = "MLMV"</code> fit those three and <code>shift_parameter</code>, and of an <code>estimator = "MLMVS"</code> fit those three and <code>df_scaled</code> (two new public columns; only those fits have them)</td>
+<code><a href="../reference/tidy_s7_object.html">glance()</a></code> of an <code>estimator = "MLM"</code> fit gains <code>chisq_scaled</code>, <code>scaling_factor</code> and <code>p_value_scaled</code>, of an <code>estimator = "MLMV"</code> fit those three and <code>shift_parameter</code>, and of an <code>estimator = "MLMVS"</code> fit those three and <code>df_scaled</code> (two new public columns; only those fits have them)</td>
 <td>inserted after <code>p_value</code>, so code that reads <code>logLik</code>, <code>AIC</code>, <code>BIC</code> or <code>fixed_x</code> of such a fit by position sees them move; code that looks columns up by name is fine; fits with <code>"ML"</code> and <code>"MLF"</code> have the columns they had</td>
 </tr>
 <tr class="even">
@@ -930,6 +968,13 @@
 <td>it is the last one, so positional constructor calls do not change. Extracts of single-level <code>lavaan</code> and sem engine fits have the record; <code>NULL</code> means not recorded. Two-level, cluster and joint objects, and objects saved by 0.31.0 or earlier, have no such property: check with <code>S7::prop_exists(x, "residual_params")</code>. Code that copies an object and replaces its <code>@estimates</code> should set the property to <code>NULL</code>
 </td>
 </tr>
+<tr class="odd">
+<td>0.32.0.9000</td>
+<td>
+<code><a href="../reference/tidy_s7_object.html">tidy()</a></code> of a mediation data object or <code>SEMFit</code> with <code>conf_level</code> and without <code>conf_int</code>
+</td>
+<td>the table gains <code>conf_low</code> and <code>conf_high</code> (the level was ignored before; broom still ignores it). <code>conf_int = FALSE</code> keeps them out</td>
+</tr>
 </tbody>
 </table></section><section class="level2"><h2 id="what-is-new">What is new<a class="anchor" aria-label="anchor" href="#what-is-new"></a>
 </h2>
@@ -946,7 +991,7 @@
 </tr>
 <tr class="even">
 <td>0.5.0</td>
-<td>joint mediation (<a href="model-joint.html">page</a>); the bundled <code>mediation_demo</code> data; delta-method standard errors in <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code>; <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> and <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> for bootstrap results</td>
+<td>joint mediation (<a href="model-joint.html">page</a>); the bundled <code>mediation_demo</code> data; delta-method standard errors in <code><a href="../reference/tidy_s7_object.html">tidy()</a></code>; <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> and <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> for bootstrap results</td>
 </tr>
 <tr class="odd">
 <td>0.6.0</td>
@@ -959,7 +1004,7 @@
 </tr>
 <tr class="odd">
 <td>0.8.0</td>
-<td>nonlinear constraints in the native engine (<a href="model-sem-constraints.html">page</a>), <code>mbco_sem(paths = )</code> for a product of k paths, <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>, <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code>/<code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>/<code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> for <code>SEMFit</code>, <a href="lavaan-comparison.html">lavaan and the native engine</a>, and cookbook recipes 12 and 13</td>
+<td>nonlinear constraints in the native engine (<a href="model-sem-constraints.html">page</a>), <code>mbco_sem(paths = )</code> for a product of k paths, <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>, <code><a href="../reference/tidy_s7_object.html">tidy()</a></code>/<code><a href="../reference/tidy_s7_object.html">glance()</a></code>/<code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> for <code>SEMFit</code>, <a href="lavaan-comparison.html">lavaan and the native engine</a>, and cookbook recipes 12 and 13</td>
 </tr>
 <tr class="even">
 <td>0.9.0</td>
@@ -1008,7 +1053,7 @@
 <tr class="even">
 <td>0.17.0</td>
 <td>
-<code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> on a two-level <code>lavaan</code> fit (<code>level:</code> blocks) returns the new <code>TwoLevelMediationData</code>: the a, b and c’ paths at the within and the between level, with <code>nie(level = )</code>, <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code>, <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, and <code><a href="../reference/twolevel_statistic.html">twolevel_statistic()</a></code> builds the callback for <code><a href="../reference/bootstrap_mediation.html">bootstrap_mediation()</a></code> (parametric, or a cluster bootstrap that refits the <code>lavaan</code> fit) (<a href="model-twolevel.html">page</a>). Before 0.17.0 this call stopped with <code>medfit_error_lavaan_multilevel</code>, and earlier it returned the within level only with the total sample size. Three-level and multigroup fits are still refused. Also, bounded FIML now fits one or two covariates, two parallel mediators and two serial mediators (the saturated graph or the pure chain) with up to two covariates; these refuse in 0.16.0 and are new, not a change to an existing result (<a href="model-fiml.html">page</a>)</td>
+<code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> on a two-level <code>lavaan</code> fit (<code>level:</code> blocks) returns the new <code>TwoLevelMediationData</code>: the a, b and c’ paths at the within and the between level, with <code>nie(level = )</code>, <code><a href="../reference/tidy_s7_object.html">tidy()</a></code>, <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, and <code><a href="../reference/twolevel_statistic.html">twolevel_statistic()</a></code> builds the callback for <code><a href="../reference/bootstrap_mediation.html">bootstrap_mediation()</a></code> (parametric, or a cluster bootstrap that refits the <code>lavaan</code> fit) (<a href="model-twolevel.html">page</a>). Before 0.17.0 this call stopped with <code>medfit_error_lavaan_multilevel</code>, and earlier it returned the within level only with the total sample size. Three-level and multigroup fits are still refused. Also, bounded FIML now fits one or two covariates, two parallel mediators and two serial mediators (the saturated graph or the pure chain) with up to two covariates; these refuse in 0.16.0 and are new, not a change to an existing result (<a href="model-fiml.html">page</a>)</td>
 </tr>
 <tr class="odd">
 <td>0.18.0</td>
@@ -1027,7 +1072,7 @@
 <tr class="even">
 <td>0.21.0</td>
 <td>
-<code>fit_sem(model, data, estimator = "MLR")</code> keeps the ML estimates, uses sandwich standard errors and adds the Yuan-Bentler scaled chi-square (<code>chisq_scaled</code>, <code>scaling_factor</code>, <code>p_value_scaled</code>) to <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>; other estimators and MLR with <code>cluster</code>, FIML, <code>weights</code>, inequality or nonlinear constraints stop with a classed error (<code>medfit_error_estimator</code>, <code>medfit_error_mlr_*</code>). Every refusal of the <code>:</code> product term now carries a class (<code>medfit_error_product_*</code>); messages and numbers are unchanged, but code that compared <code>class(err)</code> exactly now sees the added classes. The default <code>estimator = "ML"</code> is unchanged.</td>
+<code>fit_sem(model, data, estimator = "MLR")</code> keeps the ML estimates, uses sandwich standard errors and adds the Yuan-Bentler scaled chi-square (<code>chisq_scaled</code>, <code>scaling_factor</code>, <code>p_value_scaled</code>) to <code><a href="../reference/tidy_s7_object.html">glance()</a></code>; other estimators and MLR with <code>cluster</code>, FIML, <code>weights</code>, inequality or nonlinear constraints stop with a classed error (<code>medfit_error_estimator</code>, <code>medfit_error_mlr_*</code>). Every refusal of the <code>:</code> product term now carries a class (<code>medfit_error_product_*</code>); messages and numbers are unchanged, but code that compared <code>class(err)</code> exactly now sees the added classes. The default <code>estimator = "ML"</code> is unchanged.</td>
 </tr>
 <tr class="odd">
 <td>0.21.1</td>
@@ -1056,7 +1101,7 @@
 <tr class="odd">
 <td>0.23.0</td>
 <td>
-<code>fit_sem(model, data, estimator = )</code> also takes <code>"MLF"</code> (first-order information standard errors), <code>"MLM"</code> (robust standard errors and the Satorra-Bentler scaled chi-square) and <code>"MLMV"</code> (the same standard errors and the scaled-and-shifted statistic) and <code>"MLMVS"</code> (the same standard errors and the mean-and-variance adjusted statistic): all keep the ML estimates, <code>chisq</code>, <code>df</code> and <code>p_value</code>; <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> adds <code>chisq_scaled</code>, <code>scaling_factor</code> and <code>p_value_scaled</code> for MLM, MLMV and MLMVS, <code>shift_parameter</code> for MLMV only and <code>df_scaled</code> for MLMVS only (<a href="model-sem.html#ml-family">page</a>). Their refusals are classed (<code>medfit_error_mlf_*</code>, <code>medfit_error_mlm_*</code>, <code>medfit_error_mlmv_*</code>, <code>medfit_error_mlmvs_*</code>, each also of the parent class); <code>"GLS"</code>, <code>"ULS"</code>, <code>"WLS"</code>, <code>"DWLS"</code> and <code>"WLSMV"</code> still stop with <code>medfit_error_estimator</code>. <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> shows <code>Information: first-order</code> for an MLF fit. Additions only: the default <code>estimator = "ML"</code> and <code>"MLR"</code> results are unchanged. <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> of a <code>SEMFit</code> gains a <code>Settings:</code> table of the settings the fit used against lavaan’s defaults, and <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> gains one line when a difference can change a printed number (<a href="model-sem.html#settings-vs-lavaan">page</a>); <code>settings = "none"</code> or <code>options(medfit.show_settings = "none")</code> prints the earlier text byte for byte, and no estimate, standard error or test statistic changes.</td>
+<code>fit_sem(model, data, estimator = )</code> also takes <code>"MLF"</code> (first-order information standard errors), <code>"MLM"</code> (robust standard errors and the Satorra-Bentler scaled chi-square) and <code>"MLMV"</code> (the same standard errors and the scaled-and-shifted statistic) and <code>"MLMVS"</code> (the same standard errors and the mean-and-variance adjusted statistic): all keep the ML estimates, <code>chisq</code>, <code>df</code> and <code>p_value</code>; <code><a href="../reference/tidy_s7_object.html">glance()</a></code> adds <code>chisq_scaled</code>, <code>scaling_factor</code> and <code>p_value_scaled</code> for MLM, MLMV and MLMVS, <code>shift_parameter</code> for MLMV only and <code>df_scaled</code> for MLMVS only (<a href="model-sem.html#ml-family">page</a>). Their refusals are classed (<code>medfit_error_mlf_*</code>, <code>medfit_error_mlm_*</code>, <code>medfit_error_mlmv_*</code>, <code>medfit_error_mlmvs_*</code>, each also of the parent class); <code>"GLS"</code>, <code>"ULS"</code>, <code>"WLS"</code>, <code>"DWLS"</code> and <code>"WLSMV"</code> still stop with <code>medfit_error_estimator</code>. <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> shows <code>Information: first-order</code> for an MLF fit. Additions only: the default <code>estimator = "ML"</code> and <code>"MLR"</code> results are unchanged. <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> of a <code>SEMFit</code> gains a <code>Settings:</code> table of the settings the fit used against lavaan’s defaults, and <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> gains one line when a difference can change a printed number (<a href="model-sem.html#settings-vs-lavaan">page</a>); <code>settings = "none"</code> or <code>options(medfit.show_settings = "none")</code> prints the earlier text byte for byte, and no estimate, standard error or test statistic changes.</td>
 </tr>
 <tr class="even">
 <td>0.24.0</td>
@@ -1069,7 +1114,7 @@
 </tr>
 <tr class="even">
 <td>0.24.2</td>
-<td>fixes only: the predictor lists of a no-intercept lm/glm extraction, bootstrap edge cases (one numeric cluster id, a named scalar statistic, names under <code>parallel</code>, Box-Muller) and the <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> cluster size of a saved two-level fit; no estimate, standard error or interval changes for a fit or bootstrap that ran correctly before.</td>
+<td>fixes only: the predictor lists of a no-intercept lm/glm extraction, bootstrap edge cases (one numeric cluster id, a named scalar statistic, names under <code>parallel</code>, Box-Muller) and the <code><a href="../reference/tidy_s7_object.html">glance()</a></code> cluster size of a saved two-level fit; no estimate, standard error or interval changes for a fit or bootstrap that ran correctly before.</td>
 </tr>
 <tr class="odd">
 <td>0.25.0</td>
@@ -1096,7 +1141,7 @@
 </tr>
 <tr class="even">
 <td>0.30.0</td>
-<td>A warning of class <code>medfit_warning_vcov_inaccurate</code> when the covariance matrix of the estimates is found to be too inaccurate, as with a raw day number and its square, or with <code>vcov_fun = sandwich::vcovHC</code> and a raw year with its square: <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> and <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> name the standard errors that are <code>NA</code> or can be wrong, and an interval from <code>bootstrap_mediation(method = "parametric")</code> can be wrong, above all for an effect that uses the intercept or the covariates. Center such variables before you square or multiply them.</td>
+<td>A warning of class <code>medfit_warning_vcov_inaccurate</code> when the covariance matrix of the estimates is found to be too inaccurate, as with a raw day number and its square, or with <code>vcov_fun = sandwich::vcovHC</code> and a raw year with its square: <code><a href="../reference/tidy_s7_object.html">tidy()</a></code> and <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> name the standard errors that are <code>NA</code> or can be wrong, and an interval from <code>bootstrap_mediation(method = "parametric")</code> can be wrong, above all for an effect that uses the intercept or the covariates. Center such variables before you square or multiply them.</td>
 </tr>
 <tr class="odd">
 <td>0.31.0</td>
@@ -1106,6 +1151,12 @@
 <td>0.32.0</td>
 <td>
 <code>residual_cov</code> in <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> and <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> states the residual covariance of parallel mediators (<a href="model-parallel.html#residual-covariance-of-the-mediators">page</a>); <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> takes a list of mediator formulas (<code>glm</code> engine); <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> of a <code>ParallelMediationData</code> shows paths, effects and the residual covariances. A message of class <code>medfit_message_residual_cov_estimated</code> and a warning of class <code>medfit_warning_residual_cov_not_computed</code> say what was assumed when you stated nothing. New for parallel mediators from lavaan and sem engine fits: a warning of class <code>medfit_warning_residual_cov_fixed_unstated</code> when the model text leaves out <code>M1 ~~ M2</code> and so keeps the covariance at 0. Estimates and standard errors are those of the fit, as before. Write <code>M1 ~~ M2</code> in the model to estimate it and fit again, which can change the estimates too, or <code>M1 ~~ 0*M2</code> to keep the zero without the warning (<a href="model-parallel.html#in-lavaan-and-fit_sem-models">page</a>). Under <code>options(warn = 2)</code> a warning stops the call. <code>residual_params</code> in the extract of a <code>lavaan</code> or sem engine fit says where each residual variance is and whether the model fixes it, for code that draws it with the paths (<a href="extraction.html#residual-variances-and-their-uncertainty">example</a>)</td>
+</tr>
+<tr class="odd">
+<td>0.32.0.9000</td>
+<td>
+<code><a href="../reference/tidy_s7_object.html">tidy()</a></code> and <code><a href="../reference/tidy_s7_object.html">glance()</a></code> are exported, so <code><a href="https://data-wise.github.io/medfit/">library(medfit)</a></code> is enough to call them. An argument that <code><a href="../reference/tidy_s7_object.html">tidy()</a></code> does not use, such as the typo <code>conf_levl</code>, gives a warning of class <code>medfit_warning_tidy_unknown_argument</code>
+</td>
 </tr>
 </tbody>
 </table></section><section class="level2"><h2 id="dependencies">Dependencies<a class="anchor" aria-label="anchor" href="#dependencies"></a>

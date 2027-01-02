@@ -898,18 +898,6 @@ coverage
 ### Tidyverse Integration
 
 ``` r
-library(generics)
-```
-
-
-    Attaching package: 'generics'
-
-    The following objects are masked from 'package:base':
-
-        as.difftime, as.factor, as.ordered, intersect, is.element, setdiff,
-        setequal, union
-
-``` r
 # Convert to tibble
 tidy(boot_result)
 ```
@@ -990,8 +978,10 @@ diagnostics](#reading-the-bootstrap-diagnostics).
 - Integration with
   [`med()`](https://data-wise.github.io/medfit/dev/reference/med.md)
   through `boot = TRUE`.
-- Tidyverse methods (`tidy()`, `glance()`) and base R methods
-  ([`coef()`](https://rdrr.io/r/stats/coef.html),
+- Tidyverse methods
+  ([`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md),
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md))
+  and base R methods ([`coef()`](https://rdrr.io/r/stats/coef.html),
   [`confint()`](https://rdrr.io/r/stats/confint.html)).
 - Serial, parallel, interaction, joint, cluster and two-level data in
   the parametric and plugin methods.

@@ -197,10 +197,12 @@ fit_sem(
   on a native two-level fit returns a `TwoLevelMediationData` for one
   mediator and a `TwoLevelParallelMediationData` for two or more
   (`@source` is `"native"`), with the warnings of the lavaan two-level
-  adapter. `glance()` adds `n_clusters`, `cluster_size_min` and
-  `cluster_size_max` (counted after listwise deletion); its `chisq` and
-  `p_value` are `NA` with a note, because the engine fits no saturated
-  two-level model. See the "Two-level models" section of
+  adapter.
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  adds `n_clusters`, `cluster_size_min` and `cluster_size_max` (counted
+  after listwise deletion); its `chisq` and `p_value` are `NA` with a
+  note, because the engine fits no saturated two-level model. See the
+  "Two-level models" section of
   [medfit-syntax](https://data-wise.github.io/medfit/dev/reference/medfit-syntax.md).
   Unset `fixed_x` means `FALSE` on this route; an explicit
   `fixed_x = TRUE`, `meanstructure = FALSE`, `weights`,
@@ -217,8 +219,9 @@ fit_sem(
   null of
   [`twolevel_equal_indirect()`](https://data-wise.github.io/medfit/dev/reference/twolevel_equal_indirect.md)).
   `se_type = "sandwich"` gives the cluster-robust sandwich (see
-  `se_type`), and `glance()` then reports `se_type`. Appended last to
-  preserve positional calls.
+  `se_type`), and
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  then reports `se_type`. Appended last to preserve positional calls.
 
 - estimator:
 
@@ -227,18 +230,20 @@ fit_sem(
   the ML estimates (identical to `"ML"` to the last bit) and the
   unscaled `chisq`, `df`, `p_value`, `logLik`, `AIC` and `BIC`; the
   values differ in the standard errors and in the test columns
-  `glance()` adds. [`anova()`](https://rdrr.io/r/stats/anova.html) and
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  adds. [`anova()`](https://rdrr.io/r/stats/anova.html) and
   [`mbco_sem()`](https://data-wise.github.io/medfit/dev/reference/mbco_sem.md)
   on an `"MLR"`, `"MLM"`, `"MLMV"` or `"MLMVS"` fit use the plain
   chi-square, not a scaled difference test (lavaan's `lavTestLRT()`
   scales the difference for these estimators).
 
   - `"MLR"`: unless `se_type` is given, the sandwich standard errors;
-    `glance()` adds `chisq_scaled`, `scaling_factor` and
-    `p_value_scaled`, the Yuan-Bentler scaled chi-square that lavaan
-    reports for `estimator = "MLR"` (`test = "yuan.bentler.mplus"`: the
-    ML chi-square divided by the scaling factor, from the casewise
-    scores of the model and of the saturated mean and covariance model).
+    [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+    adds `chisq_scaled`, `scaling_factor` and `p_value_scaled`, the
+    Yuan-Bentler scaled chi-square that lavaan reports for
+    `estimator = "MLR"` (`test = "yuan.bentler.mplus"`: the ML
+    chi-square divided by the scaling factor, from the casewise scores
+    of the model and of the saturated mean and covariance model).
 
   - `"MLF"`: the standard errors come from the first-order information
     (the inverse of the cross product of the casewise model scores), as
@@ -259,33 +264,36 @@ fit_sem(
   - `"MLM"`: lavaan's `estimator = "MLM"` (`se = "robust.sem"`,
     `test = "satorra.bentler"`, expected information). The standard
     errors are \\(D'WD)^{-1} D'W \Gamma W D (D'WD)^{-1} / n\\ with the
-    sample fourth-moment matrix \\\Gamma\\, and `glance()` adds
-    `chisq_scaled`, `scaling_factor` and `p_value_scaled`: the ML
+    sample fourth-moment matrix \\\Gamma\\, and
+    [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+    adds `chisq_scaled`, `scaling_factor` and `p_value_scaled`: the ML
     chi-square divided by the factor, `df` unchanged.
 
   - `"MLMV"`: lavaan's `estimator = "MLMV"` (`se = "robust.sem"`,
     `test = "scaled.shifted"`, expected information). The standard
-    errors are those of `"MLM"`; `glance()` adds `chisq_scaled`,
-    `scaling_factor`, `p_value_scaled` and `shift_parameter`. The
-    statistic is \\aT + b\\ on the unchanged `df`, with \\a = \sqrt{df /
-    tr((U\Gamma)^2)}\\ and \\b = df - a\\ tr(U\Gamma)\\;
-    `scaling_factor` is `1 / a` and `shift_parameter` is `b`, as lavaan
-    reports them. With one degree of freedom and a defined test (see
-    below) it equals the `"MLM"` statistic (`b = 0`).
+    errors are those of `"MLM"`;
+    [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+    adds `chisq_scaled`, `scaling_factor`, `p_value_scaled` and
+    `shift_parameter`. The statistic is \\aT + b\\ on the unchanged
+    `df`, with \\a = \sqrt{df / tr((U\Gamma)^2)}\\ and \\b = df - a\\
+    tr(U\Gamma)\\; `scaling_factor` is `1 / a` and `shift_parameter` is
+    `b`, as lavaan reports them. With one degree of freedom and a
+    defined test (see below) it equals the `"MLM"` statistic (`b = 0`).
 
   - `"MLMVS"`: lavaan's `estimator = "MLMVS"` (`se = "robust.sem"`,
     `test = "mean.var.adjusted"`, expected information), the
     mean-and-variance adjusted test with Satterthwaite degrees of
-    freedom. The standard errors are those of `"MLM"`; `glance()` adds
-    `chisq_scaled`, `scaling_factor`, `p_value_scaled` and `df_scaled`.
-    With \\t_1 = tr(U\Gamma)\\ and \\t_2 = tr((U\Gamma)^2)\\, the scaled
-    degrees of freedom are \\df^\* = t_1^2 / t_2\\ (fractional,
-    `df_scaled`), the factor is \\t_1 / df^\*\\ and the statistic is the
-    ML chi-square divided by it, referred to a chi-square with \\df^\*\\
-    degrees of freedom (`p_value_scaled`); `df` stays the integer
-    degrees of freedom. With one degree of freedom and a defined test
-    (see below) it equals the `"MLM"` and `"MLMV"` statistic
-    (`df_scaled = 1`).
+    freedom. The standard errors are those of `"MLM"`;
+    [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+    adds `chisq_scaled`, `scaling_factor`, `p_value_scaled` and
+    `df_scaled`. With \\t_1 = tr(U\Gamma)\\ and \\t_2 =
+    tr((U\Gamma)^2)\\, the scaled degrees of freedom are \\df^\* = t_1^2
+    / t_2\\ (fractional, `df_scaled`), the factor is \\t_1 / df^\*\\ and
+    the statistic is the ML chi-square divided by it, referred to a
+    chi-square with \\df^\*\\ degrees of freedom (`p_value_scaled`);
+    `df` stays the integer degrees of freedom. With one degree of
+    freedom and a defined test (see below) it equals the `"MLM"` and
+    `"MLMV"` statistic (`df_scaled = 1`).
 
   The scaled statistic of `"MLM"`, `"MLMV"` and `"MLMVS"` is not defined
   when the fourth-moment variance of the restricted moments is
@@ -452,8 +460,9 @@ fit_sem(
 
 A [SEMFit](https://data-wise.github.io/medfit/dev/reference/SEMFit.md)
 object. With a product term whose factor is a regression target (`x:m`
-with `m` regressed on `x`), `glance()` reports the chi-square, df and
-p-value as `NA` with a note, and
+with `m` regressed on `x`),
+[`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+reports the chi-square, df and p-value as `NA` with a note, and
 [`anova()`](https://rdrr.io/r/stats/anova.html) and
 [`mbco_sem()`](https://data-wise.github.io/medfit/dev/reference/mbco_sem.md)
 refuse; see
@@ -473,11 +482,12 @@ smaller). Against 0.14.x the parameter count,
 [`AIC()`](https://rdrr.io/r/stats/AIC.html),
 [`BIC()`](https://rdrr.io/r/stats/AIC.html) and the names in
 [`coef()`](https://rdrr.io/r/stats/coef.html),
-[`vcov()`](https://rdrr.io/r/stats/vcov.html) and `tidy()` change; the
-structural estimates and their standard errors did not change on the
-cases measured. Which random start a multi-start fit tries can change
-too (the retry seed follows the parameter names). To keep the 0.14.x
-results, pass `fixed_x = FALSE, meanstructure = NULL`. The 0.14.x
+[`vcov()`](https://rdrr.io/r/stats/vcov.html) and
+[`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+change; the structural estimates and their standard errors did not
+change on the cases measured. Which random start a multi-start fit tries
+can change too (the retry seed follows the parameter names). To keep the
+0.14.x results, pass `fixed_x = FALSE, meanstructure = NULL`. The 0.14.x
 `options(medfit.native_defaults)` opt-in no longer has any effect.
 
 ## Bounded FIML
@@ -584,7 +594,8 @@ and `c_prime`;
 the chain effect `a * d1 * b`, `nie(type = "total")` adds
 `a2 * b + a * b1`, and
 [`paths()`](https://data-wise.github.io/medfit/dev/reference/paths.md),
-`tidy()`, `coef(type = "paths")` and
+[`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md),
+`coef(type = "paths")` and
 [`summary()`](https://rdrr.io/r/base/summary.html) list all six paths.
 For the chain the object has the four paths `a`, `d1`, `b` and
 `c_prime`, and
@@ -597,11 +608,11 @@ classed `medfit_error_fiml_extract_unsupported`). Its normal intervals
 are available;
 [`pm()`](https://data-wise.github.io/medfit/dev/reference/pm.md),
 [`quick()`](https://data-wise.github.io/medfit/dev/reference/quick.md),
-`glance()` and bootstrap intervals are not
-(`bootstrap_mediation(source_fit = )` stays withheld, and behind that
-guard a serial fit raises `medfit_error_fiml_serial_source_fit`). Serial
-models with three or more covariates and every other serial shape stay
-refused.
+[`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+and bootstrap intervals are not (`bootstrap_mediation(source_fit = )`
+stays withheld, and behind that guard a serial fit raises
+`medfit_error_fiml_serial_source_fit`). Serial models with three or more
+covariates and every other serial shape stay refused.
 
 Supply `fixed_x = FALSE` explicitly; omission, `TRUE` and named subsets
 are errors. Require `meanstructure = TRUE`, `information = "observed"`,
@@ -640,8 +651,11 @@ fit context. At a = b = 0, the NIE point value remains available but its
 inferential fields are unavailable; a known fixed direct path is a
 different case.
 
-SEMFit `glance()` reports likelihood/IC fields with unavailable
-model-test fields; extracted-object `glance()`,
+SEMFit
+[`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+reports likelihood/IC fields with unavailable model-test fields;
+extracted-object
+[`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md),
 [`quick()`](https://data-wise.github.io/medfit/dev/reference/quick.md),
 [`pm()`](https://data-wise.github.io/medfit/dev/reference/pm.md),
 extracted-object bootstrap, profiles, MBCO and fit tests remain

@@ -99,6 +99,8 @@ tidy() and glance() for medfit classes; print, summary, anova, confint
 and logLik methods for SEMFit
 
 - [`tidy_s7_object`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  [`tidy`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  [`glance`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
   [`tidy.S7_object`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
   [`glance.S7_object`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
   [`glance_s7_object`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)

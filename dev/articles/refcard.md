@@ -74,7 +74,7 @@ med(mediation_demo, treatment = "treatment", mediator = "mediator1",
 | Residual covariance of parallel mediators (`lm`/`glm`) | `residual_cov = M1 ~~ M2` (estimate) or `M1 ~~ 0*M2` (zero); not stated means estimated |
 | Residual covariance of parallel mediators (lavaan, [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)) | the line `M1 ~~ M2` (estimate) or `M1 ~~ 0*M2` (zero) in the model; left out means fixed at 0, with a warning. `residual_cov =` then only checks what the model has |
 | Treatment-by-mediator term | [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md) on an outcome with `X * M`; from syntax, [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md) with `x:m` in the outcome equation, then [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md) |
-| Population-average four-way SEs (INTref, NDE, TE) | `options(medfit.covariate_mean_variance = TRUE)`, then [`tidy()`](https://generics.r-lib.org/reference/tidy.html) or [`confint()`](https://rdrr.io/r/stats/confint.html); default is conditional on the covariates |
+| Population-average four-way SEs (INTref, NDE, TE) | `options(medfit.covariate_mean_variance = TRUE)`, then [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md) or [`confint()`](https://rdrr.io/r/stats/confint.html); default is conditional on the covariates |
 | `lmer` pair, cluster treatment | `extract_mediation(..., cluster = )` |
 | Formulas, cluster treatment | `fit_mediation(engine = "lmer", cluster = )` with plain formulas, no `(1 \| id)` |
 | `lavaan` fit | `extract_mediation(lavaan_fit, ...)` |
@@ -167,7 +167,7 @@ Every call returns a `BootstrapResult`: use
 [`summary()`](https://rdrr.io/r/base/summary.html),
 [`coef()`](https://rdrr.io/r/stats/coef.html),
 [`confint()`](https://rdrr.io/r/stats/confint.html),
-[`tidy()`](https://generics.r-lib.org/reference/tidy.html).
+[`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md).
 
 ## Sensitivity plots (experimental)
 
@@ -206,7 +206,7 @@ Every call returns a `BootstrapResult`: use
 | A lavaan fit has no covariance matrix of the estimates (`medfit_error_no_covariance`, an error) | Fit it again with standard errors, or change what the message names; see [Troubleshooting](https://data-wise.github.io/medfit/dev/articles/guide-troubleshooting.html#extracting-from-fitted-models) |
 | Bounded FIML: a refusal (a `medfit_error_*` class) | Outside the validated scope; there is no fallback to listwise deletion: see [Bounded FIML refusals](https://data-wise.github.io/medfit/dev/articles/guide-troubleshooting.html#bounded-fiml-refusals) |
 | Total effect near zero | Proportion mediated undefined |
-| Sem engine fit: the model test is not valid for this model | A product factor is a regression target or the exogenous block is restricted: [`glance()`](https://generics.r-lib.org/reference/glance.html) reports `NA`, and [`anova()`](https://rdrr.io/r/stats/anova.html) and [`mbco_sem()`](https://data-wise.github.io/medfit/dev/reference/mbco_sem.md) refuse |
+| Sem engine fit: the model test is not valid for this model | A product factor is a regression target or the exogenous block is restricted: [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md) reports `NA`, and [`anova()`](https://rdrr.io/r/stats/anova.html) and [`mbco_sem()`](https://data-wise.github.io/medfit/dev/reference/mbco_sem.md) refuse |
 | Sem engine fit: the starts disagree | Several accepted optima: the lowest was kept; raise `n_starts` |
 | Sem engine fit: a variance is at the solver floor, or at the user’s upper or lower bound | A variance in a nonlinear constraint sits on a bound, so the likelihood-ratio statistic and the standard errors treat it as a bound: check the model or relax the bound |
 | Native [`anova()`](https://rdrr.io/r/stats/anova.html): not nested | The restricted model frees or drops something the larger one does not: constrain or fix parameters of the larger model instead |

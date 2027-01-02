@@ -213,7 +213,7 @@
     <div>
 <blockquote>
 <p><strong>At a glance</strong></p>
-<p><strong>Use this when:</strong> you already have fitted <code>lm</code>, <code>glm</code>, <code>lmer</code>, <code>lavaan</code> or <code><a href="../reference/fit_sem.html">fit_sem()</a></code> models and want the mediation object.<br><strong>You get:</strong> the S7 class that matches the structure, ready for <code><a href="../reference/nie.html">nie()</a></code>, <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> and <code><a href="../reference/bootstrap_mediation.html">bootstrap_mediation()</a></code>.<br><strong>Reading time:</strong> 15 min</p>
+<p><strong>Use this when:</strong> you already have fitted <code>lm</code>, <code>glm</code>, <code>lmer</code>, <code>lavaan</code> or <code><a href="../reference/fit_sem.html">fit_sem()</a></code> models and want the mediation object.<br><strong>You get:</strong> the S7 class that matches the structure, ready for <code><a href="../reference/nie.html">nie()</a></code>, <code><a href="../reference/tidy_s7_object.html">tidy()</a></code> and <code><a href="../reference/bootstrap_mediation.html">bootstrap_mediation()</a></code>.<br><strong>Reading time:</strong> 15 min</p>
 </blockquote>
 </div>
 <div>
@@ -242,7 +242,7 @@
 <li>
 <strong><code><a href="../reference/fit_sem.html">fit_sem()</a></code></strong> native SEM fits - implemented</li>
 </ul>
-<p>Extraction returns the S7 class that matches the structure: <code>MediationData</code>, <code>InteractionMediationData</code>, <code>SerialMediationData</code>, <code>ParallelMediationData</code>, <code>JointMediationData</code>, <code>ClusterMediationData</code>, or, for a two-level <code>lavaan</code> fit or a <code>fit_sem(cluster = )</code> fit, <code>TwoLevelMediationData</code> (<code>TwoLevelParallelMediationData</code> with two or more parallel mediators; see <a href="model-twolevel.html">Two-level mediation</a>). The shared interface includes <code><a href="../reference/nie.html">nie()</a></code>, <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> and <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code>, with operation-specific support limits. Data extracted from the <a href="sem-guide.html#bounded-fiml">bounded FIML workflow</a> support unstandardized effects and normal intervals, but refuse callback/extracted-data <code><a href="../reference/bootstrap_mediation.html">bootstrap_mediation()</a></code>, <code><a href="../reference/pm.html">pm()</a></code>, <code><a href="../reference/quick.html">quick()</a></code> and extracted-object <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>. Since 0.17.0 it also extracts the bounded one- and two-covariate FIML models (<code>treatment</code> names an exogenous variable; see the <a href="sem-guide.html#bounded-fiml-covariates">covariates</a> rules); these are verified against lavaan but not calibrated for coverage, and have no source-fit route. Source-fit intervals (withheld until statistical admission) would require the original accepted SEMFit via <code>bootstrap_mediation(source_fit = ..., effect = ..., method = ...)</code>; statistical admission remains deferred. Use <code><a href="../reference/fit_sem.html">fit_sem()</a></code> or the native <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> model-syntax route for that workflow; <code><a href="../reference/med.html">med()</a></code> remains a formula-building fitter.</p>
+<p>Extraction returns the S7 class that matches the structure: <code>MediationData</code>, <code>InteractionMediationData</code>, <code>SerialMediationData</code>, <code>ParallelMediationData</code>, <code>JointMediationData</code>, <code>ClusterMediationData</code>, or, for a two-level <code>lavaan</code> fit or a <code>fit_sem(cluster = )</code> fit, <code>TwoLevelMediationData</code> (<code>TwoLevelParallelMediationData</code> with two or more parallel mediators; see <a href="model-twolevel.html">Two-level mediation</a>). The shared interface includes <code><a href="../reference/nie.html">nie()</a></code>, <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> and <code><a href="../reference/tidy_s7_object.html">tidy()</a></code>, with operation-specific support limits. Data extracted from the <a href="sem-guide.html#bounded-fiml">bounded FIML workflow</a> support unstandardized effects and normal intervals, but refuse callback/extracted-data <code><a href="../reference/bootstrap_mediation.html">bootstrap_mediation()</a></code>, <code><a href="../reference/pm.html">pm()</a></code>, <code><a href="../reference/quick.html">quick()</a></code> and extracted-object <code><a href="../reference/tidy_s7_object.html">glance()</a></code>. Since 0.17.0 it also extracts the bounded one- and two-covariate FIML models (<code>treatment</code> names an exogenous variable; see the <a href="sem-guide.html#bounded-fiml-covariates">covariates</a> rules); these are verified against lavaan but not calibrated for coverage, and have no source-fit route. Source-fit intervals (withheld until statistical admission) would require the original accepted SEMFit via <code>bootstrap_mediation(source_fit = ..., effect = ..., method = ...)</code>; statistical admission remains deferred. Use <code><a href="../reference/fit_sem.html">fit_sem()</a></code> or the native <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> model-syntax route for that workflow; <code><a href="../reference/med.html">med()</a></code> remains a formula-building fitter.</p>
 <p><strong>Note:</strong> For quick analysis, consider using <code><a href="../reference/med.html">med()</a></code> instead - it handles fitting and extraction in one step. Use <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> when you need more control or already have fitted models.</p>
 <section class="level3"><h3 id="which-section-do-i-need">Which section do I need?<a class="anchor" aria-label="anchor" href="#which-section-do-i-need"></a>
 </h3>
@@ -653,20 +653,9 @@ direct   -0.1094317 0.3217899
 total     0.3042463 0.7728892</code></pre>
 </div>
 </div>
-<p><code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> gives the effects with delta-method standard errors and normal intervals, and <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> gives a one-row summary:</p>
+<p><code><a href="../reference/tidy_s7_object.html">tidy()</a></code> gives the effects with delta-method standard errors and normal intervals, and <code><a href="../reference/tidy_s7_object.html">glance()</a></code> gives a one-row summary:</p>
 <div class="cell">
-<pre class="r cell-code"><code><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://generics.r-lib.org" class="external-link">generics</a></span><span class="op">)</span></span></code></pre>
-<div class="cell-output cell-output-stderr">
-<pre><code>
-Attaching package: 'generics'</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>The following objects are masked from 'package:base':
-
-    as.difftime, as.factor, as.ordered, intersect, is.element, setdiff,
-    setequal, union</code></pre>
-</div>
-<pre class="r cell-code"><code><span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">med_parallel_lm</span>, type <span class="op">=</span> <span class="st">"effects"</span>, conf_int <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre>
+<pre class="r cell-code"><code><span><span class="fu"><a href="../reference/tidy_s7_object.html">tidy</a></span><span class="op">(</span><span class="va">med_parallel_lm</span>, type <span class="op">=</span> <span class="st">"effects"</span>, conf_int <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 3 × 5
   term  estimate std_error conf_low conf_high
@@ -675,7 +664,7 @@ Attaching package: 'generics'</code></pre>
 2 nde      0.106    0.110    -0.109     0.322
 3 te       0.539    0.120     0.304     0.773</code></pre>
 </div>
-<pre class="r cell-code"><code><span><span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">med_parallel_lm</span><span class="op">)</span></span></code></pre>
+<pre class="r cell-code"><code><span><span class="fu"><a href="../reference/tidy_s7_object.html">glance</a></span><span class="op">(</span><span class="va">med_parallel_lm</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 1 × 7
     nie   nde    te    pm n_mediators  nobs converged
@@ -1121,10 +1110,9 @@ int_med  0.13266955 0.4215214
 pie      0.19952257 0.4805126</code></pre>
 </div>
 </div>
-<p><code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> reports the four components with <code>type = "components"</code> and the natural effects with <code>type = "effects"</code>; <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> adds the interaction coefficient and <code>m_star</code>:</p>
+<p><code><a href="../reference/tidy_s7_object.html">tidy()</a></code> reports the four components with <code>type = "components"</code> and the natural effects with <code>type = "effects"</code>; <code><a href="../reference/tidy_s7_object.html">glance()</a></code> adds the interaction coefficient and <code>m_star</code>:</p>
 <div class="cell">
-<pre class="r cell-code"><code><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://generics.r-lib.org" class="external-link">generics</a></span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">med_int</span>, type <span class="op">=</span> <span class="st">"components"</span>, conf_int <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre>
+<pre class="r cell-code"><code><span><span class="fu"><a href="../reference/tidy_s7_object.html">tidy</a></span><span class="op">(</span><span class="va">med_int</span>, type <span class="op">=</span> <span class="st">"components"</span>, conf_int <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 4 × 5
   term    estimate std_error conf_low conf_high
@@ -1134,7 +1122,7 @@ pie      0.19952257 0.4805126</code></pre>
 3 int_med   0.277     0.0737   0.133      0.422
 4 pie       0.340     0.0717   0.200      0.481</code></pre>
 </div>
-<pre class="r cell-code"><code><span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">med_int</span>, type <span class="op">=</span> <span class="st">"effects"</span><span class="op">)</span></span></code></pre>
+<pre class="r cell-code"><code><span><span class="fu"><a href="../reference/tidy_s7_object.html">tidy</a></span><span class="op">(</span><span class="va">med_int</span>, type <span class="op">=</span> <span class="st">"effects"</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 3 × 3
   term  estimate std_error
@@ -1143,7 +1131,7 @@ pie      0.19952257 0.4805126</code></pre>
 2 nde      0.259     0.118
 3 te       0.876     0.135</code></pre>
 </div>
-<pre class="r cell-code"><code><span><span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">med_int</span><span class="op">)</span></span></code></pre>
+<pre class="r cell-code"><code><span><span class="fu"><a href="../reference/tidy_s7_object.html">glance</a></span><span class="op">(</span><span class="va">med_int</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 1 × 8
     nie   nde    te    pm interaction m_star  nobs converged
@@ -1376,10 +1364,8 @@ pie      0.19952257 0.4805126</code></pre>
 </section><section class="level3"><h3 id="tidyverse-integration">Tidyverse Integration<a class="anchor" aria-label="anchor" href="#tidyverse-integration"></a>
 </h3>
 <div class="cell">
-<pre class="r cell-code"><code><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://generics.r-lib.org" class="external-link">generics</a></span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Convert to tibble</span></span>
-<span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">med_data</span><span class="op">)</span></span></code></pre>
+<pre class="r cell-code"><code><span><span class="co"># Convert to tibble</span></span>
+<span><span class="fu"><a href="../reference/tidy_s7_object.html">tidy</a></span><span class="op">(</span><span class="va">med_data</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 6 × 3
   term    estimate std_error
@@ -1392,7 +1378,7 @@ pie      0.19952257 0.4805126</code></pre>
 6 te         0.539    0.119 </code></pre>
 </div>
 <pre class="r cell-code"><code><span><span class="co"># Just path coefficients or effects</span></span>
-<span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">med_data</span>, type <span class="op">=</span> <span class="st">"paths"</span><span class="op">)</span></span></code></pre>
+<span><span class="fu"><a href="../reference/tidy_s7_object.html">tidy</a></span><span class="op">(</span><span class="va">med_data</span>, type <span class="op">=</span> <span class="st">"paths"</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 3 × 3
   term    estimate std_error
@@ -1401,7 +1387,7 @@ pie      0.19952257 0.4805126</code></pre>
 2 b          0.571    0.0535
 3 c_prime    0.206    0.110 </code></pre>
 </div>
-<pre class="r cell-code"><code><span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">med_data</span>, type <span class="op">=</span> <span class="st">"effects"</span><span class="op">)</span></span></code></pre>
+<pre class="r cell-code"><code><span><span class="fu"><a href="../reference/tidy_s7_object.html">tidy</a></span><span class="op">(</span><span class="va">med_data</span>, type <span class="op">=</span> <span class="st">"effects"</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 3 × 3
   term  estimate std_error
@@ -1411,7 +1397,7 @@ pie      0.19952257 0.4805126</code></pre>
 3 te       0.539    0.119 </code></pre>
 </div>
 <pre class="r cell-code"><code><span><span class="co"># With confidence intervals</span></span>
-<span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">med_data</span>, conf_int <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre>
+<span><span class="fu"><a href="../reference/tidy_s7_object.html">tidy</a></span><span class="op">(</span><span class="va">med_data</span>, conf_int <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 6 × 5
   term    estimate std_error conf_low conf_high
@@ -1424,7 +1410,7 @@ pie      0.19952257 0.4805126</code></pre>
 6 te         0.539    0.119   0.304       0.773</code></pre>
 </div>
 <pre class="r cell-code"><code><span><span class="co"># One-row summary</span></span>
-<span><span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">med_data</span><span class="op">)</span></span></code></pre>
+<span><span class="fu"><a href="../reference/tidy_s7_object.html">glance</a></span><span class="op">(</span><span class="va">med_data</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 1 × 6
     nie   nde    te    pm  nobs converged

@@ -171,7 +171,7 @@ section; each takes the <a href="SEMFit.html">SEMFit</a> object as its first arg
 <code>x</code> for <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>) and ignores further arguments in <code>...</code>, except that
 <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> also take <code>settings</code> (see the last bullet).</p><ul><li><p><code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> returns the free-parameter estimates, named as lavaan names its
 coefficients: the label when the row has one, else <code>lhs op rhs</code> without
-spaces (<code>"M~X"</code>, <code>"X~~X"</code>, <code>"eta=~m2"</code>). <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>, <code>tidy()</code> and the
+spaces (<code>"M~X"</code>, <code>"X~~X"</code>, <code>"eta=~m2"</code>). <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>, <code><a href="tidy_s7_object.html">tidy()</a></code> and the
 accessors <code><a href="extract_mediation.html">extract_mediation()</a></code> reads use the same names.</p></li>
 <li><p><code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> returns their covariance, projected onto the active constraints
 and bounds; rows for a pinned parameter are zero.</p></li>
@@ -183,7 +183,7 @@ that is not fixed. With <code>fixed_x</code> it is conditional on the fixed vari
 (lavaan's value), so <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code> and <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code> of fits with different fixed sets
 or data stop instead of ranking them; the same holds for <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> and
 <code><a href="mbco_sem.html">mbco_sem()</a></code>. A <code>fixed_x</code> fit also lists its fixed moments after the free
-parameters in <code>tidy()</code> (<code>fixed_x</code> column <code>TRUE</code>, no standard error) and in
+parameters in <code><a href="tidy_s7_object.html">tidy()</a></code> (<code>fixed_x</code> column <code>TRUE</code>, no standard error) and in
 <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>; <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> and <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> leave them out. <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>
 say what the log likelihood is conditional on. The <code>"logLik"</code> object also
 carries the likelihood kind and data set it came from (an advisory <code>medfit_basis</code>
@@ -229,8 +229,8 @@ attribute counts the free parameters (8 or 9 for three variables; 13 or 14 with 
 covariate; 19 or 20 with two; for two mediators see <code><a href="fit_sem.html">fit_sem()</a></code>). AIC/BIC use
 retained N.
 <code>f</code> and model-test <code>df</code> are unavailable: no saturated missing-data reference
-fit is performed. SEMFit <code>glance()</code> retains likelihood/IC fields with unavailable
-model tests and a reason. Extracted-object <code>glance()</code> is instead deferred.
+fit is performed. SEMFit <code><a href="tidy_s7_object.html">glance()</a></code> retains likelihood/IC fields with unavailable
+model tests and a reason. Extracted-object <code><a href="tidy_s7_object.html">glance()</a></code> is instead deferred.
 Normal parameter intervals, extraction and unstandardized path/effect
 summaries are supported; bootstrap, profiles, MBCO and fit tests refuse.
 See <code><a href="fit_sem.html">fit_sem()</a></code> for settings, provenance and dispatch boundaries.</p></li>
@@ -240,7 +240,7 @@ the model then treats the product as exogenous although it is a function of
 <code>m</code>; nor when the variances and covariances of the exogenous variables
 (every product included) are restricted (fixed, labeled, bounded, or left
 out because a <code>~~</code> statement names one of them; a <code>fixed_x</code> moment is not a
-restriction). <code><a href="fit_sem.html">fit_sem()</a></code> then warns once, <code>glance()</code> reports <code>chisq</code>, <code>df</code>
+restriction). <code><a href="fit_sem.html">fit_sem()</a></code> then warns once, <code><a href="tidy_s7_object.html">glance()</a></code> reports <code>chisq</code>, <code>df</code>
 and <code>p_value</code> as <code>NA</code> (with the reason in <code>attr(, "note")</code>), <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>
 prints the reason, and <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> and <code><a href="mbco_sem.html">mbco_sem()</a></code> stop naming the product.
 The coefficients equal equation-wise least squares and the sandwich
@@ -357,15 +357,16 @@ sem engine two-level fits return a table when the fits share their observed vari
 the defined parameters, <code>confint(fit, parm, level = 0.95)</code>; <code>parm</code> takes
 names or positions. A parameter pinned by a constraint or sitting on a
 bound has a zero standard error and a point interval.</p></li>
-<li><p><code>tidy()</code> returns one row per free parameter, then the moments <code>fixed_x</code> fixed (a <code>fixed_x</code>
+<li><p><code><a href="tidy_s7_object.html">tidy()</a></code> returns one row per free parameter, then the moments <code>fixed_x</code> fixed (a <code>fixed_x</code>
 column, only when something is fixed), then per defined parameter:
 <code>term</code> (the name <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> uses), <code>op</code> (the operator of its row in the
 parameter table, <code>:=</code> for a defined parameter), <code>estimate</code>, <code>std_error</code>,
 <code>statistic</code> (the z value, <code>NA</code> when the standard error is zero),
-<code>p_value</code> (two-sided), and with <code>conf_int = TRUE</code> the interval
-<code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> returns (<code>conf_low</code>, <code>conf_high</code>, at <code>conf_level</code>). <code>type</code>
+<code>p_value</code> (two-sided), and with <code>conf_int = TRUE</code>, or a written
+<code>conf_level</code>, the interval <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> returns (<code>conf_low</code>, <code>conf_high</code>, at
+<code>conf_level</code>, 0.95 if not written; see <a href="tidy_s7_object.html">tidy_s7_object</a>). <code>type</code>
 is <code>"all"</code> (default), <code>"parameters"</code> or <code>"defined"</code>.</p></li>
-<li><p><code>glance()</code> returns one row: <code>nobs</code>, <code>npar</code> (free parameters after the
+<li><p><code><a href="tidy_s7_object.html">glance()</a></code> returns one row: <code>nobs</code>, <code>npar</code> (free parameters after the
 equality constraints), <code>df</code>, <code>chisq</code> (n times the minimized discrepancy,
 the test of the model against the saturated one), <code>p_value</code> (<code>NA</code> when
 <code>df</code> is 0), <code>logLik</code>, <code>AIC</code> and <code>BIC</code> (with the means free, as <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code>
@@ -376,7 +377,7 @@ the Satorra-Bentler scaled chi-square, and <code>"MLMV"</code> adds them with th
 <code>shift_parameter</code> (the shift <code>b</code> of \(aT + b\); no other fit has this column). <code>"MLMVS"</code> adds them
 with the mean-and-variance adjusted (Satterthwaite) statistic plus a fourth, <code>df_scaled</code> (its fractional degrees
 of freedom, on which <code>p_value_scaled</code> is computed; no other fit has this column). <code>"MLF"</code> adds nothing: its
-<code>glance()</code> row equals the ML row. The plain <code>chisq</code>, <code>df</code> and <code>p_value</code> stay in every case (see
+<code><a href="tidy_s7_object.html">glance()</a></code> row equals the ML row. The plain <code>chisq</code>, <code>df</code> and <code>p_value</code> stay in every case (see
 <code><a href="fit_sem.html">fit_sem()</a></code>).
 A fit with sampling weights has no likelihood, so its
 <code>chisq</code>, <code>p_value</code>, <code>logLik</code>, <code>AIC</code> and <code>BIC</code> are <code>NA</code>. There is no

@@ -409,7 +409,7 @@
 <tbody>
 <tr class="odd">
 <td><code>Can't find method for</code></td>
-<td>a raw <code>lm</code> or <code>glm</code> was passed to <code><a href="../reference/nie.html">nie()</a></code>, <code><a href="../reference/pm.html">pm()</a></code> and so on (<code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> says <code>no applicable method</code> instead)</td>
+<td>a raw <code>lm</code> or <code>glm</code> was passed to <code><a href="../reference/nie.html">nie()</a></code>, <code><a href="../reference/pm.html">pm()</a></code> and so on (<code><a href="../reference/tidy_s7_object.html">tidy()</a></code> says <code>no applicable method</code> instead)</td>
 <td>call <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> first and use its result</td>
 </tr>
 <tr class="even">
@@ -520,7 +520,7 @@
 <td>
 <code>The mean of the mediator without treatment cannot be rebuilt</code> (a warning, class <code>medfit_warning_reference_mean_missing</code>)</td>
 <td>
-<code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> or <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> of a result with a treatment-by-mediator product whose <code>@data</code>, which holds the covariate means, was removed or replaced; results pooled over imputed data sets are an example</td>
+<code><a href="../reference/tidy_s7_object.html">tidy()</a></code> or <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> of a result with a treatment-by-mediator product whose <code>@data</code>, which holds the covariate means, was removed or replaced; results pooled over imputed data sets are an example</td>
 <td>the standard errors of INTref, the NDE and the total effect are <code>NA</code>, the other effects are right; use the result as <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> or <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> returned it, or bootstrap. With several mediators only results made by medfit 0.28.0 or earlier, or without their <code>equations</code>, are affected, and <code><a href="../reference/joint_effects.html">joint_effects()</a></code> gives <code>NA</code> too: extract again</td>
 </tr>
 <tr class="even">
@@ -554,7 +554,7 @@
 <td><code>quick() requires a MediationData</code></td>
 <td>
 <code><a href="../reference/quick.html">quick()</a></code> got something other than a simple, serial or cluster result: a raw model, or a parallel, interaction, joint or two-level object</td>
-<td>for a raw model use <code><a href="../reference/med.html">med()</a></code>, <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> or <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> first; for the other objects use <code><a href="../reference/nie.html">nie()</a></code> and <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code>
+<td>for a raw model use <code><a href="../reference/med.html">med()</a></code>, <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> or <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> first; for the other objects use <code><a href="../reference/nie.html">nie()</a></code> and <code><a href="../reference/tidy_s7_object.html">tidy()</a></code>
 </td>
 </tr>
 <tr class="odd">
@@ -640,7 +640,7 @@
 <td>
 <code>The covariance matrix of the estimates is too inaccurate for some standard errors</code> (a warning, class <code>medfit_warning_vcov_inaccurate</code>)</td>
 <td>
-<code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> or <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> of a fit with such a covariate; most often the NDE and the total effect with a treatment-by-mediator product. With a <code>vcov_fun</code> of your own they can be right and still be named, because medfit cannot check your function</td>
+<code><a href="../reference/tidy_s7_object.html">tidy()</a></code> or <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> of a fit with such a covariate; most often the NDE and the total effect with a treatment-by-mediator product. With a <code>vcov_fun</code> of your own they can be right and still be named, because medfit cannot check your function</td>
 <td>the message names the standard errors that are <code>NA</code> and those that can be wrong; the estimates are not affected. Center the covariate before you square or multiply it, or <a href="#poly-for-a-date-and-its-square">use <code>poly()</code></a>, and refit. For robust standard errors use <code>fit_mediation(se_type = "sandwich")</code>, which is more accurate than <code>vcov_fun = sandwich::vcovHC</code>
 </td>
 </tr>
@@ -821,7 +821,7 @@
 <td>
 <code>level = "contrast"</code> for <code><a href="../reference/nde.html">nde()</a></code>, <code><a href="../reference/te.html">te()</a></code> or <code><a href="../reference/pm.html">pm()</a></code>, or for <code><a href="../reference/twolevel_statistic.html">twolevel_statistic()</a></code> with <code>effect = "nde"</code> or <code>"te"</code>
 </td>
-<td>use <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> for those contrasts</td>
+<td>use <code><a href="../reference/tidy_s7_object.html">tidy()</a></code> for those contrasts</td>
 </tr>
 <tr class="even">
 <td><code>needs the between level, which is not identified</code></td>
@@ -1404,7 +1404,7 @@
 <td><code>medfit_error_fiml_inference_unavailable</code></td>
 <td>
 <code>bootstrap_mediation(source_fit = ...)</code> was called; source-fit intervals are withheld until statistical admission</td>
-<td>use the delta-method intervals from <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> and <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>
+<td>use the delta-method intervals from <code><a href="../reference/tidy_s7_object.html">tidy()</a></code> and <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>
 </td>
 </tr>
 <tr class="even">
@@ -1414,7 +1414,7 @@
 </tr>
 </tbody>
 </table>
-<p>An extracted FIML object also refuses <code><a href="../reference/quick.html">quick()</a></code>, <code><a href="../reference/pm.html">pm()</a></code> and <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code>; see the <a href="sem-guide.html#bounded-fiml">sem engine guide</a> for the full list.</p>
+<p>An extracted FIML object also refuses <code><a href="../reference/quick.html">quick()</a></code>, <code><a href="../reference/pm.html">pm()</a></code> and <code><a href="../reference/tidy_s7_object.html">glance()</a></code>; see the <a href="sem-guide.html#bounded-fiml">sem engine guide</a> for the full list.</p>
 </section><section class="level2"><h2 id="messages-that-are-not-errors">Messages that are not errors<a class="anchor" aria-label="anchor" href="#messages-that-are-not-errors"></a>
 </h2>
 <table class="table caption-top">

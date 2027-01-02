@@ -175,8 +175,9 @@ several mediators), the lm/glm method takes:
   a covariate is far from 0 and enters with its square). medfit cannot
   tell whether your function is right. When terms of a model are nearly
   dependent, such as a raw day number and its square, the function may
-  hide lost digits: `tidy()` and
-  [`confint()`](https://rdrr.io/r/stats/confint.html) then name the
+  hide lost digits:
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  and [`confint()`](https://rdrr.io/r/stats/confint.html) then name the
   effects that can be wrong, and the parametric bootstrap warns. Not
   supported for
   [JointMediationData](https://data-wise.github.io/medfit/dev/reference/JointMediationData.md).
@@ -441,8 +442,9 @@ understate the uncertainty of a population-average effect. An offset in
 the mediator model enters at its mean; it must not depend on the
 treatment or a mediator. CDE, `int_med`, PIE and the NIE do not depend
 on the mean. For population-average standard errors set
-`options(medfit.covariate_mean_variance = TRUE)`: `tidy()` and
-[`confint()`](https://rdrr.io/r/stats/confint.html) then add the
+`options(medfit.covariate_mean_variance = TRUE)`:
+[`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+and [`confint()`](https://rdrr.io/r/stats/confint.html) then add the
 variance of the estimated covariate mean, `(theta3 * gamma)^2` times the
 variance of the covariate mean (case-weighted when the fit has weights),
 to `int_ref`, the NDE and the total effect; the default stays

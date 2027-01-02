@@ -4,6 +4,58 @@
 
 Development version after 0.32.0.
 
+### Behavior changes
+
+- **[`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  of a `BootstrapResult` now uses `conf_level` and `conf_int`: rerun
+  some tables.** It ignored both, so `tidy(x, conf_level = 0.90)`
+  returned the stored limits, for example the 95% ones, without a
+  message. Rerun the tables that you made with
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  of a bootstrap result and another level than the stored one.
+  `confint(x, level = )` was right.
+  - A written `conf_level` gives the limits of `confint(level = )`, with
+    its warnings (`NA` for a plugin result and for withheld FIML
+    inference).
+  - `conf_int = FALSE` leaves `conf_low` and `conf_high` out.
+  - With neither written, or with `conf_int = TRUE` alone, the limits
+    are those of before.
+- **`conf_level` alone now adds the limits** to
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  of the mediation data objects and `SEMFit`, unless `conf_int = FALSE`
+  is also written. Before, `conf_int = TRUE` was needed too. This
+  differs from broom, where `conf.level` alone does nothing.
+- **Invalid values stop.** `conf_level` must be one number from 0 to 1
+  (`NULL` counts as not written) and `conf_int` `TRUE` or `FALSE`.
+  Before, `conf_int = TRUE` on a mediation data object gave swapped
+  limits for a level of -0.5, `NaN` for 95 and `NA` for `NA`.
+- **Unknown arguments give a warning** that names them (class
+  `medfit_warning_tidy_unknown_argument`), so a typo such as `conf_levl`
+  is no longer silent. The table is returned as before.
+- **An old and a new name of one argument** in one call, such as
+  `conf.level` with `conf_level`, stop with an error (class
+  `medfit_error_tidy_argument_names`). A fit stopped before too, with
+  the message of R; a bootstrap result ignored both.
+
+### New features
+
+- **[`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  and
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  work after [`library(medfit)`](https://data-wise.github.io/medfit/)
+  alone.** medfit re-exports
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  and
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  from the generics package. broom exports the same functions, so the
+  two packages do not mask each other. RMediation 1.5.0 to 1.13.0 define
+  their own
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md):
+  if medfit is attached after one of them,
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  of a [`logLik()`](https://rdrr.io/r/stats/logLik.html) fails; call
+  [`RMediation::tidy()`](https://data-wise.github.io/rmediation/reference/tidy.html).
+
 ## medfit 0.32.0
 
 ### Release summary
@@ -357,8 +409,8 @@ Development version after 0.32.0.
   mediator of a product. An example is HC0 computed with the matrix of
   `vcov(model)`: the standard error of the natural direct effect was up
   to 378,000 times too large.
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) and
-  [`confint()`](https://rdrr.io/r/stats/confint.html) now name such
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  and [`confint()`](https://rdrr.io/r/stats/confint.html) now name such
   effects, and the parametric bootstrap warns (class
   `medfit_warning_vcov_inaccurate`). The values are not corrected:
   center the variable and fit again. **Check your results** if you used
@@ -419,7 +471,7 @@ Development version after 0.32.0.
   0.29.0. Results with `method = "nonparametric"` and `"plugin"` do not
   change.
 - When rounding makes a standard error too unreliable to report,
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html),
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md),
   [`confint()`](https://rdrr.io/r/stats/confint.html) and
   [`summary()`](https://rdrr.io/r/base/summary.html) now give `NA` and a
   warning (class `medfit_warning_vcov_inaccurate`) that names the
@@ -487,8 +539,8 @@ Development version after 0.32.0.
   own, such as a predicted mean, could be far off without a message. The
   warning cannot know your statistic: an interval for the indirect
   effect can be right when it appears.
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) and
-  [`confint()`](https://rdrr.io/r/stats/confint.html) also name the
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  and [`confint()`](https://rdrr.io/r/stats/confint.html) also name the
   standard errors that can be wrong because of a matrix from a function
   you gave, such as `extract_mediation(vcov_fun = sandwich::vcovHC)`
   with a raw year and its square.
@@ -498,7 +550,7 @@ Development version after 0.32.0.
   Some of these fits ran without a message. When the names of the
   covariance matrix are those of the estimates in another order, it now
   goes by the names; it used the position before.
-- [`tidy()`](https://generics.r-lib.org/reference/tidy.html),
+- [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md),
   [`confint()`](https://rdrr.io/r/stats/confint.html) and the parametric
   bootstrap work when `@vcov` has names on one side only or its columns
   in another order.
@@ -899,11 +951,11 @@ Development version after 0.32.0.
   same result for a named `mediator_models` list, such as
   `list(M2 = fit)`, as for an unnamed one. The name used to end up in
   the coefficient names:
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) and
-  [`confint()`](https://rdrr.io/r/stats/confint.html) lost the paths
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  and [`confint()`](https://rdrr.io/r/stats/confint.html) lost the paths
   into the later mediators,
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) and
-  [`summary()`](https://rdrr.io/r/base/summary.html) had no standard
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  and [`summary()`](https://rdrr.io/r/base/summary.html) had no standard
   error for any effect, and `confint(parm = "effects")` and
   [`joint_effects()`](https://data-wise.github.io/medfit/dev/reference/joint_effects.md)
   stopped with an error. The effect estimates were right.
@@ -1259,8 +1311,8 @@ Development version after 0.32.0.
   bootstrap edge cases (a single numeric cluster id, a named scalar
   statistic, names under `parallel = TRUE`, the caller’s random numbers
   under Box-Muller) and the
-  [`glance()`](https://generics.r-lib.org/reference/glance.html) cluster
-  size of a saved two-level fit
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  cluster size of a saved two-level fit
   ([\#711](https://github.com/data-wise/medfit/issues/711)), and the
   website menus are no longer cut off at 280px. No estimate, standard
   error or interval of a fit or a bootstrap that ran correctly before
@@ -1286,10 +1338,10 @@ Development version after 0.32.0.
   [`BIC()`](https://rdrr.io/r/stats/AIC.html) ignore a forged
   `medfit_basis` attribute whose `fixed_x` is not atomic instead of
   failing.
-  [`glance()`](https://generics.r-lib.org/reference/glance.html) of a
-  native two-level fit saved by 0.23.x counts only the observed clusters
-  when the stored cluster ids are a factor with an unused level (it
-  reported `cluster_size_min = 0`).
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  of a native two-level fit saved by 0.23.x counts only the observed
+  clusters when the stored cluster ids are a factor with an unused level
+  (it reported `cluster_size_min = 0`).
 - [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
   on a single-mediator lm/glm fit without an intercept (`M ~ 0 + X + C`)
   no longer drops the first real predictor from `@mediator_predictors`
@@ -1553,11 +1605,11 @@ change” for the results that differ from 0.23.1.
   contrast come back `NA` and produced two rows named `total`. Rename
   the mediator (experimental API,
   [\#674](https://github.com/data-wise/medfit/issues/674)).
-- [`glance()`](https://generics.r-lib.org/reference/glance.html) on a
-  native two-level fit no longer counts a cluster that listwise deletion
-  removed. With a factor cluster column, `n_clusters` included the
-  unused level and `cluster_size_min` could be 0; the fitter now drops
-  unused cluster levels, so every count of clusters agrees
+- [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  on a native two-level fit no longer counts a cluster that listwise
+  deletion removed. With a factor cluster column, `n_clusters` included
+  the unused level and `cluster_size_min` could be 0; the fitter now
+  drops unused cluster levels, so every count of clusters agrees
   ([\#673](https://github.com/data-wise/medfit/issues/673)).
 - Native two-level fits with a nonlinear equality constraint (for
   example `a_w * b_w == a_b * b_b`) now count that constraint in the
@@ -1585,7 +1637,7 @@ change” for the results that differ from 0.23.1.
   of several fits refuse a native two-level fit. The introduction counts
   the ten exported classes.
 - The reference pages for
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html)/[`glance()`](https://generics.r-lib.org/reference/glance.html)
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)/[`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
   methods, the lavaan arguments of
   [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
   and the reserved mediator name are added or corrected,
@@ -1895,16 +1947,16 @@ change” for the results that differ from 0.23.1.
   - `"MLM"`: lavaan’s `estimator = "MLM"`: robust (`robust.sem`)
     standard errors from the expected information and the sample
     fourth-moment matrix, and the Satorra-Bentler scaled chi-square.
-    [`glance()`](https://generics.r-lib.org/reference/glance.html) adds
-    `chisq_scaled`, `scaling_factor` and `p_value_scaled` after
+    [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+    adds `chisq_scaled`, `scaling_factor` and `p_value_scaled` after
     `p_value`.
   - `"MLMV"`: lavaan’s `estimator = "MLMV"`: the standard errors of
     `"MLM"` and the scaled-and-shifted statistic a T + b.
-    [`glance()`](https://generics.r-lib.org/reference/glance.html) adds
-    `chisq_scaled`, `scaling_factor` and `p_value_scaled`, and a new
-    column, `shift_parameter` (the shift `b`), which only an MLMV fit
-    has. This column name is new public output of an estimator added in
-    this version. The three agree with lavaan’s estimators to the
+    [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+    adds `chisq_scaled`, `scaling_factor` and `p_value_scaled`, and a
+    new column, `shift_parameter` (the shift `b`), which only an MLMV
+    fit has. This column name is new public output of an estimator added
+    in this version. The three agree with lavaan’s estimators to the
     tolerances in `tests/testthat/test-sem-mlf.R`, `test-sem-mlm.R` and
     `test-sem-mlmv.R`, and the `mlfamily` gate in `tests/sim` checks
     them and the size of the scaled tests. Normal data give `"MLR"`,
@@ -1923,10 +1975,10 @@ change” for the results that differ from 0.23.1.
   statistic is T / c with c = t1 / df\* and df\* = t1^2 / t2, referred
   to a chi-square distribution with the fractional df\* degrees of
   freedom.
-  [`glance()`](https://generics.r-lib.org/reference/glance.html) adds
-  `chisq_scaled`, `scaling_factor` and `p_value_scaled` as for `"MLM"`,
-  and a new column, `df_scaled` (df\*), which only an MLMVS fit has
-  (there is no `shift_parameter`). At `df = 0`, `df_scaled` is 0 and
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  adds `chisq_scaled`, `scaling_factor` and `p_value_scaled` as for
+  `"MLM"`, and a new column, `df_scaled` (df\*), which only an MLMVS fit
+  has (there is no `shift_parameter`). At `df = 0`, `df_scaled` is 0 and
   `scaling_factor` and `p_value_scaled` are `NA`, as in lavaan;
   `chisq_scaled` equals the plain chi-square, which is zero up to
   rounding (1e-29 to 2.7e-13 in review runs) where lavaan reports
@@ -2181,8 +2233,8 @@ recipe.
   ML estimates, uses sandwich standard errors and reports the
   Yuan-Bentler scaled chi-square (`chisq_scaled`, `scaling_factor`,
   `p_value_scaled` in
-  [`glance()`](https://generics.r-lib.org/reference/glance.html)); it
-  matches lavaan’s `estimator = "MLR"` to the tolerances in
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md));
+  it matches lavaan’s `estimator = "MLR"` to the tolerances in
   `tests/testthat/test-sem-mlr.R`
   ([\#542](https://github.com/data-wise/medfit/issues/542)). The default
   `estimator = "ML"` is unchanged to the last bit.
@@ -2226,9 +2278,9 @@ recipe.
   keep the ML estimates and report the Yuan-Bentler scaled chi-square
   that lavaan reports for `estimator = "MLR"`
   (`test = "yuan.bentler.mplus"`).
-  [`glance()`](https://generics.r-lib.org/reference/glance.html) adds
-  `chisq_scaled`, `scaling_factor` and `p_value_scaled` after `p_value`;
-  the plain `chisq` stays. Standard errors are the sandwich:
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  adds `chisq_scaled`, `scaling_factor` and `p_value_scaled` after
+  `p_value`; the plain `chisq` stays. Standard errors are the sandwich:
   [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)
   defaults `se_type` to `"sandwich"` under MLR, and
   [`fit_mediation()`](https://data-wise.github.io/medfit/dev/reference/fit_mediation.md)
@@ -2260,9 +2312,9 @@ recipe.
   with `medfit_error_mlr_*` (two-level, missing, weights, constraints,
   bounds).
 - Scaled fit indices are not provided under MLR;
-  [`glance()`](https://generics.r-lib.org/reference/glance.html) reports
-  the scaled chi-square, its scaling factor and p-value only, and
-  [`summary()`](https://rdrr.io/r/base/summary.html) prints no
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  reports the scaled chi-square, its scaling factor and p-value only,
+  and [`summary()`](https://rdrr.io/r/base/summary.html) prints no
   chi-square.
 - A model with a `:` product term still has `NA` chi-square, and
   [`anova()`](https://rdrr.io/r/stats/anova.html) and
@@ -2340,7 +2392,7 @@ recipe.
   on the fit returns a `TwoLevelMediationData` (`@source` is
   `"native"`), the same class as the lavaan two-level adapter, so
   [`nie()`](https://data-wise.github.io/medfit/dev/reference/nie.md),
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html),
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md),
   [`decompose()`](https://data-wise.github.io/medfit/dev/reference/decompose.md)
   and the bootstrap work unchanged.
   `fit_mediation(engine = "sem", model = , cluster = )` returns the same
@@ -2443,8 +2495,8 @@ recipe.
   bootstrap replicate costs about 2.5 times the engine fits. Because
   each bootstrap replicate now uses the certificate, `n_boot` p-values
   for a given `seed` can differ from those of 0.19.0.
-- [`glance()`](https://generics.r-lib.org/reference/glance.html) on a
-  two-level fit adds `n_clusters`, `cluster_size_min` and
+- [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  on a two-level fit adds `n_clusters`, `cluster_size_min` and
   `cluster_size_max`; `chisq` and `p_value` are `NA` with a note,
   because the engine fits no saturated two-level model.
 - Level-2 variances are fitted without a floor. An inadmissible
@@ -2467,8 +2519,8 @@ recipe.
   [`print()`](https://rdrr.io/r/base/print.html) and
   [`summary()`](https://rdrr.io/r/base/summary.html) label the standard
   errors with the number of clusters, and
-  [`glance()`](https://generics.r-lib.org/reference/glance.html) on a
-  two-level fit reports `se_type`. Development builds refused
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  on a two-level fit reports `se_type`. Development builds refused
   `se_type = "sandwich"` with `cluster` (class
   `medfit_error_twolevel_weights`, which now covers `weights` only).
   `weights`, products, nonlinear constraints and
@@ -2638,8 +2690,8 @@ recipe.
   mediator, and is descriptive, not a test; a mediator’s contrast is
   `NA` only when both its `a` and its `b` are equated across levels, and
   the total contrast only when every mediator’s is.
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html),
-  [`glance()`](https://generics.r-lib.org/reference/glance.html),
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md),
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md),
   [`coef()`](https://rdrr.io/r/stats/coef.html),
   [`vcov()`](https://rdrr.io/r/stats/vcov.html),
   [`nobs()`](https://rdrr.io/r/stats/nobs.html),
@@ -2968,12 +3020,12 @@ recipe.
   [`vcov()`](https://rdrr.io/r/stats/vcov.html),
   [`nobs()`](https://rdrr.io/r/stats/nobs.html),
   [`confint()`](https://rdrr.io/r/stats/confint.html),
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html),
-  [`glance()`](https://generics.r-lib.org/reference/glance.html) and
-  [`summary()`](https://rdrr.io/r/base/summary.html) work through the
-  one delta-method gradient builder, over the joint covariance of the
-  paths, so the cross-level covariance enters the contrast SE. Between
-  effects of a within-only object are `NA` with
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md),
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  and [`summary()`](https://rdrr.io/r/base/summary.html) work through
+  the one delta-method gradient builder, over the joint covariance of
+  the paths, so the cross-level covariance enters the contrast SE.
+  Between effects of a within-only object are `NA` with
   `medfit_between_unidentified`; the contrast is `NA` with
   `medfit_warning_twolevel_constrained` when both a and b are equated
   across levels. Intervals are Wald (no small-sample correction).
@@ -3110,15 +3162,15 @@ recipe.
   `c_prime`, and the standard errors of both indirect rows are withheld
   together only where at least two of `a`, `d1`, `b` are exactly zero.
   [`paths()`](https://data-wise.github.io/medfit/dev/reference/paths.md),
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html),
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md),
   `coef(type = "paths")`,
   [`summary()`](https://rdrr.io/r/base/summary.html) and
   [`confint()`](https://rdrr.io/r/stats/confint.html) list the four
   paths (`c_prime` with value 0 and standard error 0 when it is fixed).
   [`pm()`](https://data-wise.github.io/medfit/dev/reference/pm.md),
   [`quick()`](https://data-wise.github.io/medfit/dev/reference/quick.md),
-  [`glance()`](https://generics.r-lib.org/reference/glance.html) and
-  bootstrap intervals stay refused, and
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  and bootstrap intervals stay refused, and
   `bootstrap_mediation(source_fit = )` stays withheld. The predictor
   lists of an extracted serial object must now match its variant
   exactly. Verified against lavaan (restriction test, estimates,
@@ -3142,7 +3194,7 @@ recipe.
   the chain effect and `nie(type = "total")` the sum of every indirect
   path, both with delta-method standard errors from the full covariance.
   [`paths()`](https://data-wise.github.io/medfit/dev/reference/paths.md),
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html),
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md),
   `coef(type = "paths")`,
   [`summary()`](https://rdrr.io/r/base/summary.html) and
   [`confint()`](https://rdrr.io/r/stats/confint.html) report all six
@@ -3151,8 +3203,8 @@ recipe.
   gradient is exactly zero (per effect).
   [`pm()`](https://data-wise.github.io/medfit/dev/reference/pm.md),
   [`quick()`](https://data-wise.github.io/medfit/dev/reference/quick.md),
-  [`glance()`](https://generics.r-lib.org/reference/glance.html) and
-  bootstrap intervals are refused for these objects, and
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  and bootstrap intervals are refused for these objects, and
   `bootstrap_mediation(source_fit = )` stays withheld
   (`medfit_error_fiml_serial_source_fit` behind the guard). Serial
   models with covariates and other serial shapes stay refused. Verified
@@ -3209,8 +3261,8 @@ recipe.
   refused with `medfit_error_fiml_parallel_source_fit`. At an exact
   origin (every `a_j` and `b_j` equal to 0) the delta gradient of the
   NIE is zero, so
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) and
-  `confint(parm = "effects")` withhold the NIE interval (NA plus a
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  and `confint(parm = "effects")` withhold the NIE interval (NA plus a
   note), as for the single-mediator FIML object.
 
 - Bounded Gaussian random-X FIML
@@ -3307,8 +3359,8 @@ recipe.
 - Generic help and the README now distinguish bounded FIML normal
   summaries from deferred bootstrap, proportion-mediated and comparison
   operations, including the different
-  [`glance()`](https://generics.r-lib.org/reference/glance.html) support
-  on source fits and extracted objects.
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  support on source fits and extracted objects.
 
 - The native guide’s bounded FIML example now uses continuous Gaussian
   random-X data instead of the bundled demo’s binary treatment. Both
@@ -3375,9 +3427,9 @@ given.
   [`BIC()`](https://rdrr.io/r/stats/AIC.html), and the names in
   [`coef()`](https://rdrr.io/r/stats/coef.html),
   [`vcov()`](https://rdrr.io/r/stats/vcov.html) and
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) (the
-  exogenous variances, covariances and intercepts are fixed rows, and
-  every observed intercept is a free row). Which random start a
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  (the exogenous variances, covariances and intercepts are fixed rows,
+  and every observed intercept is a free row). Which random start a
   multi-start fit tries can change, because the retry seed follows the
   parameter names.
 - An unset `fixed_x` resolves to an explicit character subset of the
@@ -3594,11 +3646,11 @@ release.
   [`BIC()`](https://rdrr.io/r/stats/AIC.html), and the names in
   [`coef()`](https://rdrr.io/r/stats/coef.html),
   [`vcov()`](https://rdrr.io/r/stats/vcov.html) and
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) (the
-  exogenous moments leave them; the intercepts join them). Structural
-  estimates and their standard errors did not move on the cases measured
-  (the native-defaults oracle matrix: 557 cells against lavaan or a
-  stated oracle, 503 equal and 54 recorded limits).
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  (the exogenous moments leave them; the intercepts join them).
+  Structural estimates and their standard errors did not move on the
+  cases measured (the native-defaults oracle matrix: 557 cells against
+  lavaan or a stated oracle, 503 equal and 54 recorded limits).
 
 - The retry seed of a multi-start fit is derived from the parameter
   names, so the new parameter vector changes the random starts. A
@@ -3638,12 +3690,12 @@ release.
   structure now has a standard error of exactly 0, as it already had
   without one. The covariance was projected in centered coordinates and
   mapped back, which left roundoff (about 5.6e-18) on the pinned row, so
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) reported a
-  z-statistic and p-value for a parameter that is not estimated; they
-  are now `NA`. Code that read those rows sees `NA` where it saw a huge
-  z-statistic. Free parameters’ standard errors are unchanged. The fix
-  comes first because `meanstructure = TRUE` becomes the default in
-  0.15.0.
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  reported a z-statistic and p-value for a parameter that is not
+  estimated; they are now `NA`. Code that read those rows sees `NA`
+  where it saw a huge z-statistic. Free parameters’ standard errors are
+  unchanged. The fix comes first because `meanstructure = TRUE` becomes
+  the default in 0.15.0.
 
 - [`?fit_sem`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)
   described `fixed_x` as fixing “every covariance with another exogenous
@@ -3838,9 +3890,9 @@ release.
   variance of the estimated covariate mean,
   `(theta3 * gamma)^2 * Var(c) / n` (case-weighted when the fit has
   weights), to INTref, the NDE and the TE in
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) and
-  [`confint()`](https://rdrr.io/r/stats/confint.html). The default is
-  unchanged (conditional on the observed covariates, as lavaan’s `:=`
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  and [`confint()`](https://rdrr.io/r/stats/confint.html). The default
+  is unchanged (conditional on the observed covariates, as lavaan’s `:=`
   and the glm route). On simulated data with a strong covariate effect
   on the mediator, the conditional SE of INTref, 0.0995, becomes 0.1516
   against a bootstrap SD of 0.1568; on `mediation_demo` the term is
@@ -3954,11 +4006,11 @@ release.
   from `data` after listwise deletion, as lavaan does, so the
   likelihood, the constraints and the mean structure are unchanged.
   `x:m` and `m:x` are one term; the table,
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) and the
-  extraction use the canonical name, the two factor names sorted in the
-  C locale (`m:x` for `x` and `m`), and a label (`b*x:m`) names the
-  coefficient. Writing both spellings in one equation is an error that
-  names both. A product term always turns the mean structure on
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  and the extraction use the canonical name, the two factor names sorted
+  in the C locale (`m:x` for `x` and `m`), and a label (`b*x:m`) names
+  the coefficient. Writing both spellings in one equation is an error
+  that names both. A product term always turns the mean structure on
   (`meanstructure = FALSE` with a product is an error), because the
   four-way decomposition needs the mediator intercept. A column already
   in `data` under either spelling is used only if it equals `x * m` on
@@ -4003,8 +4055,8 @@ with products. A model without a product keeps every 0.9.0 capability.
 - Model tests. When a product factor is itself a regression target, or
   the exogenous (co)variance block is restricted, the global chi-square
   is not valid, so
-  [`glance()`](https://generics.r-lib.org/reference/glance.html) reports
-  chi-square, df and p-value as `NA` with a note,
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  reports chi-square, df and p-value as `NA` with a note,
   [`summary()`](https://rdrr.io/r/base/summary.html) and
   [`print()`](https://rdrr.io/r/base/print.html) show the note,
   [`anova()`](https://rdrr.io/r/stats/anova.html) and
@@ -4060,7 +4112,8 @@ with products. A model without a product keeps every 0.9.0 capability.
   `FALSE`. The structural estimates, their standard errors (model-based
   and sandwich), the degrees of freedom and the chi-square do not
   change; the parameter count falls, and the fixed rows stay in
-  `@table`, [`tidy()`](https://generics.r-lib.org/reference/tidy.html)
+  `@table`,
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
   and [`summary()`](https://rdrr.io/r/base/summary.html) with a
   `fixed_x` flag and no standard error. On one simulated model with 30
   covariates (n = 400, Apple M5 Pro) the fit went from 561 to 65
@@ -4080,9 +4133,9 @@ with products. A model without a product keeps every 0.9.0 capability.
   now stop when the fits’ fixed sets or data differ. A `(co)variance` or
   intercept statement on a selected variable is an error; lavaan keeps
   such a statement free and lets the degrees of freedom move.
-  [`glance()`](https://generics.r-lib.org/reference/glance.html) for a
-  `SEMFit` gains a `fixed_x` column (`""` when nothing is fixed), and
-  [`print()`](https://rdrr.io/r/base/print.html) and
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  for a `SEMFit` gains a `fixed_x` column (`""` when nothing is fixed),
+  and [`print()`](https://rdrr.io/r/base/print.html) and
   [`summary()`](https://rdrr.io/r/base/summary.html) say what the log
   likelihood is conditional on. `fixed_x = FALSE` results are unchanged.
 
@@ -4097,15 +4150,16 @@ with products. A model without a product keeps every 0.9.0 capability.
   without `~1` rows is unchanged.
 
 - Names without dots. Everything medfit names now uses snake_case:
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) and
-  [`glance()`](https://generics.r-lib.org/reference/glance.html) columns
-  `std.error`, `p.value`, `conf.low` and `conf.high` became `std_error`,
-  `p_value`, `conf_low` and `conf_high`, and the
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) arguments
-  `conf.int` and `conf.level` became `conf_int` and `conf_level`; the
-  old argument names still work and warn. The S3 classes of
-  [`summary()`](https://rdrr.io/r/base/summary.html) results are now
-  `summary_MediationData`, `summary_SEMFit` and so on.
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  and
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  columns `std.error`, `p.value`, `conf.low` and `conf.high` became
+  `std_error`, `p_value`, `conf_low` and `conf_high`, and the
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  arguments `conf.int` and `conf.level` became `conf_int` and
+  `conf_level`; the old argument names still work and warn. The S3
+  classes of [`summary()`](https://rdrr.io/r/base/summary.html) results
+  are now `summary_MediationData`, `summary_SEMFit` and so on.
   [`mbco_sem()`](https://data-wise.github.io/medfit/dev/reference/mbco_sem.md)
   keeps `p.value`, because it returns a base-R `htest`. Update code that
   reads the old column names.
@@ -4202,20 +4256,20 @@ with products. A model without a product keeps every 0.9.0 capability.
   does. Nesting is checked by parameter-table inclusion, which is
   necessary and not sufficient.
 
-- [`tidy()`](https://generics.r-lib.org/reference/tidy.html),
-  [`glance()`](https://generics.r-lib.org/reference/glance.html) and
-  [`confint()`](https://rdrr.io/r/stats/confint.html) for `SEMFit`.
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) returns one
-  row per free and defined parameter (`term`, `op`, `estimate`,
-  `std.error`, `statistic`, `p.value`, and the interval with
+- [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md),
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  and [`confint()`](https://rdrr.io/r/stats/confint.html) for `SEMFit`.
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  returns one row per free and defined parameter (`term`, `op`,
+  `estimate`, `std.error`, `statistic`, `p.value`, and the interval with
   `conf.int = TRUE`);
-  [`glance()`](https://generics.r-lib.org/reference/glance.html) returns
-  one row with `nobs`, `npar`, `df`, the chi-square test against the
-  saturated model, `logLik`, `AIC` and `BIC`;
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  returns one row with `nobs`, `npar`, `df`, the chi-square test against
+  the saturated model, `logLik`, `AIC` and `BIC`;
   [`confint()`](https://rdrr.io/r/stats/confint.html) covers the defined
   parameters too. All agree with lavaan on a shared model to about 1e-9.
-  [`glance()`](https://generics.r-lib.org/reference/glance.html) has no
-  `converged` column:
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  has no `converged` column:
   [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)
   returns a fit only for an accepted solution, so `@converged` is `TRUE`
   for every `SEMFit` and carries no information (now documented). A fit
@@ -4282,19 +4336,20 @@ with products. A model without a product keeps every 0.9.0 capability.
   `lhs op rhs` without spaces, as lavaan names coefficients.
   [`coef()`](https://rdrr.io/r/stats/coef.html),
   [`vcov()`](https://rdrr.io/r/stats/vcov.html),
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) and the
-  accessors
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  and the accessors
   [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
   reads now agree. Before, [`coef()`](https://rdrr.io/r/stats/coef.html)
   of an unlabeled parameter read `"M ~ X"` and `"X ~~ X"` (with spaces)
   while the accessors read `"M~X"`, and a latent loading was named like
   a regression into its indicator (`"m2 ~ eta"`, with
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) reporting
-  `op` as `=~`). Now the names are `"M~X"`, `"X~~X"` and `"eta=~m2"`,
-  and they equal `names(lavaan::coef())` on a shared model. Code that
-  indexed `coef(fit)` by an unlabeled spaced name must drop the spaces;
-  labeled parameters are unchanged. The wrong names were never part of a
-  release’s documented interface (`SEMFit` is experimental).
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  reporting `op` as `=~`). Now the names are `"M~X"`, `"X~~X"` and
+  `"eta=~m2"`, and they equal `names(lavaan::coef())` on a shared model.
+  Code that indexed `coef(fit)` by an unlabeled spaced name must drop
+  the spaces; labeled parameters are unchanged. The wrong names were
+  never part of a release’s documented interface (`SEMFit` is
+  experimental).
 
 - `fit_sem(weights = )` replaces `fit_sem(sampling_weights = )`, the
   name
@@ -4685,8 +4740,9 @@ submitted to CRAN.
   [`vcov()`](https://rdrr.io/r/stats/vcov.html),
   [`nobs()`](https://rdrr.io/r/stats/nobs.html),
   [`confint()`](https://rdrr.io/r/stats/confint.html),
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html),
-  [`glance()`](https://generics.r-lib.org/reference/glance.html) and
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md),
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  and
   [`quick()`](https://data-wise.github.io/medfit/dev/reference/quick.md)
   support the class, and the parametric bootstrap accepts it. Standard
   errors are delta-method SEs from lme4’s model-based covariance.
@@ -4808,11 +4864,11 @@ against this release. The same bugs are present in CRAN 0.3.2; see
   [`vcov()`](https://rdrr.io/r/stats/vcov.html),
   [`nobs()`](https://rdrr.io/r/stats/nobs.html),
   `confint(parm = "paths" / "effects")`,
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) (types
-  `"paths"` and `"effects"`, with delta-method SEs) and
-  [`glance()`](https://generics.r-lib.org/reference/glance.html) (adding
-  `structure`, `n_mediators`, `interactions` and `m_star`) support the
-  class. The new
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  (types `"paths"` and `"effects"`, with delta-method SEs) and
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  (adding `structure`, `n_mediators`, `interactions` and `m_star`)
+  support the class. The new
   [`joint_effects()`](https://data-wise.github.io/medfit/dev/reference/joint_effects.md)
   recomputes the effects at any parameter vector, which makes it the
   statistic for a parametric
@@ -4868,29 +4924,33 @@ against this release. The same bugs are present in CRAN 0.3.2; see
   `NA` with a warning for plugin results. Previously both errored with
   “Can’t get S7 properties with `$`”.
 
-- [`tidy()`](https://generics.r-lib.org/reference/tidy.html) and
-  [`glance()`](https://generics.r-lib.org/reference/glance.html) now
-  support `ParallelMediationData` and `InteractionMediationData`;
+- [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  and
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  now support `ParallelMediationData` and `InteractionMediationData`;
   previously both errored with “not implemented for this S7 object
-  type”. [`tidy()`](https://generics.r-lib.org/reference/tidy.html)
+  type”.
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
   returns path rows (`a1, b1, ..., c_prime` or `a, b, c_prime, theta3`)
   with standard errors from
   [`vcov()`](https://rdrr.io/r/stats/vcov.html), then effect rows
   (`nie`, `nde`, `te`, plus the four-way `cde`, `int_ref`, `int_med`,
   `pie` for interaction models) with delta-method standard errors (see
-  below). [`glance()`](https://generics.r-lib.org/reference/glance.html)
+  below).
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
   adds `n_mediators` (parallel) or `interaction` and `m_star`
   (interaction).
 
-- [`tidy()`](https://generics.r-lib.org/reference/tidy.html) now reports
-  delta-method standard errors for effect rows (NIE, NDE, TE, and the
-  four-way components) for all four mediation classes, from the same
-  computation as `confint(parm = "effects")`, so `tidy(conf.int = TRUE)`
-  reproduces [`confint()`](https://rdrr.io/r/stats/confint.html)
-  exactly. Previously these rows had `NA` standard errors, and
+- [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  now reports delta-method standard errors for effect rows (NIE, NDE,
+  TE, and the four-way components) for all four mediation classes, from
+  the same computation as `confint(parm = "effects")`, so
+  `tidy(conf.int = TRUE)` reproduces
+  [`confint()`](https://rdrr.io/r/stats/confint.html) exactly.
+  Previously these rows had `NA` standard errors, and
   `SerialMediationData` returned `NA` intervals with a warning.
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) stays
-  silent;
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  stays silent;
   [`?tidy.S7_object`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
   documents that the intervals are normal approximations and that the
   proportion mediated should be bootstrapped.
@@ -4920,8 +4980,8 @@ against this release. The same bugs are present in CRAN 0.3.2; see
   serial, parallel, interaction and joint methods returned `NA` bounds
   for a missing row. All five now error, naming the missing rows, when
   neither set of names resolves.
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) still
-  reports `NA` there, as it is descriptive;
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  still reports `NA` there, as it is descriptive;
   [`confint()`](https://rdrr.io/r/stats/confint.html) is strict.
   **Ecosystem note:** downstream code that builds these objects by hand
   with unnamed `@estimates`/`@vcov` gets an error from
@@ -4949,12 +5009,12 @@ against this release. The same bugs are present in CRAN 0.3.2; see
   (`Mi -> Y`) and `d{i}_{j}` (`Mi -> Mj`, j \> i + 1) in `@estimates`
   and `@vcov`. The delta-method SE of `te` in
   [`confint()`](https://rdrr.io/r/stats/confint.html) and
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html)
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
   differentiates the full sum. It matches lavaan `:=` SEs. Serial
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) gains a
-  `nie_total` row,
-  [`glance()`](https://generics.r-lib.org/reference/glance.html) gains a
-  `nie_total` column and `coef(type = "effects")` gains
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  gains a `nie_total` row,
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  gains a `nie_total` column and `coef(type = "effects")` gains
   `indirect_total`, appended after `total` so existing positions are
   unchanged. A hand-built object whose predictor lists include a skip
   path without its coefficient gets `NA` and a warning from
@@ -4999,21 +5059,21 @@ against this release. The same bugs are present in CRAN 0.3.2; see
   accepts only numeric observed variables, so it is unaffected.
 
 - `JointMediationData` effect standard errors are no longer `NA` in
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) and
-  [`summary()`](https://rdrr.io/r/base/summary.html) when
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  and [`summary()`](https://rdrr.io/r/base/summary.html) when
   [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
   receives `data =` and a model has a factor or transformed covariate
   (e.g. `G` with levels `a`/`b`/`c`, or `poly(W, 2)`);
   `confint(parm = "effects")` no longer errors for the same fits. The
   gradients rebuilt the covariate means from `@data`, which only works
   for a model frame, so the SE computation failed and
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) and
-  [`summary()`](https://rdrr.io/r/base/summary.html) caught the failure
-  and reported `NA`. The extractor now stores the exact means the point
-  estimate uses on `@data` (attribute `medfit_covariate_means`, the
-  convention of the four-way extractor), so SEs with `data = d` equal
-  those with `data = NULL`, including fits with `subset =`. Point
-  estimates were already correct.
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  and [`summary()`](https://rdrr.io/r/base/summary.html) caught the
+  failure and reported `NA`. The extractor now stores the exact means
+  the point estimate uses on `@data` (attribute
+  `medfit_covariate_means`, the convention of the four-way extractor),
+  so SEs with `data = d` equal those with `data = NULL`, including fits
+  with `subset =`. Point estimates were already correct.
 
 - `fit_mediation(se_type = "sandwich")` now applies the sandwich
   estimator to fits with a treatment-by-mediator interaction. The
@@ -5062,12 +5122,13 @@ against this release. The same bugs are present in CRAN 0.3.2; see
   bootstrap). NIE and NDE are unchanged.
 
 - `confint(parm = "effects")` and
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) now work
-  for `MediationData` extracted from lavaan. Both located paths by
-  lm-style names, so [`confint()`](https://rdrr.io/r/stats/confint.html)
-  stopped with “Could not compute SEs for effects” and
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html) omitted
-  standard errors.
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  now work for `MediationData` extracted from lavaan. Both located paths
+  by lm-style names, so
+  [`confint()`](https://rdrr.io/r/stats/confint.html) stopped with
+  “Could not compute SEs for effects” and
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  omitted standard errors.
 
 - [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
   with two or more mediators (serial or parallel) now errors when a
@@ -5139,10 +5200,10 @@ against this release. The same bugs are present in CRAN 0.3.2; see
   [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
   documents the lm/glm arguments, the returned classes, and the
   covariance of the estimates;
-  [`tidy()`](https://generics.r-lib.org/reference/tidy.html)/[`glance()`](https://generics.r-lib.org/reference/glance.html)
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)/[`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
   document
-  [`glance()`](https://generics.r-lib.org/reference/glance.html) and the
-  [`coef()`](https://rdrr.io/r/stats/coef.html),
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  and the [`coef()`](https://rdrr.io/r/stats/coef.html),
   [`vcov()`](https://rdrr.io/r/stats/vcov.html),
   [`confint()`](https://rdrr.io/r/stats/confint.html) and
   [`nobs()`](https://rdrr.io/r/stats/nobs.html) methods; bootstrap
@@ -5620,13 +5681,14 @@ serves as the foundation package for the mediationverse ecosystem.
 
 #### Tidyverse and Base R Integration
 
-- **[`tidy()`](https://generics.r-lib.org/reference/tidy.html) and
-  [`glance()`](https://generics.r-lib.org/reference/glance.html)
+- **[`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  and
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
   methods** for broom compatibility
-  - [`tidy()`](https://generics.r-lib.org/reference/tidy.html): Convert
-    to tibble (paths, effects, or both)
+  - [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md):
+    Convert to tibble (paths, effects, or both)
   - `tidy(conf.int = TRUE)`: Include confidence intervals
-  - [`glance()`](https://generics.r-lib.org/reference/glance.html):
+  - [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md):
     One-row model summary
 - **Base R generics**: [`coef()`](https://rdrr.io/r/stats/coef.html),
   [`vcov()`](https://rdrr.io/r/stats/vcov.html),

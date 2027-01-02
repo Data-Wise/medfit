@@ -272,7 +272,7 @@
 <pre><code>[1] 400</code></pre>
 </div>
 <pre class="r cell-code"><code><span><span class="va">z</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/extract_mediation.html">extract_mediation</a></span><span class="op">(</span><span class="va">fit</span>, treatment <span class="op">=</span> <span class="st">"treatment"</span>, mediator <span class="op">=</span> <span class="st">"mediator1"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">z</span>, type <span class="op">=</span> <span class="st">"effects"</span><span class="op">)</span></span></code></pre>
+<span><span class="fu"><a href="../reference/tidy_s7_object.html">tidy</a></span><span class="op">(</span><span class="va">z</span>, type <span class="op">=</span> <span class="st">"effects"</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 3 × 3
   term  estimate std_error
@@ -324,9 +324,9 @@
 </h2>
 <ul>
 <li>Case weights, fit tests (<code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>), profiles and MBCO.</li>
-<li>Source-fit bootstrap intervals: <code>bootstrap_mediation(source_fit = ...)</code> is implemented but withheld until statistical admission, and raises <code>medfit_error_fiml_inference_unavailable</code>. Delta-method (normal) intervals from <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> and <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> are available.</li>
+<li>Source-fit bootstrap intervals: <code>bootstrap_mediation(source_fit = ...)</code> is implemented but withheld until statistical admission, and raises <code>medfit_error_fiml_inference_unavailable</code>. Delta-method (normal) intervals from <code><a href="../reference/tidy_s7_object.html">tidy()</a></code> and <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> are available.</li>
 <li>
-<code><a href="../reference/quick.html">quick()</a></code>, <code><a href="../reference/pm.html">pm()</a></code> and <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> on an extracted FIML object.</li>
+<code><a href="../reference/quick.html">quick()</a></code>, <code><a href="../reference/pm.html">pm()</a></code> and <code><a href="../reference/tidy_s7_object.html">glance()</a></code> on an extracted FIML object.</li>
 <li>Three or more covariates, three or more mediators, constraints, ties, bounds, latent variables, factors and products.</li>
 </ul></section><section class="level2"><h2 id="multiple-imputation-instead">Multiple imputation instead<a class="anchor" aria-label="anchor" href="#multiple-imputation-instead"></a>
 </h2>

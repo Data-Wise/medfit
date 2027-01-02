@@ -32,7 +32,8 @@ arguments in `...`, except that
   free-parameter estimates, named as lavaan names its coefficients: the
   label when the row has one, else `lhs op rhs` without spaces (`"M~X"`,
   `"X~~X"`, `"eta=~m2"`). [`vcov()`](https://rdrr.io/r/stats/vcov.html),
-  `tidy()` and the accessors
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  and the accessors
   [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
   reads use the same names.
 
@@ -54,7 +55,9 @@ arguments in `...`, except that
   [`anova()`](https://rdrr.io/r/stats/anova.html) and
   [`mbco_sem()`](https://data-wise.github.io/medfit/dev/reference/mbco_sem.md).
   A `fixed_x` fit also lists its fixed moments after the free parameters
-  in `tidy()` (`fixed_x` column `TRUE`, no standard error) and in
+  in
+  [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  (`fixed_x` column `TRUE`, no standard error) and in
   [`summary()`](https://rdrr.io/r/base/summary.html);
   [`coef()`](https://rdrr.io/r/stats/coef.html) and
   [`vcov()`](https://rdrr.io/r/stats/vcov.html) leave them out.
@@ -136,12 +139,14 @@ arguments in `...`, except that
   mediators see
   [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)).
   AIC/BIC use retained N. `f` and model-test `df` are unavailable: no
-  saturated missing-data reference fit is performed. SEMFit `glance()`
+  saturated missing-data reference fit is performed. SEMFit
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
   retains likelihood/IC fields with unavailable model tests and a
-  reason. Extracted-object `glance()` is instead deferred. Normal
-  parameter intervals, extraction and unstandardized path/effect
-  summaries are supported; bootstrap, profiles, MBCO and fit tests
-  refuse. See
+  reason. Extracted-object
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  is instead deferred. Normal parameter intervals, extraction and
+  unstandardized path/effect summaries are supported; bootstrap,
+  profiles, MBCO and fit tests refuse. See
   [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)
   for settings, provenance and dispatch boundaries.
 
@@ -153,10 +158,12 @@ arguments in `...`, except that
   labeled, bounded, or left out because a `~~` statement names one of
   them; a `fixed_x` moment is not a restriction).
   [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)
-  then warns once, `glance()` reports `chisq`, `df` and `p_value` as
-  `NA` (with the reason in `attr(, "note")`),
-  [`summary()`](https://rdrr.io/r/base/summary.html) prints the reason,
-  and [`anova()`](https://rdrr.io/r/stats/anova.html) and
+  then warns once,
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  reports `chisq`, `df` and `p_value` as `NA` (with the reason in
+  `attr(, "note")`), [`summary()`](https://rdrr.io/r/base/summary.html)
+  prints the reason, and [`anova()`](https://rdrr.io/r/stats/anova.html)
+  and
   [`mbco_sem()`](https://data-wise.github.io/medfit/dev/reference/mbco_sem.md)
   stop naming the product. The coefficients equal equation-wise least
   squares and the sandwich standard errors are unaffected, but only with
@@ -312,36 +319,40 @@ arguments in `...`, except that
   parameter pinned by a constraint or sitting on a bound has a zero
   standard error and a point interval.
 
-- `tidy()` returns one row per free parameter, then the moments
-  `fixed_x` fixed (a `fixed_x` column, only when something is fixed),
-  then per defined parameter: `term` (the name
+- [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  returns one row per free parameter, then the moments `fixed_x` fixed
+  (a `fixed_x` column, only when something is fixed), then per defined
+  parameter: `term` (the name
   [`coef()`](https://rdrr.io/r/stats/coef.html) uses), `op` (the
   operator of its row in the parameter table, `:=` for a defined
   parameter), `estimate`, `std_error`, `statistic` (the z value, `NA`
   when the standard error is zero), `p_value` (two-sided), and with
-  `conf_int = TRUE` the interval
+  `conf_int = TRUE`, or a written `conf_level`, the interval
   [`confint()`](https://rdrr.io/r/stats/confint.html) returns
-  (`conf_low`, `conf_high`, at `conf_level`). `type` is `"all"`
-  (default), `"parameters"` or `"defined"`.
+  (`conf_low`, `conf_high`, at `conf_level`, 0.95 if not written; see
+  [tidy_s7_object](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)).
+  `type` is `"all"` (default), `"parameters"` or `"defined"`.
 
-- `glance()` returns one row: `nobs`, `npar` (free parameters after the
-  equality constraints), `df`, `chisq` (n times the minimized
-  discrepancy, the test of the model against the saturated one),
-  `p_value` (`NA` when `df` is 0), `logLik`, `AIC` and `BIC` (with the
-  means free, as [`logLik()`](https://rdrr.io/r/stats/logLik.html)
-  defines them) and `fixed_x`, the names the fit holds at their sample
-  moments, comma-joined (`""` when none). A fit with `estimator = "MLR"`
-  adds `chisq_scaled`, `scaling_factor` and `p_value_scaled` after
-  `p_value`: the Yuan-Bentler scaled chi-square; `"MLM"` adds the same
-  three columns with the Satorra-Bentler scaled chi-square, and `"MLMV"`
-  adds them with the scaled-and-shifted statistic plus a fourth,
+- [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  returns one row: `nobs`, `npar` (free parameters after the equality
+  constraints), `df`, `chisq` (n times the minimized discrepancy, the
+  test of the model against the saturated one), `p_value` (`NA` when
+  `df` is 0), `logLik`, `AIC` and `BIC` (with the means free, as
+  [`logLik()`](https://rdrr.io/r/stats/logLik.html) defines them) and
+  `fixed_x`, the names the fit holds at their sample moments,
+  comma-joined (`""` when none). A fit with `estimator = "MLR"` adds
+  `chisq_scaled`, `scaling_factor` and `p_value_scaled` after `p_value`:
+  the Yuan-Bentler scaled chi-square; `"MLM"` adds the same three
+  columns with the Satorra-Bentler scaled chi-square, and `"MLMV"` adds
+  them with the scaled-and-shifted statistic plus a fourth,
   `shift_parameter` (the shift `b` of \\aT + b\\; no other fit has this
   column). `"MLMVS"` adds them with the mean-and-variance adjusted
   (Satterthwaite) statistic plus a fourth, `df_scaled` (its fractional
   degrees of freedom, on which `p_value_scaled` is computed; no other
-  fit has this column). `"MLF"` adds nothing: its `glance()` row equals
-  the ML row. The plain `chisq`, `df` and `p_value` stay in every case
-  (see
+  fit has this column). `"MLF"` adds nothing: its
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  row equals the ML row. The plain `chisq`, `df` and `p_value` stay in
+  every case (see
   [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)).
   A fit with sampling weights has no likelihood, so its `chisq`,
   `p_value`, `logLik`, `AIC` and `BIC` are `NA`. There is no `converged`

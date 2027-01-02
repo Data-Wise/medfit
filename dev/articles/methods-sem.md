@@ -330,9 +330,10 @@ The coefficients stay equal to their equation-wise least-squares
 estimates, but the global chi-square is not a chi-square: in a checked
 example (\\n = 20000\\, \\x\\ normal with mean 2) it was 22113.7 on 1
 degree of freedom, and 4.89 with \\x\\ centered. That is why
-[`glance()`](https://generics.r-lib.org/reference/glance.html) reports
-chi-square, df and p-value as `NA` for a product with an endogenous
-factor, and why [`anova()`](https://rdrr.io/r/stats/anova.html) and
+[`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+reports chi-square, df and p-value as `NA` for a product with an
+endogenous factor, and why
+[`anova()`](https://rdrr.io/r/stats/anova.html) and
 [`mbco_sem()`](https://data-wise.github.io/medfit/dev/reference/mbco_sem.md)
 refuse.
 
@@ -421,9 +422,9 @@ variables are not saturated parameters; their rows and columns leave
 \\A_1\\ and \\B_1\\. The Satorra-Bentler factor (`"MLM"`) uses the
 sample fourth moments and is a different number; it is described in the
 next section.
-[`glance()`](https://generics.r-lib.org/reference/glance.html) reports
-\\\hat c\\ as `scaling_factor`, \\T\_{scaled}\\ as `chisq_scaled` and
-its chi-square(\\df\\) p-value as `p_value_scaled`.
+[`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+reports \\\hat c\\ as `scaling_factor`, \\T\_{scaled}\\ as
+`chisq_scaled` and its chi-square(\\df\\) p-value as `p_value_scaled`.
 
 ## MLF, MLM, MLMV and MLMVS
 
@@ -471,7 +472,8 @@ covariance is). With \\U = W - W \Delta (\Delta^\top W \Delta)^{-1}
 \\ T\_{scaled} = T / \hat c, \qquad \hat c = \operatorname{tr}(U \Gamma)
 / df, \\
 
-and [`glance()`](https://generics.r-lib.org/reference/glance.html)
+and
+[`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
 reports \\\hat c\\ as `scaling_factor`, \\T\_{scaled}\\ as
 `chisq_scaled` and its chi-square(\\df\\) p-value as `p_value_scaled`.
 
@@ -484,12 +486,13 @@ variable:
 df - a \operatorname{tr}(U \Gamma), \\
 
 referred to a chi-square(\\df\\) distribution.
-[`glance()`](https://generics.r-lib.org/reference/glance.html) reports
-\\1/a\\ as `scaling_factor`, \\T\_{scaled}\\ as `chisq_scaled` and \\b\\
-as `shift_parameter`. With \\df = 1\\, \\\operatorname{tr}((U\Gamma)^2)
-= \operatorname{tr}(U\Gamma)^2\\, so \\b = 0\\ and the statistic equals
-that of MLM. The trace of \\(U\Gamma)^2\\ is not the square of the trace
-in general; the eigenvalues of \\U\Gamma\\ give both.
+[`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+reports \\1/a\\ as `scaling_factor`, \\T\_{scaled}\\ as `chisq_scaled`
+and \\b\\ as `shift_parameter`. With \\df = 1\\,
+\\\operatorname{tr}((U\Gamma)^2) = \operatorname{tr}(U\Gamma)^2\\, so
+\\b = 0\\ and the statistic equals that of MLM. The trace of
+\\(U\Gamma)^2\\ is not the square of the trace in general; the
+eigenvalues of \\U\Gamma\\ give both.
 
 **MLMVS.** The covariance is the one of MLM. The statistic is the
 mean-and-variance adjusted (Satterthwaite) one: with \\t_1 =
@@ -503,10 +506,10 @@ mean-and-variance adjusted (Satterthwaite) one: with \\t_1 =
 referred to a chi-square distribution with \\df^\*\\ degrees of freedom,
 which is fractional in general, so \\p = \Pr(\chi^2\_{df^\*} \>
 T\_{scaled})\\.
-[`glance()`](https://generics.r-lib.org/reference/glance.html) reports
-\\\hat c\\ as `scaling_factor`, \\T\_{scaled}\\ as `chisq_scaled`,
-\\df^\*\\ as `df_scaled` and \\p\\ as `p_value_scaled`; there is no
-shift. The statistic has the first two moments of a
+[`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+reports \\\hat c\\ as `scaling_factor`, \\T\_{scaled}\\ as
+`chisq_scaled`, \\df^\*\\ as `df_scaled` and \\p\\ as `p_value_scaled`;
+there is no shift. The statistic has the first two moments of a
 chi-square(\\df^\*\\) variable. With \\df = 1\\ there is one eigenvalue,
 so \\df^\* = 1\\, \\\hat c = t_1\\ and the statistic equals that of MLM
 and MLMV. With \\df = 0\\ there is nothing to scale: `df_scaled` is 0
@@ -976,8 +979,8 @@ level-1 rows, with an analytic gradient, and
 p_b(p_b+1)/2 + p_b\\ less the number of free parameters (after equality
 constraints), with \\p_b = p_w + p_z\\; the engine fits no saturated
 two-level model, so
-[`glance()`](https://generics.r-lib.org/reference/glance.html) reports
-`chisq` and `p_value` as `NA`.
+[`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+reports `chisq` and `p_value` as `NA`.
 
 ### Level-2 variances and admissibility
 

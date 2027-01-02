@@ -69,8 +69,9 @@ SEMFit(theta, vcov, table, defined, f, n_obs, n_dropped, df, information,
   Logical scalar: the acceptance gate passed.
   [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)
   returns a fit only for an accepted solution (otherwise it errors), so
-  this is `TRUE` for every fit it returns and `glance()` does not report
-  it
+  this is `TRUE` for every fit it returns and
+  [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+  does not report it
 
 - data:
 

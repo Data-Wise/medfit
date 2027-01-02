@@ -10,8 +10,9 @@ tidy tibble, one row per path coefficient or effect. glance() returns a
 one-row summary. The base generics stats::coef(), stats::vcov(),
 stats::confint(), and stats::nobs() also have methods for every
 mediation class; see Details.
-Call the generics from the generics package (also re-exported by broom);
-medfit registers a method for each and exports no function of its own:
+tidy() and glance() are the generics of the generics package, which
+medfit re-exports: library(medfit) is enough to call them. broom exports
+the same two functions, so the two packages do not mask each other.
 tidy(x, ...)
 glance(x, ...)
 "><meta property="og:description" content="tidy() converts a mediation data object or a BootstrapResult into a
@@ -19,8 +20,9 @@ tidy tibble, one row per path coefficient or effect. glance() returns a
 one-row summary. The base generics stats::coef(), stats::vcov(),
 stats::confint(), and stats::nobs() also have methods for every
 mediation class; see Details.
-Call the generics from the generics package (also re-exported by broom);
-medfit registers a method for each and exports no function of its own:
+tidy() and glance() are the generics of the generics package, which
+medfit re-exports: library(medfit) is enough to call them. broom exports
+the same two functions, so the two packages do not mask each other.
 tidy(x, ...)
 glance(x, ...)
 "><meta property="og:image" content="https://data-wise.github.io/medfit/logo.png"><meta name="robots" content="noindex"></head><body>
@@ -177,8 +179,9 @@ tidy tibble, one row per path coefficient or effect. <code>glance()</code> retur
 one-row summary. The base generics <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">stats::coef()</a></code>, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">stats::vcov()</a></code>,
 <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">stats::confint()</a></code>, and <code><a href="https://rdrr.io/r/stats/nobs.html" class="external-link">stats::nobs()</a></code> also have methods for every
 mediation class; see Details.</p>
-<p>Call the generics from the generics package (also re-exported by broom);
-medfit registers a method for each and exports no function of its own:</p>
+<p><code>tidy()</code> and <code>glance()</code> are the generics of the generics package, which
+medfit re-exports: <code><a href="https://data-wise.github.io/medfit/">library(medfit)</a></code> is enough to call them. broom exports
+the same two functions, so the two packages do not mask each other.</p>
 <p></p><div class="sourceCode"><pre><code><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">tidy</span>(x, ...)</span>
 <span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="fu">glance</span>(x, ...)</span></code></pre><p></p></div>
     </div>
@@ -208,14 +211,18 @@ and the same <code>NA</code> rules and classed warnings; its <code>glance()</cod
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Passed to the class method: <code>type</code> (<code>"all"</code>, <code>"paths"</code>,
-<code>"effects"</code>, and for interaction objects <code>"components"</code>), <code>conf_int</code>
-(logical, add <code>conf_low</code>/<code>conf_high</code>), and <code>conf_level</code> (default 0.95).</p></dd>
+<code>"effects"</code>, and for interaction objects <code>"components"</code>; a
+<a href="BootstrapResult.html">BootstrapResult</a> accepts and ignores it), <code>conf_int</code> (<code>TRUE</code> or <code>FALSE</code>,
+add <code>conf_low</code>/<code>conf_high</code>), and <code>conf_level</code> (one number from 0 to 1;
+without a level, 0.95 for a fit and the stored limits for a
+<a href="BootstrapResult.html">BootstrapResult</a>; <code>NULL</code> counts as not written). See the section on
+confidence limits. <code>glance()</code> takes none of these.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p><code>tidy()</code>: a tibble (a data frame if tibble is not installed) with
-columns <code>term</code>, <code>estimate</code>, <code>std_error</code>, and, when <code>conf_int = TRUE</code>,
+columns <code>term</code>, <code>estimate</code>, <code>std_error</code>, and, when the limits are on,
 <code>conf_low</code> and <code>conf_high</code>.</p>
 <p><code>glance()</code>: a one-row tibble with <code>nie</code>, <code>nde</code>, <code>te</code>, <code>pm</code>, <code>nobs</code>, and
 <code>converged</code>; interaction objects add <code>interaction</code> and <code>m_star</code>, and
@@ -238,6 +245,42 @@ covariances between equations, and the effect standard errors inherit that.
 The proportion mediated (reported by <code>glance()</code>) has no standard error: it
 is a ratio whose delta-method standard error is unstable when the total
 effect is near zero, so bootstrap it instead.</p><div class="section">
+<h3 id="confidence-limits-of-tidy-">Confidence limits of <code>tidy()</code><a class="anchor" aria-label="anchor" href="#confidence-limits-of-tidy-"></a></h3>
+
+
+<p>The default differs between the two kinds of object. A <a href="BootstrapResult.html">BootstrapResult</a>
+carries an interval, computed when the result was made, so <code>tidy()</code> shows it
+unless asked not to. The mediation data objects and a <code>SEMFit</code> carry estimates
+and a covariance matrix, and <code>tidy()</code> computes limits from them only when
+asked.</p>
+<p>For a mediation data object or a <code>SEMFit</code>:</p><ul><li><p>nothing written: no limits;</p></li>
+<li><p><code>conf_int = TRUE</code>: limits at <code>conf_level</code>, 0.95 if no level is written;</p></li>
+<li><p><code>conf_level</code> written: limits at that level, also without <code>conf_int = TRUE</code>.
+This differs from broom, where <code>conf.level</code> alone does nothing;</p></li>
+<li><p><code>conf_int = FALSE</code>: no limits, whatever the level, which is still checked.</p></li>
+</ul><p>For a <a href="BootstrapResult.html">BootstrapResult</a>:</p><ul><li><p>nothing written, or <code>conf_int = TRUE</code> alone: the limits stored in the
+result, without a warning;</p></li>
+<li><p><code>conf_level</code> written: the limits of <code>confint(level = )</code> for the result, with
+its warnings (<code>NA</code> with a warning for a plugin result, <code>NA</code> without one when
+bounded FIML inference is withheld);</p></li>
+<li><p><code>conf_int = FALSE</code>: no limits, and no interval is computed.</p></li>
+</ul><p><code>std_error</code> does not depend on these arguments. <code>conf_level = NULL</code> counts as
+not written, so a wrapper can pass it on as "no wish".</p>
+</div>
+
+<div class="section">
+<h3 id="other-arguments">Other arguments<a class="anchor" aria-label="anchor" href="#other-arguments"></a></h3>
+
+
+<p>An argument that <code>tidy()</code> does not use, named or not, is not evaluated; it
+gives one warning of class <code>medfit_warning_tidy_unknown_argument</code> that names
+it, and the result is the same as without it. The old names <code>conf.int</code> and
+<code>conf.level</code> still work, with a deprecation warning. An old and a new name of
+one argument in the same call, such as <code>conf.level</code> with <code>conf_level</code>, stop
+with an error of class <code>medfit_error_tidy_argument_names</code>.</p>
+</div>
+
+<div class="section">
 <h3 id="bounded-fiml">Bounded FIML<a class="anchor" aria-label="anchor" href="#bounded-fiml"></a></h3>
 
 
@@ -279,8 +322,8 @@ approximation may be inaccurate for an indirect effect.</p></li>
 <span class="r-in"><span>  treatment <span class="op">=</span> <span class="st">"treatment"</span>,</span></span>
 <span class="r-in"><span>  mediator <span class="op">=</span> <span class="st">"mediator1"</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="co"># tidy() is the generic from the generics package (also re-exported by broom)</span></span></span>
-<span class="r-in"><span><span class="fu">generics</span><span class="fu">::</span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">med_data</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># medfit exports the tidy() of the generics package</span></span></span>
+<span class="r-in"><span><span class="fu">tidy</span><span class="op">(</span><span class="va">med_data</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 6 × 3</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   term    estimate std_error</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
@@ -290,13 +333,29 @@ approximation may be inaccurate for an indirect effect.</p></li>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span> nie        0.333    0.064<span style="text-decoration: underline;">5</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">5</span> nde        0.206    0.110 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">6</span> te         0.539    0.119 </span>
-<span class="r-in"><span><span class="fu">generics</span><span class="fu">::</span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">med_data</span>, type <span class="op">=</span> <span class="st">"effects"</span>, conf_int <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">tidy</span><span class="op">(</span><span class="va">med_data</span>, type <span class="op">=</span> <span class="st">"effects"</span>, conf_int <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 3 × 5</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   term  estimate std_error conf_low conf_high</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> nie      0.333    0.064<span style="text-decoration: underline;">5</span>  0.206       0.459</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> nde      0.206    0.110  -<span style="color: #BB0000;">0.009</span><span style="color: #BB0000; text-decoration: underline;">36</span>     0.421</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> te       0.539    0.119   0.304       0.773</span>
+<span class="r-in"><span><span class="co"># a written level turns the limits on</span></span></span>
+<span class="r-in"><span><span class="fu">tidy</span><span class="op">(</span><span class="va">med_data</span>, conf_level <span class="op">=</span> <span class="fl">0.90</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 6 × 5</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   term    estimate std_error conf_low conf_high</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> a          0.583    0.098<span style="text-decoration: underline;">9</span>   0.420      0.745</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> b          0.571    0.053<span style="text-decoration: underline;">5</span>   0.483      0.659</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> c_prime    0.206    0.110    0.025<span style="text-decoration: underline;">2</span>     0.386</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span> nie        0.333    0.064<span style="text-decoration: underline;">5</span>   0.227      0.439</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">5</span> nde        0.206    0.110    0.025<span style="text-decoration: underline;">2</span>     0.386</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">6</span> te         0.539    0.119    0.342      0.735</span>
+<span class="r-in"><span><span class="fu">glance</span><span class="op">(</span><span class="va">med_data</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 6</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     nie   nde    te    pm  nobs converged</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span>    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> 0.333 0.206 0.539 0.618   400 TRUE     </span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

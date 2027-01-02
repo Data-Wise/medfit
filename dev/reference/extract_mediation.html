@@ -277,7 +277,7 @@ interacting mediators).</p></li>
 <li><p><code>vcov_fun</code>: function returning each model's covariance matrix (default <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">stats::vcov()</a></code>; for example
 <code><a href="https://zeileis.codeberg.page/sandwich/reference/vcovHC.html" class="external-link">sandwich::vcovHC</a></code>, which is less accurate than <code>fit_mediation(se_type = "sandwich")</code> when a covariate is far
 from 0 and enters with its square). medfit cannot tell whether your function is right. When terms of a model
-are nearly dependent, such as a raw day number and its square, the function may hide lost digits: <code>tidy()</code> and
+are nearly dependent, such as a raw day number and its square, the function may hide lost digits: <code><a href="tidy_s7_object.html">tidy()</a></code> and
 <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> then name the effects that can be wrong, and the parametric bootstrap warns. Not supported for
 <a href="JointMediationData.html">JointMediationData</a>.</p></li>
 <li><p><code>outcome</code>, <code>data</code>: optional; detected from the models when omitted. <code>@data</code>
@@ -505,7 +505,7 @@ variance of the covariate mean, so they can understate the uncertainty of a
 population-average effect. An offset in the mediator model enters at its
 mean; it must not depend on the treatment or a mediator. CDE, <code>int_med</code>, PIE and the NIE do not depend on
 the mean. For population-average standard errors set
-<code>options(medfit.covariate_mean_variance = TRUE)</code>: <code>tidy()</code> and <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> then add the
+<code>options(medfit.covariate_mean_variance = TRUE)</code>: <code><a href="tidy_s7_object.html">tidy()</a></code> and <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> then add the
 variance of the estimated covariate mean,
 <code>(theta3 * gamma)^2</code> times the variance of the covariate mean (case-weighted
 when the fit has weights), to <code>int_ref</code>, the NDE and the total effect; the

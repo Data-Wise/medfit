@@ -30,8 +30,8 @@ gives
 
 `R/effect-se.R` builds named gradients for each mediation data class and
 matches them to named rows of `@vcov`;
-[`tidy()`](https://generics.r-lib.org/reference/tidy.html) and
-[`confint()`](https://rdrr.io/r/stats/confint.html) use the same
+[`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+and [`confint()`](https://rdrr.io/r/stats/confint.html) use the same
 builder. This includes covariance between paths, not just their separate
 variances. For four-way effects, an opt-in adds the sampling variance of
 an estimated covariate mean to INTref, NDE, and TE. A missing covariance

@@ -310,7 +310,7 @@ Residual SDs:
 <tr class="even">
 <td>Population-average four-way SEs (INTref, NDE, TE)</td>
 <td>
-<code>options(medfit.covariate_mean_variance = TRUE)</code>, then <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> or <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>; default is conditional on the covariates</td>
+<code>options(medfit.covariate_mean_variance = TRUE)</code>, then <code><a href="../reference/tidy_s7_object.html">tidy()</a></code> or <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>; default is conditional on the covariates</td>
 </tr>
 <tr class="odd">
 <td>
@@ -660,7 +660,7 @@ Residual SDs:
 </tr>
 </tbody>
 </table>
-<p>Every call returns a <code>BootstrapResult</code>: use <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>, <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>, <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code>.</p>
+<p>Every call returns a <code>BootstrapResult</code>: use <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>, <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>, <code><a href="../reference/tidy_s7_object.html">tidy()</a></code>.</p>
 </section><section class="level2"><h2 id="sensitivity-plots-experimental">Sensitivity plots (experimental)<a class="anchor" aria-label="anchor" href="#sensitivity-plots-experimental"></a>
 </h2>
 <table class="table caption-top">
@@ -799,7 +799,7 @@ Residual SDs:
 </tr>
 <tr class="odd">
 <td>Sem engine fit: the model test is not valid for this model</td>
-<td>A product factor is a regression target or the exogenous block is restricted: <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> reports <code>NA</code>, and <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> and <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> refuse</td>
+<td>A product factor is a regression target or the exogenous block is restricted: <code><a href="../reference/tidy_s7_object.html">glance()</a></code> reports <code>NA</code>, and <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> and <code><a href="../reference/mbco_sem.html">mbco_sem()</a></code> refuse</td>
 </tr>
 <tr class="even">
 <td>Sem engine fit: the starts disagree</td>

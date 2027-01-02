@@ -8,7 +8,8 @@
 > models and want the mediation object.  
 > **You get:** the S7 class that matches the structure, ready for
 > [`nie()`](https://data-wise.github.io/medfit/dev/reference/nie.md),
-> [`tidy()`](https://generics.r-lib.org/reference/tidy.html) and
+> [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+> and
 > [`bootstrap_mediation()`](https://data-wise.github.io/medfit/dev/reference/bootstrap_mediation.md).  
 > **Reading time:** 15 min
 
@@ -46,8 +47,9 @@ mediation](https://data-wise.github.io/medfit/dev/articles/model-twolevel.md)).
 The shared interface includes
 [`nie()`](https://data-wise.github.io/medfit/dev/reference/nie.md),
 [`confint()`](https://rdrr.io/r/stats/confint.html) and
-[`tidy()`](https://generics.r-lib.org/reference/tidy.html), with
-operation-specific support limits. Data extracted from the [bounded FIML
+[`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md),
+with operation-specific support limits. Data extracted from the [bounded
+FIML
 workflow](https://data-wise.github.io/medfit/dev/articles/sem-guide.html#bounded-fiml)
 support unstandardized effects and normal intervals, but refuse
 callback/extracted-data
@@ -55,9 +57,9 @@ callback/extracted-data
 [`pm()`](https://data-wise.github.io/medfit/dev/reference/pm.md),
 [`quick()`](https://data-wise.github.io/medfit/dev/reference/quick.md)
 and extracted-object
-[`glance()`](https://generics.r-lib.org/reference/glance.html). Since
-0.17.0 it also extracts the bounded one- and two-covariate FIML models
-(`treatment` names an exogenous variable; see the
+[`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md).
+Since 0.17.0 it also extracts the bounded one- and two-covariate FIML
+models (`treatment` names an exogenous variable; see the
 [covariates](https://data-wise.github.io/medfit/dev/articles/sem-guide.html#bounded-fiml-covariates)
 rules); these are verified against lavaan but not calibrated for
 coverage, and have no source-fit route. Source-fit intervals (withheld
@@ -540,22 +542,11 @@ confint(med_parallel_lm, parm = "effects")
     direct   -0.1094317 0.3217899
     total     0.3042463 0.7728892
 
-[`tidy()`](https://generics.r-lib.org/reference/tidy.html) gives the
-effects with delta-method standard errors and normal intervals, and
-[`glance()`](https://generics.r-lib.org/reference/glance.html) gives a
-one-row summary:
-
-``` r
-library(generics)
-```
-
-
-    Attaching package: 'generics'
-
-    The following objects are masked from 'package:base':
-
-        as.difftime, as.factor, as.ordered, intersect, is.element, setdiff,
-        setequal, union
+[`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+gives the effects with delta-method standard errors and normal
+intervals, and
+[`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+gives a one-row summary:
 
 ``` r
 tidy(med_parallel_lm, type = "effects", conf_int = TRUE)
@@ -1186,14 +1177,13 @@ confint(med_int, parm = "components")       # delta-method CIs for the component
     int_med  0.13266955 0.4215214
     pie      0.19952257 0.4805126
 
-[`tidy()`](https://generics.r-lib.org/reference/tidy.html) reports the
-four components with `type = "components"` and the natural effects with
-`type = "effects"`;
-[`glance()`](https://generics.r-lib.org/reference/glance.html) adds the
-interaction coefficient and `m_star`:
+[`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+reports the four components with `type = "components"` and the natural
+effects with `type = "effects"`;
+[`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+adds the interaction coefficient and `m_star`:
 
 ``` r
-library(generics)
 tidy(med_int, type = "components", conf_int = TRUE)
 ```
 
@@ -1517,8 +1507,6 @@ paths(med_data)  # Named vector: a, b, c_prime
 ### Tidyverse Integration
 
 ``` r
-library(generics)
-
 # Convert to tibble
 tidy(med_data)
 ```

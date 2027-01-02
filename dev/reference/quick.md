@@ -39,8 +39,9 @@ Invisibly returns x
 
 `quick()` refuses data extracted from bounded FIML fits. Use
 [`print()`](https://rdrr.io/r/base/print.html),
-[`summary()`](https://rdrr.io/r/base/summary.html) or `tidy()` for those
-objects; see
+[`summary()`](https://rdrr.io/r/base/summary.html) or
+[`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+for those objects; see
 [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)
 for their limits.
 

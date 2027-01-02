@@ -44,18 +44,6 @@ library(medfit)
         decompose
 
 ``` r
-library(generics)
-```
-
-
-    Attaching package: 'generics'
-
-    The following objects are masked from 'package:base':
-
-        as.difftime, as.factor, as.ordered, intersect, is.element, setdiff,
-        setequal, union
-
-``` r
 ok <- requireNamespace("RMediation", quietly = TRUE) && utils::packageVersion("RMediation") >= "1.11.1"
 ```
 
@@ -72,7 +60,7 @@ rbind(dop = dop$CI, monte_carlo = mc$CI, delta = unname(delta))
 
                      [,1]      [,2]
     dop         0.1715377 0.4876354
-    monte_carlo 0.1712208 0.4876595
+    monte_carlo 0.1711638 0.4880717
     delta       0.1677920 0.4828494
 
 The indirect effect is 0.325. The exact-distribution interval is 0.172
@@ -118,7 +106,7 @@ first column.
 | Interval for the NIE of a `SerialMediationData` | [`confint()`](https://rdrr.io/r/stats/confint.html), [`bootstrap_mediation()`](https://data-wise.github.io/medfit/dev/reference/bootstrap_mediation.md) | `ci()` | Supported |
 | Interval from a `ParallelMediationData` | [`confint()`](https://rdrr.io/r/stats/confint.html), [`bootstrap_mediation()`](https://data-wise.github.io/medfit/dev/reference/bootstrap_mediation.md) | no method | Unsupported |
 | Interval from an `InteractionMediationData` | [`confint()`](https://rdrr.io/r/stats/confint.html), [`bootstrap_mediation()`](https://data-wise.github.io/medfit/dev/reference/bootstrap_mediation.md) | `ci()`, from 1.13.0 | Supported |
-| Interval from a `SEMFit` directly | [`tidy()`](https://generics.r-lib.org/reference/tidy.html), [`confint()`](https://rdrr.io/r/stats/confint.html) | no method | Unsupported |
+| Interval from a `SEMFit` directly | [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md), [`confint()`](https://rdrr.io/r/stats/confint.html) | no method | Unsupported |
 | Interval from a `SEMFit` after [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md) | `extract_mediation(<SEMFit>)` | `ci()` | Supported |
 | MBCO for a restricted and a full `SEMFit` | [`mbco_sem()`](https://data-wise.github.io/medfit/dev/reference/mbco_sem.md) | `mbco()` | Supported |
 | Quantile of a product of two normals | none | `qprodnormal()` | Supported |

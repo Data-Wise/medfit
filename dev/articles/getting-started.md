@@ -33,7 +33,8 @@ its effects, and added an interval.
     [`nde()`](https://data-wise.github.io/medfit/dev/reference/nde.md),
     [`te()`](https://data-wise.github.io/medfit/dev/reference/te.md),
     [`pm()`](https://data-wise.github.io/medfit/dev/reference/pm.md)
-3.  Tabulate: [`tidy()`](https://generics.r-lib.org/reference/tidy.html)
+3.  Tabulate:
+    [`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
 4.  Add an interval: `boot = TRUE`
 
 Then pick your model on the
@@ -121,22 +122,10 @@ paths(result) # a, b and c'
 
 ## Step 3. Tabulate
 
-[`tidy()`](https://generics.r-lib.org/reference/tidy.html) gives a table
-with standard errors;
-[`glance()`](https://generics.r-lib.org/reference/glance.html) gives one
-row per model.
-
-``` r
-library(generics)
-```
-
-
-    Attaching package: 'generics'
-
-    The following objects are masked from 'package:base':
-
-        as.difftime, as.factor, as.ordered, intersect, is.element, setdiff,
-        setequal, union
+[`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+gives a table with standard errors;
+[`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+gives one row per model.
 
 ``` r
 tidy(result)

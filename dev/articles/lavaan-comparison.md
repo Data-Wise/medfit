@@ -35,18 +35,6 @@ library(medfit)
         decompose
 
 ``` r
-library(generics)
-```
-
-
-    Attaching package: 'generics'
-
-    The following objects are masked from 'package:base':
-
-        as.difftime, as.factor, as.ordered, intersect, is.element, setdiff,
-        setequal, union
-
-``` r
 library(lavaan)
 ```
 
@@ -115,7 +103,7 @@ changing the behavior makes that test fail.
 | Several modifiers on one term | yes | one per term | Unsupported |
 | Means and intercepts | yes | observed intercepts and means (`y ~ 1`, `y ~ 1 + x`); latent means are planned | Supported |
 | Multiple groups | yes | no | Unsupported |
-| Estimators other than ML | yes | ML, and five more of lavaan’s ML family, each as lavaan’s: MLR (`estimator = "MLR"`: ML estimates, the HC0 sandwich and the Yuan-Bentler scaled chi-square `chisq_scaled` with `scaling_factor` in [`glance()`](https://generics.r-lib.org/reference/glance.html)), MLM (robust standard errors and the Satorra-Bentler scaled chi-square), MLMV (the MLM standard errors and the scaled-and-shifted statistic, with `shift_parameter` in [`glance()`](https://generics.r-lib.org/reference/glance.html)), MLMVS (the MLM standard errors and the mean-and-variance adjusted statistic with Satterthwaite degrees of freedom, `df_scaled` in [`glance()`](https://generics.r-lib.org/reference/glance.html)) and MLF (first-order information standard errors); complete single-level data and linear equality constraints only; the scope is the ML family (ML, MLR, MLF, MLM, MLMV, MLMVS), checked live against the installed lavaan, on one unconstrained complete-data model, on estimates, standard errors (`ML`’s against lavaan’s observed information, medfit’s default) and every scaled quantity the estimator reports, and the least-squares and categorical estimators (GLS, ULS, WLS, DWLS, WLSMV) are out of scope and refused | Supported |
+| Estimators other than ML | yes | ML, and five more of lavaan’s ML family, each as lavaan’s: MLR (`estimator = "MLR"`: ML estimates, the HC0 sandwich and the Yuan-Bentler scaled chi-square `chisq_scaled` with `scaling_factor` in [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)), MLM (robust standard errors and the Satorra-Bentler scaled chi-square), MLMV (the MLM standard errors and the scaled-and-shifted statistic, with `shift_parameter` in [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)), MLMVS (the MLM standard errors and the mean-and-variance adjusted statistic with Satterthwaite degrees of freedom, `df_scaled` in [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)) and MLF (first-order information standard errors); complete single-level data and linear equality constraints only; the scope is the ML family (ML, MLR, MLF, MLM, MLMV, MLMVS), checked live against the installed lavaan, on one unconstrained complete-data model, on estimates, standard errors (`ML`’s against lavaan’s observed information, medfit’s default) and every scaled quantity the estimator reports, and the least-squares and categorical estimators (GLS, ULS, WLS, DWLS, WLSMV) are out of scope and refused | Supported |
 | Missing data | FIML | listwise by default; separate bounded random-X FIML opt-in | Partial |
 | Categorical outcomes | WLSMV and others | numeric variables only; use lavaan (WLSMV) | Unsupported |
 | Information matrix | expected | observed by default | Different by design |
@@ -123,7 +111,7 @@ changing the behavior makes that test fail.
 | Linear constraints | yes | yes | Supported |
 | Nonlinear constraints | yes | yes, including `a*b > k` and sums of products | Supported |
 | Defined parameters | `:=` | `:=` with delta-method errors | Supported |
-| Chi-square and df | yes | [`glance()`](https://generics.r-lib.org/reference/glance.html) | Supported |
+| Chi-square and df | yes | [`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md) | Supported |
 | CFI, RMSEA, SRMR | yes | not reported | Unsupported |
 | logLik, AIC, BIC | yes | equal when both fit the same settings (the 0.15.0 defaults count the intercepts, as `meanstructure = TRUE` does in lavaan); not for a product with an endogenous factor, where lavaan models the product column, so its log likelihood is not the engine’s, and the [`summary()`](https://rdrr.io/r/base/summary.html) settings note says so ([page](https://data-wise.github.io/medfit/dev/articles/model-sem.html#settings-vs-lavaan)); [`AIC()`](https://rdrr.io/r/stats/AIC.html) and [`BIC()`](https://rdrr.io/r/stats/AIC.html) of several native two-level fits need the same rows, observed variables and clusters, and a two-level fit mixed with a single-level fit is refused | Supported |
 | Standardized estimates, modification indices, fitted values, residuals | yes | no | Unsupported |

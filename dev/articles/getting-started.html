@@ -228,7 +228,7 @@
 </li>
 <li>Read: <code><a href="../reference/quick.html">quick()</a></code>, then <code><a href="../reference/nie.html">nie()</a></code>, <code><a href="../reference/nde.html">nde()</a></code>, <code><a href="../reference/te.html">te()</a></code>, <code><a href="../reference/pm.html">pm()</a></code>
 </li>
-<li>Tabulate: <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code>
+<li>Tabulate: <code><a href="../reference/tidy_s7_object.html">tidy()</a></code>
 </li>
 <li>Add an interval: <code>boot = TRUE</code>
 </li>
@@ -317,20 +317,9 @@ Attaching package: 'medfit'</code></pre>
 </div>
 </section><section class="level2"><h2 id="step-3--tabulate">Step 3. Tabulate<a class="anchor" aria-label="anchor" href="#step-3--tabulate"></a>
 </h2>
-<p><code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> gives a table with standard errors; <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> gives one row per model.</p>
+<p><code><a href="../reference/tidy_s7_object.html">tidy()</a></code> gives a table with standard errors; <code><a href="../reference/tidy_s7_object.html">glance()</a></code> gives one row per model.</p>
 <div class="cell">
-<pre class="r cell-code"><code><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://generics.r-lib.org" class="external-link">generics</a></span><span class="op">)</span></span></code></pre>
-<div class="cell-output cell-output-stderr">
-<pre><code>
-Attaching package: 'generics'</code></pre>
-</div>
-<div class="cell-output cell-output-stderr">
-<pre><code>The following objects are masked from 'package:base':
-
-    as.difftime, as.factor, as.ordered, intersect, is.element, setdiff,
-    setequal, union</code></pre>
-</div>
-<pre class="r cell-code"><code><span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span></span></code></pre>
+<pre class="r cell-code"><code><span><span class="fu"><a href="../reference/tidy_s7_object.html">tidy</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 6 × 3
   term    estimate std_error
@@ -342,7 +331,7 @@ Attaching package: 'generics'</code></pre>
 5 nde        0.206    0.110
 6 te         0.539    0.119 </code></pre>
 </div>
-<pre class="r cell-code"><code><span><span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span></span></code></pre>
+<pre class="r cell-code"><code><span><span class="fu"><a href="../reference/tidy_s7_object.html">glance</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 1 × 6
     nie   nde    te    pm  nobs converged
@@ -352,7 +341,7 @@ Attaching package: 'generics'</code></pre>
 </div>
 <p>Add confidence intervals, and ask for only the paths or only the effects:</p>
 <div class="cell">
-<pre class="r cell-code"><code><span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">result</span>, type <span class="op">=</span> <span class="st">"effects"</span>, conf_int <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre>
+<pre class="r cell-code"><code><span><span class="fu"><a href="../reference/tidy_s7_object.html">tidy</a></span><span class="op">(</span><span class="va">result</span>, type <span class="op">=</span> <span class="st">"effects"</span>, conf_int <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code># A tibble: 3 × 5
   term  estimate std_error conf_low conf_high

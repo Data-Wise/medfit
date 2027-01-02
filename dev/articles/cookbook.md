@@ -80,18 +80,6 @@ library(medfit)
         decompose
 
 ``` r
-library(generics)
-```
-
-
-    Attaching package: 'generics'
-
-    The following objects are masked from 'package:base':
-
-        as.difftime, as.factor, as.ordered, intersect, is.element, setdiff,
-        setequal, union
-
-``` r
 covs <- c("covariate1", "covariate2")
 ```
 
@@ -616,8 +604,8 @@ families](https://data-wise.github.io/medfit/dev/articles/model-glm-families.htm
 *When:* you want to know whether a path or a constraint is needed, on
 the native engine. [`anova()`](https://rdrr.io/r/stats/anova.html) is
 the likelihood-ratio test for nested `SEMFit`s; it refits nothing.
-[`glance()`](https://generics.r-lib.org/reference/glance.html) gives AIC
-and BIC side by side.
+[`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+gives AIC and BIC side by side.
 
 ``` r
 full <- fit_sem("
@@ -829,9 +817,9 @@ The parameter count falls from 19 to 10 (the free fit also estimates the
 exogenous variances, covariances and means) while `df` and `chisq` stay
 put. `glance()$fixed_x` lists what is fixed (`""` when nothing is). With
 `fixed_x`, the fixed rows stay in
-[`tidy()`](https://generics.r-lib.org/reference/tidy.html) flagged
-`fixed_x = TRUE`, with no standard error, and the log likelihood,
-[`AIC()`](https://rdrr.io/r/stats/AIC.html) and
+[`tidy()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)
+flagged `fixed_x = TRUE`, with no standard error, and the log
+likelihood, [`AIC()`](https://rdrr.io/r/stats/AIC.html) and
 [`BIC()`](https://rdrr.io/r/stats/AIC.html) become conditional on the
 fixed variables, so they differ from the free fit’s.
 
@@ -1421,11 +1409,11 @@ ML-family estimators (first-order information standard errors; robust
 standard errors with the Satorra-Bentler scaled chi-square; the same
 standard errors with the scaled-and-shifted statistic and
 `shift_parameter` in
-[`glance()`](https://generics.r-lib.org/reference/glance.html); the same
-standard errors with the mean-and-variance adjusted statistic and
-`df_scaled` in
-[`glance()`](https://generics.r-lib.org/reference/glance.html)): swap
-the value in the chunk above. They stop with the matching
+[`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md);
+the same standard errors with the mean-and-variance adjusted statistic
+and `df_scaled` in
+[`glance()`](https://data-wise.github.io/medfit/dev/reference/tidy_s7_object.md)):
+swap the value in the chunk above. They stop with the matching
 `medfit_error_mlf_*`, `medfit_error_mlm_*`, `medfit_error_mlmv_*` and
 `medfit_error_mlmvs_*` classes, and any other estimator (`"GLS"`,
 `"ULS"`, `"WLS"`, `"DWLS"`, `"WLSMV"`) stops with
