@@ -21,7 +21,7 @@
 #' mediation class; see Details.
 #'
 #' `tidy()` and `glance()` are the generics of the generics package, which
-#' medfit exports again: `library(medfit)` is enough to call them. broom exports
+#' medfit re-exports: `library(medfit)` is enough to call them. broom exports
 #' the same two functions, so the two packages do not mask each other.
 #'
 #' ```
@@ -96,7 +96,7 @@
 #' - `conf_int = TRUE`: limits at `conf_level`, 0.95 if no level is written;
 #' - `conf_level` written: limits at that level, also without `conf_int = TRUE`.
 #'   This differs from broom, where `conf.level` alone does nothing;
-#' - `conf_int = FALSE`: no limits, whatever the level.
+#' - `conf_int = FALSE`: no limits, whatever the level, which is still checked.
 #'
 #' For a [BootstrapResult]:
 #'

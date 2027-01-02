@@ -51,7 +51,7 @@ one-row summary. The base generics \code{\link[stats:coef]{stats::coef()}}, \cod
 mediation class; see Details.
 
 \code{tidy()} and \code{glance()} are the generics of the generics package, which
-medfit exports again: \code{library(medfit)} is enough to call them. broom exports
+medfit re-exports: \code{library(medfit)} is enough to call them. broom exports
 the same two functions, so the two packages do not mask each other.
 
 \if{html}{\out{<div class="sourceCode">}}\preformatted{tidy(x, ...)
@@ -88,7 +88,7 @@ For a mediation data object or a \code{SEMFit}:
 \item \code{conf_int = TRUE}: limits at \code{conf_level}, 0.95 if no level is written;
 \item \code{conf_level} written: limits at that level, also without \code{conf_int = TRUE}.
 This differs from broom, where \code{conf.level} alone does nothing;
-\item \code{conf_int = FALSE}: no limits, whatever the level.
+\item \code{conf_int = FALSE}: no limits, whatever the level, which is still checked.
 }
 
 For a \link{BootstrapResult}:

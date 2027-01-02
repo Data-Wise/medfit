@@ -18,7 +18,7 @@ tidy_export_lib <- local({
     out <- suppressWarnings(system2(
       file.path(R.home("bin"), "R"),
       c("CMD", "INSTALL", "--no-multiarch", paste0("--library=", shQuote(new_lib)), shQuote(path)),
-      stdout = TRUE, stderr = TRUE
+      stdout = TRUE, stderr = TRUE, env = paste0("R_LIBS=", shQuote(paste(.libPaths(), collapse = .Platform$path.sep)))
     ))
     if (!file.exists(file.path(new_lib, "medfit", "Meta", "package.rds"))) {
       stop("installing medfit from the source tree failed:\n", paste(utils::tail(out, 20L), collapse = "\n"))
