@@ -1,7 +1,7 @@
 # Scripts behind the specification of `residual_cov` (2026-12-29 and 2026-12-30)
 
 Experiments for [SPEC-parallel-residual-covariance-2026-12-30.md](../specs/SPEC-parallel-residual-covariance-2026-12-30.md). Simulated data only, not part of the package and not run by any check.
-They are kept as they were written, on medfit 0.30.0.9000, before the changes that they led to. With a later version many give other results:
+Except `missing-covariate.R`, they are kept as they were written, on medfit 0.30.0.9000, before the changes that they led to. With a later version many give other results:
 
 | Script | With medfit after #871 |
 |---|---|

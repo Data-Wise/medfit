@@ -233,8 +233,8 @@
 #' indirect effect, the total effect and contrasts do.
 #'
 #' A covariate of a mediator model that also affects the outcome belongs in the
-#' outcome model as well. Without it the `b` paths, and with them the indirect
-#' effects, can be biased, which no standard error shows; medfit does not warn.
+#' outcome model as well. Without it the `b` and `c_prime` paths, the effects and
+#' their standard errors can be wrong; medfit does not warn.
 #'
 #' `residual_cov` states a pair of mediators as `M1 ~~ M2` (estimated),
 #' `M1 ~~ 0*M2` (zero) or `M1 ~~ 0.3*M2` (fixed; a covariance, not a

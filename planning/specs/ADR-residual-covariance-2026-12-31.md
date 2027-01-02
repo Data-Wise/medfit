@@ -211,25 +211,30 @@ of `@estimates`, not that `value` still agrees: code that copies an object and g
 *Evidence,* at `3e388622` and the commit before it: 63 models, 159 extracts, against hand answers, the programs' tables and matrices, refits on other data, `lm()` residuals and other units; 19 planted defects, each caught. In 2,969 calls from the existing tests, old and new code gave the same `@estimates`, `@vcov`, `sigma_*` and
 `residual_cov`, except one test with a hand-built input that lacked two new fields. A bootstrap with refits takes about 1 ms more per draw (12 to 27 ms before).
 
-**RC-28. A mediator covariate that is not in the outcome model** (maintainer, 2027-01-01). In the grill of 2026-12-29 (row 3) the answer was to warn, because the covariance between `a` and `b` is 0
-only when the outcome model is right without the covariate. Now: no warning, and a sentence in `?extract_mediation` that a covariate that also affects the outcome belongs in the outcome model. Evidence: 2,000 data sets of
-n = 200 in each of three settings (`missing-covariate.R` in `planning/evidence-parallel-covariance/`; C is in the model of M1 only, true indirect effect .400):
+**RC-28. A mediator covariate that is not in the outcome model** (maintainer, 2027-01-01). In the grill of 2026-12-29 (row 3) the answer was to warn, because the covariance between `a` and `b` need
+not be 0 when the outcome model is wrong without the covariate. Now: no warning, and a sentence in `?extract_mediation` that a covariate that also affects the outcome belongs in the outcome model. Evidence
+(`missing-covariate.R` in `planning/evidence-parallel-covariance/`; 3,000 data sets of n = 200 per row; C is in the model of M1 only; true indirect effect .4, true total effect .6):
 
-| Effect of C on Y | Mean indirect effect | Mean SE over SD of the estimates |
-|---|---|---|
-| 0 | .402 | .987 |
-| .3 | .452 | .982 |
-| .7 | .519 | .979 |
+| Correlation of X and C | C on M1 | C on Y | Mean indirect effect | SE ratio | Mean total effect | SE ratio |
+|---|---|---|---|---|---|---|
+| 0 | .7 | 0 | .401 | .995 | .602 | .987 |
+| .5 | .7 | 0 | .400 | 1.018 | .600 | 1.007 |
+| 0 | .7 | .7 | .517 | .989 | .600 | 1.122 |
+| .5 | 0 | .7 | .398 | 1.092 | .948 | 1.001 |
+| .5 | .7 | .7 | .495 | 1.034 | .869 | 1.076 |
+| -.5 | .3 | .7 | .454 | .929 | .272 | 1.003 |
+| .5 | .7 | .7, C in the Y model | .399 | .993 | .603 | 1.000 |
 
-The standard error is right within about 2% in each; what goes wrong is the estimate, and no covariance corrects that. Rejected: the warning. medfit cannot tell a correct model (first row) from a wrong one, so it would
-fire for correct models, and a warning about standard errors would point at the wrong problem.
+SE ratio: mean standard error over the standard deviation of the estimates. When C does not affect Y everything is right. When it does, the estimates are far off, and the standard errors are off too, here from 7% too small
+to 12% too large. With C in the outcome model both are right. So the remedy is the covariate, not a covariance. Rejected: the warning. medfit cannot tell the first two rows from the others, so it would also fire for correct
+models. An earlier simulation, on which the decision was first taken, had C unrelated to X and looked at the indirect effect only; a reviewer pointed that out.
 
 ## What is built
 
 | Decision | State |
 |---|---|
-| RC-1 | yes for `glm`: a list of mediator formulas fits each equation separately; `engine = "sem"` does not take formula lists |
-| RC-2 | yes: formulas and `lm()`/`glm()` fits in #868, SEM text in the SEM PR |
+| RC-1 | yes for `glm` (#868): a list of mediator formulas fits each equation separately; `engine = "sem"` does not take formula lists |
+| RC-2 | yes: formulas and `lm()`/`glm()` fits in #868, SEM text in #869 |
 | RC-3 to RC-9 | yes (#868) |
 | RC-10 | a release rule; nothing to build |
 | RC-11, RC-25 to RC-27 | yes (#NNN): `R/residual-params.R`, called from `R/extract-lavaan.R` and `R/sem-fiml-interface.R` |

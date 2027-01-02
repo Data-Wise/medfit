@@ -1,7 +1,7 @@
 # Spec: residual covariance of parallel mediators
 
 Status: built, except what is marked **not built**. Version 5, 2027-01-01: version 4 corrected to what was built. Reasons: [ADR](ADR-residual-covariance-2026-12-31.md) (RC numbers).
-State: PR A #859, PR B #860, the calculation (PR C1) #862, formulas and `lm()`/`glm()` fits (PR C2) #868, fitted SEMs (PR D) #869, the identification test #871, `residual_params` #NNN.
+State: PR A #859 (named lists and offsets in R7: #864), PR B #860, the calculation (PR C1) #862, formulas and `lm()`/`glm()` fits (PR C2) #868, fitted SEMs (PR D) #869, the identification test #871, `residual_params` #NNN.
 Basis: research on identification with parallel mediators (not in this repository), `RESEARCH-formula-correlated-residuals-2026-12-29.md`, `GRILL-parallel-mediator-covariance-2026-12-29.md`. Scripts: `planning/evidence-parallel-covariance/`.
 
 ## Three questions, three arguments
@@ -29,7 +29,7 @@ fit_mediation(Y ~ X + M1 + M2, list(M1 ~ X, M2 ~ X), data = d, treatment = "X", 
 - **R5 (PR E, not built), `engine = "sem"` takes the same formulas.** Today it stops. Plan: the text is built from `terms(formula, data = data)`. Accepted: numeric, factor, character and logical covariates as main effects (user contrasts become treatment dummies). Stops and names the term: products (`*` is a product in R and a label in SEM text), function calls, offsets, `- 1`, families, matrix columns, names that SEM text cannot hold, an ordered factor, an empty level, and a factor treatment or mediator.
 - **R6, identification.** Parallel mediators are identified whether the pair is estimated, zero or fixed. In a fitted SEM an arrow M1 -> M2 beside an estimated pair, or a mediator-outcome covariance, needs an instrument or an identifying constraint. `extract_mediation()` tests this for lavaan fits, by exact arithmetic modulo primes on the derivatives of the implied moments and the equality constraints, at drawn values of the parameters and not at the estimates (RC-22). Three answers: identified; stop, when a path that the object holds is open (`medfit_error_not_identified`, with lines that identify it); cannot tell, which is silent (RC-23; cases in the help). One level, and the within level of two. `fit_sem()` keeps its own check (RC-24).
 - **R7, structure.** Read from the expanded terms and offsets of each model, not from coefficient names. The left side of a mediator model must be what has the `b` coefficient: the same term (`log(M)` in both models), the mediator's variable coded the same way (`factor(Mb)`), or a response with the same values (`cbind(Mb, 1 - Mb)`, a centered mediator in a linear model). Models are matched by position. `treatment` and `mediator` must differ; a formula with no left side stops. Parallel: no mediator model uses another mediator or the outcome in any form, and all mediators are in the Y model. Serial: one chain. Anything else (a two-way arrow, the outcome as a predictor, `M1:M2` in Y) stops and says what was found, also when `structure` was written. `fit_mediation()` takes parallel lists only.
-- **R8, the cross term:** S_jl (D_j'D_j)^-1 D_j'D_l (D_l'D_l)^-1, S_jl = e_j'e_l / tr(P_j P_l) (RC-3), P_j the residual projection of model j, over the whole block of two mediator models, written before the aliases `a1`, `a2` are expanded. Residuals are y - fitted. Aliased columns are dropped and their rows are `NA`. When the residual correlations make no correlation matrix, the negative eigenvalues are set to 0 and the diagonal to 1. The block between a mediator model and the Y model is 0. That holds also when a mediator covariate is not in the Y model: no message, the help says that a covariate that affects the outcome belongs there (RC-28).
+- **R8, the cross term:** S_jl (D_j'D_j)^-1 D_j'D_l (D_l'D_l)^-1, S_jl = e_j'e_l / tr(P_j P_l) (RC-3), P_j the residual projection of model j, over the whole block of two mediator models, written before the aliases `a1`, `a2` are expanded. Residuals are y - fitted. Aliased columns are dropped and their rows are `NA`. When the residual correlations make no correlation matrix, the negative eigenvalues are set to 0 and the matrix is rescaled to diagonal 1. The block between a mediator model and the Y model is left at 0. medfit leaves it there also when a mediator covariate is not in the Y model, where the true value can differ from 0: no message, the help says that a covariate that affects the outcome belongs there (RC-28).
 - **R9, cannot be computed:** varying weights, `se_type = "sandwich"`, a user's covariance function, a mediator model that is not Gaussian identity, a fixed dispersion, a model stored without its data or QR decomposition, no residual degrees of freedom, less than one of them in common, different rows or row order. Rows are checked on shared variables with the Y model included, which must have **more than half** of the rows of the mediator models (RC-4). `fit_mediation()` fits all models to the same rows and needs no check. Mediators are computed in groups with the same rows, because one refused pair among three can give a contrast a negative variance. Stated as estimated: stop, class `medfit_error_residual_cov_not_computed`. Not stated: 0 with a warning that gives the reason. Stated zero: 0, silent.
 - **R10, some pairs stated:** the others are not stated, so they are estimated, and the note names only them. With three or more mediators under `"glm"` one zero among them therefore stops (R4); the error names the pairs that would be estimated. A mixed default cannot be stated: with one binomial mediator of three, one pair is estimated and two stay at 0, and only "all zero" covers every pair. The warning says so (RC-8).
 - **R11, fitted SEM:** `residual_cov` checks only the pairs written, against status and covariance of the record, in model units also with `standardized = TRUE` (RC-17). Agreement ends the warning for those pairs; disagreement stops (`medfit_error_residual_cov_invalid`) and says what to write. With a latent cause it is about the sum.
@@ -45,7 +45,7 @@ R prints `M1 ~~ M2` as `M1 ~ ~M2`, so medfit prints pairs with its own function.
 
 ## What the result says
 
-Note (one per call): "Residual covariance of M1 and M2 not stated: estimated (residual correlation 0.81). SEM text (lavaan, fit_sem()) that omits it assumes 0. To state it: residual_cov = M1 ~~ M2 (estimate) or M1 ~~ 0*M2 (zero)." Different covariates: "Each equation was fitted separately; fit_sem() fits them together and can give other estimates."
+Note (one per call): "Residual covariance of M1 and M2 not stated: estimated (residual correlation 0.81). SEM text (lavaan, fit_sem()) that omits it assumes 0. To state it: residual_cov = M1 ~~ M2 (estimate) or M1 ~~ 0*M2 (zero)." Different covariates, when `fit_sem()` can fit the models: "Each equation was fitted separately; fit_sem() fits them together and can give other estimates."
 Three or more mediators: the number of pairs, the largest correlation in absolute value with its sign and pair, and the complete list to paste, all estimated or all zero. With a pair that cannot be computed, the warning says what can be stated.
 
 Warning (SEM text, one per call, one form: RC-12): "The lavaan [fit_sem()] model does not state M1 ~~ M2, so their residual covariance is fixed at 0; the residuals correlate 0.81. The model was not changed. Standard errors can depend on this zero, above all those of the total indirect effect, the total effect and contrasts; the estimates can depend on it too when the mediators are latent or have different predictors, values are missing or paths are constrained. Add M1 ~~ M2 to the model to estimate it, or M1 ~~ 0*M2 to state the zero." No correlation is given for latent mediators or predictors, FIML, two-level fits, or ordered variables with `parameterization = "theta"` (RC-21).
@@ -60,7 +60,7 @@ Classes: `medfit_message_residual_cov_estimated`, `medfit_warning_residual_cov_f
 
 ## Differences between the engines (run: `engines.R`; one mediator)
 
-No change in the last column is built, except that `print()` of parallel mediators names the standard errors.
+**Not built:** the changes in the last column, except that `print()` of parallel mediators names the standard errors.
 
 | | `"glm"` (formulas) | `"sem"` (text) | Proposal |
 |---|---|---|---|
@@ -100,16 +100,16 @@ PR B (#860), `fit_sem()` stopped or gave `NA` for valid models; fixed in 0.31.0 
 
 ## Success criteria
 
-Met, except what needs PR E and the last point.
+Met, except what needs PR E.
 
 - Equal covariates, all pairs estimated: c' + sum a_j b_j equals the X coefficient of `lm(Y ~ X + C)` and its delta variance equals [RSS_y/(n - q) + b'E'E b/(n - p)] V; a planted 0 must fail. `vcov(lm(cbind(M1, M2) ~ X + C))` holds the same block.
 - `glm()` and `lm()` mediators give the same `@vcov`; smallest eigenvalue of `cov2cor(@vcov)` at least -1e-12.
 - `"glm"` and `fit_sem()` agree, all estimated and all zero, after rescaling by (n - p_j)/n, with observed information and equal covariates; after PR E `"sem"` from formulas equals `fit_sem()` on the printed text, factors included.
-- Every printed statement can be read back by `residual_cov`, `fit_sem()` and lavaan. The shared-latent-cause model gives no warning.
+- Every printed R statement can be read back by `residual_cov`; the lines for SEM text, given for names that it can hold, by `fit_sem()` and lavaan. The shared-latent-cause model gives no warning.
 - Identification: no wrong stop on models known to be identified; evidence in the ADR (RC-24).
 - Coverage of the total and the total indirect effect: 24 settings of 10,000 data sets, every limit met ([evidence](../EVIDENCE-parallel-covariance-coverage-2027-01-01.md)).
 - Point estimates of valid calls do not change. Standard errors of the total indirect effect, total effect and contrasts do change for `lm()` calls; NEWS says so and gives the old numbers' call, `residual_cov = M1 ~~ 0*M2`.
-- RMediation's readers of `@vcov` still run: check before the release (read only here).
+- RMediation's readers of `@vcov` still run: its tests that use medfit pass with the build of 2027-01-01 (version 1.13.0, 1,281 passed, 0 failed, 1 skipped).
 
 ## Out of scope (deferred)
 

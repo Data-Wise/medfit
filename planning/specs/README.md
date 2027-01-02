@@ -26,7 +26,7 @@ Updated 2026-12-18 (the second table lists every Markdown file that the first ta
 | `SPEC-multilevel-mediation-2-1-1-2026-09-25.md` | spec | approved 2026-09-25 (revision 2, after two adverse reviews) |
 | `ADR-residual-covariance-2026-12-31.md` | decision record | decided (RC-1 to RC-28); formula, `lm()`/`glm()` and SEM side, the identification test and the record of SEM residual variances built |
 | `GRILL-residual-cov-decisions-2026-12-31.md` | decision ledger | decided (7 questions) |
-| `SPEC-parallel-residual-covariance-2026-12-30.md` | spec | version 5; built (#859, #860, #862, #868, #869, #871, #NNN), except formulas under `engine = "sem"` (R5) and defect 8 |
+| `SPEC-parallel-residual-covariance-2026-12-30.md` | spec | version 5; built (#859, #860, #862, #864, #868, #869, #871, #NNN), except formulas under `engine = "sem"` (R5), smaller engine differences and defect 8 |
 | `GRILL-parallel-mediator-covariance-2026-12-29.md` | decision ledger | decided (4 questions); later decisions in the ADR |
 | `RESEARCH-formula-correlated-residuals-2026-12-29.md` | research | basis of the specification; superseded where the ADR differs |
 
