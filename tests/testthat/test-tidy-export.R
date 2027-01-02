@@ -47,7 +47,7 @@ tidy_in_process <- function(packages, body) {
 }
 
 expect_process_ok <- function(out) {
-  expect_identical(utils::tail(out, 1L), "OK", info = paste(out, collapse = "\n"))
+  testthat::expect_identical(utils::tail(out, 1L), "OK", info = paste(out, collapse = "\n"))
 }
 
 # What a user who attached medfit can do with tidy() and glance(), whatever else is attached
