@@ -1,0 +1,30 @@
+suppressMessages(library(medfit))
+set.seed(5); n<-400; X<-rbinom(n,1,.5);Z<-rnorm(n);U<-rnorm(n);C<-rnorm(n);d<-data.frame(X,Z,C)
+d$M1<-.4*X+.5*Z+.5*U+rnorm(n);d$M2<-.4*X+.5*U+.3*C+rnorm(n);d$M3<-.3*X+rnorm(n);d$Y<-.2*X+.4*d$M1+.3*d$M2+.2*d$M3+.6*U+rnorm(n)
+q<-function(l,e){w<-NULL;r<-withCallingHandlers(try(e,silent=TRUE),warning=function(z){w<<-c(w,conditionMessage(z));invokeRestart("muffleWarning")},message=function(z){w<<-c(w,paste("MSG",conditionMessage(z)));invokeRestart("muffleMessage")});cat(l,":",if(inherits(r,"try-error"))substr(gsub("\\s+"," ",r),1,230)else class(r)[1],if(length(w))paste("| W:",substr(gsub("\\s+"," ",paste(w,collapse=" || ")),1,260)),"\n");invisible(r)}
+cat("== A. auto structure misreads\n")
+my<-lm(Y~X+M1+M2,d);m1<-lm(M1~X,d)
+for(f in c("M2~X+I(M1^2)","M2~X+log(M1+10)","M2~X+X:M1","M2~X+poly(M1,2)","M2~X+scale(M1)","M2~X+I(M1)")) q(f,extract_mediation(m1,model_y=my,treatment="X",mediator=c("M1","M2"),mediator_models=list(lm(as.formula(f),d))))
+q("explicit parallel, M2~X+M1",extract_mediation(m1,model_y=my,treatment="X",mediator=c("M1","M2"),mediator_models=list(lm(M2~X+M1,d)),structure="parallel"))
+my3<-lm(Y~X+M1+M2+M3,d)
+q("3 med: M1->M2, M3 parallel",extract_mediation(m1,model_y=my3,treatment="X",mediator=c("M1","M2","M3"),mediator_models=list(lm(M2~X+M1,d),lm(M3~X,d))))
+q("3 med parallel",extract_mediation(m1,model_y=my3,treatment="X",mediator=c("M1","M2","M3"),mediator_models=list(lm(M2~X,d),lm(M3~X,d))))
+q("Y model with M1:M2",extract_mediation(m1,model_y=lm(Y~X+M1*M2,d),treatment="X",mediator=c("M1","M2"),mediator_models=list(lm(M2~X,d))))
+q("Y model with I(M1^2) only",extract_mediation(m1,model_y=lm(Y~X+I(M1^2)+M2,d),treatment="X",mediator=c("M1","M2"),mediator_models=list(lm(M2~X,d))))
+q("B10 fit_mediation lhs",fit_mediation(Y~X+M1,M2~X,d,treatment="X",mediator="M1"))
+cat("== B. lavaan extraction of unidentified fits\n")
+un<-"M1~X+Z\nM2~X+Z+M1\nY~X+M1+M2\nM1~~M2"; un2<-"M1~X\nM2~X\nY~X+M1+M2\nM1~~0*M2\nM1~~Y"
+for(se in c("standard","none","bootstrap","robust.huber.white")){L<-suppressWarnings(lavaan::sem(un2,d,se=se,bootstrap=30));cat(se,"SE NA:",all(is.na(lavaan::parameterEstimates(L)$se[1:5])),"\n")
+ q(paste("extract parallel un2",se),extract_mediation(L,treatment="X",mediator=c("M1","M2"),outcome="Y",structure="parallel"))
+ ev<-try({I<-lavaan::lavInspect(L,"information.observed");min(eigen(cov2cor(I),only.values=TRUE)$values)},silent=TRUE);cat("  min eig scaled info:",if(inherits(ev,"try-error"))substr(ev,1,80)else signif(ev,3),"\n")}
+L<-suppressWarnings(lavaan::sem(un,d,se="bootstrap",bootstrap=30)); q("extract serial un bootstrap",extract_mediation(L,treatment="X",mediator=c("M1","M2"),outcome="Y"))
+L<-suppressWarnings(lavaan::sem(un2,d,check.vcov=FALSE)); cat("check.vcov=FALSE se:",head(lavaan::parameterEstimates(L)$se,5),"\n")
+ok<-lavaan::sem("M1~X\nM2~X\nY~X+M1+M2",d); I<-lavaan::lavInspect(ok,"information.observed");cat("identified min eig:",signif(min(eigen(cov2cor(I),only.values=TRUE)$values),3),"\n")
+pt<-lavaan::parTable(ok);cat("lavaan omitted pair row present:",any(pt$lhs=="M1"&pt$op=="~~"&pt$rhs=="M2"),"\n");pt<-lavaan::parTable(lavaan::sem("M1~X\nM2~X\nY~X+M1+M2\nM1~~0*M2",d));print(pt[pt$lhs=="M1"&pt$op=="~~"&pt$rhs=="M2",c("lhs","op","rhs","user","free","ustart")])
+cat("== C. fit_sem\n")
+f<-fit_sem("M1~X\nM2~X\nY~X+M1+M2",d);tb<-f@table;print(names(tb));print(tb[tb$op=="~~",intersect(names(tb),c("lhs","op","rhs","free","user","est","fixed"))])
+e<-residuals(lm(cbind(M1,M2)~X,d));cat("resid sd product:",signif(prod(apply(e,2,sd)),4),"cov",signif(cov(e)[1,2],3),"\n")
+for(v in c(1,1.3,1.5,2,5,-2)){r<-suppressWarnings(tryCatch({g<-fit_sem(sprintf("M1~X\nM2~X\nY~X+M1+M2\nM1~~%s*M2",v),d);"ok"},error=function(e)substr(gsub("\\s+"," ",conditionMessage(e)),1,120)));L<-suppressWarnings(tryCatch({l<-lavaan::sem(sprintf("M1~X\nM2~X\nY~X+M1+M2\nM1~~%s*M2",v),d);paste("conv",lavaan::lavInspect(l,"converged"),"var",signif(lavaan::coef(l)["M1~~M1"],3))},error=function(e)"ERR"));cat("value",v,"fit_sem:",r,"| lavaan:",L,"\n")}
+cat("weak instrument (identified, coef of Z small)\n")
+for(g in c(.5,.1,.03,0)){set.seed(9);d2<-d;d2$M1<-.4*X+g*Z+.5*U+rnorm(n);d2$M2<-.4*X+.3*d2$M1+.5*U+rnorm(n);d2$Y<-.2*X+.4*d2$M1+.3*d2$M2+rnorm(n);r<-suppressWarnings(tryCatch({k<-fit_sem("M1~X+Z\nM2~X+M1\nY~X+M1+M2\nM1~~M2",d2);paste("ok max SE",signif(max(sqrt(diag(k@vcov))),3))},error=function(e)substr(gsub("\\s+"," ",conditionMessage(e)),1,110)));cat(" Z coef",g,":",r,"\n")}
+d3<-d;d3$Y<-d3$Y*1e4;d3$M1<-d3$M1*1e-3;r<-tryCatch({k<-fit_sem("M1~X\nM2~X\nY~X+M1+M2\nM1~~M2",d3);"ok"},error=function(e)substr(conditionMessage(e),1,150),warning=function(w)paste("WARN",substr(conditionMessage(w),1,150)));cat("scaled identified:",r,"\n")

@@ -1,0 +1,7 @@
+set.seed(5);n<-2e6;s<-function()sample(c(-1,1),n,TRUE);N<-function()rnorm(n);X<-rbinom(n,1,.5);f<-function(Y,...)round(coef(lm.fit(cbind(1,X,...),Y)),3)
+V<-s();W<-s();M<-ifelse(X==1,.5+W,V);sl<-function(x).5*(x==0)+(.5+V)*(x==1);Y<-sl(X)*M+N();cat("clean one-mediator example: a*b",round(f(M)[2]*f(Y,M)[3],3)," XM coef",f(Y,M,X*M)[4]," natural x=1",round(mean(sl(1)*((.5+W)-V)),3)," x=0",round(mean(sl(0)*((.5+W)-V)),3),"\n")
+V<-s();e<-N();M<-V*(X-.5)+e;cat("note's example: cor(V,M|X)",round(cor(V[X==0],M[X==0]),3),round(cor(V[X==1],M[X==1]),3),"\n")
+for(S in list(diag(1:2),matrix(c(2,1,1,3),2),matrix(c(1,.7,.7,2.49),2)))cat("total bias",round(sum(c(.4,.6)*solve(S,c(0,.8))),3),""); cat("\n")
+U<-N();M1<-.4*X+U+N();M2<-.4*X-U+N();Y<-.5*M1+.3*M2+.8*U+N();b<-f(Y,M1,M2);cat("shared cause of Y, opposite loadings: total",round(.4*b[3]+.4*b[4],3),"truth .32\n")
+for(g in .4)for(s in list(c(0,0),c(.6,.6),c(.2,.7)))cat("M1M2 formula",.38+g*((s[2]-s[1])+.4*.6),"")
+cat("\ncovariate C missing from the Y model, n Cov(a,b):");for(k in c(0,.7)){r<-do.call(rbind,parallel::mclapply(1:20000,function(i){set.seed(i);C<-rnorm(200);X<-k*C+rnorm(200);M<-.5*X+.7*C+rnorm(200);Y<-.5*M+.7*C+rnorm(200);c(coef(lm.fit(cbind(1,X,C),M))[2],coef(lm.fit(cbind(1,X,M),Y))[3])},mc.cores=8));cat(" C-X slope",k,":",round(200*cov(r)[1,2],3))};cat("\n")

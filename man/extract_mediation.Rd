@@ -244,6 +244,10 @@ estimates the covariance between the mediator equations and writes it into
 0. The point estimates do not change; the standard errors of the total
 indirect effect, the total effect and contrasts do.
 
+A covariate of a mediator model that also affects the outcome belongs in the
+outcome model as well. Without it the \code{b} paths, and with them the indirect
+effects, can be biased, which no standard error shows; medfit does not warn.
+
 \code{residual_cov} states a pair of mediators as \code{M1 ~~ M2} (estimated),
 \code{M1 ~~ 0*M2} (zero) or \code{M1 ~~ 0.3*M2} (fixed; a covariance, not a
 correlation): one formula or a \code{list()} of formulas, where the right side may

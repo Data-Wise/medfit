@@ -44,7 +44,7 @@ Active tasks, implementation plan, and progress tracking.
     - [ ] the between level of two-level fits: with `M ~~ Y` at level 2, no instrument and a `==` row, the between effects can depend on the starting values;
     - [ ] repeated elimination, for constraints that can be solved one after the other (`v == 1/3; r == -b*v`);
     - [ ] `fit_sem()` with an active inequality (`w == 0; b < 0.2`): an open path is returned at its limit with a standard error of 0.
-  - [x] Record of where the residual variances of SEM extracts are (`residual_params`), on `feature/residual-params`, same release (ADR RC-25 to RC-27).
+  - [x] Record of where the residual variances of SEM extracts are (`residual_params`, #NNN), same release (ADR RC-25 to RC-27).
     Left for later:
     - [ ] two-level extracts: their `@estimates` has the paths only, so variances must come first;
     - [ ] positions in serial FIML extracts, whose `@estimates` takes path names only;
@@ -54,7 +54,8 @@ Active tasks, implementation plan, and progress tracking.
   - [ ] Disturbances written as latent variables (`e1 =~ 1*M1; e2 =~ 1*M2; M1 ~~ 0*M1; M2 ~~ 0*M2; e1 ~~ 0*e2`): the warning offers `M1 ~~ M2`. That line gives the right
     estimate, and both programs then warn that the residual covariance matrix is not positive definite; `e1 ~~ e2` is the better line. Rare.
   - [ ] Product models: the divisor differs slightly when a mediator model lacks the treatment (up to about 4% at n = 14).
-  - [ ] Correct the specification on `plan/parallel-covariance`: rows (R9), the class of the R9 stop, a mixed default, product models, the message variant of the SEM warning (ADR RC-12).
+  - [x] Specification corrected to what was built (version 5) and brought into dev, with its scripts: [specification](specs/SPEC-parallel-residual-covariance-2026-12-30.md).
+  - [ ] Formulas under `engine = "sem"` (rule R5) and the smaller differences between the engines (table in the specification).
   - [ ] A value outside `data` read inside a user's function is not checked (as before).
   - [ ] The outcome as `offset` through `do.call()` or a copy is not seen: the check reads names, not values.
 - [x] `fit_sem()` failed for valid models (same reviews): `NA` standard errors when a variable is very large or small, fixed covariances above the start
