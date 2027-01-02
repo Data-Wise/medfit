@@ -566,9 +566,11 @@
         cluster = NULL,
         se_type = c("model", "kr"),
         vcov_fun = NULL,
+        residual_cov = "auto",
         ...) {
         .stop_on_unused_args(as.list(substitute(list(...)))[-1L],
-                             c("model_y", "treatment", "mediator", "cluster", "se_type", "vcov_fun"))
+                             c("model_y", "treatment", "mediator", "cluster", "se_type", "vcov_fun", "residual_cov"))
+        .stop_on_residual_cov(residual_cov, "an lmer fit has one mediator")
         .extract_mediation_lmer(
           object = object, model_y = model_y, treatment = treatment,
           mediator = mediator, cluster = cluster, se_type = match.arg(se_type),

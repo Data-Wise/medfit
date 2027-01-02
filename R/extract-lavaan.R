@@ -142,12 +142,15 @@ extract_mediation_lavaan <- function(object,
                                      decomposition = c("auto", "four_way", "two_way"),
                                      interaction = NULL,
                                      m_star = 0,
+                                     residual_cov = "auto",
                                      ...) {
   .stop_on_unused_args(as.list(substitute(list(...)))[-1L], setdiff(names(formals()), "..."))
   treatment <- .plain_role(treatment)
   mediator <- .plain_role(mediator)
   outcome <- .plain_role(outcome)
   interaction <- .plain_role(interaction)
+  # residual_cov is read for parallel mediators only; every other route takes "auto"
+  no_statement <- function(what) .stop_on_residual_cov(residual_cov, what)
 
   # --- Accessors: every read of the fitted model goes through this list ---
   # A lavaan fit is wrapped (and lavaan's availability checked) by the lavaan
@@ -157,6 +160,7 @@ extract_mediation_lavaan <- function(object,
   # refused before anything is read: the workers would use the within block.
   if (inherits(object, "lavaan")) {
     if (isTRUE(.lavaan_nlevels(object) == 2L)) {
+      no_statement(.no_statement_twolevel)
       .assert_lavaan_single_group(object)
       return(.extract_lavaan_twolevel(
         object,
@@ -206,6 +210,7 @@ extract_mediation_lavaan <- function(object,
                                                             standardized)
     }
     if (structure == "serial") {
+      no_statement(.no_statement_chain)
       return(.extract_serial_mediation_lavaan(
         acc,
         treatment    = treatment,
@@ -214,14 +219,19 @@ extract_mediation_lavaan <- function(object,
         standardized = standardized
       ))
     }
-    return(.extract_parallel_mediation_lavaan(
+    out <- .extract_parallel_mediation_lavaan(
       acc,
       treatment    = treatment,
       mediators    = mediator,
       outcome      = outcome,
-      standardized = standardized
-    ))
+      standardized = standardized,
+      statement    = .parse_residual_cov(residual_cov, mediator)
+    )
+    # a sem engine fit comes through here as an accessor list; its method signals once the object is complete
+    if (inherits(object, "lavaan")) .signal_unstated_record(out@residual_cov)
+    return(out)
   }
+  no_statement(.no_statement_one)
 
   # --- Single mediator with treatment x mediator interaction (Extension B) ---
   # In lavaan the interaction enters as a product predictor of the outcome
@@ -358,7 +368,9 @@ extract_mediation_lavaan <- function(object,
   # Get all free parameter estimates
   all_coef <- acc$coef()
 
-  # Get variance-covariance matrix
+  # Get variance-covariance matrix, of paths that the model identifies
+  rows <- rbind(a_row, b_row, cp_row)
+  .stop_on_unidentified(acc$ident_model, paste0(rows$lhs, rows$op, rows$rhs), standardized)
   vcov_mat <- acc$vcov()
 
   # Create estimates vector with named elements
@@ -386,14 +398,16 @@ extract_mediation_lavaan <- function(object,
   # up as m_<treatment>, y_<mediator> and y_<treatment>, the names the glm
   # route gives its coefficients. Each is a second name for a path already
   # aliased above; they are appended after it, so no existing row moves.
-  probmed_names <- .lavaan_probmed_alias_names(
-    acc, treatment, mediator, outcome, standardized
-  )
-  aliases_to_add <- c(
-    aliases_to_add,
-    setdiff(unname(probmed_names), c(names(all_coef), aliases_to_add))
-  )
-  estimates[unname(probmed_names)] <- c(a = a_path, b = b_path, c_prime = c_prime)[names(probmed_names)]
+  # A standardized extract does not get them, but it stops like the raw one when a label in the model gives one of these
+  # names to another parameter (.expand_vcov_with_aliases()).
+  probmed_names <- .lavaan_probmed_alias_names(acc, treatment, mediator, outcome)
+  if (!standardized) {
+    aliases_to_add <- c(
+      aliases_to_add,
+      setdiff(unname(probmed_names), c(names(all_coef), aliases_to_add))
+    )
+    estimates[unname(probmed_names)] <- c(a = a_path, b = b_path, c_prime = c_prime)[names(probmed_names)]
+  }
 
   # --- Resolve each alias to its source parameter in the original vcov ---
   #
@@ -515,7 +529,8 @@ extract_mediation_lavaan <- function(object,
     data = data,
     n_obs = as.integer(n_obs),
     converged = converged,
-    source_package = "lavaan"
+    source_package = "lavaan",
+    residual_params = .sem_residual_params(acc, param_table, mediator, treatment, outcome, standardized)
   )
 }
 
@@ -577,7 +592,6 @@ extract_mediation_lavaan <- function(object,
     est_col <- "est"
   }
   all_coef <- acc$coef()
-  vcov_mat <- acc$vcov()
 
   # Pull a single regression coefficient (`lhs ~ rhs`) from the parameter
   # table; return NA so callers decide whether the path is required.
@@ -678,6 +692,8 @@ extract_mediation_lavaan <- function(object,
     alias_val[skip$alias[r]] <- val
   }
 
+  .stop_on_unidentified(acc$ident_model, alias_var, standardized)
+  vcov_mat <- acc$vcov()
   estimates <- all_coef
   aliases_to_add <- names(alias_var)[!names(alias_var) %in% names(estimates)]
   for (al in names(alias_var)) estimates[al] <- alias_val[[al]]
@@ -743,7 +759,8 @@ extract_mediation_lavaan <- function(object,
     data = data,
     n_obs = as.integer(n_obs),
     converged = converged,
-    source_package = "lavaan"
+    source_package = "lavaan",
+    residual_params = .sem_residual_params(acc, param_table, mediators, treatment, outcome, standardized)
   )
 }
 
@@ -834,7 +851,8 @@ extract_mediation_lavaan <- function(object,
   treatment,
   mediators,
   outcome = NULL,
-  standardized = FALSE) {
+  standardized = FALSE,
+  statement = .parse_residual_cov("auto", mediators)) {
 
   # --- Input validation ---
   checkmate::assert_character(mediators, min.len = 2, unique = TRUE,
@@ -851,7 +869,6 @@ extract_mediation_lavaan <- function(object,
     est_col <- "est"
   }
   all_coef <- acc$coef()
-  vcov_mat <- acc$vcov()
 
   # Pull a single regression coefficient (`lhs ~ rhs`) from the parameter table;
   # return NA so callers decide whether the path is required.
@@ -925,6 +942,8 @@ extract_mediation_lavaan <- function(object,
   alias_var["c_prime"] <- paste0(outcome, "~", treatment)
   alias_val["c_prime"] <- c_prime
 
+  .stop_on_unidentified(acc$ident_model, alias_var, standardized)
+  vcov_mat <- acc$vcov()
   estimates <- all_coef
   aliases_to_add <- names(alias_var)[!names(alias_var) %in% names(estimates)]
   for (al in names(alias_var)) estimates[al] <- alias_val[[al]]
@@ -986,7 +1005,9 @@ extract_mediation_lavaan <- function(object,
     data = data,
     n_obs = as.integer(n_obs),
     converged = converged,
-    source_package = "lavaan"
+    source_package = "lavaan",
+    residual_cov = .sem_residual_record(acc, mediators, treatment, outcome, statement, standardized),
+    residual_params = .sem_residual_params(acc, param_table, mediators, treatment, outcome, standardized)
   )
 }
 
@@ -1157,7 +1178,6 @@ extract_mediation_lavaan <- function(object,
     est_col <- "est"
   }
   all_coef <- acc$coef()
-  vcov_mat <- acc$vcov()
 
   get_path <- function(lhs, rhs) {
     row <- param_table[param_table$lhs == lhs & param_table$op == "~" &
@@ -1274,6 +1294,8 @@ extract_mediation_lavaan <- function(object,
     alias_var[names(cov_est)] <- paste0(mediator, "~", sub("^m_", "", names(cov_est)))
     alias_val[names(cov_est)] <- cov_est
   }
+  .stop_on_unidentified(acc$ident_model, alias_var, standardized)
+  vcov_mat <- acc$vcov()
   estimates <- all_coef
   aliases_to_add <- names(alias_var)[!names(alias_var) %in% names(estimates)]
   for (al in names(alias_var)) estimates[al] <- alias_val[[al]]
@@ -1312,7 +1334,8 @@ extract_mediation_lavaan <- function(object,
     mediator_predictors = mediator_predictors,
     outcome_predictors = outcome_predictors,
     data = data, n_obs = as.integer(n_obs),
-    converged = converged, source_package = "lavaan"
+    converged = converged, source_package = "lavaan",
+    residual_params = .sem_residual_params(acc, param_table, mediator, treatment, outcome, standardized)
   )
 }
 
@@ -1343,17 +1366,15 @@ extract_mediation_lavaan <- function(object,
 # "c_prime"). Only an observed, continuous treatment, mediator and outcome
 # get them: a latent variable has no column for a probmed bootstrap to
 # simulate, and an ordered one is not Gaussian, so those fits return
-# character(0) and stay plugin-only. So do standardized extractions: probmed
-# simulates the variables of @data, which are not on the standardized scale.
-.lavaan_probmed_alias_names <- function(acc, treatment, mediator, outcome,
-                                        standardized = FALSE) {
+# character(0) and stay plugin-only. The caller does not add them to a
+# standardized extraction: probmed simulates the variables of @data, which are
+# not on the standardized scale.
+.lavaan_probmed_alias_names <- function(acc, treatment, mediator, outcome) {
   checkmate::assert_class(acc, "sem_accessors", .var.name = "acc")
   checkmate::assert_string(treatment, .var.name = "treatment")
   checkmate::assert_string(mediator, .var.name = "mediator")
   checkmate::assert_string(outcome, .var.name = "outcome")
-  checkmate::assert_flag(standardized, .var.name = "standardized")
 
-  if (standardized) return(character(0))
   vars <- c(treatment, mediator, outcome)
   observed <- all(vars %in% acc$names("ov"))
   if (!observed || any(vars %in% acc$names("ov.ord"))) {

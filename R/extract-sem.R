@@ -11,13 +11,26 @@
 #                              (est.std when standardized = TRUE)
 #   coef(), vcov()             free-parameter estimates and their covariance
 #   standardized(from)         the standardized solution: coef, vcov (one row per free parameter, with those of the
-#                              fixed paths from the variables `from`) and partable, named as in coef()
+#                              fixed paths from the variables `from`) and partable, named as in coef(), and position
 #   partable()                 parameter table with the label column
 #   data()                     the model's data (matrix or data.frame)
 #   weights()                  case weights over the rows of data(), or NULL
 #   converged()                logical convergence flag
 #   nobs()                     sample size (per group)
 #   names(type)                variable names of a type ("ov", "ov.ord")
+# and, for the residual_cov record of parallel mediators (R/residual-cov-sem.R):
+#   engine()                   "lavaan" or "sem"
+#   pair_table()               the parameters, which of them the model holds at one value (`held`), with that value
+#                              as `est`, or the solver's where a nonlinear constraint holds them (`solved`)
+#                              (`lower`, `upper`, `tied` and `derived` are for the residual_params record)
+#   moments()                  covariance matrix of the complete data, or NULL
+#   se_label()                 the program's type of standard errors and information. probmed reads the words
+#                              `se = "standard"` and `se = "model"`: change them only together with probmed
+# and for the residual_params record (R/residual-params.R):
+#   position()                 for each row of pair_table(), its entry in coef(), or NA
+#   spread()                   the variance of each variable in the fitted model, by name, in the parameters' units
+# and, for lavaan only (R/identification.R):
+#   ident_model()              what the identification test reads, always unstandardized
 
 # lavaan 2.0 changes the slots of a fitted object, so medfit reads a lavaan fit through lavaan's exported functions only
 # (`test-extract-lavaan-weights.R` fails on a direct read).
@@ -43,13 +56,16 @@
          call. = FALSE)
   }
   force(object)
+  # read once, when they are needed
+  delayedAssign("ident", .id_read_lavaan(object))
+  delayedAssign("pairs", .sem_pair_table_lavaan(object))
   structure(
     list(
       param_table = function(standardized = FALSE) {
         if (standardized) lavaan::standardizedSolution(object) else lavaan::parameterEstimates(object)
       },
       coef = function() lavaan::coef(object),
-      vcov = function() lavaan::vcov(object),
+      vcov = function() .lavaan_vcov(object, ident),
       standardized = function(from) .lavaan_standardized(object, from),
       partable = function() lavaan::parTable(object),
       data = function() lavaan::lavInspect(object, "data"),
@@ -63,10 +79,248 @@
       },
       converged = function() lavaan::lavInspect(object, "converged"),
       nobs = function() lavaan::lavInspect(object, "nobs"),
-      names = function(type) lavaan::lavNames(object, type)
+      names = function(type) lavaan::lavNames(object, type),
+      engine = function() "lavaan",
+      pair_table = function() pairs,
+      # coef() has one entry for each free row, in the order of the table
+      position = function() {
+        free <- pairs$free > 0L
+        ifelse(free, cumsum(free), NA_integer_)
+      },
+      spread = function() {
+        v <- diag(lavaan::lavInspect(object, "cov.all"))
+        # the parameters of a correlation structure are in units of 1, and this matrix in those of the data
+        if (isTRUE(lavaan::lavInspect(object, "options")$correlation)) v[] <- 1
+        v
+      },
+      moments = function() .sem_moments_lavaan(object),
+      ident_model = function() ident,
+      se_label = function() {
+        options <- lavaan::lavInspect(object, "options")
+        # bootstrap standard errors use no information matrix
+        paste0("se = \"", options$se[1L], "\"",
+               if (options$se[1L] != "bootstrap") paste0(", ", options$information[1L], " information"))
+      }
     ),
     class = "sem_accessors"
   )
+}
+
+# The parameter table of a lavaan fit, with every column that medfit reads
+.lavaan_table <- function(object) {
+  pt <- lavaan::parTable(object)
+  absent <- list(level = 1L, label = "", plabel = "", lower = NA_real_, upper = NA_real_, exo = 0L, efa = "")
+  for (name in setdiff(names(absent), names(pt))) pt[[name]] <- rep(absent[[name]], nrow(pt))
+  pt
+}
+
+# What the names in its constraints stand for. A constraint names a parameter by its label or plabel: `index` has the
+# free parameters, and `given` the numbers of those that the model fixes.
+.lavaan_labels <- function(pt) {
+  names <- c(pt$label, pt$plabel)
+  fixed <- rep(pt$free == 0L & !pt$op %in% c(":=", "==", "<", ">"), 2L) & nzchar(names)
+  free <- rep(pt$free > 0L, 2L) & nzchar(names)
+  list(index = stats::setNames(rep(pt$free, 2L), names)[free],
+       given = as.list(stats::setNames(rep(pt$est, 2L), names)[fixed]))
+}
+
+# The parameters of a lavaan fit, for the residual_cov and residual_params records
+.sem_pair_table_lavaan <- function(object) {
+  pt <- .lavaan_table(object)
+  labels <- .lavaan_labels(pt)
+  equal <- pt$free > 0L & !is.na(pt$lower) & !is.na(pt$upper) & pt$lower == pt$upper
+  held <- .sem_held(max(0L, pt$free), pt, labels$index, given = labels$given,
+                    bounds = data.frame(free = pt$free, value = pt$lower)[equal, ])
+  .sem_hold(data.frame(
+    lhs = pt$lhs, op = pt$op, rhs = pt$rhs, est = pt$est, free = as.integer(pt$free), user = pt$user,
+    level = pt$level, lower = pt$lower, upper = pt$upper, derived = .lavaan_derived(object, pt)
+  ), held)
+}
+
+# The residual variances that lavaan computes from the other parameters: of an ordered variable (parameterization
+# "delta"), and in a correlation structure (`correlation = TRUE`) of every other predicted variable. lavaan then ignores
+# a number that the model writes for it.
+.lavaan_derived <- function(object, pt) {
+  options <- lavaan::lavInspect(object, "options")
+  ordered <- lavaan::lavNames(object, "ov.ord")
+  computed <- c(
+    if (!identical(options$parameterization, "theta")) ordered,
+    if (isTRUE(options$correlation)) setdiff(lavaan::lavNames(object, "ov.nox"), ordered)
+  )
+  pt$op == "~~" & pt$lhs == pt$rhs & pt$free == 0L & pt$lhs %in% computed
+}
+
+# Which of the `q` free parameters the model holds at one value, whatever the data (`held`), and that value: those of
+# `bounds` (equal bounds: `free`, the index of the parameter, and `value`) and those that the equality constraints hold.
+# Read from the text of the constraints, not from a gradient or an estimate, whose size depends on the units and on
+# where a solver stopped. `constraints` has lhs, op and rhs; `index` gives the free parameter of each label, `given` the
+# value of a label that is no free one.
+# `value` is NA where a nonlinear constraint holds the parameter, and when the constraints contradict each other.
+# A nonlinear constraint counts only when it has one free parameter, and then always: that it has one root is not
+# checked, so r^2 == r*r, true for every r, counts too. In a*r == 0 the data choose the factor that is 0, so neither is
+# held. A constraint that cannot be read, or that stats::D() has no derivative for (abs, min or max of a parameter),
+# holds nothing.
+# `tied`: an equality that it is in has another parameter too, and it is not held. A term that is 0 whatever the data
+# does not count; a nonlinear constraint counts for every parameter in it.
+.sem_held <- function(q, constraints, index, given = list(), bounds = data.frame(free = integer(), value = numeric())) {
+  # several labels of one free parameter become one symbol
+  index <- index[!duplicated(names(index))]
+  first <- names(index)[match(index, index)]
+  same <- names(index) != first
+  aliases <- lapply(stats::setNames(first, names(index))[same], as.name)
+  defined <- constraints$op == ":="
+  # a row is an equation, coefficients and then the constant; that of a nonlinear constraint is not known
+  equations <- lapply(which(constraints$op == "=="), function(i) {
+    at <- integer()
+    row <- tryCatch({
+      known <- c(given, aliases, .sem_defs(stats::setNames(constraints$rhs, constraints$lhs)[defined]))
+      e <- .sem_expr_subst(str2lang(sprintf("(%s) - (%s)", constraints$lhs[i], constraints$rhs[i])), known)
+      e <- .sem_expr_fold(e)
+      labels <- all.vars(e)
+      at <- index[match(labels, names(index))]
+      slopes <- lapply(labels, function(label) stats::D(e, label))
+      if (anyNA(at)) {
+        NULL
+      } else if (!length(all.vars(as.call(c(quote(c), slopes))))) {
+        constant <- .sem_expr_subst(e, stats::setNames(rep(list(0), length(labels)), labels))
+        c(replace(numeric(q), at, vapply(slopes, .sem_expr_number, 0)), .sem_expr_number(constant))
+      } else if (length(at) == 1L) {
+        c(replace(numeric(q), at, 1), NA)
+      }
+    }, error = function(e) NULL)
+    list(row = row, unsolved = if (is.null(row) && sum(!is.na(at)) > 1L) at)
+  })
+  rows <- rbind(do.call(rbind, lapply(equations, `[[`, "row")),
+                cbind(diag(q)[bounds$free, , drop = FALSE], -bounds$value))
+  rows <- rows[rowSums(rows[, seq_len(q), drop = FALSE] != 0) > 0, , drop = FALSE]
+  linear <- !is.na(rows[, q + 1L])
+  exact <- .sem_solve_rows(rows[linear, , drop = FALSE])
+  rows[!linear, q + 1L] <- 0
+  solved <- .sem_solve_rows(rows)
+  tied <- solved$tied | seq_len(q) %in% unlist(lapply(equations, `[[`, "unsolved"))
+  data.frame(held = solved$held, value = exact$value, tied = tied & !solved$held)
+}
+
+# The expression with each call of abs(), min() or max() that has no label in it replaced by its value
+.sem_expr_fold <- function(e) {
+  if (!is.call(e)) return(e)
+  e[-1L] <- lapply(as.list(e)[-1L], .sem_expr_fold)
+  if (!as.character(e[[1L]]) %in% c("abs", "min", "max") || length(all.vars(e))) return(e)
+  e[-1L] <- lapply(as.list(e)[-1L], .sem_expr_number)
+  .sem_expr_value(e, list())
+}
+
+# The value of an expression without labels: 0 where its terms cancel, which 0.3 - 0.1 - 0.2 does not in a computer
+.sem_expr_number <- function(e) {
+  value <- function(e) .sem_expr_value(e, list())
+  # the same with terms that cannot cancel
+  size <- function(e) {
+    a <- if (is.call(e)) as.list(e)[-1L]
+    switch(if (is.call(e)) as.character(e[[1L]]) else "",
+      `(` = , `+` = , `-` = sum(vapply(a, size, 0)),
+      `*` = prod(vapply(a, size, 0)),
+      `/` = size(a[[1L]]) / abs(value(a[[2L]])),
+      abs(value(e))
+    )
+  }
+  if (abs(value(e)) <= 1e-12 * size(e)) 0 else value(e)
+}
+
+# The unknowns that linear equations hold, and at what value (NA for the others, and for all when the equations
+# contradict each other), and those that are left `tied` to others. Each row is an equation: the coefficients and the
+# constant, whose sum is 0.
+# By elimination, and not from a pseudo-inverse: equations that have nothing to do with each other then never mix, so
+# a 0 stays 0 beside an unknown of 1e6. A difference below 1e-12 of its terms is 0, a test without units.
+.sem_solve_rows <- function(rows) {
+  q <- ncol(rows) - 1L
+  x <- seq_len(q)
+  value <- rep(NA_real_, q)
+  if (!nrow(rows)) return(list(held = logical(q), value = value, tied = logical(q)))
+  # Units multiply the rows and columns. For the choice of the next unknown they are taken out, as row and column
+  # effects of the logarithms
+  at <- which(rows[, x, drop = FALSE] != 0, arr.ind = TRUE)
+  units <- cbind(diag(nrow(rows))[at[, 1L], , drop = FALSE], diag(q)[at[, 2L], , drop = FALSE])
+  effects <- qr.coef(qr(units), log(abs(rows[at])))
+  effects[is.na(effects)] <- 0
+  scale <- exp(-outer(effects[seq_len(nrow(rows))], effects[-seq_len(nrow(rows))], `+`))
+
+  # `size`: the terms that an entry came from, which its rounding is judged against
+  size <- abs(rows)
+  unknown <- integer(nrow(rows))
+  repeat {
+    rounding <- abs(rows) <= 1e-12 * size
+    rows[rounding] <- size[rounding] <- 0
+    open <- abs(rows[, x, drop = FALSE]) * scale * (unknown == 0L)
+    if (!any(open > 0)) break
+    at <- arrayInd(which.max(open), dim(open))
+    i <- at[1L]
+    j <- at[2L]
+    unknown[i] <- j
+    pivot <- rows[i, j]
+    rows[i, ] <- rows[i, ] / pivot
+    size[i, ] <- (size[i, ] + size[i, j] * abs(rows[i, ])) / abs(pivot)
+    size[-i, ] <- size[-i, ] + abs(rows[-i, j]) %o% size[i, ] + size[-i, j] %o% abs(rows[i, ])
+    rows[-i, ] <- rows[-i, ] - rows[-i, j] %o% rows[i, ]
+  }
+  used <- rows[, x, drop = FALSE] != 0
+  alone <- unknown > 0L & rowSums(used) == 1L
+  if (!any(unknown == 0L & rows[, q + 1L] != 0)) value[unknown[alone]] <- 0 - rows[alone, q + 1L]
+  list(held = x %in% unknown[alone], value = value, tied = colSums(used[rowSums(used) > 1L, , drop = FALSE]) > 0)
+}
+
+# The parameter table with what `.sem_held()` found. A held parameter has the number that the constraints or bounds
+# state, exact like one written in the model, and not the one a solver left; without such a number it is `solved`.
+# `fit` keeps the number of the fit, because lavaan can leave such a constraint unmet. `tied`: the parameter can move,
+# but shares its label or an equality with another one.
+.sem_hold <- function(table, held) {
+  value <- c(NA, held$value)[table$free + 1L]
+  table$held <- c(TRUE, held$held)[table$free + 1L]
+  table$solved <- table$free > 0L & table$held & is.na(value)
+  table$fit <- table$est
+  table$est <- ifelse(is.na(value), table$est, value)
+  shared <- table$free[duplicated(table$free) & table$free > 0L]
+  table$tied <- !table$held & (c(FALSE, held$tied)[table$free + 1L] | table$free %in% shared)
+  table
+}
+
+# The sample covariances of the data of a lavaan fit, or NULL: not for FIML (or pairwise) moments, nor when they are
+# conditional on the covariates, nor for ordered variables with parameterization = "theta", whose paths are in other
+# units than the moments of the underlying responses
+.sem_moments_lavaan <- function(object) {
+  options <- lavaan::lavInspect(object, "options")
+  if (isTRUE(options$conditional.x) || !identical(options$missing, "listwise")) return(NULL)
+  if (identical(options$parameterization, "theta") && length(lavaan::lavNames(object, "ov.ord"))) return(NULL)
+  lavaan::lavInspect(object, "sampstat")$cov
+}
+
+# The same for a native fit. The free-parameter index is `par_map`; `user` and the bounds are in the parser's table,
+# whose rows are those of `object@table`.
+.sem_pair_table_native <- function(object) {
+  tab <- object@table
+  parsed <- object@internals$partable
+  free <- ifelse(is.na(object@internals$par_map), 0L, as.integer(object@internals$par_map))
+  q <- length(object@theta)
+  index <- stats::setNames(seq_len(q), object@internals$ram$par_names)
+  bounded <- free > 0L & !is.na(parsed$lower) & !is.na(parsed$upper) & parsed$lower == parsed$upper
+  held <- .sem_held(q, object@internals$constraints, index,
+                    bounds = data.frame(free = free, value = parsed$lower)[bounded, ])
+  .sem_hold(data.frame(
+    lhs = tab$lhs, op = tab$op, rhs = tab$rhs, est = tab$est, free = free, user = parsed$user,
+    # only a two-level fit has levels, and only the object's table holds them
+    level = if (is.null(tab$level)) 1L else as.integer(tab$level),
+    lower = parsed$lower, upper = parsed$upper, derived = FALSE
+  ), held)
+}
+
+# The (weighted) sample covariances of the numeric columns of a native fit's data, or NULL: a FIML fit has no
+# complete-data moments
+.sem_moments_native <- function(object) {
+  if (.sem_fiml_is(object)) return(NULL)
+  data <- as.data.frame(object@data)
+  x <- as.matrix(data[vapply(data, is.numeric, logical(1))])
+  if (anyNA(x)) return(NULL)
+  weight <- object@internals$weights %||% rep(1, nrow(x))
+  stats::cov.wt(x, wt = weight / sum(weight), method = "ML")$cov
 }
 
 # TRUE when a lavaan fit has more than one level. `lavInspect(, "nlevels")` is the public API; the parameter
@@ -144,7 +398,8 @@
             "Refit with standard errors", if (anyDuplicated(free$free)) " and without `ceq.simple = TRUE`", ".",
             call. = FALSE)
   }
-  list(coef = stats::setNames(std$est.std[match(key(pt)[rows], key(std))], names), vcov = v, partable = pt)
+  list(coef = stats::setNames(std$est.std[match(key(pt)[rows], key(std))], names), vcov = v, partable = pt,
+       position = match(seq_len(nrow(pt)), rows))
 }
 
 # Accessors whose coefficients and covariance are the standardized ones
@@ -155,6 +410,7 @@
   acc$coef <- function() std$coef
   acc$vcov <- function() std$vcov
   acc$partable <- function() std$partable
+  acc$position <- function() std$position
   acc
 }
 
@@ -179,6 +435,7 @@
     est = tab$est, se = tab$se, stringsAsFactors = FALSE
   )
   obs <- object@internals$ram$obs
+  delayedAssign("pairs", .sem_pair_table_native(object))
   structure(
     list(
       param_table = function(standardized = FALSE) {
@@ -194,7 +451,20 @@
       weights = function() object@internals$weights,
       converged = function() object@converged,
       nobs = function() object@n_obs,
-      names = function(type) if (identical(type, "ov")) obs else character()
+      names = function(type) if (identical(type, "ov")) obs else character(),
+      engine = function() "sem",
+      pair_table = function() pairs,
+      position = function() ifelse(pairs$free > 0L, pairs$free, NA_integer_),
+      spread = function() {
+        ram <- object@internals$ram
+        m <- .sem_ram_mats(ram, object@theta)
+        g <- solve(ram$eye - m$a)
+        stats::setNames(diag(g %*% m$s %*% t(g)), ram$vars)
+      },
+      moments = function() .sem_moments_native(object),
+      se_label = function() {
+        sprintf("se = \"%s\", %s information", object@diagnostics$se_type %||% "model", object@information)
+      }
     ),
     class = "sem_accessors"
   )
@@ -269,6 +539,16 @@
   stats::setNames(args, given)
 }
 
+# The arguments of a route without a residual_cov check, which takes "auto" only. The name is tested, not the value:
+# a NULL stops too.
+.sem_no_statement <- function(args, what) {
+  if ("residual_cov" %in% names(args)) {
+    .stop_on_residual_cov(args$residual_cov, what)
+    args$residual_cov <- NULL
+  }
+  args
+}
+
 # `extract_mediation()` for a native fit: the shared lavaan-route workers read the
 # fit through the native accessor list, so the structures, aliases and name
 # conventions cannot drift from the lavaan route. Registered at source time (the
@@ -282,7 +562,9 @@ S7::method(extract_mediation, SEMFit) <- function(object, treatment, mediator, .
   if (.sem_fiml_is(object)) return(.sem_fiml_extract(object, treatment, mediator, args))
   unknown <- setdiff(names(args), known)
   if (length(unknown)) .abort_unused_args(unknown, known)
-  if (isTRUE(object@internals$ram$twolevel)) return(.sem_extract_twolevel(object, treatment, mediator, args))
+  if (isTRUE(object@internals$ram$twolevel)) {
+    return(.sem_extract_twolevel(object, treatment, mediator, .sem_no_statement(args, .no_statement_twolevel)))
+  }
   # a factor was expanded to dummies, so the effects have no single column to read (D9)
   as_factor <- intersect(c(treatment, mediator), names(object@internals$factors))
   if (length(as_factor)) {
@@ -315,9 +597,12 @@ S7::method(extract_mediation, SEMFit) <- function(object, treatment, mediator, .
   } else if (!is.null(args$interaction)) {
     stop("`interaction` applies to a single mediator.", call. = FALSE)
   }
+  # quote = TRUE: a language object in `...` is not evaluated again
   out <- do.call(extract_mediation_lavaan,
-                 c(list(.sem_accessors_native(object), treatment = treatment, mediator = mediator), args))
+                 c(list(.sem_accessors_native(object), treatment = treatment, mediator = mediator), args),
+                 quote = TRUE)
   out@source_package <- "medfit"
+  .signal_unstated_record(.residual_cov_of(out))
   out
 }
 
@@ -376,6 +661,7 @@ S7::method(extract_mediation, SEMFit) <- function(object, treatment, mediator, .
     pt, key, V6, ident, converged = converged, admissible = TRUE, n_obs = as.integer(object@n_obs),
     n_clusters = length(sizes), cluster_sizes = sizes, treatment = treatment, mediator = mediator,
     outcome = outcome,
+    unstated = .sem_twolevel_unstated(.sem_pair_table_native(object), mediator, treatment, outcome),
     provenance = list(
       cluster = object@internals$cluster, source = "native",
       fixed_x = length(object@internals$fixed_x) > 0L, information = object@information,

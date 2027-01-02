@@ -70,10 +70,11 @@
 #' calls `.effect_se()` instead, which errors.
 #'
 #' @inheritParams .effect_se
+#' @param more Named gradients of further effects, beside those of `.effect_gradients()`.
 #' @return Named numeric vector of standard errors (`NA` where unavailable).
 #' @keywords internal
 #' @noRd
-.effect_se_or_na <- function(x, terms) {
+.effect_se_or_na <- function(x, terms, more = NULL) {
   # A hand-built object can lack what the gradients need (for a
   # JointMediationData, the prefixed source rows or `@data` for the covariate
   # means): report NA, as for a missing alias row, rather than stop.
@@ -81,6 +82,8 @@
   if (is.null(grads)) {
     return(stats::setNames(rep(NA_real_, length(terms)), terms))
   }
+  # not c(): .warn_reference_mean_missing() reads an attribute of the list
+  grads[names(more)] <- more
   checkmate::assert_subset(terms, names(grads), .var.name = "terms")
   .warn_reference_mean_missing(grads, terms)
   present <- vapply(terms, function(k) all(names(grads[[k]]) %in% rownames(.named_vcov(x))), logical(1))

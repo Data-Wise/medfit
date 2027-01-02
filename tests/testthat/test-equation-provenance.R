@@ -451,7 +451,9 @@ test_that("an object saved before the property existed still works", {
 test_that("the property defaults to NULL and its validator refuses a broken record", {
   for (cls in list(MediationData, InteractionMediationData, SerialMediationData, ParallelMediationData,
                    JointMediationData)) {
-    expect_identical(utils::tail(names(cls@properties), 1L), "equations")
+    # the two newer properties come after it
+    newer <- c("residual_cov", "residual_params")
+    expect_identical(utils::tail(setdiff(names(cls@properties), newer), 1L), "equations")
     expect_null(formals(cls)$equations)
   }
   d <- eq_data()

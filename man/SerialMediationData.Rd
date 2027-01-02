@@ -8,7 +8,7 @@ SerialMediationData(a_path, d_path, b_path, c_prime, estimates, vcov,
   sigma_mediators, sigma_y, treatment, mediators, outcome,
   mediator_predictors, outcome_predictors, data, n_obs, converged,
   source_package,
-  equations)
+  equations, residual_params)
 }
 \arguments{
 \item{a_path}{Numeric scalar: effect of treatment on first mediator (X -> M1)}
@@ -59,6 +59,11 @@ second element contains predictors for M2 (typically c("X", "M1")), etc.}
 (weights, offset, rows, terms). \code{NULL} means not recorded, never
 "unweighted". See \emph{How each equation was fitted} in
 \code{\link[=extract_mediation]{extract_mediation()}}.}
+
+\item{residual_params}{List or NULL: for a fitted lavaan or sem engine model,
+where each residual variance and covariance is in \verb{@estimates} and \verb{@vcov},
+and whether the model fixes it. \code{NULL} means not recorded. See \emph{Where the
+residual variances are} in \code{\link[=extract_mediation]{extract_mediation()}}.}
 }
 \value{
 A SerialMediationData S7 object

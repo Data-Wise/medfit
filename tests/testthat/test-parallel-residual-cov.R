@@ -1,5 +1,6 @@
-# The covariance between the equations of parallel mediators (spec rules R8 and R9). It is computed here and still
-# switched off in extract_mediation(): `mediator_cov` is an argument of the internal worker only.
+# The covariance between the equations of parallel mediators (spec rules R8 and R9), and its record.
+
+# nolint start: infix_spaces_linter. The formulas under test are written with ~~, which lintr reads as two operators.
 
 rc_data <- function(n = 60, seed = 41) {
   set.seed(seed)
@@ -12,9 +13,9 @@ rc_data <- function(n = 60, seed = 41) {
   d
 }
 
-rc_extract <- function(meds, y, mediator_cov = TRUE, ...) {
+rc_extract <- function(meds, y, cross = TRUE, ...) {
   .extract_parallel_mediation_lm(meds[[1L]], meds[-1L], y, "X", vapply(meds, .get_response_var, ""), ...,
-                                 mediator_cov = mediator_cov)
+                                 cross = cross)
 }
 
 rc_reason <- function(m1, m2, y, vcov_fun = stats::vcov) {
@@ -53,7 +54,7 @@ test_that("the total effect has the variance that the two regressions give", {
   expect_equal(got, right, tolerance = 1e-10)
   expect_equal(sum(x@a_paths * x@b_paths) + x@c_prime, coef(lm(Y ~ X + C, d))[["X"]], tolerance = 1e-10)
   # without the term the variance is far too small here
-  zero <- rc_extract(mods, y, mediator_cov = FALSE)@vcov
+  zero <- rc_extract(mods, y, cross = FALSE)@vcov
   expect_lt(drop(gradient %*% zero[names(gradient), names(gradient)] %*% gradient), 0.9 * right)
 })
 
@@ -166,7 +167,7 @@ test_that("large samples and extreme units do not overflow", {
   for (k in c(1e80, 1e-85)) {
     z <- transform(d, M1 = k * M1, M2 = k * M2)
     got <- .mediator_residual_cov(list(lm(M1 ~ X, z), lm(M2 ~ X, z)), lm(Y ~ X + M1 + M2, z))[[1L]]
-    expect_equal(got$correlation, ref$correlation, tolerance = 1e-10)
+    expect_equal(got$sample, ref$sample, tolerance = 1e-10)
     expect_equal(got$covariance / k / k, ref$covariance, tolerance = 1e-10)
     expect_equal(got$block / k / k, ref$block, tolerance = 1e-10)
   }
@@ -192,7 +193,7 @@ test_that("units, a raw year and its square, a constant weight and an offset do 
   far <- .mediator_residual_cov(list(lm(M1 ~ X + year + I(year^2), d), lm(M2 ~ X + year + I(year^2), d)), y)[[1L]]
   near <- .mediator_residual_cov(list(lm(M1 ~ X + z + I(z^2), d), lm(M2 ~ X + z + I(z^2), d)), y)[[1L]]
   expect_equal(far$block["X", "X"], near$block["X", "X"], tolerance = 1e-7)
-  expect_equal(far$correlation, near$correlation, tolerance = 1e-7)
+  expect_equal(far$sample, near$sample, tolerance = 1e-7)
 
   plain <- .mediator_residual_cov(list(lm(M1 ~ X, d), lm(M2 ~ X, d)), y)[[1L]]
   d$w <- 3
@@ -204,7 +205,7 @@ test_that("units, a raw year and its square, a constant weight and an offset do 
   got <- .mediator_residual_cov(list(lm(M1 ~ X + offset(2 * C), moved), lm(M2 ~ X, moved)),
                                 lm(Y ~ X + M1 + M2, moved))[[1L]]
   expect_equal(got, plain, tolerance = 1e-10)
-  expect_equal(plain$correlation, cor(residuals(lm(M1 ~ X, d)), residuals(lm(M2 ~ X, d))), tolerance = 1e-12)
+  expect_equal(plain$sample, cor(residuals(lm(M1 ~ X, d)), residuals(lm(M2 ~ X, d))), tolerance = 1e-12)
   expect_equal(plain$covariance, sum(residuals(lm(M1 ~ X, d)) * residuals(lm(M2 ~ X, d))) / 58, tolerance = 1e-12)
 })
 
@@ -427,7 +428,8 @@ test_that("what cannot be computed gives its reason and leaves a zero", {
   d$flat <- 0
   exact <- .mediator_residual_cov(list(m1, lm(flat ~ X, d)), lm(Y ~ X + M1 + flat, d))[[1L]]
   expect_null(exact$reason)
-  expect_identical(exact$correlation, NA_real_)
+  expect_identical(exact$sample, NA_real_)
+  expect_identical(exact$used, NA_real_)
   expect_identical(exact$covariance, 0)
   expect_identical(unname(exact$block), matrix(0, 2L, 2L))
 
@@ -449,10 +451,199 @@ test_that("what cannot be computed gives its reason and leaves a zero", {
   expect_identical(unname(x@vcov["a3", c("a1", "a2")]), c(0, 0))
 })
 
-test_that("nothing changes for users yet", {
+test_that("extract_mediation() uses the block", {
   d <- rc_data()
   meds <- list(lm(M1 ~ X, d), lm(M2 ~ X, d))
+  y <- lm(Y ~ X + M1 + M2, d)
   x <- extract_mediation(meds[[1L]], treatment = "X", mediator = c("M1", "M2"), mediator_models = meds[-1L],
-                         model_y = lm(Y ~ X + M1 + M2, d))
-  expect_identical(x@vcov["a1", "a2"], 0)
+                         model_y = y)
+  expect_identical(x@vcov, rc_extract(meds, y)@vcov)
+  expect_true(x@vcov["a1", "a2"] != 0)
 })
+
+test_that("the used and the sample correlation differ when the covariates differ", {
+  d <- rc_data(20, seed = 8)
+  d$A <- rnorm(20)
+  d$B <- rnorm(20)
+  meds <- list(lm(M1 ~ X + A, d), lm(M2 ~ X + B + C, d))
+  got <- .mediator_residual_cov(meds, lm(Y ~ X + M1 + M2, d))[[1L]]
+  e1 <- residuals(meds[[1L]])
+  e2 <- residuals(meds[[2L]])
+  outside <- function(m) diag(20) - tcrossprod(qr.Q(qr(model.matrix(m))))
+  covariance <- sum(e1 * e2) / sum(diag(outside(meds[[1L]]) %*% outside(meds[[2L]])))
+  expect_equal(got$covariance, covariance, tolerance = 1e-10)
+  expect_equal(got$used, covariance / sigma(meds[[1L]]) / sigma(meds[[2L]]), tolerance = 1e-10)
+  expect_equal(got$sample, sum(e1 * e2) / sqrt(sum(e1^2) * sum(e2^2)), tolerance = 1e-10)
+  expect_lt(abs(got$used), 0.999) # not limited to 1 here
+  expect_gt(abs(got$used - got$sample), 0.02)
+  expect_false(got$same_design)
+})
+
+test_that("the designs are compared as column spaces, not by name", {
+  d <- rc_data()
+  d$A <- 2 * d$C + 1
+  y <- lm(Y ~ X + M1 + M2, d)
+  one <- lm(M1 ~ X + C, d)
+  same <- function(two) .mediator_residual_cov(list(one, two), y)[[1L]]$same_design
+  expect_true(same(lm(M2 ~ X + C, d)))
+  expect_true(same(lm(M2 ~ A + X, d)))
+  expect_false(same(lm(M2 ~ X + I(C^2), d)))
+  expect_false(same(lm(M2 ~ X, d)))
+  expect_false(same(lm(M2 ~ X + C + G, d)))
+  # not computed: nothing to compare
+  expect_identical(.mediator_residual_cov(list(one, lm(M2 ~ X + C, d, qr = FALSE)), y)[[1L]]$same_design, NA)
+})
+
+test_that("an exact fit has no residual variance and no correlation", {
+  d <- rc_data()
+  d$flat <- 0.1 + 0.3 * d$X
+  d$also <- 1e5 - 7 * d$X
+  y <- lm(Y ~ X + flat + also, d)
+  for (fit in list(lm, function(f, data) glm(f, data = data))) {
+    got <- .mediator_residual_cov(list(fit(flat ~ X, data = d), fit(also ~ X, data = d)), y)[[1L]]
+    expect_identical(c(got$used, got$sample), c(NA_real_, NA_real_))
+    expect_identical(got$covariance, 0)
+    expect_identical(unname(got$block), matrix(0, 2L, 2L))
+  }
+  # a small residual on a large value is a real one
+  d$large <- 1.7e9 + 1e-3 * d$M1
+  parts <- .ols_parts(lm(large ~ X, d))
+  expect_equal(parts$sd, 1e-3 * sigma(lm(M1 ~ X, d)), tolerance = 1e-3)
+})
+
+test_that("`same_rows = TRUE` takes the rows as equal without comparing them", {
+  d <- rc_data()
+  y <- lm(Y ~ X + M1 + M2, d)
+  meds <- list(lm(M1 ~ X, d), lm(M2 ~ X, d))
+  expect_identical(.mediator_residual_cov(meds, y, same_rows = TRUE), .mediator_residual_cov(meds, y))
+  back <- list(meds[[1L]], lm(M2 ~ X, d[rev(seq_len(nrow(d))), ]))
+  expect_match(.mediator_residual_cov(back, y)[[1L]]$reason, "more than half")
+  expect_null(.mediator_residual_cov(back, y, same_rows = TRUE)[[1L]]$reason)
+  expect_match(rc_reason(meds[[1L]], meds[[2L]], y, .vcov_hc3), "se_type = \"sandwich\"")
+})
+
+rc_record <- function(x, meds, y, vcov_fun = stats::vcov) {
+  names <- vapply(meds, .get_response_var, "")
+  .residual_cov_record(.parse_residual_cov(x, names), .mediator_residual_cov(meds, y, vcov_fun), c(meds, list(y)),
+                       vcov_fun)
+}
+
+test_that("the record holds what is used in `@vcov`, and the sample correlation also for a stated zero", {
+  d <- rc_data()
+  meds <- list(lm(M1 ~ X, d), lm(M2 ~ X, d))
+  y <- lm(Y ~ X + M1 + M2, d)
+  pair <- .mediator_residual_cov(meds, y)[[1L]]
+  got <- rc_record("auto", meds, y)
+  expect_identical(got[1:4], list(fitted = "separate", engine = "glm", se_label = "n - p", same_design = TRUE))
+  expect_identical(got$pairs, data.frame(m1 = "M1", m2 = "M2", stated = FALSE, status = "estimated",
+                                         covariance = pair$covariance, correlation = pair$used,
+                                         sample_correlation = pair$sample, reason = NA_character_))
+  got <- rc_record(M1 ~~ 0*M2, meds, y)
+  expect_identical(got$pairs[c("stated", "status", "covariance", "correlation", "sample_correlation")],
+                   data.frame(stated = TRUE, status = "zero", covariance = 0, correlation = 0,
+                              sample_correlation = pair$sample))
+  expect_identical(rc_record("auto", meds, y, .vcov_hc3)$se_label, "HC3")
+  expect_identical(rc_record("auto", meds, y, function(m) vcov(m))$se_label, "custom vcov_fun")
+  d$B <- as.integer(d$M2 > 0)
+  logit <- list(meds[[1L]], glm(B ~ X, binomial, d))
+  got <- rc_record("auto", logit, lm(Y ~ X + M1 + B, d))
+  expect_identical(got$se_label, "model-based")
+  expect_identical(got$pairs$status, "not_computed")
+  expect_identical(c(got$pairs$covariance, got$pairs$correlation), c(0, 0))
+  expect_identical(got$pairs$sample_correlation, NA_real_)
+  expect_match(got$pairs$reason, "not an ordinary linear regression")
+  expect_identical(got$same_design, NA)
+  # a stated zero needs no computation, and has nothing to explain
+  got <- rc_record(M1 ~~ 0*B, logit, lm(Y ~ X + M1 + B, d))
+  expect_identical(got$pairs$status, "zero")
+  expect_identical(got$pairs$reason, NA_character_)
+})
+
+test_that("a statement that separate fitting cannot hold stops, with the lines for fit_sem()", {
+  d <- rc_data()
+  meds <- lapply(c("M1", "M2", "M3"), function(m) lm(reformulate("X", m), d))
+  y <- lm(Y ~ X + M1 + M2 + M3, d)
+  joint <- "medfit_error_residual_cov_needs_joint_fit"
+  error <- expect_error(rc_record(M1 ~~ 0*M2, meds, y), "not a mixture", class = joint)
+  expect_match(conditionMessage(error), "Would be estimated: M1 ~~ M3, M2 ~~ M3.", fixed = TRUE)
+  expect_match(conditionMessage(error), "\nM1 ~~ 0*M2\nM1 ~~ M3\nM2 ~~ M3", fixed = TRUE)
+  expect_error(rc_record(M1 ~~ 0.3*M2, meds, y), "A fixed residual covariance", class = joint)
+  # the advised lines are a model fit_sem() takes
+  lines <- sub(".*these lines say it:\n", "", conditionMessage(error))
+  model <- paste("M1 ~ X\nM2 ~ X\nM3 ~ X\nY ~ X + M1 + M2 + M3", lines, sep = "\n")
+  expect_no_error(fit_sem(model, d))
+  # not for models that fit_sem() cannot fit
+  d$B <- as.integer(d$M3 > 0)
+  logit <- list(meds[[1L]], meds[[2L]], glm(B ~ X, binomial, d))
+  error <- expect_error(rc_record(M1 ~~ 0*M2, logit, lm(Y ~ X + M1 + M2 + B, d)), class = joint)
+  expect_match(conditionMessage(error), "linear regressions only")
+  # the pairs that cannot be computed would not be estimated
+  expect_no_match(conditionMessage(error), "Would be estimated: M1 ~~ B")
+  # names that SEM text cannot hold
+  d[["M 1"]] <- d$M1
+  spaced <- list(lm(`M 1` ~ X, d), meds[[2L]])
+  expect_error(rc_record(`M 1` ~~ 0.2*M2, spaced, lm(Y ~ X + `M 1` + M2, d)), "cannot hold", class = joint)
+})
+
+test_that("a stated estimate that cannot be computed stops, and names each reason", {
+  d <- rc_data()
+  d$B <- as.integer(d$M2 > 0)
+  logit <- list(lm(M1 ~ X, d), glm(B ~ X, binomial, d))
+  y <- lm(Y ~ X + M1 + B, d)
+  expect_error(rc_record(M1 ~~ B, logit, y), "M1 ~~ B \\(the model for 'B' is not an ordinary linear regression\\)",
+               class = "medfit_error_residual_cov_not_computed")
+})
+
+test_that("repeated values do not hide another order where the row names of the outcome model agree", {
+  d <- rc_data(80)
+  d$M1 <- round(d$M1)
+  i <- order(d$X, d$M1, d$M2)
+  j <- order(d$X, d$M1, -d$M2)
+  moved <- d
+  moved[i, ] <- d[j, ]
+  expect_identical(rownames(moved), rownames(d))
+  m1 <- lm(M1 ~ X, d)
+  for (missing_y in list(integer(0), 40L, 80L)) {
+    out <- d
+    out$Y[missing_y] <- NA
+    y <- lm(Y ~ X + M1 + M2, out)
+    expect_null(rc_reason(m1, lm(M2 ~ X, d), y))
+    expect_match(rc_reason(m1, lm(M2 ~ X, moved), y), "same rows")
+  }
+  # an outcome model with row names of its own: the values alone decide, as before
+  renamed <- d
+  rownames(renamed) <- paste0("id", 1:80)
+  expect_null(rc_reason(m1, lm(M2 ~ X, d), lm(Y ~ X + M1 + M2, renamed)))
+  # reordered and then renumbered: with repeated values the order is not proven
+  turned <- data.frame(d[80:1, ], row.names = NULL)
+  expect_match(rc_reason(m1, lm(M2 ~ X, d), lm(Y ~ X + M1 + M2, turned)), "same rows")
+  # and with values that do not repeat it is
+  plain <- rc_data(80)
+  turned <- data.frame(plain[80:1, ], row.names = NULL)
+  expect_null(rc_reason(lm(M1 ~ X, plain), lm(M2 ~ X, plain), lm(Y ~ X + M1 + M2, turned)))
+})
+
+test_that("the record of a joint fit holds the covariance that is in `@vcov`", {
+  d <- rc_data()
+  set.seed(5)
+  d$O <- rnorm(nrow(d)) * 1e14
+  d$M1 <- d$M1 + d$O
+  m1 <- lm(M1 ~ X + C + offset(O), d)
+  m2 <- lm(M2 ~ X + C, d)
+  x <- suppressMessages(extract_mediation(m1, model_y = lm(Y ~ X * M1 + M2 + C, d), treatment = "X",
+                                          mediator = c("M1", "M2"), mediator_models = list(m2)))
+  pair <- x@residual_cov$pairs
+  e1 <- unname(residuals(m1))
+  e2 <- unname(residuals(m2))
+  expect_equal(pair$covariance, sum(e1 * e2) / (nrow(d) - 3))
+  expect_equal(x@vcov["m1_X", "m2_X"], pair$covariance * solve(crossprod(model.matrix(m2)))["X", "X"])
+  expect_equal(pair$correlation, sum(e1 * e2) / sqrt(sum(e1^2) * sum(e2^2)))
+  # an exact fit of separate equations has no residual variance: covariance 0, no correlation
+  apart <- suppressMessages(extract_mediation(m1, model_y = lm(Y ~ X + M1 + M2 + C, d), treatment = "X",
+                                              mediator = c("M1", "M2"), mediator_models = list(m2)))
+  expect_identical(apart@residual_cov$pairs$status, "estimated")
+  expect_identical(apart@residual_cov$pairs$covariance, 0)
+  expect_identical(apart@residual_cov$pairs$correlation, NA_real_)
+})
+
+# nolint end

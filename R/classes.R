@@ -74,13 +74,17 @@
 #'   (weights, offset, rows, terms). `NULL` means not recorded, never
 #'   "unweighted". See *How each equation was fitted* in
 #'   [extract_mediation()].
+#' @param residual_params List or NULL: for a fitted lavaan or sem engine model,
+#'   where each residual variance and covariance is in `@estimates` and `@vcov`,
+#'   and whether the model fixes it. `NULL` means not recorded. See *Where the
+#'   residual variances are* in [extract_mediation()].
 #'
 #' @return A MediationData S7 object
 #' @usage
 #' MediationData(a_path, b_path, c_prime, estimates, vcov, sigma_m, sigma_y,
 #'   family_m, family_y, treatment, mediator, outcome, mediator_predictors,
 #'   outcome_predictors, data, n_obs, converged, source_package,
-#'   equations)
+#'   equations, residual_params)
 #'
 #' @details
 #' This class provides a unified container for mediation model information
@@ -155,11 +159,16 @@ MediationData <- S7::new_class(
 
     # How each regression was fitted (R/equation-record.R). NULL comes first: `S7::class_list | NULL` would default to
     # list(), and NULL means "not recorded".
-    equations = NULL | S7::class_list
+    equations = NULL | S7::class_list,
+
+    # Where the residual variances of a fitted SEM are (R/residual-params.R); NULL = not recorded
+    residual_params = NULL | S7::class_list
   ),
 
   validator = function(self) {
     problem <- .validate_equations(self@equations)
+    if (!is.null(problem)) return(problem)
+    problem <- .validate_residual_params(.residual_params_of(self), self@mediator, self@outcome, self@estimates)
     if (!is.null(problem)) return(problem)
 
     # Validate paths are scalar
@@ -281,6 +290,10 @@ S7::S4_register(MediationData)
 #'   (weights, offset, rows, terms). `NULL` means not recorded, never
 #'   "unweighted". See *How each equation was fitted* in
 #'   [extract_mediation()].
+#' @param residual_params List or NULL: for a fitted lavaan or sem engine model,
+#'   where each residual variance and covariance is in `@estimates` and `@vcov`,
+#'   and whether the model fixes it. `NULL` means not recorded. See *Where the
+#'   residual variances are* in [extract_mediation()].
 #'
 #' @return A SerialMediationData S7 object
 #' @usage
@@ -288,7 +301,7 @@ S7::S4_register(MediationData)
 #'   sigma_mediators, sigma_y, treatment, mediators, outcome,
 #'   mediator_predictors, outcome_predictors, data, n_obs, converged,
 #'   source_package,
-#'   equations)
+#'   equations, residual_params)
 #'
 #' @details
 #' ## Serial Mediation Structure
@@ -412,11 +425,16 @@ SerialMediationData <- S7::new_class(
     source_package = S7::class_character,
 
     # How each regression was fitted; NULL = not recorded
-    equations = NULL | S7::class_list
+    equations = NULL | S7::class_list,
+
+    # Where the residual variances of a fitted SEM are (R/residual-params.R); NULL = not recorded
+    residual_params = NULL | S7::class_list
   ),
 
   validator = function(self) {
     problem <- .validate_equations(self@equations)
+    if (!is.null(problem)) return(problem)
+    problem <- .validate_residual_params(.residual_params_of(self), self@mediators, self@outcome, self@estimates)
     if (!is.null(problem)) return(problem)
 
     # Get number of mediators
@@ -1127,6 +1145,13 @@ S7::method(show, SerialMediationData) <- function(object) {
 #'   (weights, offset, rows, terms). `NULL` means not recorded, never
 #'   "unweighted". See *How each equation was fitted* in
 #'   [extract_mediation()].
+#' @param residual_cov List or NULL: what was assumed about the residual covariances of parallel mediators, and
+#'   what was used in `@vcov`, or for a fitted lavaan or sem engine model what that model says about them. See
+#'   "Residual covariances of parallel mediators" in [extract_mediation()]. NULL: not recorded.
+#' @param residual_params List or NULL: for a fitted lavaan or sem engine model,
+#'   where each residual variance and covariance is in `@estimates` and `@vcov`,
+#'   and whether the model fixes it. `NULL` means not recorded. See *Where the
+#'   residual variances are* in [extract_mediation()].
 #'
 #' @return A `ParallelMediationData` S7 object.
 #' @usage
@@ -1134,7 +1159,7 @@ S7::method(show, SerialMediationData) <- function(object) {
 #'   sigma_mediators, sigma_y, treatment, mediators, outcome,
 #'   mediator_predictors, outcome_predictors, data, n_obs, converged,
 #'   source_package,
-#'   equations)
+#'   equations, residual_cov, residual_params)
 #'
 #' @examples
 #' pmd <- ParallelMediationData(
@@ -1190,11 +1215,22 @@ ParallelMediationData <- S7::new_class(
     source_package = S7::class_character,
 
     # How each regression was fitted; NULL = not recorded
-    equations = NULL | S7::class_list
+    equations = NULL | S7::class_list,
+
+    # What was assumed about the residual covariances of parallel mediators; NULL = not recorded. Last, so that
+    # positional calls do not change.
+    residual_cov = NULL | S7::class_list,
+
+    # Where the residual variances of a fitted SEM are (R/residual-params.R); NULL = not recorded
+    residual_params = NULL | S7::class_list
   ),
 
   validator = function(self) {
     problem <- .validate_equations(self@equations)
+    if (!is.null(problem)) return(problem)
+    problem <- .validate_residual_params(.residual_params_of(self), self@mediators, self@outcome, self@estimates)
+    if (!is.null(problem)) return(problem)
+    problem <- .validate_residual_cov(.residual_cov_of(self), self@mediators)
     if (!is.null(problem)) return(problem)
 
     n_mediators <- length(self@mediators)
@@ -1297,6 +1333,90 @@ S7::method(print, ParallelMediationData) <- function(x, ...) {
   cat(sprintf("  Direct (c'): %+.4f\n", x@c_prime))
   cat(sprintf("  Indirect (sum a_j*b_j): %+.4f\n", indirect))
   cat(sprintf("  Total: %+.4f   |   n = %d\n", indirect + x@c_prime, x@n_obs))
+  .cat_residual_cov(.residual_cov_of(x))
+  invisible(x)
+}
+
+
+#' Summary Method for ParallelMediationData
+#'
+#' @param object A ParallelMediationData object
+#' @param level Confidence level for the normal-approximation intervals.
+#' @param ... Additional arguments (ignored)
+#' @noRd
+S7::method(summary, ParallelMediationData) <- function(object, level = 0.95, ...) {
+  checkmate::assert_number(level, lower = 0, upper = 1, .var.name = "level")
+  j <- seq_along(object@mediators)
+  a <- object@a_paths
+  b <- object@b_paths
+  # one a_j b_j per mediator, beside the gradients that .effect_gradients() has; one call, so at most one warning
+  specific <- stats::setNames(lapply(j, function(i) stats::setNames(c(b[i], a[i]), paste0(c("a", "b"), i))),
+                              paste0("nie", j))
+  terms <- c("nie", names(specific), "nde", "te")
+  estimate <- c(sum(a * b), a * b, object@c_prime, sum(a * b) + object@c_prime)
+  se <- unname(.effect_se_or_na(object, terms, more = specific))
+  # as tidy() and confint(): no delta-method inference where every path of a FIML fit is 0
+  if (.sem_fiml_origin(object)) se[startsWith(terms, "nie")] <- NA_real_
+  z <- stats::qnorm(1 - (1 - level) / 2)
+  effects <- data.frame(estimate = estimate, std_error = se, conf_low = estimate - z * se,
+                        conf_high = estimate + z * se,
+                        row.names = c("NIE", paste("NIE via", object@mediators), "NDE", "Total"))
+  record <- .residual_cov_of(object)
+  out <- structure(
+    list(
+      effects = effects,
+      level = level,
+      paths = paths(object),
+      residual_cov = record,
+      pairs = record$pairs[c("m1", "m2", "status", "stated", "covariance", "correlation", "sample_correlation",
+                             if (!all(is.na(record$pairs$reason))) "reason")],
+      mediators = object@mediators,
+      # unname(): a name, as in c(t = "X"), would make the label "treatment.t"
+      variables = c(treatment = unname(object@treatment), outcome = unname(object@outcome)),
+      n_obs = object@n_obs,
+      converged = object@converged,
+      source_package = object@source_package
+    ),
+    class = "summary_ParallelMediationData"
+  )
+  if (.sem_fiml_is(object)) out$fit_context <- object@fit_context
+  out
+}
+
+
+#' Print Summary for ParallelMediationData
+#'
+#' @param x A summary_ParallelMediationData object
+#' @param ... Additional arguments (ignored)
+#' @return Invisibly returns `x`. Called for its side effect of printing the formatted summary.
+#' @noRd
+print_summary_parallel_mediation_data <- function(x, ...) {
+  cat("Summary of ParallelMediationData\n")
+  if (identical(x$fit_context$method, "fiml")) cat("FIML, random X; retained partial rows\n")
+  cat("================================\n\n")
+  cat(sprintf("Parallel mediators: %s -> {%s} -> %s\n", x$variables["treatment"], paste(x$mediators, collapse = ", "),
+              x$variables["outcome"]))
+  cat("\nPath coefficients:\n")
+  print(round(x$paths, 4))
+  cat("\nEffects (unit contrast 0 -> 1):\n")
+  print(round(x$effects, 4))
+  cat(sprintf("  %g%% normal-approximation intervals.\n", 100 * x$level))
+  cat("\n")
+  .cat_residual_cov(x$residual_cov, indent = "")
+  if (!is.null(x$pairs)) {
+    # separate fits put these numbers in @vcov; in a joint fit they describe the model
+    cat("`covariance` and `correlation` are those ",
+        if (x$residual_cov$fitted == "joint") "of the equation residuals in the fitted model" else "used in @vcov",
+        "; `sample_correlation` is that of the residuals in the data.\n", sep = "")
+    pairs <- x$pairs
+    numbers <- vapply(pairs, is.numeric, logical(1))
+    # digits, not decimals: a small covariance in the units of the mediators is not 0
+    pairs[numbers] <- signif(pairs[numbers], 4)
+    print(pairs, row.names = FALSE)
+  }
+  cat("\nSample Size:", x$n_obs, "\n")
+  cat("Converged:  ", ifelse(x$converged, "Yes", "No"), "\n")
+  cat("Source:     ", x$source_package, "\n")
   invisible(x)
 }
 
@@ -1367,6 +1487,10 @@ S7::method(print, ParallelMediationData) <- function(x, ...) {
 #'   (weights, offset, rows, terms). `NULL` means not recorded, never
 #'   "unweighted". See *How each equation was fitted* in
 #'   [extract_mediation()].
+#' @param residual_params List or NULL: for a fitted lavaan or sem engine model,
+#'   where each residual variance and covariance is in `@estimates` and `@vcov`,
+#'   and whether the model fixes it. `NULL` means not recorded. See *Where the
+#'   residual variances are* in [extract_mediation()].
 #'
 #' @return An `InteractionMediationData` S7 object.
 #' @usage
@@ -1374,7 +1498,7 @@ S7::method(print, ParallelMediationData) <- function(x, ...) {
 #'   int_ref, int_med, pie, nde, nie, total_effect, m_star, estimates, vcov,
 #'   sigma_m, sigma_y, treatment, mediator, outcome, mediator_predictors,
 #'   outcome_predictors, data, n_obs, converged, source_package,
-#'   equations)
+#'   equations, residual_params)
 #'
 #' @references
 #' VanderWeele, T. J. (2014). A unification of mediation and interaction: A
@@ -1444,11 +1568,16 @@ InteractionMediationData <- S7::new_class(
     source_package = S7::class_character,
 
     # How each regression was fitted; NULL = not recorded
-    equations = NULL | S7::class_list
+    equations = NULL | S7::class_list,
+
+    # Where the residual variances of a fitted SEM are (R/residual-params.R); NULL = not recorded
+    residual_params = NULL | S7::class_list
   ),
 
   validator = function(self) {
     problem <- .validate_equations(self@equations)
+    if (!is.null(problem)) return(problem)
+    problem <- .validate_residual_params(.residual_params_of(self), self@mediator, self@outcome, self@estimates)
     if (!is.null(problem)) return(problem)
 
     tol <- 1e-8 * max(1, abs(self@total_effect))
@@ -1643,13 +1772,16 @@ S7::method(print, InteractionMediationData) <- function(x, ...) {
 #'   (weights, offset, rows, terms). `NULL` means not recorded, never
 #'   "unweighted". See *How each equation was fitted* in
 #'   [extract_mediation()].
+#' @param residual_cov List or NULL: what was assumed about the residual covariances of parallel mediators, and
+#'   what was used in `@vcov`. See "Residual covariances of parallel mediators" in [extract_mediation()]. NULL:
+#'   not recorded.
 #'
 #' @return A `JointMediationData` S7 object.
 #' @usage
 #' JointMediationData(structure, mediators, treatment, outcome, interactions,
 #'   a_total, b_paths, theta3, c_prime, cde, nde, nie, total_effect, m_star,
 #'   estimates, vcov, data, n_obs, converged, source_package,
-#'   equations)
+#'   equations, residual_cov)
 #'
 #' @references
 #' VanderWeele, T. J., & Vansteelandt, S. (2014). Mediation analysis with
@@ -1709,11 +1841,17 @@ JointMediationData <- S7::new_class(
     source_package = S7::class_character,
 
     # How each regression was fitted; NULL = not recorded
-    equations = NULL | S7::class_list
+    equations = NULL | S7::class_list,
+
+    # What was assumed about the residual covariances of parallel mediators; NULL = not recorded. Last, so that
+    # positional calls do not change.
+    residual_cov = NULL | S7::class_list
   ),
 
   validator = function(self) {
     problem <- .validate_equations(self@equations)
+    if (!is.null(problem)) return(problem)
+    problem <- .validate_residual_cov(.residual_cov_of(self), self@mediators)
     if (!is.null(problem)) return(problem)
 
     tol <- 1e-8 * max(1, abs(self@total_effect))
@@ -1807,6 +1945,8 @@ S7::method(print, JointMediationData) <- function(x, ...) {
   cat(sprintf("  Joint NIE (all paths through %s) = %+.4f\n",
               paste(x@mediators, collapse = ", "), x@nie))
   cat(sprintf("  Total = %+.4f   |   n = %d\n", x@total_effect, x@n_obs))
+  # a chain has no pairs of parallel mediators
+  if (x@structure == "parallel") .cat_residual_cov(.residual_cov_of(x))
   invisible(x)
 }
 
@@ -1837,7 +1977,8 @@ S7::method(summary, JointMediationData) <- function(object, level = 0.95, ...) {
       mediators = object@mediators,
       interactions = object@interactions,
       m_star = object@m_star,
-      variables = c(treatment = object@treatment, outcome = object@outcome),
+      variables = c(treatment = unname(object@treatment), outcome = unname(object@outcome)),
+      residual_cov = .residual_cov_of(object),
       n_obs = object@n_obs,
       converged = object@converged,
       source_package = object@source_package
@@ -1880,6 +2021,11 @@ print_summary_joint_mediation_data <- function(x, ...) {
   print(round(x$a_total, 4))
   cat("\nPath coefficients:\n")
   print(round(x$paths, 4))
+  # a chain has no pairs of parallel mediators
+  if (x$structure == "parallel") {
+    cat("\n")
+    .cat_residual_cov(x$residual_cov, indent = "")
+  }
   cat("\nSample Size:", x$n_obs, "\n")
   cat("Converged:  ", ifelse(x$converged, "Yes", "No"), "\n")
   cat("Source:     ", x$source_package, "\n")

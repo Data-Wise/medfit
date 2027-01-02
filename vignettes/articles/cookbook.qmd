@@ -184,7 +184,10 @@ paths(xp)
 nie(xp)
 ```
 
-The effect is the sum of the per-mediator products. More:
+The effect is the sum of the per-mediator products. The message says that the
+residual covariance of the two mediators was estimated; state it with
+`residual_cov` to choose. More:
+[Parallel mediation](model-parallel.html#residual-covariance-of-the-mediators),
 [Model Extraction](extraction.html).
 
 ## 7. Treatment-by-mediator interaction
@@ -869,10 +872,12 @@ model3 <- "
     M1 ~ X
     M2 ~ X
     Y ~ M1 + M2 + X
+    M1 ~~ M2
   level: 2
     M1 ~ X
     M2 ~ X
     Y ~ M1 + M2 + X
+    M1 ~~ M2
 "
 fit3 <- lavaan::sem(model3, data = d3, cluster = "id")
 zk <- extract_mediation(fit3, treatment = "X", mediator = c("M1", "M2"), outcome = "Y")

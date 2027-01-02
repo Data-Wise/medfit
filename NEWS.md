@@ -1,3 +1,133 @@
+# medfit 0.32.0
+
+## Release summary
+
+* A minor release (GitHub only; CRAN stays on hold at 0.21.3) about the residual covariance of parallel mediators. **Check
+  your results** if you:
+    - extracted or fitted parallel mediators with `lm()` or `glm()` and reported standard errors or intervals of the total indirect
+      effect, the total effect or a contrast: they assumed that the mediators' residuals are uncorrelated. Extract again.
+      Models with a treatment-by-mediator product were right already;
+    - gave `extract_mediation()` a lavaan model with parallel mediators and no line `M1 ~~ M2`: the model fixes that
+      covariance at 0, unless a latent variable in the model acts on both mediators. medfit now warns; add the line and fit again,
+      or state the zero;
+    - gave `extract_mediation()` a lavaan model with a residual covariance beside an arrow between the same two variables: if the
+      model does not identify a path, medfit now stops;
+    - read `@estimates` or `@vcov` of a standardized lavaan extract by names such as `m_X`, and the model has such a name as a label;
+    - used `fit_mediation()` with the outcome in `offset =`, or with `subset` or missing values and a formula value outside `data`: the
+      paths could be wrong, and medfit now stops.
+* Extracting the same fit again does not change its estimates. Adding `M1 ~~ M2` to a lavaan or `fit_sem()` model and fitting
+  again can change them. The new argument `residual_cov` states what is assumed, and the new properties `@residual_cov` and
+  `@residual_params` record it.
+
+## Behavior changes
+
+* **Parallel mediators from `lm()` and `glm()` fits: check your standard errors.** `@vcov` had 0 for the covariance
+  between the mediator equations. It now holds an estimate for linear regressions on the same rows with the default
+  standard errors; elsewhere it stays 0, with a warning (below). Mediators with correlated errors have correlated `a` paths,
+  so intervals of the total indirect effect could be too narrow or too wide.
+    - Standard errors and intervals of the total indirect effect, the total effect and contrasts change, up or down.
+    - Estimates do not change. Neither do the standard errors of single paths, of each `a_j * b_j` or of the direct
+      effect.
+    - For the numbers of 0.31.0, state every pair as zero: `residual_cov = M1 ~~ 0*M2`, or a `list()` of such formulas
+      with three or more mediators.
+    - Models with a treatment-by-mediator product already estimated this covariance.
+* **Parallel mediators from lavaan and `fit_sem()` fits: a new warning.** In model syntax a pair without the line
+  `M1 ~~ M2` has residual covariance 0, unless a latent variable in the model acts on both mediators. `extract_mediation()` now says so once per call (class
+  `medfit_warning_residual_cov_fixed_unstated`), also for two-level fits, because the standard errors of the total
+  indirect effect, the total effect and contrasts can depend on that 0.
+    - The estimates and `@vcov` are those of the fit, as before. medfit does not change the model.
+    - Write `M1 ~~ M2` in the model to estimate the covariance, or `M1 ~~ 0*M2` to keep the 0. Both end the warning. In a
+      two-level model the line goes under the `level:` that the warning names.
+    - Fitting again with `M1 ~~ M2` can change the estimates too, for example when the mediators have different predictors.
+    - Under `options(warn = 2)` the warning stops the call. Bootstrap draws are silent.
+* **Some lavaan fits that returned effects now stop.** When the model does not identify a path that the effects use, other
+  values of the path fit the data equally well, and the estimate depends on the starting values. An equality constraint in
+  the model or `se = "bootstrap"` could hide that: `extract_mediation()` then returned effects with standard errors. In one
+  model for `mediation_demo`, two starting values gave a `b` path of -.01 and .84 with the same likelihood. The call now
+  stops with class `medfit_error_not_identified`.
+    - The usual cause is a residual covariance beside an arrow between the same two variables, `M ~~ Y` beside `Y ~ M` or
+      `M1 ~~ M2` beside `M2 ~ M1`, without an instrument.
+    - The message names the paths and, where there are any, single parameters that identify them when you hold them at a
+      value that you can justify.
+    - In a two-level fit the paths of the within level are tested, not those of the between level.
+    - The test is about the model, not the data, and it is silent where it cannot tell. So a fit that does not stop can still
+      have a path that is not identified. The cases are in `?extract_mediation`, section "Identification of a lavaan model".
+    - Estimates and standard errors of all other lavaan fits stay the same. `fit_sem()` refuses most such models itself, as before.
+* **Some standardized extracts of lavaan fits now stop because of a label.** medfit gives the paths of a model with one mediator
+  second names, such as `m_X` for the path from `X` to the mediator. A label that gives such a name to another parameter, as in
+  `M ~ X + m_X*C`, already stopped a raw extract. With `standardized = TRUE` the call ran, and `@estimates["m_X"]` was the
+  coefficient of `C`. It now stops too, with `The model already has a parameter named`.
+    - The paths and effects were right. Only code that reads `@estimates` or `@vcov` by these names could take the wrong number.
+    - Such a label on two or more parameters does not stop a standardized extract, because no entry has that name there.
+    - Rename the label in the model, and read the paths from `@a_path`, `@b_path` and `@c_prime`: a standardized extract has
+      no entries with the second names. The names are `m_` with the treatment, and `y_` with the mediator or the treatment.
+    - A fit with a latent or ordered treatment, mediator or outcome does not stop, raw or standardized: there the name is the
+      labeled parameter.
+* With `lm()` and `glm()` fits, a call that states nothing about a pair now says what was assumed, once:
+    - a message (class `medfit_message_residual_cov_estimated`) names the pairs that were estimated;
+    - a warning (class `medfit_warning_residual_cov_not_computed`) names the pairs that were set to 0 because they cannot
+      be computed, and why: sandwich standard errors or your own `vcov_fun`, weights that differ, a mediator model that
+      is not a linear regression, or rows that cannot be matched. Under `options(warn = 2)` it stops the call.
+
+    Bootstrap draws are silent.
+* `fit_mediation()` with the `glm` engine stops in three cases that ran before:
+    - a formula value outside `data` with one entry per row, such as a vector `z` in your workspace, when rows are
+      dropped, reordered or repeated (`subset`, missing values). It could be paired with the wrong rows without a message:
+      in one example an `a` path was .456 for .562. A value that already gives the right rows still runs, such as a
+      table looked up by a column of `data`. A few calls that gave right numbers also stop: those that combine a value
+      looked up outside `data` with something computed from the rows, such as `I(s - mean(s))`. Put the variable in
+      `data` as a column. A value that is read inside a function of your own is not checked;
+    - an abbreviated `glm()` argument that depends on rows, such as `off =` or `na =`. It passed the checks and the row
+      selection, which read the full names. Write the name in full;
+    - the outcome in `offset =`. The paths of the outcome model could be 0 without a message.
+
+## New features
+
+* `extract_mediation()` and `fit_mediation()` take `residual_cov`, what is assumed about the residual covariances of
+  parallel mediators:
+    - `"auto"` (default): nothing is stated, so each pair is estimated where it can be;
+    - `M1 ~~ M2` estimates a pair and `M1 ~~ 0*M2` sets it to zero; give several as a `list()`. Numbers are written
+      out, and nothing is evaluated;
+    - a fixed number, or zeros for some pairs only, stops: each equation is fitted separately
+      (`medfit_error_residual_cov_needs_joint_fit`). So does a stated estimate that cannot be computed
+      (`medfit_error_residual_cov_not_computed`) and anything else (`medfit_error_residual_cov_invalid`). With a
+      treatment-by-mediator product only the estimate can be stated.
+* For single-level lavaan and `fit_sem()` fits with parallel mediators, `residual_cov` checks the model and never
+  changes it: `M1 ~~ M2` needs an estimated covariance, `M1 ~~ 0*M2` one that is 0, and `M1 ~~ 0.3*M2` one fixed at that
+  number. If the model disagrees, the call stops (`medfit_error_residual_cov_invalid`) and says what to write. All other
+  lavaan and `fit_sem()` extracts take `"auto"` only.
+* `fit_mediation()` takes a list of mediator formulas for parallel mediators (`glm` engine), as in
+  `fit_mediation(Y ~ X + M1 + M2, list(M1 ~ X, M2 ~ X), data = d, treatment = "X", mediator = c("M1", "M2"))`. All
+  models are fitted to the same rows.
+* `print()` of parallel mediators shows what was assumed about the covariance and how the equations were fitted.
+  `summary()` of a `ParallelMediationData` now shows the paths, the effects with standard errors and intervals, and one
+  row per pair of mediators.
+* The result records this in the new property `@residual_cov` (`NULL`: not recorded), with one row per pair in `@residual_cov$pairs`, also for
+  single-level lavaan and `fit_sem()` fits. There it holds what the model says, including latent variables that act on
+  both mediators ([Methods](https://data-wise.github.io/medfit/articles/methods.html#residual-covariances-in-fitted-sems)).
+  An object saved by 0.31.0 or earlier has no such property: check with `S7::prop_exists(x, "residual_cov")`.
+* Extracts of single-level lavaan and `fit_sem()` fits say in the new property `@residual_params` where the residual variances
+  and covariances are, for code that draws them together with the paths
+  ([example](https://data-wise.github.io/medfit/articles/extraction.html#residual-variances-and-their-uncertainty)):
+    - `standardized` says whether the extract is standardized;
+    - `table` has one row for each residual variance of the mediators and the outcome, and for each pair of them: its `position`
+      in `@estimates` and `@vcov`, whether the model leaves it free, fixes it or ties it to another parameter, and its value.
+    - `?extract_mediation`, section "Where the residual variances are", has the columns, the rules for reading them and the limits.
+    - Estimates, `@vcov` and the residual standard deviations do not change.
+    - The property is `NULL` for extracts of `lm()` and `glm()` fits. Two-level, cluster and joint objects, and objects saved by
+      0.31.0 or earlier, do not have it: check with `S7::prop_exists(x, "residual_params")`. It is
+      `NULL` when the paths were found by labels and the mediator or the outcome that you name is not in the model.
+
+## Bug fixes
+
+* Several mediators with a treatment-by-mediator product stopped when a model was stored without its response
+  (`glm(y = FALSE)`). They now run.
+* A single-level lavaan fit without a covariance matrix of the estimates stopped `extract_mediation()` with
+  `invalid 'nrow' value (too large or NA)`, or with `vcov not available` for a fit made with `se = "none"`. It still stops,
+  now with class `medfit_error_no_covariance`, and says what to do: fit the model again with standard errors, or change a
+  parameter that the model does not identify. `standardized = TRUE` with `se = "none"` still gives estimates with `NA`
+  standard errors.
+
 # medfit 0.31.0
 
 ## Release summary

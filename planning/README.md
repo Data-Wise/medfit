@@ -16,6 +16,9 @@ current board of `medfit-roadmap.md`; ecosystem-wide planning is in the hub,
 | `specs/SPEC-recover-lost-effect-variance-2026-12-29.md` | On hold: standard errors and bootstrap intervals where rounding now gives `NA`; its scripts are in `evidence-recover-lost-effect-variance/` |
 | `PLAN-bootstrap-examination-2026-12-29.md` | Examination of the bootstrap fixes: parts 1 and 2 done, draws with the symmetric square root still open |
 | `EVIDENCE-covariance-rounding-2026-12-29.md` | Simulations behind the limits for standard errors and bootstrap draws that rounding decides |
+| `EVIDENCE-parallel-covariance-reviews-2026-12-31.md` | Faults found by the reviews and numbers checks of `residual_cov`, and why a value outside `data` now stops |
+| `EVIDENCE-parallel-covariance-coverage-2027-01-01.md` | Coverage of the intervals with the estimated residual covariance: 24 settings, every limit met; scripts in `evidence-parallel-covariance-coverage/` |
+| `specs/SPEC-parallel-residual-covariance-2026-12-30.md` | Specification of `residual_cov` and the checks around it (version 5, built); scripts in `evidence-parallel-covariance/` |
 | `CRAN-FLAVOR-COVERAGE-2026-12-02.md` | CRAN's 13 check flavors and which of them we can test locally, on GitHub or through CRAN-side services |
 | `PLAN-FIML-next-release-model-expansion-2026-11-01.md` | Covariate, parallel and serial FIML expansion; implemented on `dev` (#382 to #392) |
 | `PLAN-FIML-stage0-release-guard-2026-11-01.md` | The release guard and study-source provenance; complete (#382) |
@@ -23,7 +26,7 @@ current board of `medfit-roadmap.md`; ecosystem-wide planning is in the hub,
 | `IDEAS.md` | Idea backlog, with shipped ideas marked |
 | `GAP-docs-vignettes-2026-09-24.md` | Documentation gap analysis (all items fixed) |
 | `specs/` | Specs, plans and decision ledgers; the index in `specs/README.md` lists every file |
-| `releases/` | Release notes per version (0.16.0, 0.22.1, 0.22.2 and 0.23.1 to 0.31.0) |
+| `releases/` | Release notes per version (0.16.0, 0.22.1, 0.22.2 and 0.23.1 to 0.32.0) |
 
 ## Where status lives
 

@@ -130,7 +130,7 @@ test_that("a forced parallel structure stops on a chain, for every kind of fit",
   fit <- lavaan::sem(chain, d)
   expect_error(extract_mediation(fit, treatment = "X", mediator = c("M1", "M2"), structure = "parallel"), not_parallel)
   # a path fixed at 0 is no arrow
-  none <- lavaan::sem(sub("X + M1\nY", "X + 0*M1\nY", chain, fixed = TRUE), d)
+  none <- lavaan::sem(paste0(sub("X + M1\nY", "X + 0*M1\nY", chain, fixed = TRUE), "\nM1 ~~ M2"), d)
   x <- extract_mediation(none, treatment = "X", mediator = c("M1", "M2"), structure = "parallel")
   expect_equal(te(x)[[1L]], unname(coef(lm(Y ~ X, d))["X"]), tolerance = 1e-6)
 })

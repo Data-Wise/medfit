@@ -84,7 +84,12 @@ R/
 ├── extract-lm.R            # lm/glm extraction (simple, four-way, serial, parallel)
 ├── extract-joint.R         # JointMediationData worker, stacked-OLS vcov
 ├── extract-checks.R        # checks on what is given to extract_mediation(): unused arguments, the mediator model's response, arrows against the structure
-├── residual-cov.R          # covariance between parallel mediator equations (internal, switched off): divisor tr(P_j P_l), groups with the same rows
+├── residual-cov.R          # covariance between parallel mediator equations: divisor tr(P_j P_l), groups with the same rows, the `residual_cov` record
+├── residual-cov-syntax.R   # reads and prints the `residual_cov` statement (formulas; nothing is evaluated)
+├── residual-cov-report.R   # the note, the warning, and the lines of print() and summary()
+├── residual-cov-sem.R      # the same for a fitted SEM: the status of each pair read from the model (never changed or refitted), the record, the check of `residual_cov`, the warning for a pair left out; the parameter table and held parameters (`.sem_held()`) are in extract-sem.R
+├── identification.R       # does a lavaan model identify the paths that the effects read? Exact arithmetic modulo primes, three answers (identified, stop, silent), the advice, `medfit_error_not_identified` and `medfit_error_no_covariance` (ADR RC-22 to RC-24)
+├── residual-params.R      # the `residual_params` record of a fitted SEM: position, status and value of each residual variance and covariance; `.residual_params_of()` reads it (old objects lack it); validator (ADR RC-25 to RC-27)
 ├── equation-record.R       # `equations` records: weights, offset, rows (checked by a rebuild), terms; validator
 ├── extract-lavaan.R        # lavaan extraction
 ├── extract-lmer.R          # ClusterMediationData from lme4 fits (term detection by value, KR)
@@ -198,6 +203,7 @@ MyClass <- S7::new_class(
 - Inference: `estimates`, `vcov`
 - Metadata: `treatment`, `mediator`, `outcome`, `n`
 - Provenance: `equations` (also on the interaction, serial, parallel and joint classes): one record per `lm`/`glm` regression, named by coefficient prefix (`m`, `y`; `m1`..`mk`, `y`), with weights, offset, rows and terms; `NULL` = not recorded (lavaan, sem engine), never "unweighted" (`R/equation-record.R`, #750)
+- Residual variances of a fitted SEM: `residual_params` (also on the interaction, serial and parallel classes, last property): `standardized` and a table with the position in `@estimates`/`@vcov`, `status`, `tied`, `latent`, `value`; single-level lavaan and sem engine extracts only, `NULL` = not recorded. Never find a position by name. Names and status words are a contract with probmed; the reading rules are in `?extract_mediation`
 
 **InteractionMediationData** (Simple with X × M: four-way decomposition)
 - Paths plus `interaction` (θ₃); components `cde`, `int_ref`, `int_med`, `pie`; `m_star`
@@ -210,7 +216,9 @@ MyClass <- S7::new_class(
 - `nie()` is the chain effect by default; `nie(type = "total")` and `te()`/`pm()` sum every path (skip paths stored as `a2`, `b1`, `d1_3`, ...)
 
 **ParallelMediationData** (X → M_j → Y)
-- `a_paths`, `b_paths`; NIE = Σ a_j b_j. lm/glm `@vcov` omits Cov(a_j, a_j')
+- `a_paths`, `b_paths`; NIE = Σ a_j b_j. lm/glm `@vcov` holds the estimated Cov(a_j, a_j') between the mediator equations (blocks to the outcome equation are 0)
+- `residual_cov` argument (`extract_mediation()`, `fit_mediation()`): `"auto"`, `M1 ~~ M2`, `M1 ~~ 0*M2`, a list; separate fits can estimate all pairs or zero all. Property `@residual_cov` (also on the parallel `JointMediationData`; `NULL` = not recorded; read with `.residual_cov_of()`, old objects lack it). Fits by lavaan and `fit_sem()` with parallel mediators (one level): the record says what the model has, `residual_cov` is a check, and a pair without a line in the model text warns (`medfit_warning_residual_cov_fixed_unstated`; also two-level fits, which have no record). Its field and status names are a contract with probmed
+- `fit_mediation()` takes a list of mediator formulas for parallel mediators (`glm` engine)
 
 **JointMediationData** (several mediators with X × M products)
 - Joint NDE/NIE/CDE over the mediator block (VanderWeele & Vansteelandt 2014); stacked-OLS `@vcov`; `joint_effects()` for bootstrapping
@@ -453,6 +461,9 @@ tests/testthat/
 ├── test-model-pages*.R, test-guide-*.R   # every model page is on the landing page, index and menu; links and cookbook anchors resolve; each error message the pages and guides quote is triggered, and Suggests-dependent cases skip when the package is absent
 ├── test-lavaan-comparison.R             # the lavaan comparison article's feature table: each row's status is probed live against lavaan
 ├── test-effect-se.R, test-confint-paths.R, test-methods-*.R   # SEs, confint, tidy
+├── test-residual-cov-*.R, helper-residual-cov*.R   # residual covariance of parallel mediators: numbers, statement, signals, print, bootstrap; `-sem-*` for fitted SEMs (reader, signals, two-level). Other tests write `M1 ~~ M2` in their models, so that the warning stays quiet
+├── test-identification.R, test-identification-fits.R   # identification test of lavaan fits: 200 stored models with exact answers and no fits; textbook models, two starting values, the advice refitted (local-only)
+├── test-residual-params.R, test-residual-params-fits.R, helper-residual-params.R   # the `residual_params` record: form, validator, old objects, the words probmed reads; 63 models with hand answers and planted defects (local-only)
 ├── test-serial-total-effect.R           # te() over every path
 ├── test-fit-*.R                         # glm, regmedint, m_star, native (test-fit-sem.R)
 ├── test-sem-*.R, helper-sem.R           # native SEM engine: parser, model, optimizer, constraints, SEs, weights, MBCO, methods, probmed gate, product term (`test-sem-product-*.R`: token, table, materialize, rules, mean, modeltest, extract; `test-four-way-oracle-*.R` with `helper-four-way-oracle.R`; the evidence contract: `test-sem-outcomes`, `-literal-certificates`, `-branch-map`, `-post-fit` (+ `-qa`), `-mbco-root` (+ `-qa`), `test-compare-lr-retained-null`)
@@ -775,8 +786,8 @@ with the same inputs and stage contract.
 **Package:** `planning/medfit-roadmap.md`
 **FIML (2026-11-11):** bounded inference (#379) and the covariate, parallel and serial fitting slices (#383 to #392) are merged into dev; statistical admission, studies, release and CRAN stay unauthorized. Contract: `planning/DECISION-FI-B0-existing-model-inference-2026-10-31.md`; the roadmap's current board owns the queue.
 
-**Release plan:** [GitHub 0.30.0](planning/releases/0.30.0/release-notes.md) is the published release (tag `v0.30.0` at `9afa56bc`,
-2026-12-29; the previous release is [0.29.0](planning/releases/0.29.0/release-notes.md)); dev holds the [0.31.0](planning/releases/0.31.0/release-notes.md) candidate. CRAN stays on hold. See `planning/TODOS.md` for open work.
+**Release plan:** [GitHub 0.31.0](planning/releases/0.31.0/release-notes.md) is the published release (tag `v0.31.0` at `d188d6f4`,
+2026-12-31; the previous release is [0.30.0](planning/releases/0.30.0/release-notes.md)); dev holds the [0.32.0](planning/releases/0.32.0/release-notes.md) candidate. CRAN stays on hold. See `planning/TODOS.md` for open work.
 
 **Harness pilot:** Parked at 7/10 in `planning/PROPOSAL-harness-evidence-2026-12-13.md`. Resume only on maintainer request. Keep manual checks in both runtimes.
 **Historical plan record (2026-11-24 snapshot; none of it is an active plan pointer):** `planning/PLAN-lavaan-parity-0.21.0-2026-11-24.md` (lavaan parity for 0.21.0: P1a MLR (#542) and P2(c) product conditions (#540) are done and shipped in 0.21.0 (tag `v0.21.0`); 0.22.0 then closed P2(b) by retaining the `NA` global test for product models with an endogenous factor (population argument in the plan; a replacement test is optional future research) and deferred the P3 two-level refusal lifts, so the plan holds no open implementation task; supersedes the 2026-11-17 plan's release grouping). Previous plan: `planning/PLAN-multilevel-remainder-2026-11-18.md` (multilevel remainder: U1, U3, U2, S4; no release until T6/U4). S4a (native two-level core, `planning/PLAN-S4a-native-twolevel-core-2026-11-18.md`) is done (#489, #491-#493, #495); IG2 cluster-robust SEs is done (#499, `planning/specs/SCOPE-IG2-cluster-robust-se-2026-11-19.md`); IG3 two-level tests are done (T-A #501, T-B #502, `planning/specs/SCOPE-IG3-twolevel-tests-2026-11-19.md`). The release gate (few-clusters T8, #520) is met and the 0.20.0 release is in prep (R1 done on `feature/release-0.20.0`, no tag yet; T7 dropped, M2); S4b is next cycle (the plan's "Release gate" section). Parallel: `planning/PLAN-lavaan-parity-2026-11-17.md` (lavaan parity, T0-T6; nothing implemented yet).
@@ -797,10 +808,10 @@ with the same inputs and stage contract.
 
 ---
 
-**Last Updated**: 2026-12-29
+**Last Updated**: 2027-01-01
 **Maintained by**: medfit development team
 
-**Current status:** GitHub 0.30.0 is published and dev holds the 0.31.0 candidate: `extract_mediation()` stops or corrects results that were wrong without a message (#859, #864), and `fit_sem()` standard errors in any units (#860). 0.30.0 ships two-level equality detection under lavaan 0.7.4 (#635), parametric bootstrap draws on the scale of the standard errors (#846), no reads of lavaan slots, for lavaan 2.0 (#845), and standard errors with a raw year or day number and its square: HC3 from the QR decomposition (`.vcov_hc3()`), `NA` or `medfit_warning_vcov_inaccurate` where rounding decides (`planning/EVIDENCE-covariance-rounding-2026-12-29.md`). 0.29.0 corrects the joint NDE for differently coded covariates (#833) and the effects after `@data` is lost (#820, #828), stops on clashing column names (#837) and adds `mediator_reference_mean()`. 0.28.0 stops or warns where an offset (#798) or a transform (#807) made effects wrong and adds `SensitivityPlotData` (#811). 0.27.0 corrects wrong estimates (#793, #794, #797) and adds `equations` (#750). 0.26.0 ships a valid `anova()` test of one zero level-2 outcome variance (#774), the `mbco_sem()` warning of #748, and fixes for `a^2 == 0` (#777), zero-gradient constraints (#752) and covariance order in `anova()` (#783). 0.25.0 ships `AIC()`/`BIC()` (#744) and `anova()` (#745) of native two-level fits behind same-data and nesting checks (#708), the single-level
+**Current status:** GitHub 0.31.0 is published and dev holds the 0.32.0 candidate. It adds `residual_cov` for parallel mediators: an estimated covariance for formulas and `lm()`/`glm()` fits (#868), and for lavaan and `fit_sem()` fits a record, a check and a warning when the model leaves the pair out (#869); and a test that stops `extract_mediation()` when a lavaan model does not identify a path (`R/identification.R`, #871). And `residual_params`, where the residual variances of a fitted SEM are in its extract (#872). Decisions: `planning/specs/ADR-residual-covariance-2026-12-31.md`; specification: `planning/specs/SPEC-parallel-residual-covariance-2026-12-30.md`. In 0.31.0, `extract_mediation()` stops or corrects results that were wrong without a message (#859, #864), and `fit_sem()` gives standard errors in any units (#860). 0.30.0 ships two-level equality detection under lavaan 0.7.4 (#635), parametric bootstrap draws on the scale of the standard errors (#846), no reads of lavaan slots, for lavaan 2.0 (#845), and standard errors with a raw year or day number and its square: HC3 from the QR decomposition (`.vcov_hc3()`), `NA` or `medfit_warning_vcov_inaccurate` where rounding decides (`planning/EVIDENCE-covariance-rounding-2026-12-29.md`). 0.29.0 corrects the joint NDE for differently coded covariates (#833) and the effects after `@data` is lost (#820, #828), stops on clashing column names (#837) and adds `mediator_reference_mean()`. 0.28.0 stops or warns where an offset (#798) or a transform (#807) made effects wrong and adds `SensitivityPlotData` (#811). 0.27.0 corrects wrong estimates (#793, #794, #797) and adds `equations` (#750). 0.26.0 ships a valid `anova()` test of one zero level-2 outcome variance (#774), the `mbco_sem()` warning of #748, and fixes for `a^2 == 0` (#777), zero-gradient constraints (#752) and covariance order in `anova()` (#783). 0.25.0 ships `AIC()`/`BIC()` (#744) and `anova()` (#745) of native two-level fits behind same-data and nesting checks (#708), the single-level
 `anova()` boundary flag that changes `p_valid` (#746, #753), equality constraints compared by parameter (#747, #768), the #667 sign-feasibility margin and the #743 infinite-bound fix. 0.24.0 made a drawing
 bootstrap statistic reproducible for any `ncores`, adds bootstrap diagnostics, refused `anova()`/`AIC()`/`BIC()` of native
 two-level fits (0.25.0 lifts the refusal behind same-data checks), fixes six two-level and cluster-bootstrap defects and corrects the documentation site. Numerical-conventions

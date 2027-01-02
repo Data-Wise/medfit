@@ -73,4 +73,16 @@ old behavior.
 
 ## Release record
 
-Pending.
+Tag `v0.31.0` at `d188d6f4` (release PR #866, merge commit; same tree as `ae66690e`). Full release check
+[GREEN](../../local-full-runs/RECEIPT-2026-12-31-ceafbd8fc5.md) on that tree:
+
+- Suite without the local-only files: 19,357 passed, 0 failed, 2 skipped. The 67 local-only files: 16,656 expectations, 0 failed.
+- Simulation gates: the 12 local ones PASS; the others ran on GitHub for the release PR.
+- `check-dev.py --site` on the candidate: passed.
+- Tests of the built package with Suggests hidden: 14,161 passed. One test file used `yaml` without checking for it; it now skips.
+- Hosted: 27 checks green on the release PR, one skipped (the site deploy). After the merge the four `main` workflows were green.
+- probmed 0.12.0 and its dev: 8 failures and 9 errors, all in tests that expect the old behavior; no wrong result.
+
+The tagged source installs as 0.31.0: the NIE of a one-mediator model equals the hand calculation, a chain in a named list of models
+stops, standardized standard errors equal lavaan's, and `fit_sem()` has standard errors with the outcome multiplied by 10,000. The
+website shows 0.31.0.

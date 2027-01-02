@@ -73,7 +73,8 @@ numbers mean.
 parallel_syntax <- paste0("
   mediator1 ~ a1 * treatment + ", covs, "
   mediator2 ~ a2 * treatment + ", covs, "
-  outcome ~ b1 * mediator1 + b2 * mediator2 + cp * treatment + ", covs)
+  outcome ~ b1 * mediator1 + b2 * mediator2 + cp * treatment + ", covs, "
+  mediator1 ~~ mediator2")
 pfit <- fit_sem(parallel_syntax, mediation_demo)
 xp <- extract_mediation(pfit, treatment = "treatment",
                         mediator = c("mediator1", "mediator2"),
@@ -81,6 +82,12 @@ xp <- extract_mediation(pfit, treatment = "treatment",
 class(xp)[1]
 tidy(xp, type = "effects", conf_int = TRUE)
 ```
+
+The line `mediator1 ~~ mediator2` estimates the residual covariance of the two
+mediators. Without it the covariance is fixed at 0, and `extract_mediation()`
+warns. To keep the zero, write `mediator1 ~~ 0*mediator2`. The `lm()`/`glm()`
+route estimates it unless you state a zero; see
+[Parallel mediation](model-parallel.html#residual-covariance-of-the-mediators).
 
 ## Sampling weights
 

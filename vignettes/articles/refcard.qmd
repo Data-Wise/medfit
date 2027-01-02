@@ -13,7 +13,7 @@ execute:
   echo: true
 ---
 
-Quick lookup for users who already know medfit. This card describes medfit 0.31.0. For installation instructions, see the
+Quick lookup for users who already know medfit. This card describes medfit 0.32.0. For installation instructions, see the
 [home page](https://data-wise.github.io/medfit/#install). Explanations are in the
 [articles](getting-started.html); formulas are in
 [Methods and Formulas](methods.html); task recipes are in the
@@ -43,6 +43,9 @@ med(mediation_demo, treatment = "treatment", mediator = "mediator1",
 | Formulas and data | `fit_mediation(formula_y, formula_m, data, treatment, mediator)` |
 | Several mediators (chain) | `extract_mediation(..., mediator = c(...), mediator_models = list(...))` |
 | Several mediators (side by side) | same call with `structure = "parallel"` |
+| Parallel mediators, formulas and data | `fit_mediation(formula_y, list(M1 ~ X, M2 ~ X), data, treatment, mediator = c("M1", "M2"))` |
+| Residual covariance of parallel mediators (`lm`/`glm`) | `residual_cov = M1 ~~ M2` (estimate) or `M1 ~~ 0*M2` (zero); not stated means estimated |
+| Residual covariance of parallel mediators (lavaan, `fit_sem()`) | the line `M1 ~~ M2` (estimate) or `M1 ~~ 0*M2` (zero) in the model; left out means fixed at 0, with a warning. `residual_cov =` then only checks what the model has |
 | Treatment-by-mediator term | `extract_mediation()` on an outcome with `X * M`; from syntax, `fit_sem()` with `x:m` in the outcome equation, then `extract_mediation()` |
 | Population-average four-way SEs (INTref, NDE, TE) | `options(medfit.covariate_mean_variance = TRUE)`, then `tidy()` or `confint()`; default is conditional on the covariates |
 | `lmer` pair, cluster treatment | `extract_mediation(..., cluster = )` |
@@ -109,6 +112,7 @@ med(mediation_demo, treatment = "treatment", mediator = "mediator1",
 | `confint(x, parm = "effects")` | Effect intervals |
 | `confint(x, parm = "paths")` | Path intervals |
 | `coef(x)`, `vcov(x)`, `nobs(x)` | Estimates, covariance, sample size |
+| `x@residual_params` | Single-level `lavaan` or sem engine fit: whether the extract is standardized, and where each residual variance is in `@estimates` and `@vcov` ([example](extraction.html#residual-variances-and-their-uncertainty)) |
 
 ## Standard errors
 
@@ -166,6 +170,8 @@ Every call returns a `BootstrapResult`: use `print()`, `summary()`, `coef()`, `c
 | The effects use only the main coefficient (`medfit_nonlinear_path`) | A model also has a transform such as `I(M^2)`: use a model without it for the effects; see [Troubleshooting](guide-troubleshooting.html#extracting-from-fitted-models) |
 | The mean of the mediator without treatment cannot be rebuilt (`medfit_warning_reference_mean_missing`) | Usually `@data` was removed or replaced, so the standard errors of INTref, the NDE and the total effect are `NA`: use the result as `extract_mediation()` returned it, or extract again; see [Troubleshooting](guide-troubleshooting.html#extracting-from-fitted-models) |
 | The covariance matrix of the estimates is inaccurate, or too inaccurate for a standard error, which is then `NA` (`medfit_warning_vcov_inaccurate`) | Center a variable such as a year or a date before you square or multiply it, and fit again; see [Troubleshooting](guide-troubleshooting.html#bootstrap-and-intervals) |
+| A lavaan model does not identify a path (`medfit_error_not_identified`, an error) | The estimate would depend on the starting values: leave out a residual covariance beside an arrow, or hold a parameter at a value that you can justify; see [Troubleshooting](guide-troubleshooting.html#extracting-from-fitted-models) |
+| A lavaan fit has no covariance matrix of the estimates (`medfit_error_no_covariance`, an error) | Fit it again with standard errors, or change what the message names; see [Troubleshooting](guide-troubleshooting.html#extracting-from-fitted-models) |
 | Bounded FIML: a refusal (a `medfit_error_*` class) | Outside the validated scope; there is no fallback to listwise deletion: see [Bounded FIML refusals](guide-troubleshooting.html#bounded-fiml-refusals) |
 | Total effect near zero | Proportion mediated undefined |
 | Sem engine fit: the model test is not valid for this model | A product factor is a regression target or the exogenous block is restricted: `glance()` reports `NA`, and `anova()` and `mbco_sem()` refuse |

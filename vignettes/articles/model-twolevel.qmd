@@ -237,6 +237,13 @@ with class `medfit_warning_between_weak`: they may be imprecise. These threshold
 judgments, not published cutoffs; they are the options `medfit.between_icc_error` and
 `medfit.between_icc_warn`.
 
+These rules read the ICC and the covariance matrix, not the structure of the model. For a lavaan fit `extract_mediation()` also
+tests whether the model identifies the **within** paths, and stops with class `medfit_error_not_identified` when it does not,
+for example with `M ~~ Y` beside `Y ~ M` at level 1 and no instrument
+([Methods](methods-sem.html#identification-test)). The between paths are not tested. With `M ~~ Y` at level 2, no instrument
+and an equality constraint in the model, the between effects can depend on the starting values without a message, so leave
+that covariance out.
+
 ### Which ICC the rule reads
 
 The rule reads the unrestricted (h1) ICC: the between variance over the total in the saturated two-level
@@ -599,10 +606,12 @@ model_k <- "
     M1 ~ X
     M2 ~ X
     Y ~ M1 + M2 + X
+    M1 ~~ M2
   level: 2
     M1 ~ X
     M2 ~ X
     Y ~ M1 + M2 + X
+    M1 ~~ M2
 "
 fit_k <- lavaan::sem(model_k, data = d_k, cluster = "id")
 tk <- extract_mediation(fit_k, treatment = "X", mediator = c("M1", "M2"), outcome = "Y")
@@ -616,7 +625,7 @@ tidy(tk, type = "effects")
 `tidy()` lists each specific effect, the total, NDE, TE and PM at each level, then the specific and total
 contrasts. The standard errors use the joint covariance of all the paths, so the covariance between two
 mediators' paths enters the standard error of the total. Here `@vcov` carries the covariance of `a_M1` and
-`a_M2`, which the lm/glm `ParallelMediationData` leaves out. The between level is kept only when the ICC of the
+`a_M2` from the joint fit. The between level is kept only when the ICC of the
 treatment and of every mediator is at least 0.01; one mediator without a between part makes the whole result
 within-only (`medfit_between_unidentified`).
 
@@ -651,10 +660,12 @@ labeled_k <- "
     M1 ~ a1w*X
     M2 ~ a2w*X
     Y ~ b1w*M1 + b2w*M2 + cw*X
+    M1 ~~ M2
   level: 2
     M1 ~ a1b*X
     M2 ~ a2b*X
     Y ~ b1b*M1 + b2b*M2 + cb*X
+    M1 ~~ M2
   nie_M1_within := a1w*b1w
   nie_within := a1w*b1w + a2w*b2w
   nie_between := a1b*b1b + a2b*b2b
@@ -683,10 +694,12 @@ model_k_eq <- "
     M1 ~ a1*X
     M2 ~ X
     Y ~ b1*M1 + M2 + X
+    M1 ~~ M2
   level: 2
     M1 ~ a1*X
     M2 ~ X
     Y ~ b1*M1 + M2 + X
+    M1 ~~ M2
 "
 fit_k_eq <- suppressWarnings(lavaan::sem(model_k_eq, data = d_k, cluster = "id"))
 tk_eq <- extract_mediation(fit_k_eq, treatment = "X", mediator = c("M1", "M2"), outcome = "Y")
@@ -886,6 +899,7 @@ you have decided to accept can be muffled by class (see [Troubleshooting](guide-
 | `medfit_warning_twolevel_near_boundary` | warning | `anova()` of two-level fits with a level-2 variance of the restricted fit below 0.01 of its implied between plus within variance (`p_valid` unchanged) |
 | `medfit_error_twolevel_path_missing` | error | a, b or c' absent at a level |
 | `medfit_error_twolevel_unusable` | error | the within block is unusable: the fit did not converge, or the within covariance is missing or not positive definite |
+| `medfit_error_not_identified` | error | lavaan fits only: the model does not identify a within path, such as `M ~~ Y` beside `Y ~ M` at level 1 without an instrument |
 | `medfit_error_twolevel_level` | error | `level = "contrast"` for `nde()`, `te()` or `pm()`; from `twolevel_statistic()` with several mediators, an invalid `level` or `level = "contrast"` with `"nde"` or `"te"` |
 | `medfit_error_twolevel_constrained` | error | `twolevel_statistic(effect = "nie_contrast")` for a fit that equates both a and b across levels; with several mediators, `level = "contrast"` when both a and b of the mediator (`"nie_j"`) or of every mediator (`"nie"`) are equated |
 | `medfit_error_twolevel_cluster` | error | sem engine route: `level:` blocks without `cluster =`, or `cluster =` without `level:` blocks; a cluster column that is not in `data`, holds a missing id or holds fewer than 2 clusters; more than two levels |

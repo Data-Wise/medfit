@@ -589,11 +589,13 @@
   .sem_fiml_require(object)
   # serial before parallel: both have two mediators, and share the strings `a2` and `b1` with different roles
   if (identical(object@internals$likelihood$structure, "serial")) {
-    return(.sem_fiml_extract_serial(object, treatment, mediator, args))
+    return(.sem_fiml_extract_serial(object, treatment, mediator, .sem_no_statement(args, .no_statement_chain)))
   }
   if (!is.null(object@internals$likelihood$mediators)) {
     return(.sem_fiml_extract_parallel(object, treatment, mediator, args))
   }
+  # residual_cov is read for parallel mediators only
+  args <- .sem_no_statement(args, .no_statement_one)
   v <- object@internals$likelihood$variables
   covariate <- object@internals$likelihood$covariate
   spec <- .sem_fiml_model(object@model)
@@ -657,6 +659,7 @@
   props <- S7::props(out)
   props$estimates <- estimates
   props$vcov <- V
+  props$residual_params <- .residual_params_at(out@residual_params, idx)
   ctx <- object@internals$likelihood
   if (as_covariate) {
     ctx$variables["X"] <- treatment
@@ -679,7 +682,7 @@
   v <- ctx0$variables
   spec <- .sem_fiml_model(object@model)
   meds <- spec$mediators
-  allowed <- c("outcome", "standardized", "structure", "decomposition")
+  allowed <- c("outcome", "standardized", "structure", "decomposition", "residual_cov")
   covariate <- ctx0$covariate
   # As in the one-mediator covariate form, any exogenous variable may be the treatment unless a Y path is fixed at zero
   # (that variable is the fit's treatment `X`; a covariate's outcome path must be complete).
@@ -748,13 +751,21 @@
   )
   ctx$data_hash <- rlang::hash(object@data)
   ctx$parameter_hash <- rlang::hash(list(estimates, V, out$a_paths, out$b_paths, out$c_prime))
+  # not `%||%`: a stated NULL stops
+  statement <- .parse_residual_cov(if ("residual_cov" %in% names(args)) args$residual_cov else "auto", mediator)
+  acc <- .sem_accessors_native(object)
+  y <- unname(v["Y"])
+  record <- .sem_residual_record(acc, mediator, treatment, y, statement, fiml = TRUE)
   FIMLParallelMediationData(
     a_paths = out$a_paths, b_paths = out$b_paths, c_prime = out$c_prime, estimates = estimates, vcov = V,
     sigma_mediators = unname(vapply(paste0("vm", i), sigma, numeric(1))), sigma_y = sigma("vy"),
-    treatment = treatment, mediators = mediator, outcome = unname(v["Y"]),
+    treatment = treatment, mediators = mediator, outcome = y,
     mediator_predictors = lapply(mediator, function(m) tb$rhs[tb$lhs == m & tb$op == "~"]),
     outcome_predictors = tb$rhs[tb$lhs == v[["Y"]] & tb$op == "~"], data = object@data,
-    n_obs = object@n_obs, converged = TRUE, source_package = "medfit", fit_context = ctx
+    n_obs = object@n_obs, converged = TRUE, source_package = "medfit", residual_cov = record, fit_context = ctx,
+    residual_params = .residual_params_at(
+      .sem_residual_params(acc, acc$param_table(), mediator, treatment, y), idx
+    )
   )
 }
 
@@ -864,13 +875,18 @@
   # every covariate predicts every equation
   mediator_predictors <- list(c(x, zz), c(meds[1L], if (!chain) x, zz))
   outcome_predictors <- c(if (!chain) meds[1L], meds[2L], x, zz)
+  acc <- .sem_accessors_native(object)
   FIMLSerialMediationData(
     a_path = a_path, d_path = d_path, b_path = b_path, c_prime = c_prime, estimates = estimates, vcov = V,
     sigma_mediators = c(sigma("vm1"), sigma("vm2")), sigma_y = sigma("vy"),
     treatment = x, mediators = meds, outcome = y,
     mediator_predictors = mediator_predictors, outcome_predictors = outcome_predictors,
     data = object@data, n_obs = object@n_obs, converged = TRUE, source_package = "medfit", fit_context = ctx,
-    variant = ctx0$variant
+    variant = ctx0$variant,
+    # `@estimates` has the paths only, so no residual variance has a position
+    residual_params = .residual_params_at(
+      .sem_residual_params(acc, acc$param_table(), meds, x, y), match(roles, names(object@theta))
+    )
   )
 }
 

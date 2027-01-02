@@ -74,3 +74,5 @@ test-lavaan-drift-live.R                      # 7 s (the gate's live probes, wro
 test-bootstrap-ncores-invariance.R     # 4 s; ncores = 4 is refused under R CMD check, so it cannot run hosted (C1, ADR N-6)
 test-twolevel-equal-indirect-allfail.R   # 7 s; the all-failed bootstrap p-value (#672)
 test-sem-optim-floor-warning.R          # 4 s; the floor and user-bound warning wording (#685)
+test-identification-fits.R               # 5 s; about 150 lavaan fits; the tables are in test-identification.R, which has none
+test-residual-params-fits.R            # 11 s; 159 extracts of 63 models and 19 planted defects; hosted coverage is test-residual-params.R

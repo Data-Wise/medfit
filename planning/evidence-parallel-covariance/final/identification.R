@@ -1,0 +1,23 @@
+source("common.R"); suppressMessages(library(lavaan)); src<-readLines("i.R"); i<-grep('^P<-',src); eval(parse(text=src[2:i]))
+# structural test: rank of d Sigma / d theta at random parameter points, no data
+strid<-function(t,npt=3,seed=1){p<-lavaanify(t,fixed.x=FALSE,auto=TRUE,model.type="sem",meanstructure=FALSE); con<-p[p$op=="==",]; p<-p[p$op%in%c("~","~~"),]
+ v<-unique(c(p$lhs,p$rhs)); fr<-p$free>0; id<-ifelse(fr,ifelse(nzchar(p$label),p$label,p$plabel),"")
+ rep_<-setNames(id[fr],id[fr]); fixv<-numeric(0); for(k in seq_len(nrow(con))){l<-con$lhs[k];r<-con$rhs[k]; ll<-c(p$label[match(l,p$plabel)],l); lk<-id[match(l,p$plabel)]; if(is.na(lk))lk<-l; rk<-id[match(r,p$plabel)]; if(is.na(rk))rk<-r
+  if(!is.na(suppressWarnings(as.numeric(rk))))fixv[lk]<-as.numeric(rk) else id[id==rk]<-lk}
+ u<-setdiff(unique(id[id!=""]),names(fixv)); s<-function(th){B<-S<-matrix(0,length(v),length(v),dimnames=list(v,v)); val<-ifelse(id=="",p$ustart,NA); m<-id%in%u; val[m]<-th[id[m]]; f<-id%in%names(fixv); val[f]<-fixv[id[f]]
+  for(q in seq_len(nrow(p)))if(p$op[q]=="~")B[p$lhs[q],p$rhs[q]]<-val[q] else S[p$lhs[q],p$rhs[q]]<-S[p$rhs[q],p$lhs[q]]<-val[q]; A<-solve(diag(length(v))-B); X<-A%*%S%*%t(A); X[lower.tri(X,TRUE)]}
+ set.seed(seed); max(replicate(npt,{th<-setNames(sample(c(-1,1),length(u),TRUE)*runif(length(u),.3,.9),u); vv<-unique(id[p$op=="~~"&p$lhs==p$rhs]); vv<-intersect(vv,u); th[vv]<-runif(length(vv),1.5,3)
+  J<-vapply(u,function(k){h<-1e-4;a<-b<-th;a[k]<-a[k]+h;b[k]<-b[k]-h;(s(a)-s(b))/(2*h)},numeric(length(v)*(length(v)+1)/2)); J<-sweep(J,2,sqrt(colSums(J^2)),"/"); if(ncol(J)>nrow(J))0 else min(svd(J)$d)^2}))}
+M<-list(pair=c("id",P),zero=c("id",sub("~~M2","~~0*M2",P)),fixed=c("id",sub("~~M2","~~.3*M2",P)),
+ instr=c("id","M1~X+Z\nM2~X+M1\nY~X+M1+M2\nM1~~M2"), instrY=c("id","M1~X+Z\nM2~X\nY~X+M1+M2\nM1~~M2\nM1~~Y"),b_eq=c("id","M1~X\nM2~X\nY~X+b*M1+b*M2\nM1~~M2\nM1~~Y"), b_fix=c("id","M1~X\nM2~X\nY~X+M1+b2*M2\nM1~~M2\nM1~~Y\nb2==0.3"),
+ fixarrow=c("id","M1~X\nM2~X+M1\nY~X+M1+M2\nM1~~.3*M2"),
+ arrow=c("UNID","M1~X\nM2~X+M1\nY~X+M1+M2\nM1~~M2"),medY=c("UNID","M1~X\nM2~X\nY~X+M1+M2\nM1~~M2\nM1~~Y"),arrowC=c("UNID","M1~X+C\nM2~X+C+M1\nY~X+C+M1+M2\nM1~~M2"),arrowZ_over=c("UNID","M1~X\nM2~X+M1+Z\nY~X+M1\nM1~~M2"),
+ partial=c("UNID","M1~X+Z\nM2~X+M1+Z\nY~X+M1\nM1~~M2"))
+cat("== structural (data-free) vs data-based, 60 datasets each, lavaan observed/expected eig and fit_sem\n")
+for(nm in names(M)){t<-M[[nm]][2]; L<-t(sapply(1:60,function(s){set.seed(s);d<-gen(sample(c(50,300),1),rho=runif(1,0,.9),pi=runif(1,.02,.6));if(s%%2)d$Y<-d$Y*1e3;f<-suppressWarnings(suppressMessages(tryCatch(sem(t,d,se="none"),error=function(e)NULL)));if(is.null(f))return(c(NA,NA,NA));x<-function(w)tryCatch(suppressWarnings(me(lavInspect(f,w))),error=function(e)NA);c(x("information.observed"),x("information.expected"),lavInspect(f,"converged"))}))
+ q<-function(z)sprintf("%8.1e..%8.1e",min(z,na.rm=TRUE),max(z,na.rm=TRUE)); cat(sprintf("%-12s %-5s structural %8.1e | lav obs %s exp %s conv %d\n",nm,M[[nm]][1],strid(t),q(L[,1]),q(L[,2]),sum(L[,3],na.rm=TRUE)))}
+cat("== robust/bootstrap SE on unidentified\n"); set.seed(1);d<-gen(300); for(s in c("standard","robust.sem","robust.huber.white","bootstrap")){w<-NULL;f<-withCallingHandlers(sem(M$arrow[2],d,se=s,bootstrap=20),warning=function(e){w<<-c(w,"W");invokeRestart("muffleWarning")});p<-parTable(f);cat(s,"max SE",max(p$se),"NA",anyNA(p$se),"warned",length(w),"eig obs",me(suppressWarnings(lavInspect(f,"information.observed"))),"\n")
+ r<-tryCatch(withCallingHandlers(extract_mediation(f,treatment="X",mediator=c("M1","M2"),structure="serial",outcome="Y"),warning=function(e)invokeRestart("muffleWarning")),error=function(e)substr(conditionMessage(e),1,100));cat("   medfit:",if(is.character(r))r else paste(class(r)[1],"nie SE",paste(format(tidy(r)$std_error,digits=3),collapse=" ")),"\n")}
+cat("== defect 1 cause: solve() on the unscaled information\n"); e<-d;e$Y<-e$Y*1e4; ns<-asNamespace("medfit"); f<-suppressWarnings(fit_sem(P,e));cat("before NA:",anyNA(vcov(f)));f0<-ns$.sem_invert_info
+g<-function(info){d<-if(all(is.finite(info)))1/sqrt(diag(info))else NA_real_;if(all(is.finite(d))&&rcond(info*outer(d,d))>1e-8)tryCatch(solve(info*outer(d,d))*outer(d,d),error=function(e)NULL)}
+environment(g)<-ns;unlockBinding(".sem_invert_info",ns);assign(".sem_invert_info",g,ns);for(s in list(c("Y",1e4),c("Y",1e6),c("M1",1e-3))){e<-d;e[[s[1]]]<-e[[s[1]]]*as.numeric(s[2]);r<-tryCatch({f<-fit_sem(P,e);L<-suppressMessages(sem(P,e));max(abs(sqrt(diag(vcov(f)))[c("Y~M1","M2~X","M1~X")]/sqrt(diag(vcov(L)))[c("Y~M1","M2~X","M1~X")]-1))},error=function(e)conditionMessage(e));cat(" | patched",s,"SE vs lavaan",r)};cat("\n")

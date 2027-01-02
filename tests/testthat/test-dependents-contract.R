@@ -39,12 +39,13 @@
 # Classes no dependent reads yet (#394 slice S2): the property names the spec fixes, so a rename is caught
 # before a dependent adopts the class. No sibling reads them; there is no evidence list to cite.
 .dependent_new_classes <- list(
-  # How each regression was fitted (issue 750); probmed is expected to read it
-  MediationData = "equations",
-  InteractionMediationData = "equations",
-  SerialMediationData = "equations",
-  ParallelMediationData = "equations",
-  JointMediationData = "equations",
+  # How each regression was fitted (issue 750), and where the residual variances of a fitted SEM are; probmed is
+  # expected to read both
+  MediationData = c("equations", "residual_params"),
+  InteractionMediationData = c("equations", "residual_params"),
+  SerialMediationData = c("equations", "residual_params"),
+  ParallelMediationData = c("equations", "residual_cov", "residual_params"),
+  JointMediationData = c("equations", "residual_cov"),
   TwoLevelMediationData = c(
     "a_within", "b_within", "c_prime_within", "a_between", "b_between", "c_prime_between",
     "estimates", "vcov", "parameter_table", "treatment", "mediator", "outcome", "cluster",

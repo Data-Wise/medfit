@@ -61,8 +61,8 @@ tlp_param_stat_ok <- function(td) {
 # A three-mediator two-level fit (M1, M2, M3 each on X, Y on all three and X, at both levels): no serial row.
 tlp_fixture_k3 <- function() {
   tl_cached("tlp_fit_k3", tl_fit(tlp_sim_w(), paste0(
-    "level: 1\n  M1 ~ X\n  M2 ~ X\n  M3 ~ X\n  Y ~ M1 + M2 + M3 + X\n",
-    "level: 2\n  M1 ~ X\n  M2 ~ X\n  M3 ~ X\n  Y ~ M1 + M2 + M3 + X\n"
+    "level: 1\n  M1 ~ X\n  M2 ~ X\n  M3 ~ X\n  Y ~ M1 + M2 + M3 + X\n  M1 ~~ M2 + M3\n  M2 ~~ M3\n",
+    "level: 2\n  M1 ~ X\n  M2 ~ X\n  M3 ~ X\n  Y ~ M1 + M2 + M3 + X\n  M1 ~~ M2 + M3\n  M2 ~~ M3\n"
   )))
 }
 

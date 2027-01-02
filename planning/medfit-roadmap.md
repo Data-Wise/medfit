@@ -1875,17 +1875,17 @@ Integration is successful when:
 
 ## Current board
 
-### Package work · December 30 and 31, 2026
+### Package work · December 30, 2026 to January 1, 2027
 
-**Release 0.31.0 in preparation** ([notes](releases/0.31.0/release-notes.md)); 0.30.0 has these faults.
+**Release 0.31.0 published** ([GitHub release](https://github.com/Data-Wise/medfit/releases/tag/v0.31.0), tag `v0.31.0` at `d188d6f4`, release PR [#866](https://github.com/Data-Wise/medfit/pull/866); [notes](releases/0.31.0/release-notes.md)). 0.30.0 has these faults.
 
 - `extract_mediation()` stops, or gives the right values, where it was wrong without a message: standardized lavaan errors, the wrong mediator model, arrows against the structure, rows of `subset` fits, ignored arguments ([#859](https://github.com/Data-Wise/medfit/pull/859)).
 - `fit_sem()` gives standard errors in any units, fits large fixed covariances, and warns about an impossible residual covariance matrix ([#860](https://github.com/Data-Wise/medfit/pull/860)).
 - A named list of models no longer hides a chain, the outcome or a copied mediator in an offset stops, named roles work, and product models with many rows keep their covariance matrix ([#864](https://github.com/Data-Wise/medfit/pull/864)).
 
-**In progress: the residual covariance of parallel mediators.** Intervals of the total indirect effect are too narrow when the mediators' errors are correlated. The calculation is merged and switched off ([#862](https://github.com/Data-Wise/medfit/pull/862)); users see no change yet.
+**Release 0.32.0 in preparation** ([notes](releases/0.32.0/release-notes.md)): the residual covariance of parallel mediators. Through 0.31.0 the covariance between the mediator equations was 0, so intervals of the total indirect effect could be too narrow or too wide. The calculation is merged ([#862](https://github.com/Data-Wise/medfit/pull/862)). The side for formulas and `lm()`/`glm()` fits (`residual_cov`, lists of mediator formulas, notes, `print()`, `summary()`) is merged too ([#868](https://github.com/Data-Wise/medfit/pull/868)), and its coverage simulation met every limit ([evidence](EVIDENCE-parallel-covariance-coverage-2027-01-01.md)). The lavaan and `fit_sem()` side (a warning when the model leaves a pair out, the record, `residual_cov` as a check) is merged as well ([#869](https://github.com/Data-Wise/medfit/pull/869), [ADR](specs/ADR-residual-covariance-2026-12-31.md)). So is the identification test of lavaan fits ([#871](https://github.com/Data-Wise/medfit/pull/871)): `extract_mediation()` stops when the model does not identify a path, such as `M ~~ Y` beside `Y ~ M` without an instrument (ADR RC-22 to RC-24). The record of where the residual variances of a fitted SEM are (`residual_params`, for packages that draw them with the paths) is merged too ([#872](https://github.com/Data-Wise/medfit/pull/872), ADR RC-25 to RC-27).
 
-**Next steps.** (1) The user side, in one release: the argument `residual_cov`, the notes, and the lavaan and `fit_sem()` side. (2) On the maintainer's word: `tidy()` part B, a release, the reply to lavaan's maintainer, CRAN (on hold at 0.21.3). Tasks are in [TODOS.md](TODOS.md).
+**Next steps.** (1) Release 0.32.0, on the maintainer's word. (2) On the maintainer's word: `tidy()` part B, the reply to lavaan's maintainer, CRAN (on hold at 0.21.3). Tasks are in [TODOS.md](TODOS.md).
 
 ### Package work · December 29, 2026
 

@@ -1,7 +1,48 @@
-# 2026-12-31 EST · 0.31.0 release candidate (not tagged)
-Version 0.31.0, NEWS, README, the upgrade guide and `planning/releases/0.31.0/release-notes.md` are ready. Contents: #856, #858, #859, #860, #864, and #862
-(the covariance calculation, switched off). Next: the full release check, PR to `main`, tag, GitHub release, back-merge (approved by the maintainer).
-The covariance feature (`feature/parallel-covariance-residual-cov`) merges into `dev` only after the release. CRAN stays on hold at 0.21.3.
+# 2027-01-01 EST (late) · 0.32.0 release candidate (not tagged)
+Version 0.32.0, NEWS, README, the upgrade guide and `planning/releases/0.32.0/release-notes.md` are ready. Contents: #868, #869, #871, #872 and the
+corrected specification. Next: the full release check and the PR to `main`; merge, tag and GitHub release wait for the maintainer. CRAN stays on hold at 0.21.3.
+
+# 2027-01-01 EST (night) · specification of residual_cov corrected and on dev (dev 0.31.0.9000)
+`planning/specs/SPEC-parallel-residual-covariance-2026-12-30.md` is version 5: what was built, with the reasons in the ADR (RC-1 to RC-28). Its formula
+research, first grill and scripts are on dev too (`planning/evidence-parallel-covariance/`, written on 0.30.0.9000, except `missing-covariate.R`). One help sentence is new: a covariate
+that also affects the outcome belongs in the outcome model (RC-28, no warning). Not built: formulas under `engine = "sem"`, smaller engine differences, and residual correlations near
+.99 in `fit_sem()` (`planning/TODOS.md`). Merged before it: `residual_params` (#872). Next: a release candidate; the release waits for the maintainer.
+CRAN stays on hold at 0.21.3.
+
+# 2027-01-01 EST (evening) · residual_params: where the residual variances of a fitted SEM are (dev 0.31.0.9000)
+Branch `feature/residual-params`, not merged at the time of writing: extracts of single-level lavaan and `fit_sem()` fits say where each residual variance
+and covariance is in `@estimates` and `@vcov`, whether the model fixes it, and whether the extract is standardized (`R/residual-params.R`, asked for by
+probmed). Estimates do not change. A label that takes a second name of a path (`m_X` on a covariate) now stops standardized lavaan extracts too.
+Decisions RC-25 to RC-27 in `planning/specs/ADR-residual-covariance-2026-12-31.md`; what is left is in `planning/TODOS.md`. Merged before it: the
+identification test (#871). Next: corrections of the specification, then a release candidate; the release waits for the maintainer. CRAN stays on hold at 0.21.3.
+
+# 2027-01-01 EST (later) · identification test of lavaan fits (dev 0.31.0.9000)
+Branch `feature/sem-identification`, not merged at the time of writing: `extract_mediation()` stops when a lavaan model does not identify a path that the
+effects use (`medfit_error_not_identified`), such as `M ~~ Y` beside `Y ~ M` without an instrument. Before, an equality constraint or bootstrap errors could
+hide that, and the effects depended on the starting values. A fit without a covariance matrix has its own error (`medfit_error_no_covariance`).
+Decisions RC-22 to RC-24 in `planning/specs/ADR-residual-covariance-2026-12-31.md`; what is left is in `planning/TODOS.md`. Merged before it: #869.
+Next, each in its own PR: the record of where each SEM variance comes from, corrections of the specification. Then a release candidate; the release
+itself waits for the maintainer. CRAN stays on hold at 0.21.3.
+
+# 2027-01-01 EST · parallel mediators from lavaan and fit_sem(): warning, record, residual_cov check (dev 0.31.0.9000)
+Branch `feature/residual-cov-sem`, not merged at the time of writing: a model that leaves out `M1 ~~ M2` warns, single-level extracts record each pair, and
+`residual_cov` checks the model. Estimates and `@vcov` are those of the fit, as before (`R/residual-cov-sem.R`). The findings of the last code
+review are fixed; one decision is open: end of `planning/specs/ADR-residual-covariance-2026-12-31.md`.
+Merged today: `residual_cov` for formulas and `lm()`/`glm()` fits (#868, `27452cfd`). Its coverage simulation (Hopper job 4394427, 24 settings of 10,000
+data sets) met every limit: `planning/EVIDENCE-parallel-covariance-coverage-2027-01-01.md`.
+Next, each in its own PR: the identification test, the record of where each SEM variance comes from, corrections of the specification. Then a release
+candidate; the release itself waits for the maintainer. CRAN stays on hold at 0.21.3.
+
+# 2026-12-31 EST · residual_cov for formulas and lm()/glm() built on its branch (dev 0.31.0.9000)
+Branch `feature/parallel-covariance-residual-cov`, not merged: `residual_cov`, lists of mediator formulas in `fit_mediation()`, notes and warnings,
+`print()` and `summary()`, docs. `@vcov` of parallel lm()/glm() fits changes; estimates do not. A value outside `data` that cannot follow the rows stops.
+Numbers check PASS at `e03f7da7`. Next: merge to dev, coverage simulation on Hopper, then the lavaan and `fit_sem()` side.
+Decisions: `planning/specs/ADR-residual-covariance-2026-12-31.md`. CRAN stays on hold at 0.21.3.
+
+# 2026-12-31 EST · medfit 0.31.0 published (dev 0.31.0.9000)
+GitHub release v0.31.0 at `d188d6f4` (release PR #866, merge commit). Contents: #856, #858, #859, #860, #864, and #862 (the covariance calculation, switched
+off). Full release check GREEN (receipt in `planning/local-full-runs/`). Next: `residual_cov` on `feature/parallel-covariance-residual-cov` (code review
+findings being fixed), then its coverage simulation on Hopper. CRAN stays on hold at 0.21.3.
 
 # 2026-12-30 EST (session end) · covariance of parallel mediators, part 1 merged (dev 0.30.0.9000)
 RESTART HERE. #862: `R/residual-cov.R` computes the covariance between the equations of parallel mediators. It is internal and switched off, so results do not
@@ -1024,7 +1065,7 @@ priority: P1
 progress: 100
 kind: package
 cran_state: accepted
-version: 0.31.0 (candidate). Latest GitHub release: 0.30.0, tag v0.30.0 at 9afa56bc, release PR #852.
+version: 0.32.0 (candidate). Latest GitHub release: 0.31.0, tag v0.31.0 at d188d6f4, release PR #866.
 next: Open work is in planning/TODOS.md (task index) and the roadmap's current board (priorities, `#current-board`). CRAN: HOLD (decided 2026-12-06, cadence); CRAN has 0.21.3 (published 2026-11-28) and later releases are GitHub-only. A CRAN upload is the maintainer's, from a detached release tag (read Version in the confirmation email), after win-builder, and only when CRAN's email about the macOS ERROR arrives, not on a date (decided 2026-12-06). After an upload, read CRAN's check page for the three macOS rows (r-release-macos-x86_64, r-oldrel-macos-arm64, r-oldrel-macos-x86_64): the 0.21.3 macOS locale ERROR was fixed in 0.22.2 and is unproven on CRAN's recheck. Open: CRAN's reply to the 2026-12-02 email.
 next_history_2026-10-29: Issue #357 first milestone is merged into dev via PR #361 (446cf12d); post-merge coverage passes, plan reconciled and merged branch/worktree removed. Global certificates and broad cross-API reporting remain deferred; no further implementation or release is authorized. 0.15.0 shipped; the obsolete `medfit.native_defaults` option is removed on dev (#351), docs refreshed (#352) and the pkgdown Articles menu updated (#353). Fixed: the `gates (rest)` mutants self-test failure on dev (native-defaults control, "the baseline itself is bad") came from #351 renaming the combo "optin" to "unset" while tests/sim/results/native-defaults-oracle-2026-10-24.csv kept 119 "optin" rows; #354 relabeled them (data only) and merged to dev, and both gates shards pass (run 40443220309). Semopy oracle PR #356 merged to dev as 469a2b53; Ubuntu OpenBLAS QC rest (149/149) and reliability (6/6) passed on PR head 296951d (run 40583565985). Session cleanup: merged worktrees removed; release-0-15-0 and feature-d4-typed-covariance retained with their local evidence. Historical evidence and session records archived in ignored _agents_workspace/historical-evidence-2026-10-27.zip and _agents_workspace/worktree-records-2026-10-27.zip (local only). D4 PR #358 is merged into dev (b9af937a); plan and status reconciled, verified evidence archived for merged-branch/worktree cleanup. Preserve release timing.csv and sem-fixed-x-gate-2026-10-26.csv. Later: the OpenMx/semopy syntax page (planning/specs/BRAINSTORM-semopy-oracle-2026-10-24.md). CRAN deferred (#83 closed 2026-10-22; GitHub-only releases continue); no patch release before the next planned one (author, 2026-10-21): #292 and #290 ride with it. #276 closed. Gates runner is OpenBLAS, see memory gates-runner-uses-openblas.
 d1_ledger_p1: 2026-10-25 - MERGED to dev, PR #336 (`c052baa`). Plan `planning/PLAN-missingmed-evidence-D1-D4-2026-10-24.md` P1; decisions ADR D-12 and the NOTE-D1 reconciliation table (field `ledger`, class `medfit_error_ledger`). Native fits, branches and `mbco_sem()` keep a versioned outcome ledger; the D-11 error carries `$ledger` and `$best_survivor`. Gates: `sem-fixed-x-gate.R` and `sem-nonlinear-gate.R` (clean and every mutant) pass on the macOS reference BLAS; not run: the OpenBLAS runner (`gates.yaml` dispatch). Next: P2/P3.
