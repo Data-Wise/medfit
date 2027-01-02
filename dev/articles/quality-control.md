@@ -166,6 +166,10 @@ its script does not contain, or when a structure has no gate.
 | RC-22 | Identification of a fitted SEM is decided by exact arithmetic modulo primes, with three answers: identified, stop, cannot tell (silent) | decided | 2027-01-01 | ADR-residual-covariance-2026-12-31 |
 | RC-23 | Stop only for the paths that the effects read, never because of a limit or bound; the advice names parameters, not values | decided | 2027-01-01 | ADR-residual-covariance-2026-12-31 |
 | RC-24 | The first version tests lavaan fits only: one level, and the within level of two; about 290 lines of code accepted | decided | 2027-01-01 | ADR-residual-covariance-2026-12-31 |
+| RC-25 | The record of SEM residual variances is one property, residual_params, with one position per entry that is never found by name | decided | 2027-01-01 | ADR-residual-covariance-2026-12-31 |
+| RC-26 | status says what the model does, value is the number of the fit in the units of the extract | decided | 2027-01-01 | ADR-residual-covariance-2026-12-31 |
+| RC-27 | The record covers single-level lavaan and fit_sem() extracts; two-level extracts have none, FIML serial extracts no positions | decided | 2027-01-01 | ADR-residual-covariance-2026-12-31 |
+| RC-28 | No warning when a covariate of a mediator model is missing from the outcome model; one help sentence instead | decided | 2027-01-01 | ADR-residual-covariance-2026-12-31 |
 | TL-1 | Two-level estimates match lavaan to 0.01 SE with a 1e-4 absolute floor; adapter arithmetic to 1e-10; a closed form to about 1e-5 | decided | 2026-11-18 | ADR-twolevel-oracle-tolerances-2026-11-18 |
 | TL-2 | Two-level SEs match to 1e-3 relative only against fixed.x = FALSE at the same information | decided | 2026-11-18 | ADR-twolevel-oracle-tolerances-2026-11-18 |
 | TL-3 | Native two-level fits are compared with lavaan fixed.x = FALSE | decided | 2026-11-18 | ADR-twolevel-oracle-tolerances-2026-11-18 |

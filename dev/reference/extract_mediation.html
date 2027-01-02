@@ -402,6 +402,9 @@ estimates the covariance between the mediator equations and writes it into
 <code>@vcov</code>; the blocks between a mediator equation and the outcome equation are
 0. The point estimates do not change; the standard errors of the total
 indirect effect, the total effect and contrasts do.</p>
+<p>A covariate of a mediator model that also affects the outcome belongs in the
+outcome model as well. Without it the <code>b</code> and <code>c_prime</code> paths, the effects and
+their standard errors can be wrong; medfit does not warn.</p>
 <p><code>residual_cov</code> states a pair of mediators as <code>M1 ~~ M2</code> (estimated),
 <code>M1 ~~ 0*M2</code> (zero) or <code>M1 ~~ 0.3*M2</code> (fixed; a covariance, not a
 correlation): one formula or a <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list()</a></code> of formulas, where the right side may
@@ -529,6 +532,11 @@ ordered treatment, mediator or outcome, and any extraction with
 <code>standardized = TRUE</code>, gets none of the three and works with the plugin
 estimators only. Serial, parallel and four-way objects are not
 affected.</p>
+<p>A model in which another parameter has one of these names as its label, such as
+<code>M ~ X + m_X*C</code>, stops, also with <code>standardized = TRUE</code>. With a latent or
+ordered treatment, mediator or outcome it does not stop: the entry is then the
+labeled parameter, not the path. Nor does a standardized extract stop for such
+a label on two or more parameters: no entry has that name then.</p>
 </div>
 
     </div>
@@ -580,6 +588,81 @@ be wrong as well: a product other than <code>X:M</code>, such as <code>X:I(M^2)<
 treatment-by-mediator product, a transform of the treatment or a mediator in
 a mediator model. A transform computed beforehand as a new column is not
 detected.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="where-the-residual-variances-are">Where the residual variances are<a class="anchor" aria-label="anchor" href="#where-the-residual-variances-are"></a></h2>
+
+
+<p>An object extracted from a single-level lavaan or sem engine fit says in its
+<code>residual_params</code> property where the residual variances and covariances of the
+mediators and the outcome are, and which of them the model fixes. It is a list
+of <code>standardized</code> (<code>TRUE</code> for an extract with <code>standardized = TRUE</code>) and
+<code>table</code>, a data frame with one row for each mediator, then the outcome, each
+pair of mediators and each mediator with the outcome. A pair that the model
+leaves out has a row too. The columns are:</p><ul><li><p><code>lhs</code> and <code>rhs</code>: the two variables, equal for a variance</p></li>
+<li><p><code>position</code>: its entry in <code>@estimates</code> and its row in <code>@vcov</code>, or <code>NA</code> when it
+has none. Do not look it up by name: a label can be any name</p></li>
+<li><p><code>status</code>: what the model says. <code>"free"</code>; <code>"fixed"</code>, at a number, by equal
+bounds, or at 0 because it is left out; <code>"constrained"</code>, equality constraints
+hold it at one value; <code>"bound"</code>, the estimate is on a one-sided bound;
+<code>"derived"</code>, lavaan computes it from the other parameters (an ordered
+variable with <code>parameterization = "delta"</code>, or a fit with
+<code>correlation = TRUE</code>)</p></li>
+<li><p><code>tied</code>: it shares its label or an equality constraint with another
+parameter, and can still move</p></li>
+<li><p><code>latent</code>: unmeasured latent causes can add to it, so that <code>value</code> is not the
+whole residual variance or covariance</p></li>
+<li><p><code>value</code>: the number of the fit, in the units of the extract</p></li>
+</ul><p>To use the residual variances with their uncertainty, for example to draw them
+together with the paths:</p><ol><li><p>With a <code>position</code>, take the value from <code>@estimates</code> and the covariance from
+<code>@vcov</code>, at the positions of the paths and of the variances. First check
+that this block has no <code>NA</code>: a standardized extract of a fit with
+<code>se = "none"</code> or <code>ceq.simple = TRUE</code> has no covariance. The block can be
+singular, because two rows can have one position (a shared label in
+<code><a href="fit_sem.html">fit_sem()</a></code>) and a parameter that is fixed, constrained, tied or on a bound
+adds no variance of its own: use a method that allows it, such as
+<code><a href="https://rdrr.io/pkg/MASS/man/mvrnorm.html" class="external-link">MASS::mvrnorm()</a></code>, and not <code><a href="https://rdrr.io/r/base/chol.html" class="external-link">chol()</a></code>. This holds for every <code>status</code>. The
+variance of a parameter with status <code>"bound"</code>, <code>"constrained"</code> or <code>"fixed"</code>
+is the one that the program reports: mostly 0, but lavaan can give a
+positive one.</p></li>
+<li><p>Without a <code>position</code>, a <code>"fixed"</code> row is a constant when the extract is not
+standardized, and also in a standardized one when <code>value</code> is 0.</p></li>
+<li><p>Any other row without a <code>position</code> can vary, and the extract has no
+covariance for it: a <code>"derived"</code> one (although in an extract that is not
+standardized, that of an ordered variable with exogenous predictors only is
+1 under lavaan's default <code>conditional.x = TRUE</code>), a fixed number other than 0
+in a standardized extract, and a <code>"free"</code> one in some extracts of
+<code>missing = "fiml"</code> fits (serial mediation, and a variance or covariance that
+is labeled with a name that the extract gives to a path, such as <code>a</code>, <code>a1</code> or
+<code>c_prime</code>).</p></li>
+<li><p>Where <code>latent</code> is <code>TRUE</code>, <code>value</code> is only the variable's own part, and so is
+the residual standard deviation in <code>sigma_m</code>, <code>sigma_y</code> or
+<code>sigma_mediators</code>. The extract does not have the whole residual variance.
+For a pair of parallel mediators the whole covariance is in
+<code>residual_cov$pairs$covariance</code>, in the units of the mediators, also with
+<code>standardized = TRUE</code>; a serial extract has no <code>residual_cov</code>.</p></li>
+<li><p>In a standardized extract the <code>value</code> of a pair is a residual correlation.
+Its covariance in standardized units is that number times the square root of
+the product of the two residual variances. When you draw the three, do this
+in each draw.</p></li>
+</ol><p><code>status</code> is about the model, not about the number: a variance that the model
+fixes at 1 still changes with the data in a standardized extract. lavaan can
+miss equal bounds or a constraint, mostly when variables have very large or
+small units; <code>value</code> is then that of the fit. <code>status</code> is <code>"free"</code> for a
+parameter that an active inequality stops which is not a bound
+(<code>v &gt; 1.5*w</code>), that is tied to one on a bound (<code>v == w; w &gt; 3</code>), or that
+several nonlinear constraints hold together (<code>v == 2; v*w == 2</code>). Its variance
+in <code>@vcov</code> is the one that the program reports. "On a bound" means within 1e-5
+of the spread of the variables. <code>latent</code> is <code>FALSE</code> for what a measured latent
+variable or a latent covariate explains.</p>
+<p><code>residual_params</code> is <code>NULL</code> for extracts of <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits, for
+objects made by hand, and for a lavaan or sem engine fit whose paths were found
+by the labels <code>a</code>, <code>b</code> and <code>cp</code> when the names given for the mediator or the
+outcome are not in the model: not recorded, never "not standardized". Objects of the
+two-level, cluster and joint classes, and objects saved by medfit 0.31.0 or
+earlier, have no such property: check with
+<code>S7::prop_exists(x, "residual_params")</code>. If you copy an object and give it the
+estimates of another fit, set <code>residual_params</code> to <code>NULL</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="how-each-equation-was-fitted">How each equation was fitted<a class="anchor" aria-label="anchor" href="#how-each-equation-was-fitted"></a></h2>

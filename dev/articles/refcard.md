@@ -139,6 +139,7 @@ med(mediation_demo, treatment = "treatment", mediator = "mediator1",
 | `confint(x, parm = "effects")` | Effect intervals |
 | `confint(x, parm = "paths")` | Path intervals |
 | `coef(x)`, `vcov(x)`, `nobs(x)` | Estimates, covariance, sample size |
+| `x@residual_params` | Single-level `lavaan` or sem engine fit: whether the extract is standardized, and where each residual variance is in `@estimates` and `@vcov` ([example](https://data-wise.github.io/medfit/dev/articles/extraction.html#residual-variances-and-their-uncertainty)) |
 
 ## Standard errors
 

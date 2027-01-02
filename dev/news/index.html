@@ -178,6 +178,13 @@
 <li>The test is about the model, not the data, and it is silent where it cannot tell. So a fit that does not stop can still have a path that is not identified. The cases are in <code><a href="../reference/extract_mediation.html">?extract_mediation</a></code>, section “Identification of a lavaan model”.</li>
 <li>Estimates and standard errors of all other lavaan fits stay the same. <code><a href="../reference/fit_sem.html">fit_sem()</a></code> refuses most such models itself, as before.</li>
 </ul></li>
+<li>
+<strong>Some standardized extracts of lavaan fits now stop because of a label.</strong> medfit gives the paths of a model with one mediator second names, such as <code>m_X</code> for the path from <code>X</code> to the mediator. A label that gives such a name to another parameter, as in <code>M ~ X + m_X*C</code>, already stopped a raw extract. With <code>standardized = TRUE</code> the call ran, and <code>@estimates["m_X"]</code> was the coefficient of <code>C</code>. It now stops too, with <code>The model already has a parameter named</code>.
+<ul><li>The paths and effects were right. Only code that reads <code>@estimates</code> or <code>@vcov</code> by these names could take the wrong number.</li>
+<li>Such a label on two or more parameters does not stop a standardized extract, because no entry has that name there.</li>
+<li>Rename the label in the model. The names are <code>m_</code> with the treatment, and <code>y_</code> with the mediator or the treatment.</li>
+<li>A fit with a latent or ordered treatment, mediator or outcome does not stop, raw or standardized: there the name is the labeled parameter.</li>
+</ul></li>
 <li>With <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits, a call that states nothing about a pair now says what was assumed, once:
 <ul><li>a message (class <code>medfit_message_residual_cov_estimated</code>) names the pairs that were estimated;</li>
 <li>a warning (class <code>medfit_warning_residual_cov_not_computed</code>) names the pairs that were set to 0 because they cannot be computed, and why: sandwich standard errors or your own <code>vcov_fun</code>, weights that differ, a mediator model that is not a linear regression, or rows that cannot be matched. Under <code>options(warn = 2)</code> it stops the call.</li>
@@ -206,6 +213,16 @@ Bootstrap draws are silent.</li>
 <li>
 <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> of parallel mediators shows what was assumed about the covariance and how the equations were fitted. <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> of a <code>ParallelMediationData</code> now shows the paths, the effects with standard errors and intervals, and one row per pair of mediators.</li>
 <li>The result records this in the new property <code>@residual_cov</code>, with one row per pair (<code>NULL</code>: not recorded), also for single-level lavaan and <code><a href="../reference/fit_sem.html">fit_sem()</a></code> fits. There it holds what the model says, including latent variables that act on both mediators (<a href="https://data-wise.github.io/medfit/articles/methods.html#residual-covariances-in-fitted-sems">Methods</a>). An object saved by 0.31.0 or earlier has no such property: check with <code>S7::prop_exists(x, "residual_cov")</code>.</li>
+<li>Extracts of single-level lavaan and <code><a href="../reference/fit_sem.html">fit_sem()</a></code> fits say in the new property <code>@residual_params</code> where the residual variances and covariances are, for code that draws them together with the paths (<a href="https://data-wise.github.io/medfit/articles/extraction.html#residual-variances-and-their-uncertainty">example</a>):
+<ul><li>
+<code>standardized</code> says whether the extract is standardized;</li>
+<li>
+<code>table</code> has one row for each residual variance of the mediators and the outcome, and for each pair of them: its <code>position</code> in <code>@estimates</code> and <code>@vcov</code>, whether the model leaves it free, fixes it or ties it to another parameter, and its value.</li>
+<li>
+<code><a href="../reference/extract_mediation.html">?extract_mediation</a></code>, section “Where the residual variances are”, has the columns, the rules for reading them and the limits.</li>
+<li>Estimates, <code>@vcov</code> and the residual standard deviations do not change.</li>
+<li>The property is <code>NULL</code> for extracts of <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits. Two-level, cluster and joint objects, and objects saved by 0.31.0 or earlier, do not have it: check with <code>S7::prop_exists(x, "residual_params")</code>. It is <code>NULL</code> when the paths were found by labels and the mediator or the outcome that you name is not in the model.</li>
+</ul></li>
 </ul></div>
 <div class="section level3">
 <h3 id="bug-fixes-0-31-0-9000">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-31-0-9000"></a></h3>

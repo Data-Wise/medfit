@@ -897,7 +897,10 @@ and `@vcov` carry `m_<treatment>`, `y_<mediator>` and `y_<treatment>`,
 the names the lm/glm route gives these three coefficients, so code that
 looks them up by name (such as the parametric bootstrap in probmed)
 works on either route. A latent or ordered treatment, mediator or
-outcome, and any `standardized = TRUE` extraction, gets none of them.
+outcome, and any `standardized = TRUE` extraction, gets none of them. Do
+not use one of these names as a label for another parameter, as in
+`mediator1 ~ treatment + m_treatment*covariate1`: with observed,
+continuous variables the extraction then stops, standardized or not.
 
 ``` r
 grep("^(m|y)_", names(med_sem@estimates), value = TRUE)
@@ -947,6 +950,67 @@ tell, and it says nothing about a weak instrument. The cases are in
 [`?extract_mediation`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md),
 and how it works is in
 [Methods](https://data-wise.github.io/medfit/dev/articles/methods-sem.html#identification-test).
+
+### Residual Variances and Their Uncertainty
+
+Some quantities need a residual variance as well as the paths. In a
+fitted SEM it is a parameter like the others, unless the model fixes it.
+The property `residual_params` says where each one is:
+
+``` r
+med_sem@residual_params$standardized
+```
+
+    [1] FALSE
+
+``` r
+where <- med_sem@residual_params$table
+where
+```
+
+            lhs       rhs position status  tied latent     value
+    1 mediator1 mediator1        8   free FALSE  FALSE 0.9492737
+    2   outcome   outcome        9   free FALSE  FALSE 1.0733589
+    3 mediator1   outcome       NA  fixed FALSE  FALSE 0.0000000
+
+The first line says that the values are not standardized; it is `TRUE`
+after `standardized = TRUE`. In the table, `position` is the entry in
+`@estimates` and the row in `@vcov`. Use it instead of a name, because a
+label in the model changes the name. The last row is a covariance that
+the model leaves out, so it is fixed at 0 and has no position.
+
+As an example, take the indirect effect in residual standard deviations
+of the outcome, \\ab / \sigma_Y\\. Draw the two paths and the variance
+together:
+
+``` r
+is_outcome <- where$lhs == "outcome" & where$rhs == "outcome"
+rows <- c(match(c("a", "b"), names(med_sem@estimates)), where$position[is_outcome])
+block <- med_sem@vcov[rows, rows]
+anyNA(rows) || anyNA(block)
+```
+
+    [1] FALSE
+
+``` r
+set.seed(1)
+draws <- MASS::mvrnorm(5000, med_sem@estimates[rows], block)
+quantile(draws[, 1] * draws[, 2] / sqrt(draws[, 3]), c(0.025, 0.975))
+```
+
+         2.5%     97.5%
+    0.2029138 0.4515081 
+
+If the check gives `TRUE`, the extract does not have what the draws
+need, and the rules in
+[`?extract_mediation`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md),
+section “Where the residual variances are”, say what to do. They also
+cover standardized extracts, latent causes and variances that the model
+ties or bounds. In small samples a normal draw of a variance can be
+negative. The property is `NULL` for
+[`lm()`](https://rdrr.io/r/stats/lm.html) and
+[`glm()`](https://rdrr.io/r/stats/glm.html) fits. The formulas are in
+[Methods](https://data-wise.github.io/medfit/dev/articles/methods.html#residual-variances-in-fitted-sems).
 
 ### Serial Mediation in SEM
 

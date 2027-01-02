@@ -906,7 +906,7 @@ Residual SDs:
   Outcome model:    1.0360</code></pre>
 </div>
 </div>
-<p>Besides the parameter names lavaan assigns, the extracted <code>@estimates</code> and <code>@vcov</code> carry <code>m_&lt;treatment&gt;</code>, <code>y_&lt;mediator&gt;</code> and <code>y_&lt;treatment&gt;</code>, the names the lm/glm route gives these three coefficients, so code that looks them up by name (such as the parametric bootstrap in probmed) works on either route. A latent or ordered treatment, mediator or outcome, and any <code>standardized = TRUE</code> extraction, gets none of them.</p>
+<p>Besides the parameter names lavaan assigns, the extracted <code>@estimates</code> and <code>@vcov</code> carry <code>m_&lt;treatment&gt;</code>, <code>y_&lt;mediator&gt;</code> and <code>y_&lt;treatment&gt;</code>, the names the lm/glm route gives these three coefficients, so code that looks them up by name (such as the parametric bootstrap in probmed) works on either route. A latent or ordered treatment, mediator or outcome, and any <code>standardized = TRUE</code> extraction, gets none of them. Do not use one of these names as a label for another parameter, as in <code>mediator1 ~ treatment + m_treatment*covariate1</code>: with observed, continuous variables the extraction then stops, standardized or not.</p>
 <div class="cell">
 <pre class="r cell-code"><code><span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grep</a></span><span class="op">(</span><span class="st">"^(m|y)_"</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">med_sem</span><span class="op">@</span><span class="va">estimates</span><span class="op">)</span>, value <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
@@ -937,6 +937,42 @@ Residual SDs:
 </ul>
 <p>A cause of the mediator with no arrow and no covariance to the outcome, an instrument, identifies the paths too.</p>
 <p>The test does not find every such model: it is silent where it cannot tell, and it says nothing about a weak instrument. The cases are in <code><a href="../reference/extract_mediation.html">?extract_mediation</a></code>, and how it works is in <a href="methods-sem.html#identification-test">Methods</a>.</p>
+</section><section class="level3"><h3 id="residual-variances-and-their-uncertainty">Residual Variances and Their Uncertainty<a class="anchor" aria-label="anchor" href="#residual-variances-and-their-uncertainty"></a>
+</h3>
+<p>Some quantities need a residual variance as well as the paths. In a fitted SEM it is a parameter like the others, unless the model fixes it. The property <code>residual_params</code> says where each one is:</p>
+<div class="cell">
+<pre class="r cell-code"><code><span><span class="va">med_sem</span><span class="op">@</span><span class="va">residual_params</span><span class="op">$</span><span class="va">standardized</span></span></code></pre>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] FALSE</code></pre>
+</div>
+<pre class="r cell-code"><code><span><span class="va">where</span> <span class="op">&lt;-</span> <span class="va">med_sem</span><span class="op">@</span><span class="va">residual_params</span><span class="op">$</span><span class="va">table</span></span>
+<span><span class="va">where</span></span></code></pre>
+<div class="cell-output cell-output-stdout">
+<pre><code>        lhs       rhs position status  tied latent     value
+1 mediator1 mediator1        8   free FALSE  FALSE 0.9492737
+2   outcome   outcome        9   free FALSE  FALSE 1.0733589
+3 mediator1   outcome       NA  fixed FALSE  FALSE 0.0000000</code></pre>
+</div>
+</div>
+<p>The first line says that the values are not standardized; it is <code>TRUE</code> after <code>standardized = TRUE</code>. In the table, <code>position</code> is the entry in <code>@estimates</code> and the row in <code>@vcov</code>. Use it instead of a name, because a label in the model changes the name. The last row is a covariance that the model leaves out, so it is fixed at 0 and has no position.</p>
+<p>As an example, take the indirect effect in residual standard deviations of the outcome, <span class="math inline">\(ab / \sigma_Y\)</span>. Draw the two paths and the variance together:</p>
+<div class="cell">
+<pre class="r cell-code"><code><span><span class="va">is_outcome</span> <span class="op">&lt;-</span> <span class="va">where</span><span class="op">$</span><span class="va">lhs</span> <span class="op">==</span> <span class="st">"outcome"</span> <span class="op">&amp;</span> <span class="va">where</span><span class="op">$</span><span class="va">rhs</span> <span class="op">==</span> <span class="st">"outcome"</span></span>
+<span><span class="va">rows</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"a"</span>, <span class="st">"b"</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">med_sem</span><span class="op">@</span><span class="va">estimates</span><span class="op">)</span><span class="op">)</span>, <span class="va">where</span><span class="op">$</span><span class="va">position</span><span class="op">[</span><span class="va">is_outcome</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">block</span> <span class="op">&lt;-</span> <span class="va">med_sem</span><span class="op">@</span><span class="va">vcov</span><span class="op">[</span><span class="va">rows</span>, <span class="va">rows</span><span class="op">]</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">anyNA</a></span><span class="op">(</span><span class="va">rows</span><span class="op">)</span> <span class="op">||</span> <span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">anyNA</a></span><span class="op">(</span><span class="va">block</span><span class="op">)</span></span></code></pre>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] FALSE</code></pre>
+</div>
+<pre class="r cell-code"><code><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">draws</span> <span class="op">&lt;-</span> <span class="fu">MASS</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/MASS/man/mvrnorm.html" class="external-link">mvrnorm</a></span><span class="op">(</span><span class="fl">5000</span>, <span class="va">med_sem</span><span class="op">@</span><span class="va">estimates</span><span class="op">[</span><span class="va">rows</span><span class="op">]</span>, <span class="va">block</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile</a></span><span class="op">(</span><span class="va">draws</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span> <span class="op">*</span> <span class="va">draws</span><span class="op">[</span>, <span class="fl">2</span><span class="op">]</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="va">draws</span><span class="op">[</span>, <span class="fl">3</span><span class="op">]</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.025</span>, <span class="fl">0.975</span><span class="op">)</span><span class="op">)</span></span></code></pre>
+<div class="cell-output cell-output-stdout">
+<pre><code>     2.5%     97.5%
+0.2029138 0.4515081 </code></pre>
+</div>
+</div>
+<p>If the check gives <code>TRUE</code>, the extract does not have what the draws need, and the rules in <code><a href="../reference/extract_mediation.html">?extract_mediation</a></code>, section “Where the residual variances are”, say what to do. They also cover standardized extracts, latent causes and variances that the model ties or bounds. In small samples a normal draw of a variance can be negative. The property is <code>NULL</code> for <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits. The formulas are in <a href="methods.html#residual-variances-in-fitted-sems">Methods</a>.</p>
 </section><section class="level3"><h3 id="serial-mediation-in-sem">Serial Mediation in SEM<a class="anchor" aria-label="anchor" href="#serial-mediation-in-sem"></a>
 </h3>
 <p>For serial mediation (treatment -&gt; mediator1 -&gt; mediator2 -&gt; outcome):</p>

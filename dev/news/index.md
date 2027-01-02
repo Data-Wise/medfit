@@ -64,6 +64,22 @@ Development version after 0.31.0.
     same.
     [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)
     refuses most such models itself, as before.
+- **Some standardized extracts of lavaan fits now stop because of a
+  label.** medfit gives the paths of a model with one mediator second
+  names, such as `m_X` for the path from `X` to the mediator. A label
+  that gives such a name to another parameter, as in `M ~ X + m_X*C`,
+  already stopped a raw extract. With `standardized = TRUE` the call
+  ran, and `@estimates["m_X"]` was the coefficient of `C`. It now stops
+  too, with `The model already has a parameter named`.
+  - The paths and effects were right. Only code that reads `@estimates`
+    or `@vcov` by these names could take the wrong number.
+  - Such a label on two or more parameters does not stop a standardized
+    extract, because no entry has that name there.
+  - Rename the label in the model. The names are `m_` with the
+    treatment, and `y_` with the mediator or the treatment.
+  - A fit with a latent or ordered treatment, mediator or outcome does
+    not stop, raw or standardized: there the name is the labeled
+    parameter.
 - With [`lm()`](https://rdrr.io/r/stats/lm.html) and
   [`glm()`](https://rdrr.io/r/stats/glm.html) fits, a call that states
   nothing about a pair now says what was assumed, once:
@@ -140,6 +156,29 @@ Development version after 0.31.0.
   ([Methods](https://data-wise.github.io/medfit/articles/methods.html#residual-covariances-in-fitted-sems)).
   An object saved by 0.31.0 or earlier has no such property: check with
   `S7::prop_exists(x, "residual_cov")`.
+- Extracts of single-level lavaan and
+  [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)
+  fits say in the new property `@residual_params` where the residual
+  variances and covariances are, for code that draws them together with
+  the paths
+  ([example](https://data-wise.github.io/medfit/articles/extraction.html#residual-variances-and-their-uncertainty)):
+  - `standardized` says whether the extract is standardized;
+  - `table` has one row for each residual variance of the mediators and
+    the outcome, and for each pair of them: its `position` in
+    `@estimates` and `@vcov`, whether the model leaves it free, fixes it
+    or ties it to another parameter, and its value.
+  - [`?extract_mediation`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md),
+    section “Where the residual variances are”, has the columns, the
+    rules for reading them and the limits.
+  - Estimates, `@vcov` and the residual standard deviations do not
+    change.
+  - The property is `NULL` for extracts of
+    [`lm()`](https://rdrr.io/r/stats/lm.html) and
+    [`glm()`](https://rdrr.io/r/stats/glm.html) fits. Two-level, cluster
+    and joint objects, and objects saved by 0.31.0 or earlier, do not
+    have it: check with `S7::prop_exists(x, "residual_params")`. It is
+    `NULL` when the paths were found by labels and the mediator or the
+    outcome that you name is not in the model.
 
 ### Bug fixes
 

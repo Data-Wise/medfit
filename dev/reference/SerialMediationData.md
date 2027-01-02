@@ -14,7 +14,7 @@ SerialMediationData(a_path, d_path, b_path, c_prime, estimates, vcov,
   sigma_mediators, sigma_y, treatment, mediators, outcome,
   mediator_predictors, outcome_predictors, data, n_obs, converged,
   source_package,
-  equations)
+  equations, residual_params)
 ```
 
 ## Arguments
@@ -104,6 +104,14 @@ SerialMediationData(a_path, d_path, b_path, c_prime, estimates, vcov,
   Named list or NULL: how each regression was fitted (weights, offset,
   rows, terms). `NULL` means not recorded, never "unweighted". See *How
   each equation was fitted* in
+  [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md).
+
+- residual_params:
+
+  List or NULL: for a fitted lavaan or sem engine model, where each
+  residual variance and covariance is in `@estimates` and `@vcov`, and
+  whether the model fixes it. `NULL` means not recorded. See *Where the
+  residual variances are* in
   [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md).
 
 ## Value

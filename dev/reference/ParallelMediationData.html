@@ -181,7 +181,7 @@ This complements <a href="MediationData.html">MediationData</a> (simple) and <a 
 <span>  <span class="va">sigma_mediators</span>, <span class="va">sigma_y</span>, <span class="va">treatment</span>, <span class="va">mediators</span>, <span class="va">outcome</span>,</span>
 <span>  <span class="va">mediator_predictors</span>, <span class="va">outcome_predictors</span>, <span class="va">data</span>, <span class="va">n_obs</span>, <span class="va">converged</span>,</span>
 <span>  <span class="va">source_package</span>,</span>
-<span>  <span class="va">equations</span>, <span class="va">residual_cov</span><span class="op">)</span></span></code></pre></div>
+<span>  <span class="va">equations</span>, <span class="va">residual_cov</span>, <span class="va">residual_params</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -261,6 +261,13 @@ This complements <a href="MediationData.html">MediationData</a> (simple) and <a 
 <dd><p>List or NULL: what was assumed about the residual covariances of parallel mediators, and
 what was used in <code>@vcov</code>, or for a fitted lavaan or sem engine model what that model says about them. See
 "Residual covariances of parallel mediators" in <code><a href="extract_mediation.html">extract_mediation()</a></code>. NULL: not recorded.</p></dd>
+
+
+<dt id="arg-residual-params">residual_params<a class="anchor" aria-label="anchor" href="#arg-residual-params"></a></dt>
+<dd><p>List or NULL: for a fitted lavaan or sem engine model,
+where each residual variance and covariance is in <code>@estimates</code> and <code>@vcov</code>,
+and whether the model fixes it. <code>NULL</code> means not recorded. See <em>Where the
+residual variances are</em> in <code><a href="extract_mediation.html">extract_mediation()</a></code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
