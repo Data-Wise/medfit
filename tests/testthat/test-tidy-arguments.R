@@ -311,3 +311,22 @@ test_that("the old names give only the deprecation warning and the new ones none
     expect_identical(mixed$value, new$value, info = nm)
   }
 })
+
+# --- Kenward-Roger ------------------------------------------------------------
+
+test_that("a written level alone reaches the Kenward-Roger t limits of the path rows", {
+  skip_if_not_installed("lme4")
+  skip_if_not_installed("pbkrtest")
+  kr <- fit_cluster211(sim_cluster211(J = 14, sizes = 6, seed = 7)$data, se_type = "kr")
+  res <- generics::tidy(kr, conf_level = 0.8)
+  # t quantiles with the stored degrees of freedom for the paths, normal ones for the effects
+  path <- res$term %in% names(kr@kr_df)
+  expect_identical(res$term[path], c("a", "b_within", "b_between", "c_prime"))
+  q <- rep(stats::qnorm(0.9), nrow(res))
+  q[path] <- stats::qt(0.9, df = kr@kr_df[res$term[path]])
+  expect_equal(res$conf_low, res$estimate - q * res$std_error)
+  expect_equal(res$conf_high, res$estimate + q * res$std_error)
+  ci <- stats::confint(kr, parm = "paths", level = 0.8)
+  expect_equal(res$conf_low[path], unname(ci[, 1L]))
+  expect_equal(res$conf_high[path], unname(ci[, 2L]))
+})
