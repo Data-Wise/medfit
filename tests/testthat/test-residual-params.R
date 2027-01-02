@@ -58,6 +58,7 @@ test_that("an object saved by 0.30.0 has no such property: it prints, validates 
   old <- readRDS(test_path("fixtures", "parallel-0.30.0.rds"))$parallel
   expect_false(S7::prop_exists(old, "residual_params"))
   expect_null(medfit:::.residual_params_of(old))
+  expect_null(medfit:::.residual_params_at(NULL, 1:3))
   expect_no_error(S7::validate(old))
   expect_output(print(old), "M1")
   expect_s3_class(tidy(old), "data.frame")

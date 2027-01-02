@@ -483,8 +483,8 @@ is labeled with a name that the extract gives to a path, such as \code{a}, \code
 the residual standard deviation in \code{sigma_m}, \code{sigma_y} or
 \code{sigma_mediators}. The extract does not have the whole residual variance.
 For a pair of parallel mediators the whole covariance is in
-\code{residual_cov$pairs$covariance}, in the units of the mediators; a serial
-extract has no \code{residual_cov}.
+\code{residual_cov$pairs$covariance}, in the units of the mediators, also with
+\code{standardized = TRUE}; a serial extract has no \code{residual_cov}.
 \item In a standardized extract the \code{value} of a pair is a residual correlation.
 Its covariance in standardized units is that number times the square root of
 the product of the two residual variances. When you draw the three, do this
@@ -502,8 +502,10 @@ in \verb{@vcov} is the one that the program reports. "On a bound" means within 1
 of the spread of the variables. \code{latent} is \code{FALSE} for what a measured latent
 variable or a latent covariate explains.
 
-\code{residual_params} is \code{NULL} for extracts of \code{lm()} and \code{glm()} fits and for
-objects made by hand: not recorded, never "not standardized". Objects of the
+\code{residual_params} is \code{NULL} for extracts of \code{lm()} and \code{glm()} fits, for
+objects made by hand, and for a lavaan or sem engine fit whose paths were found
+by the labels \code{a}, \code{b} and \code{cp} when the names given for the mediator or the
+outcome are not in the model: not recorded, never "not standardized". Objects of the
 two-level, cluster and joint classes, and objects saved by medfit 0.31.0 or
 earlier, have no such property: check with
 \code{S7::prop_exists(x, "residual_params")}. If you copy an object and give it the

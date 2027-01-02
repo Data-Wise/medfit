@@ -71,6 +71,7 @@
 # The record for an extract that builds `@estimates` itself: `source` is the entry of coef() that each estimate was
 # read from, NA for a path that the model does not have
 .residual_params_at <- function(record, source) {
+  if (is.null(record)) return(NULL)
   record$table$position <- match(record$table$position, source, incomparables = NA)
   record
 }

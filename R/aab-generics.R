@@ -458,8 +458,8 @@
 #'    the residual standard deviation in `sigma_m`, `sigma_y` or
 #'    `sigma_mediators`. The extract does not have the whole residual variance.
 #'    For a pair of parallel mediators the whole covariance is in
-#'    `residual_cov$pairs$covariance`, in the units of the mediators; a serial
-#'    extract has no `residual_cov`.
+#'    `residual_cov$pairs$covariance`, in the units of the mediators, also with
+#'    `standardized = TRUE`; a serial extract has no `residual_cov`.
 #' 5. In a standardized extract the `value` of a pair is a residual correlation.
 #'    Its covariance in standardized units is that number times the square root of
 #'    the product of the two residual variances. When you draw the three, do this
@@ -476,8 +476,10 @@
 #' of the spread of the variables. `latent` is `FALSE` for what a measured latent
 #' variable or a latent covariate explains.
 #'
-#' `residual_params` is `NULL` for extracts of `lm()` and `glm()` fits and for
-#' objects made by hand: not recorded, never "not standardized". Objects of the
+#' `residual_params` is `NULL` for extracts of `lm()` and `glm()` fits, for
+#' objects made by hand, and for a lavaan or sem engine fit whose paths were found
+#' by the labels `a`, `b` and `cp` when the names given for the mediator or the
+#' outcome are not in the model: not recorded, never "not standardized". Objects of the
 #' two-level, cluster and joint classes, and objects saved by medfit 0.31.0 or
 #' earlier, have no such property: check with
 #' `S7::prop_exists(x, "residual_params")`. If you copy an object and give it the

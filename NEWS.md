@@ -94,7 +94,8 @@ Development version after 0.31.0.
     - `?extract_mediation`, section "Where the residual variances are", has the columns, the rules for reading them and the limits.
     - Estimates, `@vcov` and the residual standard deviations do not change.
     - The property is `NULL` for extracts of `lm()` and `glm()` fits. Two-level, cluster and joint objects, and objects saved by
-      0.31.0 or earlier, do not have it: check with `S7::prop_exists(x, "residual_params")`.
+      0.31.0 or earlier, do not have it: check with `S7::prop_exists(x, "residual_params")`. It is
+      `NULL` when the paths were found by labels and the mediator or the outcome that you name is not in the model.
 
 ## Bug fixes
 
