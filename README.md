@@ -119,7 +119,7 @@ quick(result_boot)
 ## More, when you need it
 
 <details>
-<summary><strong>What's new in 0.32.0</strong></summary>
+<summary><strong>What's new in 0.32.0.9000</strong></summary>
 
 * **New in 0.32.0, parallel mediators with correlated residuals:** for linear `lm()` and `glm()` fits with the default
   standard errors, those of the total indirect effect, the total effect and contrasts now use the estimated covariance between the

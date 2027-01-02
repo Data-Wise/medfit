@@ -4,11 +4,11 @@ Active tasks, implementation plan, and progress tracking.
 
 ---
 
-## GitHub 0.32.0 · in preparation, January 1, 2027
+## GitHub 0.32.0 · January 1, 2027
 
-Notes: [planning/releases/0.32.0/release-notes.md](releases/0.32.0/release-notes.md).
+[Released](https://github.com/Data-Wise/medfit/releases/tag/v0.32.0) from main at `fc1a3a78` (#875). Notes: [planning/releases/0.32.0/release-notes.md](releases/0.32.0/release-notes.md).
 
-- [ ] **Release 0.32.0:** candidate, full release check, tests with Suggests hidden, PR to `main`. Merge, tag and GitHub release wait for the maintainer; then the back-merge.
+- [x] **Release 0.32.0:** candidate (#874), full release check (GREEN), tests with Suggests hidden, PR to `main`, tag, GitHub release, back-merge.
 
 ---
 

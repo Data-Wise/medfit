@@ -1,6 +1,6 @@
 # Ecosystem Coordination Brainstorming
 
-> **Historical snapshot (2025-12-15).** Current medfit state (2026-12-31): 0.21.3 on CRAN, 0.31.0 on
+> **Historical snapshot (2025-12-15).** Current medfit state (2027-01-01): 0.21.3 on CRAN, 0.32.0 on
 > GitHub/r-universe; see `.STATUS` and `planning/PROJECT-HUB.md`. The live ecosystem
 > version matrix is `~/projects/r-packages/mediation-planning/docs/ECOSYSTEM-COORDINATION.md`.
 **Date**: 2025-12-15
