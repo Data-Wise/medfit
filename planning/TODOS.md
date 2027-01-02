@@ -44,12 +44,12 @@ Active tasks, implementation plan, and progress tracking.
     - [ ] the between level of two-level fits: with `M ~~ Y` at level 2, no instrument and a `==` row, the between effects can depend on the starting values;
     - [ ] repeated elimination, for constraints that can be solved one after the other (`v == 1/3; r == -b*v`);
     - [ ] `fit_sem()` with an active inequality (`w == 0; b < 0.2`): an open path is returned at its limit with a standard error of 0.
-  - [x] Record of where the residual variances of SEM extracts are (`residual_params`, #NNN), same release (ADR RC-25 to RC-27).
+  - [x] Record of where the residual variances of SEM extracts are (`residual_params`, #872), same release (ADR RC-25 to RC-27).
     Left for later:
     - [ ] two-level extracts: their `@estimates` has the paths only, so variances must come first;
     - [ ] positions in serial FIML extracts, whose `@estimates` takes path names only;
     - [ ] a parameter stopped by an active inequality that is not a bound, or tied to one on a bound, reads `"free"`.
-  - [ ] After the merge, tell probmed and missingmed: the names, the reading rules, and to set `residual_params` to `NULL` in a copy with other estimates.
+  - [x] probmed and missingmed were told (2027-01-01): the names, the reading rules, and to set `residual_params` to `NULL` in a copy with other estimates.
   - [x] probmed respects a stated zero (probmed 0.13.0). Tell that session about changes of the formula or names.
   - [ ] Disturbances written as latent variables (`e1 =~ 1*M1; e2 =~ 1*M2; M1 ~~ 0*M1; M2 ~~ 0*M2; e1 ~~ 0*e2`): the warning offers `M1 ~~ M2`. That line gives the right
     estimate, and both programs then warn that the residual covariance matrix is not positive definite; `e1 ~~ e2` is the better line. Rare.

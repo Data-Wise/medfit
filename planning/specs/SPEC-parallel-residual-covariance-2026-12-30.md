@@ -1,7 +1,7 @@
 # Spec: residual covariance of parallel mediators
 
 Status: built, except what is marked **not built**. Version 5, 2027-01-01: version 4 corrected to what was built. Reasons: [ADR](ADR-residual-covariance-2026-12-31.md) (RC numbers).
-State: PR A #859 (named lists and offsets in R7: #864), PR B #860, the calculation (PR C1) #862, formulas and `lm()`/`glm()` fits (PR C2) #868, fitted SEMs (PR D) #869, the identification test #871, `residual_params` #NNN.
+State: PR A #859 (named lists and offsets in R7: #864), PR B #860, the calculation (PR C1) #862, formulas and `lm()`/`glm()` fits (PR C2) #868, fitted SEMs (PR D) #869, the identification test #871, `residual_params` #872.
 Basis: research on identification with parallel mediators (not in this repository), `RESEARCH-formula-correlated-residuals-2026-12-29.md`, `GRILL-parallel-mediator-covariance-2026-12-29.md`. Scripts: `planning/evidence-parallel-covariance/`.
 
 ## Three questions, three arguments

@@ -237,7 +237,7 @@ models. An earlier simulation, on which the decision was first taken, had C unre
 | RC-2 | yes: formulas and `lm()`/`glm()` fits in #868, SEM text in #869 |
 | RC-3 to RC-9 | yes (#868) |
 | RC-10 | a release rule; nothing to build |
-| RC-11, RC-25 to RC-27 | yes (#NNN): `R/residual-params.R`, called from `R/extract-lavaan.R` and `R/sem-fiml-interface.R` |
+| RC-11, RC-25 to RC-27 | yes (#872): `R/residual-params.R`, called from `R/extract-lavaan.R` and `R/sem-fiml-interface.R` |
 | RC-12 to RC-21 | yes (#869): `R/residual-cov-sem.R` (pairs, record, check, warning) and `R/extract-sem.R` (parameter table, held parameters) |
 | RC-28 | yes: help of `extract_mediation()`, `R/aab-generics.R` |
 | RC-22 to RC-24 | yes (#871): `R/identification.R`, called from `R/extract-lavaan.R` and `R/extract-lavaan-twolevel.R` |
