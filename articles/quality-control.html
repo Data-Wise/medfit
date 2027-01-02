@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.31.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.32.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -901,6 +901,202 @@
 <td style="text-align: left;">proposed</td>
 <td style="text-align: left;">2026-12-15</td>
 <td style="text-align: left;">ADR-numerical-conventions-2026-12</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">RC-1</td>
+<td style="text-align: left;">The engine argument alone chooses separate (glm) or joint (sem) fitting; no second argument</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2026-12-31</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">RC-2</td>
+<td style="text-align: left;">Formulas: a residual covariance that is not stated is estimated, with a note; SEM text is taken literally, with a warning when a pair is left out</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2026-12-30</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">RC-3</td>
+<td style="text-align: left;">The divisor of the residual covariance is tr(P_j P_l), the same in medfit and probmed</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2026-12-31</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">RC-4</td>
+<td style="text-align: left;">The outcome model must have more than half of the mediator rows; otherwise the covariance is not computed</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2026-12-31</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">RC-5</td>
+<td style="text-align: left;">The accuracy check of a user’s covariance function compares matrices without covariance between the mediator models</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2026-12-31</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">RC-6</td>
+<td style="text-align: left;">The result records each pair in the property residual_cov, last in the class; field and status names are a contract with probmed</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2026-12-31</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">RC-7</td>
+<td style="text-align: left;">At most one note and one warning per call, raised after the extraction; bootstrap draws are silent</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2026-12-31</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">RC-8</td>
+<td style="text-align: left;">With separate fits, all pairs are estimated or all are zero; anything else stops and shows the line for fit_sem()</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2026-12-31</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">RC-9</td>
+<td style="text-align: left;">Joint models with a treatment-by-mediator product keep their divisor</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2026-12-31</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">RC-10</td>
+<td style="text-align: left;">No medfit release between the formula PR and the SEM PR; probmed 0.13.0 respects a stated zero and waits for the formula PR on dev</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2026-12-31</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">RC-11</td>
+<td style="text-align: left;">The source of each SEM residual variance is recorded in the same release, in its own PR after the SEM PR</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2026-12-31</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">RC-12</td>
+<td style="text-align: left;">SEM text that leaves a pair out gives one warning in every case; no milder message where the zero does not matter</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2027-01-01</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">RC-13</td>
+<td style="text-align: left;">The status of a pair follows from the structure of the model: estimated when a parameter that the model does not hold enters the covariance</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2027-01-01</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">RC-14</td>
+<td style="text-align: left;">The model holds a parameter by a written number, equal bounds, linear equality constraints, or a nonlinear one in which it is the only free parameter</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2027-01-01</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">RC-15</td>
+<td style="text-align: left;">A held parameter has the number that the model states, not the solver’s; a solver allowance only for nonlinear constraints</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2027-01-01</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">RC-16</td>
+<td style="text-align: left;">The residual of a mediator is its disturbance plus those of the latent variables that act on it and are not measured elsewhere</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2027-01-01</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">RC-17</td>
+<td style="text-align: left;">On a fitted SEM residual_cov is a check against the record, in model units; it never changes or refits the model</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2027-01-01</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">RC-18</td>
+<td style="text-align: left;">A false zero, fixed or warning from written numbers, bounds or linear constraints is a defect; a missed constant total is a listed limit</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2027-01-01</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">RC-19</td>
+<td style="text-align: left;">Signals come from the finished object; two-level fits get the warning per level and no record; a bootstrap passes a residual_cov error on</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2027-01-01</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">RC-20</td>
+<td style="text-align: left;">Where the fit does not meet a linear constraint or equal bounds, status and covariance stay those of the model as written, the correlation is NA, and reason says so</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2027-01-01</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">RC-21</td>
+<td style="text-align: left;">No sample correlation for ordered variables with parameterization = theta; otherwise it is that of the underlying responses</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2027-01-01</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">RC-22</td>
+<td style="text-align: left;">Identification of a fitted SEM is decided by exact arithmetic modulo primes, with three answers: identified, stop, cannot tell (silent)</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2027-01-01</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">RC-23</td>
+<td style="text-align: left;">Stop only for the paths that the effects read, never because of a limit or bound; the advice names parameters, not values</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2027-01-01</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">RC-24</td>
+<td style="text-align: left;">The first version tests lavaan fits only: one level, and the within level of two; about 290 lines of code accepted</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2027-01-01</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">RC-25</td>
+<td style="text-align: left;">The record of SEM residual variances is one property, residual_params, with one position per entry that is never found by name</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2027-01-01</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">RC-26</td>
+<td style="text-align: left;">status says what the model does, value is the number of the fit in the units of the extract</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2027-01-01</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">RC-27</td>
+<td style="text-align: left;">The record covers single-level lavaan and fit_sem() extracts; two-level extracts have none, FIML serial extracts no positions</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2027-01-01</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">RC-28</td>
+<td style="text-align: left;">No warning when a covariate of a mediator model is missing from the outcome model; one help sentence instead</td>
+<td style="text-align: left;">decided</td>
+<td style="text-align: left;">2027-01-01</td>
+<td style="text-align: left;">ADR-residual-covariance-2026-12-31</td>
 </tr>
 <tr class="even">
 <td style="text-align: left;">TL-1</td>

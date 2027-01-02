@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.31.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.32.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -520,6 +520,33 @@
 <td>
 <code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> or <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> of a result with a treatment-by-mediator product whose <code>@data</code>, which holds the covariate means, was removed or replaced; results pooled over imputed data sets are an example</td>
 <td>the standard errors of INTref, the NDE and the total effect are <code>NA</code>, the other effects are right; use the result as <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> or <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> returned it, or bootstrap. With several mediators only results made by medfit 0.28.0 or earlier, or without their <code>equations</code>, are affected, and <code><a href="../reference/joint_effects.html">joint_effects()</a></code> gives <code>NA</code> too: extract again</td>
+</tr>
+<tr class="even">
+<td>
+<code>so their residual covariance is fixed at 0</code> (a warning, class <code>medfit_warning_residual_cov_fixed_unstated</code>; with three or more mediators <code>so they are fixed at 0</code>)</td>
+<td>the lavaan or <code><a href="../reference/fit_sem.html">fit_sem()</a></code> model of parallel mediators has no line <code>M1 ~~ M2</code>; standard errors, above all of the total indirect effect, can depend on that 0</td>
+<td>add <code>M1 ~~ M2</code> to the model to estimate it, or <code>M1 ~~ 0*M2</code> to state the zero; see <a href="model-parallel.html#in-lavaan-and-fit_sem-models">Parallel mediation</a>
+</td>
+</tr>
+<tr class="odd">
+<td>
+<code>medfit does not change or refit a model</code> (class <code>medfit_error_residual_cov_invalid</code>)</td>
+<td>
+<code>residual_cov</code> states something that the fitted lavaan or <code><a href="../reference/fit_sem.html">fit_sem()</a></code> model does not have, for example <code>M1 ~~ M2</code> for a covariance that the model fixes at 0</td>
+<td>write the line in the model and fit again, or state what the model has; the message gives both</td>
+</tr>
+<tr class="even">
+<td>
+<code>other values fit the data equally well</code> (class <code>medfit_error_not_identified</code>)</td>
+<td>the lavaan model does not identify a path that the effects use, so its estimate depends on the starting values; most often <code>M ~~ Y</code> beside <code>Y ~ M</code>, or <code>M1 ~~ M2</code> beside <code>M2 ~ M1</code>, without an instrument</td>
+<td>leave the covariance out, or hold a parameter that the message names at a value that you can justify; see <a href="extraction.html#when-the-model-does-not-identify-a-path">When the model does not identify a path</a>
+</td>
+</tr>
+<tr class="odd">
+<td>
+<code>has no covariance matrix of the estimates</code> (class <code>medfit_error_no_covariance</code>)</td>
+<td>the single-level lavaan fit was made with <code>se = "none"</code>, or lavaan could not compute the matrix: a parameter that is not identified, a parameter at a bound, or a variance near 0</td>
+<td>fit the model again with standard errors, or change what the message names; the warnings of the lavaan fit can say more</td>
 </tr>
 <tr class="even">
 <td><code>quick() requires a MediationData</code></td>

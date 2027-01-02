@@ -17,7 +17,7 @@ plugin methods."><meta property="og:image" content="https://data-wise.github.io/
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.31.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.32.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -339,9 +339,11 @@ of the standard errors, so the scale of a variable does not matter (its distance
 <code>medfit_warning_vcov_inaccurate</code>, or an error when it is unusable, where
 this can be detected</p></li>
 <li><p>Fast and efficient</p></li>
-<li><p>Assumes asymptotic normality of parameters, and takes <code>@vcov</code> as it is: for parallel mediators it has no covariance
-between the mediator equations, so the interval of the total indirect effect can be too narrow or too wide when
-their errors are correlated</p></li>
+<li><p>Assumes asymptotic normality of parameters, and takes <code>@vcov</code> as it is. For parallel mediators from <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>/<code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code>
+fits, <code>@vcov</code> holds the covariance between the mediator equations where it is estimated (see
+<code><a href="extract_mediation.html">extract_mediation()</a></code>). Where it is 0 (stated as zero, or not computed, as with sandwich standard errors or weights
+that differ) and the mediators' errors are correlated, the interval of the total indirect effect can be too narrow
+or too wide</p></li>
 <li><p>Holds the covariate means fixed; <code>options(medfit.covariate_mean_variance = TRUE)</code> changes standard errors, not the
 draws. For a population effect, use <code>method = "nonparametric"</code> with a statistic that computes the means again</p></li>
 <li><p>Recommended for most applications with n &gt; 50</p></li>
@@ -382,6 +384,19 @@ draws. For a population effect, use <code>method = "nonparametric"</code> with a
 <li><p>Falls back to sequential on Windows</p></li>
 <li><p>Automatically detects available cores</p></li>
 </ul></div>
+
+<div class="section">
+<h3 id="residual-covariances-of-parallel-mediators">Residual covariances of parallel mediators<a class="anchor" aria-label="anchor" href="#residual-covariances-of-parallel-mediators"></a></h3>
+
+
+<p>A <code>statistic_fn</code> that extracts or fits parallel mediators can raise the note or
+warning about residual covariances that were not stated (classes
+<code>medfit_message_residual_cov_estimated</code> and
+<code>medfit_warning_residual_cov_not_computed</code>). The point estimate raises them
+once, and every draw silences them, also under <code>options(warn = 2)</code>. The same
+holds for <code>medfit_warning_residual_cov_fixed_unstated</code>, which a lavaan or sem
+engine fit that leaves a pair out raises.</p>
+</div>
 
 <div class="section">
 <h3 id="reproducibility">Reproducibility<a class="anchor" aria-label="anchor" href="#reproducibility"></a></h3>

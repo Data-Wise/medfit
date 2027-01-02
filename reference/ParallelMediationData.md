@@ -17,7 +17,7 @@ ParallelMediationData(a_paths, b_paths, c_prime, estimates, vcov,
   sigma_mediators, sigma_y, treatment, mediators, outcome,
   mediator_predictors, outcome_predictors, data, n_obs, converged,
   source_package,
-  equations)
+  equations, residual_cov, residual_params)
 ```
 
 ## Arguments
@@ -88,6 +88,23 @@ ParallelMediationData(a_paths, b_paths, c_prime, estimates, vcov,
   Named list or NULL: how each regression was fitted (weights, offset,
   rows, terms). `NULL` means not recorded, never "unweighted". See *How
   each equation was fitted* in
+  [`extract_mediation()`](https://data-wise.github.io/medfit/reference/extract_mediation.md).
+
+- residual_cov:
+
+  List or NULL: what was assumed about the residual covariances of
+  parallel mediators, and what was used in `@vcov`, or for a fitted
+  lavaan or sem engine model what that model says about them. See
+  "Residual covariances of parallel mediators" in
+  [`extract_mediation()`](https://data-wise.github.io/medfit/reference/extract_mediation.md).
+  NULL: not recorded.
+
+- residual_params:
+
+  List or NULL: for a fitted lavaan or sem engine model, where each
+  residual variance and covariance is in `@estimates` and `@vcov`, and
+  whether the model fixes it. `NULL` means not recorded. See *Where the
+  residual variances are* in
   [`extract_mediation()`](https://data-wise.github.io/medfit/reference/extract_mediation.md).
 
 ## Value

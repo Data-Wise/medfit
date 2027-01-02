@@ -61,7 +61,12 @@ Inference](https://data-wise.github.io/medfit/articles/bootstrap.md)).
 > (see [The sem engine: several mediators and
 > weights](https://data-wise.github.io/medfit/articles/model-sem-multi.md))
 > and then call `extract_mediation(fit, mediator = c(...), outcome = )`,
-> with `structure = "parallel"` for side-by-side mediators.
+> with `structure = "parallel"` for side-by-side mediators. With the
+> `glm` engine,
+> [`fit_mediation()`](https://data-wise.github.io/medfit/reference/fit_mediation.md)
+> takes [parallel
+> mediators](https://data-wise.github.io/medfit/articles/model-parallel.md)
+> as a list of formulas in `formula_m`.
 
 ## The `fit_mediation()` engines compared
 

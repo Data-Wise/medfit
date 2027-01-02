@@ -501,7 +501,14 @@ med_parallel_lm <- extract_mediation(
   mediator_models = list(fit_m3p),
   structure = "parallel"
 )
+```
 
+    Residual covariance of mediator1 and mediator3 not stated: estimated (residual
+    correlation 0.01). SEM text (lavaan, fit_sem()) that omits it assumes 0. To
+    state it: residual_cov = mediator1 ~~ mediator3 (estimate) or mediator1 ~~
+    0*mediator3 (zero).
+
+``` r
 # Per-mediator paths and the summed indirect effect
 med_parallel_lm@a_paths
 ```
@@ -528,9 +535,9 @@ confint(med_parallel_lm, parm = "effects")
     inaccurate; consider bootstrap_mediation() for robust inference.
 
                   2.5 %    97.5 %
-    indirect  0.2920764 0.5727009
+    indirect  0.2916858 0.5730915
     direct   -0.1094317 0.3217899
-    total     0.3044806 0.7726549
+    total     0.3042463 0.7728892
 
 [`tidy()`](https://generics.r-lib.org/reference/tidy.html) gives the
 effects with delta-method standard errors and normal intervals, and
@@ -556,9 +563,9 @@ tidy(med_parallel_lm, type = "effects", conf_int = TRUE)
     # A tibble: 3 × 5
       term  estimate std_error conf_low conf_high
       <chr>    <dbl>     <dbl>    <dbl>     <dbl>
-    1 nie      0.432    0.0716    0.292     0.573
+    1 nie      0.432    0.0718    0.292     0.573
     2 nde      0.106    0.110    -0.109     0.322
-    3 te       0.539    0.119     0.304     0.773
+    3 te       0.539    0.120     0.304     0.773
 
 ``` r
 glance(med_parallel_lm)
@@ -579,23 +586,39 @@ effect through `mediator2`; see
 [`?mediation_demo`](https://data-wise.github.io/medfit/reference/mediation_demo.md)
 for the reduced-form values.
 
-The mediator equations are fit separately, and the stored `@vcov` sets
-the covariances between their coefficients to zero. What that does to
-each one:
+The mediator equations are fitted separately. What `@vcov` holds between
+their coefficients:
 
 - `cov(a_j, b_{j'})` is exactly zero for least squares, because the
   outcome equation contains every regressor of the mediator equations.
 - `cov(a_j, a_{j'})` is not zero when the mediators’ errors are
-  correlated, and the block-diagonal `@vcov` omits it, so the
-  indirect-effect SE can be off.
+  correlated. medfit estimates it from the two residual vectors, and
+  says so when you have not stated anything about it.
 - `cov(b_j, b_{j'})` and `cov(b_j, c')` are preserved, because the `b_j`
   (and `c'`) share the single outcome equation.
 
 The [`confint()`](https://rdrr.io/r/stats/confint.html) indirect-effect
 SE uses the delta method over this `@vcov`, not a naive per-mediator
-sum. A lavaan fit, or a nonparametric bootstrap, captures the omitted
-covariance; see [Methods and
-Formulas](https://data-wise.github.io/medfit/articles/methods.md).
+sum. The `residual_cov` property records what was used for each pair.
+Here the two mediators’ residuals are almost uncorrelated:
+
+``` r
+med_parallel_lm@residual_cov$pairs[, c("m1", "m2", "status", "correlation")]
+```
+
+             m1        m2    status correlation
+    1 mediator1 mediator3 estimated   0.0115477
+
+The argument `residual_cov` states a pair: `mediator1 ~~ mediator3`
+estimates it (the same numbers, without the message), and
+`mediator1 ~~ 0*mediator3` sets it to zero (the standard errors of
+medfit 0.31.0 and earlier). For a fitted lavaan or
+[`fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.md)
+model the argument only checks what the model has. See [Parallel
+mediation](https://data-wise.github.io/medfit/articles/model-parallel.html#residual-covariance-of-the-mediators)
+for an example where it matters and [Methods and
+Formulas](https://data-wise.github.io/medfit/articles/methods.html#parallel-mediators-residual-covariance)
+for the formula.
 
 ### Several Mediators with a Treatment-by-Mediator Product
 
@@ -873,13 +896,120 @@ and `@vcov` carry `m_<treatment>`, `y_<mediator>` and `y_<treatment>`,
 the names the lm/glm route gives these three coefficients, so code that
 looks them up by name (such as the parametric bootstrap in probmed)
 works on either route. A latent or ordered treatment, mediator or
-outcome, and any `standardized = TRUE` extraction, gets none of them.
+outcome, and any `standardized = TRUE` extraction, gets none of them. Do
+not use one of these names as a label for another parameter, as in
+`mediator1 ~ treatment + m_treatment*covariate1`: with observed,
+continuous variables the extraction then stops, standardized or not.
 
 ``` r
 grep("^(m|y)_", names(med_sem@estimates), value = TRUE)
 ```
 
     [1] "m_treatment" "y_mediator1" "y_treatment"
+
+### When the Model Does Not Identify a Path
+
+A model can have more than one value of a path that fits the data
+equally well. The estimate then depends on the starting values, and
+there is nothing to report. The usual case is a residual covariance of
+the mediator and the outcome beside the arrow between them.
+[`extract_mediation()`](https://data-wise.github.io/medfit/reference/extract_mediation.md)
+tests the paths that it reads and stops:
+
+``` r
+fit_both <- sem(paste0(model_syntax, "  mediator1 ~~ outcome\n"), data = mediation_demo)
+extract_mediation(
+  fit_both,
+  treatment = "treatment",
+  mediator = "mediator1",
+  outcome = "outcome"
+)
+```
+
+    Error:
+    ! The model does not identify `outcome ~ mediator1`, `outcome ~ treatment`: other values fit the data equally well, so the estimates depend on the starting values. No effects are returned. Also not identified: `outcome ~ covariate1`, `outcome ~ covariate2`, `mediator1 ~~ outcome`, `outcome ~~ outcome`. To identify the paths, hold one of these at a value that you can justify: `mediator1 ~~ outcome` (for example with `mediator1 ~~ 0*outcome`), `outcome ~ covariate1` (for example with `outcome ~ 0*covariate1`), `outcome ~ covariate2` (for example with `outcome ~ 0*covariate2`).
+
+The message lists single parameters that identify the paths when you
+hold them at a value. It does not say which value is right, and the data
+cannot check it. Here:
+
+- Leaving out `mediator1 ~~ outcome` is the same as
+  `mediator1 ~~ 0*outcome`. It assumes that no unmeasured variable
+  affects both the mediator and the outcome, as the first model above
+  does.
+- `outcome ~ 0*covariate1` says that the covariate does not affect the
+  outcome. In these data it does, so this choice is wrong, although the
+  model would then be identified.
+
+A cause of the mediator with no arrow and no covariance to the outcome,
+an instrument, identifies the paths too.
+
+The test does not find every such model: it is silent where it cannot
+tell, and it says nothing about a weak instrument. The cases are in
+[`?extract_mediation`](https://data-wise.github.io/medfit/reference/extract_mediation.md),
+and how it works is in
+[Methods](https://data-wise.github.io/medfit/articles/methods-sem.html#identification-test).
+
+### Residual Variances and Their Uncertainty
+
+Some quantities need a residual variance as well as the paths. In a
+fitted SEM it is a parameter like the others, unless the model fixes it.
+The property `residual_params` says where each one is:
+
+``` r
+med_sem@residual_params$standardized
+```
+
+    [1] FALSE
+
+``` r
+where <- med_sem@residual_params$table
+where
+```
+
+            lhs       rhs position status  tied latent     value
+    1 mediator1 mediator1        8   free FALSE  FALSE 0.9492737
+    2   outcome   outcome        9   free FALSE  FALSE 1.0733589
+    3 mediator1   outcome       NA  fixed FALSE  FALSE 0.0000000
+
+The first line says that the values are not standardized; it is `TRUE`
+after `standardized = TRUE`. In the table, `position` is the entry in
+`@estimates` and the row in `@vcov`. Use it instead of a name, because a
+label in the model changes the name. The last row is a covariance that
+the model leaves out, so it is fixed at 0 and has no position.
+
+As an example, take the indirect effect in residual standard deviations
+of the outcome, \\ab / \sigma_Y\\. Draw the two paths and the variance
+together:
+
+``` r
+is_outcome <- where$lhs == "outcome" & where$rhs == "outcome"
+rows <- c(match(c("a", "b"), names(med_sem@estimates)), where$position[is_outcome])
+block <- med_sem@vcov[rows, rows]
+anyNA(rows) || anyNA(block)
+```
+
+    [1] FALSE
+
+``` r
+set.seed(1)
+draws <- MASS::mvrnorm(5000, med_sem@estimates[rows], block)
+quantile(draws[, 1] * draws[, 2] / sqrt(draws[, 3]), c(0.025, 0.975))
+```
+
+         2.5%     97.5%
+    0.2029138 0.4515081 
+
+If the check gives `TRUE`, the extract does not have what the draws
+need, and the rules in
+[`?extract_mediation`](https://data-wise.github.io/medfit/reference/extract_mediation.md),
+section “Where the residual variances are”, say what to do. They also
+cover standardized extracts, latent causes and variances that the model
+ties or bounds. In small samples a normal draw of a variance can be
+negative. The property is `NULL` for
+[`lm()`](https://rdrr.io/r/stats/lm.html) and
+[`glm()`](https://rdrr.io/r/stats/glm.html) fits. The formulas are in
+[Methods](https://data-wise.github.io/medfit/articles/methods.html#residual-variances-in-fitted-sems).
 
 ### Serial Mediation in SEM
 
@@ -964,6 +1094,9 @@ parallel_syntax <- "
   outcome   ~ b1 * mediator1 + b2 * mediator3 + c_prime * treatment +
     covariate1 + covariate2
 
+  # Residual covariance of the mediators: fixed at 0 without this line
+  mediator1 ~~ mediator3
+
   # Total indirect effect = sum of per-mediator products
   indirect := a1 * b1 + a2 * b2
 "
@@ -987,6 +1120,8 @@ print(med_parallel)
       Direct (c'): +0.1062
       Indirect (sum a_j*b_j): +0.4324
       Total: +0.5386   |   n = 400
+      Residual covariance: estimated (r = 0.01), stated
+      Fitted: all equations together (engine "lavaan"); se = "standard", expected information
 
 ``` r
 nie(med_parallel)
@@ -994,12 +1129,16 @@ nie(med_parallel)
 
     Natural Indirect Effect (NIE): 0.4324
 
-Unlike the lm/glm engine, the SEM estimates the whole system jointly, so
-the extracted `vcov` preserves **all** off-diagonals — including
-`cov(a_j, b_j)` and `cov(a_j, a_{j'})`. Standard errors for the indirect
-effect therefore reflect the full joint covariance, and (as with serial
-mediation) the lavaan interval will generally differ from the lm one for
-identical data.
+The SEM estimates the whole system jointly, so the extracted `vcov`
+holds every covariance of the fitted model. As with serial mediation,
+the lavaan interval will generally differ from the lm one for identical
+data.
+
+With `mediator1 ~~ mediator3` in the model, `cov(a_j, a_{j'})` allows
+for correlated mediator residuals. Without the line that residual
+covariance is fixed at 0, and medfit warns once per call; write
+`mediator1 ~~ 0*mediator3` to state the zero. See [Parallel
+mediation](https://data-wise.github.io/medfit/articles/model-parallel.html#in-lavaan-and-fit_sem-models).
 
 ## Treatment-Mediator Interaction (Four-Way Decomposition)
 

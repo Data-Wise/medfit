@@ -235,6 +235,14 @@ fit_yp <- lm(outcome ~ treatment + mediator1 + mediator3 + covariate1 +
 xp <- extract_mediation(fit_m1, model_y = fit_yp, treatment = "treatment",
                         mediator = c("mediator1", "mediator3"),
                         mediator_models = list(fit_m3), structure = "parallel")
+```
+
+    Residual covariance of mediator1 and mediator3 not stated: estimated (residual
+    correlation 0.01). SEM text (lavaan, fit_sem()) that omits it assumes 0. To
+    state it: residual_cov = mediator1 ~~ mediator3 (estimate) or mediator1 ~~
+    0*mediator3 (zero).
+
+``` r
 paths(xp)
 ```
 
@@ -247,7 +255,11 @@ nie(xp)
 
     Natural Indirect Effect (NIE): 0.4324
 
-The effect is the sum of the per-mediator products. More: [Model
+The effect is the sum of the per-mediator products. The message says
+that the residual covariance of the two mediators was estimated; state
+it with `residual_cov` to choose. More: [Parallel
+mediation](https://data-wise.github.io/medfit/articles/model-parallel.html#residual-covariance-of-the-mediators),
+[Model
 Extraction](https://data-wise.github.io/medfit/articles/extraction.md).
 
 ## 7. Treatment-by-mediator interaction
@@ -1277,23 +1289,25 @@ model3 <- "
     M1 ~ X
     M2 ~ X
     Y ~ M1 + M2 + X
+    M1 ~~ M2
   level: 2
     M1 ~ X
     M2 ~ X
     Y ~ M1 + M2 + X
+    M1 ~~ M2
 "
 fit3 <- lavaan::sem(model3, data = d3, cluster = "id")
 zk <- extract_mediation(fit3, treatment = "X", mediator = c("M1", "M2"), outcome = "Y")
 nie(zk, level = "both")
 ```
 
-    Natural Indirect Effect (NIE), both levels: within = 0.3626, between = 1.0946
+    Natural Indirect Effect (NIE), both levels: within = 0.3629, between = 1.0771
 
 ``` r
 nie(zk, type = "specific")
 ```
 
-    Natural Indirect Effect (NIE): M1 = 0.1861, M2 = 0.1766
+    Natural Indirect Effect (NIE): M1 = 0.1861, M2 = 0.1768
 
 ``` r
 tidy(zk, type = "effects")
@@ -1304,19 +1318,19 @@ tidy(zk, type = "effects")
        <chr>              <dbl>     <dbl>
      1 nie_M1_within     0.186     0.0314
      2 nie_M2_within     0.177     0.0302
-     3 nie_within        0.363     0.0438
+     3 nie_within        0.363     0.0435
      4 nde_within        0.244     0.0591
-     5 te_within         0.606     0.0612
-     6 pm_within         0.598     0.0730
-     7 nie_M1_between    0.617     0.109
-     8 nie_M2_between    0.477     0.124
-     9 nie_between       1.09      0.165
-    10 nde_between       0.0786    0.138
+     5 te_within         0.607     0.0610
+     6 pm_within         0.598     0.0729
+     7 nie_M1_between    0.609     0.110
+     8 nie_M2_between    0.468     0.123
+     9 nie_between       1.08      0.166
+    10 nde_between       0.0953    0.139
     11 te_between        1.17      0.119
-    12 pm_between        0.933     0.116
-    13 nie_M1_contrast  -0.431     0.117
-    14 nie_M2_contrast  -0.301     0.132
-    15 nie_contrast     -0.732     0.177 
+    12 pm_between        0.919     0.117
+    13 nie_M1_contrast  -0.423     0.119
+    14 nie_M2_contrast  -0.291     0.132
+    15 nie_contrast     -0.714     0.178 
 
 ``` r
 bootstrap_mediation(
@@ -1329,12 +1343,12 @@ bootstrap_mediation(
     ======================
 
     Method:   parametric
-    Estimate:   0.6174
+    Estimate:   0.6090
     N bootstrap samples: 500
 
     95% Confidence Interval:
-      Lower:   0.3993
-      Upper:   0.8739
+      Lower:   0.3896
+      Upper:   0.8654
 
 [`nie()`](https://data-wise.github.io/medfit/reference/nie.md) gives the
 total by default and one value per mediator with `type = "specific"`. In

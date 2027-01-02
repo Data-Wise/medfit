@@ -25,7 +25,7 @@ responsibility."><meta property="og:image" content="https://data-wise.github.io/
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.31.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.32.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -179,7 +179,7 @@ responsibility.</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">JointMediationData</span><span class="op">(</span><span class="va">structure</span>, <span class="va">mediators</span>, <span class="va">treatment</span>, <span class="va">outcome</span>, <span class="va">interactions</span>,</span>
 <span>  <span class="va">a_total</span>, <span class="va">b_paths</span>, <span class="va">theta3</span>, <span class="va">c_prime</span>, <span class="va">cde</span>, <span class="va">nde</span>, <span class="va">nie</span>, <span class="va">total_effect</span>, <span class="va">m_star</span>,</span>
 <span>  <span class="va">estimates</span>, <span class="va">vcov</span>, <span class="va">data</span>, <span class="va">n_obs</span>, <span class="va">converged</span>, <span class="va">source_package</span>,</span>
-<span>  <span class="va">equations</span><span class="op">)</span></span></code></pre></div>
+<span>  <span class="va">equations</span>, <span class="va">residual_cov</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -262,6 +262,12 @@ for the CDE.</p></dd>
 (weights, offset, rows, terms). <code>NULL</code> means not recorded, never
 "unweighted". See <em>How each equation was fitted</em> in
 <code><a href="extract_mediation.html">extract_mediation()</a></code>.</p></dd>
+
+
+<dt id="arg-residual-cov">residual_cov<a class="anchor" aria-label="anchor" href="#arg-residual-cov"></a></dt>
+<dd><p>List or NULL: what was assumed about the residual covariances of parallel mediators, and
+what was used in <code>@vcov</code>. See "Residual covariances of parallel mediators" in <code><a href="extract_mediation.html">extract_mediation()</a></code>. NULL:
+not recorded.</p></dd>
 
 </dl></div>
     <div class="section level2">

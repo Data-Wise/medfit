@@ -142,6 +142,34 @@ its script does not contain, or when a structure has no gate.
 | N-9 | Frozen optimizer fixtures are pinned at 1e-6 and record their platform; bit identity is checked locally only | proposed | 2026-12-15 | ADR-numerical-conventions-2026-12 |
 | N-10 | No result depends on locale collation; a test that changes the locale must prove the change took effect | proposed | 2026-12-15 | ADR-numerical-conventions-2026-12 |
 | N-11 | A statistic computed through cancellation is refused or returned as NA below a documented cutoff, never returned as roundoff | proposed | 2026-12-15 | ADR-numerical-conventions-2026-12 |
+| RC-1 | The engine argument alone chooses separate (glm) or joint (sem) fitting; no second argument | decided | 2026-12-31 | ADR-residual-covariance-2026-12-31 |
+| RC-2 | Formulas: a residual covariance that is not stated is estimated, with a note; SEM text is taken literally, with a warning when a pair is left out | decided | 2026-12-30 | ADR-residual-covariance-2026-12-31 |
+| RC-3 | The divisor of the residual covariance is tr(P_j P_l), the same in medfit and probmed | decided | 2026-12-31 | ADR-residual-covariance-2026-12-31 |
+| RC-4 | The outcome model must have more than half of the mediator rows; otherwise the covariance is not computed | decided | 2026-12-31 | ADR-residual-covariance-2026-12-31 |
+| RC-5 | The accuracy check of a user’s covariance function compares matrices without covariance between the mediator models | decided | 2026-12-31 | ADR-residual-covariance-2026-12-31 |
+| RC-6 | The result records each pair in the property residual_cov, last in the class; field and status names are a contract with probmed | decided | 2026-12-31 | ADR-residual-covariance-2026-12-31 |
+| RC-7 | At most one note and one warning per call, raised after the extraction; bootstrap draws are silent | decided | 2026-12-31 | ADR-residual-covariance-2026-12-31 |
+| RC-8 | With separate fits, all pairs are estimated or all are zero; anything else stops and shows the line for fit_sem() | decided | 2026-12-31 | ADR-residual-covariance-2026-12-31 |
+| RC-9 | Joint models with a treatment-by-mediator product keep their divisor | decided | 2026-12-31 | ADR-residual-covariance-2026-12-31 |
+| RC-10 | No medfit release between the formula PR and the SEM PR; probmed 0.13.0 respects a stated zero and waits for the formula PR on dev | decided | 2026-12-31 | ADR-residual-covariance-2026-12-31 |
+| RC-11 | The source of each SEM residual variance is recorded in the same release, in its own PR after the SEM PR | decided | 2026-12-31 | ADR-residual-covariance-2026-12-31 |
+| RC-12 | SEM text that leaves a pair out gives one warning in every case; no milder message where the zero does not matter | decided | 2027-01-01 | ADR-residual-covariance-2026-12-31 |
+| RC-13 | The status of a pair follows from the structure of the model: estimated when a parameter that the model does not hold enters the covariance | decided | 2027-01-01 | ADR-residual-covariance-2026-12-31 |
+| RC-14 | The model holds a parameter by a written number, equal bounds, linear equality constraints, or a nonlinear one in which it is the only free parameter | decided | 2027-01-01 | ADR-residual-covariance-2026-12-31 |
+| RC-15 | A held parameter has the number that the model states, not the solver’s; a solver allowance only for nonlinear constraints | decided | 2027-01-01 | ADR-residual-covariance-2026-12-31 |
+| RC-16 | The residual of a mediator is its disturbance plus those of the latent variables that act on it and are not measured elsewhere | decided | 2027-01-01 | ADR-residual-covariance-2026-12-31 |
+| RC-17 | On a fitted SEM residual_cov is a check against the record, in model units; it never changes or refits the model | decided | 2027-01-01 | ADR-residual-covariance-2026-12-31 |
+| RC-18 | A false zero, fixed or warning from written numbers, bounds or linear constraints is a defect; a missed constant total is a listed limit | decided | 2027-01-01 | ADR-residual-covariance-2026-12-31 |
+| RC-19 | Signals come from the finished object; two-level fits get the warning per level and no record; a bootstrap passes a residual_cov error on | decided | 2027-01-01 | ADR-residual-covariance-2026-12-31 |
+| RC-20 | Where the fit does not meet a linear constraint or equal bounds, status and covariance stay those of the model as written, the correlation is NA, and reason says so | decided | 2027-01-01 | ADR-residual-covariance-2026-12-31 |
+| RC-21 | No sample correlation for ordered variables with parameterization = theta; otherwise it is that of the underlying responses | decided | 2027-01-01 | ADR-residual-covariance-2026-12-31 |
+| RC-22 | Identification of a fitted SEM is decided by exact arithmetic modulo primes, with three answers: identified, stop, cannot tell (silent) | decided | 2027-01-01 | ADR-residual-covariance-2026-12-31 |
+| RC-23 | Stop only for the paths that the effects read, never because of a limit or bound; the advice names parameters, not values | decided | 2027-01-01 | ADR-residual-covariance-2026-12-31 |
+| RC-24 | The first version tests lavaan fits only: one level, and the within level of two; about 290 lines of code accepted | decided | 2027-01-01 | ADR-residual-covariance-2026-12-31 |
+| RC-25 | The record of SEM residual variances is one property, residual_params, with one position per entry that is never found by name | decided | 2027-01-01 | ADR-residual-covariance-2026-12-31 |
+| RC-26 | status says what the model does, value is the number of the fit in the units of the extract | decided | 2027-01-01 | ADR-residual-covariance-2026-12-31 |
+| RC-27 | The record covers single-level lavaan and fit_sem() extracts; two-level extracts have none, FIML serial extracts no positions | decided | 2027-01-01 | ADR-residual-covariance-2026-12-31 |
+| RC-28 | No warning when a covariate of a mediator model is missing from the outcome model; one help sentence instead | decided | 2027-01-01 | ADR-residual-covariance-2026-12-31 |
 | TL-1 | Two-level estimates match lavaan to 0.01 SE with a 1e-4 absolute floor; adapter arithmetic to 1e-10; a closed form to about 1e-5 | decided | 2026-11-18 | ADR-twolevel-oracle-tolerances-2026-11-18 |
 | TL-2 | Two-level SEs match to 1e-3 relative only against fixed.x = FALSE at the same information | decided | 2026-11-18 | ADR-twolevel-oracle-tolerances-2026-11-18 |
 | TL-3 | Native two-level fits are compared with lavaan fixed.x = FALSE | decided | 2026-11-18 | ADR-twolevel-oracle-tolerances-2026-11-18 |

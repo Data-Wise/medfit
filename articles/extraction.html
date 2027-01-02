@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.31.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.32.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -619,9 +619,14 @@ Residual SDs:
 <span>  mediator <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mediator1"</span>, <span class="st">"mediator3"</span><span class="op">)</span>,</span>
 <span>  mediator_models <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">fit_m3p</span><span class="op">)</span>,</span>
 <span>  structure <span class="op">=</span> <span class="st">"parallel"</span></span>
-<span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Per-mediator paths and the summed indirect effect</span></span>
+<span><span class="op">)</span></span></code></pre>
+<div class="cell-output cell-output-stderr">
+<pre><code>Residual covariance of mediator1 and mediator3 not stated: estimated (residual
+correlation 0.01). SEM text (lavaan, fit_sem()) that omits it assumes 0. To
+state it: residual_cov = mediator1 ~~ mediator3 (estimate) or mediator1 ~~
+0*mediator3 (zero).</code></pre>
+</div>
+<pre class="r cell-code"><code><span><span class="co"># Per-mediator paths and the summed indirect effect</span></span>
 <span><span class="va">med_parallel_lm</span><span class="op">@</span><span class="va">a_paths</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] 0.5826425 0.4760604</code></pre>
@@ -641,9 +646,9 @@ inaccurate; consider bootstrap_mediation() for robust inference.</code></pre>
 </div>
 <div class="cell-output cell-output-stdout">
 <pre><code>              2.5 %    97.5 %
-indirect  0.2920764 0.5727009
+indirect  0.2916858 0.5730915
 direct   -0.1094317 0.3217899
-total     0.3044806 0.7726549</code></pre>
+total     0.3042463 0.7728892</code></pre>
 </div>
 </div>
 <p><code><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy()</a></code> gives the effects with delta-method standard errors and normal intervals, and <code><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance()</a></code> gives a one-row summary:</p>
@@ -664,9 +669,9 @@ Attaching package: 'generics'</code></pre>
 <pre><code># A tibble: 3 × 5
   term  estimate std_error conf_low conf_high
   &lt;chr&gt;    &lt;dbl&gt;     &lt;dbl&gt;    &lt;dbl&gt;     &lt;dbl&gt;
-1 nie      0.432    0.0716    0.292     0.573
+1 nie      0.432    0.0718    0.292     0.573
 2 nde      0.106    0.110    -0.109     0.322
-3 te       0.539    0.119     0.304     0.773</code></pre>
+3 te       0.539    0.120     0.304     0.773</code></pre>
 </div>
 <pre class="r cell-code"><code><span><span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">med_parallel_lm</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
@@ -678,16 +683,24 @@ Attaching package: 'generics'</code></pre>
 </div>
 <p>The normal interval for <code>nie</code> treats a sum of coefficient products as normal; for inference on the indirect effect prefer <a href="bootstrap.html"><code>bootstrap_mediation()</code></a>.</p>
 <p>This model leaves out <code>mediator2</code>, a descendant of <code>mediator1</code>, so <code>mediator1</code>’s <code>b</code> path (about 0.55 in the population) includes its effect through <code>mediator2</code>; see <code><a href="../reference/mediation_demo.html">?mediation_demo</a></code> for the reduced-form values.</p>
-<p>The mediator equations are fit separately, and the stored <code>@vcov</code> sets the covariances between their coefficients to zero. What that does to each one:</p>
+<p>The mediator equations are fitted separately. What <code>@vcov</code> holds between their coefficients:</p>
 <ul>
 <li>
 <code>cov(a_j, b_{j'})</code> is exactly zero for least squares, because the outcome equation contains every regressor of the mediator equations.</li>
 <li>
-<code>cov(a_j, a_{j'})</code> is not zero when the mediators’ errors are correlated, and the block-diagonal <code>@vcov</code> omits it, so the indirect-effect SE can be off.</li>
+<code>cov(a_j, a_{j'})</code> is not zero when the mediators’ errors are correlated. medfit estimates it from the two residual vectors, and says so when you have not stated anything about it.</li>
 <li>
 <code>cov(b_j, b_{j'})</code> and <code>cov(b_j, c')</code> are preserved, because the <code>b_j</code> (and <code>c'</code>) share the single outcome equation.</li>
 </ul>
-<p>The <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> indirect-effect SE uses the delta method over this <code>@vcov</code>, not a naive per-mediator sum. A lavaan fit, or a nonparametric bootstrap, captures the omitted covariance; see <a href="methods.html">Methods and Formulas</a>.</p>
+<p>The <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> indirect-effect SE uses the delta method over this <code>@vcov</code>, not a naive per-mediator sum. The <code>residual_cov</code> property records what was used for each pair. Here the two mediators’ residuals are almost uncorrelated:</p>
+<div class="cell">
+<pre class="r cell-code"><code><span><span class="va">med_parallel_lm</span><span class="op">@</span><span class="va">residual_cov</span><span class="op">$</span><span class="va">pairs</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"m1"</span>, <span class="st">"m2"</span>, <span class="st">"status"</span>, <span class="st">"correlation"</span><span class="op">)</span><span class="op">]</span></span></code></pre>
+<div class="cell-output cell-output-stdout">
+<pre><code>         m1        m2    status correlation
+1 mediator1 mediator3 estimated   0.0115477</code></pre>
+</div>
+</div>
+<p>The argument <code>residual_cov</code> states a pair: <code>mediator1 ~~ mediator3</code> estimates it (the same numbers, without the message), and <code>mediator1 ~~ 0*mediator3</code> sets it to zero (the standard errors of medfit 0.31.0 and earlier). For a fitted lavaan or <code><a href="../reference/fit_sem.html">fit_sem()</a></code> model the argument only checks what the model has. See <a href="model-parallel.html#residual-covariance-of-the-mediators">Parallel mediation</a> for an example where it matters and <a href="methods.html#parallel-mediators-residual-covariance">Methods and Formulas</a> for the formula.</p>
 </section><section class="level3"><h3 id="several-mediators-with-a-treatment-by-mediator-product">Several Mediators with a Treatment-by-Mediator Product<a class="anchor" aria-label="anchor" href="#several-mediators-with-a-treatment-by-mediator-product"></a>
 </h3>
 <p>When the outcome model of a serial or parallel fit carries a treatment-by-mediator term, <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> returns a <code>JointMediationData</code> object with the <strong>joint</strong> natural effects of the mediators (VanderWeele and Vansteelandt 2014). The mediators are treated as one block: the NIE runs through every mediator and every path among them, and it has no per-mediator split. <code>outcome_int</code> carries a <code>treatment</code> by <code>mediator1</code> product, so it fits the serial chain from above:</p>
@@ -891,13 +904,73 @@ Residual SDs:
   Outcome model:    1.0360</code></pre>
 </div>
 </div>
-<p>Besides the parameter names lavaan assigns, the extracted <code>@estimates</code> and <code>@vcov</code> carry <code>m_&lt;treatment&gt;</code>, <code>y_&lt;mediator&gt;</code> and <code>y_&lt;treatment&gt;</code>, the names the lm/glm route gives these three coefficients, so code that looks them up by name (such as the parametric bootstrap in probmed) works on either route. A latent or ordered treatment, mediator or outcome, and any <code>standardized = TRUE</code> extraction, gets none of them.</p>
+<p>Besides the parameter names lavaan assigns, the extracted <code>@estimates</code> and <code>@vcov</code> carry <code>m_&lt;treatment&gt;</code>, <code>y_&lt;mediator&gt;</code> and <code>y_&lt;treatment&gt;</code>, the names the lm/glm route gives these three coefficients, so code that looks them up by name (such as the parametric bootstrap in probmed) works on either route. A latent or ordered treatment, mediator or outcome, and any <code>standardized = TRUE</code> extraction, gets none of them. Do not use one of these names as a label for another parameter, as in <code>mediator1 ~ treatment + m_treatment*covariate1</code>: with observed, continuous variables the extraction then stops, standardized or not.</p>
 <div class="cell">
 <pre class="r cell-code"><code><span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grep</a></span><span class="op">(</span><span class="st">"^(m|y)_"</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">med_sem</span><span class="op">@</span><span class="va">estimates</span><span class="op">)</span>, value <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "m_treatment" "y_mediator1" "y_treatment"</code></pre>
 </div>
 </div>
+</section><section class="level3"><h3 id="when-the-model-does-not-identify-a-path">When the Model Does Not Identify a Path<a class="anchor" aria-label="anchor" href="#when-the-model-does-not-identify-a-path"></a>
+</h3>
+<p>A model can have more than one value of a path that fits the data equally well. The estimate then depends on the starting values, and there is nothing to report. The usual case is a residual covariance of the mediator and the outcome beside the arrow between them. <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> tests the paths that it reads and stops:</p>
+<div class="cell">
+<pre class="r cell-code"><code><span><span class="va">fit_both</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/lavaan/man/sem.html" class="external-link">sem</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="va">model_syntax</span>, <span class="st">"  mediator1 ~~ outcome\n"</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">mediation_demo</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/extract_mediation.html">extract_mediation</a></span><span class="op">(</span></span>
+<span>  <span class="va">fit_both</span>,</span>
+<span>  treatment <span class="op">=</span> <span class="st">"treatment"</span>,</span>
+<span>  mediator <span class="op">=</span> <span class="st">"mediator1"</span>,</span>
+<span>  outcome <span class="op">=</span> <span class="st">"outcome"</span></span>
+<span><span class="op">)</span></span></code></pre>
+<div class="cell-output cell-output-error">
+<pre><code>Error:
+! The model does not identify `outcome ~ mediator1`, `outcome ~ treatment`: other values fit the data equally well, so the estimates depend on the starting values. No effects are returned. Also not identified: `outcome ~ covariate1`, `outcome ~ covariate2`, `mediator1 ~~ outcome`, `outcome ~~ outcome`. To identify the paths, hold one of these at a value that you can justify: `mediator1 ~~ outcome` (for example with `mediator1 ~~ 0*outcome`), `outcome ~ covariate1` (for example with `outcome ~ 0*covariate1`), `outcome ~ covariate2` (for example with `outcome ~ 0*covariate2`).</code></pre>
+</div>
+</div>
+<p>The message lists single parameters that identify the paths when you hold them at a value. It does not say which value is right, and the data cannot check it. Here:</p>
+<ul>
+<li>Leaving out <code>mediator1 ~~ outcome</code> is the same as <code>mediator1 ~~ 0*outcome</code>. It assumes that no unmeasured variable affects both the mediator and the outcome, as the first model above does.</li>
+<li>
+<code>outcome ~ 0*covariate1</code> says that the covariate does not affect the outcome. In these data it does, so this choice is wrong, although the model would then be identified.</li>
+</ul>
+<p>A cause of the mediator with no arrow and no covariance to the outcome, an instrument, identifies the paths too.</p>
+<p>The test does not find every such model: it is silent where it cannot tell, and it says nothing about a weak instrument. The cases are in <code><a href="../reference/extract_mediation.html">?extract_mediation</a></code>, and how it works is in <a href="methods-sem.html#identification-test">Methods</a>.</p>
+</section><section class="level3"><h3 id="residual-variances-and-their-uncertainty">Residual Variances and Their Uncertainty<a class="anchor" aria-label="anchor" href="#residual-variances-and-their-uncertainty"></a>
+</h3>
+<p>Some quantities need a residual variance as well as the paths. In a fitted SEM it is a parameter like the others, unless the model fixes it. The property <code>residual_params</code> says where each one is:</p>
+<div class="cell">
+<pre class="r cell-code"><code><span><span class="va">med_sem</span><span class="op">@</span><span class="va">residual_params</span><span class="op">$</span><span class="va">standardized</span></span></code></pre>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] FALSE</code></pre>
+</div>
+<pre class="r cell-code"><code><span><span class="va">where</span> <span class="op">&lt;-</span> <span class="va">med_sem</span><span class="op">@</span><span class="va">residual_params</span><span class="op">$</span><span class="va">table</span></span>
+<span><span class="va">where</span></span></code></pre>
+<div class="cell-output cell-output-stdout">
+<pre><code>        lhs       rhs position status  tied latent     value
+1 mediator1 mediator1        8   free FALSE  FALSE 0.9492737
+2   outcome   outcome        9   free FALSE  FALSE 1.0733589
+3 mediator1   outcome       NA  fixed FALSE  FALSE 0.0000000</code></pre>
+</div>
+</div>
+<p>The first line says that the values are not standardized; it is <code>TRUE</code> after <code>standardized = TRUE</code>. In the table, <code>position</code> is the entry in <code>@estimates</code> and the row in <code>@vcov</code>. Use it instead of a name, because a label in the model changes the name. The last row is a covariance that the model leaves out, so it is fixed at 0 and has no position.</p>
+<p>As an example, take the indirect effect in residual standard deviations of the outcome, <span class="math inline">\(ab / \sigma_Y\)</span>. Draw the two paths and the variance together:</p>
+<div class="cell">
+<pre class="r cell-code"><code><span><span class="va">is_outcome</span> <span class="op">&lt;-</span> <span class="va">where</span><span class="op">$</span><span class="va">lhs</span> <span class="op">==</span> <span class="st">"outcome"</span> <span class="op">&amp;</span> <span class="va">where</span><span class="op">$</span><span class="va">rhs</span> <span class="op">==</span> <span class="st">"outcome"</span></span>
+<span><span class="va">rows</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"a"</span>, <span class="st">"b"</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">med_sem</span><span class="op">@</span><span class="va">estimates</span><span class="op">)</span><span class="op">)</span>, <span class="va">where</span><span class="op">$</span><span class="va">position</span><span class="op">[</span><span class="va">is_outcome</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">block</span> <span class="op">&lt;-</span> <span class="va">med_sem</span><span class="op">@</span><span class="va">vcov</span><span class="op">[</span><span class="va">rows</span>, <span class="va">rows</span><span class="op">]</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">anyNA</a></span><span class="op">(</span><span class="va">rows</span><span class="op">)</span> <span class="op">||</span> <span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">anyNA</a></span><span class="op">(</span><span class="va">block</span><span class="op">)</span></span></code></pre>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] FALSE</code></pre>
+</div>
+<pre class="r cell-code"><code><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">draws</span> <span class="op">&lt;-</span> <span class="fu">MASS</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/MASS/man/mvrnorm.html" class="external-link">mvrnorm</a></span><span class="op">(</span><span class="fl">5000</span>, <span class="va">med_sem</span><span class="op">@</span><span class="va">estimates</span><span class="op">[</span><span class="va">rows</span><span class="op">]</span>, <span class="va">block</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile</a></span><span class="op">(</span><span class="va">draws</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span> <span class="op">*</span> <span class="va">draws</span><span class="op">[</span>, <span class="fl">2</span><span class="op">]</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="va">draws</span><span class="op">[</span>, <span class="fl">3</span><span class="op">]</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.025</span>, <span class="fl">0.975</span><span class="op">)</span><span class="op">)</span></span></code></pre>
+<div class="cell-output cell-output-stdout">
+<pre><code>     2.5%     97.5%
+0.2029138 0.4515081 </code></pre>
+</div>
+</div>
+<p>If the check gives <code>TRUE</code>, the extract does not have what the draws need, and the rules in <code><a href="../reference/extract_mediation.html">?extract_mediation</a></code>, section “Where the residual variances are”, say what to do. They also cover standardized extracts, latent causes and variances that the model ties or bounds. In small samples a normal draw of a variance can be negative. The property is <code>NULL</code> for <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits. The formulas are in <a href="methods.html#residual-variances-in-fitted-sems">Methods</a>.</p>
 </section><section class="level3"><h3 id="serial-mediation-in-sem">Serial Mediation in SEM<a class="anchor" aria-label="anchor" href="#serial-mediation-in-sem"></a>
 </h3>
 <p>For serial mediation (treatment -&gt; mediator1 -&gt; mediator2 -&gt; outcome):</p>
@@ -973,6 +1046,9 @@ Residual SDs:
 <span><span class="st">  outcome   ~ b1 * mediator1 + b2 * mediator3 + c_prime * treatment +</span></span>
 <span><span class="st">    covariate1 + covariate2</span></span>
 <span><span class="st"></span></span>
+<span><span class="st">  # Residual covariance of the mediators: fixed at 0 without this line</span></span>
+<span><span class="st">  mediator1 ~~ mediator3</span></span>
+<span><span class="st"></span></span>
 <span><span class="st">  # Total indirect effect = sum of per-mediator products</span></span>
 <span><span class="st">  indirect := a1 * b1 + a2 * b2</span></span>
 <span><span class="st">"</span></span>
@@ -994,14 +1070,17 @@ Residual SDs:
     mediator3 a2 = +0.4761   b2 = +0.2124
   Direct (c'): +0.1062
   Indirect (sum a_j*b_j): +0.4324
-  Total: +0.5386   |   n = 400</code></pre>
+  Total: +0.5386   |   n = 400
+  Residual covariance: estimated (r = 0.01), stated
+  Fitted: all equations together (engine "lavaan"); se = "standard", expected information</code></pre>
 </div>
 <pre class="r cell-code"><code><span><span class="fu"><a href="../reference/nie.html">nie</a></span><span class="op">(</span><span class="va">med_parallel</span><span class="op">)</span></span></code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code>Natural Indirect Effect (NIE): 0.4324</code></pre>
 </div>
 </div>
-<p>Unlike the lm/glm engine, the SEM estimates the whole system jointly, so the extracted <code>vcov</code> preserves <strong>all</strong> off-diagonals — including <code>cov(a_j, b_j)</code> and <code>cov(a_j, a_{j'})</code>. Standard errors for the indirect effect therefore reflect the full joint covariance, and (as with serial mediation) the lavaan interval will generally differ from the lm one for identical data.</p>
+<p>The SEM estimates the whole system jointly, so the extracted <code>vcov</code> holds every covariance of the fitted model. As with serial mediation, the lavaan interval will generally differ from the lm one for identical data.</p>
+<p>With <code>mediator1 ~~ mediator3</code> in the model, <code>cov(a_j, a_{j'})</code> allows for correlated mediator residuals. Without the line that residual covariance is fixed at 0, and medfit warns once per call; write <code>mediator1 ~~ 0*mediator3</code> to state the zero. See <a href="model-parallel.html#in-lavaan-and-fit_sem-models">Parallel mediation</a>.</p>
 </section></section><section class="level2"><h2 id="treatment-mediator-interaction-four-way-decomposition">Treatment-Mediator Interaction (Four-Way Decomposition)<a class="anchor" aria-label="anchor" href="#treatment-mediator-interaction-four-way-decomposition"></a>
 </h2>
 <p>For a single mediator, an interaction in the outcome model changes how the direct and indirect effects are calculated. See <a href="model-interaction.html#the-four-parts">the four components and their interpretation</a>.</p>

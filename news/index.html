@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.31.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.32.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -151,6 +151,95 @@
       <small>Source: <a href="https://github.com/data-wise/medfit/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.32.0" id="medfit-0320">medfit 0.32.0<a class="anchor" aria-label="anchor" href="#medfit-0320"></a></h2>
+<div class="section level3">
+<h3 id="release-summary-0-32-0">Release summary<a class="anchor" aria-label="anchor" href="#release-summary-0-32-0"></a></h3>
+<ul><li>A minor release (GitHub only; CRAN stays on hold at 0.21.3) about the residual covariance of parallel mediators. <strong>Check your results</strong> if you:
+<ul><li>extracted or fitted parallel mediators with <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> or <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> and reported standard errors or intervals of the total indirect effect, the total effect or a contrast: they assumed that the mediators’ residuals are uncorrelated. Extract again. Models with a treatment-by-mediator product were right already;</li>
+<li>gave <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> a lavaan model with parallel mediators and no line <code>M1 ~~ M2</code>: the model fixes that covariance at 0, unless a latent variable in the model acts on both mediators. medfit now warns; add the line and fit again, or state the zero;</li>
+<li>gave <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> a lavaan model with a residual covariance beside an arrow between the same two variables: if the model does not identify a path, medfit now stops;</li>
+<li>read <code>@estimates</code> or <code>@vcov</code> of a standardized lavaan extract by names such as <code>m_X</code>, and the model has such a name as a label;</li>
+<li>used <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> with the outcome in <code>offset =</code>, or with <code>subset</code> or missing values and a formula value outside <code>data</code>: the paths could be wrong, and medfit now stops.</li>
+</ul></li>
+<li>Extracting the same fit again does not change its estimates. Adding <code>M1 ~~ M2</code> to a lavaan or <code><a href="../reference/fit_sem.html">fit_sem()</a></code> model and fitting again can change them. The new argument <code>residual_cov</code> states what is assumed, and the new properties <code>@residual_cov</code> and <code>@residual_params</code> record it.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="behavior-changes-0-32-0">Behavior changes<a class="anchor" aria-label="anchor" href="#behavior-changes-0-32-0"></a></h3>
+<ul><li>
+<strong>Parallel mediators from <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits: check your standard errors.</strong> <code>@vcov</code> had 0 for the covariance between the mediator equations. It now holds an estimate for linear regressions on the same rows with the default standard errors; elsewhere it stays 0, with a warning (below). Mediators with correlated errors have correlated <code>a</code> paths, so intervals of the total indirect effect could be too narrow or too wide.
+<ul><li>Standard errors and intervals of the total indirect effect, the total effect and contrasts change, up or down.</li>
+<li>Estimates do not change. Neither do the standard errors of single paths, of each <code>a_j * b_j</code> or of the direct effect.</li>
+<li>For the numbers of 0.31.0, state every pair as zero: <code>residual_cov = M1 ~~ 0*M2</code>, or a <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list()</a></code> of such formulas with three or more mediators.</li>
+<li>Models with a treatment-by-mediator product already estimated this covariance.</li>
+</ul></li>
+<li>
+<strong>Parallel mediators from lavaan and <code><a href="../reference/fit_sem.html">fit_sem()</a></code> fits: a new warning.</strong> In model syntax a pair without the line <code>M1 ~~ M2</code> has residual covariance 0, unless a latent variable in the model acts on both mediators. <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> now says so once per call (class <code>medfit_warning_residual_cov_fixed_unstated</code>), also for two-level fits, because the standard errors of the total indirect effect, the total effect and contrasts can depend on that 0.
+<ul><li>The estimates and <code>@vcov</code> are those of the fit, as before. medfit does not change the model.</li>
+<li>Write <code>M1 ~~ M2</code> in the model to estimate the covariance, or <code>M1 ~~ 0*M2</code> to keep the 0. Both end the warning. In a two-level model the line goes under the <code>level:</code> that the warning names.</li>
+<li>Fitting again with <code>M1 ~~ M2</code> can change the estimates too, for example when the mediators have different predictors.</li>
+<li>Under <code>options(warn = 2)</code> the warning stops the call. Bootstrap draws are silent.</li>
+</ul></li>
+<li>
+<strong>Some lavaan fits that returned effects now stop.</strong> When the model does not identify a path that the effects use, other values of the path fit the data equally well, and the estimate depends on the starting values. An equality constraint in the model or <code>se = "bootstrap"</code> could hide that: <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> then returned effects with standard errors. In one model for <code>mediation_demo</code>, two starting values gave a <code>b</code> path of -.01 and .84 with the same likelihood. The call now stops with class <code>medfit_error_not_identified</code>.
+<ul><li>The usual cause is a residual covariance beside an arrow between the same two variables, <code>M ~~ Y</code> beside <code>Y ~ M</code> or <code>M1 ~~ M2</code> beside <code>M2 ~ M1</code>, without an instrument.</li>
+<li>The message names the paths and, where there are any, single parameters that identify them when you hold them at a value that you can justify.</li>
+<li>In a two-level fit the paths of the within level are tested, not those of the between level.</li>
+<li>The test is about the model, not the data, and it is silent where it cannot tell. So a fit that does not stop can still have a path that is not identified. The cases are in <code><a href="../reference/extract_mediation.html">?extract_mediation</a></code>, section “Identification of a lavaan model”.</li>
+<li>Estimates and standard errors of all other lavaan fits stay the same. <code><a href="../reference/fit_sem.html">fit_sem()</a></code> refuses most such models itself, as before.</li>
+</ul></li>
+<li>
+<strong>Some standardized extracts of lavaan fits now stop because of a label.</strong> medfit gives the paths of a model with one mediator second names, such as <code>m_X</code> for the path from <code>X</code> to the mediator. A label that gives such a name to another parameter, as in <code>M ~ X + m_X*C</code>, already stopped a raw extract. With <code>standardized = TRUE</code> the call ran, and <code>@estimates["m_X"]</code> was the coefficient of <code>C</code>. It now stops too, with <code>The model already has a parameter named</code>.
+<ul><li>The paths and effects were right. Only code that reads <code>@estimates</code> or <code>@vcov</code> by these names could take the wrong number.</li>
+<li>Such a label on two or more parameters does not stop a standardized extract, because no entry has that name there.</li>
+<li>Rename the label in the model, and read the paths from <code>@a_path</code>, <code>@b_path</code> and <code>@c_prime</code>: a standardized extract has no entries with the second names. The names are <code>m_</code> with the treatment, and <code>y_</code> with the mediator or the treatment.</li>
+<li>A fit with a latent or ordered treatment, mediator or outcome does not stop, raw or standardized: there the name is the labeled parameter.</li>
+</ul></li>
+<li>With <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits, a call that states nothing about a pair now says what was assumed, once:
+<ul><li>a message (class <code>medfit_message_residual_cov_estimated</code>) names the pairs that were estimated;</li>
+<li>a warning (class <code>medfit_warning_residual_cov_not_computed</code>) names the pairs that were set to 0 because they cannot be computed, and why: sandwich standard errors or your own <code>vcov_fun</code>, weights that differ, a mediator model that is not a linear regression, or rows that cannot be matched. Under <code>options(warn = 2)</code> it stops the call.</li>
+</ul>
+Bootstrap draws are silent.</li>
+<li>
+<code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> with the <code>glm</code> engine stops in three cases that ran before:
+<ul><li>a formula value outside <code>data</code> with one entry per row, such as a vector <code>z</code> in your workspace, when rows are dropped, reordered or repeated (<code>subset</code>, missing values). It could be paired with the wrong rows without a message: in one example an <code>a</code> path was .456 for .562. A value that already gives the right rows still runs, such as a table looked up by a column of <code>data</code>. A few calls that gave right numbers also stop: those that combine a value looked up outside <code>data</code> with something computed from the rows, such as <code>I(s - mean(s))</code>. Put the variable in <code>data</code> as a column. A value that is read inside a function of your own is not checked;</li>
+<li>an abbreviated <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> argument that depends on rows, such as <code>off =</code> or <code>na =</code>. It passed the checks and the row selection, which read the full names. Write the name in full;</li>
+<li>the outcome in <code>offset =</code>. The paths of the outcome model could be 0 without a message.</li>
+</ul></li>
+</ul></div>
+<div class="section level3">
+<h3 id="new-features-0-32-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-32-0"></a></h3>
+<ul><li>
+<code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> and <code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> take <code>residual_cov</code>, what is assumed about the residual covariances of parallel mediators:
+<ul><li>
+<code>"auto"</code> (default): nothing is stated, so each pair is estimated where it can be;</li>
+<li>
+<code>M1 ~~ M2</code> estimates a pair and <code>M1 ~~ 0*M2</code> sets it to zero; give several as a <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list()</a></code>. Numbers are written out, and nothing is evaluated;</li>
+<li>a fixed number, or zeros for some pairs only, stops: each equation is fitted separately (<code>medfit_error_residual_cov_needs_joint_fit</code>). So does a stated estimate that cannot be computed (<code>medfit_error_residual_cov_not_computed</code>) and anything else (<code>medfit_error_residual_cov_invalid</code>). With a treatment-by-mediator product only the estimate can be stated.</li>
+</ul></li>
+<li>For single-level lavaan and <code><a href="../reference/fit_sem.html">fit_sem()</a></code> fits with parallel mediators, <code>residual_cov</code> checks the model and never changes it: <code>M1 ~~ M2</code> needs an estimated covariance, <code>M1 ~~ 0*M2</code> one that is 0, and <code>M1 ~~ 0.3*M2</code> one fixed at that number. If the model disagrees, the call stops (<code>medfit_error_residual_cov_invalid</code>) and says what to write. All other lavaan and <code><a href="../reference/fit_sem.html">fit_sem()</a></code> extracts take <code>"auto"</code> only.</li>
+<li>
+<code><a href="../reference/fit_mediation.html">fit_mediation()</a></code> takes a list of mediator formulas for parallel mediators (<code>glm</code> engine), as in <code>fit_mediation(Y ~ X + M1 + M2, list(M1 ~ X, M2 ~ X), data = d, treatment = "X", mediator = c("M1", "M2"))</code>. All models are fitted to the same rows.</li>
+<li>
+<code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> of parallel mediators shows what was assumed about the covariance and how the equations were fitted. <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> of a <code>ParallelMediationData</code> now shows the paths, the effects with standard errors and intervals, and one row per pair of mediators.</li>
+<li>The result records this in the new property <code>@residual_cov</code> (<code>NULL</code>: not recorded), with one row per pair in <code>@residual_cov$pairs</code>, also for single-level lavaan and <code><a href="../reference/fit_sem.html">fit_sem()</a></code> fits. There it holds what the model says, including latent variables that act on both mediators (<a href="https://data-wise.github.io/medfit/articles/methods.html#residual-covariances-in-fitted-sems">Methods</a>). An object saved by 0.31.0 or earlier has no such property: check with <code>S7::prop_exists(x, "residual_cov")</code>.</li>
+<li>Extracts of single-level lavaan and <code><a href="../reference/fit_sem.html">fit_sem()</a></code> fits say in the new property <code>@residual_params</code> where the residual variances and covariances are, for code that draws them together with the paths (<a href="https://data-wise.github.io/medfit/articles/extraction.html#residual-variances-and-their-uncertainty">example</a>):
+<ul><li>
+<code>standardized</code> says whether the extract is standardized;</li>
+<li>
+<code>table</code> has one row for each residual variance of the mediators and the outcome, and for each pair of them: its <code>position</code> in <code>@estimates</code> and <code>@vcov</code>, whether the model leaves it free, fixes it or ties it to another parameter, and its value.</li>
+<li>
+<code><a href="../reference/extract_mediation.html">?extract_mediation</a></code>, section “Where the residual variances are”, has the columns, the rules for reading them and the limits.</li>
+<li>Estimates, <code>@vcov</code> and the residual standard deviations do not change.</li>
+<li>The property is <code>NULL</code> for extracts of <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> and <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> fits. Two-level, cluster and joint objects, and objects saved by 0.31.0 or earlier, do not have it: check with <code>S7::prop_exists(x, "residual_params")</code>. It is <code>NULL</code> when the paths were found by labels and the mediator or the outcome that you name is not in the model.</li>
+</ul></li>
+</ul></div>
+<div class="section level3">
+<h3 id="bug-fixes-0-32-0">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-32-0"></a></h3>
+<ul><li>Several mediators with a treatment-by-mediator product stopped when a model was stored without its response (<code>glm(y = FALSE)</code>). They now run.</li>
+<li>A single-level lavaan fit without a covariance matrix of the estimates stopped <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> with <code>invalid 'nrow' value (too large or NA)</code>, or with <code>vcov not available</code> for a fit made with <code>se = "none"</code>. It still stops, now with class <code>medfit_error_no_covariance</code>, and says what to do: fit the model again with standard errors, or change a parameter that the model does not identify. <code>standardized = TRUE</code> with <code>se = "none"</code> still gives estimates with <code>NA</code> standard errors.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.31.0" id="medfit-0310">medfit 0.31.0<a class="anchor" aria-label="anchor" href="#medfit-0310"></a></h2>
 <div class="section level3">

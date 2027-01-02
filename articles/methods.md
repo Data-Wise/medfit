@@ -623,29 +623,216 @@ covariance between two equations’ coefficients is
 \\ \operatorname{Cov}(\hat\beta_e, \hat\beta_f) = \hat\sigma\_{ef}\\
 (X_e^\top X_e)^{-1} X_e^\top X_f\\ (X_f^\top X_f)^{-1}, \\
 
-where \\\hat\sigma\_{ef}\\ is the residual cross-product. It is exactly
-zero when one equation’s residual lies in the other’s column space,
-which holds when the later equation contains every regressor of the
-earlier one. So for simple mediation, serial chains and the four-way
-model with shared covariates, the cross-equation blocks are zero and a
-block-diagonal \\\hat\Sigma\\ is exact.
+where \\\hat\sigma\_{ef}\\ is the residual cross-product over a divisor.
+The block is exactly zero when one equation’s residual lies in the
+other’s column space, which holds when the later equation contains every
+regressor of the earlier one. So for simple mediation, serial chains and
+the four-way model with shared covariates, the cross-equation blocks are
+zero and a block-diagonal \\\hat\Sigma\\ is exact.
 
-- `SerialMediationData`, `ParallelMediationData`, `MediationData` and
-  `InteractionMediationData` from lm/glm store a block-diagonal
-  \\\hat\Sigma\\. For parallel mediators whose errors are correlated
-  this omits the \\\operatorname{Cov}(a_j, a\_{j'})\\ term, so the NIE
-  standard error can be off.
+- `SerialMediationData`, `MediationData` and `InteractionMediationData`
+  from lm/glm store a block-diagonal \\\hat\Sigma\\.
+- `ParallelMediationData` from lm/glm also has the blocks between the
+  mediator equations, so \\\operatorname{Cov}(a_j, a_l)\\ is not zero
+  when the mediators’ errors are correlated; see below. The blocks
+  between a mediator equation and the outcome equation are zero.
 - `JointMediationData` stores the full stacked covariance above, with
-  \\\hat\sigma\_{ef}\\ scaled by \\\sqrt{(n - p_e)(n - p_f)}\\ so each
+  \\\hat\sigma\_{ef}\\ divided by \\\sqrt{(n - p_e)(n - p_f)}\\ so each
   diagonal block equals its model’s
   [`vcov()`](https://rdrr.io/r/stats/vcov.html). Only parallel mediator
   pairs have non-zero cross-blocks. It refuses a non-default `vcov_fun`,
-  because the formula assumes OLS.
+  because the formula assumes OLS. It records the pairs as estimated; a
+  stated zero or number stops.
+
+### Parallel mediators: residual covariance
+
+Mediator equation \\j\\ has design matrix \\D_j\\, residuals \\e_j\\,
+\\p_j\\ estimated coefficients and residual projection \\P_j = I - D_j
+(D_j^\top D_j)^{-1} D_j^\top\\. For each pair of mediators,
+
+\\ S\_{j l} = \frac{e_j^\top e_l}{\operatorname{tr}(P_j P_l)}, \qquad
+\operatorname{Cov}(\hat\beta_j, \hat\beta_l) = S\_{j l}\\ (D_j^\top
+D_j)^{-1} D_j^\top D_l\\ (D_l^\top D_l)^{-1} . \\
+
+When the two designs span the same space, \\\operatorname{tr}(P_j P_l) =
+n - p\\, and the block equals the one between the two mediators in
+`vcov(lm(cbind(M1, M2) ~ X + C))`. When they differ, \\\sqrt{(n -
+p_j)(n - p_l)}\\ is too large a divisor when cases are few, so the
+covariance would come out too small. medfit does not use it here.
+
+The record holds two correlations. The one that `@vcov` uses divides the
+estimated covariance by the two residual standard deviations:
+
+\\ r\_{\text{used}} = \frac{S\_{j l}}{s_j s_l}, \qquad
+r\_{\text{sample}} = \frac{e_j^\top e_l}{\sqrt{e_j^\top e_j \\ e_l^\top
+e_l}} . \\
+
+With few cases and different designs, the pairwise correlations need not
+form a correlation matrix; then medfit sets the negative eigenvalues to
+0 and the diagonal to 1.
+
+With `residual_cov = "auto"` (the default) a pair is not stated and is
+estimated; `M1 ~~ 0*M2` states that it is zero. Model syntax of lavaan
+and
+[`fit_sem()`](https://data-wise.github.io/medfit/articles/model-sem-multi.md)
+reads a pair differently, see
+[below](#residual-covariances-in-fitted-sems). medfit 0.31.0 and earlier
+used 0 for separately fitted equations.
+
+The covariance is not computed, and a pair that is not stated is set to
+0 with a warning, when
+
+- a mediator model is not an ordinary linear regression
+  ([`lm()`](https://rdrr.io/r/stats/lm.html), or
+  [`glm()`](https://rdrr.io/r/stats/glm.html) with the Gaussian family
+  and the identity link), has weights that differ or a fixed dispersion,
+  has no residual degrees of freedom, or was stored without its data or
+  QR decomposition;
+- the standard errors come from `se_type = "sandwich"` or your own
+  `vcov_fun`;
+- the models cannot be shown to have the same rows in the same order
+  (the outcome model must have more than half of the mediator rows);
+- the two models have less than one residual degree of freedom in
+  common.
+
+Limits:
+
+- The formula takes the residual covariance to be the same at every
+  value of the treatment. If it differs between groups of unequal size,
+  above all with a change of sign, the estimate can be worse than 0.
+- The row check compares the values the models share. A different order
+  among rows that the outcome model lacks, or in an outcome model fitted
+  to the same reordered rows, cannot be seen.
+- A standard error that is right does not by itself support a causal
+  reading of the effects.
 
 **lavaan engine.** A single
 [`sem()`](https://rdrr.io/pkg/lavaan/man/sem.html) fit estimates all
-equations jointly, so \\\hat\Sigma\\ carries every covariance. For the
-same data its intervals can differ from the lm/glm ones.
+equations jointly, so \\\hat\Sigma\\ carries every covariance of the
+model as written. A mediator residual covariance that the model leaves
+out is fixed at 0. For the same data its intervals can differ from the
+lm/glm ones.
+
+### Residual covariances in fitted SEMs
+
+For a lavaan or sem engine fit medfit computes no covariance of its own:
+\\\hat\Sigma\\ is that of the fit. It reads from the model what each
+pair of mediators has, records it in `residual_cov`, and warns about a 0
+that the text does not state.
+
+The residual of mediator \\j\\ is its own disturbance plus the
+disturbances of the unmeasured latent variables that act on it. Let
+\\A\\ hold the paths and loadings from these latent variables to each
+other and to the mediators, and \\S\\ the variances and covariances of
+all these disturbances. The covariance of a pair is its entry of
+
+\\ G S G^\top, \qquad G = (I - A)^{-1} . \\
+
+Without such latent variables this is the value of the line `M1 ~~ M2`.
+Predictors of a mediator do not enter, and neither do predictors of a
+latent cause. A latent variable counts as a predictor, not as a cause,
+when it is measured elsewhere: by two indicators other than the
+mediators and the outcome, or by one whose own residual variance is not
+free. A loading that is held at 0, or by a nonlinear constraint, does
+not count.
+
+The entry is a sum of products of parameters. The status of a pair
+follows from the parameters that are in it, never from the size of an
+estimate or a standard error, so the units of the variables do not
+matter:
+
+| Status | When |
+|----|----|
+| `estimated` | the model does not hold at least one of these parameters |
+| `zero` | the model holds all of them, or there are none, and the covariance is 0 |
+| `fixed` | the model holds all of them, and the covariance is another number |
+
+The model holds a parameter at a number that is written in it, by two
+equal bounds, by linear equality constraints that leave it one value, or
+by a nonlinear equality constraint in which it is the only free
+parameter. An inequality or a bound on one side holds nothing, also when
+it is active. The number is the written one or, for linear constraints
+and equal bounds, the one that they state. Only for a nonlinear
+constraint is it the solver’s; a covariance below \\10^{-5}\\ times the
+product of the two residual standard deviations then counts as 0.
+
+Limits:
+
+- A covariance that is constant only because free parameters cancel or
+  are tied reads `estimated`, without a warning: `v + r == 0.5`,
+  `r/sqrt(v1*v2) == 0` or `a*r == 0` for a line `M1 ~~ r*M2`. The
+  statement `M1 ~~ 0*M2` is then refused; write that line in the model
+  instead.
+- A nonlinear constraint on one free parameter counts as holding it even
+  if the constraint is always true (`r^2 == r*r`) or has several
+  solutions.
+- medfit does not read a constraint with a parameter inside
+  [`abs()`](https://rdrr.io/r/base/MathFun.html),
+  [`min()`](https://rdrr.io/r/base/Extremes.html) or
+  [`max()`](https://rdrr.io/r/base/Extremes.html), such as
+  `abs(b) == 0.25`. Its parameters count as not held, so the pair can
+  read `estimated`; on a loading, `abs(b) == 0` can give a false `zero`
+  with the warning. Write the number instead. With only numbers inside,
+  as in `b == abs(-0.25)`, the constraint is read.
+- Coefficients of linear constraints that agree to about 12 digits count
+  as equal, and terms below \\10^{-12}\\ of the others as 0. Products of
+  small coefficients in a chain of constraints count too: with
+  `c == 0.000001*b` and `a == b + 0.000001*c`, the difference of `a` and
+  `b` counts as 0.
+- lavaan can leave a linear constraint or equal bounds unmet when the
+  variables have very large or very small units. The status is then
+  still that of the model as written, and the covariance uses the stated
+  number, while the estimates and \\\hat\Sigma\\ belong to the fit. If
+  the covariance of the pair in the fit differs by more than \\10^{-3}\\
+  times the product of its two residual standard deviations, or a
+  residual variance by more than \\10^{-3}\\ of itself, the record has
+  no correlation, and its `reason` says that the fit does not meet a
+  constraint. Write the number in the model instead.
+- For ordered mediators in lavaan, `sample_correlation` is that of the
+  residuals of the underlying responses. It is `NA` in every fit with an
+  ordered variable and `parameterization = "theta"`, where the paths of
+  ordered variables are in other units than lavaan’s sample moments.
+- Two-level fits give the warning for each level but have no record.
+
+### Residual variances in fitted SEMs
+
+The residual variances and covariances of a single-level lavaan or sem
+engine fit are parameters of the model. Those that the model estimates
+have an entry in \\\hat\theta\\ and a row in \\\hat\Sigma\\, with a few
+exceptions. The property `residual_params` gives the position of each,
+so that paths and variances can be drawn together,
+
+\\ \theta_k^{\*} \sim N(\hat\theta_k, \hat\Sigma\_{kk}), \\
+
+with \\k\\ the positions of the parameters that are needed.
+\\\hat\Sigma\_{kk}\\ can be singular: two variances can share a
+position, and a parameter that the model holds usually has variance 0.
+The meaning of each column, the rules for reading it and the exceptions
+are in
+[`?extract_mediation`](https://data-wise.github.io/medfit/reference/extract_mediation.md),
+section “Where the residual variances are”.
+
+Let \\\psi\_{j l}\\ be the residual covariance of variables \\j\\ and
+\\l\\ in the fit, and \\v_j\\ the variance of variable \\j\\.
+
+- **On a bound.** The status is `bound` when an estimate is at a
+  one-sided bound \\c\\ up to the precision of the solvers,
+  \\\|\hat\psi\_{j l} - c\| \le 10^{-5} \max(\|\hat\psi\_{j l}\|,
+  \sqrt{v_j v_l})\\. For this test \\v_j\\ is 1 in a lavaan fit with
+  `correlation = TRUE`.
+- **Standardized extracts.** The value of a variance is \\\psi\_{j j} /
+  v_j\\, but that of a pair is the residual correlation \\\psi\_{j l} /
+  \sqrt{\psi\_{j j} \psi\_{l l}}\\, as in lavaan. Multiply it by the
+  square root of the product of the two standardized variances,
+  \\\sqrt{(\psi\_{j j} / v_j)(\psi\_{l l} / v_l)}\\, to get the
+  covariance in standardized units, \\\psi\_{j l} / \sqrt{v_j v_l}\\.
+- **The number of the fit.** `value` is always that of the fit. For a
+  pair that the model holds at a number, `residual_cov` has the number
+  that the model states. The two differ where the fit does not meet a
+  constraint (see the limits above).
+- **Own part only.** With unmeasured latent causes, `value` is the
+  variable’s own part, the entry of \\S\\ above, and not the whole
+  covariance \\G S G^\top\\.
 
 ## Delta-method standard errors
 

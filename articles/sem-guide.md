@@ -75,6 +75,35 @@ constraint and the right side of a definition are arithmetic expressions
 in the labels (`+ - * / ^`, parentheses, `exp`, `log`, `sqrt`, `abs`,
 `min`, `max`, `pnorm`, `qnorm`, and a few more).
 
+### An arrow beside a residual covariance
+
+Write an arrow between two variables or a covariance of their residuals,
+not both. With `m ~~ y` beside `y ~ m` many pairs of values fit the data
+equally well, unless the model has an instrument: a cause of `m` with no
+arrow and no covariance to `y`. The same holds for two mediators,
+`m1 ~~ m2` beside `m2 ~ m1`.
+[`fit_sem()`](https://data-wise.github.io/medfit/reference/fit_sem.md)
+refuses such a model:
+
+``` r
+fit_sem("
+  mediator1 ~ treatment
+  outcome ~ treatment + mediator1
+  mediator1 ~~ outcome
+", d)
+```
+
+    Error:
+    ! the model has more free parameters (8) than observed moments (7): df = -1
+
+When the count of parameters does not show it, the fit stops with
+`no start converged`. There is one gap: an inequality constraint that
+holds as an equality at the solution, such as `b < 0.2`, can let the fit
+succeed. The path then sits at its limit with a standard error of 0.
+[`extract_mediation()`](https://data-wise.github.io/medfit/reference/extract_mediation.md)
+has a test of its own for lavaan fits only
+([Methods](https://data-wise.github.io/medfit/articles/methods-sem.html#identification-test)).
+
 ## 2. Fit and read
 
 ``` r

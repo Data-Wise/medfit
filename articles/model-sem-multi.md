@@ -63,7 +63,8 @@ for what the three numbers mean.
 parallel_syntax <- paste0("
   mediator1 ~ a1 * treatment + ", covs, "
   mediator2 ~ a2 * treatment + ", covs, "
-  outcome ~ b1 * mediator1 + b2 * mediator2 + cp * treatment + ", covs)
+  outcome ~ b1 * mediator1 + b2 * mediator2 + cp * treatment + ", covs, "
+  mediator1 ~~ mediator2")
 pfit <- fit_sem(parallel_syntax, mediation_demo)
 xp <- extract_mediation(pfit, treatment = "treatment",
                         mediator = c("mediator1", "mediator2"),
@@ -80,9 +81,17 @@ tidy(xp, type = "effects", conf_int = TRUE)
     # A tibble: 3 × 5
       term  estimate std_error conf_low conf_high
       <chr>    <dbl>     <dbl>    <dbl>     <dbl>
-    1 nie      0.367    0.0604   0.249      0.486
+    1 nie      0.367    0.0690   0.232      0.503
     2 nde      0.171    0.106   -0.0366     0.379
-    3 te       0.539    0.114    0.315      0.762
+    3 te       0.539    0.119    0.306      0.771
+
+The line `mediator1 ~~ mediator2` estimates the residual covariance of
+the two mediators. Without it the covariance is fixed at 0, and
+[`extract_mediation()`](https://data-wise.github.io/medfit/reference/extract_mediation.md)
+warns. To keep the zero, write `mediator1 ~~ 0*mediator2`. The
+[`lm()`](https://rdrr.io/r/stats/lm.html)/[`glm()`](https://rdrr.io/r/stats/glm.html)
+route estimates it unless you state a zero; see [Parallel
+mediation](https://data-wise.github.io/medfit/articles/model-parallel.html#residual-covariance-of-the-mediators).
 
 ## Sampling weights
 

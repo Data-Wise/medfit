@@ -371,6 +371,18 @@ keeps the between results and warns with class
 0.01 and 0.05, are judgments, not published cutoffs; they are the
 options `medfit.between_icc_error` and `medfit.between_icc_warn`.
 
+These rules read the ICC and the covariance matrix, not the structure of
+the model. For a lavaan fit
+[`extract_mediation()`](https://data-wise.github.io/medfit/reference/extract_mediation.md)
+also tests whether the model identifies the **within** paths, and stops
+with class `medfit_error_not_identified` when it does not, for example
+with `M ~~ Y` beside `Y ~ M` at level 1 and no instrument
+([Methods](https://data-wise.github.io/medfit/articles/methods-sem.html#identification-test)).
+The between paths are not tested. With `M ~~ Y` at level 2, no
+instrument and an equality constraint in the model, the between effects
+can depend on the starting values without a message, so leave that
+covariance out.
+
 ### Which ICC the rule reads
 
 The rule reads the unrestricted (h1) ICC: the between variance over the
@@ -591,7 +603,7 @@ ntd
 ```
 
     <TwoLevelMediationData>
-      X -> M -> Y  (clusters: id; native 0.31.0 fit; between level: latent cluster means)
+      X -> M -> Y  (clusters: id; native 0.32.0 fit; between level: latent cluster means)
       n = 500 in 100 clusters (sizes 5 to 5)   |   ICC: X 0.503, M 0.323, Y 0.400
       a_within = +0.4432   b_within = +0.5518   c_prime_within = +0.2685
       a_between = +0.5595   b_between = +0.9553   c_prime_between = +0.2289
@@ -942,38 +954,40 @@ model_k <- "
     M1 ~ X
     M2 ~ X
     Y ~ M1 + M2 + X
+    M1 ~~ M2
   level: 2
     M1 ~ X
     M2 ~ X
     Y ~ M1 + M2 + X
+    M1 ~~ M2
 "
 fit_k <- lavaan::sem(model_k, data = d_k, cluster = "id")
 tk <- extract_mediation(fit_k, treatment = "X", mediator = c("M1", "M2"), outcome = "Y")
 nie(tk, level = "both")
 ```
 
-    Natural Indirect Effect (NIE), both levels: within = 0.3794, between = 1.4093
+    Natural Indirect Effect (NIE), both levels: within = 0.3752, between = 1.5670
 
 ``` r
 nie(tk, type = "specific")
 ```
 
-    Natural Indirect Effect (NIE): M1 = 0.2294, M2 = 0.1499
+    Natural Indirect Effect (NIE): M1 = 0.2275, M2 = 0.1477
 
 ``` r
 nie(tk, level = "contrast", type = "specific")
 ```
 
-    Natural Indirect Effect (NIE), within - between contrast: M1 = -0.5667, M2 = -0.4632
+    Natural Indirect Effect (NIE), within - between contrast: M1 = -0.6523, M2 = -0.5396
 
 ``` r
 decompose(tk)
 ```
 
              within   between   contrast
-    M1    0.2294339 0.7961111 -0.5666772
-    M2    0.1499245 0.6131525 -0.4632281
-    total 0.3793584 1.4092637 -1.0299053
+    M1    0.2274733 0.8797501 -0.6522768
+    M2    0.1477361 0.6872931 -0.5395569
+    total 0.3752094 1.5670432 -1.1918337
     attr(,"label")
     [1] "descriptive; the contrast is not a test"
 
@@ -984,32 +998,31 @@ tidy(tk, type = "effects")
     # A tibble: 15 × 3
        term            estimate std_error
        <chr>              <dbl>     <dbl>
-     1 nie_M1_within      0.229    0.0359
-     2 nie_M2_within      0.150    0.0277
-     3 nie_within         0.379    0.0451
+     1 nie_M1_within      0.227    0.0359
+     2 nie_M2_within      0.148    0.0275
+     3 nie_within         0.375    0.0451
      4 nde_within         0.255    0.0548
-     5 te_within          0.635    0.0618
-     6 pm_within          0.598    0.0648
-     7 nie_M1_between     0.796    0.161
-     8 nie_M2_between     0.613    0.170
-     9 nie_between        1.41     0.244
-    10 nde_between       -0.201    0.234
-    11 te_between         1.21     0.113
-    12 pm_between         1.17     0.197
-    13 nie_M1_contrast   -0.567    0.170
-    14 nie_M2_contrast   -0.463    0.177
-    15 nie_contrast      -1.03     0.254 
+     5 te_within          0.630    0.0619
+     6 pm_within          0.595    0.0651
+     7 nie_M1_between     0.880    0.204
+     8 nie_M2_between     0.687    0.213
+     9 nie_between        1.57     0.350
+    10 nde_between       -0.346    0.339
+    11 te_between         1.22     0.110
+    12 pm_between         1.28     0.280
+    13 nie_M1_contrast   -0.652    0.213
+    14 nie_M2_contrast   -0.540    0.220
+    15 nie_contrast      -1.19     0.362 
 
 [`tidy()`](https://generics.r-lib.org/reference/tidy.html) lists each
 specific effect, the total, NDE, TE and PM at each level, then the
 specific and total contrasts. The standard errors use the joint
 covariance of all the paths, so the covariance between two mediators’
 paths enters the standard error of the total. Here `@vcov` carries the
-covariance of `a_M1` and `a_M2`, which the lm/glm
-`ParallelMediationData` leaves out. The between level is kept only when
-the ICC of the treatment and of every mediator is at least 0.01; one
-mediator without a between part makes the whole result within-only
-(`medfit_between_unidentified`).
+covariance of `a_M1` and `a_M2` from the joint fit. The between level is
+kept only when the ICC of the treatment and of every mediator is at
+least 0.01; one mediator without a between part makes the whole result
+within-only (`medfit_between_unidentified`).
 
 The sem engine route returns the same class for two or more mediators
 (experimental, from 0.20.0), with `@source` set to `"native"`. Fit the
@@ -1033,7 +1046,7 @@ ntk@source
 nie(ntk, level = "both")
 ```
 
-    Natural Indirect Effect (NIE), both levels: within = 0.3793, between = 1.4090
+    Natural Indirect Effect (NIE), both levels: within = 0.3752, between = 1.5670
 
 The effects agree with the lavaan fit above to about three decimals (the
 two optimizers stop at slightly different points). The sem engine
@@ -1055,9 +1068,9 @@ paths(tk)
 ```
 
         a_M1_within     a_M2_within     b_M1_within     b_M2_within  c_prime_within
-          0.3867350       0.3482710       0.5932587       0.4304822       0.2552809
+          0.3834315       0.3431887       0.5932567       0.4304808       0.2552798
        a_M1_between    a_M2_between    b_M1_between    b_M2_between c_prime_between
-          0.6936137       0.5418557       1.1477732       1.1315790      -0.2008242 
+          0.7005233       0.5504672       1.2558470       1.2485631      -0.3462988 
 
 ``` r
 labeled_k <- "
@@ -1065,10 +1078,12 @@ labeled_k <- "
     M1 ~ a1w*X
     M2 ~ a2w*X
     Y ~ b1w*M1 + b2w*M2 + cw*X
+    M1 ~~ M2
   level: 2
     M1 ~ a1b*X
     M2 ~ a2b*X
     Y ~ b1b*M1 + b2b*M2 + cb*X
+    M1 ~~ M2
   nie_M1_within := a1w*b1w
   nie_within := a1w*b1w + a2w*b2w
   nie_between := a1b*b1b + a2b*b2b
@@ -1083,10 +1098,10 @@ round(cbind(lavaan_est = pe_k$est, medfit_est = tidy_k$estimate,
 ```
 
          lavaan_est medfit_est lavaan_se medfit_se
-    [1,]    0.22943    0.22943   0.03594   0.03594
-    [2,]    0.37936    0.37936   0.04512   0.04512
-    [3,]    1.40926    1.40926   0.24362   0.24362
-    [4,]   -1.02991   -1.02991   0.25438   0.25438
+    [1,]    0.22747    0.22747   0.03587   0.03587
+    [2,]    0.37521    0.37521   0.04507   0.04507
+    [3,]    1.56704    1.56704   0.35020   0.35020
+    [4,]   -1.19183   -1.19183   0.36166   0.36166
 
 ### One mediator’s paths equated across levels
 
@@ -1104,10 +1119,12 @@ model_k_eq <- "
     M1 ~ a1*X
     M2 ~ X
     Y ~ b1*M1 + M2 + X
+    M1 ~~ M2
   level: 2
     M1 ~ a1*X
     M2 ~ X
     Y ~ b1*M1 + M2 + X
+    M1 ~~ M2
 "
 fit_k_eq <- suppressWarnings(lavaan::sem(model_k_eq, data = d_k, cluster = "id"))
 tk_eq <- extract_mediation(fit_k_eq, treatment = "X", mediator = c("M1", "M2"), outcome = "Y")
@@ -1118,13 +1135,13 @@ nie(tk_eq, level = "contrast", type = "specific")
     a and b of the mediator are equated across levels, so the contrast is zero by
     constraint. The within and between effects are still reported.
 
-    Natural Indirect Effect (NIE), within - between contrast: M1 =      NA, M2 = -0.4251
+    Natural Indirect Effect (NIE), within - between contrast: M1 =      NA, M2 = -0.4263
 
 ``` r
 nie(tk_eq, level = "contrast")
 ```
 
-    Natural Indirect Effect (NIE), within - between contrast: -0.4251
+    Natural Indirect Effect (NIE), within - between contrast: -0.4263
 
 The total contrast equals the M2 contrast here, because the M1 part is
 zero by constraint.
@@ -1153,8 +1170,8 @@ rbind(
 ```
 
                    estimate     lower     upper
-    total_between 1.4092637 0.9862552 1.9382928
-    M1_within     0.2294339 0.1608667 0.3033025
+    total_between 1.5670432 0.9814268 2.2761895
+    M1_within     0.2274733 0.1581893 0.2970585
 
 For the cluster bootstrap, pass the `lavaan` fit with all the mediators,
 as in
@@ -1458,6 +1475,7 @@ class (see
 | `medfit_warning_twolevel_near_boundary` | warning | [`anova()`](https://rdrr.io/r/stats/anova.html) of two-level fits with a level-2 variance of the restricted fit below 0.01 of its implied between plus within variance (`p_valid` unchanged) |
 | `medfit_error_twolevel_path_missing` | error | a, b or c’ absent at a level |
 | `medfit_error_twolevel_unusable` | error | the within block is unusable: the fit did not converge, or the within covariance is missing or not positive definite |
+| `medfit_error_not_identified` | error | lavaan fits only: the model does not identify a within path, such as `M ~~ Y` beside `Y ~ M` at level 1 without an instrument |
 | `medfit_error_twolevel_level` | error | `level = "contrast"` for [`nde()`](https://data-wise.github.io/medfit/reference/nde.md), [`te()`](https://data-wise.github.io/medfit/reference/te.md) or [`pm()`](https://data-wise.github.io/medfit/reference/pm.md); from [`twolevel_statistic()`](https://data-wise.github.io/medfit/reference/twolevel_statistic.md) with several mediators, an invalid `level` or `level = "contrast"` with `"nde"` or `"te"` |
 | `medfit_error_twolevel_constrained` | error | `twolevel_statistic(effect = "nie_contrast")` for a fit that equates both a and b across levels; with several mediators, `level = "contrast"` when both a and b of the mediator (`"nie_j"`) or of every mediator (`"nie"`) are equated |
 | `medfit_error_twolevel_cluster` | error | sem engine route: `level:` blocks without `cluster =`, or `cluster =` without `level:` blocks; a cluster column that is not in `data`, holds a missing id or holds fewer than 2 clusters; more than two levels |

@@ -17,7 +17,7 @@ mediator and outcome models simultaneously."><meta property="og:image" content="
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.31.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.32.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -179,6 +179,7 @@ mediator and outcome models simultaneously.</p>
 <span>  m_star <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  cluster <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  model <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  residual_cov <span class="op">=</span> <span class="st">"auto"</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -194,7 +195,10 @@ with <code>engine = "sem"</code>, which takes <code>model</code> instead.</p></d
 
 <dt id="arg-formula-m">formula_m<a class="anchor" aria-label="anchor" href="#arg-formula-m"></a></dt>
 <dd><p>Formula for mediator model (e.g., <code>M ~ X + C</code>). Not used
-with <code>engine = "sem"</code>.</p></dd>
+with <code>engine = "sem"</code>. For parallel mediators, with the <code>"glm"</code> engine, a
+list of one formula per mediator, in the order of <code>mediator</code> (e.g.,
+<code>list(M1 ~ X, M2 ~ X)</code>): each equation is then fitted separately. A chain
+of mediators is not taken here.</p></dd>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
@@ -203,7 +207,16 @@ with a missing value on any variable in either formula are dropped before
 fitting, so both models share one sample; <code><a href="https://rdrr.io/r/stats/nobs.html" class="external-link">nobs()</a></code> and <code>@n_obs</code> count the
 rows kept. Row-level arguments (<code>weights</code> and, in <code>...</code>, <code>subset</code>, <code>offset</code>,
 <code>etastart</code> and <code>mustart</code>) refer to the rows of <code>data</code> as passed: they are
-applied to those rows first, then incomplete rows are dropped.</p></dd>
+applied to those rows first, then incomplete rows are dropped. Put every
+formula variable in <code>data</code>: when rows are dropped, reordered or repeated, a
+value from outside <code>data</code> with one entry per row, such as a vector <code>z</code> in
+your workspace, cannot follow them, and the call stops. A value that already
+gives the right rows runs, such as a table looked up by a column of <code>data</code>
+(<code>tab$score[match(id, tab$id)]</code>). Combined with something computed from the
+rows, as in <code>I(s - mean(s))</code> with that lookup for <code>s</code>, it stops too. A value
+read inside a function that the formula calls, such as <code>g(C)</code> with
+<code>g &lt;- function(u) u + z</code>, is not checked and can be paired with the wrong
+rows without a message: pass it as a column of <code>data</code>.</p></dd>
 
 
 <dt id="arg-treatment">treatment<a class="anchor" aria-label="anchor" href="#arg-treatment"></a></dt>
@@ -211,7 +224,8 @@ applied to those rows first, then incomplete rows are dropped.</p></dd>
 
 
 <dt id="arg-mediator">mediator<a class="anchor" aria-label="anchor" href="#arg-mediator"></a></dt>
-<dd><p>Character string: name of mediator variable</p></dd>
+<dd><p>Character string: name of mediator variable. With a list in
+<code>formula_m</code>, a character vector with the name of each mediator.</p></dd>
 
 
 <dt id="arg-engine">engine<a class="anchor" aria-label="anchor" href="#arg-engine"></a></dt>
@@ -298,7 +312,9 @@ object is an <a href="InteractionMediationData.html">InteractionMediationData</a
 such term is an error rather than a silent no-op. That check keys on whether
 the argument was given at the call site, not on whether it differs from the
 default, so a wrapper that forwards <code>m_star</code> unconditionally will trigger it
-on two-way fits; forward it only when its own caller supplied one.</p></dd>
+on two-way fits; forward it only when its own caller supplied one. With
+several mediators it can be a vector named by the mediators that have a
+product with the treatment.</p></dd>
 
 
 <dt id="arg-cluster">cluster<a class="anchor" aria-label="anchor" href="#arg-cluster"></a></dt>
@@ -318,20 +334,33 @@ is an error with the glm engine; drop it, since <code><a href="https://rdrr.io/r
 argument cannot be passed through.</p></dd>
 
 
+<dt id="arg-residual-cov">residual_cov<a class="anchor" aria-label="anchor" href="#arg-residual-cov"></a></dt>
+<dd><p>What is assumed about the residual covariances of parallel
+mediators (a list in <code>formula_m</code>): <code>"auto"</code> (default, not stated: estimated,
+with a note), one formula such as <code>M1 ~~ M2</code> (estimated) or <code>M1 ~~ 0*M2</code>
+(zero), or a list of them; see <code><a href="extract_mediation.html">extract_mediation()</a></code>. Only <code>"auto"</code> with one
+mediator or another engine; with <code>engine = "sem"</code> the line, such as
+<code>M1 ~~ M2</code>, belongs in <code>model</code>.</p></dd>
+
+
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Additional arguments passed to the fitting function. With the
 <code>"glm"</code> engine, <code>subset</code> (evaluated in the calling frame), <code>offset</code>,
 <code>etastart</code> and <code>mustart</code> describe the rows of <code>data</code> as passed, so a vector
 must have length <code>nrow(data)</code>; incomplete rows are dropped after they are
 applied. Each is evaluated in the calling frame, not inside <code>data</code>, and is
-passed to both the mediator and outcome models.</p></dd>
+passed to both the mediator and outcome models. Write these names in full:
+an abbreviation of a row-dependent <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">stats::glm()</a></code> argument, such as <code>off</code>,
+stops. <code>offset</code> may not depend on the treatment, a mediator or the outcome.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A <a href="MediationData.html">MediationData</a> object containing the fitted mediation structure,
 or an <a href="InteractionMediationData.html">InteractionMediationData</a> object when <code>formula_y</code> (or the outcome equation of <code>model</code>) contains a
-treatment-by-mediator interaction term. <code>engine = "lmer"</code> returns a <a href="ClusterMediationData.html">ClusterMediationData</a>. <code>engine = "sem"</code>
+treatment-by-mediator interaction term. With a list in <code>formula_m</code> it is a <a href="ParallelMediationData.html">ParallelMediationData</a>, or a
+<a href="JointMediationData.html">JointMediationData</a> with treatment-by-mediator products. <code>engine = "lmer"</code> returns a <a href="ClusterMediationData.html">ClusterMediationData</a>.
+<code>engine = "sem"</code>
 returns a <a href="TwoLevelMediationData.html">TwoLevelMediationData</a> with <code>cluster</code>, and a <code>FIMLMediationData</code> object with
 <code>engine_args = list(missing = "fiml", fixed_x = FALSE)</code>.</p>
     </div>

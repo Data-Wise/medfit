@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.31.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.32.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -278,7 +278,8 @@
 <pre class="r cell-code"><code><span><span class="va">parallel_syntax</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"</span></span>
 <span><span class="st">  mediator1 ~ a1 * treatment + "</span>, <span class="va">covs</span>, <span class="st">"</span></span>
 <span><span class="st">  mediator2 ~ a2 * treatment + "</span>, <span class="va">covs</span>, <span class="st">"</span></span>
-<span><span class="st">  outcome ~ b1 * mediator1 + b2 * mediator2 + cp * treatment + "</span>, <span class="va">covs</span><span class="op">)</span></span>
+<span><span class="st">  outcome ~ b1 * mediator1 + b2 * mediator2 + cp * treatment + "</span>, <span class="va">covs</span>, <span class="st">"</span></span>
+<span><span class="st">  mediator1 ~~ mediator2"</span><span class="op">)</span></span>
 <span><span class="va">pfit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_sem.html">fit_sem</a></span><span class="op">(</span><span class="va">parallel_syntax</span>, <span class="va">mediation_demo</span><span class="op">)</span></span>
 <span><span class="va">xp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/extract_mediation.html">extract_mediation</a></span><span class="op">(</span><span class="va">pfit</span>, treatment <span class="op">=</span> <span class="st">"treatment"</span>,</span>
 <span>                        mediator <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mediator1"</span>, <span class="st">"mediator2"</span><span class="op">)</span>,</span>
@@ -292,11 +293,12 @@
 <pre><code># A tibble: 3 × 5
   term  estimate std_error conf_low conf_high
   &lt;chr&gt;    &lt;dbl&gt;     &lt;dbl&gt;    &lt;dbl&gt;     &lt;dbl&gt;
-1 nie      0.367    0.0604   0.249      0.486
+1 nie      0.367    0.0690   0.232      0.503
 2 nde      0.171    0.106   -0.0366     0.379
-3 te       0.539    0.114    0.315      0.762</code></pre>
+3 te       0.539    0.119    0.306      0.771</code></pre>
 </div>
 </div>
+<p>The line <code>mediator1 ~~ mediator2</code> estimates the residual covariance of the two mediators. Without it the covariance is fixed at 0, and <code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> warns. To keep the zero, write <code>mediator1 ~~ 0*mediator2</code>. The <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>/<code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> route estimates it unless you state a zero; see <a href="model-parallel.html#residual-covariance-of-the-mediators">Parallel mediation</a>.</p>
 </section><section class="level2"><h2 id="sampling-weights">Sampling weights<a class="anchor" aria-label="anchor" href="#sampling-weights"></a>
 </h2>
 <p><code>weights</code> gives weighted maximum likelihood; pair it with <code>se_type = "sandwich"</code> for robust standard errors. The weights below are random, only to show the call:</p>

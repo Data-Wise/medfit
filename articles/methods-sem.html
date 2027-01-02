@@ -39,7 +39,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">medfit</a>
 
-    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.31.0</small>
+    <small class="nav-text text-default me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.32.0</small>
 
     <div class="medfit-switch" role="group" aria-label="Documentation version">
   <a href="https://data-wise.github.io/medfit/" aria-label="Release documentation">Release</a>
@@ -503,10 +503,27 @@ m_j = \mu_B + G_{n_j} (c_j - \mu_B), \qquad
 </h3>
 <p><code>mbco_sem(fit, "a_w", "b_w")</code> (or <code>"a_b"</code>, <code>"b_b"</code> for the between level) is the MBCO test of the previous section at one level: each refit sets one path to 0 and re-estimates both levels on the same clusters, with <span class="math inline">\(D_a = n\,(F_{a=0} - F)\)</span>, <span class="math inline">\(D_b = n\,(F_{b=0} - F)\)</span>, <span class="math inline">\(T = \min(D_a, D_b)\)</span> and <span class="math inline">\(n\)</span> the level-1 rows used, referred to <span class="math inline">\(\chi^2_1\)</span>. It is conservative when both paths are 0 and is not a test of the between-minus-within contrast. A refit that ends inadmissible or does not converge makes the result unresolved, never the minimum over the other refit, and a warning says when a level-2 variance at a refit is below 1% of its implied between plus within variance, where <span class="math inline">\(\chi^2_1\)</span> may not hold.</p>
 <p><code>twolevel_equal_indirect(fit)</code> tests <span class="math inline">\(H_0\colon a_w b_w = a_b b_b\)</span> by refitting with that one nonlinear equality row, which the nonlinear solver of the constraints section handles, and refers <span class="math inline">\(\text{LR} = n\,(F_0 - F)\)</span> to <span class="math inline">\(\chi^2_1\)</span>. The null surface is singular where all four paths are 0, so the function warns when all four estimates are within two standard errors of 0. The row is unchanged by flipping the signs of <span class="math inline">\((a_w, b_w)\)</span>, of <span class="math inline">\((a_b, b_b)\)</span> or of both, at a worse likelihood, so the refit has sign twins as separate local optima. After the refit the <strong>twin certificate</strong> fits once from the kept estimates with each such flip (up to three single-start solves, skipping a pair that has a zero) and keeps the lowest discrepancy; it is a local search, not a proof of a global optimum. A refit that is inadmissible, does not converge or beats the free fit gives an unresolved result (<code>NA</code>, with the reason). <code>n_boot &gt; 0</code> adds a parametric bootstrap p-value <span class="math inline">\((1 + \#\{\text{LR}^* \ge \text{LR}\}) / (n_{\text{valid}} + 1)\)</span> over the replications that resolve.</p>
+</section></section><section class="level2"><h2 id="identification-test">Identification test of a lavaan model<a class="anchor" aria-label="anchor" href="#identification-test"></a>
+</h2>
+<p><code><a href="../reference/extract_mediation.html">extract_mediation()</a></code> runs this test on lavaan fits, for the paths that it reads (in a two-level fit, those of the within level). <code><a href="../reference/fit_sem.html">fit_sem()</a></code> does not use it: it checks the count of parameters and the curvature at the solution.</p>
+<p>Let <span class="math inline">\(\theta\)</span> hold the <span class="math inline">\(q\)</span> free parameters, <span class="math inline">\(s(\theta)\)</span> the second moments of the observed variables that the model implies, with the constant 1 as one of the variables when there is a mean structure, and <span class="math inline">\(h(\theta) = 0\)</span> the equality constraints, two equal bounds included. With <span class="math inline">\(A\)</span> the matrix of arrows, <span class="math inline">\(S\)</span> that of the variances and covariances and <span class="math inline">\(G = (I - A)^{-1}\)</span>, the moments are <span class="math inline">\(V = G S G^\top\)</span>, and their derivatives are</p>
+<p><span class="math display">\[
+\frac{\partial V}{\partial A_{ij}} = G E_{ij} V + V E_{ij}^\top G^\top, \qquad
+\frac{\partial V}{\partial S_{ij}} = G (E_{ij} + E_{ij}^\top) G^\top, \qquad
+\frac{\partial V}{\partial S_{ii}} = G E_{ii} G^\top,
+\]</span></p>
+<p>where <span class="math inline">\(E_{ij}\)</span> has a 1 in row <span class="math inline">\(i\)</span>, column <span class="math inline">\(j\)</span> and 0 elsewhere, and the second form is for a covariance of two different variables. At a point <span class="math inline">\(\theta_0\)</span> with <span class="math inline">\(h(\theta_0) = 0\)</span>, parameter <span class="math inline">\(k\)</span> is identified when its unit vector <span class="math inline">\(e_k\)</span> is in the row space of</p>
+<p><span class="math display">\[
+D = \begin{pmatrix} \partial h / \partial \theta^\top \\ \partial s / \partial \theta^\top \end{pmatrix}_{\theta_0}.
+\]</span></p>
+<p>Otherwise some direction changes <span class="math inline">\(\theta_k\)</span> and leaves, to first order, every moment and constraint as it is.</p>
+<p><strong>Why there is no tolerance.</strong> With rounded numbers, “in the row space” needs a limit, and the right limit depends on the units of the variables. So the calculation uses whole numbers modulo a prime near <span class="math inline">\(2^{20}\)</span>. Numbers written in the model become fractions, free parameters get arbitrary values on <span class="math inline">\(h = 0\)</span>, and fixed moments of exogenous variables are arbitrary too, because they are data. The estimates are not used: an estimate such as a covariance near 0 is a special point.</p>
+<p><strong>Three answers.</strong> A nonzero number can be 0 modulo one prime by chance. The test passes when the first prime identifies the paths that it needs, and it stops only when three primes agree that one is not identified. It cannot tell, and is silent, when they disagree; when an inequality, or a bound without an equal one on the other side, touches a parameter that is not identified; when the equality constraints cannot be solved for parameters that enter with a constant coefficient, as in <code>a*b == 0</code>; with a function of a parameter in a constraint, such as <code>sqrt(v)</code>; and for ordered variables, composites, <code><a href="https://rdrr.io/pkg/lavaan/man/efa.html" class="external-link">efa()</a></code> blocks and standardized paths of a latent variable.</p>
+<p><strong>What it does not show.</strong> The test is about the model at a typical point, not about the data. A weak instrument passes, so does a path that is not identified only where another path is 0, and so does a model with two separate solutions.</p>
 <div class="next-action">
 <p><strong>Next:</strong> See how the numbers are computed: <a href="computation-algorithms.html">Computation algorithms</a></p>
 </div>
-</section></section><script id="quarto-html-after-body" type="application/javascript">
+</section><script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
       var mailtoRegex = new RegExp(/^mailto:/);
