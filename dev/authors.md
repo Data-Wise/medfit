@@ -12,14 +12,14 @@ Source:
 [`inst/CITATION`](https://github.com/data-wise/medfit/blob/dev/inst/CITATION)
 
 Tofighi D (2027). *medfit: Infrastructure for Mediation Model Fitting
-and Extraction*. R package version 0.32.0,
+and Extraction*. R package version 0.32.0.9000,
 <https://data-wise.github.io/medfit/>.
 
     @Manual{,
       title = {{medfit}: Infrastructure for Mediation Model Fitting and Extraction},
       author = {Davood Tofighi},
       year = {2027},
-      note = {R package version 0.32.0},
+      note = {R package version 0.32.0.9000},
       url = {https://data-wise.github.io/medfit/},
     }
 
