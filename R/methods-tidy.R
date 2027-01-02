@@ -882,7 +882,10 @@ glance_s7_object <- function(x, ...) {
   level_written <- level_written && !is.null(conf_level)
   if (level_written) {
     # assert_number() alone takes a date, which is stored as a number
-    if (!is.numeric(conf_level)) stop("`conf_level` must be one number from 0 to 1.", call. = FALSE)
+    if (!is.numeric(conf_level)) {
+      stop("Assertion on 'conf_level' failed: Must be one number from 0 to 1, not '", class(conf_level)[1L], "'.",
+           call. = FALSE)
+    }
     checkmate::assert_number(conf_level, lower = 0, upper = 1, .var.name = "conf_level")
   }
   .warn_unknown_tidy_args(dots)
