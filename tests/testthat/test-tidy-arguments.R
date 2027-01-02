@@ -170,6 +170,10 @@ test_that("a written level turns the limits on, unless conf_int = FALSE is writt
     expect_false(any(c("conf_low", "conf_high") %in% names(plain)), info = nm)
     at_90 <- generics::tidy(o, conf_int = TRUE, conf_level = 0.9)
     expect_true(all(c("conf_low", "conf_high") %in% names(at_90)), info = nm)
+    # by hand, so that a wrong level in the shared code cannot agree with itself (Kenward-Roger rows: last test)
+    half <- stats::qnorm(0.95) * at_90$std_error
+    expect_equal(at_90$conf_low, at_90$estimate - half, tolerance = 1e-10, info = nm)
+    expect_equal(at_90$conf_high, at_90$estimate + half, tolerance = 1e-10, info = nm)
     expect_identical(generics::tidy(o, conf_level = 0.9), at_90, info = nm)
     expect_identical(generics::tidy(o, conf_int = FALSE, conf_level = 0.9), plain, info = nm)
     expect_identical(generics::tidy(o, conf_level = NULL), plain, info = nm)
@@ -215,6 +219,26 @@ test_that("conf_level must be one number from 0 to 1 and conf_int TRUE or FALSE,
     for (bad in list(NA, "yes", 1, NULL, c(TRUE, FALSE))) {
       expect_error(generics::tidy(o, conf_int = bad), "conf_int", info = nm)
     }
+  }
+})
+
+test_that("a date or a factor is not a level, also with conf_int = FALSE", {
+  objs <- tidy_objects()
+  for (nm in names(objs)) {
+    for (bad in list(as.Date("1970-01-01"), as.difftime(0.5, units = "days"), factor("0.9"))) {
+      expect_error(generics::tidy(objs[[nm]], conf_level = bad), "conf_level", info = nm)
+      expect_error(generics::tidy(objs[[nm]], conf_int = FALSE, conf_level = bad), "conf_level", info = nm)
+    }
+  }
+})
+
+test_that("an old name works beside an empty argument", {
+  withr::local_options(lifecycle_verbosity = "quiet")
+  objs <- tidy_objects()
+  for (nm in names(objs)) {
+    o <- objs[[nm]]
+    expect_identical(generics::tidy(o, conf.level = 0.9, ), generics::tidy(o, conf_level = 0.9), info = nm)
+    expect_identical(generics::tidy(o, , conf.int = TRUE), generics::tidy(o, conf_int = TRUE), info = nm)
   }
 })
 

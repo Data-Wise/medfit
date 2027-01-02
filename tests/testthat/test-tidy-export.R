@@ -77,6 +77,16 @@ test_that("with broom attached before or after medfit, one tidy() serves both", 
   expect_process_ok(tidy_in_process(c("medfit", "broom"), body))
 })
 
+test_that("the warning about an old name does not say that medfit used it", {
+  body <- c(
+    "options(warn = 0)",
+    tidy_export_body[4L],
+    "msg <- tryCatch(tidy(fit, conf.level = 0.9), warning = conditionMessage)",
+    "stopifnot(grepl(\"conf_level\", msg), !grepl(\"medfit package|medfit/issues\", msg))"
+  )
+  expect_process_ok(tidy_in_process("medfit", body))
+})
+
 test_that("the help aliases tidy and glance exist in the installed package", {
   aliases <- readRDS(file.path(tidy_export_lib(), "medfit", "help", "aliases.rds"))
   expect_true(all(c("tidy", "glance") %in% names(aliases)))

@@ -158,11 +158,13 @@
 #'
 #' @seealso [bootstrap_mediation()], [MediationData]
 tidy_s7_object <- function(x, ...) {
-  labels <- names(.tidy_dots(...))
+  dots <- .tidy_dots(...)
+  labels <- names(dots)
   if (any(c("conf.int", "conf.level") %in% labels)) {
-    # pass the arguments on under the new names as ..1, ..2, ..., so that none is evaluated here
+    # pass the arguments on under the new names as ..1, ..2, ..., so that none is evaluated here; an empty one stays
     args <- lapply(paste0("..", seq_along(labels)), as.name)
-    names(args) <- .rename_dotted_tidy_args(labels)
+    args[.is_empty_arg(dots)] <- list(quote(expr = ))
+    names(args) <- .rename_dotted_tidy_args(labels, user_env = parent.frame())
     return(eval(as.call(c(quote(tidy_s7_object), quote(x), args))))
   }
   if (S7::S7_inherits(x, MediationData)) {
@@ -867,6 +869,8 @@ glance_s7_object <- function(x, ...) {
 # The arguments in `...` as written, not evaluated
 .tidy_dots <- function(...) as.list(substitute(list(...)))[-1L]
 
+.is_empty_arg <- function(dots) vapply(seq_along(dots), function(i) identical(dots[[i]], quote(expr = )), logical(1))
+
 
 # The arguments every tidy() method shares, after the old dotted names were renamed. The two `written` flags are
 # `!missing()` in the class method, the only place where that is visible, and a value that was not written is never
@@ -876,7 +880,11 @@ glance_s7_object <- function(x, ...) {
 .tidy_interval <- function(int_written, conf_int, level_written, conf_level, dots) {
   if (int_written) checkmate::assert_flag(conf_int, .var.name = "conf_int")
   level_written <- level_written && !is.null(conf_level)
-  if (level_written) checkmate::assert_number(conf_level, lower = 0, upper = 1, .var.name = "conf_level")
+  if (level_written) {
+    # assert_number() alone takes a date, which is stored as a number
+    if (!is.numeric(conf_level)) stop("`conf_level` must be one number from 0 to 1.", call. = FALSE)
+    checkmate::assert_number(conf_level, lower = 0, upper = 1, .var.name = "conf_level")
+  }
   .warn_unknown_tidy_args(dots)
   list(conf_int = if (int_written) conf_int else level_written,
        off = int_written && !conf_int,
@@ -889,8 +897,7 @@ glance_s7_object <- function(x, ...) {
 .warn_unknown_tidy_args <- function(dots) {
   labels <- if (is.null(names(dots))) character(length(dots)) else names(dots)
   # an empty unnamed argument, as a trailing comma leaves, is not an argument
-  empty <- vapply(seq_along(dots), function(i) identical(dots[[i]], quote(expr = )), logical(1))
-  labels <- labels[nzchar(labels) | !empty]
+  labels <- labels[nzchar(labels) | !.is_empty_arg(dots)]
   if (length(labels) == 0L) return(invisible(NULL))
   shown <- unique(ifelse(nzchar(labels), paste0("`", labels, "`"), "an unnamed argument"))
   warning(structure(
@@ -902,8 +909,9 @@ glance_s7_object <- function(x, ...) {
 
 # `conf.int` and `conf.level` became `conf_int` and `conf_level` (0.9.0); the old names keep working with a warning.
 # Takes the names of `...` and returns them renamed. An old name beside the new one of the same argument (in full, or
-# shortened as R would complete it) stops first.
-.rename_dotted_tidy_args <- function(labels) {
+# shortened as R would complete it) stops first. `user_env` is where tidy() was called: without it the warning would say
+# that medfit itself used the old name.
+.rename_dotted_tidy_args <- function(labels, user_env) {
   old <- c("conf.int", "conf.level")
   new <- c("conf_int", "conf_level")
   means <- c("type", new)[pmatch(labels, c("type", new), duplicates.ok = TRUE)]
@@ -918,7 +926,8 @@ glance_s7_object <- function(x, ...) {
     ))
   }
   hit <- which(old %in% labels)[1L]
-  lifecycle::deprecate_warn("0.9.0", paste0("tidy(", old[hit], ")"), paste0("tidy(", new[hit], ")"))
+  lifecycle::deprecate_warn("0.9.0", paste0("tidy(", old[hit], ")"), paste0("tidy(", new[hit], ")"),
+                            user_env = user_env)
   renamed <- match(labels, old)
   labels[!is.na(renamed)] <- new[renamed[!is.na(renamed)]]
   labels
