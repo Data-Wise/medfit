@@ -363,7 +363,8 @@
 #' A model in which another parameter has one of these names as its label, such as
 #' `M ~ X + m_X*C`, stops, also with `standardized = TRUE`. With a latent or
 #' ordered treatment, mediator or outcome it does not stop: the entry is then the
-#' labeled parameter, not the path.
+#' labeled parameter, not the path. Nor does a standardized extract stop for such
+#' a label on two or more parameters: no entry has that name then.
 #'
 #' @section Offsets:
 #' An offset of an `lm()`, `glm()` or `lmer()` fit must not contain the
@@ -446,11 +447,13 @@
 #' 2. Without a `position`, a `"fixed"` row is a constant when the extract is not
 #'    standardized, and also in a standardized one when `value` is 0.
 #' 3. Any other row without a `position` can vary, and the extract has no
-#'    covariance for it: a `"derived"` one (although that of an ordered variable
-#'    with exogenous predictors only is always 1), a fixed number other than 0 in
-#'    a standardized extract, and a `"free"` one in some extracts of
-#'    `missing = "fiml"` fits (serial mediation, and one mediator with a variance
-#'    that is labeled with the name of a path, such as `a`).
+#'    covariance for it: a `"derived"` one (although in an extract that is not
+#'    standardized, that of an ordered variable with exogenous predictors only is
+#'    1 under lavaan's default `conditional.x = TRUE`), a fixed number other than 0
+#'    in a standardized extract, and a `"free"` one in some extracts of
+#'    `missing = "fiml"` fits (serial mediation, and a variance or covariance that
+#'    is labeled with a name that the extract gives to a path, such as `a`, `a1` or
+#'    `c_prime`).
 #' 4. Where `latent` is `TRUE`, `value` is only the variable's own part, and so is
 #'    the residual standard deviation in `sigma_m`, `sigma_y` or
 #'    `sigma_mediators`. The extract does not have the whole residual variance.
@@ -469,7 +472,7 @@
 #' parameter that an active inequality stops which is not a bound
 #' (`v > 1.5*w`), that is tied to one on a bound (`v == w; w > 3`), or that
 #' several nonlinear constraints hold together (`v == 2; v*w == 2`). Its variance
-#' in `@vcov` takes the constraints into account. "On a bound" means within 1e-5
+#' in `@vcov` is the one that the program reports. "On a bound" means within 1e-5
 #' of the spread of the variables. `latent` is `FALSE` for what a measured latent
 #' variable or a latent covariate explains.
 #'

@@ -38,6 +38,7 @@ Development version after 0.31.0.
   `M ~ X + m_X*C`, already stopped a raw extract. With `standardized = TRUE` the call ran, and `@estimates["m_X"]` was the
   coefficient of `C`. It now stops too, with `The model already has a parameter named`.
     - The paths and effects were right. Only code that reads `@estimates` or `@vcov` by these names could take the wrong number.
+    - Such a label on two or more parameters does not stop a standardized extract, because no entry has that name there.
     - Rename the label in the model. The names are `m_` with the treatment, and `y_` with the mediator or the treatment.
     - A fit with a latent or ordered treatment, mediator or outcome does not stop, raw or standardized: there the name is the
       labeled parameter.

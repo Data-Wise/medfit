@@ -151,7 +151,35 @@ test_that("a label on another parameter that takes a path's second name stops a 
   for (standardized in c(FALSE, TRUE)) {
     expect_no_error(extract("M1 ~ X + m_X*C\nYo ~ M1 + X", standardized, ordered = "Yo"))
   }
+  # two variances with that label: the standardized extract has no entry of that name
+  two <- "M1 ~ X + C\nY ~ M1 + X\nM1 ~~ m_X*M1\nY ~~ m_X*Y"
+  expect_error(extract(two, FALSE), "already has a parameter named")
+  expect_false("m_X" %in% names(extract(two, TRUE)@estimates))
   # planted defect: without the names the clash passes
   local_mocked_bindings(.lavaan_probmed_alias_names = function(...) character())
   expect_no_error(extract(clashes[1L], TRUE))
+})
+
+test_that("names that are not in the model give no record, and an outcome of two names keeps its message", {
+  d <- rsp_data()
+  fit <- rsp_quiet(lavaan::sem("M1 ~ a*X\nY ~ b*M1 + cp*X", d))
+  for (standardized in c(FALSE, TRUE)) {
+    x <- extract_mediation(fit, treatment = "x", mediator = "med", outcome = "out", standardized = standardized)
+    expect_null(x@residual_params)
+  }
+  x <- extract_mediation(fit, treatment = "X", mediator = "M1")
+  expect_error(x@outcome <- c("Y", "Z"), "outcome must be")
+})
+
+test_that("the variance of an ordered mediator with exogenous predictors is 1 only as the help says", {
+  d <- rsp_data()
+  model <- "M1o ~ X\nY ~ M1o + X"
+  value <- function(conditional, standardized) {
+    fit <- rsp_quiet(lavaan::sem(model, d, ordered = "M1o", conditional.x = conditional))
+    extract_mediation(fit, treatment = "X", mediator = "M1o", outcome = "Y",
+                      standardized = standardized)@residual_params$table[1L, c("status", "value")]
+  }
+  expect_identical(value(TRUE, FALSE), data.frame(status = "derived", value = 1))
+  expect_lt(value(FALSE, FALSE)$value, 0.99)
+  expect_lt(value(TRUE, TRUE)$value, 0.99)
 })

@@ -48,6 +48,8 @@ test_that("the validator takes a right record and names what is wrong with anoth
   wrong(record$table$position[1L] <- 5L)
   wrong(record$table$position[1L] <- 0L)
   wrong(record$table$position <- "M~~M")
+  wrong(record$table$position <- as.numeric(record$table$position))
+  wrong(record$table$position <- matrix(NA_integer_, nrow(record$table), 2L))
   wrong(record$table <- record$table[1:2, ])
   wrong(record$table$lhs[1L] <- "Y")
 })
@@ -101,16 +103,33 @@ test_that(".sem_held() says which parameters an equality ties to another one tha
   expect_identical(nrow(medfit:::.sem_held(0L, data.frame(lhs = "1", op = "==", rhs = "1"), c(r = 1L)[0L])), 0L)
 })
 
-# probmed reads these words of `residual_cov$se_label`: change them only together with probmed
-test_that("se_label of plain fits keeps the words that probmed reads", {
+# probmed reads these words of `residual_cov`: change them only together with probmed
+test_that("residual_cov keeps the words that probmed reads", {
   d <- mediation_demo
+  d$high <- as.integer(d$mediator2 > mean(d$mediator2))
+  first <- lm(mediator1 ~ treatment, d)
+  separate <- function(m2, name, y) {
+    x <- suppressWarnings(extract_mediation(first, model_y = y, treatment = "treatment",
+                                            mediator = c("mediator1", name), mediator_models = list(m2),
+                                            structure = "parallel"))
+    x@residual_cov$se_label
+  }
+  expect_identical(suppressMessages(separate(lm(mediator2 ~ treatment, d), "mediator2",
+                                             lm(outcome ~ treatment + mediator1 + mediator2, d))), "n - p")
+  expect_identical(separate(glm(high ~ treatment, binomial, d), "high",
+                            lm(outcome ~ treatment + mediator1 + high, d)), "model-based")
   model <- "mediator1 ~ treatment\nmediator2 ~ treatment\noutcome ~ treatment + mediator1 + mediator2
             mediator1 ~~ mediator2"
   label <- function(fit) {
     extract_mediation(fit, treatment = "treatment", mediator = c("mediator1", "mediator2"),
                       structure = "parallel")@residual_cov$se_label
   }
-  expect_match(label(fit_sem(model, d)), "se = \"model\"", fixed = TRUE)
+  expect_true(startsWith(label(fit_sem(model, d)), "se = \"model\""))
   skip_if_not_installed("lavaan")
-  expect_match(label(lavaan::sem(model, d)), "se = \"standard\"", fixed = TRUE)
+  expect_true(startsWith(label(lavaan::sem(model, d)), "se = \"standard\""))
+  # a latent cause of both mediators
+  cause <- sub("mediator1 ~~ mediator2", "U =~ 1*mediator1 + 1*mediator2", model)
+  x <- extract_mediation(lavaan::sem(cause, d), treatment = "treatment", mediator = c("mediator1", "mediator2"),
+                         outcome = "outcome")
+  expect_match(x@residual_cov$pairs$reason, "latent variables add", fixed = TRUE)
 })

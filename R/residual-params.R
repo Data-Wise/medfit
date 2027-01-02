@@ -22,6 +22,8 @@
     ifelse(is.na(at), match(paste(rows$rhs, "~~", rows$lhs), written), at)
   }
   tab <- acc$pair_table()
+  # paths found by the labels a, b and cp: the names given for the variables need not be in the model
+  if (!all(c(mediators, outcome) %in% c(tab$lhs, tab$rhs))) return(NULL)
   tab$position <- acc$position()
   tab <- tab[tab$level == 1L & tab$op %in% c("~", "=~", "~~") & nzchar(tab$rhs), ]
   row <- tab[find(tab), ]
@@ -37,7 +39,7 @@
   status <- rep("free", nrow(rows))
   status[which(on_bound)] <- "bound"
   status[which(row$held)] <- "constrained"
-  status[which(absent | (row$held & (row$free == 0L | row$lower == row$upper)))] <- "fixed"
+  status[which(absent | row$free == 0L | row$lower == row$upper)] <- "fixed"
   status[which(row$derived)] <- "derived"
 
   column <- if (standardized) "est.std" else "est"
@@ -55,6 +57,7 @@
 # For each pair of `vars` (and each with itself): can the latent variables `causes` add to the residual covariance?
 # TRUE also where what they add cancels.
 .sem_latent_adds <- function(tab, vars, causes) {
+  if (!length(causes)) return(matrix(FALSE, length(vars), length(vars), dimnames = list(vars, vars)))
   inside <- c(vars, causes)
   loading <- tab$op == "=~"
   tab[loading, c("lhs", "rhs")] <- tab[loading, c("rhs", "lhs")]
@@ -79,12 +82,14 @@
 
 # NULL, or the message of the first problem of a record
 .validate_residual_params <- function(record, mediators, outcome, estimates) {
-  if (is.null(record)) return(NULL)
+  # an outcome that is not one name has its own message
+  if (is.null(record) || length(outcome) != 1L) return(NULL)
   tab <- record$table
-  types <- list(lhs = is.character, rhs = is.character, position = is.numeric, status = is.character,
+  types <- list(lhs = is.character, rhs = is.character, position = is.integer, status = is.character,
                 tied = is.logical, latent = is.logical, value = is.numeric)
+  typed <- function(name) types[[name]](tab[[name]]) && is.null(dim(tab[[name]]))
   if (!is.logical(record$standardized) || length(record$standardized) != 1L || is.na(record$standardized) ||
-        !is.data.frame(tab) || !all(vapply(names(types), function(name) types[[name]](tab[[name]]), logical(1)))) {
+        !is.data.frame(tab) || !all(vapply(names(types), typed, logical(1)))) {
     return(paste0("residual_params must be NULL or a list of `standardized` (TRUE or FALSE) and `table`, a data frame ",
                   "of ", paste(names(types), collapse = ", "), "."))
   }

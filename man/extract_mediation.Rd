@@ -377,7 +377,8 @@ affected.
 A model in which another parameter has one of these names as its label, such as
 \code{M ~ X + m_X*C}, stops, also with \code{standardized = TRUE}. With a latent or
 ordered treatment, mediator or outcome it does not stop: the entry is then the
-labeled parameter, not the path.
+labeled parameter, not the path. Nor does a standardized extract stop for such
+a label on two or more parameters: no entry has that name then.
 }
 }
 \section{Offsets}{
@@ -471,11 +472,13 @@ positive one.
 \item Without a \code{position}, a \code{"fixed"} row is a constant when the extract is not
 standardized, and also in a standardized one when \code{value} is 0.
 \item Any other row without a \code{position} can vary, and the extract has no
-covariance for it: a \code{"derived"} one (although that of an ordered variable
-with exogenous predictors only is always 1), a fixed number other than 0 in
-a standardized extract, and a \code{"free"} one in some extracts of
-\code{missing = "fiml"} fits (serial mediation, and one mediator with a variance
-that is labeled with the name of a path, such as \code{a}).
+covariance for it: a \code{"derived"} one (although in an extract that is not
+standardized, that of an ordered variable with exogenous predictors only is
+1 under lavaan's default \code{conditional.x = TRUE}), a fixed number other than 0
+in a standardized extract, and a \code{"free"} one in some extracts of
+\code{missing = "fiml"} fits (serial mediation, and a variance or covariance that
+is labeled with a name that the extract gives to a path, such as \code{a}, \code{a1} or
+\code{c_prime}).
 \item Where \code{latent} is \code{TRUE}, \code{value} is only the variable's own part, and so is
 the residual standard deviation in \code{sigma_m}, \code{sigma_y} or
 \code{sigma_mediators}. The extract does not have the whole residual variance.
@@ -495,7 +498,7 @@ small units; \code{value} is then that of the fit. \code{status} is \code{"free"
 parameter that an active inequality stops which is not a bound
 (\code{v > 1.5*w}), that is tied to one on a bound (\verb{v == w; w > 3}), or that
 several nonlinear constraints hold together (\verb{v == 2; v*w == 2}). Its variance
-in \verb{@vcov} takes the constraints into account. "On a bound" means within 1e-5
+in \verb{@vcov} is the one that the program reports. "On a bound" means within 1e-5
 of the spread of the variables. \code{latent} is \code{FALSE} for what a measured latent
 variable or a latent covariate explains.
 
