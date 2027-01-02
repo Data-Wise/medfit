@@ -26,7 +26,7 @@ current board of `medfit-roadmap.md`; ecosystem-wide planning is in the hub,
 | `IDEAS.md` | Idea backlog, with shipped ideas marked |
 | `GAP-docs-vignettes-2026-09-24.md` | Documentation gap analysis (all items fixed) |
 | `specs/` | Specs, plans and decision ledgers; the index in `specs/README.md` lists every file |
-| `releases/` | Release notes per version (0.16.0, 0.22.1, 0.22.2 and 0.23.1 to 0.31.0) |
+| `releases/` | Release notes per version (0.16.0, 0.22.1, 0.22.2 and 0.23.1 to 0.32.0) |
 
 ## Where status lives
 

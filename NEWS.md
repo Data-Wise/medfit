@@ -1,6 +1,17 @@
-# medfit 0.31.0.9000
+# medfit 0.32.0
 
-Development version after 0.31.0.
+## Release summary
+
+* A minor release (GitHub only; CRAN stays on hold at 0.21.3) about the residual covariance of parallel mediators. **Check
+  your results** if you:
+    - extracted or fitted parallel mediators with `lm()` or `glm()` and reported standard errors or intervals of the total indirect
+      effect, the total effect or a contrast: they assumed that the mediators' residuals are uncorrelated. Extract again;
+    - gave `extract_mediation()` a lavaan model with parallel mediators and no line `M1 ~~ M2`: the model fixes that
+      covariance at 0. medfit now warns; add the line, or state the zero;
+    - gave `extract_mediation()` a lavaan model with a residual covariance beside an arrow between the same two variables: if the
+      model does not identify a path, medfit now stops.
+* Estimates do not change. The new argument `residual_cov` states what is assumed, and the new properties `@residual_cov` and
+  `@residual_params` record it.
 
 ## Behavior changes
 
