@@ -225,7 +225,7 @@ not be 0 when the outcome model is wrong without the covariate. Now: no warning,
 | -.5 | .3 | .7 | .454 | .929 | .272 | 1.003 |
 | .5 | .7 | .7, C in the Y model | .399 | .993 | .603 | 1.000 |
 
-SE ratio: mean standard error over the standard deviation of the estimates. When C does not affect Y everything is right. When it does, the estimates are far off, and the standard errors are off too, here from 7% too small
+SE ratio: mean standard error over the standard deviation of the estimates. When C does not affect Y everything is right. When it does, the indirect effect is off when C acts on M1 and the total effect when C is related to X, and standard errors are off too, here from 7% too small
 to 12% too large. With C in the outcome model both are right. So the remedy is the covariate, not a covariance. Rejected: the warning. medfit cannot tell the first two rows from the others, so it would also fire for correct
 models. An earlier simulation, on which the decision was first taken, had C unrelated to X and looked at the indirect effect only; a reviewer pointed that out.
 

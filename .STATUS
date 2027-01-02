@@ -1,6 +1,6 @@
 # 2027-01-01 EST (night) · specification of residual_cov corrected and on dev (dev 0.31.0.9000)
 `planning/specs/SPEC-parallel-residual-covariance-2026-12-30.md` is version 5: what was built, with the reasons in the ADR (RC-1 to RC-28). Its formula
-research, first grill and scripts are on dev too (`planning/evidence-parallel-covariance/`, written on 0.30.0.9000). One help sentence is new: a covariate
+research, first grill and scripts are on dev too (`planning/evidence-parallel-covariance/`, written on 0.30.0.9000, except `missing-covariate.R`). One help sentence is new: a covariate
 that also affects the outcome belongs in the outcome model (RC-28, no warning). Not built: formulas under `engine = "sem"`, smaller engine differences, and residual correlations near
 .99 in `fit_sem()` (`planning/TODOS.md`). Merged before it: `residual_params` (#NNN). Next: a release candidate; the release waits for the maintainer.
 CRAN stays on hold at 0.21.3.
