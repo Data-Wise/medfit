@@ -119,21 +119,22 @@ quick(result_boot)
 ## More, when you need it
 
 <details>
-<summary><strong>What's new in 0.31.0.9000</strong></summary>
+<summary><strong>What's new in 0.32.0</strong></summary>
 
+* **New in 0.32.0, parallel mediators with correlated residuals:** for linear `lm()` and `glm()` fits with the default
+  standard errors, those of the total indirect effect, the total effect and contrasts now use the estimated covariance between the
+  mediator equations. It was 0 before, so extract again if you reported them. `residual_cov = M1 ~~ M2` or `M1 ~~ 0*M2` states what you assume, and
+  `fit_mediation()` takes a list of mediator formulas (`glm` engine). See [parallel
+  mediators](https://data-wise.github.io/medfit/articles/model-parallel.html).
+* **New in 0.32.0, checks of SEM fits:** `extract_mediation()` warns when a lavaan or `fit_sem()` model leaves out `M1 ~~ M2`
+  and so keeps the residual covariance at 0, and stops when a lavaan model does not identify a path that the effects use. The extract records where the
+  residual variances are.
 * **New in 0.31.0, `extract_mediation()` checks its models:** it stops when a mediator model is for another variable or a
   transform of the mediator, when the paths do not fit the structure, and for arguments it does not use. `standardized = TRUE`
   for lavaan fits now has standardized standard errors: check your results if you used it. See the
   [upgrade guide](https://data-wise.github.io/medfit/articles/guide-changes.html).
 * **New in 0.31.0, `fit_sem()`** gives standard errors in many models with variables of very different size, where they were
   `NA`, and fits covariances fixed at large values, as in `M1 ~~ 2*M2`.
-* **New in 0.30.0, parametric bootstrap intervals:** with the same `seed` they move within simulation error, and wrong
-  ones can change a lot. Rerun them if one standard error in your fit is about 10 million times another or more, or if your statistic uses the intercept and
-  nearly dependent covariates, such as a raw year with its square: these intervals could be wrong.
-* **New in 0.30.0, standard errors with a covariate far from 0 and its square,** such as a raw year or a day number:
-  they could be wrong with `se_type = "sandwich"` or a treatment-by-mediator product. Center the covariate and fit again;
-  where rounding has destroyed the answer they are now `NA` with a warning. See the
-  [upgrade guide](https://data-wise.github.io/medfit/articles/guide-changes.html).
 
 Earlier releases: the [upgrade guide](https://data-wise.github.io/medfit/articles/guide-changes.html) lists what changed for you, and
 [NEWS](https://data-wise.github.io/medfit/news/index.html) has the full record.
