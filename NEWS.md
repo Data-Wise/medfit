@@ -8,7 +8,7 @@
       effect, the total effect or a contrast: they assumed that the mediators' residuals are uncorrelated. Extract again.
       Models with a treatment-by-mediator product were right already;
     - gave `extract_mediation()` a lavaan model with parallel mediators and no line `M1 ~~ M2`: the model fixes that
-      covariance at 0, unless an unmeasured latent variable acts on both mediators. medfit now warns; add the line and fit again,
+      covariance at 0, unless a latent variable in the model acts on both mediators. medfit now warns; add the line and fit again,
       or state the zero;
     - gave `extract_mediation()` a lavaan model with a residual covariance beside an arrow between the same two variables: if the
       model does not identify a path, medfit now stops;
@@ -22,7 +22,8 @@
 ## Behavior changes
 
 * **Parallel mediators from `lm()` and `glm()` fits: check your standard errors.** `@vcov` had 0 for the covariance
-  between the mediator equations. It now holds an estimate. Mediators with correlated errors have correlated `a` paths,
+  between the mediator equations. It now holds an estimate for linear regressions on the same rows with the default
+  standard errors; elsewhere it stays 0, with a warning (below). Mediators with correlated errors have correlated `a` paths,
   so intervals of the total indirect effect could be too narrow or too wide.
     - Standard errors and intervals of the total indirect effect, the total effect and contrasts change, up or down.
     - Estimates do not change. Neither do the standard errors of single paths, of each `a_j * b_j` or of the direct
@@ -31,7 +32,7 @@
       with three or more mediators.
     - Models with a treatment-by-mediator product already estimated this covariance.
 * **Parallel mediators from lavaan and `fit_sem()` fits: a new warning.** In model syntax a pair without the line
-  `M1 ~~ M2` has residual covariance 0, unless an unmeasured latent variable acts on both mediators. `extract_mediation()` now says so once per call (class
+  `M1 ~~ M2` has residual covariance 0, unless a latent variable in the model acts on both mediators. `extract_mediation()` now says so once per call (class
   `medfit_warning_residual_cov_fixed_unstated`), also for two-level fits, because the standard errors of the total
   indirect effect, the total effect and contrasts can depend on that 0.
     - The estimates and `@vcov` are those of the fit, as before. medfit does not change the model.
