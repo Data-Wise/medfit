@@ -26,8 +26,8 @@ Development version after 0.32.0.
 
 ## New features
 
-* **`tidy()` and `glance()` work after `library(medfit)` alone.** medfit exports the two functions of the generics package
-  again. broom exports the same ones, so the two packages do not mask each other. RMediation 1.5.0 to 1.13.0 define their
+* **`tidy()` and `glance()` work after `library(medfit)` alone.** medfit re-exports `tidy()` and `glance()` from the generics
+  package. broom exports the same functions, so the two packages do not mask each other. RMediation 1.5.0 to 1.13.0 define their
   own `tidy()`: if medfit is attached after one of them, `tidy()` of a `logLik()` fails; call `RMediation::tidy()`.
 
 # medfit 0.32.0

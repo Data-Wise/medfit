@@ -9,7 +9,7 @@ decisions:
 
 # Decision record: `tidy()` and `glance()`
 
-medfit exports `tidy()` and `glance()` from the generics package again, and `tidy()` uses its interval arguments.
+medfit re-exports `tidy()` and `glance()` from the generics package, and `tidy()` uses its interval arguments.
 The maintainer made these decisions on 2026-12-29. RMediation is changed separately, so that it uses the same
 `tidy()` instead of defining its own.
 
@@ -31,6 +31,7 @@ The maintainer made these decisions on 2026-12-29. RMediation is changed separat
 
 - With RMediation 1.13.0 or earlier attached before medfit, `tidy()` of a `logLik()` fails; `RMediation::tidy()` works.
   Attached after medfit, RMediation's `tidy()` masks, and medfit objects fail as they did before.
-- A missing argument that a wrapper forwards counts as not written, so no level is applied and nothing is said.
+- A missing argument that a wrapper forwards counts as not written. With `conf_int = TRUE`, a fit then gets 95% limits
+  and a bootstrap result its stored ones, without a message; before, a fit stopped with an error.
 - `tidy()` of a bootstrap result now matches arguments by position and by shortened name: `tidy(b, 0.9)` binds `type`,
   which is ignored, and `tidy(b, conf = 1)` is an ambiguous-name error of R.
