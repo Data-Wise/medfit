@@ -52,8 +52,9 @@
 #'   `"effects"`, and for interaction objects `"components"`; a
 #'   [BootstrapResult] accepts and ignores it), `conf_int` (`TRUE` or `FALSE`,
 #'   add `conf_low`/`conf_high`), and `conf_level` (one number from 0 to 1;
-#'   `NULL`, the default, means "no wish"). See the section on confidence limits.
-#'   `glance()` takes none of these.
+#'   0.95 when limits are asked for without a level, and `NULL` counts as not
+#'   written). See the section on confidence limits. `glance()` takes none of
+#'   these.
 #'
 #' @return `tidy()`: a tibble (a data frame if tibble is not installed) with
 #'   columns `term`, `estimate`, `std_error`, and, when the limits are on,

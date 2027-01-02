@@ -46,9 +46,11 @@ tidy_fits <- local({
     s$M2 <- 0.4 * s$M1 + stats::rnorm(200)
     s$Y <- 0.3 * s$M2 + 0.2 * s$X + stats::rnorm(200)
     several <- function(formula_y, formula_m2, structure) {
-      extract_mediation(stats::lm(M1 ~ X, s), model_y = stats::lm(formula_y, s), treatment = "X",
-                        mediator = c("M1", "M2"), mediator_models = list(stats::lm(formula_m2, s)),
-                        structure = structure)
+      # the message about the residual covariance of the mediators is not the subject here
+      suppressMessages(extract_mediation(
+        stats::lm(M1 ~ X, s), model_y = stats::lm(formula_y, s), treatment = "X", mediator = c("M1", "M2"),
+        mediator_models = list(stats::lm(formula_m2, s)), structure = structure
+      ))
     }
     out <- list(
       MediationData = one(outcome ~ treatment + mediator1),
