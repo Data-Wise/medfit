@@ -121,13 +121,13 @@ quick(result_boot)
 <details>
 <summary><strong>What's new in 0.32.0</strong></summary>
 
-* **New in 0.32.0, parallel mediators with correlated residuals:** for `lm()` and `glm()` fits, the standard errors of the
-  total indirect effect, the total effect and contrasts now use the estimated covariance between the mediator equations. It was 0
-  before, so extract again if you reported them. `residual_cov = M1 ~~ M2` or `M1 ~~ 0*M2` states what you assume, and
-  `fit_mediation()` takes a list of mediator formulas. See [parallel
+* **New in 0.32.0, parallel mediators with correlated residuals:** for linear `lm()` and `glm()` fits with the default
+  standard errors, those of the total indirect effect, the total effect and contrasts now use the estimated covariance between the
+  mediator equations. It was 0 before, so extract again if you reported them. `residual_cov = M1 ~~ M2` or `M1 ~~ 0*M2` states what you assume, and
+  `fit_mediation()` takes a list of mediator formulas (`glm` engine). See [parallel
   mediators](https://data-wise.github.io/medfit/articles/model-parallel.html).
-* **New in 0.32.0, checks of SEM fits:** `extract_mediation()` warns when a lavaan or `fit_sem()` model leaves out `M1 ~~ M2`,
-  which fixes it at 0, and stops when a lavaan model does not identify a path that the effects use. The extract records where the
+* **New in 0.32.0, checks of SEM fits:** `extract_mediation()` warns when a lavaan or `fit_sem()` model leaves out `M1 ~~ M2`
+  and so keeps the residual covariance at 0, and stops when a lavaan model does not identify a path that the effects use. The extract records where the
   residual variances are.
 * **New in 0.31.0, `extract_mediation()` checks its models:** it stops when a mediator model is for another variable or a
   transform of the mediator, when the paths do not fit the structure, and for arguments it does not use. `standardized = TRUE`
