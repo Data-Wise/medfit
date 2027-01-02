@@ -48,7 +48,6 @@ If the treatment is assigned to whole clusters (a 2-1-1 design), use the
 #| label: setup
 #| include: false
 library(medfit)
-library(generics)
 has_lavaan <- requireNamespace("lavaan", quietly = TRUE)
 ```
 

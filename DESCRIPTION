@@ -40,6 +40,7 @@ Imports:
     rlang
 Suggests:
     boot,
+    broom,
     ggplot2 (>= 3.4.0),
     knitr,
     lavaan (>= 0.7-3),

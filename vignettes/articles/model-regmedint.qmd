@@ -31,7 +31,6 @@ formulas of VanderWeele, with analytical standard errors. It needs the suggested
 #| include: false
 #| eval: !expr requireNamespace("regmedint", quietly = TRUE)
 library(medfit)
-library(generics)
 ```
 
 ## Fit it

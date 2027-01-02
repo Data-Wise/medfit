@@ -36,7 +36,6 @@ length 1" for more. For several, fit with `fit_sem()` and extract.
 #| label: setup
 #| include: false
 library(medfit)
-library(generics)
 ```
 
 ```{r}

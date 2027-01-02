@@ -30,7 +30,6 @@ Part of the [Models](models.html) collection; the third of five
 #| label: setup
 #| include: false
 library(medfit)
-library(generics)
 ```
 
 ```{r}

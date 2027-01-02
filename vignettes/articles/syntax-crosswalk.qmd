@@ -46,7 +46,6 @@ their standard errors are the same either way.
 ```{r}
 #| label: medfit
 library(medfit)
-library(generics)
 model <- "
   mediator1 ~ a*treatment
   outcome ~ b*mediator1 + cp*treatment

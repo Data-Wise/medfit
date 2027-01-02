@@ -30,7 +30,6 @@ Nothing here is a finding about real students.
 ```{r}
 #| label: setup
 library(medfit)
-library(generics)
 ```
 
 ## 1. The question and the model

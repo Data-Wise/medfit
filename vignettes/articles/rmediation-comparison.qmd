@@ -40,7 +40,6 @@ text.
 ```{r}
 #| label: setup
 library(medfit)
-library(generics)
 ok <- requireNamespace("RMediation", quietly = TRUE) && utils::packageVersion("RMediation") >= "1.11.1"
 ```
 

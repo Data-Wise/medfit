@@ -2,6 +2,34 @@
 
 Development version after 0.32.0.
 
+## Behavior changes
+
+* **`tidy()` of a `BootstrapResult` now uses `conf_level` and `conf_int`: rerun some tables.** It ignored both, so
+  `tidy(x, conf_level = 0.90)` returned the stored limits, for example the 95% ones, without a message. Rerun the tables
+  that you made with `tidy()` of a bootstrap result and another level than the stored one. `confint(x, level = )` was
+  right.
+    - A written `conf_level` gives the limits of `confint(level = )`, with its warnings (`NA` for a plugin result and for
+      withheld FIML inference).
+    - `conf_int = FALSE` leaves `conf_low` and `conf_high` out.
+    - With neither written, or with `conf_int = TRUE` alone, the limits are those of before.
+* **`conf_level` alone now adds the limits** to `tidy()` of the mediation data objects and `SEMFit`, unless
+  `conf_int = FALSE` is also written. Before, `conf_int = TRUE` was needed too. This differs from broom, where
+  `conf.level` alone does nothing.
+* **Invalid values stop.** `conf_level` must be one number from 0 to 1 (`NULL` counts as not written) and `conf_int`
+  `TRUE` or `FALSE`. Before, `conf_int = TRUE` on a mediation data object gave swapped limits for a level of -0.5,
+  `NaN` for 95 and `NA` for `NA`.
+* **Unknown arguments give a warning** that names them (class `medfit_warning_tidy_unknown_argument`), so a typo such as
+  `conf_levl` is no longer silent. The table is returned as before.
+* **An old and a new name of one argument** in one call, such as `conf.level` with `conf_level`, stop with an error
+  (class `medfit_error_tidy_argument_names`). A fit stopped before too, with the message of R; a bootstrap result ignored
+  both.
+
+## New features
+
+* **`tidy()` and `glance()` work after `library(medfit)` alone.** medfit re-exports `tidy()` and `glance()` from the generics
+  package. broom exports the same functions, so the two packages do not mask each other. RMediation 1.5.0 to 1.13.0 define their
+  own `tidy()`: if medfit is attached after one of them, `tidy()` of a `logLik()` fails; call `RMediation::tidy()`.
+
 # medfit 0.32.0
 
 ## Release summary

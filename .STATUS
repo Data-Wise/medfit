@@ -1,3 +1,8 @@
+# 2027-01-02 EST · tidy() part B built (dev 0.32.0.9000)
+Branch `feature/tidy-part-b`. `tidy()` and `glance()` are exported, and `tidy()` uses `conf_level` and `conf_int` (a bootstrap result
+ignored them: rerun tables made at another level than the stored one). Decisions: `planning/specs/ADR-tidy-generics-2027-01-02.md`.
+No CRAN submission with this before RMediation 1.13.1 is there.
+
 # 2027-01-01 EST · medfit 0.32.0 published (dev 0.32.0.9000)
 GitHub release v0.32.0 at `fc1a3a78` (release PR #875, merge commit). Contents: #868, #869, #871, #872 and the corrected specification (#873): the residual
 covariance of parallel mediators. Full release check GREEN (receipt in `planning/local-full-runs/`). probmed 0.14.0 waited for this version. Next, on the

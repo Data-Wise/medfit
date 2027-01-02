@@ -343,7 +343,6 @@ section below, from lme4's model-based covariance.
 #| label: cluster-example
 #| eval: !expr requireNamespace("lme4", quietly = TRUE)
 library(medfit)
-library(generics)
 set.seed(2026)
 J <- 40
 n <- 10

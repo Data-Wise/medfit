@@ -715,8 +715,6 @@ Bootstrap is generally preferred because it:
 
 ```{r}
 #| label: tidy-boot
-library(generics)
-
 # Convert to tibble
 tidy(boot_result)
 

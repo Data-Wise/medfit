@@ -210,8 +210,9 @@ column, only when something is fixed), then per defined parameter:
 \code{term} (the name \code{coef()} uses), \code{op} (the operator of its row in the
 parameter table, \verb{:=} for a defined parameter), \code{estimate}, \code{std_error},
 \code{statistic} (the z value, \code{NA} when the standard error is zero),
-\code{p_value} (two-sided), and with \code{conf_int = TRUE} the interval
-\code{confint()} returns (\code{conf_low}, \code{conf_high}, at \code{conf_level}). \code{type}
+\code{p_value} (two-sided), and with \code{conf_int = TRUE}, or a written
+\code{conf_level}, the interval \code{confint()} returns (\code{conf_low}, \code{conf_high}, at
+\code{conf_level}, 0.95 if not written; see \link{tidy_s7_object}). \code{type}
 is \code{"all"} (default), \code{"parameters"} or \code{"defined"}.
 \item \code{glance()} returns one row: \code{nobs}, \code{npar} (free parameters after the
 equality constraints), \code{df}, \code{chisq} (n times the minimized discrepancy,

@@ -29,7 +29,6 @@ mediator can each take a family. Part of the [Models](models.html) collection.
 #| label: setup
 #| include: false
 library(medfit)
-library(generics)
 d <- mediation_demo
 d$outcome_bin <- as.integer(d$outcome > median(d$outcome))
 d$mediator_bin <- as.integer(d$mediator1 > median(d$mediator1))

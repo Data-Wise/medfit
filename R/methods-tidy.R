@@ -20,16 +20,18 @@
 #' [stats::confint()], and [stats::nobs()] also have methods for every
 #' mediation class; see Details.
 #'
-#' Call the generics from the generics package (also re-exported by broom);
-#' medfit registers a method for each and exports no function of its own:
+#' `tidy()` and `glance()` are the generics of the generics package, which
+#' medfit re-exports: `library(medfit)` is enough to call them. broom exports
+#' the same two functions, so the two packages do not mask each other.
 #'
 #' ```
 #' tidy(x, ...)
 #' glance(x, ...)
 #' ```
 #'
-#' @aliases tidy.S7_object glance.S7_object
+#' @aliases tidy glance tidy.S7_object glance.S7_object
 #' @usage NULL
+#' @export tidy glance
 #'
 #' @param x A [MediationData], [SerialMediationData], [ParallelMediationData],
 #'   [InteractionMediationData], [JointMediationData], [ClusterMediationData],
@@ -47,11 +49,15 @@
 #'   `nie_within`, `nie_between`, `nie_contrast`, `n_mediators`, `n_clusters`,
 #'   `nobs`, `converged`, `between_identified` and `admissible`.
 #' @param ... Passed to the class method: `type` (`"all"`, `"paths"`,
-#'   `"effects"`, and for interaction objects `"components"`), `conf_int`
-#'   (logical, add `conf_low`/`conf_high`), and `conf_level` (default 0.95).
+#'   `"effects"`, and for interaction objects `"components"`; a
+#'   [BootstrapResult] accepts and ignores it), `conf_int` (`TRUE` or `FALSE`,
+#'   add `conf_low`/`conf_high`), and `conf_level` (one number from 0 to 1;
+#'   without a level, 0.95 for a fit and the stored limits for a
+#'   [BootstrapResult]; `NULL` counts as not written). See the section on
+#'   confidence limits. `glance()` takes none of these.
 #'
 #' @return `tidy()`: a tibble (a data frame if tibble is not installed) with
-#'   columns `term`, `estimate`, `std_error`, and, when `conf_int = TRUE`,
+#'   columns `term`, `estimate`, `std_error`, and, when the limits are on,
 #'   `conf_low` and `conf_high`.
 #'
 #'   `glance()`: a one-row tibble with `nie`, `nde`, `te`, `pm`, `nobs`, and
@@ -75,6 +81,43 @@
 #' The proportion mediated (reported by `glance()`) has no standard error: it
 #' is a ratio whose delta-method standard error is unstable when the total
 #' effect is near zero, so bootstrap it instead.
+#'
+#' ## Confidence limits of `tidy()`
+#'
+#' The default differs between the two kinds of object. A [BootstrapResult]
+#' carries an interval, computed when the result was made, so `tidy()` shows it
+#' unless asked not to. The mediation data objects and a `SEMFit` carry estimates
+#' and a covariance matrix, and `tidy()` computes limits from them only when
+#' asked.
+#'
+#' For a mediation data object or a `SEMFit`:
+#'
+#' - nothing written: no limits;
+#' - `conf_int = TRUE`: limits at `conf_level`, 0.95 if no level is written;
+#' - `conf_level` written: limits at that level, also without `conf_int = TRUE`.
+#'   This differs from broom, where `conf.level` alone does nothing;
+#' - `conf_int = FALSE`: no limits, whatever the level, which is still checked.
+#'
+#' For a [BootstrapResult]:
+#'
+#' - nothing written, or `conf_int = TRUE` alone: the limits stored in the
+#'   result, without a warning;
+#' - `conf_level` written: the limits of `confint(level = )` for the result, with
+#'   its warnings (`NA` with a warning for a plugin result, `NA` without one when
+#'   bounded FIML inference is withheld);
+#' - `conf_int = FALSE`: no limits, and no interval is computed.
+#'
+#' `std_error` does not depend on these arguments. `conf_level = NULL` counts as
+#' not written, so a wrapper can pass it on as "no wish".
+#'
+#' ## Other arguments
+#'
+#' An argument that `tidy()` does not use, named or not, is not evaluated; it
+#' gives one warning of class `medfit_warning_tidy_unknown_argument` that names
+#' it, and the result is the same as without it. The old names `conf.int` and
+#' `conf.level` still work, with a deprecation warning. An old and a new name of
+#' one argument in the same call, such as `conf.level` with `conf_level`, stop
+#' with an error of class `medfit_error_tidy_argument_names`.
 #'
 #' ## Bounded FIML
 #'
@@ -106,14 +149,23 @@
 #'   treatment = "treatment",
 #'   mediator = "mediator1"
 #' )
-#' # tidy() is the generic from the generics package (also re-exported by broom)
-#' generics::tidy(med_data)
-#' generics::tidy(med_data, type = "effects", conf_int = TRUE)
+#' # medfit exports the tidy() of the generics package
+#' tidy(med_data)
+#' tidy(med_data, type = "effects", conf_int = TRUE)
+#' # a written level turns the limits on
+#' tidy(med_data, conf_level = 0.90)
+#' glance(med_data)
 #'
 #' @seealso [bootstrap_mediation()], [MediationData]
 tidy_s7_object <- function(x, ...) {
-  if (any(c("conf.int", "conf.level") %in% ...names())) {
-    return(do.call(tidy_s7_object, c(list(x), .rename_dotted_tidy_args(list(...)))))
+  dots <- .tidy_dots(...)
+  labels <- names(dots)
+  if (any(c("conf.int", "conf.level") %in% labels)) {
+    # pass the arguments on under the new names as ..1, ..2, ..., so that none is evaluated here; an empty one stays
+    args <- lapply(paste0("..", seq_along(labels)), as.name)
+    args[.is_empty_arg(dots)] <- list(quote(expr = ))
+    names(args) <- .rename_dotted_tidy_args(labels, user_env = parent.frame())
+    return(eval(as.call(c(quote(tidy_s7_object), quote(x), args))))
   }
   if (S7::S7_inherits(x, MediationData)) {
     return(.tidy_mediation_data(x, ...))
@@ -202,7 +254,7 @@ glance_s7_object <- function(x, ...) {
 #'   }
 #' @param conf_int Logical: include confidence intervals? (default: FALSE)
 #' @param conf_level Confidence level for intervals (default: 0.95)
-#' @param ... Additional arguments (ignored)
+#' @param ... Arguments `tidy()` does not use; they give a warning
 #'
 #' @return A tibble with columns:
 #'   \itemize{
@@ -235,11 +287,12 @@ glance_s7_object <- function(x, ...) {
 .tidy_mediation_data <- function(x, type = c("all", "paths", "effects"),
                                  conf_int = FALSE, conf_level = 0.95, ...) {
   type <- match.arg(type)
+  ci <- .tidy_interval(!missing(conf_int), conf_int, !missing(conf_level), conf_level, .tidy_dots(...))
   path_vec <- if (type %in% c("all", "paths")) paths(x) else NULL      # a, b, c_prime
   effect_vec <- if (type %in% c("all", "effects")) {
     c(nie = as.numeric(nie(x)), nde = as.numeric(nde(x)), te = as.numeric(te(x)))
   }
-  .tidy_paths_effects(x, path_vec, effect_vec, conf_int, conf_level)
+  .tidy_paths_effects(x, path_vec, effect_vec, ci$conf_int, ci$conf_level)
 }
 
 
@@ -304,6 +357,7 @@ glance_s7_object <- function(x, ...) {
 .tidy_serial_mediation_data <- function(x, type = c("all", "paths", "effects"),
                                         conf_int = FALSE, conf_level = 0.95, ...) {
   type <- match.arg(type)
+  ci <- .tidy_interval(!missing(conf_int), conf_int, !missing(conf_level), conf_level, .tidy_dots(...))
   path_vec <- if (type %in% c("all", "paths")) paths(x) else NULL
   # paths() names the d paths by mediator pair (d, or d21, d32, ...);
   # @vcov aliases them d1..dk
@@ -315,7 +369,7 @@ glance_s7_object <- function(x, ...) {
     c(nie = as.numeric(nie(x)), nie_total = te_val - nde_val,
       nde = nde_val, te = te_val)
   }
-  .tidy_paths_effects(x, path_vec, effect_vec, conf_int, conf_level,
+  .tidy_paths_effects(x, path_vec, effect_vec, ci$conf_int, ci$conf_level,
                       path_alias = path_alias,
                       withheld = if (S7::S7_inherits(x, FIMLSerialMediationData)) .sem_fiml_origin_effects(x))
 }
@@ -432,7 +486,7 @@ glance_s7_object <- function(x, ...) {
 #'   `"effects"` (nie, nde, te)
 #' @param conf_int Logical: add normal-approximation CIs from `std_error`?
 #' @param conf_level Confidence level (default 0.95)
-#' @param ... Additional arguments (ignored)
+#' @param ... Arguments `tidy()` does not use; they give a warning
 #' @return A tibble with `term`, `estimate`, `std_error` (and `conf_low`,
 #'   `conf_high` when `conf_int = TRUE`)
 #' @noRd
@@ -440,11 +494,12 @@ glance_s7_object <- function(x, ...) {
                                           conf_int = FALSE, conf_level = 0.95,
                                           ...) {
   type <- match.arg(type)
+  ci <- .tidy_interval(!missing(conf_int), conf_int, !missing(conf_level), conf_level, .tidy_dots(...))
   path_vec <- if (type %in% c("all", "paths")) paths(x) else NULL
   effect_vec <- if (type %in% c("all", "effects")) {
     c(nie = as.numeric(nie(x)), nde = as.numeric(nde(x)), te = as.numeric(te(x)))
   }
-  .tidy_paths_effects(x, path_vec, effect_vec, conf_int, conf_level)
+  .tidy_paths_effects(x, path_vec, effect_vec, ci$conf_int, ci$conf_level)
 }
 
 
@@ -482,7 +537,7 @@ glance_s7_object <- function(x, ...) {
 #'   `"components"` (cde, int_ref, int_med, pie), or `"effects"` (nie, nde, te)
 #' @param conf_int Logical: add normal-approximation CIs from `std_error`?
 #' @param conf_level Confidence level (default 0.95)
-#' @param ... Additional arguments (ignored)
+#' @param ... Arguments `tidy()` does not use; they give a warning
 #' @return A tibble with `term`, `estimate`, `std_error` (and `conf_low`,
 #'   `conf_high` when `conf_int = TRUE`)
 #' @noRd
@@ -492,6 +547,7 @@ glance_s7_object <- function(x, ...) {
                                              conf_int = FALSE, conf_level = 0.95,
                                              ...) {
   type <- match.arg(type)
+  ci <- .tidy_interval(!missing(conf_int), conf_int, !missing(conf_level), conf_level, .tidy_dots(...))
   path_vec <- if (type %in% c("all", "paths")) paths(x) else NULL
   components <- c(cde = x@cde, int_ref = x@int_ref, int_med = x@int_med,
                   pie = x@pie)
@@ -503,7 +559,7 @@ glance_s7_object <- function(x, ...) {
     components = components,
     effects = effects
   )
-  .tidy_paths_effects(x, path_vec, effect_vec, conf_int, conf_level)
+  .tidy_paths_effects(x, path_vec, effect_vec, ci$conf_int, ci$conf_level)
 }
 
 
@@ -542,7 +598,7 @@ glance_s7_object <- function(x, ...) {
 #'   theta3_<mediator>, c_prime), or `"effects"` (cde, nde, nie, te)
 #' @param conf_int Logical: add normal-approximation CIs from `std_error`?
 #' @param conf_level Confidence level (default 0.95)
-#' @param ... Additional arguments (ignored)
+#' @param ... Arguments `tidy()` does not use; they give a warning
 #' @return A tibble with `term`, `estimate`, `std_error` (and `conf_low`,
 #'   `conf_high` when `conf_int = TRUE`)
 #' @noRd
@@ -550,11 +606,12 @@ glance_s7_object <- function(x, ...) {
                                        conf_int = FALSE, conf_level = 0.95,
                                        ...) {
   type <- match.arg(type)
+  ci <- .tidy_interval(!missing(conf_int), conf_int, !missing(conf_level), conf_level, .tidy_dots(...))
   path_vec <- if (type %in% c("all", "paths")) paths(x) else NULL
   effect_vec <- if (type %in% c("all", "effects")) {
     c(cde = x@cde, nde = x@nde, nie = x@nie, te = x@total_effect)
   }
-  .tidy_paths_effects(x, path_vec, effect_vec, conf_int, conf_level)
+  .tidy_paths_effects(x, path_vec, effect_vec, ci$conf_int, ci$conf_level)
 }
 
 
@@ -596,7 +653,7 @@ glance_s7_object <- function(x, ...) {
 #'   or `"effects"` (nie, nde, te, own, spillover)
 #' @param conf_int Logical: add normal-approximation CIs from `std_error`?
 #' @param conf_level Confidence level (default 0.95)
-#' @param ... Additional arguments (ignored)
+#' @param ... Arguments `tidy()` does not use; they give a warning
 #' @return A tibble with `term`, `estimate`, `std_error` (and `conf_low`,
 #'   `conf_high` when `conf_int = TRUE`)
 #' @noRd
@@ -604,10 +661,11 @@ glance_s7_object <- function(x, ...) {
                                          conf_int = FALSE, conf_level = 0.95,
                                          ...) {
   type <- match.arg(type)
+  ci <- .tidy_interval(!missing(conf_int), conf_int, !missing(conf_level), conf_level, .tidy_dots(...))
   path_vec <- if (type %in% c("all", "paths")) paths(x) else NULL
   effect_vec <- if (type %in% c("all", "effects")) .cluster_effect_vec(x)
   path_df <- if (identical(x@se_type, "kr")) x@kr_df
-  .tidy_paths_effects(x, path_vec, effect_vec, conf_int, conf_level,
+  .tidy_paths_effects(x, path_vec, effect_vec, ci$conf_int, ci$conf_level,
                       path_df = path_df)
 }
 
@@ -645,7 +703,7 @@ glance_s7_object <- function(x, ...) {
 #'   NIE contrast)
 #' @param conf_int Logical: add normal-approximation CIs from `std_error`?
 #' @param conf_level Confidence level (default 0.95)
-#' @param ... Additional arguments (ignored)
+#' @param ... Arguments `tidy()` does not use; they give a warning
 #' @return A tibble with `term`, `estimate`, `std_error` (and `conf_low`, `conf_high` when `conf_int = TRUE`).
 #'   Between rows of a within-only object, and the contrast when both a and b are equated across levels, are `NA` with
 #'   a classed warning (between path rows are `NA` without one).
@@ -653,12 +711,13 @@ glance_s7_object <- function(x, ...) {
 .tidy_twolevel_mediation_data <- function(x, type = c("all", "paths", "effects"),
                                           conf_int = FALSE, conf_level = 0.95, ...) {
   type <- match.arg(type)
+  ci <- .tidy_interval(!missing(conf_int), conf_int, !missing(conf_level), conf_level, .tidy_dots(...))
   path_vec <- if (type %in% c("all", "paths")) paths(x) else NULL
   effect_vec <- if (type %in% c("all", "effects")) {
     .twolevel_signal_na(x, .twolevel_effect_keys)
     .twolevel_effect_vec(x)
   }
-  .tidy_paths_effects(x, path_vec, effect_vec, conf_int, conf_level)
+  .tidy_paths_effects(x, path_vec, effect_vec, ci$conf_int, ci$conf_level)
 }
 
 
@@ -669,7 +728,7 @@ glance_s7_object <- function(x, ...) {
 #'   specific NIE, the total NIE, NDE, TE, PM, then each specific contrast and the total contrast)
 #' @param conf_int Logical: add normal-approximation CIs from `std_error`?
 #' @param conf_level Confidence level (default 0.95)
-#' @param ... Additional arguments (ignored)
+#' @param ... Arguments `tidy()` does not use; they give a warning
 #' @return A tibble with `term`, `estimate`, `std_error` (and `conf_low`, `conf_high` when `conf_int = TRUE`).
 #'   Between rows of a within-only object, and a contrast whose a and b are both equated across levels, are
 #'   `NA` with a classed warning.
@@ -677,12 +736,13 @@ glance_s7_object <- function(x, ...) {
 .tidy_twolevel_parallel_mediation_data <- function(x, type = c("all", "paths", "effects"),
                                                    conf_int = FALSE, conf_level = 0.95, ...) {
   type <- match.arg(type)
+  ci <- .tidy_interval(!missing(conf_int), conf_int, !missing(conf_level), conf_level, .tidy_dots(...))
   path_vec <- if (type %in% c("all", "paths")) paths(x) else NULL
   effect_vec <- if (type %in% c("all", "effects")) {
     .twolevel_parallel_signal_na(x, .twolevel_parallel_effect_keys(x))
     .twolevel_parallel_effect_vec(x)
   }
-  .tidy_paths_effects(x, path_vec, effect_vec, conf_int, conf_level)
+  .tidy_paths_effects(x, path_vec, effect_vec, ci$conf_int, ci$conf_level)
 }
 
 
@@ -749,21 +809,27 @@ glance_s7_object <- function(x, ...) {
 #' Tidy a BootstrapResult Object
 #'
 #' @param x A BootstrapResult object
-#' @param ... Additional arguments (ignored)
+#' @param type Accepted because the shared help page lists it, and ignored
+#' @param conf_int Logical: include `conf_low` and `conf_high`? (default: TRUE)
+#' @param conf_level `NULL` (default) for the stored limits; a level for those of `confint(x, level = )`
+#' @param ... Arguments `tidy()` does not use; they give a warning
 #'
 #' @return A tibble with bootstrap estimate and CI
 #'
 #' @noRd
-.tidy_bootstrap_result <- function(x, ...) {
-  ci <- .bootstrap_fiml_interval(x)
+.tidy_bootstrap_result <- function(x, type = "all", conf_int = TRUE, conf_level = NULL, ...) {
+  ci <- .tidy_interval(!missing(conf_int), conf_int, !missing(conf_level), conf_level, .tidy_dots(...))
   result <- data.frame(
     term = "estimate",
     estimate = x@estimate,
     std_error = if (x@method != "plugin" && !.bootstrap_fiml_withheld(x)) stats::sd(x@boot_estimates) else NA_real_,
-    conf_low = ci[1],
-    conf_high = ci[2],
     stringsAsFactors = FALSE
   )
+  if (!ci$off) {
+    limits <- if (ci$level_written) stats::confint(x, level = ci$conf_level) else .bootstrap_fiml_interval(x)
+    result$conf_low <- limits[[1L]]
+    result$conf_high <- limits[[2L]]
+  }
 
   # Convert to tibble if available
   if (requireNamespace("tibble", quietly = TRUE)) {
@@ -800,11 +866,72 @@ glance_s7_object <- function(x, ...) {
 }
 
 
+# The arguments in `...` as written, not evaluated
+.tidy_dots <- function(...) as.list(substitute(list(...)))[-1L]
+
+.is_empty_arg <- function(dots) vapply(seq_along(dots), function(i) identical(dots[[i]], quote(expr = )), logical(1))
+
+
+# The arguments every tidy() method shares, after the old dotted names were renamed. The two `written` flags are
+# `!missing()` in the class method, the only place where that is visible, and a value that was not written is never
+# evaluated. `dots` are the arguments left in that method's `...`, unevaluated. A `NULL` level is not written.
+# Returns `conf_int` for an object without limits by default (a written level turns them on), `off` (`conf_int = FALSE`
+# was written), `level_written` and the level to use.
+.tidy_interval <- function(int_written, conf_int, level_written, conf_level, dots) {
+  if (int_written) checkmate::assert_flag(conf_int, .var.name = "conf_int")
+  level_written <- level_written && !is.null(conf_level)
+  if (level_written) {
+    # assert_number() alone takes a date, which is stored as a number
+    if (!is.numeric(conf_level)) {
+      stop("Assertion on 'conf_level' failed: Must be one number from 0 to 1, not '", class(conf_level)[1L], "'.",
+           call. = FALSE)
+    }
+    checkmate::assert_number(conf_level, lower = 0, upper = 1, .var.name = "conf_level")
+  }
+  .warn_unknown_tidy_args(dots)
+  list(conf_int = if (int_written) conf_int else level_written,
+       off = int_written && !conf_int,
+       level_written = level_written,
+       conf_level = if (level_written) conf_level else 0.95)
+}
+
+
+# One warning for all the arguments tidy() does not use
+.warn_unknown_tidy_args <- function(dots) {
+  labels <- if (is.null(names(dots))) character(length(dots)) else names(dots)
+  # an empty unnamed argument, as a trailing comma leaves, is not an argument
+  labels <- labels[nzchar(labels) | !.is_empty_arg(dots)]
+  if (length(labels) == 0L) return(invisible(NULL))
+  shown <- unique(ifelse(nzchar(labels), paste0("`", labels, "`"), "an unnamed argument"))
+  warning(structure(
+    class = c("medfit_warning_tidy_unknown_argument", "warning", "condition"),
+    list(message = paste0("tidy() does not use ", paste(shown, collapse = ", "), "; ignored."), call = NULL)
+  ))
+}
+
+
 # `conf.int` and `conf.level` became `conf_int` and `conf_level` (0.9.0); the old names keep working with a warning.
-.rename_dotted_tidy_args <- function(args) {
-  hit <- intersect(c("conf.int", "conf.level"), names(args))
-  new <- gsub(".", "_", hit[1L], fixed = TRUE)
-  lifecycle::deprecate_warn("0.9.0", paste0("tidy(", hit[1L], ")"), paste0("tidy(", new, ")"))
-  names(args)[names(args) %in% hit] <- gsub(".", "_", names(args)[names(args) %in% hit], fixed = TRUE)
-  args
+# Takes the names of `...` and returns them renamed. An old name beside the new one of the same argument (in full, or
+# shortened as R would complete it) stops first. `user_env` is where tidy() was called: without it the warning would say
+# that medfit itself used the old name.
+.rename_dotted_tidy_args <- function(labels, user_env) {
+  old <- c("conf.int", "conf.level")
+  new <- c("conf_int", "conf_level")
+  means <- c("type", new)[pmatch(labels, c("type", new), duplicates.ok = TRUE)]
+  both <- which(old %in% labels & new %in% means)
+  if (length(both)) {
+    i <- both[1L]
+    stop(structure(
+      class = c("medfit_error_tidy_argument_names", "error", "condition"),
+      list(message = paste0("tidy() got `", old[i], "` and `", new[i], "`, the old and the new name of one argument; ",
+                            "give `", new[i], "` only."),
+           call = NULL)
+    ))
+  }
+  hit <- which(old %in% labels)[1L]
+  lifecycle::deprecate_warn("0.9.0", paste0("tidy(", old[hit], ")"), paste0("tidy(", new[hit], ")"),
+                            user_env = user_env)
+  renamed <- match(labels, old)
+  labels[!is.na(renamed)] <- new[renamed[!is.na(renamed)]]
+  labels
 }

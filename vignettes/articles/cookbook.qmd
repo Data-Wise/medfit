@@ -66,7 +66,6 @@ cluster functions; install from GitHub or r-universe (see the [home page](https:
 ```{r}
 #| label: setup
 library(medfit)
-library(generics)
 covs <- c("covariate1", "covariate2")
 ```
 

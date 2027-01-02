@@ -76,7 +76,6 @@ te(result)    # total effect
 pm(result)    # proportion mediated
 paths(result) # a, b, c'
 
-library(generics)
 tidy(result)   # every effect with its standard error
 #> # A tibble: 6 × 3
 #>   term    estimate std_error
@@ -121,6 +120,8 @@ quick(result_boot)
 <details>
 <summary><strong>What's new in 0.32.0.9000</strong></summary>
 
+* **Development version, `tidy()` and `glance()`:** `library(medfit)` is enough to call them. `tidy()` of a bootstrap
+  result ignored `conf_level` and `conf_int` before, so rerun tables made at another level than the stored one.
 * **New in 0.32.0, parallel mediators with correlated residuals:** for linear `lm()` and `glm()` fits with the default
   standard errors, those of the total indirect effect, the total effect and contrasts now use the estimated covariance between the
   mediator equations. It was 0 before, so extract again if you reported them. `residual_cov = M1 ~~ M2` or `M1 ~~ 0*M2` states what you assume, and

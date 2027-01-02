@@ -1885,7 +1885,9 @@ Integration is successful when:
 
 **Release 0.32.0 published** ([GitHub release](https://github.com/Data-Wise/medfit/releases/tag/v0.32.0), tag `v0.32.0` at `fc1a3a78`, release PR [#875](https://github.com/Data-Wise/medfit/pull/875), [notes](releases/0.32.0/release-notes.md)): the residual covariance of parallel mediators. Through 0.31.0 the covariance between the mediator equations was 0, so intervals of the total indirect effect could be too narrow or too wide. The calculation is merged ([#862](https://github.com/Data-Wise/medfit/pull/862)). The side for formulas and `lm()`/`glm()` fits (`residual_cov`, lists of mediator formulas, notes, `print()`, `summary()`) is merged too ([#868](https://github.com/Data-Wise/medfit/pull/868)), and its coverage simulation met every limit ([evidence](EVIDENCE-parallel-covariance-coverage-2027-01-01.md)). The lavaan and `fit_sem()` side (a warning when the model leaves a pair out, the record, `residual_cov` as a check) is merged as well ([#869](https://github.com/Data-Wise/medfit/pull/869), [ADR](specs/ADR-residual-covariance-2026-12-31.md)). So is the identification test of lavaan fits ([#871](https://github.com/Data-Wise/medfit/pull/871)): `extract_mediation()` stops when the model does not identify a path, such as `M ~~ Y` beside `Y ~ M` without an instrument (ADR RC-22 to RC-24). The record of where the residual variances of a fitted SEM are (`residual_params`, for packages that draw them with the paths) is merged too ([#872](https://github.com/Data-Wise/medfit/pull/872), ADR RC-25 to RC-27).
 
-**Next steps.** On the maintainer's word: `tidy()` part B, the reply to lavaan's maintainer, CRAN (on hold at 0.21.3). Tasks are in [TODOS.md](TODOS.md).
+**Development (0.32.0.9000).** `tidy()` and `glance()` are exported, and `tidy()` uses its interval arguments, also for a bootstrap result ([ADR](specs/ADR-tidy-generics-2027-01-02.md)).
+
+**Next steps.** On the maintainer's word: the reply to lavaan's maintainer, CRAN (on hold at 0.21.3). Tasks are in [TODOS.md](TODOS.md).
 
 ### Package work · December 29, 2026
 

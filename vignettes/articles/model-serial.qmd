@@ -29,7 +29,6 @@ Treatment, then mediator 1, then mediator 2, then the outcome. Part of the
 #| label: setup
 #| include: false
 library(medfit)
-library(generics)
 ```
 
 ## Fit it

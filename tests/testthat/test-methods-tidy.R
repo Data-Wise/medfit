@@ -550,3 +550,10 @@ test_that("the dotted tidy() argument names still work and warn", {
   expect_equal(old, new)
   expect_true(all(c("std_error", "conf_low", "conf_high") %in% names(new)))
 })
+
+test_that("medfit exports the tidy() and glance() of generics", {
+  # also on hosted runs; test-tidy-export.R attaches the installed package in fresh processes
+  expect_true(all(c("tidy", "glance") %in% getNamespaceExports("medfit")))
+  expect_identical(getExportedValue("medfit", "tidy"), generics::tidy)
+  expect_identical(getExportedValue("medfit", "glance"), generics::glance)
+})

@@ -33,7 +33,6 @@ established, and every `source_fit` interval route is refused (`medfit_error_fim
 #| label: setup
 #| include: false
 library(medfit)
-library(generics)
 ```
 
 ## What it is, and what it assumes

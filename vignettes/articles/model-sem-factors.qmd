@@ -32,7 +32,6 @@ The page cuts `covariate1` into three groups to have a factor to use:
 #| label: setup
 #| include: false
 library(medfit)
-library(generics)
 ```
 
 ```{r}

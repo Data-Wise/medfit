@@ -37,7 +37,6 @@ probe on each build.
 ```{r}
 #| label: both
 library(medfit)
-library(generics)
 library(lavaan)
 model <- "
   mediator1 ~ a * treatment
