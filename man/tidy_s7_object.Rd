@@ -2,6 +2,8 @@
 % Please edit documentation in R/methods-tidy.R
 \name{tidy_s7_object}
 \alias{tidy_s7_object}
+\alias{tidy}
+\alias{glance}
 \alias{tidy.S7_object}
 \alias{glance.S7_object}
 \alias{glance_s7_object}
@@ -24,12 +26,15 @@ and the same \code{NA} rules and classed warnings; its \code{glance()} row holds
 \code{nobs}, \code{converged}, \code{between_identified} and \code{admissible}.}
 
 \item{...}{Passed to the class method: \code{type} (\code{"all"}, \code{"paths"},
-\code{"effects"}, and for interaction objects \code{"components"}), \code{conf_int}
-(logical, add \code{conf_low}/\code{conf_high}), and \code{conf_level} (default 0.95).}
+\code{"effects"}, and for interaction objects \code{"components"}; a
+\link{BootstrapResult} accepts and ignores it), \code{conf_int} (\code{TRUE} or \code{FALSE},
+add \code{conf_low}/\code{conf_high}), and \code{conf_level} (one number from 0 to 1;
+\code{NULL}, the default, means "no wish"). See the section on confidence limits.
+\code{glance()} takes none of these.}
 }
 \value{
 \code{tidy()}: a tibble (a data frame if tibble is not installed) with
-columns \code{term}, \code{estimate}, \code{std_error}, and, when \code{conf_int = TRUE},
+columns \code{term}, \code{estimate}, \code{std_error}, and, when the limits are on,
 \code{conf_low} and \code{conf_high}.
 
 \code{glance()}: a one-row tibble with \code{nie}, \code{nde}, \code{te}, \code{pm}, \code{nobs}, and
@@ -44,8 +49,9 @@ one-row summary. The base generics \code{\link[stats:coef]{stats::coef()}}, \cod
 \code{\link[stats:confint]{stats::confint()}}, and \code{\link[stats:nobs]{stats::nobs()}} also have methods for every
 mediation class; see Details.
 
-Call the generics from the generics package (also re-exported by broom);
-medfit registers a method for each and exports no function of its own:
+\code{tidy()} and \code{glance()} are the generics of the generics package, which
+medfit exports again: \code{library(medfit)} is enough to call them. broom exports
+the same two functions, so the two packages do not mask each other.
 
 \if{html}{\out{<div class="sourceCode">}}\preformatted{tidy(x, ...)
 glance(x, ...)
@@ -67,6 +73,47 @@ covariances between equations, and the effect standard errors inherit that.
 The proportion mediated (reported by \code{glance()}) has no standard error: it
 is a ratio whose delta-method standard error is unstable when the total
 effect is near zero, so bootstrap it instead.
+\subsection{Confidence limits of \code{tidy()}}{
+
+The default differs between the two kinds of object. A \link{BootstrapResult}
+carries an interval, computed when the result was made, so \code{tidy()} shows it
+unless asked not to. The mediation data objects and a \code{SEMFit} carry estimates
+and a covariance matrix, and \code{tidy()} computes limits from them only when
+asked.
+
+For a mediation data object or a \code{SEMFit}:
+\itemize{
+\item nothing written: no limits;
+\item \code{conf_int = TRUE}: limits at \code{conf_level}, 0.95 if no level is written;
+\item \code{conf_level} written: limits at that level, also without \code{conf_int = TRUE}.
+This differs from broom, where \code{conf.level} alone does nothing;
+\item \code{conf_int = FALSE}: no limits, whatever the level.
+}
+
+For a \link{BootstrapResult}:
+\itemize{
+\item nothing written, or \code{conf_int = TRUE} alone: the limits stored in the
+result, without a warning;
+\item \code{conf_level} written: the limits of \code{confint(level = )} for the result, with
+its warnings (\code{NA} with a warning for a plugin result, \code{NA} without one when
+bounded FIML inference is withheld);
+\item \code{conf_int = FALSE}: no limits, and no interval is computed.
+}
+
+\code{std_error} does not depend on these arguments. \code{conf_level = NULL} counts as
+not written, so a wrapper can pass it on as "no wish".
+}
+
+\subsection{Other arguments}{
+
+An argument that \code{tidy()} does not use, named or not, is not evaluated; it
+gives one warning of class \code{medfit_warning_tidy_unknown_argument} that names
+it, and the result is the same as without it. The old names \code{conf.int} and
+\code{conf.level} still work, with a deprecation warning. An old and a new name of
+one argument in the same call, such as \code{conf.level} with \code{conf_level}, stop
+with an error of class \code{medfit_error_tidy_argument_names}.
+}
+
 \subsection{Bounded FIML}{
 
 For data extracted from a bounded FIML fit, \code{tidy()}, coefficients, covariance
@@ -100,9 +147,12 @@ med_data <- fit_mediation(
   treatment = "treatment",
   mediator = "mediator1"
 )
-# tidy() is the generic from the generics package (also re-exported by broom)
-generics::tidy(med_data)
-generics::tidy(med_data, type = "effects", conf_int = TRUE)
+# medfit exports the tidy() of the generics package
+tidy(med_data)
+tidy(med_data, type = "effects", conf_int = TRUE)
+# a written level turns the limits on
+tidy(med_data, conf_level = 0.90)
+glance(med_data)
 
 }
 \seealso{

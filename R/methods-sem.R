@@ -208,8 +208,9 @@
 #'   `term` (the name `coef()` uses), `op` (the operator of its row in the
 #'   parameter table, `:=` for a defined parameter), `estimate`, `std_error`,
 #'   `statistic` (the z value, `NA` when the standard error is zero),
-#'   `p_value` (two-sided), and with `conf_int = TRUE` the interval
-#'   `confint()` returns (`conf_low`, `conf_high`, at `conf_level`). `type`
+#'   `p_value` (two-sided), and with `conf_int = TRUE`, or a written
+#'   `conf_level`, the interval `confint()` returns (`conf_low`, `conf_high`, at
+#'   `conf_level`, 0.95 if not written; see [tidy_s7_object]). `type`
 #'   is `"all"` (default), `"parameters"` or `"defined"`.
 #' * `glance()` returns one row: `nobs`, `npar` (free parameters after the
 #'   equality constraints), `df`, `chisq` (n times the minimized discrepancy,
@@ -671,12 +672,12 @@ S7::method(confint, SEMFit) <- function(object, parm = NULL, level = 0.95, ...) 
 .tidy_semfit <- function(x, type = c("all", "parameters", "defined"), conf_int = FALSE, conf_level = 0.95, ...) {
   if (.sem_fiml_is(x)) .sem_fiml_require(x)
   type <- match.arg(type)
-  checkmate::assert_flag(conf_int, .var.name = "conf_int")
-  checkmate::assert_number(conf_level, lower = 0, upper = 1, .var.name = "conf_level")
+  ci <- .tidy_interval(!missing(conf_int), conf_int, !missing(conf_level), conf_level, .tidy_dots(...))
+  conf_int <- ci$conf_int
   v <- .sem_est_se(x)
   op <- c(.sem_theta_op(x), rep(":=", nrow(x@defined)))
   keep <- switch(type, all = rep(TRUE, length(v$est)), parameters = !v$defined, defined = v$defined)
-  w <- .sem_wald(v$est, v$se, conf_level)
+  w <- .sem_wald(v$est, v$se, ci$conf_level)
   out <- data.frame(
     term = names(v$est), op = op, estimate = unname(v$est), std_error = unname(v$se), statistic = w$z,
     p_value = w$p, stringsAsFactors = FALSE
