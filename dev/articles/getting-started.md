@@ -2,7 +2,7 @@
 
 > **Note**
 >
-> This site documents medfit 0.31.0.9000. Releases up to 0.3.2 lack
+> This site documents medfit 0.32.0. Releases up to 0.3.2 lack
 > `mediation_demo` and the sem engine, joint and cluster functions, so
 > check `packageVersion("medfit")`. CRAN published 0.21.3 on 2026-11-28;
 > the releases after it (0.22.0 and later) are GitHub releases unless
@@ -203,7 +203,7 @@ result_boot <- med(
 quick(result_boot)
 ```
 
-    NIE = 0.333  [0.212, 0.471] | NDE = 0.206 | PM = 61.8 %
+    NIE = 0.333  [0.213, 0.472] | NDE = 0.206 | PM = 61.8 %
 
 The nonparametric and plugin methods, and a custom statistic, are in
 [Bootstrap

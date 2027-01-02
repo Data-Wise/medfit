@@ -1,17 +1,54 @@
 # Changelog
 
-## medfit 0.31.0.9000
+## medfit 0.32.0
 
-Development version after 0.31.0.
+### Release summary
+
+- A minor release (GitHub only; CRAN stays on hold at 0.21.3) about the
+  residual covariance of parallel mediators. **Check your results** if
+  you:
+  - extracted or fitted parallel mediators with
+    [`lm()`](https://rdrr.io/r/stats/lm.html) or
+    [`glm()`](https://rdrr.io/r/stats/glm.html) and reported standard
+    errors or intervals of the total indirect effect, the total effect
+    or a contrast: they assumed that the mediators’ residuals are
+    uncorrelated. Extract again. Models with a treatment-by-mediator
+    product were right already;
+  - gave
+    [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
+    a lavaan model with parallel mediators and no line `M1 ~~ M2`: the
+    model fixes that covariance at 0, unless a latent variable in the
+    model acts on both mediators. medfit now warns; add the line and fit
+    again, or state the zero;
+  - gave
+    [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
+    a lavaan model with a residual covariance beside an arrow between
+    the same two variables: if the model does not identify a path,
+    medfit now stops;
+  - read `@estimates` or `@vcov` of a standardized lavaan extract by
+    names such as `m_X`, and the model has such a name as a label;
+  - used
+    [`fit_mediation()`](https://data-wise.github.io/medfit/dev/reference/fit_mediation.md)
+    with the outcome in `offset =`, or with `subset` or missing values
+    and a formula value outside `data`: the paths could be wrong, and
+    medfit now stops.
+- Extracting the same fit again does not change its estimates. Adding
+  `M1 ~~ M2` to a lavaan or
+  [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)
+  model and fitting again can change them. The new argument
+  `residual_cov` states what is assumed, and the new properties
+  `@residual_cov` and `@residual_params` record it.
 
 ### Behavior changes
 
 - **Parallel mediators from [`lm()`](https://rdrr.io/r/stats/lm.html)
   and [`glm()`](https://rdrr.io/r/stats/glm.html) fits: check your
   standard errors.** `@vcov` had 0 for the covariance between the
-  mediator equations. It now holds an estimate. Mediators with
-  correlated errors have correlated `a` paths, so intervals of the total
-  indirect effect could be too narrow or too wide.
+  mediator equations. It now holds an estimate for linear regressions on
+  the same rows with the default standard errors; elsewhere it stays 0,
+  with a warning (below). Mediators with correlated errors have
+  correlated `a` paths, so intervals of the total indirect effect could
+  be too narrow or too wide.
   - Standard errors and intervals of the total indirect effect, the
     total effect and contrasts change, up or down.
   - Estimates do not change. Neither do the standard errors of single
@@ -25,7 +62,8 @@ Development version after 0.31.0.
 - **Parallel mediators from lavaan and
   [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)
   fits: a new warning.** In model syntax a pair without the line
-  `M1 ~~ M2` has residual covariance 0.
+  `M1 ~~ M2` has residual covariance 0, unless a latent variable in the
+  model acts on both mediators.
   [`extract_mediation()`](https://data-wise.github.io/medfit/dev/reference/extract_mediation.md)
   now says so once per call (class
   `medfit_warning_residual_cov_fixed_unstated`), also for two-level
@@ -34,7 +72,10 @@ Development version after 0.31.0.
   - The estimates and `@vcov` are those of the fit, as before. medfit
     does not change the model.
   - Write `M1 ~~ M2` in the model to estimate the covariance, or
-    `M1 ~~ 0*M2` to keep the 0. Both end the warning.
+    `M1 ~~ 0*M2` to keep the 0. Both end the warning. In a two-level
+    model the line goes under the `level:` that the warning names.
+  - Fitting again with `M1 ~~ M2` can change the estimates too, for
+    example when the mediators have different predictors.
   - Under `options(warn = 2)` the warning stops the call. Bootstrap
     draws are silent.
 - **Some lavaan fits that returned effects now stop.** When the model
@@ -75,8 +116,10 @@ Development version after 0.31.0.
     or `@vcov` by these names could take the wrong number.
   - Such a label on two or more parameters does not stop a standardized
     extract, because no entry has that name there.
-  - Rename the label in the model. The names are `m_` with the
-    treatment, and `y_` with the mediator or the treatment.
+  - Rename the label in the model, and read the paths from `@a_path`,
+    `@b_path` and `@c_prime`: a standardized extract has no entries with
+    the second names. The names are `m_` with the treatment, and `y_`
+    with the mediator or the treatment.
   - A fit with a latent or ordered treatment, mediator or outcome does
     not stop, raw or standardized: there the name is the labeled
     parameter.
@@ -102,7 +145,8 @@ Development version after 0.31.0.
     as a table looked up by a column of `data`. A few calls that gave
     right numbers also stop: those that combine a value looked up
     outside `data` with something computed from the rows, such as
-    `I(s - mean(s))`. Put the variable in `data` as a column;
+    `I(s - mean(s))`. Put the variable in `data` as a column. A value
+    that is read inside a function of your own is not checked;
   - an abbreviated [`glm()`](https://rdrr.io/r/stats/glm.html) argument
     that depends on rows, such as `off =` or `na =`. It passed the
     checks and the row selection, which read the full names. Write the
@@ -148,8 +192,9 @@ Development version after 0.31.0.
   fitted. [`summary()`](https://rdrr.io/r/base/summary.html) of a
   `ParallelMediationData` now shows the paths, the effects with standard
   errors and intervals, and one row per pair of mediators.
-- The result records this in the new property `@residual_cov`, with one
-  row per pair (`NULL`: not recorded), also for single-level lavaan and
+- The result records this in the new property `@residual_cov` (`NULL`:
+  not recorded), with one row per pair in `@residual_cov$pairs`, also
+  for single-level lavaan and
   [`fit_sem()`](https://data-wise.github.io/medfit/dev/reference/fit_sem.md)
   fits. There it holds what the model says, including latent variables
   that act on both mediators

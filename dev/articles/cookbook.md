@@ -340,7 +340,7 @@ c(estimate = unname(nie(xj)), lower = boot_j@ci_lower, upper = boot_j@ci_upper)
 ```
 
      estimate     lower     upper
-    0.6560315 0.4339115 0.8992940 
+    0.6560315 0.4258994 0.8993947 
 
 To use several cores, add `parallel = TRUE` and `ncores`. A fixed `seed`
 gives the same replicates for any number of cores and for a sequential
@@ -645,10 +645,10 @@ rbind(reduced = glance(reduced)[, c("npar", "chisq", "AIC", "BIC")],
 ```
 
     # A tibble: 2 × 4
-       npar chisq   AIC   BIC
-    * <int> <dbl> <dbl> <dbl>
-    1     6 0.133 2408. 2432.
-    2     7 0     2409. 2437.
+       npar    chisq   AIC   BIC
+    * <int>    <dbl> <dbl> <dbl>
+    1     6 1.33e- 1 2408. 2432.
+    2     7 4.54e-30 2409. 2437.
 
 The restricted model is the one with more degrees of freedom. A small
 chi-square difference says dropping `cp` costs little.
@@ -1348,8 +1348,8 @@ bootstrap_mediation(
     N bootstrap samples: 500
 
     95% Confidence Interval:
-      Lower:   0.3896
-      Upper:   0.8654
+      Lower:   0.4082
+      Upper:   0.8447
 
 [`nie()`](https://data-wise.github.io/medfit/dev/reference/nie.md) gives
 the total by default and one value per mediator with
