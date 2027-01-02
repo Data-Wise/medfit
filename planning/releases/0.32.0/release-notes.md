@@ -54,3 +54,18 @@ treatment-by-mediator product already estimated the covariance, and do not take 
 `ParallelMediationData` have `residual_params`. Objects saved by 0.31.0 or earlier lack both: check with `S7::prop_exists()`.
 Code that copies an object and gives it other estimates should set `residual_params` to `NULL`. RMediation 1.13.0
 passes its medfit tests with this version. probmed 0.14.0 will require it.
+
+## Release record
+
+Tag `v0.32.0` at `fc1a3a78` (release PR #875, merge commit; same tree as `5b4060cd`). Full release check
+[GREEN](../../local-full-runs/RECEIPT-2027-01-01-09f218519a.md) on that tree:
+
+- Suite without the local-only files: 22,777 passed, 0 failed, 2 skipped. The 69 local-only files: 17,278 expectations, 0 failed.
+- Simulation gates: the 12 local ones PASS; the others ran on GitHub for the release PR.
+- `check-dev.py --site` on the candidate: passed. Package with Suggests hidden: 9,461 passed, 0 failed.
+- Hosted: 27 checks green on the release PR, one skipped (the site deploy). After the merge the four `main` workflows were green; lint needed a
+  rerun, because its first run could not reach a package server.
+- RMediation 1.13.0: its tests that use medfit pass (1,281 passed, 0 failed).
+
+The tagged source installs as 0.32.0: the covariance of `a1` and `a2` equals that of `vcov(lm(cbind(M1, M2) ~ X))`, the total effect equals the
+coefficient of `lm(Y ~ X)`, a stated zero gives 0, and the new warning and the identification stop appear. The website shows 0.32.0.
