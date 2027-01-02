@@ -304,7 +304,6 @@ intervals, and `glance()` gives a one-row summary:
 
 ```{r}
 #| label: lm-parallel-tidy
-library(generics)
 tidy(med_parallel_lm, type = "effects", conf_int = TRUE)
 
 glance(med_parallel_lm)
@@ -727,7 +726,6 @@ coefficient and `m_star`:
 
 ```{r}
 #| label: lm-interaction-tidy
-library(generics)
 tidy(med_int, type = "components", conf_int = TRUE)
 
 tidy(med_int, type = "effects")
@@ -946,8 +944,6 @@ paths(med_data)  # Named vector: a, b, c_prime
 
 ```{r}
 #| label: tidy
-library(generics)
-
 # Convert to tibble
 tidy(med_data)
 

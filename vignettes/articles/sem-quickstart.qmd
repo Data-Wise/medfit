@@ -39,7 +39,6 @@ Reference, not reading: [the sem engine guide](sem-guide.html) (every option),
 ```{r}
 #| label: setup
 library(medfit)
-library(generics)
 ```
 
 ## 1. Write the model

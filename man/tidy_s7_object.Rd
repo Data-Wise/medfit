@@ -29,9 +29,9 @@ and the same \code{NA} rules and classed warnings; its \code{glance()} row holds
 \code{"effects"}, and for interaction objects \code{"components"}; a
 \link{BootstrapResult} accepts and ignores it), \code{conf_int} (\code{TRUE} or \code{FALSE},
 add \code{conf_low}/\code{conf_high}), and \code{conf_level} (one number from 0 to 1;
-0.95 when limits are asked for without a level, and \code{NULL} counts as not
-written). See the section on confidence limits. \code{glance()} takes none of
-these.}
+without a level, 0.95 for a fit and the stored limits for a
+\link{BootstrapResult}; \code{NULL} counts as not written). See the section on
+confidence limits. \code{glance()} takes none of these.}
 }
 \value{
 \code{tidy()}: a tibble (a data frame if tibble is not installed) with

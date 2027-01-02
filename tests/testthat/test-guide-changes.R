@@ -258,6 +258,17 @@ test_that("lavaan four-way stops on a treatment product in the mediator or outco
                "does not support a treatment product in the outcome equation", fixed = TRUE)
 })
 
+test_that("the tidy() stops and the warning the guide lists are real (0.32.0.9000)", {
+  fit <- serial_fit()
+  expect_error(generics::tidy(fit, conf_level = 90), "Assertion on 'conf_level' failed", fixed = TRUE)
+  expect_error(generics::tidy(fit, conf_int = NA), "Assertion on 'conf_int' failed", fixed = TRUE)
+  expect_warning(generics::tidy(fit, conf_levl = 0.9), class = "medfit_warning_tidy_unknown_argument")
+  boot <- BootstrapResult(estimate = 50, ci_lower = 2.5, ci_upper = 97.5, ci_level = 0.95,
+                          boot_estimates = as.numeric(0:100), n_boot = 101L, method = "parametric", call = NULL)
+  expect_error(generics::tidy(boot, conf.level = 0.9, conf_level = 0.9),
+               "the old and the new name of one argument", fixed = TRUE)
+})
+
 test_that("the guide quotes the message fragments this test file checks", {
   skip_if_not(file.exists(guide_path()), "vignettes are not available (installed or built package)")
   txt <- paste(readLines(guide_path(), warn = FALSE), collapse = "\n")
@@ -269,6 +280,8 @@ test_that("the guide quotes the message fragments this test file checks", {
     "is only used with engine = \"sem\"",
     "does not support a treatment product",
     "is deprecated as of medfit 0.9.0",
+    "Assertion on 'conf_level' failed", "Assertion on 'conf_int' failed", "the old and the new name of one argument",
+    "medfit_warning_tidy_unknown_argument",
     "std_error", "conf_low", "p_value", "summary_MediationData", "sampling_weights",
     "0.022", "0.069", "0.726", "0.841", "395"
   )

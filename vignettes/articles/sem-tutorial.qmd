@@ -28,7 +28,6 @@ and [the sem engine guide](sem-guide.html).
 ```{r}
 #| label: setup
 library(medfit)
-library(generics)
 ```
 
 These examples use the default listwise path. For the separate bounded FIML opt-in (since 0.16.0; covariates and two mediators since 0.17.0) and its narrower support, see the

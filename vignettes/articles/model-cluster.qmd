@@ -30,7 +30,6 @@ outcome are measured on individuals. Part of the [Models](models.html) collectio
 #| label: setup
 #| include: false
 library(medfit)
-library(generics)
 has_lme4 <- requireNamespace("lme4", quietly = TRUE)
 has_pbkr <- requireNamespace("pbkrtest", quietly = TRUE)
 ```

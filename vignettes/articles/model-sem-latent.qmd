@@ -31,7 +31,6 @@ indirect effect without first averaging the indicators into a score. Part of the
 #| label: setup
 #| include: false
 library(medfit)
-library(generics)
 ```
 
 ## Simulated data

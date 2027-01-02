@@ -94,8 +94,6 @@ paths(result) # a, b and c'
 
 ```{r}
 #| label: tidy
-library(generics)
-
 tidy(result)
 glance(result)
 ```

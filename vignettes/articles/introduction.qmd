@@ -104,8 +104,6 @@ med_data@a_path * med_data@b_path
 
 ```{r}
 #| label: tidy-methods
-library(generics)
-
 # Tidy tibble of estimates
 tidy(med_data)
 tidy(med_data, type = "paths")    # Just a, b, c'

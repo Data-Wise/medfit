@@ -39,7 +39,6 @@ simulated it, so their intervals differ, more in large samples.
 ```{r}
 #| label: setup
 library(medfit)
-library(generics)
 ok <- requireNamespace("probmed", quietly = TRUE) && utils::packageVersion("probmed") >= "0.7.3"
 ```
 

@@ -29,7 +29,6 @@ sem engine instead of `lavaan` (`fit_sem(cluster = )`, 0.20.0), see
 ```{r}
 #| label: setup
 library(medfit)
-library(generics)
 has_lavaan <- requireNamespace("lavaan", quietly = TRUE)
 ```
 

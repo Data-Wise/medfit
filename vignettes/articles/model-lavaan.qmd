@@ -29,7 +29,6 @@ same effects and tables. Part of the [Models](models.html) collection.
 #| label: setup
 #| include: false
 library(medfit)
-library(generics)
 has_lavaan <- requireNamespace("lavaan", quietly = TRUE)
 covs <- "covariate1 + covariate2"
 ```

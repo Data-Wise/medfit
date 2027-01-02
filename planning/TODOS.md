@@ -70,8 +70,11 @@ Active tasks, implementation plan, and progress tracking.
   variances, the help on lavaan's default for the parallel FIML model.
 - [ ] `fit_sem()` refuses identified models whose mediators correlate about .99, or with a covariate nearly equal to the treatment ("nearly singular"): the
   acceptance limit `.sem_singular_tol`. Needs the reliability gates.
-- [ ] **`tidy()` part B** (approved 2026-12-29, not started; waits for the maintainer's word): export `tidy()`, and let the method for a `BootstrapResult` use
-  its arguments. The spec is in the probmed repository, `tasks/SPEC-tidy-generics-2026-12-29.md`. Not on CRAN before RMediation 1.13.1.
+- [x] **`tidy()` part B** (built 2027-01-02, dev 0.32.0.9000): `tidy()` and `glance()` are exported, and `tidy()` uses
+  its interval arguments, also for a `BootstrapResult` ([ADR](specs/ADR-tidy-generics-2027-01-02.md)).
+- [ ] No medfit that exports `tidy()` goes to CRAN before RMediation 1.13.1 or later is there (ADR TG-3).
+- [ ] Optional: the deprecation message of `conf.int` and `conf.level` says the feature "was likely used in the medfit
+  package" also when the user's own script used it.
 - [ ] Asked by probmed, not decided: SEM extracts record how the fit was made (estimator, standard errors, information, missing data, weights, clusters).
 - [ ] `fit_mediation(engine = "regmedint")` fails with a raw day number and its square.
 - [x] **Faults found by the reviews of the plan for `residual_cov`** (2026-12-31, all in 0.30.0): a chain accepted as parallel with a named list of models, the outcome or a copied

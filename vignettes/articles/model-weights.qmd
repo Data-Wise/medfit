@@ -29,7 +29,6 @@ collection.
 #| label: setup
 #| include: false
 library(medfit)
-library(generics)
 ```
 
 ::: {.callout-warning}

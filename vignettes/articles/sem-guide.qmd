@@ -36,7 +36,6 @@ objects. For a first look, read
 ```{r}
 #| label: setup
 library(medfit)
-library(generics)
 d <- mediation_demo
 ```
 
