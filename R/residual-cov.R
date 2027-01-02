@@ -141,8 +141,8 @@
 
 # Residual correlations of the models of one group, from their .ols_parts(): e_j'e_l / tr(P_j P_l) over the residual
 # standard deviations. With few cases and different designs they need not make a correlation matrix. Then the negative
-# eigenvalues are set to 0 and the diagonal to 1, which limits the correlation of two mediators to 1. NA for the group
-# when two models have less than one residual degree of freedom in common.
+# eigenvalues are set to 0 and it is rescaled to diagonal 1, which limits the correlation of two mediators to 1.
+# NA for the group when two models have less than one residual degree of freedom in common.
 .residual_cor <- function(parts) {
   r <- crossprod(do.call(cbind, lapply(parts, function(p) p$unit)))
   for (l in seq_along(parts)[-1L]) {

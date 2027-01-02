@@ -1,0 +1,6 @@
+suppressMessages(library(medfit));set.seed(1);n<-400;X<-rbinom(n,1,.5)
+mk<-function(k){U<-rnorm(n);e1<-rnorm(n);e2<-rnorm(n);if(k=="M1 causes M2"){M1<-.4*X+e1;M2<-.3*X+.7*M1+e2}else{M1<-.4*X+U+e1;M2<-.6*X+U+e2};d<-data.frame(X,M1,M2);d$Y<-.2*X+.5*M1+.3*M2+(if(k=="cause also of Y").8*U else 0)+rnorm(n);d}
+g<-function(e){r<-withCallingHandlers(try(e,silent=TRUE),warning=function(w){cat("  WARN:",conditionMessage(w),"\n");invokeRestart("muffleWarning")});if(inherits(r,"try-error"))cat("  ERR",substr(r,1,250),"\n")else cat("  ",class(r)[1],"nie",round(nie(r),3),"\n")}
+for(k in c("M1 causes M2","shared cause","cause also of Y")){d<-mk(k);cat(k,"\n");for(s in c("auto","parallel"))g(extract_mediation(lm(M1~X,d),model_y=lm(Y~X+M1+M2,d),treatment="X",mediator=c("M1","M2"),mediator_models=list(lm(M2~X,d)),structure=s))
+g(extract_mediation(lm(M1~X,d),model_y=lm(Y~X+M1+M2,d),treatment="X",mediator=c("M1","M2"),mediator_models=list(lm(M2~X+M1,d))))
+for(z in c("","\nM1~~M2","\nM2~M1"))for(e in 1:2){m<-paste0("M1~X\nM2~X\nY~X+M1+M2",z);cat(c("lavaan","sem")[e],gsub("\n"," ",z));g({f<-if(e==1)lavaan::sem(m,d)else fit_sem(m,d);extract_mediation(f,treatment="X",mediator=c("M1","M2"),outcome="Y")})}}

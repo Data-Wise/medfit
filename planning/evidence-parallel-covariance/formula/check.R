@@ -1,0 +1,6 @@
+suppressMessages({library(medfit);library(generics)}); set.seed(1); n <- 300; C <- rnorm(n); X <- rbinom(n,1,.5); e <- rnorm(n); d <- data.frame(X,C,M1=.45*X+.3*C+e,M2=.1*X+.3*C+.7*e+.7*rnorm(n)); d$Y <- .2*X+.4*d$M1+.3*d$M2+rnorm(n)
+g <- function(l,f) { w <- character(); r <- withCallingHandlers(try(f,silent=TRUE),warning=function(c){w<<-c(w,conditionMessage(c));invokeRestart("muffleWarning")}); cat(l,": ",if(inherits(r,"try-error")) substr(r,1,160) else paste("a =",round(r@a_path[1],3)),if(length(w)) "| warned" else "| no warning","\n",sep="") }
+fm <- function(f) fit_mediation(Y~X+M1+C,f,data=d,treatment="X",mediator="M1")
+g("M1 ~ X + C (right)",fm(M1~X+C)); g("M2 ~ X + C given as the model for M1",fm(M2~X+C)); g("log(M1 + 20) ~ X + C",fm(log(M1+20)~X+C)); g("M1 | M2 ~ X + C",fm(M1|M2~X+C)); g("list of two",fm(list(M1~X,M2~X)))
+m1 <- lm(M1~X+C,d); m2 <- lm(M2~X+C,d); b <- lm(cbind(M1,M2)~X+C,d); cat("mlm cross block equals the planned term:",all.equal(vcov(b)["M1:X","M2:X"],sum(resid(m1)*resid(m2))/(n-3)*summary(m1)$cov.unscaled["X","X"]),"\n")
+x <- extract_mediation(m1,model_y=lm(Y~X+M1+M2+C,d),treatment="X",mediator=c("M1","M2"),mediator_models=list(lm(M2~X+M1+C,d)),structure="parallel"); cat("M2 ~ X + M1 accepted as parallel, a2 =",round(x@a_paths[2],3),"\n")

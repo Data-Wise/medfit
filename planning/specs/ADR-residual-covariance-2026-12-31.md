@@ -27,6 +27,7 @@ decisions:
   - {id: RC-25, title: "The record of SEM residual variances is one property, residual_params, with one position per entry that is never found by name", status: decided, date: 2027-01-01}
   - {id: RC-26, title: "status says what the model does, value is the number of the fit in the units of the extract", status: decided, date: 2027-01-01}
   - {id: RC-27, title: "The record covers single-level lavaan and fit_sem() extracts; two-level extracts have none, FIML serial extracts no positions", status: decided, date: 2027-01-01}
+  - {id: RC-28, title: "No warning when a covariate of a mediator model is missing from the outcome model; one help sentence instead", status: decided, date: 2027-01-01}
 ---
 
 # ADR: residual covariance of parallel mediators
@@ -34,8 +35,8 @@ decisions:
 **Date:** 2026-12-31. **Status:** decided by the maintainer: RC-1 and RC-2 first, the others in the grill of 2026-12-31
 ([grill](GRILL-residual-cov-decisions-2026-12-31.md)). RC-12 to RC-21 (2027-01-01) were made while the lavaan and `fit_sem()`
 side was planned and reviewed, RC-22 to RC-24 with the identification test and RC-25 to RC-27 with the record of RC-11, under the maintainer's standing go-ahead for this work (take the recommended option and record it
-here); the maintainer has not ruled on them one by one. What exists: "What is built". Specification: branch
-`plan/parallel-covariance` (version 4). Faults found on the way and in the code reviews: [evidence](../EVIDENCE-parallel-covariance-reviews-2026-12-31.md).
+here); the maintainer has not ruled on them one by one. RC-28 is the maintainer's. What exists: "What is built". Specification:
+[version 5](SPEC-parallel-residual-covariance-2026-12-30.md). Faults found on the way and in the code reviews: [evidence](../EVIDENCE-parallel-covariance-reviews-2026-12-31.md).
 
 ## Context
 
@@ -58,7 +59,7 @@ different covariates and few cases (.75 of the true value at n = 40 with 10 cova
 With equal covariates all three agree. Each package tells the other before changing it.
 
 **RC-4. Rows.** Two mediator models can have the same variables in a different row order. The outcome model has both mediators and is the only evidence against that, so it must cover
-more than half of the rows. The specification says that rows dropped only by the outcome model never prevent the covariance; that sentence is to be corrected. Rejected: accepting any
+more than half of the rows. Version 4 of the specification said that rows dropped only by the outcome model never prevent the covariance; corrected in version 5. Rejected: accepting any
 overlap. Cost: with half or more of the outcomes missing, separately fitted models get 0 and a warning. `fit_mediation()` fits all models to the same rows and is not affected.
 
 **RC-5. Accuracy check.** For a user's covariance function medfit compares its matrix with medfit's own, to find digits lost in rounding. The user's matrix has 0 between the mediator models. If
@@ -72,7 +73,7 @@ while no code writes that covariance beside a user's function.
 **RC-7. Signals.** The extraction can run twice in one call, so a note raised inside it would appear twice. Notes come after it. A bootstrap signals at the point estimate only; a muffled draw is not a failed draw.
 
 **RC-8. What separate fits can state.** A fixed number needs a joint fit, and most mixtures of zeros and estimates give an impossible covariance matrix. Known gap: with one binomial mediator of
-three, medfit estimates one pair and leaves two at 0, and no statement can express that; the warning says so. A statement that cannot be computed has its own error class, which the specification did not name.
+three, medfit estimates one pair and leaves two at 0, and no statement can express that; the warning says so. A statement that cannot be computed has its own error class, which version 4 of the specification did not name.
 
 **RC-9. Product models.** They must have the same covariates, so both divisors give the same number. Exception: a mediator model without the treatment is accepted, and the covariance is then up to about 4%
 too small (ratio .957 at n = 14). Left as it is; a change needs its own check against an independent calculation.
@@ -83,11 +84,11 @@ too small (ratio .957 at n = 14). Left as it is; a change needs its own check ag
 probmed's reviews ended on 2026-12-31: probmed does not need the record for 0.13.0. Position and free, fixed or tied are too little; the content it proposes, per residual variance: position in
 `@estimates`; free, fixed or on a bound; shared with another equation or tied by a constraint; and per extract, whether it is standardized. Decided 2026-12-31: same release, own PR. Built as the property `residual_params`, with this content: RC-25 to RC-27.
 
-**RC-12. One warning.** The specification had a second form: a message instead of the warning where neither estimates nor standard errors depend on the zero. Dropped. It holds only when many
+**RC-12. One warning.** Version 4 of the specification had a second form: a message instead of the warning where neither estimates nor standard errors depend on the zero. Dropped. It holds only when many
 conditions are met together: ordinary maximum likelihood, standard errors from a bootstrap or a sandwich with observed information, unstandardized estimates, observed variables, the same predictors,
 complete data, no constraint or fixed path, and no third mediator with other predictors. The reviews ran models that break each one: with `estimator = "MLR"` and one label on both `a` paths, for
 example, estimates and standard errors move. A wrong "nothing depends on it" is worse than a warning too many, RC-2 and RC-7 ask for one warning, and one line in the model ends it. So the text says what
-*can* depend on the zero. Cost: a few fits are warned although nothing changes. The sentence of the specification is corrected with its other corrections.
+*can* depend on the zero. Cost: a few fits are warned although nothing changes. Corrected in version 5.
 
 **RC-13. Structure, not values.** The covariance of a pair is a sum of products of parameters. If a parameter that the model does not hold is in it, the status is `estimated`; if not, the value says `zero` or
 `fixed`. Rejected, each after a reviewer found a model that it read wrongly:
@@ -210,16 +211,35 @@ of `@estimates`, not that `value` still agrees: code that copies an object and g
 *Evidence,* at `3e388622` and the commit before it: 63 models, 159 extracts, against hand answers, the programs' tables and matrices, refits on other data, `lm()` residuals and other units; 19 planted defects, each caught. In 2,969 calls from the existing tests, old and new code gave the same `@estimates`, `@vcov`, `sigma_*` and
 `residual_cov`, except one test with a hand-built input that lacked two new fields. A bootstrap with refits takes about 1 ms more per draw (12 to 27 ms before).
 
+**RC-28. A mediator covariate that is not in the outcome model** (maintainer, 2027-01-01). In the grill of 2026-12-29 (row 3) the answer was to warn, because the covariance between `a` and `b` need
+not be 0 when the outcome model is wrong without the covariate. Now: no warning, and a sentence in `?extract_mediation` that a covariate that also affects the outcome belongs in the outcome model. Evidence
+(`missing-covariate.R` in `planning/evidence-parallel-covariance/`; 3,000 data sets of n = 200 per row; C is in the model of M1 only; true indirect effect .4, true total effect .6):
+
+| Correlation of X and C | C on M1 | C on Y | Mean indirect effect | SE ratio | Mean total effect | SE ratio |
+|---|---|---|---|---|---|---|
+| 0 | .7 | 0 | .401 | .995 | .602 | .987 |
+| .5 | .7 | 0 | .400 | 1.018 | .600 | 1.007 |
+| 0 | .7 | .7 | .517 | .989 | .600 | 1.122 |
+| .5 | 0 | .7 | .398 | 1.092 | .948 | 1.001 |
+| .5 | .7 | .7 | .495 | 1.034 | .869 | 1.076 |
+| -.5 | .3 | .7 | .454 | .929 | .272 | 1.003 |
+| .5 | .7 | .7, C in the Y model | .399 | .993 | .603 | 1.000 |
+
+SE ratio: mean standard error over the standard deviation of the estimates. When C does not affect Y everything is right. When it does, the indirect effect is off when C acts on M1 and the total effect when C is related to X, and standard errors are off too, here from 7% too small
+to 12% too large. With C in the outcome model both are right. So the remedy is the covariate, not a covariance. Rejected: the warning. medfit cannot tell the first two rows from the others, so it would also fire for correct
+models. An earlier simulation, on which the decision was first taken, had C unrelated to X and looked at the indirect effect only; a reviewer pointed that out. The maintainer kept the decision with the numbers above.
+
 ## What is built
 
 | Decision | State |
 |---|---|
-| RC-1 | yes for `glm`: a list of mediator formulas fits each equation separately; `engine = "sem"` does not take formula lists |
-| RC-2 | yes: formulas and `lm()`/`glm()` fits in #868, SEM text in the SEM PR |
+| RC-1 | yes for `glm` (#868): a list of mediator formulas fits each equation separately; `engine = "sem"` does not take formula lists |
+| RC-2 | yes: formulas and `lm()`/`glm()` fits in #868, SEM text in #869 |
 | RC-3 to RC-9 | yes (#868) |
 | RC-10 | a release rule; nothing to build |
-| RC-11, RC-25 to RC-27 | yes, in the PR of `residual_params` (branch `feature/residual-params`): `R/residual-params.R`, called from `R/extract-lavaan.R` and `R/sem-fiml-interface.R` |
+| RC-11, RC-25 to RC-27 | yes (#872): `R/residual-params.R`, called from `R/extract-lavaan.R` and `R/sem-fiml-interface.R` |
 | RC-12 to RC-21 | yes (#869): `R/residual-cov-sem.R` (pairs, record, check, warning) and `R/extract-sem.R` (parameter table, held parameters) |
+| RC-28 | yes: help of `extract_mediation()`, `R/aab-generics.R` |
 | RC-22 to RC-24 | yes (#871): `R/identification.R`, called from `R/extract-lavaan.R` and `R/extract-lavaan-twolevel.R` |
 
 After the code reviews, `fit_mediation()` also stops where a formula value outside `data` cannot follow the rows. An earlier

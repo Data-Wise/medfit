@@ -1,7 +1,7 @@
 # Grill: open decisions of `residual_cov`, 2026-12-31
 
 Status on 2027-01-01: all decided. 1 is done (0.31.0). 3, 5 and 6 are built (#868). 4 is done: every limit met ([evidence](../EVIDENCE-parallel-covariance-coverage-2027-01-01.md)).
-7: probmed 0.13.0 respects a stated zero. 2 is open.
+7: probmed 0.13.0 respects a stated zero. 2 is built (RC-25 to RC-27). The specification is corrected (version 5).
 The [ADR](ADR-residual-covariance-2026-12-31.md) has the reasons.
 
 | # | Question | Decision of the maintainer |
